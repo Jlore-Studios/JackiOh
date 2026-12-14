@@ -332,6 +332,16 @@ One more card shifts every random draw from the pool (R380), so tests and games 
   or in `LAUNCH_DEATH_WAIVED` with the reason it is not listed. A listing is a change of its own, with a ruling and a re-screen
   (R5678001). A new card has no sweep yet, so waive it as "unjudged" with its issue, and a card that loses its launch trigger fails
   until its waiver goes.
+- **A card whose text prices cards, clears a board, says "perfect" or answers an attack from the backrow** (#7155), a token
+  included, fails its hold in `crates/ai/src/config.rs` until it is listed or waived with the reason it is not listed: a price clause
+  on the seat's cards ("Your Spells cost (1) less", "It costs (0)") `every_discount_card_is_listed_or_waived`
+  (`AI_SEARCH.discount_def_ids` or `DISCOUNT_WAIVED`); a Spell whose "all", "every", "each" or "random" reaches Units, enemies,
+  permanents or cards on the board `every_clear_card_is_listed_or_waived` (`clear_def_ids` or `CLEAR_WAIVED`); "perfect"
+  `every_expensive_card_is_listed_or_waived` (`expensive_def_ids` or `EXPENSIVE_WAIVED`); a Trap or Field Trap triggered by an attack
+  `every_attack_trap_card_is_listed_or_waived` (`ai_turn_trap_ids` or `ATTACK_TRAP_WAIVED`). The holds read the printed text (the
+  Trap one the scripts), so a card that only words like one fails too: waive it with what it does instead. A listing is a change of
+  its own, with a ruling and beam tests (R7036000, R5858000). A new card has no sweep yet, so waive one that could be listed as
+  "unjudged" with its issue, and a card reworded out of a shape fails until its waiver goes.
 - **A renamed card** (a patch that changes a `name`): run `cargo jackioh names`, which writes the new name into the comment beside its id in `card-audio.json5` (R655), `card-text.yaml` (#2498) and its `fx/cards/` table (R2784000), and into its row in the audit's last section. The audit row of a card older than #3111 still holds its name in its `Card` cell, and `tests/cross/catalog.rs`'s fixture row too: edit those by hand.
 - **A card patched to Legendary or Mythic** (or a token's `printedRarity`) fails `music-assets.test.ts` until it has row 10's intro, and one
   patched down from either until its `intro` is taken out (R1352).

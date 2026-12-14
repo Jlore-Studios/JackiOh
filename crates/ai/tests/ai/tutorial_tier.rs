@@ -12,22 +12,23 @@ use jackioh_engine::testkit::*;
 struct TutorialTier {
     series: &'static str,
     tutorial_games: i32,
-    /// Greedy's win rate against AI_TUTORIAL, as R5761000 measured it; `greedy_wins_needed` reads it.
+    /// Greedy's win rate against AI_TUTORIAL, as R7130000 re-measured R5761000's: 36 of 104 games on
+    /// tutorial-tier-5 to -12 (#7130); `greedy_wins_needed` and `greedy_margin_needed` read it.
     greedy_rate_vs_tutorial: f64,
     /// Games 1..easyGames are played at Easy too, on the same seeds; an Easy game costs the AI over twice a
     /// tutorial game's search, so this is smaller than tutorialGames.
     easy_games: i32,
-    /// How many more of seeds 1..easyGames greedy wins against AI_TUTORIAL than against Easy (3 against 1
-    /// measured on seeds 1–8, #5344).
-    greedy_margin_over_easy: i32,
+    /// Greedy's win rate against Easy on the same series, as R7130000 measured it: 15 of 104 games (#7130);
+    /// `greedy_margin_needed` reads it.
+    greedy_rate_vs_easy: f64,
 }
 
 const TUTORIAL_TIER: TutorialTier = TutorialTier {
     series: "tutorial-tier-7",
     tutorial_games: 13,
-    greedy_rate_vs_tutorial: 0.49,
+    greedy_rate_vs_tutorial: 0.35,
     easy_games: 8,
-    greedy_margin_over_easy: 1,
+    greedy_rate_vs_easy: 0.14,
 };
 
 /// R5761000: the most wins a greedy at `greedy_rate_vs_tutorial` reaches in `1 - AI_GATE.false_alarm` of
@@ -42,6 +43,41 @@ fn greedy_wins_needed() -> i32 {
         needed += 1;
     }
     needed
+}
+
+/// `games` trials at `rate`: the chance of each number of wins, 0 to `games`.
+fn binomial_pmf(games: i32, rate: f64) -> Vec<f64> {
+    (0..=games)
+        .map(|wins| binomial_tail(games, rate, wins) - binomial_tail(games, rate, wins + 1))
+        .collect()
+}
+
+/// R7130000: the chance that greedy's wins against AI_TUTORIAL on seeds 1..easyGames, less its wins against
+/// Easy on the same seeds, come to at least `margin`, each tier at its measured rate.
+fn margin_chance(margin: i32) -> f64 {
+    let games = TUTORIAL_TIER.easy_games;
+    let tutorial = binomial_pmf(games, TUTORIAL_TIER.greedy_rate_vs_tutorial);
+    let easy = binomial_pmf(games, TUTORIAL_TIER.greedy_rate_vs_easy);
+    let mut chance = 0.0;
+    for (t, p_t) in (0..).zip(&tutorial) {
+        for (e, p_e) in (0..).zip(&easy) {
+            if t - e >= margin {
+                chance += p_t * p_e;
+            }
+        }
+    }
+    chance
+}
+
+/// R7130000: the largest margin over Easy that a greedy at both measured rates reaches in `1 - AI_GATE.false_alarm`
+/// of runs, as `greedy_wins_needed` reads the gate rule.
+fn greedy_margin_needed() -> i32 {
+    let games = TUTORIAL_TIER.easy_games;
+    let mut margin = -games;
+    while margin < games && margin_chance(margin + 1) >= 1.0 - AI_GATE.false_alarm {
+        margin += 1;
+    }
+    margin
 }
 
 const UNFLOORED_TUTORIAL_HUMAN: Handicap = Handicap {
@@ -322,15 +358,29 @@ mod r290_the_tutorial_tier_by_play {
         }
     }
 
-    /// R5761000: greedy needs 3 of 13; 4 would fail a greedy as strong as measured more than §9.9 allows.
+    /// R5761000: greedy needs 2 of 13 at R7130000's rate; 3 would fail a greedy as strong as measured more
+    /// than §9.9 allows.
     #[test]
     fn r5761000_the_run_needs_the_wins_a_greedy_as_strong_as_measured_reaches_in_19_runs_of_20() {
         let games = TUTORIAL_TIER.tutorial_games;
         let rate = TUTORIAL_TIER.greedy_rate_vs_tutorial;
         let needed = greedy_wins_needed();
-        assert_eq!(needed, 3);
+        assert_eq!(needed, 2);
         assert!(binomial_tail(games, rate, needed) >= 1.0 - AI_GATE.false_alarm);
         assert!(binomial_tail(games, rate, needed + 1) < 1.0 - AI_GATE.false_alarm);
+    }
+
+    /// R7130000: on seeds 1–8 the comparison with Easy asks a margin of -1; 0 would fail a tier as measured
+    /// more than §9.9 allows.
+    #[test]
+    fn r7130000_the_comparison_with_easy_asks_the_margin_a_tier_as_measured_reaches_in_19_runs_of_20() {
+        let margin = greedy_margin_needed();
+        assert_eq!(margin, -1);
+        assert!(margin_chance(margin) >= 1.0 - AI_GATE.false_alarm);
+        assert!(margin_chance(margin + 1) < 1.0 - AI_GATE.false_alarm);
+        let pmf = binomial_pmf(TUTORIAL_TIER.easy_games, TUTORIAL_TIER.greedy_rate_vs_easy);
+        assert!((pmf.iter().sum::<f64>() - 1.0).abs() < 1e-9);
+        assert!((margin_chance(-TUTORIAL_TIER.easy_games) - 1.0).abs() < 1e-9);
     }
 
     /// R290, R5761000 the greedy baseline at a human's resources beats the AI at AI_TUTORIAL in the wins
@@ -355,9 +405,12 @@ mod r290_the_tutorial_tier_by_play {
         assert!(wins >= needed, "not won: {}", not_won(games));
     }
 
-    /// R290 on seeds 1–8 the same greedy wins more games against AI_TUTORIAL than against Easy, by at least 1
+    /// R290, R7130000 on seeds 1–8 the same greedy wins against AI_TUTORIAL at least the margin over Easy the
+    /// gate rule asks. The name, older than R7130000, still says "by at least 1": `.github/ci/daily-times.toml`
+    /// keys this test's runner time by it, and the bot selftest fails on a key no daily test bears, so the
+    /// name changes only with that key.
     #[test]
-    #[ignore = "daily: the tier's 21 games; r290_tier_game_seats_… and the engine's R290 tests hold the rule per pull request"]
+    #[ignore = "daily: the tier's 21 games; r290_tier_game_seats_…, r7130000_the_comparison_with_easy_… and the engine's R290 tests hold the rule per pull request"]
     #[expect(
         clippy::disallowed_methods,
         reason = "std::io::stdout: the daily result line goes past the test harness's capture, as the gates' do"
@@ -368,13 +421,15 @@ mod r290_the_tutorial_tier_by_play {
         assert_eq!(easy_games.len() as i32, TUTORIAL_TIER.easy_games);
         let tutorial = wins_of(run(Tier::Tutorial), Some(TUTORIAL_TIER.easy_games));
         let easy = wins_of(easy_games, None);
+        let margin = greedy_margin_needed();
         let _ = writeln!(
             std::io::stdout(),
-            "[R290 tutorial tier] on seeds 1-{} greedy won {tutorial} against AI_TUTORIAL and {easy} against Easy",
+            "[R290 tutorial tier] on seeds 1-{} greedy won {tutorial} against AI_TUTORIAL and {easy} against Easy; \
+             a margin of {margin} needed",
             TUTORIAL_TIER.easy_games
         );
         assert!(
-            tutorial - easy >= TUTORIAL_TIER.greedy_margin_over_easy,
+            tutorial - easy >= margin,
             "AI_TUTORIAL {tutorial}, Easy {easy}; Easy not won: {}",
             not_won(easy_games)
         );

@@ -503,7 +503,8 @@ fn taunt_wall(auras: &AuraTable<'_>, attacker: &CardInstance, enemy: PlayerId) -
         .collect()
 }
 
-/// R5888001: whether attacking `target` obeys `enemy`'s Taunt (§4.2 step 3), read with no attacker.
+/// R5888001: whether attacking `target` obeys `enemy`'s Taunt (§4.2 step 3), read with no attacker: a Taunt
+/// no attack may name (Can't be attacked, Evasive) binds nobody (R3551003, R3543002), as in `taunt_wall`.
 pub fn obeys_taunt_wall(state: &GameState, enemy: PlayerId, target: &CardInstance) -> bool {
     let auras = AuraTable::per_read(state);
     let wall: Vec<&CardInstance> = crate::zones::active_units_of(state, enemy)
@@ -512,6 +513,7 @@ pub fn obeys_taunt_wall(state: &GameState, enemy: PlayerId, target: &CardInstanc
             !carried_out_of_combat(state, unit)
                 && !crate::slumber::is_slumbering(unit)
                 && has_keyword(&auras.unit_view(unit).keywords, KeywordKind::Taunt)
+                && !crate::restrictions::no_attack_may_name(&auras, unit)
         })
         .collect();
     wall.is_empty() || wall.iter().any(|unit| unit.id == target.id)

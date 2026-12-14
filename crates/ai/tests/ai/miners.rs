@@ -47,6 +47,19 @@ fn scene(miner: &str, radiant: bool, beside: &[&str], filling: &str, filler: usi
 }
 
 fn hard_scene(miner: &str, radiant: bool, crystals: i32, beside: &[Value], dead: usize) -> Scenario {
+    let enemy = json!({ "hand": ["core-011"], "library": DECK, "field": ["core-008"] });
+    hard_scene_against(miner, radiant, crystals, beside, dead, enemy)
+}
+
+/// `hard_scene` against `enemy`, p2's side of the scenario.
+fn hard_scene_against(
+    miner: &str,
+    radiant: bool,
+    crystals: i32,
+    beside: &[Value],
+    dead: usize,
+    enemy: Value,
+) -> Scenario {
     register_cards();
     let hard = AI_DIFFICULTY.hard;
     let mut hand = vec![json!({ "def": miner, "radiant": radiant })];
@@ -57,7 +70,7 @@ fn hard_scene(miner: &str, radiant: bool, crystals: i32, beside: &[Value], dead:
     let mut s = scenario(json!({
         "seed": "r6956", "active": AI, "turn": turn,
         "p1": { "hand": hand, "mana": crystals, "library": DECK },
-        "p2": { "hand": ["core-011"], "library": DECK, "field": ["core-008"] },
+        "p2": enemy,
     }));
     s.state_mut().players[AI].handicap = Some(hard);
     assert_eq!(max_mana_for(&s.state().players[AI]), crystals);
@@ -248,12 +261,21 @@ fn hard_seat_on_seven_crystals_yields_either_miner_to_a_stronger_play_and_plays_
 }
 
 /// The gain holds the hand at 9, so a Hard seat's second draw next turn burns (§6.3); `reply_score` reads
-/// that and ends the turn, where one draw a turn takes the gain.
+/// that and ends the turn, where one draw a turn takes the gain. #7130: the enemy holds no hand and no library,
+/// so `determinize` samples no card from a random pool and the decision stands whatever card joins one (R380).
+/// Its automatic turn end is off (R345), so its empty turn is not skipped (R82) and hands the AI no second turn.
 #[test]
 fn a_hard_seats_second_draw_burns_where_ice_miner_mk5s_base_gain_fills_the_hand() {
     let crystals = AI_DIFFICULTY.hard.mana_cap;
+    let bare = json!({ "hand": [], "library": [], "field": ["core-008"] });
     for hard in [true, false] {
-        let mut s = hard_scene(ICE, false, crystals, &[json!(POINTMASTER)], FULL_FILLER - 1);
+        let beside = [json!(POINTMASTER)];
+        let mut s = hard_scene_against(ICE, false, crystals, &beside, FULL_FILLER - 1, bare.clone());
+        s.state_mut().players[opponent_of(AI)].auto_end_turn = Some(false);
+        assert!(
+            hidden_instance_ids(s.state(), AI).is_empty(),
+            "nothing hidden from the AI"
+        );
         if !hard {
             s.state_mut().players[AI].handicap = None;
         }

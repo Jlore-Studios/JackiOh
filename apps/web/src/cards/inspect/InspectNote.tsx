@@ -6,12 +6,15 @@ import type { ReactElement } from "react";
 import { Icon } from "../icons.tsx";
 import { INSPECT_NOTE } from "./testids.ts";
 
-export function InspectNote({ note }: { note: string | undefined }): ReactElement | null {
+export function InspectNote({ note, detail }: { note: string | undefined; detail?: string | undefined }): ReactElement | null {
   if (note === undefined || note === "") return null;
   return (
     <span className="inspect-note" data-testid={INSPECT_NOTE}>
       <Icon name="eyeOff" />
-      <span className="inspect-note-text">{note}</span>
+      <span className="inspect-note-text">
+        {note}
+        {detail === undefined || detail === "" ? null : <span className="inspect-note-detail">{detail}</span>}
+      </span>
     </span>
   );
 }

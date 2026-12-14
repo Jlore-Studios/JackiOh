@@ -1220,9 +1220,11 @@ mpsc channel. Time: `tokio::time::pause()` and `advance()` replace the TS manual
 > format lives on: `golden record --seeds A..B [--force ids] [--core] --out <path>` (`--core` deals the decks from Core cards alone) writes §13.3's lines from the build it runs on, and
 > `golden check --file <path>` replays them with §13.2's hashes on any build; `golden check` alone folds the hotseat fixture to
 > `HOTSEAT_HASH` (now `ceea0935`), one pinned co-op record to `DUOS_HASH` and one pinned handicapped record
-> (`tests/fixtures/handicap-golden.json`, §13.1's seed 208 dealt with `--core`) to `HANDICAP_HASH`, the state hash its last step ends on
-> (`crates/tools/src/golden.rs`). A change to a handicapped game's fold moves `HANDICAP_HASH` and regenerates the record
-> (`golden record --seeds 208..208 --core --out crates/tools/tests/fixtures/handicap-golden.json`) with the ruling that moved it.
+> (`tests/fixtures/handicap-golden.json`, §13.1's seed 224 dealt with `--core`) to `HANDICAP_HASH`, the state hash its last step ends on
+> (`crates/tools/src/golden.rs`). Its record replays identically with every random pool rotated, since a pool that names no set draws from every set (R380)
+> and Core decks alone would not hold it still; a unit test folds all three fixtures with every pool rotated (#7130).
+> A change to a handicapped game's fold moves `HANDICAP_HASH` and regenerates the record
+> (`golden record --seeds 224..224 --core --out crates/tools/tests/fixtures/handicap-golden.json`) with the ruling that moved it.
 
 The oracle the rewrite is held to, recorded from the TypeScript engine **before** any Rust runs
 (part 23), and replayed by the Rust engine.

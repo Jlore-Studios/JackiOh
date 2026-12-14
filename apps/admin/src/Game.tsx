@@ -22,6 +22,31 @@ const GAME_FORBIDDEN_IS_LOSS = false;
 
 export type GameKind = "live" | "replay";
 
+/** What a live seat shows of its reads: the last good game, a load error, a missing-game notice. */
+export type LiveRead = { answer: LiveGame | null; error: string | null; missing: string | null };
+
+export type LiveOutcome =
+  | { kind: "game"; game: LiveGame }
+  | { kind: "missing"; message: string }
+  | { kind: "failed"; message: string };
+
+export const LIVE_UNREAD: LiveRead = { answer: null, error: null, missing: null };
+
+/**
+ * Each answer replaces the last (R6024000): a game clears a missing notice and an error, a missing game
+ * clears the view and an error, and any other failure keeps the last good view under its error text.
+ */
+export function settleLive(prev: LiveRead, outcome: LiveOutcome): LiveRead {
+  switch (outcome.kind) {
+    case "game":
+      return { answer: outcome.game, error: null, missing: null };
+    case "missing":
+      return { answer: null, error: null, missing: outcome.message };
+    case "failed":
+      return { answer: prev.answer, error: outcome.message, missing: null };
+  }
+}
+
 /** What the Live tab opens; seat names in seat order when known. */
 export type Opened = { kind: GameKind; matchId: string; names: readonly string[] };
 
@@ -92,22 +117,20 @@ function LiveSeat({
   openReplay: () => void;
   again: () => void;
 }): ReactElement {
-  const [answer, setAnswer] = useState<LiveGame | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [missing, setMissing] = useState<string | null>(null);
+  const [{ answer, error, missing }, setRead] = useState<LiveRead>(LIVE_UNREAD);
   const [lost, setLost] = useState(false);
   const reportAuthLoss = useAuthLoss(GAME_FORBIDDEN_IS_LOSS);
   const read = useCallback(
     () =>
       api.liveMatch(matchId, seat).then(
         (game) => {
-          setAnswer(game);
-          setError(null);
+          setRead((prev) => settleLive(prev, { kind: "game", game }));
         },
         (cause: unknown) => {
           if (reportAuthLoss(cause)) setLost(true);
-          else if (cause instanceof ApiError && cause.status === NOT_FOUND_STATUS) setMissing(cause.message);
-          else setError(messageOf(cause));
+          else if (cause instanceof ApiError && cause.status === NOT_FOUND_STATUS)
+            setRead((prev) => settleLive(prev, { kind: "missing", message: cause.message }));
+          else setRead((prev) => settleLive(prev, { kind: "failed", message: messageOf(cause) }));
         },
       ),
     [api, matchId, seat, reportAuthLoss],

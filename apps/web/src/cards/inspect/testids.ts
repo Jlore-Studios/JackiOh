@@ -34,6 +34,7 @@ export const INSPECT_LIST_BACK = "inspect-list-back";
 // R370, R371: a face-down backrow card's overlay (FaceDown.tsx), its cost, and its owner's note.
 export const INSPECT_FACE_DOWN = "inspect-face-down";
 export const INSPECT_FACE_DOWN_COST = "inspect-face-down-cost";
+export const INSPECT_FACE_DOWN_MARKS = "inspect-face-down-marks";
 export const INSPECT_NOTE = "inspect-note";
 
 // SPEC §10.8: a face in play's states beside it (StateNotes.tsx): the tuned ribbon (R386), the other

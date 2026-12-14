@@ -28,6 +28,8 @@ import {
   PileDepth,
   REVEAL_AT_LABEL,
   REVEAL_AT_NOTE,
+  REVEAL_AT_SHEET,
+  SICK_WORDS,
   TermTips,
   UNREVEALED_NOTE,
   useCanOpenFullScreen,
@@ -282,6 +284,11 @@ function Card(props: CardProps): ReactElement {
   // client renders (CLAUDE.md rule 7), and the catalog only fills in what the view leaves out.
   // #3633: one object while its parts are, so the face (memoized, CardFace.tsx) is not drawn again.
   const face: FaceModel = useMemo(() => (props.type === undefined ? model : { ...model, type: props.type }), [model, props.type]);
+  // R849000: sick is public, so the sheet spells it for any unit on the board, the opponent's too, where the engine's
+  // own `attackReason` (view_for.rs `attack_reason_of`) is None. A reason the engine sent keeps winning, and no other
+  // unit's reason is ever copied here. #3633: one object while its parts are.
+  const sickSheet = unit?.sick === true && face.attackReason === undefined;
+  const sheetFace: FaceModel = useMemo(() => (sickSheet ? { ...face, attackReason: SICK_WORDS } : face), [face, sickSheet]);
   // R5264500: a Felinor tag the view gives a card its definition does not print wears cat ears (FvH #64, #68, #79).
   const catEars = wearsCatEars(shown?.tags, info.def?.tags);
 
@@ -293,9 +300,13 @@ function Card(props: CardProps): ReactElement {
     card !== null
       ? {
           key: testId ?? card.instanceId,
-          face,
+          face: sheetFace,
           ...(props.unrevealed === true
-            ? { note: t(UNREVEALED_NOTE) }
+            ? {
+                note: t(UNREVEALED_NOTE),
+                // R1046: only the owner's own card carries `revealAt`; the sheet spells it as the badge does.
+                ...(props.revealAt === undefined ? {} : { noteDetail: t(REVEAL_AT_SHEET, { when: t(REVEAL_AT_LABEL[props.revealAt] ?? "") }) }),
+              }
             : card.counteredOnPlay === true
               ? { note: t(COUNTERED_NOTE) }
               : card.choicesTruncated === true
@@ -307,9 +318,9 @@ function Card(props: CardProps): ReactElement {
             key: `facedown-${faceDown.at}`,
             render: ({ mode, anchor, close }) =>
               mode === "hover" ? (
-                <FaceDownPreview cost={faceDown.cost} plague={faceDown.plague} anchor={anchor} />
+                <FaceDownPreview cost={faceDown.cost} plague={faceDown.plague} marks={faceDown.marks} anchor={anchor} />
               ) : (
-                <FaceDownSheet cost={faceDown.cost} plague={faceDown.plague} onClose={close} />
+                <FaceDownSheet cost={faceDown.cost} plague={faceDown.plague} marks={faceDown.marks} onClose={close} />
               ),
           }
         : null;

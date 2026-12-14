@@ -53,13 +53,20 @@ use crate::steer::steered_action;
 /// another set cannot move it.
 const DUOS_FIXTURE: &str = include_str!("../tests/fixtures/duos-golden.json");
 
-/// The pinned handicapped record: seed 208 played by `golden record --core` (Core cards alone, so a change to
-/// another set cannot move it), one line (§13.3).
+/// The pinned handicapped record: `HANDICAP_FIXTURE_SEED` played by `golden record --core`, one line (§13.3).
+/// Core decks alone do not hold it still: a pick from a pool that names no set draws from every set (R380), so
+/// the seed is one whose record replays identically with every pool rotated, which
+/// `every_no_file_fixture_folds_to_its_pinned_hash_with_every_pool_rotated` holds (#7130).
 const HANDICAP_FIXTURE: &str = include_str!("../tests/fixtures/handicap-golden.json");
 
-/// The state hash `HANDICAP_FIXTURE` ends on. Refresh it only on a deliberate change to the fold, with the
-/// ruling that moved it, as `DUOS_HASH` is.
-pub(crate) const HANDICAP_HASH: &str = "9929c56a";
+/// The golden seed `HANDICAP_FIXTURE` records: 224 since #7130, whose record replays identically with every
+/// pool rotated, where seed 208's moved with the next card to join a pool in any set. Read by the tests.
+#[cfg(test)]
+const HANDICAP_FIXTURE_SEED: u32 = 224;
+
+/// The state hash `HANDICAP_FIXTURE` ends on. Refresh it on a deliberate change to the fold, with the ruling
+/// that moved it, as `DUOS_HASH` is, or with the record of a new `HANDICAP_FIXTURE_SEED`.
+pub(crate) const HANDICAP_HASH: &str = "a3eb4b0b";
 
 const DIFF_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/golden-diff");
 
@@ -809,6 +816,20 @@ mod tests {
         assert_eq!(check_duos(), Ok(DUOS_HASH.to_string()));
     }
 
+    /// #7130: a no-file fixture that answers a pick from a random pool is moved by the next card that joins the
+    /// pool in any set (R380), whatever its decks hold. Folding all three with every pool rotated, as the pool
+    /// probe does, holds them to records that no such card moves, in every pull request.
+    #[test]
+    fn every_no_file_fixture_folds_to_its_pinned_hash_with_every_pool_rotated() {
+        use jackioh_engine::config::POOL_PROBE_SHIFT;
+        use jackioh_engine::testkit::golden::HOTSEAT_HASH;
+        register_all();
+        let _rotated = jackioh_engine::testkit::hold_pool_shift(POOL_PROBE_SHIFT);
+        assert_eq!(check_hotseat(), Ok(HOTSEAT_HASH.to_string()));
+        assert_eq!(check_duos(), Ok(DUOS_HASH.to_string()));
+        assert_eq!(check_handicap(), Ok(HANDICAP_HASH.to_string()));
+    }
+
     #[test]
     fn duos_doctored_hash_is_named_with_seed() {
         register_all();
@@ -861,7 +882,8 @@ mod tests {
     fn a_doctored_handicap_hash_fails_naming_seed_and_both_hashes() {
         register_all();
         let error = check_handicap_text(HANDICAP_FIXTURE, "00000000").unwrap_err();
-        assert!(error.contains("seed jackioh-fuzz-handicap-208"), "{error}");
+        let seed = format!("seed jackioh-fuzz-handicap-{HANDICAP_FIXTURE_SEED}");
+        assert!(error.contains(&seed), "{error}");
         assert!(error.contains(HANDICAP_HASH), "{error}");
         assert!(error.contains("not 00000000"), "{error}");
     }
@@ -872,7 +894,8 @@ mod tests {
         let mut game: Value = serde_json::from_str(HANDICAP_FIXTURE).expect("the fixture");
         game["steps"][3]["s"] = Value::from("00000000");
         let error = check_handicap_text(&game.to_string(), HANDICAP_HASH).unwrap_err();
-        assert!(error.contains("jackioh-fuzz-handicap-208"), "{error}");
+        let seed = format!("jackioh-fuzz-handicap-{HANDICAP_FIXTURE_SEED}");
+        assert!(error.contains(&seed), "{error}");
         assert!(error.contains("step 3"), "{error}");
     }
 
@@ -889,6 +912,8 @@ mod tests {
     fn the_handicap_fixture_is_a_handicapped_core_only_game_that_ends_short() {
         let game: Value = serde_json::from_str(HANDICAP_FIXTURE).expect("the fixture");
         assert!(game["args"]["handicaps"].is_object(), "a handicapped game");
+        let seed = format!("jackioh-fuzz-handicap-{HANDICAP_FIXTURE_SEED}");
+        assert_eq!(game["seed"].as_str(), Some(seed.as_str()));
         let decks = game["args"]["decks"].as_array().expect("decks");
         for id in decks.iter().flat_map(|deck| deck.as_array().expect("a deck")) {
             let id = id.as_str().expect("an id");
@@ -903,8 +928,8 @@ mod tests {
         register_all();
         let core = (core_only(&SHIPPED_FUZZ_POOL), core_only(&SHIPPED_HANDICAP_POOL));
         let (plain, shipped) = (
-            spec_for_seed(208).unwrap(),
-            spec_for_seed_from(208, &core.0, &core.1).unwrap(),
+            spec_for_seed(HANDICAP_FIXTURE_SEED).unwrap(),
+            spec_for_seed_from(HANDICAP_FIXTURE_SEED, &core.0, &core.1).unwrap(),
         );
         assert_eq!(plain.seed, shipped.seed);
         assert_eq!(plain.policy, shipped.policy);

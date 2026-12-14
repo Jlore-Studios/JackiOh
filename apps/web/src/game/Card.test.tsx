@@ -14,10 +14,15 @@ import { KEYWORD_KINDS, type BackrowView, type CardView, type PlayerView, type U
 import {
   CARD_SETTINGS_DEFAULTS,
   CardBack,
+  INSPECT_CLOSE,
+  INSPECT_FACE_DOWN,
   INSPECT_HOVER,
   INSPECT_SHEET,
   KEYWORD_MARK,
+  REVEAL_AT_LABEL,
+  SICK_WORDS,
   TERM_TOOLTIP_TESTID,
+  UNREVEALED_NOTE,
   closeInspect,
   writeCardSettings,
 } from "../cards/index.ts";
@@ -27,7 +32,8 @@ import { isFullArtCard } from "../cards/fullArt.ts";
 import { defaultLookOf, isFullBleed } from "../cards/versions.ts";
 import { KEYWORD_VISUALS } from "../cards/keywordVisuals.ts";
 import { wearsCatEars } from "../cards/CatEars.tsx";
-import { INSPECT_COMPLEXITY, INSPECT_LOC } from "../cards/inspect/testids.ts";
+import { INSPECT_COMPLEXITY, INSPECT_FACE_DOWN_MARKS, INSPECT_LOC } from "../cards/inspect/testids.ts";
+import { markWords } from "../cards/marks.ts";
 import Board from "./Board.tsx";
 import { BADGE_BUBBLE_TESTID } from "./badgeBubble.tsx";
 import { COUNTERED_NOTE } from "./glow.ts";
@@ -1091,6 +1097,112 @@ describe("R1046 the owner's face-down play wears its reveal timing", () => {
     expect(screen.getByTestId(testid.revealAt("set1"))).toHaveTextContent("Start of your next turn");
     // The badge is the owner's alone: backs and every other card show none.
     expect(container.querySelectorAll(".reveal-at-badge")).toHaveLength(1);
+  });
+
+  /** A touch long press on `target` with hover previews off, which opens the inspect sheet (R2617000). */
+  function longPress(target: Element): void {
+    writeCardSettings({ hoverPreviews: false });
+    fireEvent.pointerDown(target, { pointerType: "touch", pointerId: 1, clientX: 10, clientY: 10 });
+    act(() => {
+      vi.advanceTimersByTime(PAST_ANY_INSPECT_DELAY_MS);
+    });
+    fireEvent.pointerUp(target, { pointerType: "touch", pointerId: 1, clientX: 10, clientY: 10 });
+  }
+
+  it("R1046 a long press on your own unrevealed card spells its reveal timing in the sheet", () => {
+    vi.useFakeTimers();
+    const view = fullBoardView();
+    view.you.backrow[2] = faceUpBackrow("p1", { instanceId: "set1", defId: "core-061", type: "Field Trap", unrevealed: true, revealAt: "startOfNextTurn" });
+    view.you.backrow[3] = faceUpBackrow("p1", { instanceId: "set2", defId: "core-061", type: "Field Trap", unrevealed: true });
+    renderBoard(view);
+    longPress(cardRoot("set1"));
+    const sheet = screen.getByTestId(INSPECT_SHEET);
+    expect(sheet).toHaveTextContent(UNREVEALED_NOTE);
+    expect(sheet).toHaveTextContent(`Reveals: ${REVEAL_AT_LABEL["startOfNextTurn"]}`);
+    fireEvent.click(screen.getByTestId(INSPECT_CLOSE));
+    cleanup();
+
+    // No timing in the view (nor `unrevealed`): no reveal line.
+    renderBoard(view);
+    longPress(cardRoot("set2"));
+    expect(screen.getByTestId(INSPECT_SHEET)).toHaveTextContent(UNREVEALED_NOTE);
+    expect(screen.getByTestId(INSPECT_SHEET)).not.toHaveTextContent("Reveals:");
+  });
+
+  it("R1046 .reveal-at-badge is a placed plate that never grows past its card", () => {
+    const css = readSheet("src/game/facedown.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    const rule = /\.reveal-at-badge \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule).toMatch(/position: absolute;/);
+    expect(rule).toMatch(/max-width: \d+%;/);
+    expect(/\.reveal-at-badge-text \{([^}]*)\}/.exec(css)?.[1] ?? "").toMatch(/text-overflow: ellipsis;/);
+  });
+});
+
+describe("R849000 R437 the sheet reads a sick unit's and a back's public facts on touch", () => {
+  function longPress(target: Element): void {
+    writeCardSettings({ hoverPreviews: false });
+    fireEvent.pointerDown(target, { pointerType: "touch", pointerId: 1, clientX: 10, clientY: 10 });
+    act(() => {
+      vi.advanceTimersByTime(PAST_ANY_INSPECT_DELAY_MS);
+    });
+    fireEvent.pointerUp(target, { pointerType: "touch", pointerId: 1, clientX: 10, clientY: 10 });
+  }
+
+  it("R849000 a long press on an opponent's sick unit spells that it cannot attack, and no other reason", () => {
+    vi.useFakeTimers();
+    const view = fullBoardView();
+    const sick = { ...enemyUnit(view, 1), sick: true as const };
+    const fit = { ...enemyUnit(view, 2) };
+    delete fit.sick;
+    renderBoard({ ...view, opponent: { ...view.opponent, units: [sick, fit, ...view.opponent.units.slice(2)] } });
+    longPress(cardRoot(sick.instanceId));
+    let sheet = screen.getByTestId(INSPECT_SHEET);
+    expect(sheet.querySelector('[data-state="attackReason"]')).toHaveTextContent(SICK_WORDS);
+    fireEvent.click(screen.getByTestId(INSPECT_CLOSE));
+    cleanup();
+
+    renderBoard({ ...view, opponent: { ...view.opponent, units: [sick, fit, ...view.opponent.units.slice(2)] } });
+    longPress(cardRoot(fit.instanceId));
+    sheet = screen.getByTestId(INSPECT_SHEET);
+    expect(sheet.querySelector('[data-state="attackReason"]')).toBeNull();
+  });
+
+  it("R849000 a reason the engine sent for your own unit keeps winning over the sick words", () => {
+    vi.useFakeTimers();
+    const view = fullBoardView();
+    const mine = { ...yourUnit(view, 1), sick: true as const, attackReason: "Frozen: it can't attack" };
+    renderBoard({ ...view, you: { ...view.you, units: [mine, ...view.you.units.slice(1)] } });
+    longPress(cardRoot(mine.instanceId));
+    const reason = screen.getByTestId(INSPECT_SHEET).querySelector('[data-state="attackReason"]');
+    expect(reason).toHaveTextContent("Frozen: it can't attack");
+    expect(reason).not.toHaveTextContent(SICK_WORDS);
+  });
+
+  it("R437 a long press on a face-down back with marks spells each mark in words, and one with none prints none", () => {
+    vi.useFakeTimers();
+    const view = fullBoardView();
+    view.opponent.backrow = [
+      { faceDown: true, cost: 2, marks: [{ mark: "duo", color: "purple" }, { mark: "steal", color: "red" }] },
+      { faceDown: true, cost: 1 },
+      null,
+      null,
+      null,
+    ];
+    renderBoard(view);
+    const back = (lane: number): Element =>
+      must(screen.getByTestId(testid.zone("opponent", "backrow", lane)).querySelector(".card-back"), "the back");
+    longPress(back(1));
+    const marks = screen.getByTestId(INSPECT_FACE_DOWN_MARKS);
+    expect(marks.querySelectorAll('[data-state="mark"]')).toHaveLength(2);
+    expect(marks).toHaveTextContent(markWords("duo").text);
+    expect(marks).toHaveTextContent(markWords("steal").text);
+    fireEvent.click(screen.getByTestId(INSPECT_CLOSE));
+    cleanup();
+
+    renderBoard(view);
+    longPress(back(2));
+    expect(screen.getByTestId(INSPECT_FACE_DOWN)).toBeInTheDocument();
+    expect(screen.queryByTestId(INSPECT_FACE_DOWN_MARKS)).toBeNull();
   });
 });
 

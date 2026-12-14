@@ -221,7 +221,7 @@ account, its presence to friends, written at most once a `PRESENCE_TOUCH_EVERY_M
 | `GET` | `/api/wallet` | active | the caller's Jlore balance (§14.1); read-only, like the collection |
 | `GET` | `/api/tracks` | active | the caller's set tracks in catalog order — level, XP, the XP the current level spans (`levelXp`) and the XP to the next level, the next rewards (all three `null` on the last level, R1302005) and how many levels have paid (§14.7), then `fleet`, the Fleet track (§14.15, R3335001): its level and XP, `levelXp` and `xpToNext` (both `null` on its last level), `xpToday`, the Fleet XP this UTC day's games paid, and `nextRewards`, the ids of the next `FLEET_TRACK_NEXT_REWARDS_SHOWN` levels' cosmetics; read-only, like the collection |
 | `GET` | `/api/quests` | active | the caller's held quests, `{ quests: [{ questId, title, progress, target, jlore, xp, arrivedAt }], nextDueAt, replacesLeft }`, topped up first while the economy is live (R1304000); `nextDueAt` is `null` at `QUEST_MAX_HELD` and while the economy is off, when none arrives (R1304002); `replacesLeft` is the replaces the account may still spend this UTC day, `QUEST_REPLACES_PER_DAY` less its `removed` quest rows of the day, and 0 while the economy is off (R2210000) |
-| `POST` | `/api/quests/:questId/replace` | active | replaces a held quest: in one transaction under the account's economy lock it writes the quest's `removed` row and the `arrived` row of one drawn as an arrival is (uniformly among the entries not held, the replaced one excluded, its seed in the `ref`), which takes its slot at once with 0 progress, the replaced quest's progress lost and the arrival rhythm unmoved; answers what `GET /api/quests` answers. 409 `conflict` while the economy is off, when today's `QUEST_REPLACES_PER_DAY` are spent and when no other quest is left to draw, 404 `not_found` for a quest not held; a refusal writes nothing (R2210000) |
+| `POST` | `/api/quests/:questId/replace` | active | replaces a held quest, a spend with an optional `Idempotency-Key` whose hash covers the quest, in the account's turn: in one transaction under the account's economy lock it writes the quest's `removed` row and the `arrived` row of one drawn as an arrival is (uniformly among the entries not held, the replaced one excluded, its seed in the `ref`), which takes its slot at once with 0 progress, the replaced quest's progress lost and the arrival rhythm unmoved; answers what `GET /api/quests` answers. 409 `conflict` while the economy is off, when today's `QUEST_REPLACES_PER_DAY` are spent and when no other quest is left to draw, 404 `not_found` for a quest not held; a refusal writes nothing (R2210000) |
 | `GET` | `/api/news` | active | the news live now (R2875001), `{ news: [{ id, kind, version, title, summary, postedAt, reward: { kind, amount, pack?, tier? } | null, claimed }] }`, newest first, `claimed` the caller's own (R2875002); a dev's post from the dashboard standing now is an `alert` whose `reward` is null (R3074003) |
 | `POST` | `/api/news/:newsId/claim` | active | claims the entry's reward, a spend with an optional `Idempotency-Key` whose hash covers the entry, in the account's turn: in one transaction under the account's economy lock it pays the reward as `news` ledger rows, `ref` the entry's id, and writes the account's `news_claims` row; answers what `GET /api/news` answers. 409 `conflict` while the economy is off, for an entry past its `NEWS_TTL_DAYS` and for one claimed already, 404 `not_found` for one not posted or unknown; a refusal pays nothing (R2875000, R2875001). A dev's post is claimed the same way, paying nothing, and one taken down is 404 (R3074003) |
 | `POST` | `/api/news/claim-all` | active | Claim all: one spend, with an optional `Idempotency-Key` kept under its own route, in the account's turn: in one transaction under the account's economy lock it claims every entry live now and every dev post standing now that the caller has not claimed, the test one entry's claim puts, writing the claims in one statement and the rewards in one statement per ledger, each entry its own `news` ledger row, `ref` its id; answers what `GET /api/news` answers. Nothing left to claim writes nothing. 409 `conflict` while the economy is off, writing nothing (R3191000) |
@@ -293,10 +293,11 @@ account, its presence to friends, written at most once a `PRESENCE_TOUCH_EVERY_M
 Deck and trio codes are the client's business; their format versions (`DECK_CODE_VERSION`,
 `TRIO_CODE_VERSION`) are server numbers in `config.rs` (R255, R339).
 
-**Idempotency keys** (SPEC §14.11, R2124000, migration 0067). The ten spends, `POST /api/packs/buy`,
+**Idempotency keys** (SPEC §14.11, R2124000, migration 0067). The eleven spends, `POST /api/packs/buy`,
 `/api/packs/open`, `/api/packs/open-all` (R3212000), `/api/tokens/redeem-card`, `/api/tokens/redeem-cosmetic`, `/api/cosmetic-packs/open`,
 `/api/cosmetic-packs/chase`, `/api/news/:newsId/claim` (its hash covering the entry its path names, so
-the key sent for another entry is 422; R2875000), `/api/news/claim-all` (R3191000) and `/api/codes/redeem`, take an optional `Idempotency-Key` header holding a
+the key sent for another entry is 422; R2875000), `/api/news/claim-all` (R3191000), `/api/codes/redeem` and `/api/quests/:questId/replace` (its hash covering the quest its path names, so
+the key sent for another quest is 422), take an optional `Idempotency-Key` header holding a
 UUID (`economy/idempotency.rs`); anything else there is 400 `bad_request`, and a request without one runs
 as before. Under the account's economy lock, in the spend's transaction, a key the account committed a
 spend with answers that spend's status and body again and spends nothing, the same key with another route
@@ -307,10 +308,10 @@ the body is kept as an HMAC under `<CODE_PEPPER>:body`. CORS allows the header (
 which the browser's preflight refuses every spend; `apps/web/src/net/api.ts` mints a key per press and
 sends it again on that press's retries.
 
-**One spend at a time** (SPEC §14.11, R2378000). The nine economy spends above (not the invite code's
+**One spend at a time** (SPEC §14.11, R2378000). The ten economy spends above (not the invite code's
 redemption), and the other routes that write under the account's economy lock for a press (`PUT /api/card-picks`,
-`POST /api/card-picks/upload`, `POST /api/practice/seeds`, `DELETE /api/practice/seeds/:seed`,
-`POST /api/quests/:questId/replace`; issue #2610; and `PUT /api/proficiency/stamp`, R3013001), claim the account's turn before they read the store
+`POST /api/card-picks/upload`, `POST /api/practice/seeds`, `DELETE /api/practice/seeds/:seed`;
+issue #2610; and `PUT /api/proficiency/stamp`, R3013001), claim the account's turn before they read the store
 (`economy/spend_slots.rs`, `App::spends`) and hold it until they answer. `ECONOMY_SPENDS_RUNNING_MAX` run at
 once; the next ones wait their turn in the process, in the order sent, holding no database connection, so a
 burst never holds the pool's connections waiting on the economy lock. One sent while `ECONOMY_SPENDS_WAITING_MAX` already wait is 429

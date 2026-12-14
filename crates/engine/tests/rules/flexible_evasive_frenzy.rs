@@ -8,7 +8,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use super::fixtures::flexible_evasive_frenzy::*;
-use super::fixtures::harness::{events_of_type, live, run_effect, run_on_sink as run, tune};
+use super::fixtures::harness::{events_of_type, live, live_mut, run_effect, run_on_sink as run, tune};
 
 /// p1's main phase, `p1` and `p2` as given, plain draws; no turn ends by itself, so each test ends its own.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
@@ -509,6 +509,35 @@ mod r3543002_evasive {
         let hunter = s.unit(P1, 1).expect("no hunter in lane 1").id;
         let plain = s.unit(P2, 2).expect("no plain unit in lane 2").id;
         assert!(offers(&s, P1, &hunter, &plain), "the Evasive Taunt binds nobody");
+    }
+
+    #[test]
+    fn r3543002_an_evasive_taunt_is_no_wall_for_obeys_taunt_wall() {
+        let mut s = board(
+            "r3543002-obeys-wall",
+            json!({}),
+            json!({ "field": [field_unit(EVASIVE_TAUNT, 1), field_unit(GRUNT, 2), field_unit(GRUNT, 3)] }),
+        );
+        let evader = s.unit(P2, 1).expect("no Evasive Taunt in lane 1").id;
+        let plain = s.unit(P2, 2).expect("no plain unit in lane 2").id;
+        let taunter = s.unit(P2, 3).expect("no unit in lane 3").id;
+        let obeys = |s: &Scenario, id: &str| {
+            jackioh_engine::combat::obeys_taunt_wall(s.state(), P2, &live(s.state(), id))
+        };
+        assert!(obeys(&s, &plain), "the Evasive Taunt alone walls nothing");
+        assert!(obeys(&s, &evader), "nor does it wall itself in");
+        live_mut(s.state_mut(), taunter.as_str())
+            .granted_keywords
+            .push(Keyword::Taunt);
+        assert!(obeys(&s, &taunter), "the plain Taunt walls");
+        assert!(
+            !obeys(&s, &plain),
+            "a plain unit beside a plain Taunt may not be named"
+        );
+        assert!(
+            !obeys(&s, &evader),
+            "the Evasive Taunt drops out of the wall, the plain Taunt stays"
+        );
     }
 
     #[test]

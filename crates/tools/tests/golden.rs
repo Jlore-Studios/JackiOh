@@ -245,12 +245,17 @@ fn golden_check_with_no_file_folds_the_hotseat_duos_and_handicap_fixtures_alone_
         "{out}"
     );
     assert!(out.contains("duos fixture: folds to a6017df9"), "{out}");
-    assert!(out.contains("handicap fixture: folds to 9929c56a"), "{out}");
+    assert!(
+        out.contains(&format!("handicap fixture: folds to {HANDICAP_HASH}")),
+        "{out}"
+    );
     assert!(!out.contains("games replayed"), "{out}");
 }
 
 const HANDICAP_FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/handicap-golden.json");
-const HANDICAP_SEED: &str = "208";
+/// golden.rs's `HANDICAP_FIXTURE_SEED` and `HANDICAP_HASH`, which a test outside the bin cannot read.
+const HANDICAP_SEED: &str = "224";
+const HANDICAP_HASH: &str = "a3eb4b0b";
 
 #[test]
 fn golden_check_file_replays_the_handicap_fixture_identically() {
@@ -258,7 +263,10 @@ fn golden_check_file_replays_the_handicap_fixture_identically() {
     let out = stdout(&output);
     assert!(output.status.success(), "{out}{}", stderr(&output));
     assert!(out.contains("1 of 1 games replayed identically"), "{out}");
-    assert!(out.contains("handicap fixture: folds to 9929c56a"), "{out}");
+    assert!(
+        out.contains(&format!("handicap fixture: folds to {HANDICAP_HASH}")),
+        "{out}"
+    );
 }
 
 #[test]

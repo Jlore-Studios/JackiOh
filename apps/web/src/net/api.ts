@@ -693,11 +693,12 @@ export function getQuests(token: string): Promise<QuestsResponse> {
 
 /** `POST /api/quests/:questId/replace`: a held quest swapped for another; answers as `GET /api/quests`. */
 export async function replaceQuest(token: string, questId: string): Promise<QuestsResponse> {
-  const answer = await apiRequest<QuestsResponse>(`/api/quests/${encodeURIComponent(questId)}/replace`, {
-    method: "POST",
+  // R2124000: a spend, so a retry of this press sends its key again.
+  const answer = await spendRequest<QuestsResponse>(
+    `/api/quests/${encodeURIComponent(questId)}/replace`,
     token,
-    body: {},
-  });
+    {},
+  );
   // R2125000: the next visit shows what this answer left.
   rememberRead(token, keptPaths.quests, answer);
   return answer;

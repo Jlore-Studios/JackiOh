@@ -4,6 +4,7 @@
 // or be played (R979000) now, and field counts (R2321000). `LocLine` is E36's meta line.
 
 import type { ReactElement } from "react";
+import type { CardMark } from "@jackioh/shared";
 
 import { Icon } from "../../icons/Icon.tsx";
 import { t, useLocale } from "../../i18n/i18n.ts";
@@ -81,6 +82,18 @@ function TunedRibbon({ face }: { face: FaceModel }): ReactElement | null {
         })}
       </ul>
     </div>
+  );
+}
+
+/** R437: one mark in words, the line a face-up card's sheet and a face-down back's both print. */
+export function MarkState({ mark }: { mark: CardMark }): ReactElement {
+  return (
+    <li className="inspect-state" data-state="mark" data-mark={mark.mark} data-mark-color={mark.color}>
+      <span className="inspect-state-glyph" aria-hidden="true">
+        <Icon name="spark" />
+      </span>
+      <span className="inspect-state-words">{t(markWords(mark.mark).text)}</span>
+    </li>
   );
 }
 
@@ -222,12 +235,7 @@ export function StateNotes({ face }: { face: FaceModel }): ReactElement | null {
             </li>
           ))}
           {marks.map((mark) => (
-            <li key={`mark:${mark.mark}`} className="inspect-state" data-state="mark" data-mark={mark.mark} data-mark-color={mark.color}>
-              <span className="inspect-state-glyph" aria-hidden="true">
-                <Icon name="spark" />
-              </span>
-              <span className="inspect-state-words">{t(markWords(mark.mark).text)}</span>
-            </li>
+            <MarkState key={`mark:${mark.mark}`} mark={mark} />
           ))}
           {others.map((badge) => (
             <li key={`${badge.kind}:${badge.words}`} className="inspect-state" data-state={badge.kind}>
