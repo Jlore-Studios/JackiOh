@@ -1302,9 +1302,7 @@ pub fn deckable(def: &CardDef) -> bool {
     !def.is_token() && !made_by_a_rule(def) && set_is_open(def.set)
 }
 
-/// §5.1, R1420, R1857001: the `deckable` definitions of the catalog given, in its own order (unsorted, unlike
-/// `query`), never the registry's: a carried run's catalog deals as it did (R767000). The run's pool and the
-/// Assault's read it.
+/// R1420: the given catalog's `deckable` definitions in its own order, unsorted (R767000).
 pub fn deckable_pool(catalog: &CardDefs) -> impl Iterator<Item = &CardDef> {
     catalog.values().filter(|def| deckable(def))
 }
@@ -1765,9 +1763,6 @@ mod tests {
         })
     }
 
-    /// The deckable pool reads the catalog it is given, never the registry, keeps only `deckable` cards (no
-    /// Token, no rule-made card, no closed set) and keeps that catalog's order: here the card whose set, §5
-    /// index and id all sort last comes first, as `query`'s order would not have it.
     #[test]
     fn deckable_pool_keeps_the_given_catalogs_deckable_cards_in_its_own_order() {
         use super::{deckable_pool, set_is_open};
