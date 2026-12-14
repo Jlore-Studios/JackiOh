@@ -1,4 +1,4 @@
-//! C #4 Palantir (SPEC §8.6 row 4; R457, R466, R97, R386, R2476000, R7203003, R767000).
+//! C #4 Palantir (SPEC §8.6 row 4; R457, R466, R97, R386, R2476000, R3139000, R7203003, R767000).
 //! The Aura is a draw limit (§2.4) on the opponent every turn: a draw past it does not happen (no
 //! move, no fatigue, no cast on draw), and the lowest of several holds. The steal answers their announce
 //! (§10.5 step 3a) as a Counter (§6.3, R448): canceled before it moves, it goes to your hand as

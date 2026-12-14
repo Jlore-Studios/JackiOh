@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #83 Maomao (R1, R4, R1179003, R3540003, R5235000, R5239007, R767000, R7203002).
+//! SPEC §8.14 FvH #83 Maomao (R1, R4, R1179003, R3540003, R5235000, R5239007, R767000, R7203002, R7203003).
 //! `damage_also_toxic` (R5239007, R7203002): each hit deals its damage, then adds what it dealt to a
 //! surviving target's Toxic; `script_before_7203` keeps the conversion (R3540003). Cry (R1):
 //! `add_random_from_catalog` of one card of the Potion pool (R1179003: non-token Potions of the sets that
@@ -98,7 +98,7 @@ mod tests {
         s.expect_stats(target.as_str(), json!({ "health": 30 - attack }));
     }
 
-    /// R7203002: the Toxic is what the hit dealt, after Armor took its share.
+    /// R7203002: the Toxic is what Armor let through.
     fn its_toxic_lands_after_armor(radiant: bool, attack: i32) {
         let mut s = weapon_board(
             "fvh083-armor",

@@ -9,7 +9,7 @@ use crate::automa::{automa, before_5382};
 
 pub const ID: &str = "stinkyscapeplus-117";
 
-/// R7203003; the rider reads the declared `burns` (R386).
+/// R7203003: the declared `burns` (R386).
 const BASE_BURNS: i32 = 2;
 const RADIANT_BURNS: i32 = 4;
 /// R767000: the kept scripts' Burns.

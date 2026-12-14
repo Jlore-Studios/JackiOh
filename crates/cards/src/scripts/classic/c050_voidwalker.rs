@@ -1,4 +1,4 @@
-//! C #50 Voidwalker (SPEC §8.6 row 50; §6.2 Replacement; R11, R135, R398, R4207000).
+//! C #50 Voidwalker (SPEC §8.6 row 50; §6.2 Replacement; R11, R135, R398, R4207000, R7203003).
 //! The aura is a replacement at "would go to a graveyard" while Voidwalker is on the field, whatever
 //! sends the card there; the Cry exiles each card on its own (R135). The Radiant face judges by owner
 //! (R2618000): a stolen Unit dying on your side is yours, not exiled. Its own card reaches the

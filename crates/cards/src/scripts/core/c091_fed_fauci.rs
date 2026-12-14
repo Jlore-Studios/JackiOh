@@ -198,7 +198,7 @@ mod tests {
             let second = must_unit(&s, P2, 2);
             s.attack(&second, &fauci);
             assert_eq!(plague_on(&s, &fauci), 2);
-            // 2 + 2 damage on a 7-health body: still alive, so the second hit really was its own instance.
+            // 2 + 2 on 7 health: alive, so the second hit was its own instance.
             s.expect_stats(&fauci, json!({ "attack": 1, "health": 3, "maxHealth": 7 }));
         }
 

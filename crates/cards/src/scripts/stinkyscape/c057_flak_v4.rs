@@ -86,7 +86,6 @@ fn scripts_using(radiant_uses: i32, heroes: bool, weights: [i32; 3]) -> CardScri
         activations: vec![flak(uses, heroes, weights)],
         ..Script::default()
     };
-    // The range and any Lucky are catalog data; the Radiant face's uses are here.
     CardScripts {
         base: face(BASE_USES),
         radiant: face(radiant_uses),
