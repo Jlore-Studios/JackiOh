@@ -70513,7 +70513,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7204": {
+        "at": "2026-12-14T09:40:45Z",
+        "why": "Confirmed fight.rs:50-53, assault/content.rs:84-87 and fight_tests.rs:19-22 repeat the deckable scan from catalog.rs:1301, so one deckable_pool helper removes the drift with no behavior change."
+      }
+    },
     "auto_approved": [
       "2026-12-13T09:34:52Z",
       "2026-12-13T09:34:52Z",
