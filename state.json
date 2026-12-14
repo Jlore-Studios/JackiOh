@@ -48759,7 +48759,8 @@
     "7301": {
       "owner": "muse-3",
       "owner_since": "2026-12-14T19:11:47Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7302": {
       "owner": "muse-3",
@@ -75222,13 +75223,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T08:12:45Z",
-        "number": 4564,
-        "title": "Patch: the replay listing reads its counts, ticket modes and series flags without a subquery per row",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T08:12:51Z",
         "number": 4561,
         "title": "Patch: filter the game log by side and card",
@@ -76621,6 +76615,13 @@
         "at": "2026-12-14T19:12:03Z",
         "number": 7300,
         "title": "Patch: the hero tray's layout hook reads the shared media-query cache",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T19:12:14Z",
+        "number": 7301,
+        "title": "Patch: the hero tray's overflow list uses the shared bubble hook",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
