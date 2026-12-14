@@ -153,7 +153,6 @@ const PRINTED_UNSCRIPTED: &[(&str, &str)] = &[
     ("vainglorious-027", "R5865100: a held stub until slice VG-A scripts it"),
     ("vainglorious-037", "R5865100: a held stub until slice VG-C scripts it"),
     ("vainglorious-043", "R5865100: a held stub until slice VG-B scripts it"),
-    ("vainglorious-052", "R5865100: a held stub until slice VG-D scripts it"),
 ];
 
 fn flag_keys(script: &Script) -> Vec<String> {
