@@ -45478,6 +45478,20 @@
     "7234": {
       "action": "plan",
       "asks": [],
+      "file_wait": {
+        "behind": [
+          7267,
+          7207
+        ],
+        "building": [
+          7207
+        ],
+        "ends": "2026-12-14T16:27:18Z",
+        "paths": [
+          "crates/ai/README.md"
+        ],
+        "since": "2026-12-14T14:27:18Z"
+      },
       "handoff": {
         "at": "2026-12-14T13:48:44Z",
         "family": "claude",
