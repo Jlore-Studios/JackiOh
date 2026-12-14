@@ -69773,41 +69773,6 @@
     "checks": [
       {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-11-21T06:52:29Z",
-        "every": 5,
-        "findings": 0,
-        "head": "29e26cd8e1800af933432a1f8381513763d8cfc6",
-        "issue": 4369,
-        "merged_at": "2026-11-21T06:41:31Z",
-        "n": 415,
-        "pr": 4387,
-        "queued_at": "2026-11-21T06:41:31Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/44877067953",
-        "sha": "aada4130004fa11ea7aa59d1b4d8687934c3454e",
-        "started_at": "2026-11-21T06:45:32Z",
-        "status": "done",
-        "title": "Patch: the changed-cards fuzz rotation plays the Duos wave too",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "opus",
           "provider": "claude-1",
@@ -73290,7 +73255,9 @@
           "provider": "muse-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-14T14:41:38Z",
         "every": 5,
+        "findings": 0,
         "head": "45165bc6c28929e859d68fd258db8230531f7f83",
         "issue": 7229,
         "merged_at": "2026-12-14T14:36:13Z",
@@ -73303,12 +73270,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:6cc8836a-1797258945",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49311013924",
         "sha": "06c1e30fc2aab5a9b831767bce790a5361cffde7",
         "started_at": "2026-12-14T14:36:42Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: an Assault walk holds each FightOver to its fight's report, as the run's walk does",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 915
