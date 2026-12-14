@@ -70354,15 +70354,6 @@
         "run_id": "49191076372",
         "taken_asks": []
       },
-      "2": {
-        "area": "server",
-        "count": 4,
-        "last_run": "2026-12-14T01:17:26Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "49190716760",
-        "taken_asks": []
-      },
       "3": {
         "area": "client",
         "count": 4,
