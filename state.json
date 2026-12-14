@@ -42877,9 +42877,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T05:07:46Z",
+    "at": "2026-12-14T05:08:38Z",
     "url": "",
-    "what": "build #7160 on claude-4"
+    "what": "suggestions (ui) on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-14T04:56:15Z",
@@ -69383,20 +69383,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-12T20:53:05Z",
-        "number": 6854,
-        "title": "Patch: the analysis notebook triages Duos gate verdicts, not only 1v1 sweeps",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-12T21:13:24Z",
-        "number": 6857,
-        "title": "Patch: a username saved unchanged answers the unchanged verdict, not a changed-since-preview conflict",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T21:13:33Z",
         "number": 6858,
         "title": "Patch: the CORS preflight's allowed headers are held to what the web client sends",
@@ -70791,21 +70777,23 @@
         "title": "Patch: a reported chat message is kept until its report has had time to be read",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-09T13:47:46Z",
+        "number": 3482,
+        "title": "Patch: the cost and stats a card test's comment gives a helper card are held to the catalog",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-09T13:49:59Z",
+        "number": 3480,
+        "title": "Patch: ladder-bot calibration says why each unfinished game stopped, and counts the moves it had to replace",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-12T13:54:11Z",
-        "number": 3769,
-        "title": "Patch: dungeon enemies are dealt decks they can cast at their tier's mana",
-        "why": "rejected by @MaxGoetzmann"
-      },
-      {
-        "at": "2026-11-12T13:57:26Z",
-        "number": 3774,
-        "title": "Patch: the fuzz's dungeon starts deal the run's own enemy rows: mana caps under 4, smaller opening hands and slow draws",
-        "why": "rejected by @MaxGoetzmann"
-      },
       {
         "at": "2026-11-12T21:33:10Z",
         "number": 3794,
@@ -72095,11 +72083,23 @@
         "number": 3282,
         "title": "Patch: a reported chat message is kept until its report has had time to be read",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-09T13:47:46Z",
+        "number": 3482,
+        "title": "Patch: the cost and stats a card test's comment gives a helper card are held to the catalog",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-09T13:49:59Z",
+        "number": 3480,
+        "title": "Patch: ladder-bot calibration says why each unfinished game stopped, and counts the moves it had to replace",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T04:40:52Z",
-    "last_area": "client",
-    "last_run": "2026-12-14T04:40:52Z",
+    "idle_since": "2026-12-14T05:08:38Z",
+    "last_area": "ui",
+    "last_run": "2026-12-14T05:08:38Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -72112,9 +72112,18 @@
         "rejudge": [],
         "run_id": "49213995640",
         "taken_asks": []
+      },
+      "2": {
+        "area": "ui",
+        "count": 4,
+        "last_run": "2026-12-14T05:08:38Z",
+        "provider": "muse-4",
+        "rejudge": [],
+        "run_id": "pending:16aaef1c-1797224879",
+        "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T04:40:52Z",
+    "survey_on_at": "2026-12-14T05:08:38Z",
     "taken_asks": []
   },
   "usage": null,
