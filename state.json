@@ -43009,16 +43009,11 @@
     "what": "review #7175 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-14T05:22:55Z",
+    "at": "2026-12-14T05:34:23Z",
     "notes": [
-      "#7172: `rust (classify)` red in CI run 49217667533; stopped the rest of it; the run that holds it, or is queued for it, reads its CI",
-      "delivered build #7160 on claude-4 (run 49217090805): built",
-      "delivered review #7166 on claude-1 (run 49211436507): approved",
-      "started review #7174 on claude-4 (run 49219445999)",
-      "started build #7155 on claude-1 (run 49219555706)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` it refused a call; its limit resets at 2026-12-14T05:43:59Z; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7162 behind #7053 (being built now) (`crates/tools/tests/acceptance.rs`, `crates/ai/tests/ai/observe.rs`), until Mon 00:14 at most; #7167 behind #6835, #7053 (being built now) and #7171 (`crates/engine/src/combat.rs`, `crates/engine/src/testkit/invariants.rs`, `crates/engine/tests/rules/mod.rs` and 2 more), until Mon 00:45 at most",
-      "#7173: typed it Task",
-      "#7173: the production countdown, so `tracking`"
+      "delivered build #7130 on claude-3 (run 49203642778): built",
+      "started review #7175 on claude-3 (run 49221152976)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` it refused a call; its limit resets at 2026-12-14T05:43:59Z; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7162 behind #7053 (being built now) (`crates/tools/tests/acceptance.rs`, `crates/ai/tests/ai/observe.rs`), until Mon 00:14 at most; #7167 behind #6835, #7053 (being built now) and #7171 (`crates/engine/src/combat.rs`, `crates/engine/src/testkit/invariants.rs`, `crates/engine/tests/rules/mod.rs` and 2 more), until Mon 00:45 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -43722,7 +43717,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-14T05:22:55Z",
+  "loop_tick": "2026-12-14T05:34:23Z",
   "machine_disk": {
     "issue": null,
     "reading": {
