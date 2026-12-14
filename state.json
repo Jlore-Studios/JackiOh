@@ -43360,6 +43360,13 @@
     "7191": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T07:59:00Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Only the web client's craft editor, its stylesheet, a test id, a touch-registry line and tests change, with no engine, AI, cross-crate, migration or 40-file change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
