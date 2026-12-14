@@ -2428,7 +2428,7 @@ pub const RECURSION_LOG_TAGS: &[Tag] = &[Tag::Plagiarized];
 pub const RECURSION_LOG_CHAOS_ENTRIES: &[&str] = &["plagiarized"];
 
 /// R5237002, R5237005: the set whose cards, anywhere, keep records only they read
-/// (`recursion_log::fvh_kept`); no recorded game holds one (D14).
+/// (`recursion_log::fvh_kept`, which R7186000 latches once a Float is kept); no recorded game holds one (D14).
 pub const FVH_KEPT_SET: SetName = SetName::FelinorsVsHumans;
 
 #[cfg(test)]
