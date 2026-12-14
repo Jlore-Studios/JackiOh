@@ -7132,6 +7132,55 @@
       attack: { voice: "prof" },
       death: { voice: "prof" },
     },
+    "vainglorious-080": { // Yile, Mechanical Anomaly
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "vainglorious-080-1": { // Yile, Mechanical Anomaly Prime
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "vainglorious-080-2": { // Yile, Mechanical Anomaly Prime Prime
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "vainglorious-080-3": { // Mechanic Break v1
+      cast: { voice: "robot" },
+    },
+    "vainglorious-080-4": { // Mechanic Break v2
+      cast: { voice: "robot" },
+    },
+    "vainglorious-080-5": { // Mechanic Break v3
+      cast: { voice: "robot" },
+    },
+    "vainglorious-080-6": { // Fusatron-3000
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "vainglorious-081": { // The Mimicked Otherworld
+      cast: { voice: "whisper" },
+    },
+    "vainglorious-081-1": { // Mimicked Frost Lich
+      cast: { voice: "whisper" },
+    },
+    "vainglorious-081-2": { // Mimicked Elemental
+      play: { voice: "whisper" },
+      attack: { voice: "whisper" },
+      death: { voice: "whisper" },
+    },
+    "vainglorious-081-3": { // Mimicked Shadowreaper
+      cast: { voice: "whisper" },
+    },
+    "vainglorious-081-4": { // Mimicked The Hollow
+      cast: { voice: "whisper" },
+    },
+    "vainglorious-081-5": { // Mimicked Bloodreaver
+      cast: { voice: "whisper" },
+    },
     "vainglorious-082": { // DC Glitch
       cast: { voice: "goof" },
     },

@@ -13925,6 +13925,120 @@ vainglorious-079-1: # Arch Astrologist Prime
     name: "大星象师·究极"
     base: "战吼：弃掉你的手牌，并用随机异源牌将其填满。\n加码(+3)：它们的法力值消耗减少(2)点。"
     radiant: "战吼：弃掉你的手牌，并用随机光辉异源牌将其填满。\n加码(+3)：它们的法力值消耗减少(2)点。"
+vainglorious-080: # Yile, Mechanical Anomaly
+  flavour: Every bug he finds becomes a feature.
+  voice:
+    play: Patch incoming.
+    attack: Glitch!
+    death: Rebooting...
+  zh:
+    name: "机械异常·伊勒"
+    base: "战吼：将一张机械故障v1置入你的手牌。\n亡语：将一张机械异常·伊勒·究极洗入你的牌库。"
+    radiant: "战吼：将一张光辉机械故障v1置入你的手牌。\n亡语：将一张光辉机械异常·伊勒·究极洗入你的牌库。"
+vainglorious-080-1: # Yile, Mechanical Anomaly Prime
+  flavour: Version two fixed nothing and broke more.
+  voice:
+    play: Update applied.
+    attack: Overclock!
+    death: Rolling back.
+  zh:
+    name: "机械异常·伊勒·究极"
+    base: "战吼：将一张机械故障v2置入你的手牌。\n亡语：将一张机械异常·伊勒·究极究极洗入你的牌库。"
+    radiant: "战吼：将一张光辉机械故障v2置入你的手牌。\n亡语：将一张光辉机械异常·伊勒·究极究极洗入你的牌库。"
+vainglorious-080-2: # Yile, Mechanical Anomaly Prime Prime
+  flavour: The final build. Nobody tested it.
+  voice:
+    play: Final build.
+    attack: Crash!
+    death: Fatal error.
+  zh:
+    name: "机械异常·伊勒·究极究极"
+    base: "战吼：将一张机械故障v3置入你的手牌。"
+    radiant: "战吼：将一张光辉机械故障v3置入你的手牌。"
+vainglorious-080-3: # Mechanic Break v1
+  flavour: Turn it off and on again.
+  voice:
+    cast: It works!
+  zh:
+    name: "机械故障v1"
+    base: "以下效果之一，在制作时随机确定：一个单位获得无视嘲讽；从任一放逐区中发现一张牌并使其变为光辉；你的英雄获得+{armor}点无法降低的护甲；或将一张来自游戏中任何地方的牌置入你的手牌，优先稀有的牌。"
+    radiant: "抉择：一个单位获得无视嘲讽；从任一放逐区中发现一张牌并使其变为光辉；你的英雄获得+{armor}点无法降低的护甲；或将一张来自游戏中任何地方的牌置入你的手牌，优先稀有的牌。"
+vainglorious-080-4: # Mechanic Break v2
+  flavour: Works on my machine.
+  voice:
+    cast: Compiling!
+  zh:
+    name: "机械故障v2"
+    base: "以下效果之一，在制作时随机确定：将一个单位变形为拥有你的回合活化的场地法术；使一个单位获得“回合结束时：使此单位的攻击力和生命值翻倍。”；使一个单位获得法术免疫、不可摧毁和闪避；或获得{credits}信用点。"
+    radiant: "抉择：将一个单位变形为拥有你的回合活化的场地法术；使一个单位获得“回合结束时：使此单位的攻击力和生命值翻倍。”；使一个单位获得法术免疫、不可摧毁和闪避；或获得{credits}信用点。"
+vainglorious-080-5: # Mechanic Break v3
+  flavour: Ship it on a Friday.
+  voice:
+    cast: Deploying!
+  zh:
+    name: "机械故障v3"
+    base: "以下效果之一，在制作时随机确定：以守备表示召唤版本现状和巨石强森，它们的嘲讽生效；将API密钥钓鱼和末日骰子置入你的手牌，并在本局对战的剩余时间内拥有无限幸运；召唤一个融合机3000并触发其战吼；或用最强的单位填满你的场面。"
+    radiant: "抉择：以守备表示召唤版本现状和巨石强森，它们的嘲讽生效；将API密钥钓鱼和末日骰子置入你的手牌，并在本局对战的剩余时间内拥有无限幸运；召唤一个融合机3000并触发其战吼；或用最强的单位填满你的场面。"
+vainglorious-080-6: # Fusatron-3000
+  flavour: It eats the past and grows from it.
+  voice:
+    play: Fusion online.
+    attack: Absorb!
+    death: Systems... down.
+  zh:
+    name: "融合机3000"
+    base: "法术免疫\n战吼：放逐双方的墓地。\n光环：法力值消耗为({cost})或更低的永久牌被放逐。\n回合结束时：将任一放逐区中的所有单位融合进此单位。"
+    radiant: "法术免疫\n战吼：放逐双方的墓地。\n光环：法力值消耗为({cost})或更低的永久牌被放逐。\n回合结束时：将任一放逐区中的所有单位融合进此单位。"
+vainglorious-081: # The Mimicked Otherworld
+  flavour: A mirror of somewhere else, and its monsters.
+  voice:
+    cast: Reflections!
+  zh:
+    name: "仿造异界"
+    base: "将仿造冰霜巫妖、仿造暗影收割者、仿造空洞和仿造血掠者中的随机一张置入你的手牌。"
+    radiant: "选择光辉仿造冰霜巫妖、光辉仿造暗影收割者、光辉仿造空洞或光辉仿造血掠者中的一张，置入你的手牌。"
+vainglorious-081-1: # Mimicked Frost Lich
+  flavour: A borrowed winter, colder for being a copy.
+  voice:
+    cast: Winter comes.
+  zh:
+    name: "仿造冰霜巫妖"
+    base: "不可摧毁，不可变\n战吼：召唤一个仿造元素。\n激活：造成{damage}点穿透伤害。如果它消灭了一个单位，召唤一个仿造元素。"
+    radiant: "不可摧毁，不可变\n战吼：召唤一个光辉仿造元素。\n激活：造成{damage}点穿透伤害。如果它消灭了一个单位，召唤一个光辉仿造元素。"
+vainglorious-081-2: # Mimicked Elemental
+  flavour: Ice with a borrowed heart.
+  voice:
+    play: Frost forms.
+    attack: Freeze!
+    death: Melting.
+  zh:
+    name: "仿造元素"
+    base: "吸血\n此单位造成的伤害会冻结目标。"
+    radiant: "吸血\n此单位造成的伤害会冻结目标。"
+vainglorious-081-3: # Mimicked Shadowreaper
+  flavour: A reaper's shadow, sharp as the real one.
+  voice:
+    cast: Reap.
+  zh:
+    name: "仿造暗影收割者"
+    base: "不可摧毁，不可变\n战吼：消灭所有攻击力为5或更高的单位。\n激活：造成{damage}点伤害。\n光环：在你打出一张牌后，刷新此牌。"
+    radiant: "不可摧毁，不可变\n战吼：消灭所有攻击力为5或更高的敌方单位。\n激活：造成{damage}点穿透伤害。\n光环：在你打出一张牌后，刷新此牌。"
+vainglorious-081-4: # Mimicked The Hollow
+  flavour: An echo of nothing that repeats everything.
+  voice:
+    cast: Again.
+  zh:
+    name: "仿造空洞"
+    base: "不可摧毁，不可变\n战吼：你的英雄对伤害免疫，直到你的下个回合开始。\n激活：打出你上一张打出的法术或单位的复制。其法力值消耗减少({discount})点。"
+    radiant: "不可摧毁，不可变\n战吼：你的英雄对伤害免疫，直到你的下个回合开始。\n激活：免费打出你上一张打出的法术或单位的复制。"
+vainglorious-081-5: # Mimicked Bloodreaver
+  flavour: It remembers every friend that fell and calls them back.
+  voice:
+    cast: Rise, fallen.
+  zh:
+    name: "仿造血掠者"
+    base: "不可摧毁，不可变\n战吼：用本局对战中死亡的随机友方单位填满你的单位区。\n激活：造成{damage}点伤害。吸血。"
+    radiant: "不可摧毁，不可变\n战吼：用本局对战中死亡的最强友方单位填满你的单位区，并使它们获得+{buff}/+{buff}。\n激活：造成{damage}点伤害。吸血。"
 vainglorious-082: # DC Glitch
   flavour: Unplug the router at exactly the right moment.
   voice:

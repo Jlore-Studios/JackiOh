@@ -7482,6 +7482,55 @@
       "attack": "Cosmos!",
       "death": "Back to dust."
     },
+    "vainglorious-080": {
+      "play": "Patch incoming.",
+      "attack": "Glitch!",
+      "death": "Rebooting..."
+    },
+    "vainglorious-080-1": {
+      "play": "Update applied.",
+      "attack": "Overclock!",
+      "death": "Rolling back."
+    },
+    "vainglorious-080-2": {
+      "play": "Final build.",
+      "attack": "Crash!",
+      "death": "Fatal error."
+    },
+    "vainglorious-080-3": {
+      "cast": "It works!"
+    },
+    "vainglorious-080-4": {
+      "cast": "Compiling!"
+    },
+    "vainglorious-080-5": {
+      "cast": "Deploying!"
+    },
+    "vainglorious-080-6": {
+      "play": "Fusion online.",
+      "attack": "Absorb!",
+      "death": "Systems... down."
+    },
+    "vainglorious-081": {
+      "cast": "Reflections!"
+    },
+    "vainglorious-081-1": {
+      "cast": "Winter comes."
+    },
+    "vainglorious-081-2": {
+      "play": "Frost forms.",
+      "attack": "Freeze!",
+      "death": "Melting."
+    },
+    "vainglorious-081-3": {
+      "cast": "Reap."
+    },
+    "vainglorious-081-4": {
+      "cast": "Again."
+    },
+    "vainglorious-081-5": {
+      "cast": "Rise, fallen."
+    },
     "vainglorious-082": {
       "cast": "Lagging..."
     },

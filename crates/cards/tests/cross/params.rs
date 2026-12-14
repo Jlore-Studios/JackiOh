@@ -783,6 +783,8 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("vainglorious-065", PRICE),
         ("vainglorious-065", STRUCTURE),
         ("vainglorious-070", KEYWORD),
+        ("vainglorious-080-5", CARD_NAME),
+        ("vainglorious-081-3", PRICE),
         ("vainglorious-082", KEYWORD),
         ("vainglorious-082", STRUCTURE),
     ];
