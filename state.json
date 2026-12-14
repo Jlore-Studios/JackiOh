@@ -69620,13 +69620,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T03:48:16Z",
-        "number": 6919,
-        "title": "Patch: refused-send alerts drop once the dialog's picks change",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-13T03:48:25Z",
         "number": 6920,
         "title": "Patch: the Trade bar reads 1 Trade left with one Trade left",
@@ -71028,15 +71021,17 @@
         "title": "Patch: a Duos hotseat spec folds its log through the replay check",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T06:41:52Z",
+        "number": 7179,
+        "reason": "Survey's only-outlier claim is wrong: landing.tsx:80-86 keeps a persistent matchMedia list with a change listener outside mediaQuery.ts, so the no-persistent-list acceptance cannot hold",
+        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-22T06:18:47Z",
-        "number": 4467,
-        "title": "Patch: a daily test holds the ladder skill knob's order, full skill over mid over miss",
-        "why": "rejected by @MaxGoetzmann"
-      },
       {
         "at": "2026-11-22T16:01:57Z",
         "number": 4450,
@@ -72332,6 +72327,14 @@
         "number": 4370,
         "title": "Patch: a Duos hotseat spec folds its log through the replay check",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T06:41:52Z",
+        "number": 7179,
+        "reason": "Survey's only-outlier claim is wrong: landing.tsx:80-86 keeps a persistent matchMedia list with a change listener outside mediaQuery.ts, so the no-persistent-list acceptance cannot hold",
+        "salvage": "Migrate heroLayout.ts:23-50 currentLayout/subscribe onto queryList/subscribeTo keeping the same three queries and allowances, leaving landing.tsx:80 alone.",
+        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-14T06:35:02Z",
