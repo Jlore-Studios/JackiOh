@@ -45531,15 +45531,8 @@
       "taken_asks": []
     },
     "7243": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49297081798",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-14T13:36:24Z",
-        "until": "2026-12-14T14:06:24Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -45551,10 +45544,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"sed -n 140,230p apps/web/src/routes/Rematch.tsx; grep -n \\\"RematchWatcher\\\\|RematchButtons\\\\|over\\\\b\\\" apps/web/src/routes/match.tsx | head -40; grep -n \\\"usePlayAgain\\\\|elsewhere\\\" apps\u2026\n- Bash: {\"command\": \"ls spec/rulings | grep -E \\\"R7243|R3767\\\"; ls spec/pending | grep 7243; sed -n 450,465p apps/web/src/routes/match.tsx; sed -n 515,535p apps/web/src/routes/match.tsx; sed -n 605,615p apps\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-7243/*/tasks/bcz02se1v.output | tail -3; grep -n \\\"SeriesContinue\\\\|useSeries\\\\|joinSeries\\\\|navigate\\\\|goToMatch\\\" apps/web/src/ro\u2026\n- Bash: {\"command\": \"grep -n \\\"navigate\\\\|goToMatch\\\\|useMatchSeries\\\" apps/web/src/routes/SeriesBanner.tsx | head; sed -n 56,75p spec/README.md; grep -n \\\"RematchWatcher\\\\|usePlayAgain\\\\|useRematch\\\" -r app\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7243/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Line numbers in the issue have drifted; read the code, not the numbers.** In `apps/web/src/routes/\u2026\n- said: Planned.\n- Bash: {\"command\": \"tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-7243/ef108338-6e52-422c-80d3-a0c9afc72c30/tasks/bcz02se1v.output\"}\n- said: `cargo jackioh spec next 7243` printed `R7243000`, the id the plan uses, so nothing in the plan changes. The plan is in `.bot-plan.md`. Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-14T13:27:08Z",
       "owner_why": "it plans it",
@@ -45567,9 +45559,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-14T12:44:46Z",
       "requested_by": "jgoetzmann",
-      "run_id": "49297081798",
+      "run_id": "pending:a2abc1e3-1797255483",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T13:27:08Z",
+      "started_at": "2026-12-14T13:39:15Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -46223,9 +46215,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T13:34:42Z",
+    "at": "2026-12-14T13:39:15Z",
     "url": "",
-    "what": "plan #7242 on claude-7"
+    "what": "build #7243 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-14T13:22:20Z",
