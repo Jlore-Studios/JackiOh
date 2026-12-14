@@ -43382,15 +43382,8 @@
       "taken_asks": []
     },
     "7191": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49239094723",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-14T07:59:10Z",
-        "until": "2026-12-14T08:29:10Z"
-      },
       "difficulty_by": {
         "at": "2026-12-14T07:59:00Z",
         "difficulty": "medium",
@@ -43409,10 +43402,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7191/apps/web/src/game/craft/CraftEditor.tsx\", \"offset\": 560, \"limit\": 160}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7191/apps/web/src/game/touchTitles.registry.ts\", \"offset\": 30, \"limit\": 50}\n- Glob: {\"pattern\": \"apps/web/src/game/craft/*\"}\n- Grep: {\"pattern\": \"clickGuard|statusLine|role=\\\"status\\\"|aria-live|const hint|useState\", \"path\": \"/home/runner/work/_temp/work/item-7191/apps/web/src/game/craft/CraftEditor.tsx\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"reason|status\", \"path\": \"/home/runner/work/_temp/work/item-7191/apps/web/src/game/Marketplace.tsx\", \"output_mode\": \"content\", \"head_limit\": 30}\n- Grep: {\"pattern\": \"cannot take|aria-disabled|takes\", \"path\": \"/home/runner/work/_temp/work/item-7191/apps/web/src/game/craft/CraftEditor.test.tsx\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"press|desktop-only\", \"path\": \"/home/runner/work/_temp/work/item-7191/apps/web/src/game/touchTitles.registry.ts\", \"output_mode\": \"content\", \"head_limit\": 12}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7191/apps/web/src/game/craft/CraftEditor.tsx\", \"offset\": 296, \"limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7191/apps/web/src/game/Marketplace.tsx\", \"offset\": 78, \"limit\": 52}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7191/apps/web/src/game/craft/CraftEditor.test.tsx\", \"offset\": 262, \"limit\": 50}\n- Grep: {\"pattern\": \"marketplace-reason|craft-reasons|craft-code-error\", \"path\": \"/home/runner/work/_temp/work/item-7191/apps/web/src\", \"glob\": \"*.css\", \"output_mode\": \"content\", \"-A\": 8}\n- Grep: {\"pattern\": \"getByRole\\\\(\\\"status\\\"\\\\)|queryByRole\\\\(\\\"status\\\"\\\\)|getAllByRole\\\\(\\\"status\\\"\\\\)\", \"path\": \"/home/runner/work/_temp/work/item-7191/apps/web/src/game/craft\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"ls apps/web/src/game/touchTitles* && grep -rn \\\"R1182002\\\" spec/rulings/R1182002.md | head -3; sed -n 1,30p spec/rulings/R1182002.md; grep -n \\\"scratch\\\" apps/web/src/game/craft/CraftEdi\u2026\n- Bash: {\"command\": \"cd apps/web/src && sed -n 380,386p game/craft/CraftEditor.tsx; grep -rn \\\"marketReason\\\" --include=*.ts . | head -5; grep -n \\\"craft\\\" test/testid.ts 2>/dev/null | head; sed -n 1,40p gam\u2026\n- Bash: {\"command\": \"grep -n \\\"craft\\\" game/contract.ts | head; grep -n \\\"marketReason\\\\|market-reason\\\" -r . | head; sed -n 140,160p game/contract.ts\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7191/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Mirror `Marketplace.tsx:82-126`, not a new pattern.** Keep one piece of state in `CraftEditor` tha\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only the web client's craft editor, its stylesheet, a test id, a touch-registry line and tests change, with no engine, AI, cross-crate, migration or 40-file change.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-14T07:53:23Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -43425,9 +43417,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-14T07:50:00Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49239094723",
+      "run_id": "pending:153b2f90-1797235437",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T07:53:23Z",
+      "started_at": "2026-12-14T08:04:40Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -43454,9 +43446,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T08:03:43Z",
+    "at": "2026-12-14T08:04:40Z",
     "url": "",
-    "what": "build #7190 on muse-2"
+    "what": "build #7191 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-14T07:45:23Z",
