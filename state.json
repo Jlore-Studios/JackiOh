@@ -42997,10 +42997,8 @@
     "what": "suggestions (client) on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-14T05:47:00Z",
-    "notes": [
-      "#7175: `bot selftest` red in CI run 49220972153; stopped the rest of it; the run that holds it, or is queued for it, reads its CI"
-    ],
+    "at": "2026-12-14T05:54:11Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -43705,7 +43703,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-14T05:47:00Z",
+  "loop_tick": "2026-12-14T05:54:11Z",
   "machine_disk": {
     "issue": null,
     "reading": {
