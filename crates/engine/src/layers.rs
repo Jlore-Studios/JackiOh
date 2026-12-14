@@ -514,6 +514,50 @@ impl<'a> AuraTable<'a> {
     }
 }
 
+/// R1859007, R5237008, R1194000: whether `player`'s live `UnitsHaveKeyword` or `CardsHaveKeyword` lends, or an
+/// aura entry of a source `player` controls, could give a Unit of theirs that has not landed yet `kind`. A body
+/// with no instance cannot be asked an entry's `applies`, so any such entry counts, and R4508000's exception
+/// is not read: both can only overstate the grant.
+pub(crate) fn player_may_grant(auras: &AuraTable<'_>, player: PlayerId, kind: KeywordKind) -> bool {
+    let state = auras.state;
+    let lent = state.players[player]
+        .mods
+        .iter()
+        .any(|modifier| match &modifier.kind {
+            ModifierKind::UnitsHaveKeyword { keyword, .. }
+            | ModifierKind::CardsHaveKeyword { keyword, .. } => {
+                keyword.kind() == kind && crate::mana::modifier_is_live(state, modifier)
+            }
+            _ => false,
+        });
+    if lent {
+        return true;
+    }
+    let own: Vec<&str> = aura_sources(state)
+        .into_iter()
+        .filter(|source| source.controller == player)
+        .map(|source| source.id.as_str())
+        .collect();
+    if own.is_empty() {
+        return false;
+    }
+    let grants = |entries: &[SourcedAura<'_>]| {
+        entries.iter().any(|sourced| {
+            own.contains(&sourced.source)
+                && sourced
+                    .entry
+                    .mod_
+                    .keywords
+                    .as_deref()
+                    .is_some_and(|keywords| has_keyword(keywords, kind))
+        })
+    };
+    match auras.entries.as_deref() {
+        Some(entries) => grants(entries),
+        None => grants(&aura_entries(state)),
+    }
+}
+
 /// §6.1: keywords are "computed as a set per unit", viewed once (§10.8); Armor (§10.4), Lucky X and
 /// Durability (R5359004) sum, so keep every entry.
 fn as_set(keywords: &[Keyword]) -> Vec<Keyword> {

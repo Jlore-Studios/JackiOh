@@ -719,6 +719,307 @@ mod r5183000_the_armor_wears_hit_by_hit {
     }
 }
 
+/// Issue #7230: §10.7's Charge body is walled, with no dry run as with one, only by a Taunt it could legally
+/// attack (§4.2 step 3): one no attack may name (R3543002, R3551003) or a carried one (R446) binds nobody, and
+/// a Flying one in Attack Position binds only a Flying or Ranged body (R783002, R783003), its face's or one the
+/// viewer may lend it on arrival (R1859007, R1194000). Each case reads both paths (`main`).
+mod a_charge_body_is_walled_only_by_a_taunt_it_could_attack {
+    use jackioh_engine::script::{AuraEntry, CardScripts, Script, StatMod, StaticFlags, aura_hook};
+    use jackioh_engine::state::{CardInstance, find_instance_mut, new_instance};
+
+    use super::*;
+
+    const TAUNT: &str = "sco-taunt";
+    fn taunt() -> CardDef {
+        def(
+            "taunt",
+            json!({ "index": "16", "attack": 1, "health": 5, "keywords": [{ "kind": "Taunt" }] }),
+        )
+    }
+    const FLYING_TAUNT: &str = "sco-flying-taunt";
+    fn flying_taunt() -> CardDef {
+        def(
+            "flying-taunt",
+            json!({
+                "index": "17", "attack": 1, "health": 5,
+                "keywords": [{ "kind": "Taunt" }, { "kind": "Flying" }],
+            }),
+        )
+    }
+    const FLYING_CHARGER: &str = "sco-flying-charger";
+    fn flying_charger() -> CardDef {
+        def(
+            "flying-charger",
+            json!({
+                "index": "18", "attack": 4, "health": 4,
+                "keywords": [{ "kind": "Charge" }, { "kind": "Flying" }],
+            }),
+        )
+    }
+    const RANGED_CHARGER: &str = "sco-ranged-charger";
+    fn ranged_charger() -> CardDef {
+        def(
+            "ranged-charger",
+            json!({
+                "index": "19", "attack": 4, "health": 4,
+                "keywords": [{ "kind": "Charge" }, { "kind": "Ranged" }],
+            }),
+        )
+    }
+    /// R446: a backrow carrier (Classic+ #33's shape).
+    const CARRIER: &str = "sco-carrier";
+    fn carrier() -> CardDef {
+        def(
+            "carrier",
+            json!({ "index": "21", "cost": 2, "type": "Field Spell" }),
+        )
+    }
+    /// R1194000: an aura giving its controller's Units, in hand and on the field, Flying (Classic+ #33's).
+    const WINGS: &str = "sco-wings";
+    fn wings() -> CardDef {
+        def(
+            "wings",
+            json!({ "index": "22", "cost": 2, "type": "Field Spell" }),
+        )
+    }
+
+    fn extra() -> Vec<CardDef> {
+        vec![
+            taunt(),
+            flying_taunt(),
+            flying_charger(),
+            ranged_charger(),
+            carrier(),
+            wings(),
+        ]
+    }
+
+    fn register_extra_scripts() {
+        let mut registry = registered_scripts().clone();
+        let carry = Script {
+            static_flags: Some(StaticFlags {
+                carrier: Some(true),
+                ..StaticFlags::default()
+            }),
+            ..Script::default()
+        };
+        registry.insert(
+            CARRIER.to_string(),
+            CardScripts {
+                base: carry.clone(),
+                radiant: carry,
+            },
+        );
+        let wings = Script {
+            aura: Some(aura_hook(|args| {
+                let controller = args.self_.controller;
+                vec![AuraEntry {
+                    applies: Box::new(move |card: &CardInstance| match card.zone {
+                        Zone::Hand { player } => player == controller,
+                        Zone::Field { row: Row::Units, .. } => card.controller == controller,
+                        _ => false,
+                    }),
+                    mod_: StatMod {
+                        keywords: Some(vec![Keyword::Flying]),
+                        ..StatMod::default()
+                    },
+                }]
+            })),
+            ..Script::default()
+        };
+        registry.insert(
+            WINGS.to_string(),
+            CardScripts {
+                base: wings.clone(),
+                radiant: wings,
+            },
+        );
+        register_scripts(registry);
+    }
+
+    /// p1 with 4 mana and an empty board, p2's hero at 4 (every Charge body here hits for 4); `main` gives the
+    /// scorer its dry run.
+    fn board(seed: &str, main: bool) -> GameState {
+        let mut state = game(seed, &extra());
+        register_extra_scripts();
+        if main {
+            state.phase = Phase::Main;
+        }
+        state.players.p1.mana.current = 4;
+        state.players.p2.hero.health = 4;
+        state
+    }
+
+    fn priority_of(state: &GameState, id: &str) -> ScorePriority {
+        rank(state, P1, &no_options())
+            .into_iter()
+            .find(|entry| entry.def.id == id)
+            .unwrap_or_else(|| panic!("{id} is not ranked"))
+            .priority
+    }
+
+    fn edit(state: &mut GameState, card: &CardInstance, change: impl FnOnce(&mut CardInstance)) {
+        change(find_instance_mut(state, &card.id).expect("the card is in play"));
+    }
+
+    #[test]
+    fn a_plain_taunt_still_walls_the_scorers_charge_body() {
+        for main in [false, true] {
+            let mut state = board("charge-wall-plain", main);
+            put(&mut state, TAUNT, slot(P2, Row::Units, 1));
+            for charger in [CHARGER, FLYING_CHARGER, RANGED_CHARGER] {
+                assert_ne!(
+                    priority_of(&state, charger),
+                    ScorePriority::Lethal,
+                    "{charger}, main phase {main}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn r3543002_an_evasive_taunt_does_not_wall_the_scorers_charge_lethal() {
+        for main in [false, true] {
+            let mut state = board("charge-wall-evasive", main);
+            let taunt = put(&mut state, TAUNT, slot(P2, Row::Units, 1));
+            edit(&mut state, &taunt, |card| {
+                card.granted_keywords.push(json_as(json!({ "kind": "Evasive" })));
+            });
+            assert_eq!(
+                priority_of(&state, CHARGER),
+                ScorePriority::Lethal,
+                "main phase {main}"
+            );
+
+            // A second, nameable Taunt walls it again.
+            put(&mut state, TAUNT, slot(P2, Row::Units, 2));
+            assert_ne!(
+                priority_of(&state, CHARGER),
+                ScorePriority::Lethal,
+                "main phase {main}"
+            );
+        }
+    }
+
+    #[test]
+    fn r446_a_carried_taunt_does_not_wall_the_scorers_charge_lethal() {
+        for main in [false, true] {
+            let mut state = board("charge-wall-carried", main);
+            put(&mut state, CARRIER, slot(P2, Row::Backrow, 2));
+            let rider = new_instance(
+                &mut state,
+                TAUNT,
+                P2,
+                Zone::Field {
+                    player: P2,
+                    row: Row::Backrow,
+                    lane: 2,
+                },
+            );
+            let mut carried = vec![None; 5];
+            carried[1] = Some(rider.clone());
+            state.players.p2.carried = Some(carried);
+            assert!(
+                jackioh_engine::zones::is_carried(&state, &rider),
+                "the Taunt rides the carrier"
+            );
+            assert_eq!(
+                priority_of(&state, CHARGER),
+                ScorePriority::Lethal,
+                "main phase {main}"
+            );
+        }
+    }
+
+    #[test]
+    fn r783002_a_flying_taunt_walls_only_a_charge_body_that_can_reach_it() {
+        for main in [false, true] {
+            let mut state = board("charge-wall-flying", main);
+            let flier = put(&mut state, FLYING_TAUNT, slot(P2, Row::Units, 1));
+            edit(&mut state, &flier, |card| card.position = Some(Position::Atk));
+            assert_eq!(
+                priority_of(&state, CHARGER),
+                ScorePriority::Lethal,
+                "a plain body cannot attack it, main phase {main}"
+            );
+            for charger in [FLYING_CHARGER, RANGED_CHARGER] {
+                assert_ne!(
+                    priority_of(&state, charger),
+                    ScorePriority::Lethal,
+                    "{charger} may attack it, main phase {main}"
+                );
+            }
+
+            // R783003: in Defense Position any body may attack it, so it walls all three.
+            edit(&mut state, &flier, |card| card.position = Some(Position::Def));
+            for charger in [CHARGER, FLYING_CHARGER, RANGED_CHARGER] {
+                assert_ne!(
+                    priority_of(&state, charger),
+                    ScorePriority::Lethal,
+                    "{charger} in Defense Position, main phase {main}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn r1859007_a_lent_flying_lets_a_flying_taunt_wall_the_scorers_charge_body() {
+        for main in [false, true] {
+            let mut state = board("charge-wall-lent", main);
+            let flier = put(&mut state, FLYING_TAUNT, slot(P2, Row::Units, 1));
+            edit(&mut state, &flier, |card| card.position = Some(Position::Atk));
+            state.players.p1.mods.push(PlayerModifier {
+                id: "r1859007-wings".into(),
+                expiry: ModifierExpiry::Never,
+                kind: ModifierKind::UnitsHaveKeyword {
+                    keyword: Keyword::Flying,
+                    from_spell: None,
+                },
+            });
+            assert_ne!(
+                priority_of(&state, CHARGER),
+                ScorePriority::Lethal,
+                "the body lands Flying, main phase {main}"
+            );
+
+            // The enemy's lend gives p1's body nothing.
+            let lend = state.players.p1.mods.pop().expect("the lend");
+            state.players.p2.mods.push(lend);
+            assert_eq!(
+                priority_of(&state, CHARGER),
+                ScorePriority::Lethal,
+                "main phase {main}"
+            );
+        }
+    }
+
+    #[test]
+    fn r1194000_an_own_auras_flying_lets_a_flying_taunt_wall_the_scorers_charge_body() {
+        for main in [false, true] {
+            let mut state = board("charge-wall-aura", main);
+            let flier = put(&mut state, FLYING_TAUNT, slot(P2, Row::Units, 1));
+            edit(&mut state, &flier, |card| card.position = Some(Position::Atk));
+            put(&mut state, WINGS, slot(P1, Row::Backrow, 1));
+            assert_ne!(
+                priority_of(&state, CHARGER),
+                ScorePriority::Lethal,
+                "the body lands Flying, main phase {main}"
+            );
+
+            // The enemy's aura reaches only its own Units.
+            let mut state = board("charge-wall-enemy-aura", main);
+            let flier = put(&mut state, FLYING_TAUNT, slot(P2, Row::Units, 1));
+            edit(&mut state, &flier, |card| card.position = Some(Position::Atk));
+            put(&mut state, WINGS, slot(P2, Row::Backrow, 1));
+            assert_eq!(
+                priority_of(&state, CHARGER),
+                ScorePriority::Lethal,
+                "main phase {main}"
+            );
+        }
+    }
+}
+
 /// R636 (issue #7232): each Windfury attack is a full attack, and an attack on a hero takes no strike back, so
 /// the board's damage counts a hit per attack a Unit has left this turn, each its own entry in R5183000's
 /// series; a Charge body whose face prints Windfury brings two.
