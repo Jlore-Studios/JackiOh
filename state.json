@@ -44039,6 +44039,8 @@
       "taken_asks": []
     },
     "7206": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T09:02:20Z",
@@ -44052,8 +44054,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the replay-check binary tests fold a handicapped game, as the browser does\"} -->\n- Added one test to [crates/tools/tests/replay_check.rs](/home/runner/work/_temp/work/item-7198/crates/tools/tests/replay_check.rs): `replay_check_handicapped_game_folds_to_pinned_hash` pipes `{seed, decks, log, handicaps, state}` through the built `jackioh replay-check` binary and holds the exact th\u2026\n- How it works: the pinned record in `tests/fixtures/handicap-golden.json` is a golden-record line (`{v, seed, args, begin, steps, end}`) with no top-level `log`, so the new `handicap_check_input()` helper derives the binary input from it \u2014 setup from `args`, the log from `steps[].a` \u2014 folds it in-pr\u2026\n- Testing: `cargo test -p jackioh-tools --test replay_check` passes 6/6 (5 existing untouched plus the new one), `cargo fmt --check` exits 0, and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` passes. No `spec check` run: no ruling was added or cited and no spec text changed.\n- Decisions beyond the issue: none \u2014 the plan settled derivation, handicaps passthrough, the local `HANDICAP_HASH` const (following `golden.rs`'s pattern with a comment pointing at `crates/tools/src/golden.rs` as source of truth), fold-not-pin, and handicapped-only. `git status` shows only the one te\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7198 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7198/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7198,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T09:57:03Z",
         "from_run": "49249998375",
         "gates": [
           {
@@ -44159,7 +44164,14 @@
         "source": "build",
         "until": "2026-12-14T10:25:56Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-14T09:55:56Z",
+      "run_id": "pending:8d5bc13f-1797242192",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-14T09:57:03Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -44173,9 +44185,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T09:51:56Z",
+    "at": "2026-12-14T09:57:03Z",
     "url": "",
-    "what": "revise #7202 on muse-2"
+    "what": "review #7206 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-14T09:41:02Z",
