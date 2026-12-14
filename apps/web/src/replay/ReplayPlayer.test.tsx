@@ -995,6 +995,42 @@ describe("state 31 the newest move wins (#784, #6598)", () => {
     expect(screen.queryByTestId(replayTestid.failure)).toBeNull();
     expect(shownStep(), "the turn move, not a step").toBe(nextTurn);
   });
+
+  it("#1568 a turn move refused after Play was pressed stops Play under its failure", async () => {
+    writeSettings({ reduceMotion: true });
+    const healthy = fakeReplaySource(steps);
+    let refuse!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      refuse = resolve;
+    });
+    let first = true;
+    const flaky: FakeReplaySource = {
+      total: healthy.total,
+      calls: healthy.calls,
+      page: (from, count) => {
+        if (from === 0 || !first) return healthy.page(from, count);
+        // The first ask past page 0 (step 15's prefetch, which the turn move joins) is slow, then refused.
+        first = false;
+        healthy.calls.push(from);
+        return gate.then(() => Promise.reject(new ReplayFailure("error", "Couldn't reach JackiOh.")));
+      },
+    };
+    await open(flaky);
+    await jump(15);
+    await key({ key: "ArrowRight", shiftKey: true });
+    await press(replayTestid.play);
+    refuse();
+    await flush();
+    expect(screen.getByTestId(replayTestid.failure)).toHaveTextContent("Couldn't reach JackiOh.");
+    const asked = [...flaky.calls];
+    await advance(REPLAY_PLAY_GAP_MS * 3);
+    expect(flaky.calls, "Play asks for nothing behind the failure").toEqual(asked);
+
+    await press(replayTestid.retry);
+    const nextTurn = TURN_STARTS.find((start) => start > 15) ?? LAST;
+    expect(screen.queryByTestId(replayTestid.failure)).toBeNull();
+    expect(shownStep(), "Try again repeats the turn move from where it was asked").toBe(nextTurn);
+  });
 });
 
 describe("R4606000 the replay keeps the match's music", () => {

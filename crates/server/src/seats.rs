@@ -854,6 +854,37 @@ mod tests {
         assert_eq!(seats.of("filled"), Some(game("m2")));
     }
 
+    /// docs/implicit-states.md SL13: an end-to-end reseed boots the ledger again on a running server
+    /// (`api/e2e.rs`), so a fill can meet a door's pending seat; the seat stays the door's.
+    #[test]
+    fn r1523000_a_fill_leaves_a_pending_seat_to_its_door() {
+        let seats = Seats::default();
+        held(&seats, &["kept"], game("m0"));
+        let committing = seats.reserve(&["a"], game("m1")).expect("free");
+        let dropping = seats.reserve(&["b"], game("m2")).expect("free");
+        let retry = seats.reserve(&["kept"], game("m0")).expect("its own retry");
+        // The wiped record holds none of them, and names `a` and `b` elsewhere.
+        seats.fill(
+            [
+                ("a".to_string(), game("m8")),
+                ("b".to_string(), game("m9")),
+            ]
+            .into_iter()
+            .collect(),
+        );
+        assert_eq!(
+            (seats.of("a"), seats.of("b"), seats.of("kept")),
+            (Some(game("m1")), Some(game("m2")), Some(game("m0"))),
+            "the fill overwrites no pending seat"
+        );
+        committing.commit();
+        drop(dropping);
+        drop(retry);
+        assert_eq!(seats.of("a"), Some(game("m1")), "a commit holds it");
+        assert_eq!(seats.of("b"), None, "a drop gives it back to what it held before");
+        assert_eq!(seats.of("kept"), Some(game("m0")), "a retry given back leaves the seat held");
+    }
+
     #[test]
     fn r1523000_held_seats_reads_the_record() {
         let seated = |profile: &str, match_id: &str| SeatedProfile {

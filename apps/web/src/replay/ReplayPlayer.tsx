@@ -162,6 +162,8 @@ export default function ReplayPlayer({
       },
       (cause: unknown) => {
         if (wanted.current !== ticket) return;
+        // Play pressed while the turn's page was out does not bump `wanted`: a failure stops it, as `show`'s does.
+        setPlaying(false);
         retryMove.current = () => {
           goTurn(direction);
         };

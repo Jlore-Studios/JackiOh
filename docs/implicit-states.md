@@ -1666,7 +1666,7 @@ the replay player).
 | RP11 | a failure from a turn move, then Try again | Reachable: Shift+ArrowRight from page 0's last step while the next page is refused | Try again repeats the turn move, not a step (#1568: "asks for it again") | › "#1568 a turn move that failed is the move Try again repeats" (new) |
 | RP12 | `shareOnOpen`, a key during the opening's load | Reachable | The opening step still lands and its turn's GIF is made once (#6598, R768000) | › "#6598 arrow keys during loading do not steal the shared opening" |
 | RP13 | playing with `at` null | Unreachable: Play is in the toolbar, drawn only once a step is on the board | — | — |
-| RP14 | playing with a failure | Unreachable: `show`'s refusal stops Play before it sets the failure, `goTurn` stops it on entry, and the failure screen draws no Play | — | RP9's test |
+| RP14 | playing with a failure | Reachable: at step 15, Shift+ArrowRight while the next page is slow, Play (it is enabled while the turn's page is out, and Play does not bump `wanted`), then the page refused before Play's gap | Play stops and the failure says why, as RP9 (#1568); Try again repeats the turn move from where it was asked. **Was a mismatch, fixed:** `goTurn`'s refusal set the failure without stopping Play, so Play's timer kept fetching and moving the board behind the failure screen | › "#1568 a turn move refused after Play was pressed stops Play under its failure" (new; failed before the fix) |
 
 ## 32. A dev's watched game
 
@@ -1716,7 +1716,7 @@ between games, or over the same seat (a retry), or a committed seat; and the clo
 (`reading`) is open.
 
 **What moves it:** a door's `reserve`, then the lease's commit or drop; an ending (`end_game`, `release`); boot's
-`fill`; a reaper tick's `mark` and `settle`. Its rows are SL1 to SL14 (SL for the seat ledger).
+`fill`, and an end-to-end reseed's (`POST /api/e2e/reseed` boots the ledger again); a reaper tick's `mark` and `settle`. Its rows are SL1 to SL14 (SL for the seat ledger).
 
 | # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
 |---|---|---|---|---|
@@ -1731,8 +1731,8 @@ between games, or over the same seat (a retry), or a committed seat; and the clo
 | SL9 | committed, changed after an open read's mark | Reachable: a commit or an ending mid-read | Spared by that read; the next tick settles it (R1523000: "what changed mid-read waits a tick") | `::r1523000_settle_frees_and_adopts_but_leaves_what_moved_since_its_read` |
 | SL10 | pending at a settle | Reachable | Left alone (R1523000) | the same test |
 | SL11 | two reads open, the older settling last | Reachable: the reaper's tick and a matchmaker's release overlap | The older keeps what moved after it; with no read open the stamps go | `::r1523000_an_overlapping_reconcile_keeps_what_moved_after_the_older_read` |
-| SL12 | a read open across a fill | Reachable through `Seats`' API only (a fill is boot's) | It leaves what the fill wrote | `::r1523000_a_reconcile_open_across_a_fill_leaves_what_the_fill_wrote` |
-| SL13 | pending at a fill | Unreachable: `fill` runs only from `boot` (`app.rs`'s `crate::seats::boot`), before the port opens and any loop starts (R1523000), so no door holds a lease | — | — |
+| SL12 | a read open across a fill | Reachable through `Seats`' API, and in end-to-end mode by `POST /api/e2e/reseed` during a reaper tick (SL13) | It leaves what the fill wrote | `::r1523000_a_reconcile_open_across_a_fill_leaves_what_the_fill_wrote` |
+| SL13 | pending at a fill | Reachable in end-to-end mode only: `POST /api/e2e/reseed` (`api/e2e.rs`'s `seed_e2e_fixtures`) calls `crate::seats::boot` on a running server, so a door's lease can be out when it fills. In production `fill` runs only from boot, before the port opens and any loop starts (R1523000) | The pending seat stays its door's: the fill writes no pending profile, and the lease's commit holds it, its drop gives back what it held before, a retry's drop leaves the seat held (R1523000: "a pending seat already counts as taken", and SL2, SL7) | `::r1523000_a_fill_leaves_a_pending_seat_to_its_door` (new) |
 | SL14 | a lease's commit or drop finding its profile under another lease | Unreachable: while pending, nothing but its own lease writes the seat (`reserve` refuses, `release` and `end_game` skip it, `fill` and `settle` leave it), and a profile named twice in one `reserve` is reserved once | — | SL3's and SL4's tests |
 
 ## Not states (versions)
@@ -1987,7 +1987,8 @@ Each reads an older record; nothing is removed.
   board left an older move's late page free to land; #784's "the newest move asked for: an older one's answer is
   dropped") and DW12 (the dev's watched replay: Next stayed on while its page was out or refused, so a second press
   stacked the same start and Previous took two presses; `apps/admin/README.md`'s Next and Previous, and `froms`' own
-  "Previous walks back these"). F35 is #6670's fix, recorded.
+  "Previous walks back these"). RP14 (the replay player: a turn move refused after Play was pressed left Play running
+  behind the failure; #1568, and RP9's "a failure stops Play"). F35 is #6670's fix, recorded.
 - **#7207's mismatches named, not fixed:** none new; K9b stands, narrower (resume compares the format since #6731, still
   not the deck).
 - **#7207's unspecified:** W14 (a refused session write leaves an older build's `localStorage` copy, which a reload
