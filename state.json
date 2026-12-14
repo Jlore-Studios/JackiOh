@@ -43316,9 +43316,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T07:38:34Z",
+    "at": "2026-12-14T07:41:27Z",
     "url": "",
-    "what": "plan #7188 on muse-4"
+    "what": "suggestions (tests) on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-14T07:36:12Z",
@@ -69785,34 +69785,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T11:37:21Z",
-        "number": 7002,
-        "title": "Patch: the board's last Latin-digit counts read in the reader's digits",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T12:53:26Z",
-        "number": 7012,
-        "title": "Patch: the refused-match fallback reads in the reader's language",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T12:53:35Z",
-        "number": 7013,
-        "title": "Patch: an offline tap keeps the may-not-have-gone-through warning",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T13:01:12Z",
-        "number": 7014,
-        "title": "Patch: a 401 or 403 from any admin tab read ends the session or shows the forbidden screen",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-13T13:21:31Z",
         "number": 7017,
         "reason": "Reject: packages/ai/scripts/gate-merge.ts did exist until V28 deleted it in 6086518da, and SURFACE.md:1209 lists it as what gate.rs replaces, so the parenthetical is a historical replaces pointer, not a wrong reader",
@@ -71194,35 +71166,37 @@
         "title": "Patch: every admin tab's failed read offers Check again, as the Live and Game tabs do",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-11-24T14:41:06Z",
+        "number": 4693,
+        "title": "Patch: a GIGA Unit with Crater locks all four of its spanned zones on arrival",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-11-24T09:18:26Z",
+        "number": 4688,
+        "title": "Patch: spec 56's duplicate number in e2e resolves to spec 59 for board notices overlay",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-24T09:30:52Z",
+        "number": 4687,
+        "title": "Patch: the fuzz monitor fails a game in which an attack targets a card barred by attack restrictions",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-24T09:30:59Z",
+        "number": 4685,
+        "title": "Patch: 2v2 spectator authorization and live revocation check both teams' players against blocks",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-24T09:31:00Z",
-        "number": 4685,
-        "reason": "this undoes two decisions made on purpose. R2990003 rejected \"closing a watch whenever its watcher and anyone in the match stand blocked, which would let a rival end a friend's watch by blocking the watcher\", and R3731002 has a 2v2 watch refused by a block with the watched person's teammate only. Presence hiding Watch for a block with any of the four is the stricter half, also chosen. Opponents' blocks already keep their emotes apart (R2990003). Changing this is a design call for the maintainers",
-        "title": "Patch: 2v2 spectator authorization and live revocation check both teams' players against blocks",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
-        "at": "2026-11-24T13:50:15Z",
-        "number": 4730,
-        "title": "Patch: a banned account's open queue tickets pair with no one",
-        "why": "rejected by @MaxGoetzmann"
-      },
-      {
-        "at": "2026-11-24T18:43:00Z",
-        "number": 4767,
-        "title": "Patch: seedGame checks the route resolved its fixture decks",
-        "why": "rejected by @MaxGoetzmann"
-      },
-      {
-        "at": "2026-11-24T18:57:51Z",
-        "number": 4769,
-        "reason": "the blur is cosmetic (R3548001), hides one field of a card in its owner's view alone, and the card's other fields usually still name it, so a player who knows the cards reads through it as the AI does. No player can see the AI read past its own blur, and the issue says self-play can't measure any gain. That leaves a hard change to `redact` and `determinize`, with new sampling in every decision, for nothing anyone would notice.",
-        "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
-        "why": "rejected by @jgoetzmann"
-      },
       {
         "at": "2026-11-25T02:04:32Z",
         "number": 4830,
@@ -72498,15 +72472,48 @@
         "number": 4641,
         "title": "Patch: a static check that every game-playing e2e spec sets its seed",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-24T14:41:06Z",
+        "number": 4693,
+        "title": "Patch: a GIGA Unit with Crater locks all four of its spanned zones on arrival",
+        "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-11-24T09:18:26Z",
+        "number": 4688,
+        "title": "Patch: spec 56's duplicate number in e2e resolves to spec 59 for board notices overlay",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-24T09:30:52Z",
+        "number": 4687,
+        "title": "Patch: the fuzz monitor fails a game in which an attack targets a card barred by attack restrictions",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-24T09:30:59Z",
+        "number": 4685,
+        "title": "Patch: 2v2 spectator authorization and live revocation check both teams' players against blocks",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T07:34:55Z",
-    "last_area": "ui",
-    "last_run": "2026-12-14T07:34:55Z",
+    "idle_since": "2026-12-14T07:41:27Z",
+    "last_area": "tests",
+    "last_run": "2026-12-14T07:41:27Z",
     "provider": null,
     "requested": false,
     "run_id": null,
     "running": {
+      "1": {
+        "area": "tests",
+        "count": 4,
+        "last_run": "2026-12-14T07:41:27Z",
+        "provider": "muse-1",
+        "rejudge": [],
+        "run_id": "pending:4e6ac6fd-1797234049",
+        "taken_asks": []
+      },
       "2": {
         "area": "ui",
         "count": 4,
@@ -72526,7 +72533,7 @@
         "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T07:34:55Z",
+    "survey_on_at": "2026-12-14T07:41:27Z",
     "taken_asks": []
   },
   "usage": null,
