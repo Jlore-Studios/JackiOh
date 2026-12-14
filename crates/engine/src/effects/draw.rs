@@ -87,6 +87,8 @@ pub fn draw_from_library(args: DrawFromLibraryArgs) -> Effect {
             && let Some(live) = crate::state::find_instance_mut(ctx.state, &drawn_id)
         {
             live.granted_keywords.extend(keywords);
+            // R6554000: a given Lucky or Unlucky cancels its opposite at once.
+            crate::luck::settle(ctx.state, &drawn_id);
         }
     })
 }

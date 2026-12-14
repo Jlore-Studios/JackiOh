@@ -25,6 +25,10 @@ const DURABLE: &str = "fuse-num-durable";
 const ARMORED: &str = "fuse-num-armored";
 /// A (0) 1/5 Unit with Lucky 1, Armor 1 and Durability 1.
 const MIXED: &str = "fuse-num-mixed";
+/// A (0) 1/5 Unit with Lucky 2.
+const LUCKY_TWO: &str = "fuse-num-lucky-2";
+/// A (0) 1/5 Unit with Unlucky 1.
+const UNLUCKY: &str = "fuse-num-unlucky";
 /// A (0) 3/3 Unit with Tribute 1.
 const TRIBUTE_ONE: &str = "fuse-num-tribute-1";
 /// A (0) 3/3 Unit with Tribute 2.
@@ -79,6 +83,8 @@ fn defs() -> Vec<CardDef> {
         ),
         card(5359105, TRIBUTE_ONE, tribute_unit, vec![]),
         card(5359106, TRIBUTE_TWO, tribute_unit, vec![]),
+        card(5359107, LUCKY_TWO, unit, vec![Keyword::Lucky { n: TWO }]),
+        card(5359108, UNLUCKY, unit, vec![Keyword::Unlucky { n: ONE }]),
     ]
 }
 
@@ -95,7 +101,7 @@ fn tribute(n: i32) -> CardScripts {
 
 fn scripts() -> IndexMap<String, CardScripts> {
     let mut all: IndexMap<String, CardScripts> = IndexMap::new();
-    for id in [PLAIN, LUCKY, DURABLE, ARMORED, MIXED] {
+    for id in [PLAIN, LUCKY, DURABLE, ARMORED, MIXED, LUCKY_TWO, UNLUCKY] {
         all.insert(id.to_string(), both(Script::default()));
     }
     all.insert(TRIBUTE_ONE.to_string(), tribute(ONE));
@@ -283,6 +289,35 @@ mod r5359002_a_fusion_sums_its_numbered_keywords {
         }
         assert_eq!(unit.armor, TWO);
     }
+}
+
+/// R6554000: the fused face still sums both (R5359002); the instance reads their difference.
+#[test]
+fn r6554000_a_fusion_of_lucky_2_and_unlucky_1_is_lucky_1() {
+    let s = board(
+        "r6554000-fusion",
+        json!({ "field": [{ "def": LUCKY_TWO, "lane": 1 }, { "def": UNLUCKY, "lane": 2 }] }),
+    );
+    let kept = s.unit(P1, 1).expect("no Unit in lane 1").id.clone();
+    let other = s.unit(P1, 2).expect("no Unit in lane 2").id.clone();
+    let mut s = s;
+    let fused = fuse_into(s.state_mut(), &other, &kept);
+    let state = s.state();
+    let keywords = layers::card_keywords(state, &fused);
+    assert_eq!(
+        of_kind(&keywords, KeywordKind::Lucky),
+        vec![Keyword::Lucky { n: ONE }]
+    );
+    assert!(
+        of_kind(&keywords, KeywordKind::Unlucky).is_empty(),
+        "{keywords:?}"
+    );
+    assert_eq!(lucky_on(state, &fused), ONE);
+    let def = fused_def(state, &fused);
+    assert_eq!(
+        of_kind(&def.base.keywords, KeywordKind::Unlucky),
+        vec![Keyword::Unlucky { n: ONE }]
+    );
 }
 
 mod r5359003_a_fusions_tribute_x_sums {

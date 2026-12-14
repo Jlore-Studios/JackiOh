@@ -526,6 +526,12 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub contained: Option<ContainedUntil>,
+    /// R6554000: what a given Lucky or Unlucky cancelled off the face's opposite, by keyword (`"Lucky"`,
+    /// `"Unlucky"`), the given entry lowered beside it (`luck::settle`); R78's reset clears it with the given
+    /// keywords (R215).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub given_luck_cancelled: Option<IndexMap<String, i32>>,
 }
 
 /// R783004, R1040, R1044: what a face-down set Trap carries until revealed: `cloaked`, set turn, Echo (none
@@ -2982,6 +2988,7 @@ pub fn new_instance(state: &mut impl NextId, def_id: &str, owner: PlayerId, zone
         started_in: None,
         attack_this_turn: None,
         contained: None,
+        given_luck_cancelled: None,
     };
     *next_id += 1;
     // R3548002: a minted Warhero Token's worth starts at 0; R3538002: past versions ride along.

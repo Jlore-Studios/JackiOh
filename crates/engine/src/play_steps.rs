@@ -1878,6 +1878,8 @@ fn give_next_spell_keywords(sink: &mut EngineSink<'_>, card: &CardInstance, play
             !had
         });
         if given {
+            // R6554000: a given Lucky or Unlucky cancels its opposite at once.
+            crate::luck::settle(sink.state, &card.id);
             sink.events.push(GameEvent::KeywordGranted {
                 instance_id: card.id.clone(),
                 keyword: keyword.clone(),

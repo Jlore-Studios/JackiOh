@@ -1225,6 +1225,8 @@ pub fn reset_instance(instance: &mut CardInstance) {
     instance.damage = 0;
     instance.buffs = AttackHealth { attack: 0, health: 0 };
     instance.granted_keywords = Vec::new();
+    // R6554000: what a given Lucky or Unlucky cancelled goes with it.
+    instance.given_luck_cancelled = None;
     // ME-GRANT (MD-D13): granted Death abilities go (R78).
     instance.grants = None;
     instance.vanilla = false;

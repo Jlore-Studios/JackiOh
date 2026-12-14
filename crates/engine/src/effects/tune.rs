@@ -406,6 +406,8 @@ pub fn lose_keyword(args: LoseKeywordArgs) -> Effect {
             return;
         }
         remove_kind(ctx.state, &card.id, args.kind);
+        // R6554000: what a lost Lucky or Unlucky cancelled stays gone.
+        crate::luck::settle(ctx.state, &card.id);
     })
 }
 
@@ -534,12 +536,18 @@ fn x_items(
                 });
             }
             Some(printed) => {
-                // R5236021: Unlucky steps from 0.
+                // R5236021: Unlucky steps from 0. R6554000: Lucky and Unlucky move as shown, less what
+                // cancelled off them, so a Buff brings no cancelled Lucky back and a Nerf never takes the
+                // Lucky left below the floor.
                 let stepped = with_x_step(card, &key, delta);
-                let after = if entry.key == NumberedKey::Unlucky {
-                    unlucky_of(&stepped, printed)
-                } else {
-                    tuned_count(&stepped, &key, printed)
+                let (off_lucky, off_unlucky) = crate::luck::face_offsets(card);
+                let after = match entry.key {
+                    NumberedKey::Unlucky => crate::luck::shown(unlucky_of(&stepped, printed), off_unlucky),
+                    NumberedKey::Lucky => TUNED_FLOOR.max(crate::luck::shown(
+                        tuned_count(&stepped, &key, printed),
+                        off_lucky,
+                    )),
+                    _ => tuned_count(&stepped, &key, printed),
                 };
                 if after == entry.value {
                     continue;
@@ -919,7 +927,10 @@ fn tune_once_with(
         TuningChange::None
     } else {
         let row = pick_one(ctx, &menu);
-        apply_row(ctx, &card.id, direction, row)
+        let change = apply_row(ctx, &card.id, direction, row);
+        // R6554000: a Nerf's Unlucky cancels Lucky at once; a removed one leaves less to cancel.
+        crate::luck::settle(ctx.state, &card.id);
+        change
     };
     let hidden_from = if hidden_from.is_empty() {
         None
@@ -1121,10 +1132,19 @@ fn write_number(ctx: &mut EffectContext<'_>, card_id: &str, number: &NumberRef, 
                 }
                 return;
             }
+            // R6554000: Lucky and Unlucky are set as shown, so what cancelled off them stays off.
+            let (off_lucky, off_unlucky) = crate::luck::face_offsets(&card);
+            let off = if key == KeywordKind::Lucky.as_str() {
+                off_lucky
+            } else if key == KeywordKind::Unlucky.as_str() {
+                off_unlucky
+            } else {
+                0
+            };
             if let Some(live) = find_instance_mut(ctx.state, card_id) {
                 let tuning = tuning_of(live);
                 let mut set: IndexMap<String, i32> = tuning.set.clone().unwrap_or_default();
-                set.insert(key.to_string(), value);
+                set.insert(key.to_string(), value + off);
                 tuning.set = Some(set);
                 let mut x: IndexMap<String, i32> = tuning.x.clone().unwrap_or_default();
                 x.shift_remove(key);
@@ -1175,6 +1195,8 @@ pub fn set_number(args: SetNumberArgs) -> Effect {
         }
         let hidden_from = unreadable_by(ctx.state, &card);
         write_number(ctx, &card.id, &number, value);
+        // R6554000: a number set cancels as any other Lucky or Unlucky does.
+        crate::luck::settle(ctx.state, &card.id);
         let card = find_instance(ctx.state, &card.id).cloned().unwrap_or(card);
         let came_to = number_on(ctx.state, &card, &number).unwrap_or(value);
         ctx.events.push(GameEvent::NumberChanged {
@@ -1362,6 +1384,8 @@ pub fn gain_keyword_for_good(args: GainKeywordForGoodArgs) -> Effect {
         let mut added = tuning.add_keywords.clone().unwrap_or_default();
         added.push(args.keyword.clone());
         tuning.add_keywords = Some(added);
+        // R6554000: a kept Lucky cancels Unlucky at once, as tuning, in every zone.
+        crate::luck::settle(ctx.state, &card_id);
         ctx.events.push(GameEvent::KeywordGranted {
             instance_id: card_id,
             keyword: args.keyword.clone(),
