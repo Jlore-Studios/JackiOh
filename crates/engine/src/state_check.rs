@@ -1177,6 +1177,10 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
             continue;
         }
 
+        // R5865311: an exile aura's low-cost permanents go first, restarting the check.
+        if crate::exile_aura::exile_cheap_permanents(sink) {
+            continue;
+        }
         // MD-D31, R1124: it asks nothing, so an open prompt (R156) is no bar.
         exile_marked(sink);
         if sink.state.result.is_some() {

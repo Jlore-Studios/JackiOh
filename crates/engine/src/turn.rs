@@ -29,7 +29,7 @@ pub const EXTRA_TURN_MODIFIER_ID: &str = "extraTurns";
 /// rest-of-game effect (R458), re-entered as `controller`. R5189000: each is its own run, marked `delayed`;
 /// a rest-of-game effect's marker names only its definition, withheld where only a hidden card holds it
 /// (`hook_marks::mark_cardless_hook`). The engine's own delayed kinds never come here, so are never marked.
-fn run_resume_for(sink: &mut EngineSink, resume: &Resume, controller: PlayerId) {
+pub(crate) fn run_resume_for(sink: &mut EngineSink, resume: &Resume, controller: PlayerId) {
     let _ = crate::prompts::run_resume(
         sink,
         resume,

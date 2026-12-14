@@ -29,6 +29,24 @@ pub fn win_game(args: WinGameArgs) -> Effect {
     })
 }
 
+/// `loseGame`'s arguments.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct LoseGameArgs {
+    /// Who loses; default the controller.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player: Option<PlayerSpec>,
+}
+
+/// R5865305 (VG #82 DC Glitch's ban): the player loses, their opponent winning as `winGame` makes them (R850).
+pub fn lose_game(args: LoseGameArgs) -> Effect {
+    Effect::new("loseGame", move |ctx| {
+        let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
+        ctx.sink.state.players[crate::wire::opponent_of(player)].won_by_effect = Some(true);
+    })
+}
+
 /// `altWin`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]

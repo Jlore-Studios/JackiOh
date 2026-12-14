@@ -77,7 +77,8 @@ pub(crate) fn rolls_crit(
         return false;
     }
     let chance = crit_chance(sink.state, source);
-    let crit = if chance >= 1.0 {
+    // R5865312: infinite luck crits without a roll.
+    let crit = if chance >= 1.0 || crate::query::has_infinite_luck(sink.state, source.controller) {
         true
     } else {
         let luck = crate::query::lucky_on(sink.state, source);

@@ -1284,6 +1284,8 @@ pub fn reset_instance(instance: &mut CardInstance) {
     // R4591000, R4591001: a set Attack and Containment.
     instance.attack_this_turn = None;
     instance.contained = None;
+    // R5865314: a card back tracks afresh.
+    instance.tracked_plays = None;
 }
 
 /// R766: a card reaching a graveyard or exile costs its printed cost again (R65), a fused card its fused
@@ -1316,6 +1318,8 @@ fn forget_watchers(state: &mut GameState, instance_id: &str) {
 /// R1140: leaving a hand ends a card's stay: its `handWatch`es stop (one watching nothing is dropped), and
 /// back in hand it is a new stay (R174), its mark dropped at the next sweep. Every hand removal calls it.
 pub fn forget_hand_watch(state: &mut GameState, instance_id: &str) {
+    // R5865300: a revealed card leaving is hidden again should it come back.
+    crate::revealed_hand::forget_revealed(state, instance_id);
     if !state.delayed.iter().any(|effect| {
         effect
             .hand_watch

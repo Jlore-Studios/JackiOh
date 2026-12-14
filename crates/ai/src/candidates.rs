@@ -13,7 +13,7 @@ use jackioh_engine::{
     attack_restriction, beneath_at, canonical, card_at, card_keywords, card_type_of_face, carried_at,
     cleave_struck, condition_active, converts_to, damage_pool_of, effective_cost, effective_life, find_def,
     find_instance, find_instance_mut, flags_of, half_of_lane, has_keyword, is_locked, lane_multiplier_for,
-    legal_actions, midlane_lanes_of, occupant_at, pays_credits_like_a_resource, permanents_beside, pierces,
+    legal_actions, midlane_lanes_of, occupant_at, pays_credits_like_a_resource, permanents_beside,
     position_after_switch, riders_of, row_size, slot_of, strike_back_multiplier_for, subsystems,
     unit_damage_cap, unit_view, units_on_field_of,
 };
@@ -23,6 +23,7 @@ use crate::config::{
     AI_EVAL, AI_HELD_UNSUPPORTED, AI_HELD_WHILE_DOOMED, AI_LAST_RESORT, AI_LAST_RESORT_DIRE_LIFE,
     AI_LAST_RESORT_REFILLED, AI_PLAYS_PER_TURN, AI_SAME_CARD_PLAYS_PER_TURN, AI_SEARCH, AI_TRADED_UNFREED,
 };
+use crate::crits::{crit_strike, strike_pierces};
 use crate::evaluate::{
     Prices, afflicted_before_swing, can_swing, crumbles_before_swing, dead_in_hand, deft_in_defense,
     exiles_what_it_damages, face_threat, feng_shui_acts, feng_shui_verdict, kept_sick_bars,
@@ -182,11 +183,14 @@ pub(crate) fn exchange(
     t: &UnitView,
 ) -> Exchange {
     let bonus = attack_mod_for(state, attacker, defender);
+    // R5865500: each strike a sure crit doubles; a chance crit counts none.
+    let hit = (a.attack + bonus.attack) * lane_multiplier_for(state, attacker, defender);
+    let strike_back = t.attack * strike_back_multiplier_for(state, defender, attacker);
     Exchange {
-        hit: (a.attack + bonus.attack) * lane_multiplier_for(state, attacker, defender),
+        hit: crit_strike(state, attacker, hit),
         poisonous: bonus.poisonous || has_keyword(&a.keywords, KeywordKind::Poisonous),
-        strike_back: t.attack * strike_back_multiplier_for(state, defender, attacker),
-        splash: a.attack + bonus.attack,
+        strike_back: crit_strike(state, defender, strike_back),
+        splash: crit_strike(state, attacker, a.attack + bonus.attack),
     }
 }
 
@@ -223,7 +227,8 @@ pub(crate) fn side_of(state: &GameState, unit: &CardInstance) -> Side {
         first_strike: has_keyword(&view.keywords, KeywordKind::FirstStrike),
         poisonous: has_keyword(&view.keywords, KeywordKind::Poisonous),
         fragile: has_keyword(&view.keywords, KeywordKind::Fragile),
-        pierce: pierces(state, Some(unit), None),
+        // R5865500: a sure crit has Pierce.
+        pierce: strike_pierces(state, unit),
         cap: unit_damage_cap(state, unit),
         exiles: exiles_what_it_damages(state, unit, &AI_EVAL),
         converts: if read { converts_to(state, unit) } else { None },

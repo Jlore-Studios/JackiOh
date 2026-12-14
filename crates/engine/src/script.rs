@@ -430,6 +430,10 @@ pub struct StaticFlags {
     /// R5865010: cast from its graveyard once it has been discarded (§6.2, `discard_cast.rs`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cast_on_discard: Option<bool>,
+    /// R5865311 (VG #80.6 Fusatron-3000): "All permanents that cost (N) or less are exiled" while it acts
+    /// (`exile_aura.rs`); the declared `exileCost`, else this.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exiles_costing_at_most: Option<i32>,
     /// Starts in the opening hand instead of a draw (§6.2).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quickdraw: Option<bool>,

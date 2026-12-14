@@ -199,6 +199,11 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub fixed_x: Option<i32>,
+    /// R5865303, R5865304: the numbers printed on it when it was made (`CardInstance.stamped`). Only on a card
+    /// the viewer may read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub stamped: Option<IndexMap<String, i32>>,
     /// R3548001: what the owner's Woozy stamp blurs, on their view alone; sent under the old name (R5181000).
     #[serde(rename = "tipsyBlur", default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -665,6 +670,10 @@ pub struct UnitView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub split_chain: Option<u32>,
+    /// R5865314 (VG #54 Viola): the plays this Unit tracks, oldest first, on both seats. Absent with none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub tracked_plays: Option<Vec<crate::recursion_log::FaceUpPlay>>,
 }
 
 /// A public backrow card's counters: `grade` is #93's, 1..6, with `gradeLetter`, E..S, named by the engine so
@@ -1073,6 +1082,19 @@ impl RowFlags {
     }
 }
 
+/// R5865300: one card of a hidden hand revealed to the viewer, at its place in that hand.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct RevealedHandCard {
+    pub index: i32,
+    pub card: CardView,
+}
+
 /// R1223–R1225: a credit line: what its controller can still borrow (`available`), the instalments owed
 /// (`owed`, next first), the last taken (`locked`) and, under a lapsing face, `used` this turn. Public, as
 /// lenders are face-up and the schedule is public.
@@ -1185,6 +1207,11 @@ pub struct SideView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hand_marked: Option<i32>,
+    /// R5865300: on the opponent's seat while their hand is a count, the cards in it revealed one at a time,
+    /// each with its place in that hand. Absent when none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub revealed_hand: Option<Vec<RevealedHandCard>>,
     /// R1223: this seat's credit line; absent with no line, debt or locked instalment, so a creditless game
     /// views as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -166,6 +166,11 @@ pub fn expire_modifiers(sink: &mut EngineSink<'_>, player: PlayerId) {
                     player: of,
                     from_turn,
                 } => !(*of == player && turn > *from_turn),
+                // R5865305: through that many of its player's turns.
+                ModifierExpiry::ThroughOwnTurn {
+                    player: of,
+                    turns_started,
+                } => !(*of == player && sink.state.players[player].turns_started >= *turns_started),
                 _ => true,
             })
             .collect();

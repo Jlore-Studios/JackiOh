@@ -1758,6 +1758,9 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
     // R1848002: so is Poisonous for the next Spell.
     let card = live_or(sink.state, &card);
     give_next_spell_keywords(sink, &card, run.player);
+    // R5865301: the next face-up card from hand takes Lucky.
+    let card = live_or(sink.state, &card);
+    give_next_card_lucky(sink, &card, run.player, run.cast == Some(true));
     // R4590001: random-drawn targets spend one modifier.
     let card = live_or(sink.state, &card);
     spend_random_targets_next_spell(sink, &card, run.player, run.cast == Some(true));
@@ -1885,6 +1888,39 @@ fn give_next_spell_keywords(sink: &mut EngineSink<'_>, card: &CardInstance, play
             });
         }
         remove_modifier(sink, player, &modifier.id);
+    }
+}
+
+/// R5865301 (VG #19): every live `luckyNextCard` goes, summed, to a face-up play from hand (not a cast, R70,
+/// nor a face-down set, R783005) as one granted Lucky (R78's reset ends it).
+fn give_next_card_lucky(sink: &mut EngineSink<'_>, card: &CardInstance, player: PlayerId, cast: bool) {
+    if cast || card.set_as.is_some() {
+        return;
+    }
+    let spent: Vec<(String, i32)> = sink.state.players[player]
+        .mods
+        .iter()
+        .filter(|modifier| modifier_is_live(sink.state, modifier))
+        .filter_map(|modifier| match modifier.kind {
+            ModifierKind::LuckyNextCard { amount } => Some((modifier.id.clone(), amount)),
+            _ => None,
+        })
+        .collect();
+    let total: i32 = spent.iter().map(|(_, amount)| amount).sum();
+    if spent.is_empty() || total <= 0 {
+        return;
+    }
+    let keyword = crate::wire::Keyword::Lucky { n: total };
+    if let Some(stamped) = find_instance_mut(sink.state, &card.id) {
+        stamped.granted_keywords.push(keyword.clone());
+        sink.events.push(GameEvent::KeywordGranted {
+            instance_id: card.id.clone(),
+            keyword,
+            lost: None,
+        });
+    }
+    for (id, _) in spent {
+        remove_modifier(sink, player, &id);
     }
 }
 

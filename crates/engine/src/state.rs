@@ -474,6 +474,17 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub fixed_x: Option<i32>,
+    /// R5865303, R5865304 (VG #62.1 Second Jolt, #75, #80.3–#80.5): numbers printed on this card when it was
+    /// made (`effects::stamp`, `addToHand`'s `stamped`): a damage, a heal, the one effect of several it has. Kept
+    /// through every zone and reset and by a copy, not by a Transform (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub stamped: Option<IndexMap<String, i32>>,
+    /// R5865314 (VG #54 Viola): the plays this card tracks (`effects::track_play`), oldest first, public;
+    /// R78's reset clears them (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub tracked_plays: Option<Vec<crate::recursion_log::FaceUpPlay>>,
     /// R1845000: hidden Nerfs landing at §10.5 step 3 of its next play or cast (R1845001); kept in every
     /// zone, not by a copy or Transform (R57) (D3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -607,6 +618,12 @@ pub enum ModifierExpiry {
     },
     Used,
     Never,
+    /// R5865305 (VG #82 DC Glitch): through the cleanup of `player`'s turn once their `turns_started` reaches
+    /// `turns_started`.
+    ThroughOwnTurn {
+        player: PlayerId,
+        turns_started: i32,
+    },
 }
 
 /// One price rung (E15). `types`: card types by running face (B2.7, `faces::card_type_of`), all if absent;
@@ -871,6 +888,15 @@ pub enum ModifierKind {
     /// R5700060 (FvH #100's entry 7): every Unit and Field Spell this player controls on the field, in hand,
     /// deck or graveyard, or resolving, has GIGA (`layers::lasting_giga`), arrivals too. Expiry `never`.
     GigaUnitsAndFieldSpells,
+    // ---- Vainglorious (issue #5865) ----
+    /// R5865301 (VG #19 Minion's Foot): the next card this player plays face-up from hand gains Lucky
+    /// `amount`, every such modifier spent and summed (`play_steps::give_next_card_lucky`). Expiry `used`.
+    LuckyNextCard {
+        amount: i32,
+    },
+    /// R5865312 (VG #80.5 Mechanic Break v3): this player has infinite luck for the game (`query::lucky_on`,
+    /// `query::luck_of`, `crit`). Expiry `never`.
+    InfiniteLuck,
 }
 
 /// `{ id; expiry } & (kind union)`: a player modifier (§10.1 `PlayerState.mods`), its kind's fields
@@ -1569,6 +1595,11 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hand_cap: Option<i32>,
+    /// R5865300 (VG #31 VG Flare): this player's hand cards revealed to the opponent, each until it leaves the
+    /// hand (`revealed_hand::forget_revealed`); a card arriving later stays hidden (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub revealed_hand_cards: Option<Vec<String>>,
     /// ME-JADE, R961: this player's public Jade Counter, which only rises (`effects::jade`) (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -2400,6 +2431,7 @@ pub fn create_player_state() -> PlayerState {
         recursion: None,
         draws: None,
         hand_cap: None,
+        revealed_hand_cards: None,
         jade: None,
         lost_refresh_through: None,
         mana_crystals: None,
@@ -2970,6 +3002,8 @@ pub fn new_instance(state: &mut impl NextId, def_id: &str, owner: PlayerId, zone
         granted_tags: None,
         grants: None,
         fixed_x: None,
+        stamped: None,
+        tracked_plays: None,
         hidden_nerfs: None,
         shown_to_opponent: None,
         evolved: None,
