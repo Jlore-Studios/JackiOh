@@ -710,9 +710,11 @@ before.
   built.
 - **A plan call's own limit** (#6086). `call_timeout_minutes` is one number, the limit of every
   model call, or a number per call beside a `default` (`config.CallLimitKeys`: the roles, `judge`
-  and `split`). The night bot stops a plan call at 45 minutes and every other at 150; Squishy
-  keeps one number. A plan call stopped by its limit fails its run with a reason that names the
-  call limit, not a usage cap, and its draft is kept for the next planner.
+  and `split`). Both bots stop a plan call at 45 minutes; every other call stops at 150 on the
+  night bot and at 300 on Squishy. Each plan limit is above its bot's longest completed plan (the
+  night bot's figures are on #5993; Squishy's 13 journaled plans ran 3.8 to 31.4 minutes). A plan
+  call stopped by its limit fails its run with a reason that names the call limit, not a usage
+  cap, and its draft is kept for the next planner.
 
 ### The own review run
 
