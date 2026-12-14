@@ -62,7 +62,7 @@ import {
   PRACTICE_SETUP_KEY,
   type PracticePacing,
 } from "../practice/config.ts";
-import { useBoardBusy, useControllerState, useShowcaseHold, useVoiceHold } from "../practice/aiTable.ts";
+import { useControllerState, usePacedTable } from "../practice/aiTable.ts";
 import { createPracticeController, type PracticeController } from "../practice/controller.ts";
 import { deckChoiceFromValue, deckChoiceValue, isAutostartDeckValue, isDeckValue } from "../practice/decks.ts";
 import { earningText, seedRequestOf, type PracticeEarning } from "../practice/earning.ts";
@@ -609,11 +609,9 @@ function PracticeScreen({
   if (startedDefs !== null && startedDefs !== gameDefs) setGameDefs(startedDefs);
   // A callback ref held in state, so the watch starts when the board first renders, not before.
   const [boardRoot, setBoardRoot] = useState<HTMLDivElement | null>(null);
-  useBoardBusy(boardRoot, controller);
   // `?pace=fast` is e2e pacing: holding the AI for every voice line would only slow the spec.
   const held = DEV_ONLY && params.pace === "fast" ? null : controller;
-  useVoiceHold(held, boardRoot);
-  useShowcaseHold(held);
+  usePacedTable(boardRoot, controller, held);
 
   // The dev handle for spec 13's replay check; never in a production build.
   useEffect(() => {
