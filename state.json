@@ -42961,6 +42961,8 @@
       }
     },
     "7174": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T05:07:46Z",
@@ -42974,8 +42976,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; cat apps/web/src/routes/cardText.tsx; cat apps/web/src/stats/PlainText.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7160/apps/web/src/settings/StorageNotice.tsx\"}\n- Bash: {\"command\": \"git status --short; git log --oneline -3; ls apps/web/src/stats/PlainText* apps/web/src/routes/cardText*; grep -n \\\"proven_in\\\" -A12 spec/rulings/R6984000.md | head -30; grep -rn \\\"stora\u2026\n- Bash: {\"command\": \"git log --oneline -3 -- apps/web/src/routes/cardText.tsx apps/web/src/stats/PlainText.tsx; grep -n \\\"R6984000\\\\|storage-notice\\\" apps/web/src/routes/cardText.test.tsx apps/web/src/stats/\u2026\n- Bash: {\"command\": \"sed -n 3040,3180p apps/web/src/routes/stats.test.tsx; git show 624dd90df --stat | head -30; cat apps/web/src/stats/PlainText.test.tsx | head -40; grep -n \\\"R6984000\\\\|describe\\\\|it(\\\" ap\u2026\n- Bash: {\"command\": \"sed -n 1,60p apps/web/src/routes/cardText.test.tsx; git diff 624dd90df~1 624dd90df -- spec/rulings/R6984000.md\"}\n- Bash: {\"command\": \"cd apps/web && cat > src/routes/cardTextNotice.test.tsx <<'EOF'\\n// R6984000: the Show card text buttons (the page header's and the Statistics breakdown's) arm their own kept/refused\\n//\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7160 && python3 - <<'EOF'\\np='spec/rulings/R6984000.md'\\ns=open(p).read()\\ns=s.replace(\\\" - apps/web/src/routes/stats.test.tsx\\\\n\\\",\\\" - apps/web/src\u2026\n- Bash: {\"command\": \"pnpm exec eslint apps/web/src/routes/cardTextNotice.test.tsx apps/web/src/stats/PlainTextNotice.test.tsx 2>&1 | tail -15; pnpm --dir apps/web exec tsc --noEmit 2>&1 | tail -5; cargo jack\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nFeature already on main (built under #7158, commit 624dd90df: stores, useKeptNotice in both buttons, stats.test.tsx proof). This run added only \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Show card text and Plain text toggles say when the device refused to keep them\"} --> ## What changed The feature was already on `main`, so this PR adds only tests. Commit `624dd90df` (the #7158 build) added the code: - Both `CardTextButton` (`apps/w\u2026"
       },
       "issue": 7160,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T05:26:40Z",
         "from_run": "49217090805",
         "gates": [
           {
@@ -43086,7 +43091,11 @@
         "source": "build",
         "until": "2026-12-14T05:54:25Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-14T05:24:25Z",
+      "run_id": "pending:60416d23-1797225962",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16720137232,
@@ -43104,6 +43113,9 @@
         "provider": "claude-4",
         "run": "49217090805"
       },
+      "started_at": "2026-12-14T05:26:40Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -43117,9 +43129,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T05:15:09Z",
+    "at": "2026-12-14T05:26:40Z",
     "url": "",
-    "what": "suggestions (tests) on muse-2"
+    "what": "review #7174 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-14T05:16:12Z",
