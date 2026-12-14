@@ -38430,6 +38430,7 @@
     "7087": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-13T20:16:58Z",
         "difficulty": "hard",
