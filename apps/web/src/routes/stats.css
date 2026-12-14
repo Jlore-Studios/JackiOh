@@ -10,7 +10,7 @@
   color: var(--text, var(--pal-slate-100));
 }
 
-/* Summary tiles */
+/* Summary tiles (the Sets tab's leaders). R7324002: on the page's own wood, not a navy of their own. */
 .stats-summary-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -22,10 +22,17 @@
   flex-direction: column;
   gap: 4px;
   padding: 12px 16px;
-  border: 1px solid var(--line-bright, var(--pal-slate-700));
+  border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--pal-slate-900) 70%, transparent);
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--pal-black) 25%, transparent);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-1);
+}
+
+/* R7324000: while the figures are another patch's, the line under the patch bar naming the one they were collected on. */
+.stats-collected-on {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--type-sm);
 }
 
 .stats-summary-label {
@@ -81,12 +88,23 @@
   margin-top: 16px;
 }
 
-/* Filter bar */
+/* Filter bar: R7324000's player row (the search, Set, Rarity and Cost), the options row and a dev account's Advanced. */
 .stats-filter-bar {
   display: flex;
   flex-direction: column;
   gap: 12px;
   margin-top: 16px;
+}
+
+.stats-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.stats-filter-row .stats-search-input {
+  flex: 1 1 220px;
 }
 
 .stats-search-input {
@@ -107,8 +125,8 @@
   gap: 10px;
 }
 
-/* R3324003: how the cards show, sort, view, ranges and columns, in one wrapping row of labelled groups; the
-   on/off controls are the Segmented's buttons (tabs.css, #3222), pressed in its selected look. */
+/* R3324003: how the cards show, in one wrapping row of labelled groups; R7324000: Sort, its direction and View,
+   then a dev account's Advanced at the row's end. */
 .stats-options {
   display: flex;
   flex-wrap: wrap;
@@ -116,11 +134,178 @@
   gap: var(--space-6);
 }
 
-/* R4673001: Sort, View, Face, the ranges, Plain text and Columns stay one row at 1280 wide: the row's buttons keep
-   the tavern's bare-button height and face (tavern.css) with narrower sides, nearer the Segmented's own. As heavy as
-   that rule, and later, so it wins. */
-.tavern.app-shell.stats-page .stats-options button.segmented__item.stats-view-btn {
-  padding-inline: var(--space-5);
+/* R7324002: a one-of choice (View, Face, the patch tabs, the Experimental views) is one connected control: a sunken
+   well holding its segments, the chosen one filled and ringed, the others quiet text. tabs.css's Segmented gives the
+   rest (the hit size, the keys, the focus ring). */
+.stats-page .stats-segmented.segmented {
+  gap: 0;
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+}
+
+.stats-page .stats-segmented .segmented__item {
+  border-color: transparent;
+  background: none;
+  color: var(--text-dim);
+}
+
+.stats-page .stats-segmented .segmented__item[aria-pressed="true"] {
+  border-color: var(--selected);
+  background: color-mix(in srgb, var(--selected) 16%, var(--bg-raised));
+  color: var(--text);
+}
+
+/* The segments keep the tavern's bare-button height (tavern.css) in the body face, lighter than an action's, with
+   narrower sides. As heavy as that rule, and later, so it wins. */
+.tavern.app-shell.stats-page .stats-segmented button.segmented__item.stats-view-btn {
+  padding-inline: var(--space-6);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: var(--type-md);
+  font-weight: 600;
+}
+
+/* R7324002: an on/off control is a switch: a track and a knob before its words, no box of its own, so it never
+   reads as a tab, a choice or an action. The tavern's bare-button size (tavern.css) gives way to the body face; as
+   heavy as that rule, and later, so it wins. */
+.tavern.app-shell.stats-page .stats-filter-bar button.stats-switch[aria-pressed] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font-family: inherit;
+  font-size: var(--type-md);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.stats-switch__track {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  background: var(--line-bright);
+  transition: background-color calc(var(--motion-fast) * var(--anim-scale)) var(--ease-out);
+}
+
+.stats-switch__track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-round);
+  background: var(--text-dim);
+  transition: transform calc(var(--motion-fast) * var(--anim-scale)) var(--ease-out);
+}
+
+.stats-switch[aria-pressed="true"] .stats-switch__track {
+  background: color-mix(in srgb, var(--legal) 78%, var(--bg));
+}
+
+.stats-switch[aria-pressed="true"] .stats-switch__track::after {
+  background: var(--text);
+  transform: translateX(14px);
+}
+
+/* R7324000: a dev account's Advanced: a disclosure at the options row's end, its chevron turning as it opens, and
+   while closed the count of its settings that differ from their defaults. */
+.stats-advanced-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-left: auto;
+}
+
+.stats-advanced-count {
+  min-width: 1.5em;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--selected);
+  color: var(--bg);
+  font-family: var(--font-text);
+  font-size: var(--type-sm);
+  text-align: center;
+}
+
+.stats-advanced-chevron {
+  width: 0.5em;
+  height: 0.5em;
+  border-right: 2px solid currentcolor;
+  border-bottom: 2px solid currentcolor;
+  transform: translateY(-25%) rotate(45deg);
+}
+
+.stats-advanced-toggle[aria-expanded="true"] .stats-advanced-chevron {
+  transform: translateY(25%) rotate(-135deg);
+}
+
+/* The panel: one box on the page's raised wood, a labelled row per purpose (Filters, Traits, Face, Show, Columns),
+   the labels in one column on a computer and above their controls on a phone, then the game figures and its foot. */
+.stats-advanced {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-6) var(--space-7);
+  padding: var(--space-7);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+}
+
+.stats-advanced-group {
+  display: contents;
+}
+
+.stats-advanced-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-6);
+  min-width: 0;
+}
+
+.stats-advanced > .stats-games-panel,
+.stats-advanced-foot {
+  grid-column: 1 / -1;
+}
+
+.stats-advanced-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+/* Reset all sits on Fetch live's line, not at the top as a link button does elsewhere (index.css). */
+.stats-advanced-foot .link-button {
+  align-self: center;
+}
+
+/* R5694002, R7324002: a trait is a filter chip: it wraps with the others and is never cut at the edge; on, it fills. */
+.stats-chips {
+  gap: var(--space-4);
+}
+
+.tavern.app-shell.stats-page .stats-advanced button.stats-chip[aria-pressed] {
+  min-height: var(--hit-min);
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-pill);
+  font-family: inherit;
+  font-size: var(--type-md);
+  font-weight: 600;
+}
+
+.stats-page .stats-chip[aria-pressed="true"] {
+  border-color: var(--selected);
+  background: color-mix(in srgb, var(--selected) 16%, var(--bg-raised));
 }
 
 .stats-sort,
@@ -217,9 +402,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* R7324002: the header on the page's sunken wood, not a navy of its own. */
 .stats-th {
   padding: 12px 14px;
-  background: color-mix(in srgb, var(--pal-slate-900) 95%, transparent);
+  background: var(--bg-sunken);
   border-bottom: 1px solid var(--line, var(--pal-slate-800));
   color: var(--text-dim, var(--pal-slate-400));
   font-size: var(--type-sm);
@@ -241,7 +427,7 @@
 .stats-th--sortable:focus {
   color: var(--text, var(--pal-white));
   outline: none;
-  background: color-mix(in srgb, var(--pal-ink-900) 95%, transparent);
+  background: var(--bg-raised);
 }
 
 .stats-tr {
@@ -950,32 +1136,14 @@
   }
 }
 
-/* R4279001, R4335000: the page's views (Cards, Tokens, Sets, Players) as raised buttons showing their names alone, the
-   one open filled and ringed in the selected colour, so the row reads as places to go and not as headings. tabs.css
-   draws the rest (the hit size, the focus ring, a row that never shrinks). */
-.stats-tabs {
-  gap: var(--space-2);
-  padding-bottom: var(--space-2);
-  border-bottom: 0;
-}
-
-.stats-tabs .stats-tab {
-  border: 1px solid var(--line-bright);
-  border-radius: var(--radius-sm);
-  background: var(--bg-raised);
-  color: var(--text);
-  font-size: var(--type-md);
-  font-weight: 700;
-}
-
-.stats-tabs .stats-tab:hover:not(:disabled) {
-  border-color: var(--text-dim);
-}
-
-.stats-tabs .stats-tab[aria-selected="true"] {
-  border-color: var(--selected);
-  background: color-mix(in srgb, var(--selected) 12%, var(--bg-raised));
-  box-shadow: inset 0 0 0 1px var(--selected);
+/* R4335000, R7324002: the page's views (Cards, Tokens, Sets, Players and a dev account's Experimental) as navigation:
+   tabs.css's underlined row, each tab its name alone, the open one in full ink over the selected colour's line, the
+   others dimmed, so the row reads as places to go and never as the buttons below it. tabs.css draws the rest (the hit
+   size, the focus ring, a row that never shrinks and scrolls sideways when it must). Square, in the tavern's display
+   face; as heavy as tavern.css's bare-button size, and later, so it wins. */
+.tavern.app-shell.stats-page .stats-tabs button.tabs__tab.stats-tab {
+  padding-inline: var(--space-7);
+  border-radius: 0;
 }
 
 /* R4681001: the Hall of Fame's four sections, each entry one row: its rank, the before/after faces with the
@@ -1133,14 +1301,18 @@
     font-size: var(--type-md);
   }
 
-  .stats-page > .stats-summary-tiles .stats-summary-tile {
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: space-between;
-    padding: var(--space-2) var(--space-6);
+  /* R7324000: the Advanced panel stacks each group's label over its controls, and its button leaves the row's end. */
+  .stats-advanced {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    padding: var(--space-6);
   }
 
-  .stats-page > .stats-summary-tiles .stats-summary-value {
-    font-size: var(--type-md);
+  .stats-advanced .stats-sort-label {
+    margin-top: var(--space-4);
+  }
+
+  .stats-advanced-toggle {
+    margin-left: 0;
   }
 }

@@ -75,7 +75,6 @@ const UNTOKENED_SURFACES: Record<string, number> = {
   "routes/game-banner.css": 4,
   "routes/landing.css": 53,
   "routes/lobby.css": 12,
-  "routes/stats.css": 1,
   "routes/top-bar.css": 3,
   "settings/settings.css": 10,
   "skeleton/skeleton.css": 2,
@@ -306,7 +305,10 @@ const PILL_RULES: string[] = [
   "routes/play-hub.css: .tavern.play-screen.play-hub .play-card__fact",
   "routes/play-hub.css: .tavern.play-screen.play-hub .play-card__last",
   "routes/stats.css: .stats-current-patch",
+  // R7324002: the switch's track and the trait chips.
+  "routes/stats.css: .stats-switch__track",
   "routes/stats.css: .stats-version-live",
+  "routes/stats.css: .tavern.app-shell.stats-page .stats-advanced button.stats-chip[aria-pressed]",
   "routes/top-bar.css: :is(.screen-nav, .landing-corner) .top-bar-button",
   "settings/settings.css: .settings-slider-value",
   "together/together.css: .together-badge",

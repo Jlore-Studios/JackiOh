@@ -6,12 +6,12 @@ import { CATALOG } from "@jackioh/cards";
 import type { CardDef } from "@jackioh/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { clearReadCache } from "../net/readCache.ts";
+import { clearReadCache, forgetRead, keepRead } from "../net/readCache.ts";
 import { PatchSourceProvider } from "../patches/context.tsx";
 import { patchTestid } from "../patches/testids.ts";
 import { sourceFromData, type PatchSource, type Snapshot } from "../patches/source.ts";
 import StatsRoute from "../routes/stats.tsx";
-import { at } from "../test/stubServer.ts";
+import { at, meBody, signIn } from "../test/stubServer.ts";
 import { statsTestid } from "./testids.ts";
 
 const SLOW = { timeout: 10_000 } as const;
@@ -156,14 +156,20 @@ function rowsOf(table: HTMLElement): { ids: (string | null)[]; cells: string[][]
 const address = (): URLSearchParams => new URLSearchParams(window.location.search);
 const row = (id: string): HTMLElement => screen.getByTestId(statsTestid.versionsTable).querySelector<HTMLElement>(`tbody tr[data-version-id="${id}"]`)!;
 
+/** R7324000: the Experimental tab is a dev account's, so each test signs one in, its `/api/auth/me` kept fresh. */
+const DEV_TOKEN = "dev-token";
+
 beforeEach(() => {
   window.localStorage.clear();
   clearReadCache();
+  signIn(DEV_TOKEN);
+  keepRead(DEV_TOKEN, "/api/auth/me", meBody({ isDev: true }));
 });
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  forgetRead(DEV_TOKEN, "/api/auth/me");
 });
 
 describe("R4680000 the Experimental tab's Versions view", () => {
@@ -221,7 +227,7 @@ describe("R4680000 the Experimental tab's Versions view", () => {
     expect(within(oldest).getByTestId(statsTestid.versionsSpan)).toHaveTextContent("v0.1.0 – v0.1.4 across 1 patch");
   });
 
-  it("R4680000 Past versions only, one pressed button kept in the address, leaves the live versions out", async () => {
+  it("R4680000 R7324002 Past versions only, one pressed switch kept in the address, leaves the live versions out", async () => {
     at("/stats?tab=experimental&experimental=versions");
     serve();
     renderStats();
@@ -229,7 +235,8 @@ describe("R4680000 the Experimental tab's Versions view", () => {
     const button = screen.getByTestId(statsTestid.versionsPastOnly);
     expect(button).toHaveTextContent(/^Past versions only$/);
     expect(button).toHaveAttribute("aria-pressed", "false");
-    expect(button).toHaveClass("segmented__item");
+    // R7324002: an on/off control is a switch.
+    expect(button).toHaveClass("stats-switch");
     expect(rowsOf(table).ids).toHaveLength(4);
 
     fireEvent.click(button);

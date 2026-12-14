@@ -1,9 +1,9 @@
-// `/stats`: public card and player statistics, signed out and in (SPEC §9.11, R654), on five tabs, each a raised
-// button showing its name alone (R4279001, R4335000, R4678000): Cards (the filters, not columns, cover cost, rarity
+// `/stats`: public card and player statistics, signed out and in (SPEC §9.11, R654), on five tabs drawn as
+// navigation, each its name alone (R4279001, R4335000, R4678000, R7324002): Cards (the filters, not columns, cover cost, rarity
 // and keyword, R2446000), Tokens (R4279001), Sets (R1966000), Players (public aggregates, fun stats from #125) and
 // Experimental (R4678000: figures that span patches; its Running view, R4678001, is each card's live play version
-// over every patch since it last changed, under the Cards tab's filters, sort, view and ranges, with no patch bar,
-// games tile or Face, a line naming what it shows in their place, and a drill-down on All and the newest patch; R4680000:
+// over every patch since it last changed, under the Cards tab's filters, sort, view and ranges, with no patch bar
+// or Face, a line naming what it shows in their place, and a drill-down on All and the newest patch; R4680000:
 // its Segmented's Versions view is every play version of those cards as its own row, Past versions only one button, and
 // R4680001 a version's row opens its own drill-down, `?card=<id>&version=<first>`, drawn from its own catalog;
 // R5040000: Running is now Historical, the second view, and the first, Major patch running, is the same over the
@@ -13,13 +13,17 @@
 // shows no When drawn, Drawn vs not drawn, Radiant or Normal (R3184000); with the ranges shown, a tier says how
 // much of the card's range is in it (R3184001). The patch bar (R1973002): a patch is the window the cards share
 // (R1973001), so a micro is never a step of its own; each offered patch is a tab, and the newest, short of games,
-// says its data is still being collected (R3324000). The header names the current patch (R3324001), and the games
-// tile the patch its games were collected on (R3447000). The Cards tab also holds the games panel (R1994000). The
+// says its data is still being collected (R3324000). The header names the current patch (R3324001) and how long ago
+// the figures loaded, in words (R5481000, R7324003); a line names the patch the figures were collected on while it is
+// another (R3447000). R7324000: a player sees the patch bar, four tabs, the search, Set, Rarity, Cost, Sort, View and
+// the everyday columns; a dev account (`/api/auth/me`'s `isDev`) also gets the Experimental tab, Decisiveness and Win
+// rate, and one Advanced disclosure holding the rest (the games panel, R1994000, among them), every one of which a
+// player reads at its default. R7324001: the tables, grids and drill-down show each card's AI competence. The
 // Tokens tab holds the cards made during a game, the Tokens and the Other created cards, two sections that share
 // no row and show the deck table's columns, opening a row's drill-down as a deck row does, under the Cards tab's
 // filters (R2089000, R2370000, R3184002, R3324002, R4155000, R4279001); R4083000: Tier and Adjusted alone, sorted,
-// viewed and ranged by the Cards tab's own controls, the keyword filter among them. The page's on/off controls are
-// the Segmented's pressed buttons (R3324003). The card drill-down shows the faces (a full-art card's still Epic while
+// viewed and ranged by the Cards tab's own controls, the keyword filter among them. The page's one-of choices are
+// Segmented groups (R3324003) and its on/off controls switches (R7324002). The card drill-down shows the faces (a full-art card's still Epic while
 // the Full-art cards setting is on, R3011000), patch history, turn curve and co-played synergy. R3838000: its
 // "Show card text" button, the Almanac's, prints every face's words, no full art (cardText.tsx). R3887000: the
 // Cards and Tokens tabs' "Plain text" button prints each card they list, and the drill-down's text and its
@@ -74,6 +78,7 @@ import {
   type PublicStatsCardsResponse,
   type PublicStatsVersionsResponse,
 } from "../net/api.ts";
+import { useAccount } from "../net/gate.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { cachedRead } from "../net/readCache.ts";
 import { readSession } from "../net/session.ts";
@@ -88,6 +93,8 @@ import {
   SET_STATS_OUTLIER_Z,
   WIN_RATE_RANGE_DIGITS,
 } from "../stats/config.ts";
+import { competenceText, competenceTitle } from "../stats/CardStatsBlock.tsx";
+import { competenceOf, competencePercent } from "../stats/competence.ts";
 import { CREATED_SORT_COLUMNS, CreatedPanel, createdSortOf, type CreatedSort } from "../stats/CreatedPanel.tsx";
 import { GamesPanel } from "../stats/GamesPanel.tsx";
 import { HallPanel } from "../stats/HallPanel.tsx";
@@ -105,10 +112,11 @@ import {
   patchTarget,
   type PatchWindow,
 } from "../stats/patches.ts";
-import { PlainCard, PlainTextButton, usePlainText } from "../stats/PlainText.tsx";
+import { PlainCard, PlainTextButton, readPlainText, usePlainText } from "../stats/PlainText.tsx";
 import { RangeText, TierFitText } from "../stats/RangeText.tsx";
 import { RUNNING_SORT_COLUMNS, RunningPanel, runningRows, runningSortOf, versionRows } from "../stats/RunningPanel.tsx";
 import { changes, leaders, outliers, setRows, type RatedCard } from "../stats/sets.ts";
+import { StatsSwitch } from "../stats/StatsSwitch.tsx";
 import { TableScroll } from "../stats/TableScroll.tsx";
 import { statsTestid } from "../stats/testids.ts";
 import { TierChip, adjustedText, decisivenessText, tierRank } from "../stats/TierChip.tsx";
@@ -277,10 +285,48 @@ type ViewKey = "table" | "grid";
  */
 type ExperimentalView = "running" | "historical" | "versions" | "hall";
 const EXPERIMENTAL_VIEWS: readonly ExperimentalView[] = ["running", "historical", "versions", "hall"];
-type SortColumn = "name" | "games" | "tier" | "adjustedWinRate" | "decisiveness" | "winRate" | "playRate" | "date" | "iteration";
+type SortColumn =
+  | "name"
+  | "games"
+  | "tier"
+  | "adjustedWinRate"
+  | "decisiveness"
+  | "winRate"
+  | "aiCompetence"
+  | "playRate"
+  | "date"
+  | "iteration";
 type SortDirection = "asc" | "desc";
 
-const SORT_COLUMNS: readonly SortColumn[] = ["name", "games", "tier", "adjustedWinRate", "decisiveness", "winRate", "playRate"] as const;
+/** R7324001: the Cards tab's sorts, in its columns' order, AI competence among them. */
+const SORT_COLUMNS: readonly SortColumn[] = [
+  "name",
+  "games",
+  "tier",
+  "adjustedWinRate",
+  "decisiveness",
+  "winRate",
+  "aiCompetence",
+  "playRate",
+] as const;
+
+/**
+ * R7324000: the sorts by a figure a dev account alone sees (Decisiveness and the raw Win rate); anyone else's page
+ * reads either as Adjusted, in its retained direction, as Cards reads Date and Iteration (R5479000).
+ */
+const DEV_SORT_COLUMNS: readonly SortColumn[] = ["decisiveness", "winRate"];
+
+/** R7324000: which of the Cards and Tokens tables' columns show; the card's own cell always does. */
+type StatsColumns = { thumbnail: boolean; games: boolean; decisiveness: boolean; winRate: boolean; playRate: boolean };
+
+/** R7324000: a dev account's tables open with every column, and its Columns switches hide any of them. */
+const DEV_COLUMNS: StatsColumns = { thumbnail: true, games: true, decisiveness: true, winRate: true, playRate: true };
+
+/** R7324000: anyone else's: Card, Name, Games, Tier, Adjusted, AI competence and Play rate, with no Columns control. */
+const PLAYER_COLUMNS: StatsColumns = { ...DEV_COLUMNS, decisiveness: false, winRate: false };
+
+/** R7324000: the traits anyone but a dev account reads: none. */
+const NO_TRAITS: readonly CardTrait[] = [];
 
 /**
  * R5033000, R5479000: the columns an address may sort by: the Cards tab's, Date and Iteration, the latter two only
@@ -295,6 +341,7 @@ const SORT_LABELS: Record<SortColumn, string> = {
   adjustedWinRate: "Adjusted",
   decisiveness: "Decisiveness",
   winRate: "Win rate",
+  aiCompetence: "AI competence",
   playRate: "Play rate",
   date: "Date",
   iteration: "Iteration",
@@ -571,7 +618,7 @@ function OutputsTable({
             <caption id={titleId}>{t("Outputs")}</caption>
             <thead>
               <tr>
-                <th className="stats-th--thumb" scope="col">
+                <th className="stats-th stats-th--thumb" scope="col">
                   {t("Card")}
                 </th>
                 <th scope="col">{t("Name")}</th>
@@ -881,22 +928,48 @@ export default function StatsRoute(): ReactElement {
   );
 }
 
+/**
+ * R6823000, R7324001: a card's AI competence in its drill-down, the figure and what lowered it in words, drawn from the
+ * module at once: no server figure, so it never waits behind the details' skeleton or goes with their failure.
+ */
+function DrillDownCompetence({ cardId }: { cardId: string }): ReactElement {
+  const competence = competenceOf(cardId);
+  return (
+    <section className="stats-drilldown-section stats-drilldown-competence" data-testid={statsTestid.drillDownCompetence}>
+      <h3>
+        {t("AI competence")} <span className="stats-drilldown-competence-value">{competenceText(competence)}</span>
+      </h3>
+      <p className="stats-sample-hint">{competenceTitle(competence)}</p>
+    </section>
+  );
+}
+
 function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const locale = useLocale();
   const initialParams = useMemo(() => new URLSearchParams(window.location.search), []);
+  // R7324000: a dev account (`/api/auth/me`'s `isDev`, the server's word, rule 7) also gets the Experimental tab, the
+  // figures only it reads and every control past the player's, under Advanced; anyone else reads those at their
+  // defaults whatever the address says. Until the account is known the address keeps them, so a dev's link survives.
+  const account = useAccount();
+  const dev = account.kind === "ready" && account.me.isDev === true;
+  const keepDevParams = dev || account.kind === "loading";
 
-  const [tab, setTab] = useState<TabKey>(() => TAB_KEYS.find((known) => known === initialParams.get("tab")) ?? "cards");
+  const [tabAsked, setTab] = useState<TabKey>(() => TAB_KEYS.find((known) => known === initialParams.get("tab")) ?? "cards");
+  const tab: TabKey = tabAsked === "experimental" && !dev ? "cards" : tabAsked;
   // R4678000: the Experimental tab reads no patch and no face: their controls are hidden on it.
   const experimental = tab === "experimental";
   const [patch, setPatch] = useState<string>(initialParams.get("patch") ?? "");
   const [search, setSearch] = useState<string>(initialParams.get("search") ?? "");
-  const [sortCol, setSortCol] = useState<SortColumn>(() => sortOf(initialParams).col);
+  const [sortAsked, setSortCol] = useState<SortColumn>(() => sortOf(initialParams).col);
+  const sortCol: SortColumn = !dev && DEV_SORT_COLUMNS.includes(sortAsked) ? DEFAULT_SORT : sortAsked;
   const [sortDir, setSortDir] = useState<SortDirection>(() => sortOf(initialParams).dir);
   const [setFilter, setSetFilter] = useState<string>(initialParams.get("set") ?? "");
   const [rarityFilter, setRarityFilter] = useState<string>(initialParams.get("rarity") ?? "");
   const [costFilter, setCostFilter] = useState<string>(initialParams.get("cost") ?? "");
-  const [keywordFilter, setKeywordFilter] = useState<string>(initialParams.get("keyword") ?? "");
-  const [traitFilter, setTraitFilter] = useState<readonly CardTrait[]>(() => traitsOf(initialParams));
+  const [keywordAsked, setKeywordFilter] = useState<string>(initialParams.get("keyword") ?? "");
+  const keywordFilter = dev ? keywordAsked : "";
+  const [traitsAsked, setTraitFilter] = useState<readonly CardTrait[]>(() => traitsOf(initialParams));
+  const traitFilter = dev ? traitsAsked : NO_TRAITS;
   const [view, setView] = useState<ViewKey>(initialParams.get("view") === "grid" ? "grid" : "table");
   const [cardDrillDownId, setCardDrillDownId] = useState<string | null>(initialParams.get("card"));
   // R4680001: with a card, the play version its drill-down opens on, by the version it began at.
@@ -909,19 +982,18 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   // R4676001: the drill-down's Extended stats panel and its section, kept in the address beside `card`.
   const [extended, setExtended] = useState<ExtendedSection | null>(() => (initialParams.get("card") ? extendedOf(initialParams) : null));
   // R2895000: the 95% ranges under Win rate and Adjusted, off by default.
-  const [showRanges, setShowRanges] = useState(initialParams.get("ranges") === "1");
+  const [rangesAsked, setShowRanges] = useState(initialParams.get("ranges") === "1");
+  const showRanges = dev && rangesAsked;
   // R5697000: the Extended stats tables' Relevant only or All, kept as `show=all` the way the ranges are.
   const [extendedRows, setExtendedRows] = useState<ExtendedRows>(initialParams.get("show") === "all" ? "all" : "relevant");
-  const [mode, setMode] = useState<StatsMode>(() => modeOf(initialParams));
+  const [modeAsked, setMode] = useState<StatsMode>(() => modeOf(initialParams));
+  const mode = dev ? modeAsked : DEFAULT_MODE;
   // R4673001: the face the Cards and Tokens tabs read, one state for both, as the view and the ranges are.
-  const [face, setFace] = useState<StatsFace>(() => faceOf(initialParams));
+  const [faceAsked, setFace] = useState<StatsFace>(() => faceOf(initialParams));
+  const face = dev ? faceAsked : DEFAULT_FACE;
 
-  const [visibleCols, setVisibleCols] = useState({
-    thumbnail: true,
-    games: true,
-    winRate: true,
-    playRate: true,
-  });
+  const [colsAsked, setVisibleCols] = useState<StatsColumns>(DEV_COLUMNS);
+  const visibleCols = dev ? colsAsked : PLAYER_COLUMNS;
 
   // R2125000: a revisit starts on the table these filters last read and reads it again behind it, kept under the
   // account that read it (R4677000).
@@ -987,8 +1059,44 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   // The drill-down's "Show Radiant": the Radiant face beside the normal one, kept from card to card.
   const [drillDownRadiant, setDrillDownRadiant] = useState(false);
   const { fullArt: fullArtSetting } = useCardSettings();
-  // R3887000: the Cards tab's Plain text button, kept on the device.
-  const plain = usePlainText();
+  // R3887000: the Cards tab's Plain text switch, kept on the device; R7324000: a dev account's alone.
+  const plainAsked = usePlainText();
+  const plain = { shown: dev && plainAsked.shown, toggle: plainAsked.toggle };
+
+  // R7324000: how many of the Advanced settings differ from their defaults, which the closed Advanced button counts.
+  const advancedCount = [
+    keywordAsked !== "",
+    modeAsked !== DEFAULT_MODE,
+    traitsAsked.length > 0,
+    faceAsked !== DEFAULT_FACE,
+    rangesAsked,
+    plainAsked.shown,
+    Object.values(colsAsked).some((shown) => !shown),
+  ].filter(Boolean).length;
+  // R7324000: Advanced opens on its own only when the page opened with one of them set (from the address, or the
+  // device's Plain text), so a dev account never reads a figure it has no control in view to undo; after that, as
+  // the button leaves it. Read once, so turning the last one off never closes the panel under the pointer.
+  const [advancedOpensSet] = useState(
+    () =>
+      initialParams.has("keyword") ||
+      initialParams.has("traits") ||
+      modeOf(initialParams) !== DEFAULT_MODE ||
+      faceOf(initialParams) !== DEFAULT_FACE ||
+      initialParams.get("ranges") === "1" ||
+      readPlainText(),
+  );
+  const [advancedChosen, setAdvancedOpen] = useState<boolean | null>(null);
+  const advancedOpen = dev && (advancedChosen ?? advancedOpensSet);
+  const advancedId = useId();
+  const resetAdvanced = (): void => {
+    setKeywordFilter("");
+    setMode(DEFAULT_MODE);
+    setTraitFilter(NO_TRAITS);
+    setFace(DEFAULT_FACE);
+    setShowRanges(false);
+    if (plainAsked.shown) plainAsked.toggle();
+    setVisibleCols(DEV_COLUMNS);
+  };
 
   // R1966000: every set's cards, unfiltered, and the previous patch's for the change.
   const [setsData, setSetsData] = useState<PublicStatsCardsResponse | null>(null);
@@ -1024,52 +1132,59 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const majorData = major?.key === majorKey ? major.data : null;
   const majorError = major?.key === majorKey && major.error;
 
+  // R7324000: a dev account's settings stay in the address only while the account may be a dev's; anyone else's
+  // address drops them, as its page reads them at their defaults.
   const updateUrl = useCallback(() => {
     const params = new URLSearchParams();
-    if (tab !== "cards") params.set("tab", tab);
+    const shownTab = keepDevParams ? tabAsked : tab;
+    if (shownTab !== "cards") params.set("tab", shownTab);
     if (patch) params.set("patch", patch);
     if (search) params.set("search", search);
-    if (sortCol !== DEFAULT_SORT) params.set("sort", sortCol);
+    const shownSort = keepDevParams ? sortAsked : sortCol;
+    if (shownSort !== DEFAULT_SORT) params.set("sort", shownSort);
     if (sortDir !== "desc") params.set("dir", sortDir);
     if (setFilter) params.set("set", setFilter);
     if (rarityFilter) params.set("rarity", rarityFilter);
     if (costFilter) params.set("cost", costFilter);
-    if (keywordFilter) params.set("keyword", keywordFilter);
-    if (traitFilter.length > 0) params.set("traits", traitFilter.join(","));
+    if (keepDevParams && keywordAsked) params.set("keyword", keywordAsked);
+    if (keepDevParams && traitsAsked.length > 0) params.set("traits", traitsAsked.join(","));
     if (view !== "table") params.set("view", view);
     if (cardDrillDownId) params.set("card", cardDrillDownId);
     if (cardDrillDownId && drillDownVersion) params.set("version", drillDownVersion);
-    if (experimentalView !== "running") params.set("experimental", experimentalView);
-    if (pastOnly) params.set("past", "1");
+    if (keepDevParams && experimentalView !== "running") params.set("experimental", experimentalView);
+    if (keepDevParams && pastOnly) params.set("past", "1");
     if (cardDrillDownId && drillDownVersion === null && extended) params.set("extended", extended);
-    if (mode !== DEFAULT_MODE) params.set("mode", mode);
-    if (face !== DEFAULT_FACE) params.set("face", face);
-    if (showRanges) params.set("ranges", "1");
+    if (keepDevParams && modeAsked !== DEFAULT_MODE) params.set("mode", modeAsked);
+    if (keepDevParams && faceAsked !== DEFAULT_FACE) params.set("face", faceAsked);
+    if (keepDevParams && rangesAsked) params.set("ranges", "1");
     if (extendedRows === "all") params.set("show", "all");
 
     const query = params.toString();
     const target = query ? `${paths.stats}?${query}` : paths.stats;
     navigate(target, { replace: true });
   }, [
+    keepDevParams,
+    tabAsked,
     tab,
     patch,
     search,
+    sortAsked,
     sortCol,
     sortDir,
     setFilter,
     rarityFilter,
     costFilter,
-    keywordFilter,
-    traitFilter,
+    keywordAsked,
+    traitsAsked,
     view,
     cardDrillDownId,
     drillDownVersion,
     extended,
     experimentalView,
     pastOnly,
-    mode,
-    face,
-    showRanges,
+    modeAsked,
+    faceAsked,
+    rangesAsked,
     extendedRows,
   ]);
 
@@ -1491,6 +1606,13 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
           if (a.winRate !== null && b.winRate !== null && a.winRate !== b.winRate) {
             return (a.winRate - b.winRate) * flip;
           }
+        } else if (cardsCol === "aiCompetence") {
+          // R7324001: by the module's AI competence; a card with none (a fused or crafted one) after, either way.
+          const aRate = competencePercent(a.id);
+          const bRate = competencePercent(b.id);
+          if (aRate !== null && bRate === null) return -1;
+          if (aRate === null && bRate !== null) return 1;
+          if (aRate !== null && bRate !== null && aRate !== bRate) return (aRate - bRate) * flip;
         } else if (cardsCol === "games") {
           if (a.games !== b.games) return (a.games - b.games) * flip;
         } else if (cardsCol === "playRate") {
@@ -1612,8 +1734,6 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const openAt = versionsOfOpen.findIndex((version) => version.first === drillDownVersion);
   const openPlayVersion = versionOpen && openAt >= 0 ? versionsOfOpen[openAt] : undefined;
 
-  const summary = cardStatsData?.summary;
-
 
   const drillDownDef = cardDrillDownId ? catalog()[cardDrillDownId] : undefined;
   // #4511: built once per card, so a keystroke elsewhere on the page never rebuilds the open drill-down's faces.
@@ -1654,282 +1774,336 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const drillDownRefs = drillDownDef ? referencesOf(drillDownDef) : [];
 
   // R4279001: the Cards and Tokens tabs' filters, one set of state: the search, the set, rarity and cost the
-  // read asks for, the match type, and the keyword, which both tabs read (R4083000).
+  // read asks for, the match type, and the keyword, which both tabs read (R4083000). R7324000: the search, Set,
+  // Rarity and Cost for everyone, in one row; the keyword, the match type and the traits under a dev account's
+  // Advanced.
   const cardFilters = (): ReactElement => (
-    <>
+    <div className="stats-filter-row">
       <input
         type="search"
         className="stats-search-input"
         data-testid={statsTestid.searchInput}
         placeholder={t("Search card by name or id…")}
+        aria-label={t("Search card by name or id…")}
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
 
-      <div className="stats-filter-selects">
-        <select
-          className="stats-select"
-          value={setFilter}
-          onChange={(e) => setSetFilter(e.target.value)}
-          aria-label={t("Filter by set")}
-        >
-          <option value="">{t("All sets")}</option>
-          {/* R1420: every set that ships, and only those. The server compares the value with each card's set, case folded. */}
-          {SHIPPED_SETS.map((set) => (
-            <option key={set} value={set.toLowerCase()}>
-              {t(set)}
-            </option>
-          ))}
-        </select>
+      <select
+        className="stats-select"
+        value={setFilter}
+        onChange={(e) => setSetFilter(e.target.value)}
+        aria-label={t("Filter by set")}
+      >
+        <option value="">{t("All sets")}</option>
+        {/* R1420: every set that ships, and only those. The server compares the value with each card's set, case folded. */}
+        {SHIPPED_SETS.map((set) => (
+          <option key={set} value={set.toLowerCase()}>
+            {t(set)}
+          </option>
+        ))}
+      </select>
 
-        <select
-          className="stats-select"
-          value={rarityFilter}
-          onChange={(e) => setRarityFilter(e.target.value)}
-          aria-label={t("Filter by rarity")}
-        >
-          <option value="">{t("All rarities")}</option>
-          <option value="Common">{t("Common")}</option>
-          <option value="Rare">{t("Rare")}</option>
-          <option value="Epic">{t("Epic")}</option>
-          <option value="Legendary">{t("Legendary")}</option>
-          <option value="Mythic">{t("Mythic")}</option>
-        </select>
+      <select
+        className="stats-select"
+        value={rarityFilter}
+        onChange={(e) => setRarityFilter(e.target.value)}
+        aria-label={t("Filter by rarity")}
+      >
+        <option value="">{t("All rarities")}</option>
+        <option value="Common">{t("Common")}</option>
+        <option value="Rare">{t("Rare")}</option>
+        <option value="Epic">{t("Epic")}</option>
+        <option value="Legendary">{t("Legendary")}</option>
+        <option value="Mythic">{t("Mythic")}</option>
+      </select>
 
-        <select
-          className="stats-select"
-          value={costFilter}
-          onChange={(e) => setCostFilter(e.target.value)}
-          aria-label={t("Filter by cost")}
-        >
-          <option value="">{t("All costs")}</option>
-          <option value="0">0</option>
-          <option value="1">1</option>
-          <option value="2">2</option>
-          <option value="3">3</option>
-          <option value="4">4</option>
-          <option value="5">5</option>
-          <option value="6">6+</option>
-          {/* R5694000: the X-cost cards, which 0 no longer lists */}
-          <option value={COST_X}>X</option>
-        </select>
-
-        <select
-          className="stats-select"
-          value={keywordFilter}
-          onChange={(e) => setKeywordFilter(e.target.value)}
-          aria-label={t("Filter by keyword")}
-        >
-          <option value="">{t("All keywords")}</option>
-          {keywordOptions.map((kind) => (
-            <option key={kind} value={kind}>
-              {keywordName(kind)}
-            </option>
-          ))}
-        </select>
-
-        <select
-          className="stats-select"
-          data-testid={statsTestid.modeSelect}
-          value={mode}
-          onChange={(e) => setMode(modeOf(new URLSearchParams({ mode: e.target.value })))}
-          aria-label={t("Filter by match type")}
-        >
-          {MODES.map((known) => (
-            <option key={known} value={known}>
-              {t(MODE_LABELS[known])}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {/* R5694002: the Traits filter, each trait on or off on its own (the Columns row's buttons); a card matches any that is on */}
-      <div className="stats-view-toggle" role="group" aria-labelledby="stats-traits-label" data-testid={statsTestid.traitsRow}>
-        <span className="stats-sort-label" id="stats-traits-label">
-          {t("Traits")}
-        </span>
-        <div className="segmented">
-          {TRAITS.map((trait) => {
-            const on = traitFilter.includes(trait);
-            return (
-              <button
-                key={trait}
-                type="button"
-                className={`segmented__item stats-view-btn ${on ? "segmented__item--selected" : ""}`}
-                data-testid={statsTestid.traitToggle}
-                data-trait={trait}
-                aria-pressed={on}
-                onClick={() =>
-                  setTraitFilter((was) => TRAITS.filter((known) => (known === trait ? !was.includes(known) : was.includes(known))))
-                }
-              >
-                {t(TRAIT_LABELS[trait])}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </>
+      <select
+        className="stats-select"
+        value={costFilter}
+        onChange={(e) => setCostFilter(e.target.value)}
+        aria-label={t("Filter by cost")}
+      >
+        <option value="">{t("All costs")}</option>
+        <option value="0">0</option>
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6+</option>
+        {/* R5694000: the X-cost cards, which 0 no longer lists */}
+        <option value={COST_X}>X</option>
+      </select>
+    </div>
   );
 
-  // R3324003: how the cards show, one row of labelled groups, every on/off control a pressed button. R4083000: the
-  // Tokens tab shows the same row, its sort select offering only the columns its tables have and no Play rate column.
-  // R4678001: so does Running, with no Face, which it does not read (R4678000).
-  // R4680000: and Versions, as Running, with its Past versions only.
-  // R5037000: Running and Versions have the Cards tab's Win rate column and Play rate behind the Columns toggle.
-  // R4681001: the Hall of Fame keeps only the ranges, which its entries read; its ranks are the order.
+  // R3324003: how the cards show, one row of labelled groups. R4083000: the Tokens tab shows the same row, its sort
+  // select offering only the columns its tables have. R4678001, R4680000: so do Running and Versions, Versions with
+  // its Past versions only. R4681001: the Hall of Fame keeps only Advanced, its ranks being the order. R7324000: Sort,
+  // its direction and View for everyone; a dev account's Advanced button ends the row and opens the rest below it.
   const cardOptions = (shown: "cards" | "tokens" | "running" | "versions" | "hall"): ReactElement => {
-    if (shown === "hall") {
-      return (
-        <div className="stats-options">
-          <div className="segmented">
-            <button
-              type="button"
-              className={`segmented__item stats-view-btn ${showRanges ? "segmented__item--selected" : ""}`}
-              data-testid={statsTestid.rangesToggle}
-              aria-pressed={showRanges}
-              onClick={() => setShowRanges((shown) => !shown)}
-            >
-              {t("Show 95% ranges")}
-            </button>
-          </div>
-        </div>
-      );
-    }
-    const columns: readonly SortColumn[] =
+    const offered: readonly SortColumn[] =
       shown === "cards" ? SORT_COLUMNS : shown === "tokens" ? CREATED_SORT_COLUMNS : RUNNING_SORT_COLUMNS;
+    const columns = dev ? offered : offered.filter((col) => !DEV_SORT_COLUMNS.includes(col));
     const sortShown = shown === "cards" ? cardsCol : shown === "tokens" ? createdSort.col : runningSort.col;
     return (
       <div className="stats-options">
-        <div className="stats-sort">
-          <span className="stats-sort-label" id="stats-sort-label">
-            {t("Sort")}
-          </span>
-          <select
-            className="stats-select"
-            aria-labelledby="stats-sort-label"
-            data-testid={statsTestid.sortSelect}
-            value={sortShown}
-            onChange={(e) => {
-              const next = e.target.value as SortColumn;
-              setSortCol(next);
-              setSortDir(defaultDirection(next));
-            }}
-          >
-            {columns.map((col) => (
-              <option key={col} value={col}>
-                {t(SORT_LABELS[col])}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            className="stats-sort-dir"
-            data-testid={statsTestid.sortDir}
-            aria-label={sortDir === "asc" ? t("Ascending; switch to descending") : t("Descending; switch to ascending")}
-            title={sortDir === "asc" ? t("Ascending") : t("Descending")}
-            onClick={() => setSortDir((d) => (d === "asc" ? "desc" : "asc"))}
-          >
-            {sortDir === "asc" ? "↑" : "↓"}
-          </button>
-        </div>
+        {shown !== "hall" && (
+          <div className="stats-sort">
+            <span className="stats-sort-label" id="stats-sort-label">
+              {t("Sort")}
+            </span>
+            <select
+              className="stats-select"
+              aria-labelledby="stats-sort-label"
+              data-testid={statsTestid.sortSelect}
+              value={sortShown}
+              onChange={(e) => {
+                const next = e.target.value as SortColumn;
+                setSortCol(next);
+                setSortDir(defaultDirection(next));
+              }}
+            >
+              {columns.map((col) => (
+                <option key={col} value={col}>
+                  {t(SORT_LABELS[col])}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="stats-sort-dir"
+              data-testid={statsTestid.sortDir}
+              aria-label={sortDir === "asc" ? t("Ascending; switch to descending") : t("Descending; switch to ascending")}
+              title={sortDir === "asc" ? t("Ascending") : t("Descending")}
+              onClick={() => setSortDir((d) => (d === "asc" ? "desc" : "asc"))}
+            >
+              {sortDir === "asc" ? "↑" : "↓"}
+            </button>
+          </div>
+        )}
 
-        <div className="stats-view-toggle">
-          <span className="stats-sort-label" aria-hidden="true">
-            {t("View")}
-          </span>
-          <Segmented
-            label={t("View")}
-            value={view}
-            onChange={setView}
-            options={[
-              { value: "table", label: t("Table"), testId: statsTestid.viewTable, className: "stats-view-btn" },
-              { value: "grid", label: t("Grid"), testId: statsTestid.viewGrid, className: "stats-view-btn" },
-            ]}
-          />
-        </div>
-
-        {/* R4673001: the face every figure of both tabs reads, kept in the address; its buttons carry their words alone (R3184000) */}
-        {(shown === "cards" || shown === "tokens") && (
+        {shown !== "hall" && (
           <div className="stats-view-toggle">
             <span className="stats-sort-label" aria-hidden="true">
-              {t("Face")}
+              {t("View")}
             </span>
+            {/* R7324002: a one-of choice, one connected control with the chosen segment filled */}
             <Segmented
-              label={t("Face")}
-              value={face}
-              onChange={setFace}
+              label={t("View")}
+              className="stats-segmented"
+              value={view}
+              onChange={setView}
               options={[
-                { value: "all", label: t("All"), testId: statsTestid.faceAll, className: "stats-view-btn" },
-                { value: "normal", label: t("Normal"), testId: statsTestid.faceNormal, className: "stats-view-btn" },
-                { value: "radiant", label: t("Radiant"), testId: statsTestid.faceRadiant, className: "stats-view-btn" },
+                { value: "table", label: t("Table"), testId: statsTestid.viewTable, className: "stats-view-btn" },
+                { value: "grid", label: t("Grid"), testId: statsTestid.viewGrid, className: "stats-view-btn" },
               ]}
             />
           </div>
         )}
 
-        {/* R4680000: the closed versions alone, an on/off button in the Segmented's look (R3324003) */}
+        {/* R4680000: the closed versions alone, an on/off switch (R7324002) */}
         {shown === "versions" && (
-          <div className="segmented">
-            <button
-              type="button"
-              className={`segmented__item stats-view-btn ${pastOnly ? "segmented__item--selected" : ""}`}
-              data-testid={statsTestid.versionsPastOnly}
-              aria-pressed={pastOnly}
-              onClick={() => setPastOnly((only) => !only)}
+          <StatsSwitch
+            on={pastOnly}
+            onToggle={() => setPastOnly((only) => !only)}
+            label={t("Past versions only")}
+            testId={statsTestid.versionsPastOnly}
+          />
+        )}
+
+        {/* R7324000: one disclosure for a dev account's every other control, closed by default; closed, it counts
+            the settings that differ from their defaults */}
+        {dev && (
+          <button
+            type="button"
+            className="stats-advanced-toggle"
+            data-testid={statsTestid.advancedToggle}
+            aria-expanded={advancedOpen}
+            aria-controls={advancedId}
+            aria-label={
+              !advancedOpen && advancedCount > 0
+                ? t("Advanced, {count} changed", { count: formatNumber(advancedCount) })
+                : undefined
+            }
+            onClick={() => setAdvancedOpen(!advancedOpen)}
+          >
+            {t("Advanced")}
+            {!advancedOpen && advancedCount > 0 && (
+              <span className="stats-advanced-count" data-testid={statsTestid.advancedCount} aria-hidden="true">
+                {formatNumber(advancedCount)}
+              </span>
+            )}
+            <span className="stats-advanced-chevron" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+    );
+  };
+
+  // R7324000: a dev account's Advanced panel, grouped by purpose: the filters past the player's, how the figures read,
+  // what the table shows, the Cards tab's game figures and Fetch live. R5694002: the Traits filter, each trait on or
+  // off on its own, a card matching any that is on; R7324002: filter chips that wrap, never clipped. R4673001: the
+  // face every figure of both tabs reads, kept in the address. R2895000, R3887000: the ranges and Plain text, and the
+  // Columns, each an on/off switch.
+  const advancedPanel = (shown: "cards" | "tokens" | "running" | "versions" | "hall"): ReactElement | null => {
+    if (!advancedOpen) return null;
+    return (
+      <section id={advancedId} className="stats-advanced" data-testid={statsTestid.advancedPanel} aria-label={t("Advanced")}>
+        <div className="stats-advanced-group" role="group" aria-labelledby={`${advancedId}-filters`}>
+          <span className="stats-sort-label" id={`${advancedId}-filters`}>
+            {t("Filters")}
+          </span>
+          <div className="stats-advanced-controls">
+            <select
+              className="stats-select"
+              value={keywordAsked}
+              onChange={(e) => setKeywordFilter(e.target.value)}
+              aria-label={t("Filter by keyword")}
             >
-              {t("Past versions only")}
-            </button>
+              <option value="">{t("All keywords")}</option>
+              {keywordOptions.map((kind) => (
+                <option key={kind} value={kind}>
+                  {keywordName(kind)}
+                </option>
+              ))}
+            </select>
+            <select
+              className="stats-select"
+              data-testid={statsTestid.modeSelect}
+              value={modeAsked}
+              onChange={(e) => setMode(modeOf(new URLSearchParams({ mode: e.target.value })))}
+              aria-label={t("Filter by match type")}
+            >
+              {MODES.map((known) => (
+                <option key={known} value={known}>
+                  {t(MODE_LABELS[known])}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="stats-advanced-group" role="group" aria-labelledby={`${advancedId}-traits`} data-testid={statsTestid.traitsRow}>
+          <span className="stats-sort-label" id={`${advancedId}-traits`}>
+            {t("Traits")}
+          </span>
+          <div className="stats-advanced-controls stats-chips">
+            {TRAITS.map((trait) => {
+              const on = traitsAsked.includes(trait);
+              return (
+                <button
+                  key={trait}
+                  type="button"
+                  className="stats-chip"
+                  data-testid={statsTestid.traitToggle}
+                  data-trait={trait}
+                  aria-pressed={on}
+                  onClick={() =>
+                    setTraitFilter((was) => TRAITS.filter((known) => (known === trait ? !was.includes(known) : was.includes(known))))
+                  }
+                >
+                  {t(TRAIT_LABELS[trait])}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {(shown === "cards" || shown === "tokens") && (
+          <div className="stats-advanced-group">
+            <span className="stats-sort-label" aria-hidden="true">
+              {t("Face")}
+            </span>
+            <div className="stats-advanced-controls">
+              {/* its segments carry their words alone (R3184000) */}
+              <Segmented
+                label={t("Face")}
+                className="stats-segmented"
+                value={faceAsked}
+                onChange={setFace}
+                options={[
+                  { value: "all", label: t("All"), testId: statsTestid.faceAll, className: "stats-view-btn" },
+                  { value: "normal", label: t("Normal"), testId: statsTestid.faceNormal, className: "stats-view-btn" },
+                  { value: "radiant", label: t("Radiant"), testId: statsTestid.faceRadiant, className: "stats-view-btn" },
+                ]}
+              />
+            </div>
           </div>
         )}
 
-        {/* R2895000: the 95% ranges, off by default; R3324003: an on/off button in the Segmented's look */}
-        <div className="segmented">
-          <button
-            type="button"
-            className={`segmented__item stats-view-btn ${showRanges ? "segmented__item--selected" : ""}`}
-            data-testid={statsTestid.rangesToggle}
-            aria-pressed={showRanges}
-            onClick={() => setShowRanges((shown) => !shown)}
-          >
-            {t("Show 95% ranges")}
-          </button>
+        <div className="stats-advanced-group" role="group" aria-labelledby={`${advancedId}-show`}>
+          <span className="stats-sort-label" id={`${advancedId}-show`}>
+            {t("Show")}
+          </span>
+          <div className="stats-advanced-controls">
+            <StatsSwitch
+              on={rangesAsked}
+              onToggle={() => setShowRanges((on) => !on)}
+              label={t("Show 95% ranges")}
+              testId={statsTestid.rangesToggle}
+            />
+            {/* R3887000: every card as plain text, no face; the device keeps it, apart from Show card text */}
+            {shown !== "hall" && <PlainTextButton shown={plainAsked.shown} onToggle={plainAsked.toggle} />}
+          </div>
         </div>
 
-        {/* R3887000: every card as plain text, no face; the device keeps it, apart from Show card text */}
-        <PlainTextButton shown={plain.shown} onToggle={plain.toggle} />
-
-        {/* Column visibility toggles: each on or off on its own, so buttons in the Segmented's look, not one of a few */}
-        {view === "table" && (
-          <div className="stats-view-toggle" role="group" aria-labelledby="stats-columns-label">
-            <span className="stats-sort-label" id="stats-columns-label">
+        {/* The table's columns, each on or off on its own: Decisiveness and Win rate on the Cards tab (R7324000), the
+            Created tables' Decisiveness, and Play rate on every table that has it */}
+        {view === "table" && shown !== "hall" && (
+          <div className="stats-advanced-group" role="group" aria-labelledby={`${advancedId}-columns`}>
+            <span className="stats-sort-label" id={`${advancedId}-columns`}>
               {t("Columns")}
             </span>
-            <div className="segmented">
-              <button
-                type="button"
-                className={`segmented__item stats-view-btn ${visibleCols.games ? "segmented__item--selected" : ""}`}
-                data-testid={statsTestid.columnGames}
-                aria-pressed={visibleCols.games}
-                onClick={() => setVisibleCols((c) => ({ ...c, games: !c.games }))}
-              >
-                {t("Games")}
-              </button>
+            <div className="stats-advanced-controls">
+              <StatsSwitch
+                on={colsAsked.games}
+                onToggle={() => setVisibleCols((c) => ({ ...c, games: !c.games }))}
+                label={t("Games")}
+                testId={statsTestid.columnGames}
+              />
+              {(shown === "cards" || shown === "tokens") && (
+                <StatsSwitch
+                  on={colsAsked.decisiveness}
+                  onToggle={() => setVisibleCols((c) => ({ ...c, decisiveness: !c.decisiveness }))}
+                  label={t("Decisiveness")}
+                  testId={statsTestid.columnDecisiveness}
+                />
+              )}
+              {shown === "cards" && (
+                <StatsSwitch
+                  on={colsAsked.winRate}
+                  onToggle={() => setVisibleCols((c) => ({ ...c, winRate: !c.winRate }))}
+                  label={t("Win rate")}
+                  testId={statsTestid.columnWinRate}
+                />
+              )}
               {shown !== "tokens" && (
-                <button
-                  type="button"
-                  className={`segmented__item stats-view-btn ${visibleCols.playRate ? "segmented__item--selected" : ""}`}
-                  data-testid={statsTestid.columnPlayRate}
-                  aria-pressed={visibleCols.playRate}
-                  onClick={() => setVisibleCols((c) => ({ ...c, playRate: !c.playRate }))}
-                >
-                  {t("Play rate")}
-                </button>
+                <StatsSwitch
+                  on={colsAsked.playRate}
+                  onToggle={() => setVisibleCols((c) => ({ ...c, playRate: !c.playRate }))}
+                  label={t("Play rate")}
+                  testId={statsTestid.columnPlayRate}
+                />
               )}
             </div>
           </div>
         )}
-      </div>
+
+        {/* R1994000: how the patch's games went, in the scrolling panel, not the fixed top (R1646000) */}
+        {shown === "cards" && <GamesPanel patch={patch} mode={mode} />}
+
+        <div className="stats-advanced-foot">
+          {/* R5274000: a dev account's Fetch live */}
+          <FetchLive dev={dev} />
+          {advancedCount > 0 && (
+            <button type="button" className="link-button" data-testid={statsTestid.advancedReset} onClick={resetAdvanced}>
+              {t("Reset all")}
+            </button>
+          )}
+        </div>
+      </section>
     );
   };
 
@@ -1945,7 +2119,6 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
             {/* R5481000: how long ago the server loaded the figures */}
             <LastUpdated />
             <CardTextButton shown={cardText.shown} onToggle={cardText.toggle} />
-            <FetchLive />
           </BackLink>
         </header>
 
@@ -1978,7 +2151,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
             </button>
             <Segmented
               label={t("Patch")}
-              className="stats-patch-tabs"
+              className="stats-patch-tabs stats-segmented"
               value={shownPatch >= 0 ? patchTarget(patchList[shownPatch]!) : ""}
               onChange={(target) => {
                 const chosen = patchList.find((window) => patchTarget(window) === target);
@@ -2042,19 +2215,17 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
           />
         )}
 
-        {/* The summary: the patch's games alone (R661); R1646000 took the top and lowest card tiles off the fixed top;
-            a patch still collecting its data shows no count (R3324000); the tile names the patch its games were
-            collected on (R3447000); R4678000: none on the Experimental tab */}
-        {cardStatsData && !collecting && !experimental && (
-          <section className="stats-summary-tiles" data-testid={statsTestid.summaryTiles} aria-label={t("Statistics summary")}>
-            <div className="stats-summary-tile" data-testid={statsTestid.summaryTotalGames}>
-              <span className="stats-summary-label">{t("Games on patch {patch}", { patch: collectedPatchName })}</span>
-              <span className="stats-summary-value">{summary ? formatNumber(summary.totalGames) : ""}</span>
-            </div>
-          </section>
+        {/* R7324000: no games tile, which repeated the patch tab's own count (R661, R1646000, R3447000); only while
+            the figures are another patch's (R1367000), one line names the patch they were collected on. A patch still
+            collecting its data shows none (R3324000), nor does the Experimental tab (R4678000). */}
+        {cardStatsData && !collecting && !experimental && collectedPatchName !== shownPatchName && (
+          <p className="stats-collected-on" data-testid={statsTestid.collectedOn}>
+            {t("Collected on patch {patch}", { patch: collectedPatchName })}
+          </p>
         )}
 
-        {/* Tabs */}
+        {/* R7324002: the page's places, as navigation tabs (tabs.css's underlined row), not buttons. R7324000: the
+            Experimental tab is a dev account's alone. */}
         <Tabs
           label={t("Statistics views")}
           idPrefix="stats"
@@ -2075,14 +2246,11 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                 <CollectingNote patch={shownPatchName} previous={previousWindow} onPrevious={choosePatch} />
               ) : (
                 <>
-                  {/* R1994000: how the patch's games went, in the scrolling panel, not the fixed top (R1646000) */}
-                  <GamesPanel patch={patch} mode={mode} />
-
-            {/* Filter controls */}
+            {/* Filter controls; R1994000's game figures went under Advanced (R7324000) */}
             <div className="stats-filter-bar">
               {cardFilters()}
-
               {cardOptions("cards")}
+              {advancedPanel("cards")}
             </div>
 
             {/* Table or Grid */}
@@ -2128,16 +2296,29 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                             <RangeText low={card.adjustedLow} high={card.adjustedHigh} digits={ADJUSTED_RANGE_DIGITS} testid={statsTestid.adjustedRange} />
                           )}
                         </dd>
-                        <dt>{t("Decisiveness")}</dt>
-                        <dd>{card.hasEnoughGames ? decisivenessText(card.decisiveness) : t("not enough games")}</dd>
-                        <dt>{t("Win rate")}</dt>
-                        <dd>
-                          {card.hasEnoughGames && card.winRate !== null
-                            ? `${Math.round(card.winRate * 100)}%`
-                            : t("not enough games")}
-                          {showRanges && card.hasEnoughGames && card.winRate !== null && (
-                            <RangeText low={card.winRateLow} high={card.winRateHigh} digits={WIN_RATE_RANGE_DIGITS} testid={statsTestid.winRateRange} />
-                          )}
+                        {visibleCols.decisiveness && (
+                          <>
+                            <dt>{t("Decisiveness")}</dt>
+                            <dd>{card.hasEnoughGames ? decisivenessText(card.decisiveness) : t("not enough games")}</dd>
+                          </>
+                        )}
+                        {visibleCols.winRate && (
+                          <>
+                            <dt>{t("Win rate")}</dt>
+                            <dd>
+                              {card.hasEnoughGames && card.winRate !== null
+                                ? `${Math.round(card.winRate * 100)}%`
+                                : t("not enough games")}
+                              {showRanges && card.hasEnoughGames && card.winRate !== null && (
+                                <RangeText low={card.winRateLow} high={card.winRateHigh} digits={WIN_RATE_RANGE_DIGITS} testid={statsTestid.winRateRange} />
+                              )}
+                            </dd>
+                          </>
+                        )}
+                        {/* R7324001: the module's AI competence, beside the server's figures */}
+                        <dt>{t("AI competence")}</dt>
+                        <dd data-testid={statsTestid.aiCompetenceCell} title={competenceTitle(competenceOf(card.id))}>
+                          {competenceText(competenceOf(card.id))}
                         </dd>
                         <dt>{t("Games")}</dt>
                         <dd>{formatNumber(card.games)}</dd>
@@ -2151,7 +2332,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                 <table className="stats-table" data-testid={statsTestid.cardsTable}>
                   <thead>
                     <tr>
-                      {visibleCols.thumbnail && <th className="stats-th--thumb" scope="col">{t("Card")}</th>}
+                      {visibleCols.thumbnail && <th className="stats-th stats-th--thumb" scope="col">{t("Card")}</th>}
                       <th
                         scope="col"
                         className="stats-th stats-th--sortable"
@@ -2216,39 +2397,61 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                       >
                         {t("Adjusted")} {cardsCol === "adjustedWinRate" && (sortDir === "asc" ? "↑" : "↓")}
                       </th>
+                      {visibleCols.decisiveness && (
+                        <th
+                          scope="col"
+                          className="stats-th stats-th--sortable"
+                          title={t(
+                            "Decisiveness: how far playing a card typically moves your chance of winning, one way or the other; ± is the swing itself, not a margin of error. A typical card: {typical}.",
+                            { typical: decisivenessText(tiers?.decisiveness) },
+                          )}
+                          aria-sort={cardsCol === "decisiveness" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
+                          onClick={() => handleSort("decisiveness")}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              handleSort("decisiveness");
+                            }
+                          }}
+                          tabIndex={0}
+                        >
+                          {t("Decisiveness")} {cardsCol === "decisiveness" && (sortDir === "asc" ? "↑" : "↓")}
+                        </th>
+                      )}
+                      {visibleCols.winRate && (
+                        <th
+                          scope="col"
+                          className="stats-th stats-th--sortable"
+                          aria-sort={cardsCol === "winRate" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
+                          onClick={() => handleSort("winRate")}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              handleSort("winRate");
+                            }
+                          }}
+                          tabIndex={0}
+                        >
+                          {t("Win rate")} {cardsCol === "winRate" && (sortDir === "asc" ? "↑" : "↓")}
+                        </th>
+                      )}
+                      {/* R7324001: how well the AI can be expected to use the card, the module's figure, sortable */}
                       <th
                         scope="col"
                         className="stats-th stats-th--sortable"
-                        title={t(
-                          "Decisiveness: how far playing a card typically moves your chance of winning, one way or the other; ± is the swing itself, not a margin of error. A typical card: {typical}.",
-                          { typical: decisivenessText(tiers?.decisiveness) },
-                        )}
-                        aria-sort={cardsCol === "decisiveness" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
-                        onClick={() => handleSort("decisiveness")}
+                        data-testid={statsTestid.aiCompetenceHeader}
+                        title={competenceTitle(null)}
+                        aria-sort={cardsCol === "aiCompetence" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
+                        onClick={() => handleSort("aiCompetence")}
                         onKeyDown={(e) => {
                           if (e.key === "Enter" || e.key === " ") {
                             e.preventDefault();
-                            handleSort("decisiveness");
+                            handleSort("aiCompetence");
                           }
                         }}
                         tabIndex={0}
                       >
-                        {t("Decisiveness")} {cardsCol === "decisiveness" && (sortDir === "asc" ? "↑" : "↓")}
-                      </th>
-                      <th
-                        scope="col"
-                        className="stats-th stats-th--sortable"
-                        aria-sort={cardsCol === "winRate" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
-                        onClick={() => handleSort("winRate")}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            handleSort("winRate");
-                          }
-                        }}
-                        tabIndex={0}
-                      >
-                        {t("Win rate")} {cardsCol === "winRate" && (sortDir === "asc" ? "↑" : "↓")}
+                        {t("AI competence")} {cardsCol === "aiCompetence" && (sortDir === "asc" ? "↑" : "↓")}
                       </th>
                       {visibleCols.playRate && (
                         <th
@@ -2321,24 +2524,31 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                               "—"
                             )}
                           </td>
-                          <td className="stats-td" data-testid={statsTestid.decisivenessCell}>
-                            {card.hasEnoughGames ? (
-                              decisivenessText(card.decisiveness)
-                            ) : (
-                              <span className="stats-not-enough">{t("not enough games")}</span>
-                            )}
-                          </td>
-                          <td className="stats-td stats-td--winrate">
-                            {card.hasEnoughGames && card.winRate !== null ? (
-                              <>
-                                <span className="stats-winrate-text">{Math.round(card.winRate * 100)}%</span>
-                                {showRanges && (
-                                  <RangeText low={card.winRateLow} high={card.winRateHigh} digits={WIN_RATE_RANGE_DIGITS} testid={statsTestid.winRateRange} />
-                                )}
-                              </>
-                            ) : (
-                              <span className="stats-not-enough">{t("not enough games")}</span>
-                            )}
+                          {visibleCols.decisiveness && (
+                            <td className="stats-td" data-testid={statsTestid.decisivenessCell}>
+                              {card.hasEnoughGames ? (
+                                decisivenessText(card.decisiveness)
+                              ) : (
+                                <span className="stats-not-enough">{t("not enough games")}</span>
+                              )}
+                            </td>
+                          )}
+                          {visibleCols.winRate && (
+                            <td className="stats-td stats-td--winrate">
+                              {card.hasEnoughGames && card.winRate !== null ? (
+                                <>
+                                  <span className="stats-winrate-text">{Math.round(card.winRate * 100)}%</span>
+                                  {showRanges && (
+                                    <RangeText low={card.winRateLow} high={card.winRateHigh} digits={WIN_RATE_RANGE_DIGITS} testid={statsTestid.winRateRange} />
+                                  )}
+                                </>
+                              ) : (
+                                <span className="stats-not-enough">{t("not enough games")}</span>
+                              )}
+                            </td>
+                          )}
+                          <td className="stats-td" data-testid={statsTestid.aiCompetenceCell} title={competenceTitle(competenceOf(card.id))}>
+                            {competenceText(competenceOf(card.id))}
                           </td>
                           {visibleCols.playRate && (
                             <td className="stats-td">{`${Math.round(card.playRate * 100)}%`}</td>
@@ -2369,6 +2579,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
             <div className="stats-filter-bar">
               {cardFilters()}
               {cardOptions("tokens")}
+              {advancedPanel("tokens")}
             </div>
 
             {cardStatsLoading ? (
@@ -2404,6 +2615,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                     plainCardOf={plain.shown ? plainCardOf : undefined}
                     visibleThumbnail={visibleCols.thumbnail}
                     visibleGames={visibleCols.games}
+                    visibleDecisiveness={visibleCols.decisiveness}
                     onOpen={(id, opener) => openDrillDown(id, opener)}
                   />
                 ))}
@@ -2680,146 +2892,152 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
           </>
         ),
       },
-      {
-        id: "experimental",
-        label: t("Experimental"),
-        testId: statsTestid.tabExperimental,
-        panelClassName: "stats-panel one-screen__body",
-        // R4678000: figures that span patches, in a Segmented of its views, now four (R4680000, R4681001, R5040000).
-        // R5040000: Major patch running and Historical (R4678001's Running), each card the Cards tab's filters list, on
-        // its live play version, over the newest major's line or every patch; R4680000: Versions, every play version
-        // of those cards; R4681001: Hall of Fame, the four all-time lists, which read no filter.
-        panel: (
-          <>
-            <Segmented
-              label={t("Experimental views")}
-              className="stats-experimental-views"
-              value={experimentalView}
-              onChange={setExperimentalView}
-              options={[
-                {
-                  value: "running",
-                  label: t("Major patch running"),
-                  title: t(
-                    "Each card's current version, over the patches since the newest major or since it last changed, whichever is later. Every row starts again at each major, so it has too few games for a tier until games accrue.",
-                  ),
-                  testId: statsTestid.experimentalRunning,
-                  className: "stats-view-btn",
-                },
-                {
-                  value: "historical",
-                  label: t("Historical"),
-                  title: t("Each card's current version, over every patch since it last changed, across majors."),
-                  testId: statsTestid.experimentalHistorical,
-                  className: "stats-view-btn",
-                },
-                { value: "versions", label: t("Versions"), testId: statsTestid.experimentalVersions, className: "stats-view-btn" },
-                { value: "hall", label: t("Hall of fame"), testId: statsTestid.experimentalHall, className: "stats-view-btn" },
-              ]}
-            />
-            <div className="stats-filter-bar">
-              {cardFilters()}
-              {cardOptions(experimentalView === "historical" ? "running" : experimentalView)}
-            </div>
-
-            {/* R4681001: the Hall of Fame's four lists, which read no filter and open the before version. */}
-            {experimentalView === "hall" ? (
-              hallError || versionsError || cardStatsError ? (
-                <div className="stats-error">
-                  <p>{t("The card statistics didn't load.")}</p>
-                  <button
-                    type="button"
-                    className="stats-retry-btn"
-                    onClick={() => {
-                      if (hallError) setHallAttempt((n) => n + 1);
-                      if (versionsError) setVersionsAttempt((n) => n + 1);
-                      if (cardStatsError) setCardStatsAttempt((n) => n + 1);
-                    }}
-                  >
-                    {t("Retry")}
-                  </button>
-                </div>
-              ) : hallData === null || versionsData === null || cardStatsLoading ? (
-                <>
-                  <StatsLoadProgress />
-                  <Skeleton variant="table" label={t("Loading card statistics…")} />
-                </>
-              ) : hallEmpty ? (
-                <EmptyState text={t("No cards match the selected filters.")} />
-              ) : (
-                <HallPanel
-                  hall={hallData}
-                  showRanges={showRanges}
-                  band={hallData}
-                  faceOf={hallFaceOf}
-                  needOf={hallNeedOf}
-                  onNeed={needSnapshot}
-                  onOpen={openVersion}
-                />
-              )
-            ) : experimentalError || cardStatsError ? (
-              <div className="stats-error">
-                <p>{t("The card statistics didn't load.")}</p>
-                <button
-                  type="button"
-                  className="stats-retry-btn"
-                  onClick={() => {
-                    if (experimentalError) setVersionsAttempt((n) => n + 1);
-                    if (cardStatsError) setCardStatsAttempt((n) => n + 1);
-                  }}
-                >
-                  {t("Retry")}
-                </button>
-              </div>
-            ) : experimentalData === null || cardStatsLoading ? (
+      // R7324000: a dev account's alone.
+      ...(dev
+        ? [
+          {
+            id: "experimental" as const,
+            label: t("Experimental"),
+            testId: statsTestid.tabExperimental,
+            panelClassName: "stats-panel one-screen__body",
+            // R4678000: figures that span patches, in a Segmented of its views, now four (R4680000, R4681001, R5040000).
+            // R5040000: Major patch running and Historical (R4678001's Running), each card the Cards tab's filters list, on
+            // its live play version, over the newest major's line or every patch; R4680000: Versions, every play version
+            // of those cards; R4681001: Hall of Fame, the four all-time lists, which read no filter.
+            panel: (
               <>
-                <StatsLoadProgress />
-                <Skeleton variant={view === "grid" ? "grid" : "table"} label={t("Loading card statistics…")} />
+                <Segmented
+                  label={t("Experimental views")}
+                  className="stats-experimental-views stats-segmented"
+                  value={experimentalView}
+                  onChange={setExperimentalView}
+                  options={[
+                    {
+                      value: "running",
+                      label: t("Major patch running"),
+                      title: t(
+                        "Each card's current version, over the patches since the newest major or since it last changed, whichever is later. Every row starts again at each major, so it has too few games for a tier until games accrue.",
+                      ),
+                      testId: statsTestid.experimentalRunning,
+                      className: "stats-view-btn",
+                    },
+                    {
+                      value: "historical",
+                      label: t("Historical"),
+                      title: t("Each card's current version, over every patch since it last changed, across majors."),
+                      testId: statsTestid.experimentalHistorical,
+                      className: "stats-view-btn",
+                    },
+                    { value: "versions", label: t("Versions"), testId: statsTestid.experimentalVersions, className: "stats-view-btn" },
+                    { value: "hall", label: t("Hall of fame"), testId: statsTestid.experimentalHall, className: "stats-view-btn" },
+                  ]}
+                />
+                <div className="stats-filter-bar">
+                  {cardFilters()}
+                  {cardOptions(experimentalView === "historical" ? "running" : experimentalView)}
+                  {advancedPanel(experimentalView === "historical" ? "running" : experimentalView)}
+                </div>
+
+                {/* R4681001: the Hall of Fame's four lists, which read no filter and open the before version. */}
+                {experimentalView === "hall" ? (
+                  hallError || versionsError || cardStatsError ? (
+                    <div className="stats-error">
+                      <p>{t("The card statistics didn't load.")}</p>
+                      <button
+                        type="button"
+                        className="stats-retry-btn"
+                        onClick={() => {
+                          if (hallError) setHallAttempt((n) => n + 1);
+                          if (versionsError) setVersionsAttempt((n) => n + 1);
+                          if (cardStatsError) setCardStatsAttempt((n) => n + 1);
+                        }}
+                      >
+                        {t("Retry")}
+                      </button>
+                    </div>
+                  ) : hallData === null || versionsData === null || cardStatsLoading ? (
+                    <>
+                      <StatsLoadProgress />
+                      <Skeleton variant="table" label={t("Loading card statistics…")} />
+                    </>
+                  ) : hallEmpty ? (
+                    <EmptyState text={t("No cards match the selected filters.")} />
+                  ) : (
+                    <HallPanel
+                      hall={hallData}
+                      showRanges={showRanges}
+                      band={hallData}
+                      faceOf={hallFaceOf}
+                      needOf={hallNeedOf}
+                      onNeed={needSnapshot}
+                      onOpen={openVersion}
+                    />
+                  )
+                ) : experimentalError || cardStatsError ? (
+                  <div className="stats-error">
+                    <p>{t("The card statistics didn't load.")}</p>
+                    <button
+                      type="button"
+                      className="stats-retry-btn"
+                      onClick={() => {
+                        if (experimentalError) setVersionsAttempt((n) => n + 1);
+                        if (cardStatsError) setCardStatsAttempt((n) => n + 1);
+                      }}
+                    >
+                      {t("Retry")}
+                    </button>
+                  </div>
+                ) : experimentalData === null || cardStatsLoading ? (
+                  <>
+                    <StatsLoadProgress />
+                    <Skeleton variant={view === "grid" ? "grid" : "table"} label={t("Loading card statistics…")} />
+                  </>
+                ) : (experimentalView === "versions" ? versionsShown : running).length === 0 ? (
+                  <EmptyState text={t("No cards match the selected filters.")} />
+                ) : experimentalView === "versions" ? (
+                  <RunningPanel
+                    kind="versions"
+                    rows={versionsShown}
+                    sort={runningSort}
+                    onSort={sortCreatedBy}
+                    view={view}
+                    showRanges={showRanges}
+                    band={experimentalData}
+                    typical={experimentalData.decisiveness}
+                    labeledBy="stats-tab-experimental"
+                    nameOf={shownName}
+                    faceOf={versionFaceOf}
+                    plainCardOf={plain.shown ? versionPlainOf : undefined}
+                    visibleThumbnail={visibleCols.thumbnail}
+                    visibleGames={visibleCols.games}
+                    visiblePlayRate={visibleCols.playRate}
+                    onOpen={openVersion}
+                    onNeed={needSnapshot}
+                  />
+                ) : (
+                  <RunningPanel
+                    rows={running}
+                    sort={runningSort}
+                    onSort={sortCreatedBy}
+                    view={view}
+                    showRanges={showRanges}
+                    band={experimentalData}
+                    typical={experimentalData.decisiveness}
+                    labeledBy="stats-tab-experimental"
+                    nameOf={shownName}
+                    faceOf={gridFaceOf}
+                    plainCardOf={plain.shown ? plainCardOf : undefined}
+                    visibleThumbnail={visibleCols.thumbnail}
+                    visibleGames={visibleCols.games}
+                    visiblePlayRate={visibleCols.playRate}
+                    onOpen={(id, opener) => openDrillDown(id, opener)}
+                  />
+                )}
               </>
-            ) : (experimentalView === "versions" ? versionsShown : running).length === 0 ? (
-              <EmptyState text={t("No cards match the selected filters.")} />
-            ) : experimentalView === "versions" ? (
-              <RunningPanel
-                kind="versions"
-                rows={versionsShown}
-                sort={runningSort}
-                onSort={sortCreatedBy}
-                view={view}
-                showRanges={showRanges}
-                band={experimentalData}
-                typical={experimentalData.decisiveness}
-                labeledBy="stats-tab-experimental"
-                nameOf={shownName}
-                faceOf={versionFaceOf}
-                plainCardOf={plain.shown ? versionPlainOf : undefined}
-                visibleThumbnail={visibleCols.thumbnail}
-                visibleGames={visibleCols.games}
-                visiblePlayRate={visibleCols.playRate}
-                onOpen={openVersion}
-                onNeed={needSnapshot}
-              />
-            ) : (
-              <RunningPanel
-                rows={running}
-                sort={runningSort}
-                onSort={sortCreatedBy}
-                view={view}
-                showRanges={showRanges}
-                band={experimentalData}
-                typical={experimentalData.decisiveness}
-                labeledBy="stats-tab-experimental"
-                nameOf={shownName}
-                faceOf={gridFaceOf}
-                plainCardOf={plain.shown ? plainCardOf : undefined}
-                visibleThumbnail={visibleCols.thumbnail}
-                visibleGames={visibleCols.games}
-                visiblePlayRate={visibleCols.playRate}
-                onOpen={(id, opener) => openDrillDown(id, opener)}
-              />
-            )}
-          </>
-        ),
-      },
+            ),
+          },
+          ]
+        : []),
     ]}
   />
 
@@ -2849,6 +3067,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
             actions={[]}
           >
             <div className="stats-drilldown-body">
+              {cardDrillDownId && <DrillDownCompetence cardId={cardDrillDownId} />}
               {versionsData === null && !versionsError ? (
                 <Skeleton variant="rows" label={t("Loading this card's details…")} />
               ) : (
@@ -2967,6 +3186,9 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                 )}
 
                 <div className="stats-drilldown-details">
+                  {/* R7324001: the module's AI competence leads the details from the first paint, so it shows while
+                      the server's figures load or fail (R6823000) */}
+                  <DrillDownCompetence cardId={cardDrillDownId} />
                   {/* R4673001: on Normal or Radiant, the details read that face's games alone */}
                   {detailsFace !== DEFAULT_FACE && (
                     <p className="stats-sample-hint" data-testid={statsTestid.drillDownFaceShown}>

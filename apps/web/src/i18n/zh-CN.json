@@ -4417,7 +4417,7 @@
   "Tilt with my phone": "随手机倾斜",
   "Cards tilt as you tilt your phone, in the card view. Your phone asks once to allow it. Off: drag the card instead.": "在卡牌视图中，卡牌随手机的倾斜而倾斜。手机会询问一次是否允许。关闭后改为拖动卡牌。",
   "Current patch {patch}": "当前版本 {patch}",
-  "Last updated {hours} hours ago": "{hours} 小时前更新",
+  "Last updated {ago}": "{ago}更新",
   "Collecting data": "正在收集数据",
   "{games} game": "{games} 局",
   "{games} games": "{games} 局",
@@ -5023,5 +5023,7 @@
   "no player has that username": "没有玩家使用这个用户名",
   "a new server is taking over; try again": "新的服务器正在接管，请重试。",
   "Lobby invite": "大厅邀请",
-  "{count} more": "还有{count}条"
+  "{count} more": "还有{count}条",
+  "Advanced": "高级",
+  "Advanced, {count} changed": "高级，已更改 {count} 项"
 }
