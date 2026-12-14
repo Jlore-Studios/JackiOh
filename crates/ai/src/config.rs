@@ -2101,6 +2101,20 @@ pub const LAST_RESORT_WAIVED: &[(&str, &str)] = &[
         "the whole-deck draw is one of its random effects, and that one shuffles 25 cards back into the deck, \
          so its play neither counts on fatigue nor leaves the deck empty",
     ),
+    (
+        "stinkyscape-004-1",
+        "a token of S #4 Olivian Expanse's Terminus Discover whose Radiant face exiles both hands and both \
+         decks alike: the fatigue after, which the search counts at nothing (AI_EVAL.fatigue_draw), falls on \
+         both seats, and it starts no countdown to a win (R3696000), so R4783040's one-sided mispricing does \
+         not reach it",
+    ),
+    (
+        "stinkyscapeplus-080",
+        "listing candidate: it exiles its caster's hand, deck, graveyard and board, and the search counts the \
+         fatigue after at nothing (AI_EVAL.fatigue_draw), but it starts no countdown to a win (R3696000): it \
+         is played for the Terminus Starships it summons and launches one a turn, so whether to hold it is a \
+         ruling of its own",
+    ),
 ];
 
 /// R4783040: the cards of `AI_LAST_RESORT` the seat may also play while it holds a way to put cards back into
@@ -3916,46 +3930,124 @@ mod tests {
         );
     }
 
-    /// #7209: whether `words` open with a whole deck: "your deck", "your whole deck", "your entire deck" or
-    /// "both decks", or after "your hand and" also a bare "deck", ending the clause or before "and". Not a part
-    /// of one ("a card from your deck", "all cards in your deck that cost (2) or less") nor a deck named
-    /// otherwise ("If your deck is empty", "Swap decks", "replace your deck with").
-    fn opens_with_whole_deck(words: &[&str]) -> bool {
-        let (handed, rest) = match words {
-            ["your", "hand", "and", rest @ ..] => (true, rest),
-            _ => (false, words),
-        };
-        let rest = match rest {
-            ["your", "whole" | "entire", "deck", rest @ ..]
-            | ["your", "deck", rest @ ..]
-            | ["both", "decks", rest @ ..] => rest,
-            ["deck", rest @ ..] if handed => rest,
-            _ => return false,
-        };
-        matches!(rest, [] | ["and", ..])
+    /// #7209: a face's text, lowercased, as sentences of words as printed, cut at full stops and line ends: a
+    /// verb's list of zones runs across the commas `clauses` cuts at ("Exile your hand, deck, graveyard and
+    /// board").
+    fn sentences(text: &str) -> Vec<Vec<String>> {
+        text.to_lowercase()
+            .split(['.', '\n'])
+            .map(|sentence| sentence.split_whitespace().map(str::to_owned).collect::<Vec<_>>())
+            .filter(|sentence| !sentence.is_empty())
+            .collect()
     }
 
-    /// #7209: whether one of `verbs` in `clause` governs a whole deck (`opens_with_whole_deck`).
-    fn empties_a_deck_by(clause: &[String], verbs: &[&str]) -> bool {
-        let words: Vec<&str> = clause.iter().map(|raw| word(raw)).collect();
-        (0..words.len()).any(|at| verbs.contains(&words[at]) && opens_with_whole_deck(&words[at + 1..]))
+    /// #7209: the items of the list a verb governs, from the words after it: cut at commas and "and", up to a
+    /// semicolon or colon.
+    fn object_items(words: &[String]) -> Vec<Vec<&str>> {
+        let mut items = vec![Vec::new()];
+        for raw in words {
+            match word(raw) {
+                "and" => items.push(Vec::new()),
+                "" => {}
+                bare => {
+                    if let Some(item) = items.last_mut() {
+                        item.push(bare);
+                    }
+                }
+            }
+            if raw.ends_with(',') {
+                items.push(Vec::new());
+            }
+            if raw.ends_with([';', ':']) {
+                break;
+            }
+        }
+        items.retain(|item| !item.is_empty());
+        items
+    }
+
+    /// #7209: whether a list item is a whole deck: "your deck", "your whole deck", "your entire deck" or "both
+    /// decks", each also after "every card in" or "all cards in", or a bare "deck" or "decks" once an earlier
+    /// item of the list (`owned`) named whose ("your hand, deck, graveyard and board"). Not a part of one ("a
+    /// card from your deck", "all cards in your deck that cost (2) or less").
+    fn whole_deck_item(item: &[&str], owned: bool) -> bool {
+        let item = match item {
+            ["every", "card", "in", rest @ ..] | ["all", "cards", "in", rest @ ..] => rest,
+            _ => item,
+        };
+        matches!(
+            item,
+            ["your", "deck"] | ["your", "whole" | "entire", "deck"] | ["both", "decks"]
+        ) || (owned && matches!(item, ["deck" | "decks"]))
+    }
+
+    /// #7209: whether an item names whose zone it is, so a bare "deck" after it is that owner's.
+    fn owned_item(item: &[&str]) -> bool {
+        let item = match item {
+            ["every", "card", "in", rest @ ..] | ["all", "cards", "in", rest @ ..] => rest,
+            _ => item,
+        };
+        matches!(item, ["your" | "both", ..])
+    }
+
+    /// #7209: whether one of `verbs` in `sentence` governs a list holding a whole deck (`whole_deck_item`). A
+    /// deck named otherwise has no such verb before it ("If your deck is empty", "Swap decks", "replace your
+    /// deck with").
+    fn empties_a_deck_by(sentence: &[String], verbs: &[&str]) -> bool {
+        (0..sentence.len()).any(|at| {
+            verbs.contains(&word(&sentence[at]))
+                && object_items(&sentence[at + 1..])
+                    .iter()
+                    .scan(false, |owned, item| {
+                        let whole = whole_deck_item(item, *owned);
+                        *owned |= owned_item(item);
+                        Some(whole)
+                    })
+                    .any(|whole| whole)
+        })
     }
 
     /// #7209: the verbs that empty a deck without drawing it.
     const UNDRAWN_EMPTYING: [&str; 6] = ["exile", "exiles", "discard", "discards", "destroy", "destroys"];
 
-    /// #7209: the shape of `AI_LAST_RESORT` and `LAST_RESORT_WAIVED`: "draw", "exile", "discard" or "destroy"
-    /// governing a whole deck, on any card type. Blind spot: a deck in a zone list cut from its verb by a
-    /// comma (S #4.1's Radiant "Exile all permanents and every card in both graveyards, both hands and both
-    /// decks").
-    fn empties_whole_deck(clause: &[String]) -> bool {
-        empties_a_deck_by(clause, &["draw", "draws"]) || empties_a_deck_by(clause, &UNDRAWN_EMPTYING)
+    /// #7209: whether a sentence draws, exiles, discards or destroys a whole deck.
+    fn empties_whole_deck(sentence: &[String]) -> bool {
+        empties_a_deck_by(sentence, &["draw", "draws"]) || empties_a_deck_by(sentence, &UNDRAWN_EMPTYING)
+    }
+
+    /// #7209: whether a sentence exiles, discards or destroys a whole deck, which a refill puts back; a deck
+    /// drawn is in hand.
+    fn empties_whole_deck_undrawn(sentence: &[String]) -> bool {
+        empties_a_deck_by(sentence, &UNDRAWN_EMPTYING)
+    }
+
+    /// #7209: whether `text` holds a sentence `holds` reads.
+    fn text_reads(text: &str, holds: fn(&[String]) -> bool) -> bool {
+        printed(text)
+            .iter()
+            .any(|form| sentences(form).iter().any(|sentence| holds(sentence)))
+    }
+
+    /// #7209: whether either face of `id` holds a sentence `holds` reads.
+    fn either_face_says(id: &str, holds: fn(&[String]) -> bool) -> bool {
+        find_def(None, id).is_some_and(|def| {
+            [&def.base, &def.radiant]
+                .iter()
+                .any(|face| text_reads(&face.text, holds))
+        })
+    }
+
+    /// #7209: the shape of `AI_LAST_RESORT` and `LAST_RESORT_WAIVED`: a face that draws, exiles, discards or
+    /// destroys a whole deck (`empties_a_deck_by`), on any card type. Blind spot: a deck emptied by another verb
+    /// or worded as a part ("every card from your deck").
+    fn last_resort_shape(id: &str) -> bool {
+        either_face_says(id, empties_whole_deck)
     }
 
     /// #7209: the shape of `AI_LAST_RESORT_REFILLED` and `LAST_RESORT_REFILLED_WAIVED` within `AI_LAST_RESORT`:
-    /// a whole deck exiled, discarded or destroyed, which a refill puts back; a deck drawn is in hand.
-    fn empties_whole_deck_undrawn(clause: &[String]) -> bool {
-        empties_a_deck_by(clause, &UNDRAWN_EMPTYING)
+    /// a face that exiles, discards or destroys a whole deck.
+    fn refilled_shape(id: &str) -> bool {
+        AI_LAST_RESORT.contains(&id) && either_face_says(id, empties_whole_deck_undrawn)
     }
 
     /// #7209: whether `text` has a sentence on the start of its controller's turn ("start of turn" or "start
@@ -4053,14 +4145,14 @@ mod tests {
         AI_LAST_RESORT
             .iter()
             .copied()
-            .filter(|id| either_face_reads(id, empties_whole_deck_undrawn))
+            .filter(|id| refilled_shape(id))
             .filter(|id| !listed.contains(id) && !waived.iter().any(|(waived, _)| waived == id))
             .collect()
     }
 
     #[test]
     fn every_last_resort_card_is_listed_or_waived() {
-        let missing = unlisted_readings(None, empties_whole_deck, AI_LAST_RESORT, LAST_RESORT_WAIVED);
+        let missing = unlisted_shapes(last_resort_shape, AI_LAST_RESORT, LAST_RESORT_WAIVED);
         assert!(
             missing.is_empty(),
             "cards that draw, exile, discard or destroy a whole deck in neither AI_LAST_RESORT nor \
@@ -4070,7 +4162,7 @@ mod tests {
         for id in AI_LAST_RESORT {
             listed("AI_LAST_RESORT", id);
             assert!(
-                either_face_reads(id, empties_whole_deck),
+                last_resort_shape(id),
                 "AI_LAST_RESORT lists {id}, which empties no whole deck"
             );
         }
@@ -4079,7 +4171,7 @@ mod tests {
     #[test]
     fn last_resort_coverage_names_a_card_in_neither_list() {
         coverage_names_each(AI_LAST_RESORT, LAST_RESORT_WAIVED, |listed, waived| {
-            unlisted_readings(None, empties_whole_deck, listed, waived)
+            unlisted_shapes(last_resort_shape, listed, waived)
         });
     }
 
@@ -4090,7 +4182,7 @@ mod tests {
             LAST_RESORT_WAIVED,
             "AI_LAST_RESORT",
             AI_LAST_RESORT,
-            |id| either_face_reads(id, empties_whole_deck),
+            last_resort_shape,
         );
     }
 
@@ -4105,7 +4197,7 @@ mod tests {
         );
         for id in AI_LAST_RESORT_REFILLED {
             assert!(
-                either_face_reads(id, empties_whole_deck_undrawn),
+                refilled_shape(id),
                 "AI_LAST_RESORT_REFILLED lists {id}, which empties no deck undrawn"
             );
         }
@@ -4127,14 +4219,25 @@ mod tests {
             LAST_RESORT_REFILLED_WAIVED,
             "AI_LAST_RESORT_REFILLED",
             AI_LAST_RESORT_REFILLED,
-            |id| AI_LAST_RESORT.contains(&id) && either_face_reads(id, empties_whole_deck_undrawn),
+            refilled_shape,
         );
     }
 
-    /// #7209: S #4's last line and C+ #73's swap name a deck without emptying it; core-042 exiles a part.
+    /// #7209: S #4's last line and C+ #73's swap name a deck without emptying it; core-042 exiles a part. The
+    /// review: S+ #80's and S #4.1's lists cross commas to their deck.
     #[test]
     fn last_resort_reads_the_whole_deck_not_a_part() {
-        let reads = |text: &str| clauses(text).iter().any(|clause| empties_whole_deck(clause));
+        let reads = |text: &str| text_reads(text, empties_whole_deck);
+        assert!(reads(
+            "Exile your hand, deck, graveyard and board, Dormant cards included."
+        ));
+        assert!(reads(
+            "Exile all permanents and every card in both graveyards, both hands and both decks."
+        ));
+        assert!(reads("Exile every card in your deck."));
+        assert!(!reads("Exile a Unit, then shuffle it into your deck."));
+        assert!(!reads("Exile your hand, then draw a card."));
+        assert!(!reads("Discard a card: your deck costs (1) less."));
         assert!(reads(
             "Tradable\nDraw your deck. Give all cards in your hand Flashback."
         ));
@@ -4156,12 +4259,9 @@ mod tests {
         assert!(!reads("Swap decks with your opponent."));
         assert!(!reads("Replace your deck with random Legendaries."));
         assert!(!reads("Discard your hand."));
-        let undrawn = |text: &str| {
-            clauses(text)
-                .iter()
-                .any(|clause| empties_whole_deck_undrawn(clause))
-        };
+        let undrawn = |text: &str| text_reads(text, empties_whole_deck_undrawn);
         assert!(undrawn("Exile your deck and every permanent."));
+        assert!(undrawn("Exile your hand, deck, graveyard and board."));
         assert!(!undrawn("Draw your deck."));
     }
 

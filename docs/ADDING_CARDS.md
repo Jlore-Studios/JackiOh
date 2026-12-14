@@ -343,8 +343,8 @@ One more card shifts every random draw from the pool (R380), so tests and games 
   its own, with a ruling and beam tests (R7036000, R5858000). A new card has no sweep yet, so waive one that could be listed as
   "unjudged" with its issue, and a card reworded out of a shape fails until its waiver goes.
 - **A card the AI might hold back** (#7209), a token included, fails its hold in `crates/ai/src/config.rs` until it is listed or
-  waived with the reason the hold's premise fails for it: a clause that draws, exiles, discards or destroys a whole deck ("Draw your
-  deck", "Exile your deck") `every_last_resort_card_is_listed_or_waived` (`AI_LAST_RESORT` or `LAST_RESORT_WAIVED`), and a listed one
+  waived with the reason the hold's premise fails for it: a sentence that draws, exiles, discards or destroys a whole deck, a list's
+  included ("Draw your deck", "Exile your hand, deck, graveyard and board") `every_last_resort_card_is_listed_or_waived` (`AI_LAST_RESORT` or `LAST_RESORT_WAIVED`), and a listed one
   that empties it undrawn `every_refilled_last_resort_is_listed_or_waived` (`AI_LAST_RESORT_REFILLED` or
   `LAST_RESORT_REFILLED_WAIVED`); a field glow beside a start-of-turn hook on one face, or a printed start-of-turn Tribute, destroy or
   exile of itself, `every_doomed_card_is_listed_or_waived` (`AI_HELD_WHILE_DOOMED` or `HELD_WHILE_DOOMED_WAIVED`); a Unit face that
