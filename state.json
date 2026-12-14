@@ -45231,6 +45231,9 @@
       "suggestion": true,
       "taken_asks": []
     },
+    "7230": {
+      "suggestion": true
+    },
     "7234": {
       "suggestion": true
     }
@@ -71703,13 +71706,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-18T00:02:19Z",
-        "number": 4139,
-        "title": "Patch: the phone hand fan keeps a finger-wide strip per card past seven cards",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-18T13:55:40Z",
         "number": 4186,
         "title": "Patch: strict servers need the two-step code for the dev tools too",
@@ -73104,6 +73100,13 @@
         "at": "2026-12-14T12:44:17Z",
         "number": 7234,
         "title": "Patch: the AI and the lethal hint take a win this turn before selling a Created Spice",
+        "verdict": "approved",
+        "why": "approved by @jgoetzmann"
+      },
+      {
+        "at": "2026-12-14T12:44:20Z",
+        "number": 7230,
+        "title": "Patch: the scorer's Charge lethal is walled only by a Taunt the Charge Unit could attack, as an attack is",
         "verdict": "approved",
         "why": "approved by @jgoetzmann"
       }
