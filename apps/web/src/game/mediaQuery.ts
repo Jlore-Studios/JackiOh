@@ -1,5 +1,6 @@
 // A media query the stylesheet also reads, followed live: one copy for every hook that follows one
-// (`phoneBar.ts`, `useOsReducedMotion.ts`, the Patch notes legend, the shortcut hints). A host without
+// (`phoneBar.ts`, `useOsReducedMotion.ts`, the Patch notes legend, the shortcut hints, the hero tray's
+// `heroLayout.ts`, the tutorial coach's dock). A host without
 // `matchMedia` has no list and nothing to follow. #6062: each query text's list is asked for once and
 // kept, since `useSyncExternalStore` reads it on every render of every card; everything kept is dropped
 // when `window.matchMedia` is a different function from the one it came from, as a test's swap makes it.

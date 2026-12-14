@@ -4,7 +4,8 @@
 // `PHONE_BAR_QUERY` in `config.ts`, CLAUDE.md rule 9), so the hook reads the same media queries
 // the stylesheet does and re-renders its caller whenever one flips, in the `phoneBar.ts` pattern.
 // It only says which layout is showing: every chip decides nothing (CLAUDE.md rule 7). A host
-// without `matchMedia` reads desktop, which shows the most.
+// without `matchMedia`, or whose `matchMedia` throws, reads desktop, which shows the most. #7300: each
+// query's `MediaQueryList` is the one `mediaQuery.ts` keeps (#6062), asked afresh when a test swaps `matchMedia`.
 
 import { useSyncExternalStore } from "react";
 
@@ -16,36 +17,25 @@ import {
   HERO_TRAY_TABLET_COUNT,
   PHONE_BAR_QUERY,
 } from "./config.ts";
+import { queryList, subscribeTo } from "./mediaQuery.ts";
 
 export type HeroLayout = "desktop" | "tablet" | "phone";
 
 /** Which layout the board is on now: phone first (it overlaps the tablet range), then desktop, else tablet. */
 function currentLayout(): HeroLayout {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return "desktop";
-  try {
-    if (window.matchMedia(PHONE_BAR_QUERY).matches === true) return "phone";
-    if (window.matchMedia(HERO_DESKTOP_QUERY).matches === true) return "desktop";
-    return "tablet";
-  } catch {
-    return "desktop";
-  }
+  const phone = queryList(PHONE_BAR_QUERY);
+  const desktop = queryList(HERO_DESKTOP_QUERY);
+  if (phone === null || desktop === null) return "desktop";
+  if (phone.matches) return "phone";
+  if (desktop.matches) return "desktop";
+  return "tablet";
 }
 
+/** #7300: a flip of any of the three queries re-reads the layout, each through `mediaQuery.ts`'s one list per query. */
 function subscribe(onChange: () => void): () => void {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return () => undefined;
-  const queries = [PHONE_BAR_QUERY, HERO_DESKTOP_QUERY, HERO_TABLET_QUERY];
-  const lists: MediaQueryList[] = [];
-  for (const query of queries) {
-    try {
-      lists.push(window.matchMedia(query));
-    } catch {
-      return () => undefined;
-    }
-  }
-  if (lists.some((list) => typeof list.addEventListener !== "function")) return () => undefined;
-  for (const list of lists) list.addEventListener("change", onChange);
+  const unsubscribes = [PHONE_BAR_QUERY, HERO_DESKTOP_QUERY, HERO_TABLET_QUERY].map((text) => subscribeTo(text, onChange));
   return () => {
-    for (const list of lists) list.removeEventListener("change", onChange);
+    for (const unsubscribe of unsubscribes) unsubscribe();
   };
 }
 
