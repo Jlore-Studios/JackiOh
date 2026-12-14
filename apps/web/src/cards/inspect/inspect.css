@@ -1195,6 +1195,21 @@
   padding: 4px;
 }
 
+/* #7222: the sheet's grid windows its rows like the pool's: only the rows near the view mount, each
+   placed tile in its own cell, while the row tracks hold every row's height so the scrollbar and
+   every card's place stay the whole pile's. Rows are not one height (a Play button or play reason
+   stands under some faces), so a placed tile is not paint-contained: a taller tile paints over the
+   next track instead of clipping its controls. */
+.inspect-list-grid--sheet.inspect-list-grid--virtual {
+  position: relative;
+  overflow-anchor: none;
+}
+
+.inspect-list-placed {
+  position: absolute;
+  inset: 0;
+}
+
 .inspect-list-item {
   display: contents;
 }

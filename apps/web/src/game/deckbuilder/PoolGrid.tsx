@@ -44,16 +44,13 @@ import { NEW_RIBBON_SET } from "../../patches/ribbon.ts";
 import { t, useLocale } from "../../i18n/i18n.ts";
 import { winRateText } from "../../stats/TierChip.tsx";
 import type { CardWinRateInfo } from "./filters.ts";
-import { mountedAt, poolCell, poolRowTracks } from "./poolWindow.ts";
+import { POOL_FIRST_CARDS, mountedAt, poolCell, poolRowTracks } from "./poolWindow.ts";
 import { CARD_POOL, addPoolId, poolCardId, poolRateId } from "./testids.ts";
 import { usePoolWindow } from "./usePoolWindow.ts";
 import type { Holder } from "./workshop.ts";
 
-/**
- * How many of the pool's cards a grid's first render draws (#2266): more than any screen shows at
- * once. The rest follow in a render that yields to the pointer and the keyboard.
- */
-export const POOL_FIRST_CARDS = 48;
+/** Re-exported for the grids that stage their first render through the pool's window (CardGrid.tsx). */
+export { POOL_FIRST_CARDS };
 
 /** Where a pool card already is: in the open deck, in a compared deck, or nowhere that matters. */
 export type PoolPlace = "deck" | Holder | null;
