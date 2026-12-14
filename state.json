@@ -1276,6 +1276,37 @@
     "5320": {
       "action": "build",
       "asks": [],
+      "decision": {
+        "asked_at": "2026-12-14T14:16:26Z",
+        "assigned": [],
+        "default": 1,
+        "ends": "2026-12-15T14:16:26Z",
+        "hours": 24,
+        "kind": "build",
+        "model": "opus",
+        "options": [
+          {
+            "change": "Land only what fits today: revert the folds down to about 1 KB of code cut and leave the ratchet alone.",
+            "tradeoff": "Almost no progress on #5320 (about 1 KB of its 1.4 MB). Every later test-cutting part hits the same wall."
+          },
+          {
+            "change": "Change the ratchet from ppm to absolute comment bytes per unit (a ceiling at today's counts), so cutting code costs no comments. Land this 53.6 KB cut as it is.",
+            "tradeoff": "Redesigns #5336's check. Code that grows can no longer bring comments with it, and comments can no longer be cut for density's sake alone."
+          },
+          {
+            "change": "Raise `crates/engine`'s ceiling once, to this change's 136,124 ppm, with the comment bytes shown unchanged. Land the cut as it is.",
+            "tradeoff": "Overrides the check's 'never raise the ceiling' rule. Every later engine-tests cut asks the same question again."
+          },
+          {
+            "change": "Leave `crates/*/tests/` out of the density report. Land the cut as it is.",
+            "tradeoff": "Comments in test code are no longer ratcheted at all."
+          }
+        ],
+        "problem": "The test cut is built and passes everything except one check: the comment-density ratchet.\n\nFour helpers now live in `rules/fixtures/harness.rs`: `unit_slot`, `back_slot`, `cry_script` and `static_script`. They replace 2,649 + 939 slot calls and 251 + 76 single-field `Script { \u2026 }` blocks. That cuts `crates/engine/tests` from 8,393,431 to 8,339,865 bytes (\u221253.6 KB). The engine's tests, the `--list` diff (5,574 tests, empty), fmt, clippy, spec check and acceptance's `helpers_` scans all pass.\n\nThe one red check is `comments_density_stays_under_each_ceiling`. The comment bytes are unchanged (1,873,688), but the total shrank, so `crates/engine` reads 136,124 ppm against a ceiling of 135,610. The plan said to pay for the cut with about 8 KB of comment cuts and, failing that, to land fewer folds. I looked for those comments and they are not there. Rewrapping to 110 columns saves 40 bytes, because the comments are already filled to the width. Repeated comment lines inside a file add up to about 1 KB, and most carry information. Doc comments that only restate their test's name come to a few hundred bytes. Slice 3 (#6373) hit the same wall.\n\nSo under the ratchet as it stands, at most about 1 KB of this cut can land. The check's own message says never raise the ceiling, and the bot rules forbid weakening a check. Only a person can change how the ratchet treats test code that shrinks.",
+        "provider": "claude-3",
+        "question": "How should the comment-density ratchet treat a cut of test code that removes no comments?",
+        "why": "it is the only option that keeps the ratchet and the bot rules intact if nobody answers. Each of the other options changes a check, which only a person may approve, and the 53.6 KB change is already in the branch, ready for whichever one a person picks."
+      },
       "failures": 0,
       "file_wait": {
         "behind": [
@@ -1318,6 +1349,7 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-3",
+      "question": "How should the comment-density ratchet treat a cut of test code that removes no comments?",
       "queued_at": "2026-12-12T02:41:10Z",
       "requested_by": "jgoetzmann",
       "run_id": "49299619992",
