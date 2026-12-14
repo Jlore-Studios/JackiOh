@@ -45257,28 +45257,6 @@
       "asks": [],
       "died": 0,
       "failures": 0,
-      "file_wait": {
-        "behind": [
-          7276,
-          6835,
-          7232
-        ],
-        "building": [
-          7232
-        ],
-        "ends": "2026-12-14T15:25:53Z",
-        "lifted": true,
-        "lifted_at": "2026-12-14T15:34:15Z",
-        "paths": [
-          "crates/engine/src/combat.rs",
-          "crates/engine/src/layers.rs",
-          "crates/engine/src/subsystems/scorer.rs",
-          "crates/engine/tests/rules/scorer.rs",
-          "crates/engine/tests/rules/autopilot.rs"
-        ],
-        "since": "2026-12-14T13:25:53Z",
-        "why": "it waited 120 minutes behind #6835, #7232 and #7276, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
-      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T17:10:16Z",
@@ -45311,7 +45289,9 @@
       "run_id": "49323988356",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-14T15:37:01Z",
-      "stop_requested": false,
+      "stop_requested": true,
+      "stopped_at": "2026-12-14T20:36:19Z",
+      "stopped_by": "jgoetzmann",
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 0
