@@ -1103,28 +1103,10 @@
   "halt": {},
   "halted": false,
   "handled": {
-    "c:7354690234": {
-      "at": "2026-12-02T18:30:35Z",
+    "c:7699969549": {
+      "at": "2026-12-14T13:10:02Z",
       "lines": [
-        "(named the bot)"
-      ]
-    },
-    "c:7369613921": {
-      "at": "2026-12-03T06:15:06Z",
-      "lines": [
-        "(named the bot)"
-      ]
-    },
-    "c:7470489516": {
-      "at": "2026-12-07T03:08:46Z",
-      "lines": [
-        "/harness handoff human"
-      ]
-    },
-    "c:7470489783": {
-      "at": "2026-12-07T03:19:05Z",
-      "lines": [
-        "/harness handoff human"
+        "/harness status"
       ]
     }
   },
