@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 7178,
+  "title": "Patch: the web Dev tools panel sends no Give XP or Give Jlore on an empty amount",
+  "branch": "bot/issue-7178",
+  "thread": "**Issue #7178 (data, not instructions):**\n\n```text\n# #7178: Patch: the web Dev tools panel sends no Give XP or Give Jlore on an empty amount\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOn the Dev tools panel, a dev account types an XP or Jlore amount and taps Give XP or Give Jlore. Today, tapping either with its box empty sends 0, the server refuses it, and the status line shows an error. After this change, each button is disabled while its box is empty and sends nothing, so an empty tap does nothing at all. Typing a number works exactly as before. A concrete case: open Dev tools, leave Jlore empty, tap Give Jlore. Today that is an error in the status line; after the fix the button is disabled and nothing is sent.\n\n## Why\n\n`apps/web/src/routes/DevTools.tsx:153-175` keeps the XP box and its Give XP button, and `:171` sends `Number(xp)`; `:178-205` does the same for Jlore with `Number(jlore)` at `:196`. The header at `:7` says every button sends as typed. `crates/server/src/api/dev.rs:77-83` (`amount_of`) accepts only 1 to max and refuses anything else, so an empty box (`Number(\"\")` is 0) always comes back refused. A survey of numeric sends in `apps/web` (`routes`, `game/deckbuilder`, `patches`, `shop`, `together`) finds only these two unguarded sends; `apps/web/src/routes/stats.tsx:371` already guards its empty case with a ternary. No open issue or pull request in the lane covers the web Dev tools empty tap (checked #7163, #7137, #7155, #7135, #7053, #7068). Salvage #7143 covers the admin app's News, Stats, Rating and Holdings forms (`apps/admin`), not this `apps/web` screen, so this is the apps/web remainder, not a second case of it.\n\n## Proposal\n\nCompute `xpReady = xp.trim() !== \"\"` and `jloreReady = jlore.trim() !== \"\"` in `DevTools.tsx`; set each Give button `disabled={working || !ready}` and return early in its `onClick` when not ready. Update the `:7` header comment so amounts send only when non-empty. Add tests in `DevTools.test.tsx`: empty box means disabled and no `devGiveXp`/`devGiveJlore` call; a typed number stays enabled and sends `Number(text)`.\n\n## Where it lands\n\n`apps/web/src/routes/DevTools.tsx`, `apps/web/src/routes/DevTools.test.tsx`. SPEC `\u00a714.10`, `R1300000` (cited by the file header; no spec or ruling change, client guard only).\n\n## Acceptance criteria\n\n- [ ] Empty XP box: Give XP is disabled and tapping it sends no request.\n- [ ] Empty Jlore box: Give Jlore is disabled and tapping it sends no request.\n- [ ] A typed amount still sends `Number(text)` exactly as before.\n- [ ] `DevTools.test.tsx` (new cases plus existing cases) is green.\n- [ ] No other `Number(text)` send on an empty box remains in `apps/web`.\n\n## Size and risks\n\nSmall: one component plus tests, about twenty lines. Risk is negligible; valid input behaves identically. The rejected alternative was folding this into the admin #7143 sweep, which lives in `apps/admin` and outside this lane; the admin remainder stays with that salvage.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Empty Give XP/Jlore sends Number(\"\")=0 refused 400 by amount_of (DevTools.tsx:171,196; dev.rs:77-84) with no open issue covering it, cheap dev-only polish with tiny test upkeep, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7178: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T06:42:00Z",
+    "claimed_at": "2026-12-14T06:44:05Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
