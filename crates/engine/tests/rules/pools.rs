@@ -6,7 +6,7 @@ use std::borrow::Borrow;
 
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::spread;
+use crate::rules::fixtures::harness::{spread, static_script};
 
 fn face() -> Value {
     json!({ "keywords": [], "text": "fixture" })
@@ -748,10 +748,7 @@ mod r1221_r3869003_tribute_and_aim_read_the_registered_base_face {
     /// 601 Tribute 2; 602 Tribute 0; 603 other static flags; 604 no script; 605 Tribute 2 on its Radiant face
     /// only. 611 aims its first target to help; 612 to harm; 613 unset; 614 no target; 615 only its second.
     fn flag_scripts() -> IndexMap<String, CardScripts> {
-        let flags = |value: Value| Script {
-            static_flags: Some(json_as(value)),
-            ..Script::default()
-        };
+        let flags = |value: Value| static_script(json_as(value));
         let aimed = |aims: &[Option<TargetAim>]| Script {
             targets: aims
                 .iter()

@@ -10,7 +10,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use super::fixtures::combat as combat_fx;
-use super::fixtures::harness::{events_of_type, in_hand, json_of, put_at, set_library, slot};
+use super::fixtures::harness::{events_of_type, in_hand, json_of, put_at, set_library, unit_slot};
 use super::fixtures::instance_data as instance_fx;
 use crate::rules::fixtures::harness::{live, live_mut, matches_object};
 
@@ -230,7 +230,7 @@ mod b3_4_the_menu_row_by_row_r386 {
     fn r386_stats_a_degrades_4_split_floors_attack_at_0_and_current_health_at_1_the_floors_share_lost() {
         for seed in 1..=25 {
             let mut state = game(&format!("stats-{seed}"));
-            let unit = put_at(&mut state, &instance_fx::dear_body.id, slot(P1, Row::Units, 1));
+            let unit = put_at(&mut state, &instance_fx::dear_body.id, unit_slot(P1, 1));
             live_mut(&mut state, &unit.id).damage = 1;
             // R5236011: a Nerf may add Fragile to a Unit lacking it; this one has it.
             live_mut(&mut state, &unit.id).tuning = tuning(json!({ "addKeywords": [{ "kind": "Fragile" }] }));
@@ -264,7 +264,7 @@ mod b3_4_the_menu_row_by_row_r386 {
     {
         for seed in 1..=10 {
             let mut state = game(&format!("up-{seed}"));
-            let unit = put_at(&mut state, &instance_fx::dear_body.id, slot(P1, Row::Units, 1));
+            let unit = put_at(&mut state, &instance_fx::dear_body.id, unit_slot(P1, 1));
             live_mut(&mut state, &unit.id).damage = 1;
             let change = changes(&once(&mut state, &unit.id, TuneDirection::Upgrade))
                 .into_iter()
@@ -303,7 +303,7 @@ mod b3_4_the_menu_row_by_row_r386 {
      {
         for seed in 1..=25 {
             let mut state = game(&format!("kw-{seed}"));
-            let unit = put_at(&mut state, &instance_fx::shackled.id, slot(P1, Row::Units, 1));
+            let unit = put_at(&mut state, &instance_fx::shackled.id, unit_slot(P1, 1));
             let turn = state.turn;
             {
                 let card = live_mut(&mut state, &unit.id);
@@ -339,7 +339,7 @@ mod b3_4_the_menu_row_by_row_r386 {
     #[test]
     fn r386_keyword_a_removed_keyword_goes_whether_it_was_printed_added_by_an_upgrade_or_granted() {
         let mut state = game("tune");
-        let unit = put_at(&mut state, &instance_fx::shackled.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &instance_fx::shackled.id, unit_slot(P1, 1));
         let turn = state.turn;
         {
             let card = live_mut(&mut state, &unit.id);
@@ -389,7 +389,7 @@ mod b3_4_the_menu_row_by_row_r386 {
     fn r386_keyword_an_upgrade_adds_one_from_r21_pool_that_a_unit_lacks_never_to_a_spell_or_a_vanilla_unit() {
         for seed in 1..=15 {
             let mut state = game(&format!("add-{seed}"));
-            let unit = put_at(&mut state, &instance_fx::free_body.id, slot(P1, Row::Units, 1));
+            let unit = put_at(&mut state, &instance_fx::free_body.id, unit_slot(P1, 1));
             assert_eq!(
                 rows(&state, &unit.id, TuneDirection::Upgrade),
                 json!(["stats", "keyword"])
@@ -421,7 +421,7 @@ mod b3_4_the_menu_row_by_row_r386 {
                 _ => None,
             });
         assert_eq!(added, Some(KeywordKind::Flashback));
-        let silenced = put_at(&mut state, &instance_fx::free_body.id, slot(P1, Row::Units, 2));
+        let silenced = put_at(&mut state, &instance_fx::free_body.id, unit_slot(P1, 2));
         live_mut(&mut state, &silenced.id).vanilla = true;
         assert_eq!(
             rows(&state, &silenced.id, TuneDirection::Upgrade),
@@ -552,7 +552,7 @@ mod b3_4_the_menu_row_by_row_r386 {
         place_on_field(
             &mut state,
             &mut unit,
-            slot(P1, Row::Units, 1),
+            unit_slot(P1, 1),
             PlaceOnFieldOptions::default(),
         );
         assert!(matches_object(
@@ -591,7 +591,7 @@ mod b3_4_the_menu_row_by_row_r386 {
     fn r386_x_a_brittle_count_in_force_moves_itself_never_below_1_a_printed_one_not_yet_started_moves_the_number_it_starts_at()
      {
         let mut state = game("tune");
-        let unit = put_at(&mut state, &instance_fx::brittle_unit.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &instance_fx::brittle_unit.id, unit_slot(P1, 1));
         live_mut(&mut state, &unit.id).cost_mod = TUNE_COST_CAP - 1;
         assert_eq!(
             live(&state, &unit.id).brittle.map(|brittle| brittle.count),
@@ -620,7 +620,7 @@ mod b3_4_the_menu_row_by_row_r386 {
         assert!(place_on_field(
             &mut state,
             &mut held_now,
-            slot(P1, Row::Units, 2),
+            unit_slot(P1, 2),
             PlaceOnFieldOptions::default(),
         ));
         assert_eq!(held_now.brittle.map(|brittle| brittle.count), Some(3));
@@ -681,7 +681,7 @@ mod b3_4_rules_1_and_2_the_draw_immutable_n_times_r386_r442 {
     #[test]
     fn r386_an_immutable_card_is_never_changed_and_nothing_is_drawn_for_it() {
         let mut state = game("tune");
-        let unit = put_at(&mut state, &instance_fx::stoic.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &instance_fx::stoic.id, unit_slot(P1, 1));
         let cursor = state.rng_cursor;
         let events = run(
             &mut state,
@@ -720,7 +720,7 @@ mod b3_4_rules_1_and_2_the_draw_immutable_n_times_r386_r442 {
         once(&mut state, &spell.id, TuneDirection::Degrade);
         assert_eq!(state.rng_cursor, cursor);
 
-        let unit = put_at(&mut state, &instance_fx::free_body.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &instance_fx::free_body.id, unit_slot(P1, 1));
         assert_eq!(
             rows(&state, &unit.id, TuneDirection::Upgrade),
             json!(["stats", "keyword"])
@@ -734,7 +734,7 @@ mod b3_4_rules_1_and_2_the_draw_immutable_n_times_r386_r442 {
     #[test]
     fn r386_n_times_is_n_applications_each_reported() {
         let mut state = game("tune");
-        let unit = put_at(&mut state, &instance_fx::body.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &instance_fx::body.id, unit_slot(P1, 1));
         let events = run(
             &mut state,
             upgrade(json_as(json!({ "instanceId": unit.id, "times": 5 }))),
@@ -905,7 +905,7 @@ mod b3_4_scopes_and_random_picks_r60_r129_r242_r440 {
             .into_iter()
             .next();
         let hand_card = in_hand(&mut state, &constant_id, P1, 1).into_iter().next();
-        let unit = put_at(&mut state, &instance_fx::body.id, slot(P1, Row::Units, 5));
+        let unit = put_at(&mut state, &instance_fx::body.id, unit_slot(P1, 5));
         let events = tuned(
             &run(
                 &mut state,
@@ -935,7 +935,7 @@ mod b3_4_scopes_and_random_picks_r60_r129_r242_r440 {
         let (mut field, mut hand) = (0, 0);
         for seed in 1..=40 {
             let mut state = game(&format!("mix-{seed}"));
-            let unit = put_at(&mut state, &instance_fx::body.id, slot(P2, Row::Units, 1));
+            let unit = put_at(&mut state, &instance_fx::body.id, unit_slot(P2, 1));
             in_hand(&mut state, &instance_fx::stoic.id, P2, 1);
             let events = run(
                 &mut state,
@@ -1054,7 +1054,7 @@ mod b3_4_rule_7_what_the_views_show_r177_r311_r386 {
     #[test]
     fn r386_a_changed_cards_view_carries_its_tuning_and_its_declared_numbers_where_its_viewer_may_read_it() {
         let mut state = game("tune");
-        let unit = put_at(&mut state, &instance_fx::body.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &instance_fx::body.id, unit_slot(P1, 1));
         live_mut(&mut state, &unit.id).tuning =
             tuning(json!({ "attack": 2, "addKeywords": [{ "kind": "Rush" }] }));
         let held = card(&mut state, &instance_fx::numbered.id);
@@ -1088,7 +1088,7 @@ mod b3_4_rule_4_the_changes_are_the_cards_r57_r78_r102_r386_r443 {
     #[test]
     fn r386_tuning_is_kept_through_leaving_the_field_and_in_every_zone_r78_a_spent_brittle_count_aside() {
         let mut state = game("tune");
-        let unit = put_at(&mut state, &instance_fx::body.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &instance_fx::body.id, unit_slot(P1, 1));
         {
             let card = live_mut(&mut state, &unit.id);
             card.tuning =
@@ -1123,7 +1123,7 @@ mod b3_4_rule_4_the_changes_are_the_cards_r57_r78_r102_r386_r443 {
     #[test]
     fn r57_a_copy_on_the_field_keeps_the_sources_tuning_and_never_its_brittle_count() {
         let mut state = game("tune");
-        let unit = put_at(&mut state, &instance_fx::brittle_unit.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &instance_fx::brittle_unit.id, unit_slot(P1, 1));
         live_mut(&mut state, &unit.id).tuning = tuning(json!({ "health": 2 }));
         run(
             &mut state,
@@ -1226,7 +1226,7 @@ mod b3_4_rule_4_the_changes_are_the_cards_r57_r78_r102_r386_r443 {
     #[test]
     fn r386_a_transform_makes_a_card_without_the_old_ones_tuning() {
         let mut state = game("tune");
-        let unit = put_at(&mut state, &instance_fx::body.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &instance_fx::body.id, unit_slot(P1, 1));
         live_mut(&mut state, &unit.id).tuning = tuning(json!({ "attack": 3 }));
         run(
             &mut state,
@@ -1249,9 +1249,9 @@ mod b3_4_rule_4_the_changes_are_the_cards_r57_r78_r102_r386_r443 {
     #[test]
     fn r102_a_fuse_sums_its_ingredients_tuning_onto_the_card_it_keeps() {
         let mut state = game("tune");
-        let kept = put_at(&mut state, &instance_fx::body.id, slot(P1, Row::Units, 1));
+        let kept = put_at(&mut state, &instance_fx::body.id, unit_slot(P1, 1));
         live_mut(&mut state, &kept.id).tuning = tuning(json!({ "attack": 1, "x": { "Armor": 1 } }));
-        let other = put_at(&mut state, &combat_fx::plain.id, slot(P1, Row::Units, 2));
+        let other = put_at(&mut state, &combat_fx::plain.id, unit_slot(P1, 2));
         live_mut(&mut state, &other.id).tuning = tuning(
             json!({ "attack": 2, "health": -1, "x": { "Armor": 1 }, "addKeywords": [{ "kind": "Rush" }] }),
         );
@@ -1305,11 +1305,7 @@ mod classic_plus_41_kys_constant_a_number_set_outright_r386 {
     fn r386_numbers_on_lists_the_cost_never_an_x_attack_health_numbered_keywords_and_declared_numbers_none_on_an_immutable_card()
      {
         let mut state = game("tune");
-        let unit = put_at(
-            &mut state,
-            &instance_fx::numbered_body.id,
-            slot(P1, Row::Units, 1),
-        );
+        let unit = put_at(&mut state, &instance_fx::numbered_body.id, unit_slot(P1, 1));
         live_mut(&mut state, &unit.id).damage = 1;
         assert_eq!(
             numbers(&state, &unit.id)
@@ -1348,11 +1344,7 @@ mod classic_plus_41_kys_constant_a_number_set_outright_r386 {
     #[test]
     fn r386_each_number_is_set_to_the_value_and_stays_set_as_tuning_a_later_step_counts_from_it() {
         let mut state = game("tune");
-        let unit = put_at(
-            &mut state,
-            &instance_fx::numbered_body.id,
-            slot(P1, Row::Units, 1),
-        );
+        let unit = put_at(&mut state, &instance_fx::numbered_body.id, unit_slot(P1, 1));
         live_mut(&mut state, &unit.id).damage = 1;
         for which in ["cost", "attack", "health", "keyword:Armor", "keyword:Lucky"] {
             run(
@@ -1802,7 +1794,7 @@ mod r1160_tune_multiplier {
         let mut state = game("r1160-zones");
         let hand = card(&mut state, &instance_fx::volatile.id);
         let deck = set_library(&mut state, P1, std::slice::from_ref(&instance_fx::volatile.id));
-        let field = put_at(&mut state, &instance_fx::volatile.id, slot(P1, Row::Units, 1));
+        let field = put_at(&mut state, &instance_fx::volatile.id, unit_slot(P1, 1));
         for id in [&hand.id, &deck[0].id, &field.id] {
             let card = live(&state, id);
             assert_eq!(
@@ -1825,8 +1817,8 @@ mod r1160_tune_multiplier {
     #[test]
     fn r1160_r102_a_fused_cards_multipliers_multiply() {
         let mut state = game("r1160-fuse");
-        let kept = put_at(&mut state, &instance_fx::volatile.id, slot(P1, Row::Units, 1));
-        let other = put_at(&mut state, &instance_fx::volatile.id, slot(P1, Row::Units, 2));
+        let kept = put_at(&mut state, &instance_fx::volatile.id, unit_slot(P1, 1));
+        let other = put_at(&mut state, &instance_fx::volatile.id, unit_slot(P1, 2));
         let (kept_now, other_now) = (live(&state, &kept.id), live(&state, &other.id));
         let fused = with_sink(&mut state, |sink| {
             jackioh_engine::subsystems::fuse::fuse(
@@ -1843,7 +1835,7 @@ mod r1160_tune_multiplier {
     #[test]
     fn r1160_a_stat_buff_and_kys_constant_are_not_multiplied() {
         let mut state = game("r1160-plain");
-        let unit = put_at(&mut state, &instance_fx::volatile.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &instance_fx::volatile.id, unit_slot(P1, 1));
         run(
             &mut state,
             buff(json_as(
@@ -1890,7 +1882,7 @@ mod r1748000_in_play {
             rows(&state, &held.id, TuneDirection::Upgrade),
             json!(["cost", "stats", "keyword"])
         );
-        let unit = put_at(&mut state, &instance_fx::dear_body.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &instance_fx::dear_body.id, unit_slot(P1, 1));
         assert_eq!(
             rows(&state, &unit.id, TuneDirection::Upgrade),
             json!(["stats", "keyword"])
@@ -1936,7 +1928,7 @@ mod r2261000_tribute_in_play {
         assert_eq!(x_tuning(&live(&state, &held.id), "Tribute"), Some(-1));
         assert_eq!(play_choices::tribute_cost_of(&state, &live(&state, &held.id)), 1);
         // On the field its Tribute 2, its only number, is paid: no X row.
-        let unit = put_at(&mut state, &instance_fx::tributer.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &instance_fx::tributer.id, unit_slot(P1, 1));
         assert_eq!(
             rows(&state, &unit.id, TuneDirection::Upgrade),
             json!(["stats", "keyword"])

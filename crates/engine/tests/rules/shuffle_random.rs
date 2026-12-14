@@ -6,7 +6,7 @@ use jackioh_engine::effects::shuffle_random_from_catalog;
 use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{new_game, set_library};
+use crate::rules::fixtures::harness::{cry_script, new_game, set_library};
 use crate::rules::fixtures::prompt_harness::cast_now;
 
 fn book(id: &str, extra: Value) -> CardDef {
@@ -51,21 +51,15 @@ fn scripts() -> Vec<(String, CardScripts)> {
     vec![(
         shuffler().id,
         CardScripts {
-            base: Script {
-                cry: Some(hook(|_ctx| {
-                    vec![shuffle_random_from_catalog(json_as(json!({
-                        "query": { "tags": ["Book"] },
-                        "count": 3,
-                        "radiant": true,
-                        "enchantments": [{ "kind": "castOnDraw" }, { "kind": "targetEnemies" }],
-                    })))]
-                })),
-                ..Script::default()
-            },
-            radiant: Script {
-                cry: Some(hook(|_ctx| vec![])),
-                ..Script::default()
-            },
+            base: cry_script(|_ctx| {
+                vec![shuffle_random_from_catalog(json_as(json!({
+                    "query": { "tags": ["Book"] },
+                    "count": 3,
+                    "radiant": true,
+                    "enchantments": [{ "kind": "castOnDraw" }, { "kind": "targetEnemies" }],
+                })))]
+            }),
+            radiant: cry_script(|_ctx| vec![]),
         },
     )]
 }

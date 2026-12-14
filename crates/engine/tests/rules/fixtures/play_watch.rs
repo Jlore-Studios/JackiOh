@@ -6,7 +6,7 @@ use std::sync::LazyLock;
 use jackioh_engine::effects::{WatchFirstPlaysArgs, add_to_hand, cast_new, watch_first_plays};
 use jackioh_engine::testkit::*;
 
-use super::harness::both;
+use super::harness::{both, cry_script};
 
 /// The watch's badge.
 pub const LABEL: &str = "pw watch";
@@ -81,10 +81,9 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         ),
         (
             CASTER.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| vec![cast_new(json_as(json!({ "def": BETA.id })))])),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                vec![cast_new(json_as(json!({ "def": BETA.id })))]
+            })),
         ),
     ])
 });

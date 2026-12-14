@@ -11,7 +11,7 @@ use jackioh_engine::subsystems::ai_policy::choose_action;
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::vanilla_deck;
-use crate::rules::fixtures::harness::{both, setup_catalog, spread};
+use crate::rules::fixtures::harness::{both, cry_script, setup_catalog, spread};
 
 fn def(name: &str, type_: &str, index: u32, extra: Value) -> CardDef {
     let mut def = json!({
@@ -336,21 +336,15 @@ fn scripts() -> Vec<(String, CardScripts)> {
         ),
         (
             bolt().id,
-            both(Script {
-                cry: Some(hook(|_ctx| {
-                    vec![damage(json_as(
-                        json!({ "to": { "of": "enemyHero" }, "amount": 2 }),
-                    ))]
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                vec![damage(json_as(
+                    json!({ "to": { "of": "enemyHero" }, "amount": 2 }),
+                ))]
+            })),
         ),
         (
             study().id,
-            both(Script {
-                cry: Some(hook(|_ctx| vec![draw(json_as(json!({ "count": 1 })))])),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| vec![draw(json_as(json!({ "count": 1 })))])),
         ),
     ]
 }

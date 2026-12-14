@@ -12,7 +12,8 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::harness::{
-    events_of_type, field_of, in_hand, index_of, json_of, labels_of, new_game, put_at, set_library, slot,
+    back_slot, events_of_type, field_of, in_hand, index_of, json_of, labels_of, new_game, put_at,
+    set_library, unit_slot,
 };
 
 fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
@@ -903,8 +904,8 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
         let mut state = game("chaos-full-board", None);
         let mut events: Vec<GameEvent> = Vec::new();
         for lane in 1..=5 {
-            put_at(&mut state, "fx-1", slot(P1, Row::Units, lane));
-            put_at(&mut state, &trap().id, slot(P1, Row::Backrow, lane));
+            put_at(&mut state, "fx-1", unit_slot(P1, lane));
+            put_at(&mut state, &trap().id, back_slot(P1, lane));
         }
 
         sink_events(&mut state, &mut events, |sink| {

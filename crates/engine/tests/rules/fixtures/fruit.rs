@@ -14,6 +14,7 @@ use jackioh_engine::effects::{
 use jackioh_engine::testkit::*;
 
 use super::catalog::spell_def;
+use super::harness::{cry_script, static_script};
 
 /// A Grape stand-in: a Fruit Spell token (§7).
 fn grape_def(def_id: &str, at: i32) -> CardDef {
@@ -100,13 +101,10 @@ fn priced_draw_targets() -> Vec<TargetDecl> {
 }
 
 fn cast_on_draw_script() -> Script {
-    Script {
-        static_flags: Some(StaticFlags {
-            cast_on_draw: Some(true),
-            ..StaticFlags::default()
-        }),
-        ..Script::default()
-    }
+    static_script(StaticFlags {
+        cast_on_draw: Some(true),
+        ..StaticFlags::default()
+    })
 }
 
 pub static FRUIT_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
@@ -114,18 +112,10 @@ pub static FRUIT_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::ne
         (
             grape_roller.id.clone(),
             CardScripts {
-                base: Script {
-                    cry: Some(hook(|_ctx| {
-                        vec![add_rolled_grapes(json_as(json!({ "count": 3 })))]
-                    })),
-                    ..Script::default()
-                },
-                radiant: Script {
-                    cry: Some(hook(|_ctx| {
-                        vec![add_rolled_grapes(json_as(json!({ "count": 3, "radiant": true })))]
-                    })),
-                    ..Script::default()
-                },
+                base: cry_script(|_ctx| vec![add_rolled_grapes(json_as(json!({ "count": 3 })))]),
+                radiant: cry_script(|_ctx| {
+                    vec![add_rolled_grapes(json_as(json!({ "count": 3, "radiant": true })))]
+                }),
             },
         ),
         (
@@ -164,25 +154,19 @@ pub static FRUIT_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::ne
         (
             replacer.id.clone(),
             CardScripts {
-                base: Script {
-                    cry: Some(hook(|_ctx| {
-                        vec![replace_hand_with_random(json_as(json!({
-                            "query": { "rarity": "Mythic" },
-                            "costOverride": 0,
-                        })))]
-                    })),
-                    ..Script::default()
-                },
-                radiant: Script {
-                    cry: Some(hook(|_ctx| {
-                        vec![replace_hand_with_random(json_as(json!({
-                            "query": { "rarity": "Mythic" },
-                            "costOverride": 0,
-                            "radiant": true,
-                        })))]
-                    })),
-                    ..Script::default()
-                },
+                base: cry_script(|_ctx| {
+                    vec![replace_hand_with_random(json_as(json!({
+                        "query": { "rarity": "Mythic" },
+                        "costOverride": 0,
+                    })))]
+                }),
+                radiant: cry_script(|_ctx| {
+                    vec![replace_hand_with_random(json_as(json!({
+                        "query": { "rarity": "Mythic" },
+                        "costOverride": 0,
+                        "radiant": true,
+                    })))]
+                }),
             },
         ),
     ])

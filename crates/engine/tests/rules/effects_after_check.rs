@@ -10,7 +10,9 @@ use std::sync::Arc;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{act_result, both, events_of_type, in_hand, new_game, put_at, slot};
+use crate::rules::fixtures::harness::{
+    act_result, back_slot, both, cry_script, events_of_type, in_hand, new_game, put_at, unit_slot,
+};
 
 const LOG_CARD: &str = "ac-log";
 const ASKER: &str = "ac-asker";
@@ -147,67 +149,58 @@ fn scripts() -> IndexMap<String, CardScripts> {
     scripts.insert(QUIET.to_string(), both(Script::default()));
     scripts.insert(
         SWEEP.to_string(),
-        both(Script {
-            cry: Some(hook(|_ctx| {
-                vec![
-                    destroy_all(json_as(json!({ "side": "any" }))),
-                    after_state_check(|ctx| {
-                        vec![
-                            note(format!("rest:{}", unit_cards_in(ctx, P2).len())),
-                            gain_mana(json_as(json!({ "amount": 1 }))),
-                        ]
-                    }),
-                ]
-            })),
-            ..Script::default()
-        }),
+        both(cry_script(|_ctx| {
+            vec![
+                destroy_all(json_as(json!({ "side": "any" }))),
+                after_state_check(|ctx| {
+                    vec![
+                        note(format!("rest:{}", unit_cards_in(ctx, P2).len())),
+                        gain_mana(json_as(json!({ "amount": 1 }))),
+                    ]
+                }),
+            ]
+        })),
     );
     scripts.insert(
         SWEEP_AND_TAKE.to_string(),
-        both(Script {
-            cry: Some(hook(|_ctx| {
-                vec![
-                    destroy_all(json_as(json!({ "side": "any" }))),
-                    after_state_check(|ctx| {
-                        unit_cards_in(ctx, P2)
-                            .into_iter()
-                            .map(|id| {
-                                summon(json_as(json!({
-                                    "instance": { "of": "instance", "instanceId": id },
-                                    "player": "self",
-                                })))
-                            })
-                            .collect()
-                    }),
-                ]
-            })),
-            ..Script::default()
-        }),
+        both(cry_script(|_ctx| {
+            vec![
+                destroy_all(json_as(json!({ "side": "any" }))),
+                after_state_check(|ctx| {
+                    unit_cards_in(ctx, P2)
+                        .into_iter()
+                        .map(|id| {
+                            summon(json_as(json!({
+                                "instance": { "of": "instance", "instanceId": id },
+                                "player": "self",
+                            })))
+                        })
+                        .collect()
+                }),
+            ]
+        })),
     );
     scripts.insert(
         SWEEP_NO_CHECK.to_string(),
-        both(Script {
-            cry: Some(hook(|ctx| {
-                let ids: Vec<String> = ctx.state.players[P2]
-                    .units
-                    .iter()
-                    .flat_map(|pile| pile.iter().flatten().map(|card| card.id.clone()))
-                    .collect();
-                vec![
-                    destroy_all(json_as(json!({ "side": "any" }))),
-                    for_each_card(ForEachCardArgs {
-                        cards: Arc::new(move |_ctx| ids.clone()),
-                        each: Arc::new(|instance_id: &str| {
-                            summon(json_as(json!({
-                                "instance": { "of": "instance", "instanceId": instance_id },
-                                "player": "self",
-                            })))
-                        }),
+        both(cry_script(|ctx| {
+            let ids: Vec<String> = ctx.state.players[P2]
+                .units
+                .iter()
+                .flat_map(|pile| pile.iter().flatten().map(|card| card.id.clone()))
+                .collect();
+            vec![
+                destroy_all(json_as(json!({ "side": "any" }))),
+                for_each_card(ForEachCardArgs {
+                    cards: Arc::new(move |_ctx| ids.clone()),
+                    each: Arc::new(|instance_id: &str| {
+                        summon(json_as(json!({
+                            "instance": { "of": "instance", "instanceId": instance_id },
+                            "player": "self",
+                        })))
                     }),
-                ]
-            })),
-            ..Script::default()
-        }),
+                }),
+            ]
+        })),
     );
     scripts
 }
@@ -242,7 +235,7 @@ fn playing(seed: &str) -> GameState {
         }
         state = result.state;
     }
-    put_at(&mut state, LOG_CARD, slot(P1, Row::Backrow, NOTE_LANE as i32));
+    put_at(&mut state, LOG_CARD, back_slot(P1, NOTE_LANE as i32));
     state
 }
 
@@ -279,8 +272,8 @@ mod after_state_check_c_43_plague_nuke {
     fn r59_runs_the_check_at_its_point_of_the_list_the_rest_finds_the_destroyed_units_in_their_graveyard_after_their_deaths()
      {
         let mut state = playing("after-check-order");
-        put_at(&mut state, QUIET, slot(P2, Row::Units, 1));
-        put_at(&mut state, QUIET, slot(P2, Row::Units, 2));
+        put_at(&mut state, QUIET, unit_slot(P2, 1));
+        put_at(&mut state, QUIET, unit_slot(P2, 2));
 
         let ReduceResult {
             state: after, events, ..
@@ -298,8 +291,8 @@ mod after_state_check_c_43_plague_nuke {
     #[test]
     fn r174_the_rest_is_a_new_stay_a_unit_the_check_sent_to_its_graveyard_is_nameable_there_by_id() {
         let mut state = playing("after-check-stay");
-        let a = put_at(&mut state, QUIET, slot(P2, Row::Units, 1));
-        let b = put_at(&mut state, QUIET, slot(P2, Row::Units, 3));
+        let a = put_at(&mut state, QUIET, unit_slot(P2, 1));
+        let b = put_at(&mut state, QUIET, unit_slot(P2, 3));
 
         let after = play_spell(&mut state, SWEEP_AND_TAKE).state;
 
@@ -317,7 +310,7 @@ mod after_state_check_c_43_plague_nuke {
     fn the_control_without_the_check_in_between_the_same_summon_finds_the_units_still_on_the_field_and_takes_nothing()
      {
         let mut state = playing("after-check-control");
-        put_at(&mut state, QUIET, slot(P2, Row::Units, 1));
+        put_at(&mut state, QUIET, unit_slot(P2, 1));
 
         let after = play_spell(&mut state, SWEEP_NO_CHECK).state;
 
@@ -336,8 +329,8 @@ mod after_state_check_c_43_plague_nuke {
     fn r113_r5710000_a_death_hook_asking_inside_the_check_parks_the_rest_behind_the_pass_and_the_rest_runs_once_after_the_answer()
      {
         let mut state = playing("after-check-pause");
-        put_at(&mut state, ASKER, slot(P2, Row::Units, 1));
-        put_at(&mut state, QUIET, slot(P2, Row::Units, 2));
+        put_at(&mut state, ASKER, unit_slot(P2, 1));
+        put_at(&mut state, QUIET, unit_slot(P2, 2));
 
         let answered = play_spell(&mut state, SWEEP);
 

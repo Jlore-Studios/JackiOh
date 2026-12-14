@@ -8,7 +8,9 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::catalog::vanilla_deck;
-use crate::rules::fixtures::harness::{act_logged, json_of, matches_object, put, put_at, slot};
+use crate::rules::fixtures::harness::{
+    act_logged, back_slot, json_of, matches_object, put, put_at, unit_slot,
+};
 use crate::rules::fixtures::last_boards::{
     FIELD_TRAP, LB_DECKS, PORTAL, PORTAL_RADIANT_CARDS, TRAP, portal_game, register_last_boards,
 };
@@ -154,44 +156,34 @@ mod b5_e30_the_reader_the_server_calls_as_a_game_ends_r417 {
 
     fn board() -> GameState {
         let mut state = created(None);
-        put(
-            &mut state,
-            "fx-1",
-            slot(P1, Row::Units, 1),
-            json!({ "radiant": true }),
-        );
-        put_at(&mut state, "fx-2", slot(P1, Row::Units, 2));
+        put(&mut state, "fx-1", unit_slot(P1, 1), json!({ "radiant": true }));
+        put_at(&mut state, "fx-2", unit_slot(P1, 2));
         // A Stack pile: the dormant card beneath is off the field (R13).
         let mut top = new_instance(&mut state, "fx-3", P1, Zone::Hand { player: P1 });
         assert!(
             place_on_field(
                 &mut state,
                 &mut top,
-                slot(P1, Row::Units, 2),
+                unit_slot(P1, 2),
                 PlaceOnFieldOptions { stack: Some(true) }
             ),
             "stack"
         );
-        put_at(&mut state, TRAP, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, TRAP, back_slot(P1, 1));
         // A Unit carried on p1's trap (R446).
         let mut carried = new_instance(&mut state, "fx-4", P1, Zone::Hand { player: P1 });
         assert!(
             place_on_field(
                 &mut state,
                 &mut carried,
-                slot(P1, Row::Backrow, 1),
+                back_slot(P1, 1),
                 PlaceOnFieldOptions { stack: Some(true) }
             ),
             "carry"
         );
-        put_at(&mut state, "fx-21", slot(P2, Row::Units, 3));
-        put(
-            &mut state,
-            TRAP,
-            slot(P2, Row::Backrow, 2),
-            json!({ "radiant": true }),
-        );
-        let fired = put_at(&mut state, FIELD_TRAP, slot(P2, Row::Backrow, 3));
+        put_at(&mut state, "fx-21", unit_slot(P2, 3));
+        put(&mut state, TRAP, back_slot(P2, 2), json!({ "radiant": true }));
+        let fired = put_at(&mut state, FIELD_TRAP, back_slot(P2, 3));
         find_instance_mut(&mut state, &fired.id)
             .expect("the fired Field Trap")
             .face_up = Some(true);
@@ -201,7 +193,7 @@ mod b5_e30_the_reader_the_server_calls_as_a_game_ends_r417 {
             place_on_field(
                 &mut state,
                 &mut stolen,
-                slot(P1, Row::Backrow, 4),
+                back_slot(P1, 4),
                 PlaceOnFieldOptions::default()
             ),
             "stolen"

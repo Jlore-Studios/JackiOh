@@ -13,7 +13,9 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::field::{eater, flush, leak, lockdown, playing, unlocker};
-use crate::rules::fixtures::harness::{Bench, act_result, events_of_type, in_hand, put_at, slot};
+use crate::rules::fixtures::harness::{
+    Bench, act_result, back_slot, events_of_type, in_hand, put_at, unit_slot,
+};
 
 struct Played {
     state: GameState,
@@ -93,7 +95,7 @@ mod b5_e20_lock_a_lane {
             locked_zones(&out.state),
             vec!["p1:units:3", "p1:backrow:3", "p2:units:3", "p2:backrow:3"]
         );
-        assert_eq!(id_at(&out.state, slot(P1, Row::Units, 3)), Some(out.id.clone()));
+        assert_eq!(id_at(&out.state, unit_slot(P1, 3)), Some(out.id.clone()));
         assert_eq!(events_of_type(&out.events, GameEventType::Locked).len(), 4);
         // Both seats read the Locks (public, §10.8).
         for viewer in [P1, P2] {
@@ -142,11 +144,11 @@ mod b5_e20_lock_the_zone_a_permanent_was_just_played_into {
     #[test]
     fn lockdown_locks_the_zone_of_each_permanent_played_either_player_s_and_never_a_spell_s() {
         let mut state = playing("lock-played");
-        put_at(&mut state, &lockdown.id, slot(P2, Row::Backrow, 1));
+        put_at(&mut state, &lockdown.id, back_slot(P2, 1));
         let unit = play(&mut state, &plain.id, Some((Row::Units, 4)), false);
         let mut state = unit.state;
         assert_eq!(locked_zones(&state), vec!["p1:units:4"]);
-        assert_eq!(id_at(&state, slot(P1, Row::Units, 4)), Some(unit.id.clone()));
+        assert_eq!(id_at(&state, unit_slot(P1, 4)), Some(unit.id.clone()));
         // A Locked zone takes no further play.
         let Some(next) = in_hand(&mut state, &plain.id, P1, 1).into_iter().next() else {
             return;
@@ -245,7 +247,7 @@ mod b5_e20_lock_a_random_zone {
         for lane in 2..=5 {
             state.players[P2].locks.units[lane - 1] = true;
         }
-        let unit = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let unit = put_at(&mut state, &plain.id, unit_slot(P2, 1));
         let mut sink = Bench::new(&state);
         apply_as_p1(
             &mut sink,
@@ -253,8 +255,8 @@ mod b5_e20_lock_a_random_zone {
             lock_random_zone(json_as(json!({ "side": "enemy" }))),
             None,
         );
-        assert!(is_locked(&state, slot(P2, Row::Units, 1)));
-        assert_eq!(id_at(&state, slot(P2, Row::Units, 1)), Some(unit.id.clone()));
+        assert!(is_locked(&state, unit_slot(P2, 1)));
+        assert_eq!(id_at(&state, unit_slot(P2, 1)), Some(unit.id.clone()));
     }
 }
 
@@ -397,7 +399,7 @@ mod r900_unlock_a_random_locked_zone_meditative_27 {
     #[test]
     fn r900_an_occupied_zone_is_a_fair_pick_and_its_card_stays() {
         let mut state = playing("unlock-random-occupied");
-        let unit = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let unit = put_at(&mut state, &plain.id, unit_slot(P2, 1));
         state.players[P2].locks.units[0] = true;
         let mut sink = Bench::new(&state);
         apply_as_p1(
@@ -407,6 +409,6 @@ mod r900_unlock_a_random_locked_zone_meditative_27 {
             None,
         );
         assert_eq!(locked_zones(&state), Vec::<String>::new());
-        assert_eq!(id_at(&state, slot(P2, Row::Units, 1)), Some(unit.id.clone()));
+        assert_eq!(id_at(&state, unit_slot(P2, 1)), Some(unit.id.clone()));
     }
 }

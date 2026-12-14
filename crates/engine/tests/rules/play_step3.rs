@@ -11,7 +11,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{
-    Bench, events_json, in_hand, matches_object, new_game, put_at, reduce_ok, slot,
+    Bench, back_slot, events_json, in_hand, matches_object, new_game, put_at, reduce_ok, unit_slot,
 };
 use crate::rules::fixtures::play_pipeline_a::{PA, with_play_a};
 
@@ -166,7 +166,7 @@ mod r449_a_play_replaced_at_step_3_classic_c23_devils_pact {
             .collect();
         assert_eq!(Value::Array(played), json!([[book_id, 1]]));
         assert_eq!(after.players.p2.hero.health, HERO_HEALTH - 4);
-        assert!(zones::card_at(&after, slot(P1, Row::Units, 3)).is_none());
+        assert!(zones::card_at(&after, unit_slot(P1, 3)).is_none());
         assert_eq!(
             json!(after.players.p1.turn_log.played_by_type),
             json!({ "Spell": 2 })
@@ -247,7 +247,7 @@ mod r449_a_play_replaced_at_step_3_classic_c23_devils_pact {
     #[test]
     fn r449_r64_a_replacement_that_is_a_permanent_takes_the_leftmost_open_zone_at_step_4() {
         let mut state = game("r449-permanent");
-        put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
+        put_at(&mut state, "fx-1", unit_slot(P1, 1));
         let turn = state.turn;
         state.players.p1.mods.push(PlayerModifier {
             id: "m-test".to_string(),
@@ -260,7 +260,7 @@ mod r449_a_play_replaced_at_step_3_classic_c23_devils_pact {
         let ping = one(&mut state, P1, &PA.ping.id, false);
         let after = reduce_ok(&state, P1, json!({ "type": "play", "instanceId": ping.id })).state;
         assert_eq!(
-            zones::card_at(&after, slot(P1, Row::Units, 2)).map(|card| card.def_id.clone()),
+            zones::card_at(&after, unit_slot(P1, 2)).map(|card| card.def_id.clone()),
             Some(PA.crier.id.clone())
         );
         assert_eq!(after.players.p2.hero.health, HERO_HEALTH - 3);
@@ -320,8 +320,8 @@ mod r449_a_play_replaced_at_step_3_classic_c23_devils_pact {
     #[test]
     fn r449_a_counter_reads_the_replacements_announce_and_cancels_it() {
         let mut state = pacted("r449-counter", false);
-        put_at(&mut state, &PA.refusal.id, slot(P2, Row::Backrow, 1));
-        let mine = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
+        put_at(&mut state, &PA.refusal.id, back_slot(P2, 1));
+        let mine = put_at(&mut state, "fx-1", unit_slot(P2, 1));
         let ping = one(&mut state, P1, &PA.ping.id, false);
         let asked = reduce_ok(&state, P1, json!({ "type": "play", "instanceId": ping.id })).state;
         let answered = reduce_ok(
@@ -338,7 +338,7 @@ mod r449_a_play_replaced_at_step_3_classic_c23_devils_pact {
             json!(PA.book.id)
         );
         assert_eq!(
-            zones::card_at(&answered.state, slot(P2, Row::Units, 1)).map(|card| card.damage),
+            zones::card_at(&answered.state, unit_slot(P2, 1)).map(|card| card.damage),
             Some(0)
         );
     }
@@ -350,7 +350,7 @@ mod r449_r213_by_tag_plays_made_radiant_at_step_3_classic_plus_c68_organic_produ
     #[test]
     fn r449_every_fruit_its_controller_plays_becomes_radiant_as_it_is_played_and_nothing_else_does() {
         let mut state = game("r213-produce");
-        put_at(&mut state, &PA.produce.id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &PA.produce.id, back_slot(P1, 1));
         let pear = one(&mut state, P1, &PA.pear.id, false);
         let ping = one(&mut state, P1, &PA.ping.id, false);
 
@@ -360,7 +360,7 @@ mod r449_r213_by_tag_plays_made_radiant_at_step_3_classic_plus_c68_organic_produ
             vec![json!(pear.id)]
         );
         assert_eq!(
-            zones::card_at(&first.state, slot(P1, Row::Units, 1)).map(|card| card.radiant),
+            zones::card_at(&first.state, unit_slot(P1, 1)).map(|card| card.radiant),
             Some(true)
         );
         let second = reduce_ok(&first.state, P1, json!({ "type": "play", "instanceId": ping.id }));
@@ -370,7 +370,7 @@ mod r449_r213_by_tag_plays_made_radiant_at_step_3_classic_plus_c68_organic_produ
     #[test]
     fn r449_r214_step_1_reads_the_radiant_face_so_the_play_carries_that_faces_choices() {
         let mut state = game("r214-produce");
-        put_at(&mut state, &PA.produce.id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &PA.produce.id, back_slot(P1, 1));
         let apple = one(&mut state, P1, &PA.apple.id, false);
         assert!(play_choices::resolving_face(&state, P1, &apple, 1).radiant);
         let plays = play_choices::play_actions_for(&state, P1, &apple);
@@ -394,15 +394,15 @@ mod r449_r213_by_tag_plays_made_radiant_at_step_3_classic_plus_c68_organic_produ
     #[test]
     fn r449_r70_the_opponents_organic_produce_does_nothing_for_this_player_and_a_cast_fruit_is_radiant_too() {
         let mut state = game("r213-produce-theirs");
-        put_at(&mut state, &PA.produce.id, slot(P2, Row::Backrow, 1));
+        put_at(&mut state, &PA.produce.id, back_slot(P2, 1));
         let pear = one(&mut state, P1, &PA.pear.id, false);
         let mut after = reduce_ok(&state, P1, json!({ "type": "play", "instanceId": pear.id })).state;
         assert_eq!(
-            zones::card_at(&after, slot(P1, Row::Units, 1)).map(|card| card.radiant),
+            zones::card_at(&after, unit_slot(P1, 1)).map(|card| card.radiant),
             Some(false)
         );
 
-        put_at(&mut after, &PA.produce.id, slot(P1, Row::Backrow, 2));
+        put_at(&mut after, &PA.produce.id, back_slot(P1, 2));
         let cast = new_instance(&mut after, &PA.pear.id, P1, Zone::Hand { player: P1 });
         let events = cast_and_settle(&mut after, &cast);
         assert_eq!(

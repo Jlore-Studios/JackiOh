@@ -13,7 +13,7 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::triggers::{LAUNCH_WATCH, dispatch_event};
 use jackioh_engine::work::script_step_for;
 
-use crate::rules::fixtures::harness::{apply_now, run_effect, run_on_sink, setup_catalog};
+use crate::rules::fixtures::harness::{apply_now, cry_script, run_effect, run_on_sink, setup_catalog};
 
 /// An Evolve-hooked Unit (granting itself Flying), a plain Unit, a vanilla Spell, a Unit whose Cry hands over
 /// the marker, and the marker.
@@ -67,12 +67,7 @@ fn register() {
         })),
         ..Script::default()
     };
-    let cry_unit = Script {
-        cry: Some(hook(|_ctx| {
-            vec![effects::add_to_hand(json_as(json!({ "defId": MARKER })))]
-        })),
-        ..Script::default()
-    };
+    let cry_unit = cry_script(|_ctx| vec![effects::add_to_hand(json_as(json!({ "defId": MARKER })))]);
     for (id, script) in [(EVOLVER, evolver), (CRY_UNIT, cry_unit)] {
         scripts.insert(
             id.to_string(),

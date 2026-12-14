@@ -9,7 +9,7 @@ use jackioh_engine::subsystems::quests::{
 };
 use jackioh_engine::testkit::*;
 
-use super::harness::{both, spread};
+use super::harness::{both, cry_script, spread};
 
 fn def(index: u32, name: &str, type_: &str, extra: Value) -> CardDef {
     json_as(spread(
@@ -354,10 +354,9 @@ fn helper_scripts() -> IndexMap<String, CardScripts> {
     let mut table: IndexMap<String, CardScripts> = IndexMap::new();
     table.insert(
         draw_one().id,
-        both(Script {
-            cry: Some(hook(|_ctx| vec![effects::draw(json_as(json!({ "count": 1 })))])),
-            ..Script::default()
-        }),
+        both(cry_script(|_ctx| {
+            vec![effects::draw(json_as(json!({ "count": 1 })))]
+        })),
     );
     table.insert(
         draw_two().id,
@@ -372,15 +371,12 @@ fn helper_scripts() -> IndexMap<String, CardScripts> {
     );
     table.insert(
         draw_then_recruit().id,
-        both(Script {
-            cry: Some(hook(|_ctx| {
-                vec![
-                    effects::draw(json_as(json!({ "count": 2 }))),
-                    effects::recruit(Default::default()),
-                ]
-            })),
-            ..Script::default()
-        }),
+        both(cry_script(|_ctx| {
+            vec![
+                effects::draw(json_as(json!({ "count": 2 }))),
+                effects::recruit(Default::default()),
+            ]
+        })),
     );
     table.insert(
         banish_any().id,
@@ -426,12 +422,9 @@ fn helper_scripts() -> IndexMap<String, CardScripts> {
     );
     table.insert(
         mill().id,
-        both(Script {
-            cry: Some(hook(|_ctx| {
-                vec![effects::exile_bottom_of_library(json_as(json!({ "count": 1 })))]
-            })),
-            ..Script::default()
-        }),
+        both(cry_script(|_ctx| {
+            vec![effects::exile_bottom_of_library(json_as(json!({ "count": 1 })))]
+        })),
     );
     table.insert(
         limiter().id,
@@ -494,25 +487,19 @@ pub fn quest_scripts() -> IndexMap<String, CardScripts> {
     table.extend(helper_scripts());
     table.insert(
         recall().id,
-        both(Script {
-            cry: Some(hook(|_ctx| {
-                vec![effects::return_random_from_graveyard(json_as(
-                    json!({ "count": RECALL }),
-                ))]
-            })),
-            ..Script::default()
-        }),
+        both(cry_script(|_ctx| {
+            vec![effects::return_random_from_graveyard(json_as(
+                json!({ "count": RECALL }),
+            ))]
+        })),
     );
     table.insert(
         bless().id,
-        both(Script {
-            cry: Some(hook(|_ctx| {
-                vec![effects::buff_random_unit(json_as(
-                    json!({ "attack": 1, "health": 1 }),
-                ))]
-            })),
-            ..Script::default()
-        }),
+        both(cry_script(|_ctx| {
+            vec![effects::buff_random_unit(json_as(
+                json!({ "attack": 1, "health": 1 }),
+            ))]
+        })),
     );
     for kind in GOAL_KINDS {
         table.insert(

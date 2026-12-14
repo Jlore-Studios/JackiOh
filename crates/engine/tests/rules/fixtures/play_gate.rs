@@ -6,7 +6,7 @@ use std::sync::LazyLock;
 use jackioh_engine::effects::{damage, destroy_all};
 use jackioh_engine::testkit::*;
 
-use super::harness::both;
+use super::harness::{both, cry_script};
 
 fn def(index: u32, name: &str, type_: &str, keywords: Value) -> CardDef {
     let face = if type_ == "Unit" {
@@ -90,13 +90,7 @@ pub static PLAY_GATE_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock
             ..Script::default()
         }),
     );
-    table.insert(
-        plain_spell().id,
-        both(Script {
-            cry: Some(hook(|_ctx| vec![hit_enemy_hero()])),
-            ..Script::default()
-        }),
-    );
+    table.insert(plain_spell().id, both(cry_script(|_ctx| vec![hit_enemy_hero()])));
     table.insert(dummy().id, both(Script::default()));
     table
 });

@@ -5,7 +5,7 @@
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
-use super::harness::both;
+use super::harness::{both, cry_script};
 
 pub const EXAM_DAMAGE: i32 = 1;
 
@@ -46,10 +46,7 @@ fn card(index: u32, id: &str, type_: &str, stats: Option<(i32, i32)>) -> CardDef
 }
 
 fn cry(effects: fn() -> Vec<Effect>) -> CardScripts {
-    both(Script {
-        cry: Some(hook(move |_ctx| effects())),
-        ..Script::default()
-    })
+    both(cry_script(move |_ctx| effects()))
 }
 
 fn scripts() -> IndexMap<String, CardScripts> {

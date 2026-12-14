@@ -10,7 +10,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
-use crate::rules::fixtures::harness::{put, put_at, sink_for, slot};
+use crate::rules::fixtures::harness::{back_slot, put, put_at, sink_for, unit_slot};
 use crate::rules::fixtures::starship::*;
 use crate::rules::fixtures::starship_made::*;
 
@@ -45,7 +45,7 @@ fn board_with_backrow(
 
 /// A hull arriving in p1's lane, Dormant with memory, as a play or summon brings it.
 fn moor(s: &mut Scenario, def_id: &str, lane: i32) -> String {
-    put_at(s.state_mut(), def_id, slot(P1, Row::Units, lane)).id
+    put_at(s.state_mut(), def_id, unit_slot(P1, lane)).id
 }
 
 /// `moor`, on the card's Radiant face.
@@ -53,7 +53,7 @@ fn moor_radiant(s: &mut Scenario, def_id: &str, lane: i32) -> String {
     put(
         s.state_mut(),
         def_id,
-        slot(P1, Row::Units, lane),
+        unit_slot(P1, lane),
         json!({ "radiant": true }),
     )
     .id
@@ -291,7 +291,7 @@ fn r5380001_a_made_starship_lands_in_a_locked_zone_once_no_open_one_is_left() {
         json!([]),
         json!([]),
     );
-    let middle = slot(P1, Row::Backrow, 3);
+    let middle = back_slot(P1, 3);
     lock_zone(s.state_mut(), middle);
     apply(
         &mut s,
@@ -423,7 +423,7 @@ fn r5380001_the_yards_launch_lands_in_its_own_locked_zone_with_every_other_zone_
     s.end_turn();
     let held = piece_defs(s.card(&id));
     assert_eq!(held.len(), 1);
-    let home = slot(P1, Row::Units, 1);
+    let home = unit_slot(P1, 1);
     lock_zone(s.state_mut(), home);
     s.activate(id.as_str(), json!({ "ability": "yard" }));
     assert_eq!(s.card(&id).zone.z(), ZoneName::Exile, "the shipyard is exiled");

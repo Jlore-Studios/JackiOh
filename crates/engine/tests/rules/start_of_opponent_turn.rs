@@ -5,7 +5,7 @@
 
 use jackioh_engine::testkit::*;
 
-use super::fixtures::harness::{act, new_game, put_at as put, slot};
+use super::fixtures::harness::{act, back_slot, new_game, put_at as put, unit_slot};
 
 const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
@@ -140,8 +140,8 @@ mod at_the_start_of_your_opponents_turn_c_62_r400_r68 {
                 .collect();
             state = act_as(&state, player_id, ActionBody::Mulligan { keep });
         }
-        put(&mut state, WATCHER, slot(P1, Row::Backrow, 1));
-        put(&mut state, HOLDER, slot(P2, Row::Units, 1));
+        put(&mut state, WATCHER, back_slot(P1, 1));
+        put(&mut state, HOLDER, unit_slot(P2, 1));
 
         state = act_as(&state, P1, ActionBody::EndTurn);
         assert_eq!(state.active, P2);

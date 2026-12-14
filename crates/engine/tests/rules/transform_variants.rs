@@ -10,7 +10,7 @@ use crate::rules::fixtures::generation::{
     immutable, juhan, playing, replayed,
 };
 use crate::rules::fixtures::harness::{
-    events_json, events_of_type, live, matches_object, put, put_at, sink_for, slot,
+    events_json, events_of_type, live, matches_object, put, put_at, sink_for, unit_slot,
 };
 
 fn run(sink: &mut EngineSink<'_>, effect: Effect, self_: Option<&CardInstance>) {
@@ -33,7 +33,7 @@ fn pile(state: &mut GameState, def_ids: &[String], owner: PlayerId) -> Vec<CardI
         if !place_on_field(
             &mut *state,
             &mut card,
-            slot(P1, Row::Units, 1),
+            unit_slot(P1, 1),
             json_as(json!({ "stack": true })),
         ) {
             panic!("could not stack");
@@ -159,7 +159,7 @@ mod e24_a_card_becomes_a_random_card_of_a_pool_classic_plus_73_1 {
     fn r35_on_the_field_only_a_card_of_its_row_a_unit_becomes_a_random_classic_or_classic_plus_unit_never_a_spell_of_the_pool()
      {
         let mut start = playing("transform-random");
-        let golem = put_at(&mut start.state, &fuse_b.id, slot(P1, Row::Units, 2));
+        let golem = put_at(&mut start.state, &fuse_b.id, unit_slot(P1, 2));
         must(find_instance_mut(&mut start.state, &golem.id), "the golem").damage = 1;
         let golem = live(&start.state, &golem);
         let events = {
@@ -192,7 +192,7 @@ mod e24_a_card_becomes_a_random_card_of_a_pool_classic_plus_73_1 {
         let golem = put(
             &mut start.state,
             &fuse_b.id,
-            slot(P1, Row::Units, 3),
+            unit_slot(P1, 3),
             json!({ "radiant": true }),
         );
         let turn = start.state.turn;
@@ -224,8 +224,8 @@ mod e24_a_card_becomes_a_random_card_of_a_pool_classic_plus_73_1 {
     #[test]
     fn r129_a_refusal_draws_nothing_an_immutable_card_an_empty_pool_a_pool_with_nothing_of_its_row() {
         let mut start = playing("transform-random-refused");
-        let locked = put_at(&mut start.state, &immutable.id, slot(P1, Row::Units, 1));
-        let unlocked = put_at(&mut start.state, &body.id, slot(P1, Row::Units, 2));
+        let locked = put_at(&mut start.state, &immutable.id, unit_slot(P1, 1));
+        let unlocked = put_at(&mut start.state, &body.id, unit_slot(P1, 2));
         let mut sink = sink_for(&mut start.state);
         let cursor = sink.rng.cursor();
         run(
@@ -266,7 +266,7 @@ mod e24_a_card_becomes_a_random_card_of_a_pool_classic_plus_73_1 {
      {
         let mut start = playing("transform-random-hand");
         let held = hand_card(&mut start.state, &body.id, P1);
-        let running = put_at(&mut start.state, &body.id, slot(P1, Row::Units, 4));
+        let running = put_at(&mut start.state, &body.id, unit_slot(P1, 4));
         let events = {
             let mut sink = sink_for(&mut start.state);
             // The pool holds the running card's own definition, excluded (R387).

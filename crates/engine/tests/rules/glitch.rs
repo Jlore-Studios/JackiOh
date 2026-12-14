@@ -16,7 +16,9 @@ use jackioh_engine::wire::PlayerId::{P1, P2};
 use jackioh_engine::zones::{card_at, slots_of};
 
 use crate::rules::fixtures::catalog::spell_def;
-use crate::rules::fixtures::harness::{in_hand, json_of, new_game, put_at, round_trip, slot};
+use crate::rules::fixtures::harness::{
+    back_slot, cry_script, in_hand, json_of, new_game, put_at, round_trip, unit_slot,
+};
 
 /// The fixture Spell, `rest`'s fields laid over it.
 fn spell_with(index: i32, overrides: Value, rest: Value) -> CardDef {
@@ -65,10 +67,7 @@ fn game(seed: &str) -> GameState {
     catalog.insert(GLITCH_DEF_ID.to_string(), glitch_def());
     register_catalog(catalog);
     let mut scripts = registered_scripts().clone();
-    let face = Script {
-        cry: Some(hook(|_ctx| vec![glitch()])),
-        ..Script::default()
-    };
+    let face = cry_script(|_ctx| vec![glitch()]);
     scripts.insert(
         GLITCH_DEF_ID.to_string(),
         CardScripts {
@@ -313,16 +312,13 @@ mod r676_glitchs_outcome_and_the_reset {
         catalog.insert(crafter.id.clone(), crafter.clone());
         register_catalog(catalog);
         let parts = vec![spell_def(1, json!({})).id, spell_def(2, json!({})).id];
-        let craft = Script {
-            cry: Some(hook(move |_ctx| {
-                vec![fuse_cards(FuseCardsArgs {
-                    def_ids: Some(parts.clone()),
-                    to_hand: Some(PlayerSpec::SelfSide),
-                    ..FuseCardsArgs::default()
-                })]
-            })),
-            ..Script::default()
-        };
+        let craft = cry_script(move |_ctx| {
+            vec![fuse_cards(FuseCardsArgs {
+                def_ids: Some(parts.clone()),
+                to_hand: Some(PlayerSpec::SelfSide),
+                ..FuseCardsArgs::default()
+            })]
+        });
         let mut scripts = registered_scripts().clone();
         scripts.insert(
             crafter.id.clone(),
@@ -502,7 +498,7 @@ mod r678_other_games_boards {
             vec![None, None, named("fx-glitch-trap", None), None, None]
         );
         assert_eq!(
-            card_at(&after, slot(P1, Row::Units, 4)).and_then(|card| card.summoned_turn),
+            card_at(&after, unit_slot(P1, 4)).and_then(|card| card.summoned_turn),
             Some(after.turn)
         );
     }
@@ -575,8 +571,8 @@ mod r678_other_games_boards {
     {
         let seed = seed_for(GlitchOutcome::Boards);
         let mut state = game(&seed);
-        put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
-        put_at(&mut state, "fx-2", slot(P2, Row::Units, 3));
+        put_at(&mut state, "fx-1", unit_slot(P1, 1));
+        put_at(&mut state, "fx-2", unit_slot(P2, 3));
         let decks = state
             .opening
             .as_ref()
@@ -695,7 +691,7 @@ mod r764_a_glitchs_reset_or_boards_leaves_no_public_trace_of_the_cards_it_took_u
         let mut catalog = registered_catalog().clone();
         catalog.insert(trap_def().id, trap_def());
         register_catalog(catalog);
-        let trap = put_at(&mut state, &trap_def().id, slot(P2, Row::Backrow, 1));
+        let trap = put_at(&mut state, &trap_def().id, back_slot(P2, 1));
         state.applied = vec![json_as(json!({
             "nonce": "before",
             "events": [{ "type": "cardPlayed", "player": "p2", "instanceId": trap.id, "defId": trap.def_id, "costPaid": 1 }],
@@ -707,7 +703,7 @@ mod r764_a_glitchs_reset_or_boards_leaves_no_public_trace_of_the_cards_it_took_u
         );
 
         let after = play_glitch(&mut state).state;
-        assert!(card_at(&after, slot(P2, Row::Backrow, 1)).is_none());
+        assert!(card_at(&after, back_slot(P2, 1)).is_none());
         assert_eq!(
             named_by(&after, P2, "cardPlayed"),
             vec![json!(HIDDEN_ID), json!(HIDDEN_ID)]

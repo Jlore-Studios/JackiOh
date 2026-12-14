@@ -14,7 +14,7 @@ use crate::rules::fixtures::generation::{
     field_trap, frozen, hand_card, pile_on, plain_trap, playing, pricy_unit, replayed, x_unit,
 };
 use crate::rules::fixtures::harness::{
-    events_of_type, ids, matches_object, put_at, set_library, sink_for, slot,
+    back_slot, events_of_type, ids, matches_object, put_at, set_library, sink_for, unit_slot,
 };
 
 fn run(sink: &mut EngineSink<'_>, effects: Vec<Effect>) {
@@ -191,7 +191,7 @@ mod e25_recruit_n_with_filters_classic_c31_c65 {
         let mut start = playing("recruit-count-full");
         let state = &mut start.state;
         for lane in 1..=5 {
-            put_at(state, &body.id, slot(P1, Row::Units, lane));
+            put_at(state, &body.id, unit_slot(P1, lane));
         }
         let library = ids(set_library(
             state,
@@ -205,10 +205,7 @@ mod e25_recruit_n_with_filters_classic_c31_c65 {
         };
         // Scan 1 skips the Unit for the Trap beneath; scan 2 lands nothing.
         assert_eq!(events_of_type(&events, GameEventType::Summoned).len(), 1);
-        let trap = must(
-            card_at(state, slot(P1, Row::Backrow, 1)).cloned(),
-            "the recruited trap",
-        );
+        let trap = must(card_at(state, back_slot(P1, 1)).cloned(), "the recruited trap");
         assert_eq!(trap.def_id, plain_trap.id);
         assert_ne!(trap.face_up, Some(true), "set face-down (R33)");
         assert_eq!(ids(&state.players.p1.library), vec![library[0].clone()]);
@@ -218,14 +215,14 @@ mod e25_recruit_n_with_filters_classic_c31_c65 {
 /// P1's unit row, each lane a `body`.
 fn fill_units(state: &mut GameState) {
     for lane in 1..=5 {
-        put_at(state, &body.id, slot(P1, Row::Units, lane));
+        put_at(state, &body.id, unit_slot(P1, lane));
     }
 }
 
 /// P1's backrow, each lane a `plain_trap`.
 fn fill_backrow(state: &mut GameState) {
     for lane in 1..=5 {
-        put_at(state, &plain_trap.id, slot(P1, Row::Backrow, lane));
+        put_at(state, &plain_trap.id, back_slot(P1, lane));
     }
 }
 
@@ -243,10 +240,7 @@ mod r4238000_a_recruit_takes_the_first_card_that_can_land {
             &[cheap_unit.id.clone(), plain_trap.id.clone()],
         ));
         run_on(state, vec![recruit(args(json!({})))]);
-        let trap = must(
-            card_at(state, slot(P1, Row::Backrow, 1)).cloned(),
-            "the recruited trap",
-        );
+        let trap = must(card_at(state, back_slot(P1, 1)).cloned(), "the recruited trap");
         assert_eq!(trap.def_id, plain_trap.id);
         assert_ne!(trap.face_up, Some(true), "set face-down (R33)");
         assert_eq!(ids(&state.players.p1.library), vec![library[0].clone()]);
@@ -264,9 +258,7 @@ mod r4238000_a_recruit_takes_the_first_card_that_can_land {
         ));
         run_on(state, vec![recruit(args(json!({})))]);
         assert_eq!(
-            card_at(state, slot(P1, Row::Units, 1))
-                .cloned()
-                .map(|card| card.id),
+            card_at(state, unit_slot(P1, 1)).cloned().map(|card| card.id),
             Some(library[1].clone())
         );
         assert_eq!(ids(&state.players.p1.library), vec![library[0].clone()]);
@@ -291,14 +283,14 @@ mod r4238000_a_recruit_takes_the_first_card_that_can_land {
         run_on(state, vec![recruit(args(json!({ "count": 2 })))]);
         assert_eq!(
             (1..=2)
-                .map(|lane| card_at(state, slot(P1, Row::Backrow, lane))
+                .map(|lane| card_at(state, back_slot(P1, lane))
                     .cloned()
                     .map(|card| card.def_id))
                 .collect::<Vec<_>>(),
             vec![Some(plain_trap.id.clone()), Some(field_trap.id.clone())]
         );
         assert!(
-            card_at(state, slot(P1, Row::Backrow, 3)).cloned().is_none(),
+            card_at(state, back_slot(P1, 3)).cloned().is_none(),
             "two scans, two cards"
         );
         assert_eq!(
@@ -311,23 +303,20 @@ mod r4238000_a_recruit_takes_the_first_card_that_can_land {
     fn r4238000_a_named_lane_that_is_taken_passes_its_card_over_for_one_whose_row_has_that_lane_open() {
         let mut start = playing("recruit-land-lane");
         let state = &mut start.state;
-        put_at(state, &body.id, slot(P1, Row::Units, 2));
+        put_at(state, &body.id, unit_slot(P1, 2));
         let library = ids(set_library(
             state,
             P1,
             &[cheap_unit.id.clone(), plain_trap.id.clone()],
         ));
         run_on(state, vec![recruit(args(json!({ "lane": 2 })))]);
-        let trap = must(
-            card_at(state, slot(P1, Row::Backrow, 2)).cloned(),
-            "the recruited trap",
-        );
+        let trap = must(card_at(state, back_slot(P1, 2)).cloned(), "the recruited trap");
         assert_eq!(trap.def_id, plain_trap.id);
         assert!(
-            card_at(state, slot(P1, Row::Units, 1)).cloned().is_none(),
+            card_at(state, unit_slot(P1, 1)).cloned().is_none(),
             "the Unit takes no other lane"
         );
-        assert!(card_at(state, slot(P1, Row::Backrow, 1)).cloned().is_none());
+        assert!(card_at(state, back_slot(P1, 1)).cloned().is_none());
         assert_eq!(ids(&state.players.p1.library), vec![library[0].clone()]);
     }
 
@@ -343,10 +332,7 @@ mod r4238000_a_recruit_takes_the_first_card_that_can_land {
             vec![recruit(args(json!({ "from": "exile", "whose": "enemy" })))],
         );
         // Face-down, the trap gets a new id (R227): named by def and owner.
-        let trap = must(
-            card_at(state, slot(P1, Row::Backrow, 1)).cloned(),
-            "the recruited trap",
-        );
+        let trap = must(card_at(state, back_slot(P1, 1)).cloned(), "the recruited trap");
         assert_eq!(trap.def_id, plain_trap.id);
         assert_eq!(trap.owner, P2);
         assert_eq!(trap.controller, P1);
@@ -378,7 +364,7 @@ mod r4238000_a_recruit_takes_the_first_card_that_can_land {
         assert_eq!(takes(state), Some(trap.id.clone()));
         run_on(state, vec![recruit(args(literal.clone()))]);
         assert_eq!(
-            card_at(state, slot(P1, Row::Backrow, 1))
+            card_at(state, back_slot(P1, 1))
                 .cloned()
                 .map(|card| (card.def_id, card.owner)),
             Some((plain_trap.id.clone(), P2))
@@ -387,9 +373,9 @@ mod r4238000_a_recruit_takes_the_first_card_that_can_land {
         state.players.p1.units[0] = None;
         assert_eq!(takes(state), Some(older.id.clone()));
         // Both rows full: the read names nothing.
-        put_at(state, &body.id, slot(P1, Row::Units, 1));
+        put_at(state, &body.id, unit_slot(P1, 1));
         for lane in 2..=5 {
-            put_at(state, &plain_trap.id, slot(P1, Row::Backrow, lane));
+            put_at(state, &plain_trap.id, back_slot(P1, lane));
         }
         assert_eq!(takes(state), None);
     }
@@ -404,7 +390,7 @@ mod e25_recruit_your_entire_deck_classic_c60 {
         let mut start = playing("recruit-all");
         let state = &mut start.state;
         for lane in 1..=3 {
-            put_at(state, &body.id, slot(P1, Row::Units, lane));
+            put_at(state, &body.id, unit_slot(P1, lane));
         }
         let library = ids(set_library(
             state,
@@ -626,9 +612,7 @@ mod r690_recruit_skips_x_cost_cards_unless_they_are_the_only_valid_targets {
         ));
         run_on(state, vec![recruit(args(json!({})))]);
         assert_eq!(
-            card_at(state, slot(P1, Row::Units, 1))
-                .cloned()
-                .map(|card| card.id),
+            card_at(state, unit_slot(P1, 1)).cloned().map(|card| card.id),
             Some(library[1].clone())
         );
         assert_eq!(ids(&state.players.p1.library), vec![library[0].clone()]);
@@ -646,9 +630,7 @@ mod r690_recruit_skips_x_cost_cards_unless_they_are_the_only_valid_targets {
         ));
         run_on(state, vec![recruit_all(args(json!({})))]);
         assert_eq!(
-            card_at(state, slot(P1, Row::Units, 1))
-                .cloned()
-                .map(|card| card.id),
+            card_at(state, unit_slot(P1, 1)).cloned().map(|card| card.id),
             Some(library[1].clone())
         );
         assert_eq!(

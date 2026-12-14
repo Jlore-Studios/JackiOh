@@ -73,6 +73,14 @@ pub fn slot(player: PlayerId, row: Row, lane: i32) -> ZoneSlot {
     ZoneSlot { player, row, lane }
 }
 
+pub fn unit_slot(player: PlayerId, lane: i32) -> ZoneSlot {
+    slot(player, Row::Units, lane)
+}
+
+pub fn back_slot(player: PlayerId, lane: i32) -> ZoneSlot {
+    slot(player, Row::Backrow, lane)
+}
+
 /// A new `def_id` of the slot's player, placed in it; `options` is `json!({})` or `json!({ "radiant": true
 /// })`.
 pub fn put(state: &mut GameState, def_id: &str, at: ZoneSlot, options: Value) -> CardInstance {
@@ -157,6 +165,20 @@ pub fn types_of(events: &[GameEvent]) -> Vec<GameEventType> {
 
 pub fn hand_ids(state: &GameState, player: PlayerId) -> Vec<String> {
     ids_of(&state.players[player].hand)
+}
+
+pub fn cry_script(f: impl Fn(&mut EffectContext<'_>) -> Vec<Effect> + Send + Sync + 'static) -> Script {
+    Script {
+        cry: Some(hook(f)),
+        ..Script::default()
+    }
+}
+
+pub fn static_script(flags: StaticFlags) -> Script {
+    Script {
+        static_flags: Some(flags),
+        ..Script::default()
+    }
 }
 
 pub fn both(script: Script) -> CardScripts {

@@ -11,7 +11,7 @@
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{new_game, put_at, slot};
+use crate::rules::fixtures::harness::{back_slot, new_game, put_at};
 
 /// A test-only definition; `index` is its catalog index (3711 on).
 fn def(name: &str, type_: &str, index: i32) -> CardDef {
@@ -106,10 +106,10 @@ mod r1447_a_view_names_no_card_its_viewer_may_not_read {
     #[test]
     fn r1447_a_preview_names_only_the_cards_its_viewer_reads_and_still_counts_every_one() {
         let mut state = game("r1447-preview");
-        let count = put_at(&mut state, &counter().id, slot(P1, Row::Backrow, 1));
-        let mine = put_at(&mut state, &trap().id, slot(P1, Row::Backrow, 2));
-        let theirs = put_at(&mut state, &trap().id, slot(P2, Row::Backrow, 1));
-        let open = put_at(&mut state, &field_spell().id, slot(P2, Row::Backrow, 2));
+        let count = put_at(&mut state, &counter().id, back_slot(P1, 1));
+        let mine = put_at(&mut state, &trap().id, back_slot(P1, 2));
+        let theirs = put_at(&mut state, &trap().id, back_slot(P2, 1));
+        let open = put_at(&mut state, &field_spell().id, back_slot(P2, 2));
 
         // The controller reads its own face-down trap, never the other seat's.
         let own = preview_on(view_for(&state, P1).you.backrow.first());
@@ -138,7 +138,7 @@ mod r1447_a_view_names_no_card_its_viewer_may_not_read {
     #[test]
     fn r1447_a_heroic_power_on_a_face_down_card_is_listed_for_neither_seat_until_it_is_face_up() {
         let mut state = game("r1447-power");
-        let hidden = put_at(&mut state, &trap().id, slot(P2, Row::Backrow, 1));
+        let hidden = put_at(&mut state, &trap().id, back_slot(P2, 1));
         give_power(&mut state, &hidden.id);
 
         for viewer in [P1, P2] {
@@ -180,7 +180,7 @@ mod r1447_a_view_names_no_card_its_viewer_may_not_read {
     #[test]
     fn r1447_a_heroic_power_on_a_face_up_field_spell_is_listed_for_both_seats_as_before() {
         let mut state = game("r1447-open-power");
-        let open = put_at(&mut state, &field_spell().id, slot(P1, Row::Backrow, 3));
+        let open = put_at(&mut state, &field_spell().id, back_slot(P1, 3));
         give_power(&mut state, &open.id);
         for viewer in [P1, P2] {
             let view = view_for(&state, viewer);

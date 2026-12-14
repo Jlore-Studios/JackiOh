@@ -7,7 +7,7 @@
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{in_hand, new_game, put_at, reduce_ok, slot};
+use crate::rules::fixtures::harness::{back_slot, in_hand, new_game, put_at, reduce_ok};
 use crate::rules::fixtures::play_pipeline_a::{PA, with_play_a};
 
 fn game(seed: &str) -> GameState {
@@ -114,7 +114,7 @@ mod r451_plays_by_type_this_turn_classic_plus_c37 {
     #[test]
     fn r451_r448_a_countered_play_counts_nowhere() {
         let mut state = game("r451-countered");
-        put_at(&mut state, &PA.counter_trap.id, slot(P2, Row::Backrow, 1));
+        put_at(&mut state, &PA.counter_trap.id, back_slot(P2, 1));
         let after = play(&state, P1, &PA.apple.id, false);
         assert_eq!(of_type(&after, P1, &[CardType::Spell]), 0);
         assert_eq!(query::played_this_game_with_tag(&after, P1, Tag::Fruit), 0);

@@ -14,7 +14,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::{spell_def, unit_def, vanilla_deck};
-use crate::rules::fixtures::harness::{act, both, run_as_p1, setup_catalog, sink_for};
+use crate::rules::fixtures::harness::{act, both, cry_script, run_as_p1, setup_catalog, sink_for};
 
 const SEEDS: usize = 40;
 
@@ -77,14 +77,11 @@ fn verbs() -> Vec<(&'static str, Script)> {
         ),
         (
             "pf-add",
-            Script {
-                cry: Some(hook(|_| {
-                    vec![add_random_from_catalog(json_as(
-                        json!({ "query": pool(&SPAN), "count": 3 }),
-                    ))]
-                })),
-                ..Script::default()
-            },
+            cry_script(|_| {
+                vec![add_random_from_catalog(json_as(
+                    json!({ "query": pool(&SPAN), "count": 3 }),
+                ))]
+            }),
         ),
     ]
 }

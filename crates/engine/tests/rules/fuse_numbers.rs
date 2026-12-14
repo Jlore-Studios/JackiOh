@@ -13,7 +13,9 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 use jackioh_engine::view_for::view_for;
 
-use crate::rules::fixtures::harness::{both, live, live_mut, run_effect, run_on_sink, setup_catalog};
+use crate::rules::fixtures::harness::{
+    both, live, live_mut, run_effect, run_on_sink, setup_catalog, static_script,
+};
 
 /// A (0) 1/5 vanilla: libraries and the field's Tributes.
 const PLAIN: &str = "fuse-num-plain";
@@ -84,13 +86,10 @@ fn defs() -> Vec<CardDef> {
 
 /// "Tribute N" (R391) from `staticFlags.tribute`.
 fn tribute(n: i32) -> CardScripts {
-    both(Script {
-        static_flags: Some(StaticFlags {
-            tribute: Some(n),
-            ..StaticFlags::default()
-        }),
-        ..Script::default()
-    })
+    both(static_script(StaticFlags {
+        tribute: Some(n),
+        ..StaticFlags::default()
+    }))
 }
 
 fn scripts() -> IndexMap<String, CardScripts> {

@@ -10,7 +10,7 @@
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{in_hand, put, put_at, slot};
+use crate::rules::fixtures::harness::{in_hand, put, put_at, unit_slot};
 use crate::rules::fixtures::play_pipeline_b::{
     five_unit, grave_spell, grave_unit, lobbyist, pb_playing, three_spell, titan_two,
 };
@@ -146,7 +146,7 @@ mod r979000_an_unplayable_hand_card_says_why {
         put(
             &mut state,
             &lobbyist().id,
-            slot(P2, Row::Units, 1),
+            unit_slot(P2, 1),
             json_as(json!({ "radiant": true })),
         );
         let three = hand_card(&mut state, &three_spell().id, P1);
@@ -175,7 +175,7 @@ mod r979000_an_unplayable_hand_card_says_why {
     fn r979000_full_row_says_no_free_zone() {
         let mut state = playing("r979000-zone");
         for lane in 1..=5 {
-            put_at(&mut state, &grave_unit().id, slot(P1, Row::Units, lane));
+            put_at(&mut state, &grave_unit().id, unit_slot(P1, lane));
         }
         let sixth = hand_card(&mut state, &grave_unit().id, P1);
 
@@ -189,7 +189,7 @@ mod r979000_an_unplayable_hand_card_says_why {
     #[test]
     fn r979000_tribute_shortfall_says_the_tribute() {
         let mut state = playing("r979000-tribute");
-        put_at(&mut state, &grave_unit().id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &grave_unit().id, unit_slot(P1, 1));
         let big = hand_card(&mut state, &titan_two().id, P1);
 
         assert!(has_no_plays(&state, P1, &big.id));
@@ -218,7 +218,7 @@ mod r979000_an_unplayable_hand_card_says_why {
         put(
             &mut state,
             &lobbyist().id,
-            slot(P2, Row::Units, 1),
+            unit_slot(P2, 1),
             json_as(json!({ "radiant": true })),
         );
         state.players.p1.mana.current = 0;
@@ -233,7 +233,7 @@ mod r979000_an_unplayable_hand_card_says_why {
         // A unit the purse cannot meet on a full row says its price, not the row.
         let mut state = playing("r979000-order-price");
         for lane in 1..=5 {
-            put_at(&mut state, &grave_unit().id, slot(P1, Row::Units, lane));
+            put_at(&mut state, &grave_unit().id, unit_slot(P1, lane));
         }
         state.players.p1.mana.current = 1;
         let sixth = hand_card(&mut state, &grave_unit().id, P1);
@@ -251,7 +251,7 @@ mod r979000_an_unplayable_hand_card_says_why {
         put(
             &mut state,
             &lobbyist().id,
-            slot(P2, Row::Units, 1),
+            unit_slot(P2, 1),
             json_as(json!({ "radiant": true })),
         );
         let three = hand_card(&mut state, &three_spell().id, P1);
@@ -309,7 +309,7 @@ mod r979000_r2975000_every_listed_choice_refused_says_why {
         register_play_a();
         state.players.p1.hand.clear();
         let placed = (1..=ghosts)
-            .map(|lane| put_at(&mut state, &PA.ghost.id, slot(P2, Row::Units, lane)))
+            .map(|lane| put_at(&mut state, &PA.ghost.id, unit_slot(P2, lane)))
             .collect();
         let card = hand_card(&mut state, def_id, P1);
         in_hand(&mut state, &grave_spell().id, P1, others);

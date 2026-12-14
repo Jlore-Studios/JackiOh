@@ -11,7 +11,7 @@ use std::sync::LazyLock;
 use jackioh_engine::testkit::*;
 
 use super::catalog::vanilla_deck;
-use super::harness::{both, setup_catalog};
+use super::harness::{both, setup_catalog, static_script};
 
 /// An empty Core Common, `overrides` over it.
 fn def(overrides: Value) -> CardDef {
@@ -175,44 +175,32 @@ pub static COMBAT_JUDGE_SCRIPTS: LazyLock<Vec<(String, CardScripts)>> = LazyLock
         ),
         (
             banisher.id.clone(),
-            both(Script {
-                static_flags: Some(StaticFlags {
-                    exiles_on_damage: Some(true),
-                    ..StaticFlags::default()
-                }),
-                ..Script::default()
-            }),
+            both(static_script(StaticFlags {
+                exiles_on_damage: Some(true),
+                ..StaticFlags::default()
+            })),
         ),
         (
             banisher_cleave.id.clone(),
-            both(Script {
-                static_flags: Some(StaticFlags {
-                    exiles_on_damage: Some(true),
-                    ..StaticFlags::default()
-                }),
-                ..Script::default()
-            }),
+            both(static_script(StaticFlags {
+                exiles_on_damage: Some(true),
+                ..StaticFlags::default()
+            })),
         ),
         (
             judge.id.clone(),
-            both(Script {
-                static_flags: Some(StaticFlags {
-                    judges_plays: Some(true),
-                    ..StaticFlags::default()
-                }),
-                ..Script::default()
-            }),
+            both(static_script(StaticFlags {
+                judges_plays: Some(true),
+                ..StaticFlags::default()
+            })),
         ),
         (
             judge_emote.id.clone(),
-            both(Script {
-                static_flags: Some(StaticFlags {
-                    judges_plays: Some(true),
-                    hears_emotes: Some(true),
-                    ..StaticFlags::default()
-                }),
-                ..Script::default()
-            }),
+            both(static_script(StaticFlags {
+                judges_plays: Some(true),
+                hears_emotes: Some(true),
+                ..StaticFlags::default()
+            })),
         ),
         (cheap.id.clone(), both(Script::default())),
         (dear.id.clone(), both(Script::default())),

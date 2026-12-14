@@ -9,8 +9,8 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::{indestructible, plain, stacker};
 use crate::rules::fixtures::harness::{
-    act, act_with_nonce, apply_now, by, events_of_type, in_hand, input, instance_ids, json_of, live,
-    live_mut, put, put_at, set_library, sink_for, slot,
+    act, act_with_nonce, apply_now, back_slot, by, events_of_type, in_hand, input, instance_ids, json_of,
+    live, live_mut, put, put_at, set_library, sink_for, unit_slot,
 };
 use crate::rules::fixtures::instance_data::{
     asker, brittle_base_only, brittle_radiant_only, brittle_set_trap, brittle_trap, brittle_unit,
@@ -87,17 +87,17 @@ mod r385_b3_3_where_a_brittle_count_lives_and_when_it_starts {
         assert_eq!(held.brittle, None);
         assert_eq!(active_brittle_count(&held), None);
 
-        let unit = put_at(&mut state, &brittle_unit.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &brittle_unit.id, unit_slot(P1, 1));
         assert_eq!(live(&state, &unit.id).brittle, Some(counter(2, 4, true)));
         let radiant = put(
             &mut state,
             &brittle_unit.id,
-            slot(P1, Row::Units, 2),
+            unit_slot(P1, 2),
             json_as(json!({ "radiant": true })),
         );
         assert_eq!(count_of(&state, &radiant.id), Some(4));
         // R687: a face-down Field Trap entered unrevealed: no count (Classic+ #74).
-        let trap = put_at(&mut state, &brittle_trap.id, slot(P1, Row::Backrow, 1));
+        let trap = put_at(&mut state, &brittle_trap.id, back_slot(P1, 1));
         assert_eq!(live(&state, &trap.id).brittle, None);
         let trap = live(&state, &trap.id);
         // The count starts at the reveal.
@@ -113,7 +113,7 @@ mod r385_b3_3_where_a_brittle_count_lives_and_when_it_starts {
     #[test]
     fn r687_a_plain_trap_set_face_down_starts_no_count_until_it_reveals() {
         let mut state = at(4, P1);
-        let trap = put_at(&mut state, &brittle_set_trap.id, slot(P1, Row::Backrow, 1));
+        let trap = put_at(&mut state, &brittle_set_trap.id, back_slot(P1, 1));
         assert!(live(&state, &trap.id).face_up != Some(true));
         assert_eq!(live(&state, &trap.id).brittle, None);
         let trap = live(&state, &trap.id);
@@ -134,7 +134,7 @@ mod r385_b3_3_where_a_brittle_count_lives_and_when_it_starts {
         assert!(place_on_field(
             &mut state,
             &mut card,
-            slot(P1, Row::Units, 1),
+            unit_slot(P1, 1),
             Default::default()
         ));
         assert_eq!(live(&state, &card.id).brittle, Some(counter(5, 6, false)));
@@ -143,13 +143,13 @@ mod r385_b3_3_where_a_brittle_count_lives_and_when_it_starts {
     #[test]
     fn r638_a_move_from_one_field_zone_to_another_is_no_arrival_the_counts_cycle_is_not_restarted() {
         let mut state = at(8, P1);
-        let mut unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let mut unit = put_at(&mut state, &plain.id, unit_slot(P1, 1));
         given(&mut state, &mut unit, 3, 5);
         assert!(remove_from_field(&mut state, &unit, Default::default()));
         assert!(place_on_field(
             &mut state,
             &mut unit,
-            slot(P1, Row::Units, 2),
+            unit_slot(P1, 2),
             Default::default()
         ));
         assert_eq!(live(&state, &unit.id).brittle, Some(counter(3, 5, false)));
@@ -159,7 +159,7 @@ mod r385_b3_3_where_a_brittle_count_lives_and_when_it_starts {
     fn r385_a_count_ticks_first_at_its_controllers_start_of_turn_t_2_or_later_then_every_one_of_theirs() {
         assert_eq!(BRITTLE_FIRST_TICK_TURNS, 2);
         let mut state = at(5, P1);
-        let mut mine = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let mut mine = put_at(&mut state, &plain.id, unit_slot(P1, 1));
         // Given on p1's turn 5: lives through 5 and p2's 6, ticks at 7, crumbles at 9.
         given(&mut state, &mut mine, 2, 5);
         tick_at(&mut state, 5, P1);
@@ -173,7 +173,7 @@ mod r385_b3_3_where_a_brittle_count_lives_and_when_it_starts {
     #[test]
     fn r385_a_count_given_on_the_other_players_turn_waits_a_whole_turn_cycle_of_its_own() {
         let mut state = at(6, P2);
-        let mut mine = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let mut mine = put_at(&mut state, &plain.id, unit_slot(P1, 1));
         given(&mut state, &mut mine, 2, 6);
         // p1's turn 7 is one player-turn on: no tick; 9 is the first.
         tick_at(&mut state, 7, P1);
@@ -185,7 +185,7 @@ mod r385_b3_3_where_a_brittle_count_lives_and_when_it_starts {
     #[test]
     fn r385_the_other_players_start_of_turn_never_ticks_a_count() {
         let mut state = at(3, P1);
-        let mut mine = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let mut mine = put_at(&mut state, &plain.id, unit_slot(P1, 1));
         given(&mut state, &mut mine, 1, 1);
         tick_at(&mut state, 4, P2);
         assert_eq!(count_of(&state, &mine.id), Some(1));
@@ -195,7 +195,7 @@ mod r385_b3_3_where_a_brittle_count_lives_and_when_it_starts {
     #[test]
     fn r385_brittle_due_by_is_the_ticks_turn_test_asked_of_any_turn() {
         let mut state = at(5, P1);
-        let mut mine = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let mut mine = put_at(&mut state, &plain.id, unit_slot(P1, 1));
         assert!(!brittle_due_by(&mine, 99));
         given(&mut state, &mut mine, 1, 5);
         for turn in 4..=10 {
@@ -237,7 +237,7 @@ mod r385_b3_3_where_a_brittle_count_lives_and_when_it_starts {
         assert!(place_on_field(
             &mut state,
             &mut card,
-            slot(P1, Row::Units, 1),
+            unit_slot(P1, 1),
             Default::default()
         ));
         assert_eq!(live(&state, &card.id).brittle, Some(counter(2, 9, false)));
@@ -254,7 +254,7 @@ mod r385_b3_3_where_a_brittle_count_lives_and_when_it_starts {
     #[test]
     fn r638_a_card_that_leaves_the_field_keeps_the_count_it_has_and_it_holds_there_until_the_card_is_back() {
         let mut state = at(6, P1);
-        let mut unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let mut unit = put_at(&mut state, &plain.id, unit_slot(P1, 1));
         given(&mut state, &mut unit, 3, 2);
         tick_at(&mut state, 6, P1);
         assert_eq!(count_of(&state, &unit.id), Some(2));
@@ -276,7 +276,7 @@ mod r385_b3_3_a_crumble {
     #[test]
     fn r385_on_the_field_a_count_at_0_is_an_ordinary_destroy_the_state_check_collects_it_and_it_dies() {
         let mut state = at(7, P1);
-        let mut unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let mut unit = put_at(&mut state, &plain.id, unit_slot(P1, 2));
         given(&mut state, &mut unit, 1, 5);
         let events = tick_at(&mut state, 7, P1);
         assert_eq!(zone_of(&state, &unit.id), ZoneName::Graveyard);
@@ -315,7 +315,7 @@ mod r385_b3_3_a_crumble {
     #[test]
     fn r385_indestructible_ignores_the_crumble_the_count_stays_0_and_crumbles_it_again_at_each_tick() {
         let mut state = at(7, P1);
-        let mut unit = put_at(&mut state, &indestructible.id, slot(P1, Row::Units, 1));
+        let mut unit = put_at(&mut state, &indestructible.id, unit_slot(P1, 1));
         given(&mut state, &mut unit, 1, 5);
         let first = tick_at(&mut state, 7, P1);
         assert_eq!(zone_of(&state, &unit.id), ZoneName::Field);
@@ -333,7 +333,7 @@ mod r385_b3_3_a_crumble {
     #[test]
     fn r385_a_count_ticks_at_its_controllers_start_of_turn_on_the_field_a_stolen_card_ticks_on_the_thiefs() {
         let mut state = at(7, P1);
-        let mut stolen = put_at(&mut state, &plain.id, slot(P1, Row::Units, 3));
+        let mut stolen = put_at(&mut state, &plain.id, unit_slot(P1, 3));
         live_mut(&mut state, &stolen.id).owner = P2;
         given(&mut state, &mut stolen, 3, 5);
         tick_at(&mut state, 8, P2);
@@ -345,13 +345,13 @@ mod r385_b3_3_a_crumble {
     #[test]
     fn r385_r13_a_card_dormant_under_a_stack_is_not_on_the_field_and_does_not_tick() {
         let mut state = at(7, P1);
-        let mut under = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let mut under = put_at(&mut state, &plain.id, unit_slot(P1, 1));
         given(&mut state, &mut under, 1, 5);
         let mut top = new_instance(&mut state, &stacker.id, P1, Zone::Hand { player: P1 });
         assert!(place_on_field(
             &mut state,
             &mut top,
-            slot(P1, Row::Units, 1),
+            unit_slot(P1, 1),
             json_as(json!({ "stack": true }))
         ));
         let events = tick_at(&mut state, 7, P1);
@@ -363,7 +363,7 @@ mod r385_b3_3_a_crumble {
     fn r385_r440_a_face_down_traps_count_ticks_silently_a_cue_would_tell_the_other_player_a_hidden_card_is_brittle()
      {
         let mut state = at(7, P1);
-        let mut trap = put_at(&mut state, &brittle_trap.id, slot(P1, Row::Backrow, 2));
+        let mut trap = put_at(&mut state, &brittle_trap.id, back_slot(P1, 2));
         given(&mut state, &mut trap, 2, 5);
         let events = tick_at(&mut state, 7, P1);
         assert_eq!(count_of(&state, &trap.id), Some(1));
@@ -377,8 +377,8 @@ mod r385_r441_b3_3_rule_5_vanilla_and_the_count {
     #[test]
     fn r385_a_vanilla_switches_a_printed_count_off_while_it_lasts_and_keeps_a_given_one() {
         let mut state = at(7, P1);
-        let printed = put_at(&mut state, &brittle_unit.id, slot(P1, Row::Units, 1));
-        let mut given_to = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let printed = put_at(&mut state, &brittle_unit.id, unit_slot(P1, 1));
+        let mut given_to = put_at(&mut state, &plain.id, unit_slot(P1, 2));
         given(&mut state, &mut given_to, 2, 5);
         live_mut(&mut state, &printed.id).brittle = Some(counter(2, 5, true));
         {
@@ -411,7 +411,7 @@ mod r385_r441_b3_3_rule_5_vanilla_and_the_count {
     fn r385_the_count_in_force_is_the_units_brittle_keyword_a_given_one_on_a_card_that_prints_none_included()
     {
         let mut state = at(7, P1);
-        let unit = put_at(&mut state, &brittle_unit.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &brittle_unit.id, unit_slot(P1, 1));
         assert_eq!(
             unit_view(&state, &live(&state, &unit.id)).keywords,
             vec![Keyword::Brittle { n: 2 }]
@@ -421,7 +421,7 @@ mod r385_r441_b3_3_rule_5_vanilla_and_the_count {
             unit_view(&state, &live(&state, &unit.id)).keywords,
             vec![Keyword::Brittle { n: 1 }]
         );
-        let mut other = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let mut other = put_at(&mut state, &plain.id, unit_slot(P1, 2));
         given(&mut state, &mut other, 3, 7);
         assert_eq!(
             unit_view(&state, &live(&state, &other.id)).keywords,
@@ -432,7 +432,7 @@ mod r385_r441_b3_3_rule_5_vanilla_and_the_count {
     #[test]
     fn r441_a_crumbled_card_that_comes_back_to_the_field_starts_its_printed_brittle_afresh() {
         let mut state = at(7, P1);
-        let unit = put_at(&mut state, &brittle_unit.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &brittle_unit.id, unit_slot(P1, 1));
         live_mut(&mut state, &unit.id).brittle = Some(counter(1, 5, true));
         tick_at(&mut state, 7, P1);
         assert_eq!(zone_of(&state, &unit.id), ZoneName::Graveyard);
@@ -442,7 +442,7 @@ mod r385_r441_b3_3_rule_5_vanilla_and_the_count {
         assert!(place_on_field(
             &mut state,
             &mut unit,
-            slot(P1, Row::Units, 1),
+            unit_slot(P1, 1),
             Default::default()
         ));
         assert_eq!(live(&state, &unit.id).brittle, Some(counter(2, 7, true)));
@@ -453,7 +453,7 @@ mod r385_r441_b3_3_rule_5_vanilla_and_the_count {
     #[test]
     fn r441_a_flickered_card_whose_count_is_spent_starts_its_printed_brittle_afresh() {
         let mut state = at(7, P1);
-        let unit = put_at(&mut state, &brittle_unit.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &brittle_unit.id, unit_slot(P1, 1));
         live_mut(&mut state, &unit.id).brittle = Some(counter(0, 5, true));
 
         let standing = live(&state, &unit.id);
@@ -470,7 +470,7 @@ mod r385_r441_b3_3_rule_5_vanilla_and_the_count {
     #[test]
     fn r441_a_flickered_card_keeps_a_running_count_and_its_cycle_restarts() {
         let mut state = at(7, P1);
-        let unit = put_at(&mut state, &brittle_unit.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &brittle_unit.id, unit_slot(P1, 1));
         live_mut(&mut state, &unit.id).brittle = Some(counter(1, 5, true));
 
         let standing = live(&state, &unit.id);
@@ -512,14 +512,14 @@ mod r385_b3_3_rule_6_who_sees_the_count {
     fn r385_the_count_is_public_on_the_field_its_owners_alone_in_a_hand_and_a_face_down_traps_to_its_controller()
      {
         let mut state = at(3, P1);
-        let mut unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let mut unit = put_at(&mut state, &plain.id, unit_slot(P1, 1));
         given(&mut state, &mut unit, 2, 3);
         let mut held = in_hand(&mut state, &plain.id, P1, 1)
             .into_iter()
             .next()
             .expect("no card");
         given(&mut state, &mut held, 2, 3);
-        let trap = put_at(&mut state, &brittle_trap.id, slot(P1, Row::Backrow, 1));
+        let trap = put_at(&mut state, &brittle_trap.id, back_slot(P1, 1));
 
         let mine = view_for(&state, P1);
         let theirs = view_for(&state, P2);
@@ -580,10 +580,10 @@ mod r113_b3_3_a_crumble_that_pauses_the_settle_after_the_tick_9_3 {
     #[test]
     fn r385_a_crumbled_units_death_prompt_parks_the_paused_game_survives_json_and_resumes_to_the_same_end() {
         let mut state = playing("brittle-pause");
-        let unit = put_at(&mut state, &asker.id, slot(P1, Row::Units, 4));
+        let unit = put_at(&mut state, &asker.id, unit_slot(P1, 4));
         let since = state.turn - BRITTLE_FIRST_TICK_TURNS;
         live_mut(&mut state, &unit.id).brittle = Some(counter(1, since, false));
-        let other = put_at(&mut state, &plain.id, slot(P1, Row::Units, 5));
+        let other = put_at(&mut state, &plain.id, unit_slot(P1, 5));
         live_mut(&mut state, &other.id).brittle = Some(counter(1, since, false));
 
         let mut sink = sink_for(&mut state);
@@ -619,7 +619,7 @@ mod r113_b3_3_a_crumble_that_pauses_the_settle_after_the_tick_9_3 {
     #[test]
     fn r385_nothing_asks_nothing_parks_the_tick_and_its_check_finish_in_one_go() {
         let mut state = playing("brittle-quiet");
-        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 4));
+        let unit = put_at(&mut state, &plain.id, unit_slot(P1, 4));
         let since = state.turn - BRITTLE_FIRST_TICK_TURNS;
         live_mut(&mut state, &unit.id).brittle = Some(counter(1, since, false));
         let mut sink = sink_for(&mut state);
@@ -649,7 +649,7 @@ mod r3996100_a_fill_with_brittle_renews_it_on_the_reborn_copies {
     fn row(state: &GameState) -> Vec<String> {
         (1..=5)
             .map(|lane| {
-                card_at(state, slot(P1, Row::Units, lane))
+                card_at(state, unit_slot(P1, lane))
                     .map(|card| card.id.clone())
                     .unwrap_or_default()
             })
@@ -694,7 +694,7 @@ mod r3996100_a_fill_with_brittle_renews_it_on_the_reborn_copies {
     #[test]
     fn r3996100_r441_a_count_given_otherwise_is_spent_by_its_crumble_and_the_reborn_copy_has_none() {
         let mut state = at(5, P1);
-        let mut unit = put_at(&mut state, REBORN, slot(P1, Row::Units, 1));
+        let mut unit = put_at(&mut state, REBORN, unit_slot(P1, 1));
         given(&mut state, &mut unit, 1, 5);
         tick_at(&mut state, 7, P1);
         let body = live(&state, &unit.id);
@@ -735,7 +735,7 @@ mod r4817000_a_face_swap_where_the_card_stands_refits_its_brittle {
     #[test]
     fn r4817000_made_radiant_on_the_field_a_card_starts_the_brittle_its_radiant_face_newly_prints() {
         let mut state = at(7, P1);
-        let sack = put_at(&mut state, &brittle_radiant_only.id, slot(P1, Row::Units, 1));
+        let sack = put_at(&mut state, &brittle_radiant_only.id, unit_slot(P1, 1));
         assert_eq!(live(&state, &sack.id).brittle, None);
 
         make_radiant(&mut state, &sack.id);
@@ -750,7 +750,7 @@ mod r4817000_a_face_swap_where_the_card_stands_refits_its_brittle {
 
         // R687: a face-down Trap starts no count, whatever its face.
         let mut state = at(7, P1);
-        let trap = put_at(&mut state, &brittle_set_trap.id, slot(P1, Row::Backrow, 1));
+        let trap = put_at(&mut state, &brittle_set_trap.id, back_slot(P1, 1));
         make_radiant(&mut state, &trap.id);
         assert!(live(&state, &trap.id).radiant);
         assert_eq!(live(&state, &trap.id).brittle, None);
@@ -769,7 +769,7 @@ mod r4817000_a_face_swap_where_the_card_stands_refits_its_brittle {
     #[test]
     fn r4817000_a_count_its_printed_brittle_started_ends_when_the_new_face_prints_none() {
         let mut state = at(7, P1);
-        let ticketed = put_at(&mut state, &brittle_base_only.id, slot(P1, Row::Units, 1));
+        let ticketed = put_at(&mut state, &brittle_base_only.id, unit_slot(P1, 1));
         assert_eq!(count_of(&state, &ticketed.id), Some(3));
         make_radiant(&mut state, &ticketed.id);
         assert_eq!(live(&state, &ticketed.id).brittle, None);
@@ -781,7 +781,7 @@ mod r4817000_a_face_swap_where_the_card_stands_refits_its_brittle {
 
         // An effect's count is no face's text: it stays.
         let mut state = at(7, P1);
-        let mut given_to = put_at(&mut state, &brittle_base_only.id, slot(P1, Row::Units, 2));
+        let mut given_to = put_at(&mut state, &brittle_base_only.id, unit_slot(P1, 2));
         given(&mut state, &mut given_to, 2, 7);
         make_radiant(&mut state, &given_to.id);
         assert_eq!(count_of(&state, &given_to.id), Some(2));
@@ -798,7 +798,7 @@ mod r4817000_a_face_swap_where_the_card_stands_refits_its_brittle {
         // A Vanilla switches the count off only while on the field (R78), so the new Radiant face decides:
         // none printed, it goes.
         let mut state = at(7, P1);
-        let plain_now = put_at(&mut state, &brittle_base_only.id, slot(P1, Row::Units, 3));
+        let plain_now = put_at(&mut state, &brittle_base_only.id, unit_slot(P1, 3));
         make_vanilla(&mut state, &plain_now.id);
         assert_eq!(live(&state, &plain_now.id).brittle, Some(counter(3, 7, true)));
         make_radiant(&mut state, &plain_now.id);
@@ -812,7 +812,7 @@ mod r4817000_a_face_swap_where_the_card_stands_refits_its_brittle {
         let ticketed = put(
             &mut state,
             &brittle_base_only.id,
-            slot(P1, Row::Units, 1),
+            unit_slot(P1, 1),
             json_as(json!({ "radiant": true })),
         );
         assert_eq!(live(&state, &ticketed.id).brittle, None);
@@ -823,7 +823,7 @@ mod r4817000_a_face_swap_where_the_card_stands_refits_its_brittle {
         let sack = put(
             &mut state,
             &brittle_radiant_only.id,
-            slot(P1, Row::Units, 2),
+            unit_slot(P1, 2),
             json_as(json!({ "radiant": true })),
         );
         assert_eq!(count_of(&state, &sack.id), Some(1));
@@ -838,7 +838,7 @@ mod r4817000_a_face_swap_where_the_card_stands_refits_its_brittle {
     #[test]
     fn r4817000_a_count_in_force_keeps_its_number_and_cycle_across_both_swaps() {
         let mut state = at(5, P1);
-        let unit = put_at(&mut state, &brittle_unit.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &brittle_unit.id, unit_slot(P1, 1));
         assert_eq!(live(&state, &unit.id).brittle, Some(counter(2, 5, true)));
         state.turn = 7;
         make_radiant(&mut state, &unit.id);
@@ -846,7 +846,7 @@ mod r4817000_a_face_swap_where_the_card_stands_refits_its_brittle {
         de_radiant(&mut state, &unit.id);
         assert_eq!(live(&state, &unit.id).brittle, Some(counter(2, 5, true)));
 
-        let other = put_at(&mut state, &brittle_unit.id, slot(P1, Row::Units, 2));
+        let other = put_at(&mut state, &brittle_unit.id, unit_slot(P1, 2));
         make_vanilla(&mut state, &other.id);
         make_radiant(&mut state, &other.id);
         assert_eq!(live(&state, &other.id).brittle, Some(counter(2, 7, true)));

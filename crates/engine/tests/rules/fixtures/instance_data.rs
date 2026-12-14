@@ -17,7 +17,7 @@ use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 
 use super::catalog::vanilla_deck;
-use super::harness::{both, setup_catalog};
+use super::harness::{both, cry_script, setup_catalog, static_script};
 
 fn def(name: &str, index: i32, overrides: Value) -> CardDef {
     let mut card = json!({
@@ -582,38 +582,26 @@ pub static INSTANCE_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock:
         ),
         (
             numbered.id.clone(),
-            both(Script {
-                cry: Some(hook(|ctx| vec![to_enemy_hero(param(&*ctx, "damage"))])),
-                ..Script::default()
-            }),
+            both(cry_script(|ctx| vec![to_enemy_hero(param(&*ctx, "damage"))])),
         ),
         (
             billy.id.clone(),
             CardScripts {
-                base: Script {
-                    cry: Some(hook(|ctx| {
-                        vec![upgrade(json_as(
-                            json!({ "target": { "of": "self" }, "times": ctx.x }),
-                        ))]
-                    })),
-                    ..Script::default()
-                },
-                radiant: Script {
-                    cry: Some(hook(|ctx| {
-                        vec![upgrade(json_as(
-                            json!({ "target": { "of": "self" }, "times": 2 * ctx.x }),
-                        ))]
-                    })),
-                    ..Script::default()
-                },
+                base: cry_script(|ctx| {
+                    vec![upgrade(json_as(
+                        json!({ "target": { "of": "self" }, "times": ctx.x }),
+                    ))]
+                }),
+                radiant: cry_script(|ctx| {
+                    vec![upgrade(json_as(
+                        json!({ "target": { "of": "self" }, "times": 2 * ctx.x }),
+                    ))]
+                }),
             },
         ),
         (
             x_bolt.id.clone(),
-            both(Script {
-                cry: Some(hook(|ctx| vec![to_enemy_hero(ctx.x)])),
-                ..Script::default()
-            }),
+            both(cry_script(|ctx| vec![to_enemy_hero(ctx.x)])),
         ),
         (
             echo_bolt.id.clone(),
@@ -628,13 +616,10 @@ pub static INSTANCE_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock:
         ),
         (
             tributer.id.clone(),
-            both(Script {
-                static_flags: Some(StaticFlags {
-                    tribute: Some(2),
-                    ..StaticFlags::default()
-                }),
-                ..Script::default()
-            }),
+            both(static_script(StaticFlags {
+                tribute: Some(2),
+                ..StaticFlags::default()
+            })),
         ),
         (
             activator.id.clone(),
@@ -715,29 +700,23 @@ pub static INSTANCE_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock:
         (
             withering.id.clone(),
             CardScripts {
-                base: Script {
-                    cry: Some(hook(|ctx| {
-                        let cards = param(&*ctx, "cards");
-                        vec![
-                            degrade(json_as(
-                                json!({ "scope": { "side": "enemy", "zones": ["library"] }, "random": cards }),
-                            )),
-                            draw(json_as(json!({ "count": 1 }))),
-                        ]
-                    })),
-                    ..Script::default()
-                },
-                radiant: Script {
-                    cry: Some(hook(|_ctx| {
-                        vec![
-                            degrade(json_as(
-                                json!({ "scope": { "side": "enemy", "zones": ["library"] } }),
-                            )),
-                            draw(json_as(json!({ "count": 1 }))),
-                        ]
-                    })),
-                    ..Script::default()
-                },
+                base: cry_script(|ctx| {
+                    let cards = param(&*ctx, "cards");
+                    vec![
+                        degrade(json_as(
+                            json!({ "scope": { "side": "enemy", "zones": ["library"] }, "random": cards }),
+                        )),
+                        draw(json_as(json!({ "count": 1 }))),
+                    ]
+                }),
+                radiant: cry_script(|_ctx| {
+                    vec![
+                        degrade(json_as(
+                            json!({ "scope": { "side": "enemy", "zones": ["library"] } }),
+                        )),
+                        draw(json_as(json!({ "count": 1 }))),
+                    ]
+                }),
             },
         ),
         (
@@ -750,56 +729,44 @@ pub static INSTANCE_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock:
         ),
         (
             dropship.id.clone(),
-            both(Script {
-                cry: Some(hook(|ctx| {
-                    let n = param(&*ctx, "brittle");
-                    vec![
-                        give_brittle(json_as(json!({ "scope": { "zones": ["hand"] }, "n": n }))),
-                        gain_brittle(json_as(json!({ "scope": { "zones": ["field"] }, "n": 1 }))),
-                    ]
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(|ctx| {
+                let n = param(&*ctx, "brittle");
+                vec![
+                    give_brittle(json_as(json!({ "scope": { "zones": ["hand"] }, "n": n }))),
+                    gain_brittle(json_as(json!({ "scope": { "zones": ["field"] }, "n": 1 }))),
+                ]
+            })),
         ),
         (
             military.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| {
-                    vec![
-                        buff_cards(json_as(json!({
-                            "scope": { "zones": ["field", "hand", "library"], "types": ["Unit"] },
-                            "attack": 2,
-                        }))),
-                        grant_keyword_cards(json_as(json!({
-                            "scope": { "zones": ["field", "hand", "library"], "types": ["Unit"] },
-                            "keyword": { "kind": "Rush" },
-                        }))),
-                    ]
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                vec![
+                    buff_cards(json_as(json!({
+                        "scope": { "zones": ["field", "hand", "library"], "types": ["Unit"] },
+                        "attack": 2,
+                    }))),
+                    grant_keyword_cards(json_as(json!({
+                        "scope": { "zones": ["field", "hand", "library"], "types": ["Unit"] },
+                        "keyword": { "kind": "Rush" },
+                    }))),
+                ]
+            })),
         ),
         (
             educator.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| {
-                    vec![enchant(json_as(
-                        json!({ "scope": { "zones": ["hand"] }, "enchantment": { "kind": "castOnDraw" } }),
-                    ))]
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                vec![enchant(json_as(
+                    json!({ "scope": { "zones": ["hand"] }, "enchantment": { "kind": "castOnDraw" } }),
+                ))]
+            })),
         ),
         (
             translator.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| {
-                    vec![translate(json_as(
-                        json!({ "scope": { "side": "any", "zones": ["hand", "library"] } }),
-                    ))]
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                vec![translate(json_as(
+                    json!({ "scope": { "side": "any", "zones": ["hand", "library"] } }),
+                ))]
+            })),
         ),
         (
             greeter.id.clone(),
@@ -838,26 +805,20 @@ pub static INSTANCE_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock:
         (
             volatile.id.clone(),
             CardScripts {
-                base: Script {
-                    static_flags: Some(StaticFlags {
-                        tune_multiplier: Some(TuneMultiplier {
-                            upgrade: Some(VOLATILITY_TUNE_MULTIPLIER),
-                            degrade: Some(VOLATILITY_TUNE_MULTIPLIER),
-                        }),
-                        ..StaticFlags::default()
+                base: static_script(StaticFlags {
+                    tune_multiplier: Some(TuneMultiplier {
+                        upgrade: Some(VOLATILITY_TUNE_MULTIPLIER),
+                        degrade: Some(VOLATILITY_TUNE_MULTIPLIER),
                     }),
-                    ..Script::default()
-                },
-                radiant: Script {
-                    static_flags: Some(StaticFlags {
-                        tune_multiplier: Some(TuneMultiplier {
-                            upgrade: Some(VOLATILITY_RADIANT_BUFF_MULTIPLIER),
-                            degrade: None,
-                        }),
-                        ..StaticFlags::default()
+                    ..StaticFlags::default()
+                }),
+                radiant: static_script(StaticFlags {
+                    tune_multiplier: Some(TuneMultiplier {
+                        upgrade: Some(VOLATILITY_RADIANT_BUFF_MULTIPLIER),
+                        degrade: None,
                     }),
-                    ..Script::default()
-                },
+                    ..StaticFlags::default()
+                }),
             },
         ),
     ])

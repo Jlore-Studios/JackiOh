@@ -9,7 +9,7 @@ use crate::rules::fixtures::combat::{
     armored, big_body, big_dfender, indestructible, plain, poisonous, shielded, spikey_pillow, stacker,
     taunter, zero_attack,
 };
-use crate::rules::fixtures::harness::{both, live, new_game, put_at, slot, stack_on};
+use crate::rules::fixtures::harness::{both, live, new_game, put_at, slot, stack_on, unit_slot};
 
 // Local defs for the three §10.4 cards, indexed above 1200 to collide with none.
 
@@ -420,7 +420,7 @@ mod s10_4_stat_layers {
         assert_eq!((v.attack, v.max_health), (10, 14));
 
         // "All *your* Felinors" (§8 #92): not the opponent's.
-        put_at(&mut state, &felinor().id, slot(P2, Row::Units, 1));
+        put_at(&mut state, &felinor().id, unit_slot(P2, 1));
         let v = view(&state, &fiender.id);
         assert_eq!((v.attack, v.max_health), (10, 14));
     }
@@ -619,7 +619,7 @@ mod s10_4_stat_layers {
     fn s10_4_layer_5_an_aura_picks_its_own_side_radiant_suppressive_aura_touches_enemy_units_only() {
         let mut state = board("suppressive-radiant");
         let mine = put_at(&mut state, &big_body.id, p1(Row::Units, 1));
-        let theirs = put_at(&mut state, &big_body.id, slot(P2, Row::Units, 1));
+        let theirs = put_at(&mut state, &big_body.id, unit_slot(P2, 1));
         put_radiant(&mut state, &suppressive_aura().id, p1(Row::Backrow, 1));
 
         let v = view(&state, &mine.id);

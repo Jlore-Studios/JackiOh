@@ -6,7 +6,9 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use super::fixtures::combat as combat_fx;
-use super::fixtures::harness::{act, act_logged, events_of_type, ids_of, in_hand, json_of, put_at, slot};
+use super::fixtures::harness::{
+    act, act_logged, back_slot, events_of_type, ids_of, in_hand, json_of, put_at, unit_slot,
+};
 use super::fixtures::prompt_harness::{
     answer_keys, board, expect_replays, hand_card, open_as, replayable, round_trip,
 };
@@ -193,7 +195,7 @@ mod e26_summon_this_from_your_hand_or_deck {
     #[test]
     fn e26_a_deck_trigger_summons_its_card_no_cry_summoning_sick_the_leftmost_open_zone() {
         let mut state = board("deck-summon");
-        put_at(&mut state, &combat_fx::plain.id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &combat_fx::plain.id, unit_slot(P1, 1));
         let drum = new_instance(
             &mut state,
             &prompts_fx::wardrum().id,
@@ -249,7 +251,7 @@ mod e26_summon_this_from_your_hand_or_deck {
     fn e26_with_no_open_zone_the_card_stays_where_it_is() {
         let mut state = board("deck-full");
         for lane in 1..=5 {
-            put_at(&mut state, &combat_fx::plain.id, slot(P1, Row::Units, lane));
+            put_at(&mut state, &combat_fx::plain.id, unit_slot(P1, lane));
         }
         let drum = new_instance(
             &mut state,
@@ -331,7 +333,7 @@ mod e26_graveyard_triggers_classic_47 {
         find_instance_mut(&mut state, &card.id)
             .expect("in the graveyard")
             .radiant = radiant;
-        put_at(&mut state, &prompts_fx::snare().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &prompts_fx::snare().id, back_slot(P1, 1));
         state.active = P2;
         let zap = in_hand(&mut state, &prompts_fx::spark().id, P2, 1).remove(0);
         let state = act(&state, play_body(P2, &zap.id));
@@ -370,7 +372,7 @@ mod e26_graveyard_triggers_classic_47 {
     fn e26_the_other_players_trap_does_not_return_it_and_a_card_elsewhere_has_no_graveyard_trigger() {
         let mut state = board("recur-theirs");
         let card = grave_card(&mut state, P1, &prompts_fx::recurring().id);
-        put_at(&mut state, &prompts_fx::snare().id, slot(P2, Row::Backrow, 1));
+        put_at(&mut state, &prompts_fx::snare().id, back_slot(P2, 1));
         let zap = in_hand(&mut state, &prompts_fx::spark().id, P1, 1).remove(0);
         state = act(&state, play_body(P1, &zap.id));
         assert_eq!(

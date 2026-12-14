@@ -8,7 +8,7 @@ use jackioh_engine::effects::{cast_new, choose_target, counter_play, damage, hea
 use jackioh_engine::subsystems::copied_text::copied_text_of;
 use jackioh_engine::testkit::*;
 
-use super::harness::both;
+use super::harness::{both, cry_script};
 
 /// A Core Common at cost 1 whose faces print `id` (`<id> radiant`).
 fn def(id: &str, index: i32, type_: &str, extra: Value) -> CardDef {
@@ -191,14 +191,8 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         (
             CT.ping.id.clone(),
             CardScripts {
-                base: Script {
-                    cry: Some(hook(|_ctx| vec![to_enemy_hero(1)])),
-                    ..Script::default()
-                },
-                radiant: Script {
-                    cry: Some(hook(|_ctx| vec![to_enemy_hero(3)])),
-                    ..Script::default()
-                },
+                base: cry_script(|_ctx| vec![to_enemy_hero(1)]),
+                radiant: cry_script(|_ctx| vec![to_enemy_hero(3)]),
             },
         ),
         (
@@ -215,10 +209,7 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         ),
         (
             CT.x_bolt.id.clone(),
-            both(Script {
-                cry: Some(hook(|ctx| vec![to_enemy_hero(ctx.x)])),
-                ..Script::default()
-            }),
+            both(cry_script(|ctx| vec![to_enemy_hero(ctx.x)])),
         ),
         (
             CT.modal.id.clone(),
@@ -263,12 +254,9 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         ),
         (
             CT.caster.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| {
-                    vec![cast_new(json_as(json!({ "def": CT.ping.id }))), to_enemy_hero(5)]
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                vec![cast_new(json_as(json!({ "def": CT.ping.id }))), to_enemy_hero(5)]
+            })),
         ),
         (
             CT.glow.id.clone(),
@@ -303,12 +291,9 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         ),
         (
             CT.bigger.id.clone(),
-            both(Script {
-                cry: Some(hook(|ctx| {
-                    vec![to_enemy_hero(if ctx.embiggened { 5 } else { 1 })]
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(|ctx| {
+                vec![to_enemy_hero(if ctx.embiggened { 5 } else { 1 })]
+            })),
         ),
         (CT.dummy.id.clone(), both(Script::default())),
         (CT.echo_fallback.id.clone(), both(echo_fallback())),

@@ -6,7 +6,7 @@ use jackioh_engine::effects::{choose_mode, damage};
 use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{Bench, act, in_hand};
+use crate::rules::fixtures::harness::{Bench, act, cry_script, in_hand};
 use crate::rules::fixtures::play_pipeline_b::{only, pb_playing, round_trip};
 
 fn unit(name: &str, index: i32) -> CardDef {
@@ -51,14 +51,8 @@ fn scripts() -> IndexMap<String, CardScripts> {
     scripts.insert(
         runner().id,
         CardScripts {
-            base: Script {
-                cry: Some(hook(hit)),
-                ..Script::default()
-            },
-            radiant: Script {
-                cry: Some(hook(hit)),
-                ..Script::default()
-            },
+            base: cry_script(hit),
+            radiant: cry_script(hit),
         },
     );
     let mut resume: IndexMap<&'static str, Hook> = IndexMap::new();

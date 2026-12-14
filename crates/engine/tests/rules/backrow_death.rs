@@ -12,7 +12,9 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::damage_combat::{
     bauble, grunt, notes, playing, rattle, recorder, replays_to, storm, voidwalker,
 };
-use crate::rules::fixtures::harness::{by, events_of_type, in_hand, input, live_mut, put_at, sink_for, slot};
+use crate::rules::fixtures::harness::{
+    back_slot, by, events_of_type, in_hand, input, live_mut, put_at, sink_for, unit_slot,
+};
 
 /// Each event's `instanceId`, off its JSON.
 fn instance_ids(events: impl Serialize) -> Vec<String> {
@@ -33,10 +35,10 @@ mod section_4_5_step_3_death_for_a_collected_backrow_card {
     fn a_destroyed_field_spell_fires_its_death_in_r68s_order_the_active_sides_units_its_backrow_then_the_other_side()
      {
         let mut state = playing("dc-backrow-death");
-        let foe_back = put_at(&mut state, &bauble.id, slot(P2, Row::Backrow, 1));
-        let foe = put_at(&mut state, &rattle.id, slot(P2, Row::Units, 3));
-        let pop = put_at(&mut state, &bauble.id, slot(P1, Row::Backrow, 2));
-        let own = put_at(&mut state, &rattle.id, slot(P1, Row::Units, 4));
+        let foe_back = put_at(&mut state, &bauble.id, back_slot(P2, 1));
+        let foe = put_at(&mut state, &rattle.id, unit_slot(P2, 3));
+        let pop = put_at(&mut state, &bauble.id, back_slot(P1, 2));
+        let own = put_at(&mut state, &rattle.id, unit_slot(P1, 4));
         for card in [&foe_back, &foe, &pop, &own] {
             live_mut(&mut state, &card.id).marked_destroyed = Some(true);
         }
@@ -65,9 +67,9 @@ mod section_4_5_step_3_death_for_a_collected_backrow_card {
     #[test]
     fn the_death_hooks_run_in_that_order_and_a_bounce_or_an_exile_is_no_death() {
         let mut state = playing("dc-backrow-order");
-        let own = put_at(&mut state, &rattle.id, slot(P1, Row::Units, 1));
-        let pop = put_at(&mut state, &bauble.id, slot(P1, Row::Backrow, 1));
-        let foe = put_at(&mut state, &rattle.id, slot(P2, Row::Units, 1));
+        let own = put_at(&mut state, &rattle.id, unit_slot(P1, 1));
+        let pop = put_at(&mut state, &bauble.id, back_slot(P1, 1));
+        let foe = put_at(&mut state, &rattle.id, unit_slot(P2, 1));
         let spell = in_hand(&mut state, &storm.id, P1, 1).remove(0);
         live_mut(&mut state, &pop.id).marked_destroyed = Some(true);
         let mut game = recorder(&state);
@@ -91,8 +93,8 @@ mod section_4_5_step_3_death_for_a_collected_backrow_card {
         assert!(replays_to(&game.start, &game.log, game.state()));
 
         let mut quiet = playing("dc-backrow-no-death");
-        let one = put_at(&mut quiet, &bauble.id, slot(P1, Row::Backrow, 1));
-        let two = put_at(&mut quiet, &bauble.id, slot(P1, Row::Backrow, 2));
+        let one = put_at(&mut quiet, &bauble.id, back_slot(P1, 1));
+        let two = put_at(&mut quiet, &bauble.id, back_slot(P1, 2));
         let mut sink = sink_for(&mut quiet);
         let mut ctx = make_context(&mut sink, None, by(P1));
         apply_effects(
@@ -114,15 +116,15 @@ mod section_4_5_step_3_death_for_a_collected_backrow_card {
     #[test]
     fn r4207000_a_backrow_card_fires_its_death_sacrificed_or_dying_into_exile_under_a_voidwalker() {
         let mut state = playing("dc-backrow-sacrifice");
-        let pop = put_at(&mut state, &bauble.id, slot(P1, Row::Backrow, 1));
+        let pop = put_at(&mut state, &bauble.id, back_slot(P1, 1));
         let mut sink = sink_for(&mut state);
         sacrifice_now(&mut sink, &pop);
         assert_eq!(notes(sink.state), vec!["bauble:death"]);
 
         let mut walled = playing("dc-backrow-void");
-        put_at(&mut walled, &voidwalker.id, slot(P2, Row::Units, 1));
-        let gone = put_at(&mut walled, &bauble.id, slot(P1, Row::Backrow, 1));
-        put_at(&mut walled, &grunt.id, slot(P1, Row::Units, 1));
+        put_at(&mut walled, &voidwalker.id, unit_slot(P2, 1));
+        let gone = put_at(&mut walled, &bauble.id, back_slot(P1, 1));
+        put_at(&mut walled, &grunt.id, unit_slot(P1, 1));
         live_mut(&mut walled, &gone.id).marked_destroyed = Some(true);
         let mut void_sink = sink_for(&mut walled);
         state_check(&mut void_sink);
@@ -144,8 +146,8 @@ mod section_4_5_step_3_death_for_a_collected_backrow_card {
 
         // A Sacrifice beside the Voidwalker is a death too, exiled alike.
         let mut offered = playing("dc-backrow-void-sacrifice");
-        put_at(&mut offered, &voidwalker.id, slot(P2, Row::Units, 1));
-        let given = put_at(&mut offered, &bauble.id, slot(P1, Row::Backrow, 1));
+        put_at(&mut offered, &voidwalker.id, unit_slot(P2, 1));
+        let given = put_at(&mut offered, &bauble.id, back_slot(P1, 1));
         let mut given_sink = sink_for(&mut offered);
         sacrifice_now(&mut given_sink, &given);
         assert_eq!(notes(given_sink.state), vec!["bauble:death"]);

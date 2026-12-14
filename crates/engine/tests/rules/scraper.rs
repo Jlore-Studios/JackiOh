@@ -19,7 +19,8 @@ use jackioh_engine::wire::{CardType, HandView, Keyword, SetName};
 
 use crate::rules::fixtures::damage_combat::{bolt, gambit, grunt, playing};
 use crate::rules::fixtures::harness::{
-    Bench, by, in_hand, live, live_mut, put, put_at, run_effect, set_library, sink_for, slot,
+    Bench, by, in_hand, live, live_mut, put, put_at, run_effect, set_library, sink_for, static_script,
+    unit_slot,
 };
 
 fn first(cards: Vec<CardInstance>) -> CardInstance {
@@ -171,18 +172,15 @@ fn r4592003_a_revealed_hand_is_in_the_view_and_breaks_no_invariant() {
     let mut state = playing("scraper-revealed-hand");
 
     // A spy on P1's field that reveals the opponent's hand.
-    let _spy = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+    let _spy = put_at(&mut state, &grunt.id, unit_slot(P1, 1));
     let mut scripts = registered_scripts().clone();
     scripts.insert(
         grunt.id.clone(),
         CardScripts {
-            base: Script {
-                static_flags: Some(StaticFlags {
-                    reveals_opponents_hand: Some(true),
-                    ..StaticFlags::default()
-                }),
-                ..Script::default()
-            },
+            base: static_script(StaticFlags {
+                reveals_opponents_hand: Some(true),
+                ..StaticFlags::default()
+            }),
             radiant: Script::default(),
         },
     );
@@ -239,18 +237,15 @@ fn r4592003_r5909000_an_event_names_a_card_in_a_revealed_hand_until_the_reveal_e
     let mut state = playing("scraper-revealed-events");
 
     // A spy on P1's field that reveals the opponent's hand.
-    let _spy = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), json!({}));
+    let _spy = put(&mut state, &grunt.id, unit_slot(P1, 1), json!({}));
     let mut scripts = registered_scripts().clone();
     scripts.insert(
         grunt.id.clone(),
         CardScripts {
-            base: Script {
-                static_flags: Some(StaticFlags {
-                    reveals_opponents_hand: Some(true),
-                    ..StaticFlags::default()
-                }),
-                ..Script::default()
-            },
+            base: static_script(StaticFlags {
+                reveals_opponents_hand: Some(true),
+                ..StaticFlags::default()
+            }),
             radiant: Script::default(),
         },
     );
@@ -374,12 +369,12 @@ fn r4592005_library_copies_carry_the_cost_rider() {
 #[test]
 fn r4592006_keywords_copied_are_printed_and_granted_never_brittle_or_a_spent_shield() {
     let mut state = playing("scraper-keyword-copy");
-    let enemy = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 1));
+    let enemy = put_at(&mut state, &grunt.id, unit_slot(P2, 1));
     let enemy_live = live_mut(&mut state, &enemy.id);
     enemy_live.granted_keywords = vec![Keyword::Taunt, Keyword::DivineShield, Keyword::Brittle { n: 2 }];
     enemy_live.divine_shield_spent = Some(true);
 
-    let friendly = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+    let friendly = put_at(&mut state, &grunt.id, unit_slot(P1, 1));
 
     let mut sink = sink_for(&mut state);
     apply_effects(
@@ -400,12 +395,12 @@ fn r4592006_keywords_copied_are_printed_and_granted_never_brittle_or_a_spent_shi
 #[test]
 fn r4592007_a_transform_into_a_copy_keeps_r57_riders_and_immutable_refuses() {
     let mut state = playing("scraper-transform-copy");
-    let enemy = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 1));
+    let enemy = put_at(&mut state, &grunt.id, unit_slot(P2, 1));
     let enemy_live = live_mut(&mut state, &enemy.id);
     enemy_live.buffs.attack = 2;
     enemy_live.buffs.health = 2;
 
-    let friendly = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+    let friendly = put_at(&mut state, &grunt.id, unit_slot(P1, 1));
 
     run_effect(
         &mut state,

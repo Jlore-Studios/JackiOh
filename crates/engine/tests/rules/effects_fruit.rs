@@ -16,8 +16,8 @@ use crate::rules::fixtures::fruit::{
     FRUIT_SCRIPTS, cast_on_draw, fruit_catalog, grape_roller, mythic, priced_draw, replacer,
 };
 use crate::rules::fixtures::harness::{
-    events_of_type, in_hand, live, live_mut, new_game, pluck, put_at, run_with_targets as run, set_library,
-    slot,
+    back_slot, events_of_type, in_hand, live, live_mut, new_game, pluck, put_at, run_with_targets as run,
+    set_library, unit_slot,
 };
 use crate::rules::fixtures::jade::{JADE_SCRIPTS, jade_catalog};
 use crate::rules::fixtures::scripts::{FIXTURE_SCRIPTS, fixture_catalog};
@@ -201,7 +201,7 @@ mod add_rolled_grapes_c_65_66 {
         let mut state = game("grapes-luck-judge");
         // After `game()`, which resets the registry, register the judge.
         register_feng_shui();
-        put_at(&mut state, &FS.judge.id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &FS.judge.id, back_slot(P1, 1));
         let self_ = resolving(&mut state, &grape_roller.id, false, P1);
         run_as(
             &mut state,
@@ -275,7 +275,7 @@ mod damage_enemy_or_heal_friend_c_65_2_65_3 {
     #[test]
     fn an_enemy_unit_takes_the_hit_from_the_card_running_the_script() {
         let mut state = game("hit-enemy");
-        let enemy = put_at(&mut state, "fx-5", slot(P2, Row::Units, 1));
+        let enemy = put_at(&mut state, "fx-5", unit_slot(P2, 1));
         let self_ = resolving_p1(&mut state, &priced_draw.id);
         let events = run(
             &mut state,
@@ -310,7 +310,7 @@ mod damage_enemy_or_heal_friend_c_65_2_65_3 {
     #[test]
     fn r19_a_friendly_unit_is_healed_never_hit() {
         let mut state = game("heal-friend");
-        let friend = put_at(&mut state, "fx-5", slot(P1, Row::Units, 1));
+        let friend = put_at(&mut state, "fx-5", unit_slot(P1, 1));
         live_mut(&mut state, &friend.id).damage = 1;
         let self_ = resolving_p1(&mut state, &priced_draw.id);
         let events = run(

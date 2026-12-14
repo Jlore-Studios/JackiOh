@@ -4,6 +4,7 @@
 //! damage (R5239007), past versions (R5239008), simple cards (R5239009). `install` registers each test's
 //! catalog: (0) fillers, then its cards; ids are `fvhd-…`.
 
+use crate::rules::fixtures::harness::{cry_script, static_script};
 use jackioh_engine::effects;
 use jackioh_engine::prelude::*;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -107,10 +108,7 @@ fn hero_health(s: &Scenario, player: PlayerId) -> i32 {
 
 /// A Spell whose Cry is `effect`, fresh each play.
 fn cast(effect: impl Fn() -> Effect + Send + Sync + 'static) -> Script {
-    Script {
-        cry: Some(hook(move |_ctx| vec![effect()])),
-        ..Script::default()
-    }
+    cry_script(move |_ctx| vec![effect()])
 }
 
 /// The marker into its player's hand, `read` in its memory.
@@ -276,13 +274,7 @@ mod r5239002_catalog_hooks_and_any_of {
                     ..Script::default()
                 },
             ),
-            (
-                spell(CRIER, 523_722),
-                Script {
-                    cry: Some(hook(|_ctx| Vec::new())),
-                    ..Script::default()
-                },
-            ),
+            (spell(CRIER, 523_722), cry_script(|_ctx| Vec::new())),
             (unit(PLAIN, 523_723, 1, (1, 1)), Script::default()),
             (unit(RADIANT_DIER, 523_724, 1, (1, 1)), Script::default()),
         ]
@@ -547,20 +539,17 @@ mod r5239005_dearest_first {
     const DEAREST_TWO: &str = "fvhd-dearest-two";
 
     fn discover(count: i32, also: &'static [&'static str]) -> Script {
-        Script {
-            cry: Some(hook(move |_ctx| {
-                let mut pool: Vec<&str> = vec![ONE, TWO, THREE, FOUR];
-                pool.extend(also);
-                let mut args: DiscoverFromCatalogArgs = json_as(json!({
-                    "step": PICKED_STEP,
-                    "query": { "defId": pool },
-                    "count": count,
-                }));
-                args.order = Some(DiscoverOrder::Dearest);
-                vec![effects::discover_from_catalog(args)]
-            })),
-            ..Script::default()
-        }
+        cry_script(move |_ctx| {
+            let mut pool: Vec<&str> = vec![ONE, TWO, THREE, FOUR];
+            pool.extend(also);
+            let mut args: DiscoverFromCatalogArgs = json_as(json!({
+                "step": PICKED_STEP,
+                "query": { "defId": pool },
+                "count": count,
+            }));
+            args.order = Some(DiscoverOrder::Dearest);
+            vec![effects::discover_from_catalog(args)]
+        })
     }
 
     fn cards() -> Vec<(CardDef, Script)> {
@@ -728,13 +717,10 @@ mod r5239007_damage_also_toxic {
     fn cards() -> Vec<(CardDef, Script)> {
         vec![(
             unit(VENOM, 523_770, 0, (3, 20)),
-            Script {
-                static_flags: Some(StaticFlags {
-                    damage_also_toxic: Some(true),
-                    ..StaticFlags::default()
-                }),
-                ..Script::default()
-            },
+            static_script(StaticFlags {
+                damage_also_toxic: Some(true),
+                ..StaticFlags::default()
+            }),
         )]
     }
 

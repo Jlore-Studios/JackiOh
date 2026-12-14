@@ -13,7 +13,7 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::work::owed_work;
 
 use crate::rules::fixtures::harness::{
-    Bench, act, act_result, both, events_of_type, new_game, put_at, round_trip, set_library, slot,
+    Bench, act, act_result, back_slot, both, events_of_type, new_game, put_at, round_trip, set_library,
 };
 
 /// No card here is a Unit, so each face is `{ keywords: [], text }`.
@@ -190,11 +190,7 @@ fn playing(seed: &str) -> GameState {
         &state,
         json!({ "type": "mulligan", "keep": keep, "playerId": "p2" }),
     );
-    put_at(
-        &mut state,
-        &log_card().id,
-        slot(P1, Row::Backrow, NOTE_LANE as i32),
-    );
+    put_at(&mut state, &log_card().id, back_slot(P1, NOTE_LANE as i32));
     // Turn draw and opening hands done; every count below starts here.
     state.players.p1.hand = vec![];
     state.counters.drawn = 0;

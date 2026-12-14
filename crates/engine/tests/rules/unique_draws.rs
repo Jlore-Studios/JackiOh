@@ -15,7 +15,9 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::zones::{card_at, slots_of};
 
 use crate::rules::fixtures::catalog::unit_def;
-use crate::rules::fixtures::harness::{act, both, in_hand, new_game, past_the_mulligans, run_as_p1};
+use crate::rules::fixtures::harness::{
+    act, both, cry_script, in_hand, new_game, past_the_mulligans, run_as_p1,
+};
 
 const P1: PlayerId = PlayerId::P1;
 const SEEDS: usize = 60;
@@ -61,16 +63,13 @@ fn trio_def() -> CardDef {
 
 /// `ud-trio`'s Cry: three separate `summon_random` over `pool(3)`.
 fn trio_script() -> Script {
-    Script {
-        cry: Some(hook(|_| {
-            vec![
-                summon_random(json_as(json!({ "query": pool(3) }))),
-                summon_random(json_as(json!({ "query": pool(3) }))),
-                summon_random(json_as(json!({ "query": pool(3) }))),
-            ]
-        })),
-        ..Script::default()
-    }
+    cry_script(|_| {
+        vec![
+            summon_random(json_as(json!({ "query": pool(3) }))),
+            summon_random(json_as(json!({ "query": pool(3) }))),
+            summon_random(json_as(json!({ "query": pool(3) }))),
+        ]
+    })
 }
 
 /// A setup game, its catalog plus `size` `ud-` Units and three `ud-spell-` Spells (default scripts, so casts

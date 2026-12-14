@@ -8,7 +8,7 @@ use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::{spell_def, unit_def};
-use crate::rules::fixtures::harness::{both, run_effect, setup_catalog, tune};
+use crate::rules::fixtures::harness::{both, run_effect, setup_catalog, static_script, tune};
 
 /// A 2/2 with Can't Defend.
 fn defender() -> CardDef {
@@ -69,13 +69,10 @@ fn register() {
     }
     scripts.insert(
         flagged().id,
-        both(Script {
-            static_flags: Some(StaticFlags {
-                never_defense: Some(true),
-                ..StaticFlags::default()
-            }),
-            ..Script::default()
-        }),
+        both(static_script(StaticFlags {
+            never_defense: Some(true),
+            ..StaticFlags::default()
+        })),
     );
     register_scripts(scripts);
 }

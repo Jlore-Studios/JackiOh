@@ -8,7 +8,7 @@ use jackioh_engine::subsystems::hero_power::{
 };
 use jackioh_engine::testkit::*;
 
-use super::harness::spread;
+use super::harness::{cry_script, spread};
 
 /// "All enemies": each enemy unit and the enemy hero, once each (R51).
 fn damage_all_enemies(amount: i32) -> Effect {
@@ -166,14 +166,8 @@ pub fn stockpile() -> CardDef {
 
 fn stockpile_scripts() -> CardScripts {
     CardScripts {
-        base: Script {
-            cry: Some(hook(|_ctx| vec![effects::draw(json_as(json!({ "count": 2 })))])),
-            ..Script::default()
-        },
-        radiant: Script {
-            cry: Some(hook(|_ctx| vec![effects::draw(json_as(json!({ "count": 5 })))])),
-            ..Script::default()
-        },
+        base: cry_script(|_ctx| vec![effects::draw(json_as(json!({ "count": 2 })))]),
+        radiant: cry_script(|_ctx| vec![effects::draw(json_as(json!({ "count": 5 })))]),
     }
 }
 
@@ -352,22 +346,16 @@ pub fn x_bolt() -> CardDef {
 
 fn x_bolt_scripts() -> CardScripts {
     CardScripts {
-        base: Script {
-            cry: Some(hook(|ctx| {
-                vec![effects::damage(json_as(
-                    json!({ "to": { "of": "enemyHero" }, "amount": ctx.x }),
-                ))]
-            })),
-            ..Script::default()
-        },
-        radiant: Script {
-            cry: Some(hook(|ctx| {
-                vec![effects::damage(json_as(
-                    json!({ "to": { "of": "enemyHero" }, "amount": ctx.x * 2 }),
-                ))]
-            })),
-            ..Script::default()
-        },
+        base: cry_script(|ctx| {
+            vec![effects::damage(json_as(
+                json!({ "to": { "of": "enemyHero" }, "amount": ctx.x }),
+            ))]
+        }),
+        radiant: cry_script(|ctx| {
+            vec![effects::damage(json_as(
+                json!({ "to": { "of": "enemyHero" }, "amount": ctx.x * 2 }),
+            ))]
+        }),
     }
 }
 
@@ -410,14 +398,13 @@ pub fn double_edge() -> CardDef {
 }
 
 fn double_edge_scripts() -> CardScripts {
-    let script = || Script {
-        cry: Some(hook(|_ctx| {
+    let script = || {
+        cry_script(|_ctx| {
             vec![
                 effects::damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 30 }))),
                 effects::draw(json_as(json!({ "count": 1 }))),
             ]
-        })),
-        ..Script::default()
+        })
     };
     CardScripts {
         base: script(),

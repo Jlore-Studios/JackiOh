@@ -10,7 +10,9 @@ use jackioh_engine::loop_cap;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{Bench, act_ok, both, in_hand, new_game, put_at, slot};
+use crate::rules::fixtures::harness::{
+    Bench, act_ok, both, cry_script, in_hand, new_game, put_at, unit_slot,
+};
 
 fn def(name: &str, type_: &str, index: u32, attack: i32, health: i32) -> CardDef {
     let mut face = json!({ "keywords": [], "text": name });
@@ -119,17 +121,11 @@ fn register(stops: Vec<i32>, asks: Vec<i32>) {
     );
     scripts.insert(
         spark().id,
-        both(Script {
-            cry: Some(hook(|_ctx| vec![summon_dead(endless().id)])),
-            ..Script::default()
-        }),
+        both(cry_script(|_ctx| vec![summon_dead(endless().id)])),
     );
     scripts.insert(
         spark_hit().id,
-        both(Script {
-            cry: Some(hook(|_ctx| vec![summon_dead(endless_hit().id)])),
-            ..Script::default()
-        }),
+        both(cry_script(|_ctx| vec![summon_dead(endless_hit().id)])),
     );
     scripts.insert(
         pinger().id,
@@ -159,21 +155,12 @@ fn register(stops: Vec<i32>, asks: Vec<i32>) {
             ..Script::default()
         }),
     );
-    scripts.insert(
-        kick().id,
-        both(Script {
-            cry: Some(hook(|_ctx| vec![hit("enemyHero")])),
-            ..Script::default()
-        }),
-    );
+    scripts.insert(kick().id, both(cry_script(|_ctx| vec![hit("enemyHero")])));
     scripts.insert(
         kick_pad().id,
-        both(Script {
-            cry: Some(hook(|_ctx| {
-                vec![gain_hero_armor(json_as(json!({ "amount": 1 }))), hit("enemyHero")]
-            })),
-            ..Script::default()
-        }),
+        both(cry_script(|_ctx| {
+            vec![gain_hero_armor(json_as(json!({ "amount": 1 }))), hit("enemyHero")]
+        })),
     );
     scripts.insert(
         dusk().id,
@@ -195,20 +182,20 @@ fn board(seed: &str, stops: Vec<i32>, asks: Vec<i32>, enemy_health: i32) -> Game
     state.phase = Phase::Main;
     state.players.p1.mana.current = 4;
     state.players.p2.hero.health = enemy_health;
-    put_at(&mut state, "fx-21", slot(P2, Row::Units, 5));
+    put_at(&mut state, "fx-21", unit_slot(P2, 5));
     state
 }
 
 fn chain_board(seed: &str, stops: Vec<i32>, asks: Vec<i32>, enemy_health: i32) -> GameState {
     let mut state = board(seed, stops, asks, enemy_health);
-    put_at(&mut state, &pinger().id, slot(P1, Row::Units, 1));
+    put_at(&mut state, &pinger().id, unit_slot(P1, 1));
     state
 }
 
 /// `chain_board` plus `dusk`, so p1's End turn starts the chain.
 fn dusk_board(seed: &str, asks: Vec<i32>, enemy_health: i32) -> GameState {
     let mut state = chain_board(seed, vec![], asks, enemy_health);
-    put_at(&mut state, &dusk().id, slot(P1, Row::Units, 2));
+    put_at(&mut state, &dusk().id, unit_slot(P1, 2));
     state
 }
 

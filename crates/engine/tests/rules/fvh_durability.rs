@@ -12,7 +12,7 @@ use jackioh_engine::subsystems::activate::{
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{apply_now, both, by, live, run_on_sink, setup_catalog};
+use crate::rules::fixtures::harness::{apply_now, both, by, live, run_on_sink, setup_catalog, static_script};
 
 /// A (0) 1/5 vanilla for libraries and hands: no turn ends itself.
 const PLAIN: &str = "fvh-dur-plain";
@@ -208,10 +208,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
     }
     all.insert(
         COUNTER.to_string(),
-        both(Script {
-            static_flags: Some(json_as(json!({ "countersRangedAll": true }))),
-            ..Script::default()
-        }),
+        both(static_script(json_as(json!({ "countersRangedAll": true })))),
     );
     all
 }

@@ -14,7 +14,8 @@ use crate::rules::fixtures::damage_combat::{
     anime_armor, gambit, grunt, playing, recorder, veteran, voidwalker, wall, watcher,
 };
 use crate::rules::fixtures::harness::{
-    Bench, by, ids, in_hand, input, json_of, live, put_at, run_effect, set_library, sink_for, slot,
+    Bench, back_slot, by, ids, in_hand, input, json_of, live, put_at, run_effect, set_library, sink_for,
+    static_script, unit_slot,
 };
 
 /// A Unit whose static flags carry the face-down ward (Infinite Assault #42's shape), registered by the ward
@@ -36,13 +37,10 @@ fn warden_def() -> CardDef {
 }
 
 fn warden_scripts() -> CardScripts {
-    let ward = Script {
-        static_flags: Some(StaticFlags {
-            face_down_ward: Some(true),
-            ..StaticFlags::default()
-        }),
-        ..Script::default()
-    };
+    let ward = static_script(StaticFlags {
+        face_down_ward: Some(true),
+        ..StaticFlags::default()
+    });
     CardScripts {
         base: ward.clone(),
         radiant: ward,
@@ -65,7 +63,7 @@ fn marked(state: &GameState, id: &str) -> bool {
 #[test]
 fn r4586000_set_cost_override_random_stays_in_range_and_draws_once() {
     let mut state = playing("hx-cost-random");
-    let unit = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+    let unit = put_at(&mut state, &grunt.id, unit_slot(P1, 1));
     let before = state.rng_cursor;
     let events = run_effect(
         &mut state,
@@ -89,7 +87,7 @@ fn r4586000_set_cost_override_random_stays_in_range_and_draws_once() {
 #[test]
 fn r4586000_a_high_below_the_low_clamps_to_the_low_with_no_extra_draw() {
     let mut state = playing("hx-cost-clamp");
-    let unit = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+    let unit = put_at(&mut state, &grunt.id, unit_slot(P1, 1));
     let before = state.rng_cursor;
     run_effect(
         &mut state,
@@ -108,10 +106,10 @@ fn r4586000_a_high_below_the_low_clamps_to_the_low_with_no_extra_draw() {
 fn r4586004_a_ward_stops_the_opponents_destroy_destroy_all_and_reveal_not_the_controllers() {
     let mut state = playing("hx-ward");
     register_warden();
-    put_at(&mut state, &warden_def().id, slot(P1, Row::Units, 1));
-    let first = put_at(&mut state, &gambit.id, slot(P1, Row::Backrow, 1));
+    put_at(&mut state, &warden_def().id, unit_slot(P1, 1));
+    let first = put_at(&mut state, &gambit.id, back_slot(P1, 1));
     // Both traps sit under the ward: the opponent's effects pass them by.
-    let second = put_at(&mut state, &gambit.id, slot(P1, Row::Backrow, 2));
+    let second = put_at(&mut state, &gambit.id, back_slot(P1, 2));
     assert!(is_face_down(&state, &live(&state, &first.id)));
     // The opponent's `destroy` passes the warded card by; the controller's own lands.
     run_effect(
@@ -219,7 +217,7 @@ fn r4586005_pile_top_offers_the_top_n_in_order_and_bottom_moves_the_picks() {
 #[test]
 fn r4586006_units_attack_reaches_later_units_and_expires_at_the_next_turn() {
     let mut state = playing("hx-units-attack");
-    let first = put_at(&mut state, &voidwalker.id, slot(P2, Row::Units, 1));
+    let first = put_at(&mut state, &voidwalker.id, unit_slot(P2, 1));
     run_effect(
         &mut state,
         give_units_attack(json_as(json!({ "player": "enemy", "amount": -2 }))),
@@ -239,9 +237,9 @@ fn r4586006_units_attack_reaches_later_units_and_expires_at_the_next_turn() {
     ));
     assert_eq!(unit_view(&state, &live(&state, &first.id)).attack, 4);
     // A Unit arriving later reads the same lend, floored at 0.
-    let later = put_at(&mut state, &anime_armor.id, slot(P2, Row::Units, 2));
+    let later = put_at(&mut state, &anime_armor.id, unit_slot(P2, 2));
     assert_eq!(unit_view(&state, &live(&state, &later.id)).attack, 2);
-    let small = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 3));
+    let small = put_at(&mut state, &grunt.id, unit_slot(P2, 3));
     assert_eq!(unit_view(&state, &live(&state, &small.id)).attack, 0);
     // The affected side's cleanup past the turn it was made ends it.
     state.turn += 1;
@@ -259,8 +257,8 @@ fn watcher_fired(seed: &str, kept: bool) -> (String, GameEvent) {
     if kept {
         state.players[P1].recursion = Some(Default::default());
     }
-    put_at(&mut state, &watcher.id, slot(P2, Row::Backrow, 1));
-    let striker = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+    put_at(&mut state, &watcher.id, back_slot(P2, 1));
+    let striker = put_at(&mut state, &grunt.id, unit_slot(P1, 1));
     let mut game = recorder(&state);
     let result = game.play(input(json!({
         "type": "attack", "attackerId": striker.id, "targetId": "hero-p2", "playerId": "p1"
@@ -309,8 +307,8 @@ fn r4586007_a_view_names_the_attacker_as_it_names_that_card() {
     // `attackerId` is withheld from it (fuzz I6, seed 24 of Infinite Assault's cards).
     let mut state = playing("hx-attacker-view");
     state.players[P1].recursion = Some(Default::default());
-    put_at(&mut state, &watcher.id, slot(P2, Row::Backrow, 1));
-    let striker = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+    put_at(&mut state, &watcher.id, back_slot(P2, 1));
+    let striker = put_at(&mut state, &grunt.id, unit_slot(P1, 1));
     let mut game = recorder(&state);
     let result = game.play(input(json!({
         "type": "attack", "attackerId": striker.id, "targetId": "hero-p2", "playerId": "p1"

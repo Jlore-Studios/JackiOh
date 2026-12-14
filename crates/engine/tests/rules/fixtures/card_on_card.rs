@@ -8,7 +8,7 @@ use jackioh_engine::reduce::begin_game;
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
-use super::harness::{act_ok, both, in_hand, new_game, spread};
+use super::harness::{act_ok, both, cry_script, in_hand, new_game, spread};
 
 /// The keywords Rod's fixtures turn Radiant at (R1850005).
 pub const ROD_KEYWORDS: i32 = 3;
@@ -389,13 +389,7 @@ pub static COC_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(
             ..Script::default()
         }),
     );
-    table.insert(
-        crier().id,
-        both(Script {
-            cry: Some(hook(|_ctx| vec![ping(1)])),
-            ..Script::default()
-        }),
-    );
+    table.insert(crier().id, both(cry_script(|_ctx| vec![ping(1)])));
     let any_permanent = json!({ "of": ["unit", "backrow"], "excludeSelf": true });
     table.insert(
         duo().id,
@@ -407,10 +401,7 @@ pub static COC_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(
                 })),
                 ..Script::default()
             },
-            radiant: Script {
-                cry: Some(hook(|_ctx| vec![effects::squad_radiant()])),
-                ..Script::default()
-            },
+            radiant: cry_script(|_ctx| vec![effects::squad_radiant()]),
         },
     );
     let cheap_permanents = |side: &str| ExileAura {
@@ -508,13 +499,7 @@ pub static COC_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(
             ..Script::default()
         }),
     );
-    table.insert(
-        bolt().id,
-        both(Script {
-            cry: Some(hook(|_ctx| vec![ping(1)])),
-            ..Script::default()
-        }),
-    );
+    table.insert(bolt().id, both(cry_script(|_ctx| vec![ping(1)])));
     table.insert(rod().id, rod_script());
     table.insert(rod_field().id, rod_script());
     table

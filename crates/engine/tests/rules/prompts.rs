@@ -15,7 +15,7 @@ use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::harness::{
-    act_result, both, hand_ids, in_hand, json_of, matches_object, new_game, put_at, run_effect, slot,
+    act_result, both, hand_ids, in_hand, json_of, matches_object, new_game, put_at, run_effect, unit_slot,
 };
 use crate::rules::fixtures::scripts::{going_long, x_bolt};
 
@@ -1180,8 +1180,8 @@ mod prompts_s10_6_m3_t3 {
         for (name, effect) in &openers {
             let mut state = board(&format!("kind-{name}"));
             in_hand(&mut state, &plain.id, P1, 2);
-            put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
-            put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+            put_at(&mut state, &plain.id, unit_slot(P1, 1));
+            put_at(&mut state, &plain.id, unit_slot(P2, 1));
             let buried = new_instance(&mut state, &plain.id, P1, Zone::Graveyard { player: P1 });
             state.players.p1.graveyard.push(buried);
             run(&mut state, effect.clone(), P1);
@@ -1276,7 +1276,7 @@ mod prompts_s10_6_m3_t3 {
         // Tribute: the sacrificed units travel in `play.tributes`, their declaration in `targets` (#22's meal
         // reads `ctx.targets`); the validator sacrifices (§10.5 step 2, R90); R81: neither pauses the play.
         let mut trib_state = playing("r81-tribute");
-        let fodder = put_at(&mut trib_state, &plain.id, slot(P1, Row::Units, 1));
+        let fodder = put_at(&mut trib_state, &plain.id, unit_slot(P1, 1));
         let summoner = in_hand(&mut trib_state, &tributer().id, P1, 1).remove(0);
         let trib_played = act_result(
             &trib_state,

@@ -11,7 +11,7 @@ use std::sync::LazyLock;
 use jackioh_engine::effects::{buff, choose_mode, damage, destroy_all, summon_pile};
 use jackioh_engine::testkit::*;
 
-use super::harness::{both, spread};
+use super::harness::{both, cry_script, spread};
 
 /// Lethal to the ally and middle, not the guard through its Armor.
 pub const BOLT: i32 = 10;
@@ -101,10 +101,7 @@ pub static wipe: LazyLock<CardDef> = LazyLock::new(|| card(18433, "wipe", "Spell
 /// `extra` (`lane`, `radiant`) rides beside the ids.
 fn pile_script(def_ids: Vec<String>, extra: Value) -> Script {
     let args = spread(json!({ "defIds": def_ids }), extra);
-    Script {
-        cry: Some(hook(move |_ctx| vec![summon_pile(json_as(args.clone()))])),
-        ..Script::default()
-    }
+    cry_script(move |_ctx| vec![summon_pile(json_as(args.clone()))])
 }
 
 fn layers() -> Vec<String> {
@@ -197,10 +194,9 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         (smite.id.clone(), hit(SMITE)),
         (
             wipe.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| vec![destroy_all(json_as(json!({ "side": "any" })))])),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                vec![destroy_all(json_as(json!({ "side": "any" })))]
+            })),
         ),
     ])
 });

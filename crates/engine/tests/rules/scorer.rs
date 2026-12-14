@@ -13,7 +13,7 @@ use jackioh_engine::subsystems::scorer::{
 };
 use jackioh_engine::testkit::*;
 
-use super::fixtures::harness::{new_game, put_at as put, slot};
+use super::fixtures::harness::{new_game, put_at as put, unit_slot};
 
 const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
@@ -266,7 +266,7 @@ mod the_zephyrs_scorer_r29_m3_t7 {
     #[test]
     fn r29_is_deterministic_the_same_state_always_produces_the_same_order() {
         let mut state = game("scorer-determinism", &[]);
-        put(&mut state, BIG_BODY, slot(P2, Row::Units, 3));
+        put(&mut state, BIG_BODY, unit_slot(P2, 3));
         state.players.p1.hero.health = 7;
         state.players.p1.mana.current = 3;
 
@@ -305,7 +305,7 @@ mod the_zephyrs_scorer_r29_m3_t7 {
     fn r29_ranks_a_card_that_enables_lethal_first_and_only_while_the_viewer_can_pay_for_it() {
         let mut state = game("scorer-lethal", &[]);
         // 2 damage on board, enemy hero at 6: the 4-attack Charge body closes it.
-        put(&mut state, VANILLA, slot(P1, Row::Units, 1));
+        put(&mut state, VANILLA, unit_slot(P1, 1));
         state.players.p2.hero.health = 6;
         state.players.p1.mana.current = 4;
 
@@ -343,7 +343,7 @@ mod the_zephyrs_scorer_r29_m3_t7 {
     #[test]
     fn r29_ranks_clearing_the_enemy_board_above_stats_per_mana() {
         let mut state = game("scorer-clear", &[wall()]);
-        put(&mut state, WALL, slot(P2, Row::Units, 2));
+        put(&mut state, WALL, unit_slot(P2, 2));
 
         let ranked = rank(&state, P1, &no_options());
         assert_eq!(ranked[0].def.id, POISON_SNAKE);
@@ -361,8 +361,8 @@ mod the_zephyrs_scorer_r29_m3_t7 {
     #[test]
     fn r29_gives_partial_credit_when_a_card_answers_only_part_of_the_enemy_board() {
         let mut state = game("scorer-partial-clear", &[wall()]);
-        put(&mut state, WALL, slot(P2, Row::Units, 2));
-        put(&mut state, WALL, slot(P2, Row::Units, 3));
+        put(&mut state, WALL, unit_slot(P2, 2));
+        put(&mut state, WALL, unit_slot(P2, 3));
 
         let ranked = rank(&state, P1, &no_options());
         let poison = ranked
@@ -616,12 +616,12 @@ mod r5183000_the_armor_wears_hit_by_hit {
     fn r5183000_three_2_attack_units_into_2_armor_of_the_heros_own_deal_3() {
         let mut state = game("r5183000-three-into-two", &[]);
         state.players.p2.hero.armor = 2;
-        put(&mut state, VANILLA, slot(P1, Row::Units, 1));
+        put(&mut state, VANILLA, unit_slot(P1, 1));
         // One hit alone: the Armor takes it whole.
         assert_eq!(projected_board_damage(&state, P1), 0);
 
-        put(&mut state, VANILLA, slot(P1, Row::Units, 2));
-        put(&mut state, VANILLA, slot(P1, Row::Units, 3));
+        put(&mut state, VANILLA, unit_slot(P1, 2));
+        put(&mut state, VANILLA, unit_slot(P1, 3));
         // 0, then 2 − 1, then 2 past no Armor.
         assert_eq!(projected_board_damage(&state, P1), 3);
         assert_eq!(state.players.p2.hero.armor, 2, "a projection writes no state");
@@ -632,8 +632,8 @@ mod r5183000_the_armor_wears_hit_by_hit {
         let mut state = game("r5183000-smallest-first", &[one_attack(), five_attack()]);
         state.players.p2.hero.armor = 3;
         // In board order the 5 goes first (2, then 0); smallest first, the 1 wears Armor to 2, the 5 deals 3.
-        put(&mut state, FIVE_ATTACK, slot(P1, Row::Units, 1));
-        put(&mut state, ONE_ATTACK, slot(P1, Row::Units, 2));
+        put(&mut state, FIVE_ATTACK, unit_slot(P1, 1));
+        put(&mut state, ONE_ATTACK, unit_slot(P1, 2));
         assert_eq!(projected_board_damage(&state, P1), 3);
     }
 
@@ -641,9 +641,9 @@ mod r5183000_the_armor_wears_hit_by_hit {
     fn r5183000_a_pierce_hit_neither_meets_nor_wears_the_armor() {
         let mut state = game("r5183000-pierce", &[piercer()]);
         state.players.p2.hero.armor = 2;
-        put(&mut state, PIERCER, slot(P1, Row::Units, 1));
-        put(&mut state, VANILLA, slot(P1, Row::Units, 2));
-        put(&mut state, VANILLA, slot(P1, Row::Units, 3));
+        put(&mut state, PIERCER, unit_slot(P1, 1));
+        put(&mut state, VANILLA, unit_slot(P1, 2));
+        put(&mut state, VANILLA, unit_slot(P1, 3));
         // The Pierce hit lands whole, the Armor stays 2: 2 + 0 + (2 − 1).
         assert_eq!(projected_board_damage(&state, P1), 3);
     }
@@ -658,7 +658,7 @@ mod r5183000_the_armor_wears_hit_by_hit {
             kind: ModifierKind::HeroArmor { amount: 1 },
         });
         for lane in 1..=3 {
-            put(&mut state, VANILLA, slot(P1, Row::Units, lane));
+            put(&mut state, VANILLA, unit_slot(P1, lane));
         }
         // Armor 2, one point of it the modifier's: 0, then 2 − 1 twice.
         assert_eq!(projected_board_damage(&state, P1), 2);
@@ -673,7 +673,7 @@ mod r5183000_the_armor_wears_hit_by_hit {
                 if main {
                     state.phase = Phase::Main;
                 }
-                put(&mut state, VANILLA, slot(P1, Row::Units, 1));
+                put(&mut state, VANILLA, unit_slot(P1, 1));
                 state.players.p1.mana.current = 4;
                 state.players.p2.hero.health = health;
                 state.players.p2.hero.armor = 2;
@@ -706,7 +706,7 @@ mod r5183000_the_armor_wears_hit_by_hit {
         let mut state = game("r5183000-dry-run", &[zero_charger()]);
         state.phase = Phase::Main;
         for lane in 1..=3 {
-            put(&mut state, VANILLA, slot(P1, Row::Units, lane));
+            put(&mut state, VANILLA, unit_slot(P1, lane));
         }
         state.players.p1.mana.current = 4;
         state.players.p2.hero.health = 3;

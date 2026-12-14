@@ -7,7 +7,7 @@ use jackioh_engine::effects::{change_max_mana, destroy_all};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{new_game, put_at, run_effect, setup_catalog, slot, table};
+use crate::rules::fixtures::harness::{new_game, put_at, run_effect, setup_catalog, table, unit_slot};
 
 /// A past `fx-1` with `attack`/`health` doubled on each face, oldest first.
 fn past_fx_1(version: &str, attack: i32) -> CardDef {
@@ -96,7 +96,7 @@ fn r3538002_a_past_id_resolves_mints_into_the_state_and_runs_its_cards_script() 
     assert_eq!(past.base.attack, Some(9));
 
     let mut state = new_game("past-mint", None);
-    let card = put_at(&mut state, "fx-1@v1", slot(P1, Row::Units, 1));
+    let card = put_at(&mut state, "fx-1@v1", unit_slot(P1, 1));
     assert_eq!(card.def_id.as_str(), "fx-1@v1");
     let minted = state
         .transient_defs
@@ -191,9 +191,9 @@ fn r3538007_win_rate_below_keeps_only_strictly_lower_cards() {
     setup_catalog();
     register_win_rates(table(vec![("fx-1", 800, 1000), ("fx-2", 200, 1000)]));
     let mut state = new_game("win-rate-below", None);
-    let low = put_at(&mut state, "fx-2", slot(P1, Row::Units, 1));
-    let even = put_at(&mut state, "fx-3", slot(P1, Row::Units, 2));
-    let high = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
+    let low = put_at(&mut state, "fx-2", unit_slot(P1, 1));
+    let even = put_at(&mut state, "fx-3", unit_slot(P1, 2));
+    let high = put_at(&mut state, "fx-1", unit_slot(P2, 1));
     // The bar is fx-3, rowless so half: 20% goes, half and 80% stay.
     run_effect(
         &mut state,
@@ -214,9 +214,9 @@ fn r3538007_win_rate_below_keeps_only_strictly_lower_cards() {
 
     // Against a record bar both read true: 20% and half go below 80%; 80% stays.
     let mut state = new_game("win-rate-below-high-bar", None);
-    let low = put_at(&mut state, "fx-2", slot(P1, Row::Units, 1));
-    let even = put_at(&mut state, "fx-3", slot(P1, Row::Units, 2));
-    let high = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
+    let low = put_at(&mut state, "fx-2", unit_slot(P1, 1));
+    let even = put_at(&mut state, "fx-3", unit_slot(P1, 2));
+    let high = put_at(&mut state, "fx-1", unit_slot(P2, 1));
     run_effect(
         &mut state,
         destroy_all(json_as(

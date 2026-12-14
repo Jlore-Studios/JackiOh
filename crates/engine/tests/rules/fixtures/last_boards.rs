@@ -8,7 +8,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use super::catalog::{spell_def, vanilla_deck};
-use super::harness::{act_logged, setup_catalog};
+use super::harness::{act_logged, cry_script, setup_catalog};
 
 /// C+ #29: base Discovers from the caster's last board, Radiant adds 3 random, all at (0).
 pub const PORTAL: &str = "lb-portal";
@@ -51,15 +51,12 @@ fn scripts_table() -> IndexMap<String, CardScripts> {
                 secret_option_counts: true,
                 ..Script::default()
             },
-            radiant: Script {
-                cry: Some(hook(|_ctx| {
-                    vec![effects::add_random_from_last_board(json_as(json!({
-                        "count": PORTAL_RADIANT_CARDS,
-                        "costOverride": LAST_BOARD_CARD_COST,
-                    })))]
-                })),
-                ..Script::default()
-            },
+            radiant: cry_script(|_ctx| {
+                vec![effects::add_random_from_last_board(json_as(json!({
+                    "count": PORTAL_RADIANT_CARDS,
+                    "costOverride": LAST_BOARD_CARD_COST,
+                })))]
+            }),
         },
     );
     table

@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 
 use jackioh_engine::testkit::*;
 
-use super::harness::both;
+use super::harness::{both, static_script};
 
 fn def(index: u32, id: &str, type_: &str, extra: Value) -> CardDef {
     let mut rest = match extra {
@@ -98,14 +98,11 @@ fn scripts_table() -> IndexMap<String, CardScripts> {
     }
     table.insert(
         fs.judge.id.clone(),
-        both(Script {
-            static_flags: Some(StaticFlags {
-                feng_shui: Some(true),
-                luck: Some(1),
-                ..StaticFlags::default()
-            }),
-            ..Script::default()
-        }),
+        both(static_script(StaticFlags {
+            feng_shui: Some(true),
+            luck: Some(1),
+            ..StaticFlags::default()
+        })),
     );
     table
 }

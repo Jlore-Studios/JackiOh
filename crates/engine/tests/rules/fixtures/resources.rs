@@ -7,6 +7,7 @@ use jackioh_engine::effects::{damage, gain_resources, sacrifice};
 use jackioh_engine::testkit::*;
 
 use super::catalog::{spell_def, unit_def};
+use super::harness::cry_script;
 
 /// A fixture Resource's base sell price and Marketplace ask.
 pub const BASE_SELL: (i32, i32) = (1, 3);
@@ -126,13 +127,12 @@ fn asteroid(radiant: bool) -> Script {
 }
 
 pub static RESOURCE_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
-    let cry = || Script {
-        cry: Some(hook(|_ctx| {
+    let cry = || {
+        cry_script(|_ctx| {
             vec![damage(json_as(
                 json!({ "to": { "of": "enemyHero" }, "amount": COMMON_A_DAMAGE }),
             ))]
-        })),
-        ..Script::default()
+        })
     };
     IndexMap::from([
         (

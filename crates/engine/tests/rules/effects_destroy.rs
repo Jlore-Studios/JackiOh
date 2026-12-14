@@ -9,7 +9,7 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::catalog::token_def;
 use crate::rules::fixtures::combat::indestructible;
 use crate::rules::fixtures::harness::{
-    Bench, both, events_of_type, ids, live, live_mut, new_game, pluck, put_at, slot,
+    Bench, back_slot, both, events_of_type, ids, live, live_mut, new_game, pluck, put_at, unit_slot,
 };
 
 fn unit_def_of(name: &str, index: u32, overrides: Value) -> CardDef {
@@ -230,7 +230,7 @@ mod destroy_m3_t1 {
     #[test]
     fn marks_the_card_and_leaves_it_on_the_field_until_the_state_check_moves_it() {
         let mut state = default_game();
-        let victim = put_at(&mut state, &dier().id, slot(P1, Row::Units, 2));
+        let victim = put_at(&mut state, &dier().id, unit_slot(P1, 2));
         let mut run = Bench::new(&state);
 
         apply(
@@ -242,12 +242,12 @@ mod destroy_m3_t1 {
         );
 
         assert_eq!(live(&state, &victim.id).marked_destroyed, Some(true));
-        assert_eq!(id_at(&state, slot(P1, Row::Units, 2)), Some(victim.id.clone()));
+        assert_eq!(id_at(&state, unit_slot(P1, 2)), Some(victim.id.clone()));
         assert_eq!(run.events, Vec::<GameEvent>::new());
 
         check(&mut run, &mut state);
 
-        assert_eq!(id_at(&state, slot(P1, Row::Units, 2)), None);
+        assert_eq!(id_at(&state, unit_slot(P1, 2)), None);
         assert_eq!(ids(&state.players[P1].graveyard), vec![victim.id.clone()]);
         assert_eq!(
             pluck(
@@ -269,8 +269,8 @@ mod destroy_m3_t1 {
     #[test]
     fn r59_two_cards_marked_by_one_effect_die_in_the_same_state_check() {
         let mut state = default_game();
-        let first = put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
-        let second = put_at(&mut state, "fx-2", slot(P2, Row::Units, 1));
+        let first = put_at(&mut state, "fx-1", unit_slot(P1, 1));
+        let second = put_at(&mut state, "fx-2", unit_slot(P2, 1));
         let mut run = Bench::new(&state);
 
         apply(
@@ -303,7 +303,7 @@ mod destroy_m3_t1 {
     #[test]
     fn r46_an_indestructible_unit_ignores_a_destroy_mark_and_stays_on_the_field() {
         let mut state = default_game();
-        let warded = put_at(&mut state, &indestructible.id, slot(P1, Row::Units, 1));
+        let warded = put_at(&mut state, &indestructible.id, unit_slot(P1, 1));
         live_mut(&mut state, &warded.id).position = Some(Position::Def);
         let mut run = Bench::new(&state);
 
@@ -316,7 +316,7 @@ mod destroy_m3_t1 {
         );
         check(&mut run, &mut state);
 
-        assert_eq!(id_at(&state, slot(P1, Row::Units, 1)), Some(warded.id.clone()));
+        assert_eq!(id_at(&state, unit_slot(P1, 1)), Some(warded.id.clone()));
         assert_eq!(live(&state, &warded.id).marked_destroyed, Some(false));
         assert_eq!(live(&state, &warded.id).position, Some(Position::Atk));
         assert_eq!(state.players[P1].graveyard.len(), 0);
@@ -325,7 +325,7 @@ mod destroy_m3_t1 {
     #[test]
     fn marks_a_backrow_card_which_the_state_check_collects_too() {
         let mut state = default_game();
-        let card = put_at(&mut state, &field_spell().id, slot(P1, Row::Backrow, 3));
+        let card = put_at(&mut state, &field_spell().id, back_slot(P1, 3));
         let mut run = Bench::new(&state);
 
         apply(
@@ -337,7 +337,7 @@ mod destroy_m3_t1 {
         );
         check(&mut run, &mut state);
 
-        assert_eq!(id_at(&state, slot(P1, Row::Backrow, 3)), None);
+        assert_eq!(id_at(&state, back_slot(P1, 3)), None);
         assert_eq!(ids(&state.players[P1].graveyard), vec![card.id.clone()]);
     }
 
@@ -348,7 +348,7 @@ mod destroy_m3_t1 {
         assert!(place_on_field(
             &mut state,
             &mut theirs,
-            slot(P1, Row::Units, 1),
+            unit_slot(P1, 1),
             Default::default()
         ));
         let theirs = live(&state, &theirs.id).clone();
@@ -387,7 +387,7 @@ mod destroy_m3_t1 {
         assert!(place_on_field(
             &mut state,
             &mut theirs,
-            slot(P1, Row::Backrow, 2),
+            back_slot(P1, 2),
             Default::default()
         ));
         let theirs = live(&state, &theirs.id).clone();
@@ -402,7 +402,7 @@ mod destroy_m3_t1 {
         );
         check(&mut run, &mut state);
 
-        assert_eq!(id_at(&state, slot(P1, Row::Backrow, 2)), None);
+        assert_eq!(id_at(&state, back_slot(P1, 2)), None);
         assert_eq!(ids(&state.players[P1].graveyard), vec![theirs.id.clone()]);
         assert_eq!(state.players[P1].graveyard[0].owner, P1);
         assert_eq!(state.players[P2].graveyard.len(), 0);
@@ -416,13 +416,13 @@ mod destroy_m3_t1 {
         assert!(place_on_field(
             &mut state,
             &mut theirs,
-            slot(P1, Row::Backrow, 2),
+            back_slot(P1, 2),
             Default::default()
         ));
         let theirs = live(&state, &theirs.id).clone();
         assert_eq!((theirs.owner, theirs.controller), (P2, P1));
         // The unit whose arrival wakes it.
-        let arrival = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
+        let arrival = put_at(&mut state, "fx-1", unit_slot(P2, 1));
         let p2_health = state.players[P2].hero.health;
         let mut run = Bench::new(&state);
         run.events.push(summoned(&arrival));
@@ -439,7 +439,7 @@ mod destroy_m3_t1 {
         );
         assert_eq!(state.players[P2].hero.health, p2_health - 3);
         // Spent: its zone is empty, and it is in p1's graveyard as p1's own card; p2's holds nothing.
-        assert_eq!(id_at(&state, slot(P1, Row::Backrow, 2)), None);
+        assert_eq!(id_at(&state, back_slot(P1, 2)), None);
         assert_eq!(ids(&state.players[P1].graveyard), vec![theirs.id.clone()]);
         let buried = &state.players[P1].graveyard[0];
         assert_eq!((buried.owner, buried.controller), (P1, P1));
@@ -453,7 +453,7 @@ mod destroy_m3_t1 {
     #[test]
     fn r11_a_destroyed_unit_token_vanishes_and_reaches_no_graveyard() {
         let mut state = default_game();
-        let token = put_at(&mut state, &rush_token().id, slot(P1, Row::Units, 1));
+        let token = put_at(&mut state, &rush_token().id, unit_slot(P1, 1));
         let mut run = Bench::new(&state);
 
         apply(
@@ -465,7 +465,7 @@ mod destroy_m3_t1 {
         );
         check(&mut run, &mut state);
 
-        assert_eq!(id_at(&state, slot(P1, Row::Units, 1)), None);
+        assert_eq!(id_at(&state, unit_slot(P1, 1)), None);
         assert_eq!(state.players[P1].graveyard.len(), 0);
         assert!(events_of_type(&run.events, GameEventType::EnteredGraveyard).is_empty());
     }
@@ -499,7 +499,7 @@ mod sacrifice_m3_t1 {
     #[test]
     fn moves_your_own_unit_from_the_field_to_the_graveyard_at_once_with_no_state_check() {
         let mut state = default_game();
-        let victim = put_at(&mut state, "fx-1", slot(P1, Row::Units, 2));
+        let victim = put_at(&mut state, "fx-1", unit_slot(P1, 2));
         let mut run = Bench::new(&state);
 
         apply(
@@ -510,7 +510,7 @@ mod sacrifice_m3_t1 {
             RunOptions::default(),
         );
 
-        assert_eq!(id_at(&state, slot(P1, Row::Units, 2)), None);
+        assert_eq!(id_at(&state, unit_slot(P1, 2)), None);
         assert_eq!(ids(&state.players[P1].graveyard), vec![victim.id.clone()]);
         assert_eq!(
             pluck(
@@ -531,7 +531,7 @@ mod sacrifice_m3_t1 {
     #[test]
     fn counts_as_a_death_the_destroyed_counter_rises_and_the_death_trigger_fires() {
         let mut state = default_game();
-        let victim = put_at(&mut state, &dier().id, slot(P1, Row::Units, 1));
+        let victim = put_at(&mut state, &dier().id, unit_slot(P1, 1));
         let mut run = Bench::new(&state);
 
         apply(
@@ -553,7 +553,7 @@ mod sacrifice_m3_t1 {
     #[test]
     fn bypasses_indestructible_which_a_destroy_mark_cannot() {
         let mut state = default_game();
-        let warded = put_at(&mut state, &warded_dier().id, slot(P1, Row::Units, 1));
+        let warded = put_at(&mut state, &warded_dier().id, unit_slot(P1, 1));
         let mut run = Bench::new(&state);
 
         apply(
@@ -564,7 +564,7 @@ mod sacrifice_m3_t1 {
             RunOptions::default(),
         );
 
-        assert_eq!(id_at(&state, slot(P1, Row::Units, 1)), None);
+        assert_eq!(id_at(&state, unit_slot(P1, 1)), None);
         assert_eq!(ids(&state.players[P1].graveyard), vec![warded.id.clone()]);
         assert_eq!(state.players[P2].hero.health, HERO_HEALTH - 3);
     }
@@ -572,7 +572,7 @@ mod sacrifice_m3_t1 {
     #[test]
     fn r78_the_death_hook_reads_the_card_as_it_was_just_before_it_left_the_field() {
         let mut state = default_game();
-        let victim = put_at(&mut state, &rememberer().id, slot(P1, Row::Units, 1));
+        let victim = put_at(&mut state, &rememberer().id, unit_slot(P1, 1));
         live_mut(&mut state, &victim.id)
             .memory
             .insert("meal".to_string(), json!(7));
@@ -595,7 +595,7 @@ mod sacrifice_m3_t1 {
     #[test]
     fn r11_a_sacrificed_unit_token_vanishes_and_enters_no_graveyard() {
         let mut state = default_game();
-        let token = put_at(&mut state, &rush_token().id, slot(P1, Row::Units, 1));
+        let token = put_at(&mut state, &rush_token().id, unit_slot(P1, 1));
         let mut run = Bench::new(&state);
 
         apply(
@@ -606,7 +606,7 @@ mod sacrifice_m3_t1 {
             RunOptions::default(),
         );
 
-        assert_eq!(id_at(&state, slot(P1, Row::Units, 1)), None);
+        assert_eq!(id_at(&state, unit_slot(P1, 1)), None);
         assert_eq!(state.players[P1].graveyard.len(), 0);
         assert_eq!(state.players[P1].exile.len(), 0);
         assert_eq!(
@@ -622,7 +622,7 @@ mod sacrifice_m3_t1 {
     #[test]
     fn refuses_an_enemy_unit_unless_a_tribute_allows_it_55() {
         let mut state = default_game();
-        let theirs = put_at(&mut state, "fx-4", slot(P2, Row::Units, 1));
+        let theirs = put_at(&mut state, "fx-4", unit_slot(P2, 1));
         let mut run = Bench::new(&state);
 
         apply(
@@ -636,7 +636,7 @@ mod sacrifice_m3_t1 {
             },
         );
 
-        assert_eq!(id_at(&state, slot(P2, Row::Units, 1)), Some(theirs.id.clone()));
+        assert_eq!(id_at(&state, unit_slot(P2, 1)), Some(theirs.id.clone()));
         assert_eq!(run.events, Vec::<GameEvent>::new());
 
         let theirs = live(&state, &theirs.id).clone();
@@ -651,7 +651,7 @@ mod sacrifice_m3_t1 {
             },
         );
 
-        assert_eq!(id_at(&state, slot(P2, Row::Units, 1)), None);
+        assert_eq!(id_at(&state, unit_slot(P2, 1)), None);
         assert_eq!(ids(&state.players[P2].graveyard), vec![theirs.id.clone()]);
     }
 
@@ -662,7 +662,7 @@ mod sacrifice_m3_t1 {
         assert!(place_on_field(
             &mut state,
             &mut theirs,
-            slot(P1, Row::Units, 1),
+            unit_slot(P1, 1),
             Default::default()
         ));
         let theirs = live(&state, &theirs.id).clone();
@@ -734,7 +734,7 @@ mod r2618000_landings {
         assert!(place_on_field(
             &mut state,
             &mut theirs,
-            slot(P1, Row::Units, 1),
+            unit_slot(P1, 1),
             Default::default()
         ));
         let mut theirs = live(&state, &theirs.id).clone();

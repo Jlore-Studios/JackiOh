@@ -12,7 +12,9 @@
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{act, both, hand_ids, in_hand, live_mut, new_game, put_at, slot};
+use crate::rules::fixtures::harness::{
+    act, back_slot, both, hand_ids, in_hand, live_mut, new_game, put_at, unit_slot,
+};
 
 fn def(name: &str, index: u32, type_: &str, extra: Value) -> CardDef {
     let mut literal = json!({
@@ -255,11 +257,7 @@ fn playing(seed: &str) -> GameState {
         &state,
         json!({ "type": "mulligan", "keep": hand_ids(&state, P2), "playerId": "p2" }),
     );
-    put_at(
-        &mut state,
-        &log_card().id,
-        slot(P1, Row::Backrow, NOTE_LANE as i32),
-    );
+    put_at(&mut state, &log_card().id, back_slot(P1, NOTE_LANE as i32));
     state
 }
 
@@ -284,7 +282,7 @@ fn stack_onto(state: &mut GameState, def_id: &str, player: PlayerId, lane: i32) 
     assert!(place_on_field(
         state,
         &mut card,
-        slot(player, Row::Units, lane),
+        unit_slot(player, lane),
         json_as(json!({ "stack": true })),
     ));
     card
@@ -338,7 +336,7 @@ mod r153_a_card_registers_only_the_triggers_its_zone_allows_s10_3_s6_2_r13_r68 {
 
         // The backrow half, so the asserts above cannot pass on a card that never fires.
         let mut placed = playing("tz-start-field");
-        put_at(&mut placed, &farm().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut placed, &farm().id, back_slot(P1, 1));
         assert_eq!(
             holder_def_ids(&trigger_holders_with_hook(
                 &placed,
@@ -373,7 +371,7 @@ mod r153_a_card_registers_only_the_triggers_its_zone_allows_s10_3_s6_2_r13_r68 {
         assert!(notes(&after_hand).is_empty());
 
         let mut placed = playing("tz-onplay-field");
-        put_at(&mut placed, &gifter().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut placed, &gifter().id, back_slot(P1, 1));
         assert_eq!(
             holder_def_ids(&trigger_holders_with_hook(&placed, HookName::OnPlayHook, None)),
             vec![gifter().id]
@@ -460,7 +458,7 @@ mod r153_a_card_registers_only_the_triggers_its_zone_allows_s10_3_s6_2_r13_r68 {
 
         // On the field it fires: the assert above is about the zone, not the card.
         let mut alive = playing("tz-field-unit");
-        put_at(&mut alive, &shredder().id, slot(P1, Row::Units, 1));
+        put_at(&mut alive, &shredder().id, unit_slot(P1, 1));
         assert_eq!(
             notes(&act(&alive, json!({ "type": "endTurn", "playerId": "p1" }))),
             strings(&["shredder:end"])
@@ -470,7 +468,7 @@ mod r153_a_card_registers_only_the_triggers_its_zone_allows_s10_3_s6_2_r13_r68 {
     #[test]
     fn r153_r13_a_card_dormant_under_a_stack_answers_nothing_while_the_top_of_the_pile_fires() {
         let mut state = playing("tz-stack");
-        let dormant = put_at(&mut state, &sleeper().id, slot(P1, Row::Units, 1));
+        let dormant = put_at(&mut state, &sleeper().id, unit_slot(P1, 1));
         let top = stack_onto(&mut state, &sleeper().id, P1, 1);
         assert_eq!(
             state.players.p1.units[0]
@@ -502,14 +500,14 @@ mod r153_a_card_registers_only_the_triggers_its_zone_allows_s10_3_s6_2_r13_r68 {
         );
 
         let mut hidden = playing("tz-hidden-hook");
-        put_at(&mut hidden, &hidden_hook().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut hidden, &hidden_hook().id, back_slot(P1, 1));
         let after_hidden = act(&hidden, json!({ "type": "endTurn", "playerId": "p1" }));
         assert_eq!(notes(&after_hidden), strings(&["hidden:end"]));
         assert_eq!(after_hidden.next_seq, bare.next_seq);
 
         // The public half, so the count above measures something: a Field Spell's hook is numbered.
         let mut shown = playing("tz-hidden-hook");
-        put_at(&mut shown, &shown_hook().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut shown, &shown_hook().id, back_slot(P1, 1));
         let after_shown = act(&shown, json!({ "type": "endTurn", "playerId": "p1" }));
         assert_eq!(notes(&after_shown), strings(&["shown:end"]));
         assert_eq!(after_shown.next_seq, bare.next_seq + 1);

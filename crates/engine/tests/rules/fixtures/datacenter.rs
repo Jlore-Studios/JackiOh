@@ -12,6 +12,7 @@ use jackioh_engine::effects::damage;
 use jackioh_engine::testkit::*;
 
 use super::catalog::{spell_def, unit_def};
+use super::harness::static_script;
 
 /// The running Spell (either verb is a Spell's).
 pub static runner: LazyLock<CardDef> = LazyLock::new(|| {
@@ -153,13 +154,10 @@ fn dying_field_script() -> Script {
 }
 
 fn cast_on_draw_script() -> Script {
-    Script {
-        static_flags: Some(StaticFlags {
-            cast_on_draw: Some(true),
-            ..StaticFlags::default()
-        }),
-        ..Script::default()
-    }
+    static_script(StaticFlags {
+        cast_on_draw: Some(true),
+        ..StaticFlags::default()
+    })
 }
 
 fn guard_script() -> Script {

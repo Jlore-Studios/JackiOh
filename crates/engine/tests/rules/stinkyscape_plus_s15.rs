@@ -7,7 +7,7 @@ use jackioh_engine::effects;
 use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{apply_now, setup_catalog};
+use crate::rules::fixtures::harness::{apply_now, setup_catalog, static_script};
 
 /// A Spell that casts on draw.
 const COD: &str = "s15-cast-on-draw";
@@ -49,13 +49,10 @@ fn register() {
     }
     register_catalog(catalog);
     let mut scripts: IndexMap<String, CardScripts> = registered_scripts().clone();
-    let on_draw = Script {
-        static_flags: Some(StaticFlags {
-            cast_on_draw: Some(true),
-            ..StaticFlags::default()
-        }),
-        ..Script::default()
-    };
+    let on_draw = static_script(StaticFlags {
+        cast_on_draw: Some(true),
+        ..StaticFlags::default()
+    });
     scripts.insert(
         COD.to_string(),
         CardScripts {

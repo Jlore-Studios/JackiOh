@@ -6,7 +6,7 @@ use jackioh_engine::effects::{cards_in_card_scope, summon};
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
-use crate::rules::fixtures::harness::{act, in_hand, json_of, live, matches_object, put, put_at, slot};
+use crate::rules::fixtures::harness::{act, back_slot, in_hand, json_of, live, matches_object, put, put_at};
 use crate::rules::fixtures::instance_data::{billy, blood_moon, instance_game};
 
 fn game() -> GameState {
@@ -55,11 +55,11 @@ mod b2_7_a_face_with_its_own_type {
     #[test]
     fn b2_7_a_radiant_blood_moon_stays_on_the_field_after_it_fires_as_a_field_trap_does_the_base_one_goes() {
         let mut state = game();
-        let base = put_at(&mut state, &blood_moon.id, slot(P1, Row::Backrow, 1));
+        let base = put_at(&mut state, &blood_moon.id, back_slot(P1, 1));
         let radiant = put(
             &mut state,
             &blood_moon.id,
-            slot(P1, Row::Backrow, 2),
+            back_slot(P1, 2),
             json!({ "radiant": true }),
         );
         let (mut events, mut rng) = events_and_rng(&state);
@@ -130,11 +130,11 @@ mod b2_7_a_face_with_its_own_type {
     #[test]
     fn b2_7_the_view_names_the_type_only_where_it_differs_from_the_definition_s() {
         let mut state = game();
-        put_at(&mut state, &blood_moon.id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &blood_moon.id, back_slot(P1, 1));
         put(
             &mut state,
             &blood_moon.id,
-            slot(P1, Row::Backrow, 2),
+            back_slot(P1, 2),
             json!({ "radiant": true }),
         );
         let own = view_for(&state, P1).you.backrow;

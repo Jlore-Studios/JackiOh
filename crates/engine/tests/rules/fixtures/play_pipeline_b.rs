@@ -7,7 +7,7 @@ use jackioh_engine::effects;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use super::harness::{act, both, new_game, spread};
+use super::harness::{act, both, cry_script, new_game, spread};
 
 fn def_json(index: u32, name: &str, type_: &str, extra: Value) -> Value {
     spread(
@@ -455,36 +455,27 @@ pub static PB_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
     );
     table.insert(
         grave_unit().id,
-        both(Script {
-            cry: Some(hook(|_ctx| {
-                vec![effects::damage(json_as(
-                    json!({ "to": { "of": "enemyHero" }, "amount": 2 }),
-                ))]
-            })),
-            ..Script::default()
-        }),
+        both(cry_script(|_ctx| {
+            vec![effects::damage(json_as(
+                json!({ "to": { "of": "enemyHero" }, "amount": 2 }),
+            ))]
+        })),
     );
     table.insert(
         grave_spell().id,
-        both(Script {
-            cry: Some(hook(|_ctx| {
-                vec![effects::damage(json_as(
-                    json!({ "to": { "of": "enemyHero" }, "amount": 1 }),
-                ))]
-            })),
-            ..Script::default()
-        }),
+        both(cry_script(|_ctx| {
+            vec![effects::damage(json_as(
+                json!({ "to": { "of": "enemyHero" }, "amount": 1 }),
+            ))]
+        })),
     );
     table.insert(
         zero_spell().id,
-        both(Script {
-            cry: Some(hook(|_ctx| {
-                vec![effects::damage(json_as(
-                    json!({ "to": { "of": "enemyHero" }, "amount": 1 }),
-                ))]
-            })),
-            ..Script::default()
-        }),
+        both(cry_script(|_ctx| {
+            vec![effects::damage(json_as(
+                json!({ "to": { "of": "enemyHero" }, "amount": 1 }),
+            ))]
+        })),
     );
     table.insert(
         target_spell().id,
@@ -538,14 +529,11 @@ pub static PB_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
     );
     table.insert(
         x_spell().id,
-        both(Script {
-            cry: Some(hook(|ctx| {
-                vec![effects::damage(json_as(
-                    json!({ "to": { "of": "enemyHero" }, "amount": ctx.x }),
-                ))]
-            })),
-            ..Script::default()
-        }),
+        both(cry_script(|ctx| {
+            vec![effects::damage(json_as(
+                json!({ "to": { "of": "enemyHero" }, "amount": ctx.x }),
+            ))]
+        })),
     );
     table.insert(
         x_target().id,
@@ -561,14 +549,11 @@ pub static PB_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
     );
     table.insert(
         cast_field().id,
-        both(Script {
-            cry: Some(hook(|_ctx| {
-                vec![effects::damage(json_as(
-                    json!({ "to": { "of": "enemyHero" }, "amount": 1 }),
-                ))]
-            })),
-            ..Script::default()
-        }),
+        both(cry_script(|_ctx| {
+            vec![effects::damage(json_as(
+                json!({ "to": { "of": "enemyHero" }, "amount": 1 }),
+            ))]
+        })),
     );
     table.insert(
         their_choice().id,
@@ -626,12 +611,7 @@ pub static PB_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
     table.insert(
         jogg_box().id,
         CardScripts {
-            base: Script {
-                cry: Some(hook(|_ctx| {
-                    vec![cast_random_of(pool_with(&jogg_box().id), 3, None, json!({}))]
-                })),
-                ..Script::default()
-            },
+            base: cry_script(|_ctx| vec![cast_random_of(pool_with(&jogg_box().id), 3, None, json!({}))]),
             radiant: Script {
                 static_flags: static_flags(json!({ "echo": 1 })),
                 cry: Some(hook(|_ctx| {
@@ -644,25 +624,19 @@ pub static PB_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
     table.insert(
         solarius().id,
         CardScripts {
-            base: Script {
-                cry: Some(hook(|_ctx| {
-                    let pool = RANDOM_POOL.iter().map(|id| id.to_string()).collect();
-                    vec![cast_random_of(pool, 2, None, json!({ "targetEnemies": true }))]
-                })),
-                ..Script::default()
-            },
-            radiant: Script {
-                cry: Some(hook(|_ctx| {
-                    let pool = RANDOM_POOL.iter().map(|id| id.to_string()).collect();
-                    vec![cast_random_of(
-                        pool,
-                        2,
-                        Some(true),
-                        json!({ "targetEnemies": true }),
-                    )]
-                })),
-                ..Script::default()
-            },
+            base: cry_script(|_ctx| {
+                let pool = RANDOM_POOL.iter().map(|id| id.to_string()).collect();
+                vec![cast_random_of(pool, 2, None, json!({ "targetEnemies": true }))]
+            }),
+            radiant: cry_script(|_ctx| {
+                let pool = RANDOM_POOL.iter().map(|id| id.to_string()).collect();
+                vec![cast_random_of(
+                    pool,
+                    2,
+                    Some(true),
+                    json!({ "targetEnemies": true }),
+                )]
+            }),
         },
     );
     table.insert(
@@ -682,42 +656,30 @@ pub static PB_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
     );
     table.insert(
         tyrant().id,
-        both(Script {
-            cry: Some(hook(|_ctx| {
-                vec![effects::cast_each(effects::CastEachArgs {
-                    cards: Arc::new(graveyard_spells),
-                    how: json_as(json!({ "afterward": "exile" })),
-                })]
-            })),
-            ..Script::default()
-        }),
+        both(cry_script(|_ctx| {
+            vec![effects::cast_each(effects::CastEachArgs {
+                cards: Arc::new(graveyard_spells),
+                how: json_as(json!({ "afterward": "exile" })),
+            })]
+        })),
     );
     table.insert(
         named_caster().id,
-        both(Script {
-            cry: Some(hook(|_ctx| vec![cast_new_of(target_spell().id)])),
-            ..Script::default()
-        }),
+        both(cry_script(|_ctx| vec![cast_new_of(target_spell().id)])),
     );
     table.insert(
         forever().id,
         CardScripts {
-            base: Script {
-                cry: Some(hook(|_ctx| {
-                    vec![effects::enchant_next_spell(json_as(json!({
-                        "enchantment": { "kind": "returnAfterResolve", "floor": 2 },
-                    })))]
-                })),
-                ..Script::default()
-            },
-            radiant: Script {
-                cry: Some(hook(|_ctx| {
-                    vec![effects::enchant_next_spell(json_as(json!({
-                        "enchantment": { "kind": "returnAfterResolve", "floor": 1 },
-                    })))]
-                })),
-                ..Script::default()
-            },
+            base: cry_script(|_ctx| {
+                vec![effects::enchant_next_spell(json_as(json!({
+                    "enchantment": { "kind": "returnAfterResolve", "floor": 2 },
+                })))]
+            }),
+            radiant: cry_script(|_ctx| {
+                vec![effects::enchant_next_spell(json_as(json!({
+                    "enchantment": { "kind": "returnAfterResolve", "floor": 1 },
+                })))]
+            }),
         },
     );
     table.insert(
@@ -756,38 +718,29 @@ pub static PB_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
     table.insert(
         trickster().id,
         CardScripts {
-            base: Script {
-                cry: Some(hook(|_ctx| {
-                    vec![effects::add_cost_rule(json_as(json!({
-                        "rule": { "types": ["Trap", "Field Trap", "Field Spell"], "amount": -2 },
-                        "lasts": "used",
-                    })))]
-                })),
-                ..Script::default()
-            },
-            radiant: Script {
-                cry: Some(hook(|_ctx| {
-                    vec![effects::add_cost_rule(json_as(json!({
-                        "rule": { "types": ["Trap", "Field Trap", "Field Spell"], "setTo": 0 },
-                        "lasts": "used",
-                    })))]
-                })),
-                ..Script::default()
-            },
+            base: cry_script(|_ctx| {
+                vec![effects::add_cost_rule(json_as(json!({
+                    "rule": { "types": ["Trap", "Field Trap", "Field Spell"], "amount": -2 },
+                    "lasts": "used",
+                })))]
+            }),
+            radiant: cry_script(|_ctx| {
+                vec![effects::add_cost_rule(json_as(json!({
+                    "rule": { "types": ["Trap", "Field Trap", "Field Spell"], "setTo": 0 },
+                    "lasts": "used",
+                })))]
+            }),
         },
     );
     table.insert(
         tax().id,
-        both(Script {
-            cry: Some(hook(|_ctx| {
-                vec![effects::add_cost_rule(json_as(json!({
-                    "player": "enemy",
-                    "rule": { "amount": 1 },
-                    "lasts": "theirNextTurn",
-                })))]
-            })),
-            ..Script::default()
-        }),
+        both(cry_script(|_ctx| {
+            vec![effects::add_cost_rule(json_as(json!({
+                "player": "enemy",
+                "rule": { "amount": 1 },
+                "lasts": "theirNextTurn",
+            })))]
+        })),
     );
     table.insert(
         titan().id,

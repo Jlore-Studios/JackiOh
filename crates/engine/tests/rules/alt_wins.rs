@@ -7,7 +7,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 use jackioh_engine::triggers::{SettleOptions, settle};
 
-use crate::rules::fixtures::harness::{new_game, put_at, run_settled, slot};
+use crate::rules::fixtures::harness::{new_game, put_at, run_settled, unit_slot};
 
 fn hold(state: &mut GameState, condition: &str, threshold: i32, controller: PlayerId) {
     run_settled(
@@ -72,14 +72,14 @@ mod r849_board_condition {
     fn r849_the_board_needs_both_totals() {
         // One 2/2: attack and health short of 3.
         let mut attack_short = new_game("alt-win-board-attack", None);
-        put_at(&mut attack_short, "fx-1", slot(P1, Row::Units, 1));
+        put_at(&mut attack_short, "fx-1", unit_slot(P1, 1));
         hold(&mut attack_short, "board", 3, P1);
         assert!(attack_short.result.is_none(), "2 attack is short of 3");
 
         // Two 2/2s: both totals 4 meet a 4 threshold.
         let mut both_met = new_game("alt-win-board-both", None);
         for lane in [1, 2] {
-            put_at(&mut both_met, "fx-1", slot(P1, Row::Units, lane));
+            put_at(&mut both_met, "fx-1", unit_slot(P1, lane));
         }
         hold(&mut both_met, "board", 4, P1);
         let result = both_met.result.expect("4/4 meets 4");

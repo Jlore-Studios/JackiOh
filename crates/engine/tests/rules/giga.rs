@@ -15,7 +15,9 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::view_for::view_for;
 
 use super::fixtures::giga::*;
-use super::fixtures::harness::{Bench, live, live_mut, run_effect, run_on_sink as run, slot};
+use super::fixtures::harness::{
+    Bench, back_slot, live, live_mut, run_effect, run_on_sink as run, slot, unit_slot,
+};
 
 /// p1's main phase, `p1` and `p2` as given, plain draws; tests end their own turns.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
@@ -173,7 +175,7 @@ mod r3546000_four_zones {
             P1,
         );
         assert!(
-            card_at(s.state(), slot(P1, Row::Units, 3)).is_none(),
+            card_at(s.state(), unit_slot(P1, 3)).is_none(),
             "a summon into a covered lane places nothing"
         );
     }
@@ -202,7 +204,7 @@ mod r3546000_four_zones {
             json!({}),
         );
         run_effect(s.state_mut(), summon(json_as(json!({ "defId": GIGA_UNIT }))), P1);
-        let landed = card_at(s.state(), slot(P1, Row::Units, 2))
+        let landed = card_at(s.state(), unit_slot(P1, 2))
             .unwrap_or_else(|| panic!("a GIGA summon lands at the leftmost fit"));
         assert_eq!(landed.def_id, GIGA_UNIT);
         assert_eq!(landed.giga, Some(true));
@@ -216,8 +218,8 @@ mod r3546000_four_zones {
             json!({}),
         );
         let state = s.state();
-        assert!(!is_empty(state, slot(P1, Row::Units, 1)));
-        assert!(!is_empty(state, slot(P1, Row::Units, 2)));
+        assert!(!is_empty(state, unit_slot(P1, 1)));
+        assert!(!is_empty(state, unit_slot(P1, 2)));
         let id = s.card(PLAIN).id.clone();
         assert_eq!(unit_lanes(&s, &id), vec![3, 4, 5]);
     }
@@ -339,16 +341,16 @@ mod r3546001_both_lanes {
             .clone();
         assert_eq!(lanes_of(&giga), vec![2, 3]);
         assert_eq!(
-            occupant_at(state, slot(P1, Row::Units, 3)).map(|card| card.id.clone()),
+            occupant_at(state, unit_slot(P1, 3)).map(|card| card.id.clone()),
             Some(giga.id.clone()),
             "covered in its own row"
         );
         assert!(
-            occupant_at(state, slot(P1, Row::Backrow, 2)).is_none(),
+            occupant_at(state, back_slot(P1, 2)).is_none(),
             "no unit-zone occupant in the backrow"
         );
         assert!(
-            occupant_at(state, slot(P1, Row::Backrow, 3)).is_none(),
+            occupant_at(state, back_slot(P1, 3)).is_none(),
             "no unit-zone occupant in the backrow"
         );
         assert!(!lane_is_empty(state, 2), "its anchor lane");
@@ -520,8 +522,8 @@ mod r3546003_moves_whole {
         assert_eq!(live(state, &near).giga, Some(true));
         let bounced = live(state, &far);
         assert_eq!(bounced.zone.z(), ZoneName::Hand, "no whole landing, so home");
-        assert!(!is_empty(state, slot(P1, Row::Units, 2)));
-        assert!(!is_empty(state, slot(P1, Row::Units, 3)));
+        assert!(!is_empty(state, unit_slot(P1, 2)));
+        assert!(!is_empty(state, unit_slot(P1, 3)));
     }
 
     #[test]
@@ -544,7 +546,7 @@ mod r3546003_moves_whole {
         assert_eq!(where_is(state, &moved), "p2 units 1");
         assert_eq!(moved.controller, P2);
         assert_eq!(moved.giga, Some(true));
-        assert!(!is_empty(state, slot(P2, Row::Units, 2)));
+        assert!(!is_empty(state, unit_slot(P2, 2)));
     }
 
     #[test]
@@ -593,10 +595,7 @@ mod r3546003_moves_whole {
         let gone = live(state, &id);
         assert_eq!(where_is(state, &gone), "graveyard");
         assert_eq!(gone.owner, P2);
-        assert!(
-            is_empty(state, slot(P2, Row::Units, 1)),
-            "its four zones are free"
-        );
+        assert!(is_empty(state, unit_slot(P2, 1)), "its four zones are free");
         assert!(
             bench
                 .events
@@ -623,8 +622,8 @@ mod r3546003_moves_whole {
         assert_eq!(back.giga, Some(true), "returns at its size");
         assert_eq!(back.reborn_spent, Some(true));
         assert_eq!(back.damage, 0, "a 1/1 returns at 1 health");
-        assert!(!is_empty(state, slot(P1, Row::Units, 2)), "its cover holds");
-        assert!(!is_empty(state, slot(P1, Row::Backrow, 1)), "its cover holds");
+        assert!(!is_empty(state, unit_slot(P1, 2)), "its cover holds");
+        assert!(!is_empty(state, back_slot(P1, 1)), "its cover holds");
     }
 }
 
@@ -737,16 +736,16 @@ mod r391_r3546000_tribute_a_giga {
         let state = s.state();
         assert!(freed_by_tribute(
             state,
-            &slot(P1, Row::Backrow, 1),
+            &back_slot(P1, 1),
             std::slice::from_ref(&giga)
         ));
         assert!(freed_by_tribute(
             state,
-            &slot(P1, Row::Units, 2),
+            &unit_slot(P1, 2),
             std::slice::from_ref(&giga)
         ));
         assert!(
-            !freed_by_tribute(state, &slot(P1, Row::Units, 2), std::slice::from_ref(&plain)),
+            !freed_by_tribute(state, &unit_slot(P1, 2), std::slice::from_ref(&plain)),
             "tributing another Unit leaves the GIGA where it stands"
         );
         assert_eq!(
@@ -763,7 +762,7 @@ mod r391_r3546000_tribute_a_giga {
 
         s.play(TRIBUTE_GIGA, json!({ "zone": 1, "tributes": [giga.clone()] }));
         let state = s.state();
-        let landed = card_at(state, slot(P1, Row::Backrow, 1)).expect("the Tribute card lands at backrow 1");
+        let landed = card_at(state, back_slot(P1, 1)).expect("the Tribute card lands at backrow 1");
         assert_eq!(landed.id, id);
         assert_eq!(landed.giga, Some(true));
         assert!(in_graveyard(&s, &giga), "the tributed GIGA is in the graveyard");
@@ -807,7 +806,7 @@ mod r391_r3546000_tribute_a_giga {
         assert_eq!(shown.play_reason, None, "a playable card gives no reason");
 
         s.play(TRIBUTE_GIGA, json!({ "tributes": [giga.clone()] }));
-        let landed = card_at(s.state(), slot(P1, Row::Backrow, 1)).expect("the play takes backrow 1");
+        let landed = card_at(s.state(), back_slot(P1, 1)).expect("the play takes backrow 1");
         assert_eq!(landed.id, id);
         assert!(in_graveyard(&s, &giga), "the tributed GIGA is in the graveyard");
     }
@@ -839,13 +838,13 @@ mod r391_r3546000_tribute_a_giga {
             says_not_open(refusal(&s, &id, Row::Units, 2, &[&third])),
             "another Unit's Tribute leaves lane 2 covered"
         );
-        lock_zone(s.state_mut(), slot(P1, Row::Units, 2));
+        lock_zone(s.state_mut(), unit_slot(P1, 2));
         assert_eq!(paid_by_giga(&s), vec![1], "a Locked covered zone stays shut");
-        unlock_zone(s.state_mut(), slot(P1, Row::Units, 2));
+        unlock_zone(s.state_mut(), unit_slot(P1, 2));
 
         s.play(TRIBUTE_PLAIN, json!({ "zone": 2, "tributes": [giga.clone()] }));
         let state = s.state();
-        let landed = card_at(state, slot(P1, Row::Units, 2)).expect("the Tribute card lands in lane 2");
+        let landed = card_at(state, unit_slot(P1, 2)).expect("the Tribute card lands in lane 2");
         assert_eq!(landed.id, id);
         assert!(in_graveyard(&s, &giga), "the tributed GIGA is in the graveyard");
         for (row, lane) in [(Row::Units, 1), (Row::Backrow, 1), (Row::Backrow, 2)] {
@@ -919,7 +918,7 @@ mod r5359000_a_fusion_grows_giga {
         ] {
             assert!(!is_empty(state, slot(P1, row, lane)), "{row} {lane} is filled");
         }
-        assert!(is_empty(state, slot(P1, Row::Units, 4)), "and no more");
+        assert!(is_empty(state, unit_slot(P1, 4)), "and no more");
     }
 
     #[test]
@@ -1141,11 +1140,8 @@ mod r5359001_what_it_covers_is_bounced {
         let gone = live(state, &field);
         assert_eq!(gone.zone, Zone::Hand { player: P1 }, "bounced whole");
         assert_eq!(gone.giga, None, "R78's reset ends its size");
-        assert!(is_empty(state, slot(P1, Row::Units, 3)), "its other lane is free");
-        assert!(
-            is_empty(state, slot(P1, Row::Backrow, 3)),
-            "its other lane is free"
-        );
+        assert!(is_empty(state, unit_slot(P1, 3)), "its other lane is free");
+        assert!(is_empty(state, back_slot(P1, 3)), "its other lane is free");
         let grown = live(state, &kept);
         assert_eq!(where_is(state, &grown), "p1 units 4");
         assert_eq!(lanes_of(&grown), vec![4, 5]);

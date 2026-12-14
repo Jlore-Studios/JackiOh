@@ -7,7 +7,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{
-    Bench, hand_ids, in_hand, new_game, next_nonce, put_at, set_library, slot,
+    Bench, back_slot, hand_ids, in_hand, new_game, next_nonce, put_at, set_library, unit_slot,
 };
 use crate::rules::fixtures::scripts::{infinite_reserves, super_virus};
 
@@ -181,7 +181,7 @@ mod r315_fatigue {
     fn r315_reports_no_fatigue_for_a_draw_c75_infinite_reserves_replaces_with_a_rush_token_card() {
         let mut state = new_game("r315-reserves", None);
         set_library(&mut state, P1, &[] as &[&str]);
-        put_at(&mut state, &infinite_reserves().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &infinite_reserves().id, back_slot(P1, 1));
         let mut sink = Bench::new(&state);
         let outcome = sink.run(&mut state, |s| draw::draw_one(s, P1, None));
         assert!(matches!(outcome, DrawOutcome::Token));
@@ -294,7 +294,7 @@ mod r316_library_overflow {
     #[test]
     fn r316_reports_an_existing_unit_token_card_a_full_library_turns_away_as_ceased_with_no_graveyard() {
         let mut state = full_library("r316-token");
-        let mut token = put_at(&mut state, TOKEN, slot(P1, Row::Units, 1));
+        let mut token = put_at(&mut state, TOKEN, unit_slot(P1, 1));
         let mut sink = Bench::new(&state);
         let outcome = sink.run(&mut state, |s| {
             draw::shuffle_into_library(s, &mut token, true, None)
@@ -336,7 +336,7 @@ mod r316_library_overflow {
         let mut catalog = registered_catalog().clone();
         catalog.insert(trap.id.clone(), trap.clone());
         register_catalog(catalog);
-        let mut set = put_at(&mut state, &trap.id, slot(P1, Row::Backrow, 2));
+        let mut set = put_at(&mut state, &trap.id, back_slot(P1, 2));
         let mut sink = Bench::new(&state);
         let effect =
             effects::shuffle_into(json_as(json!({ "defId": trap.id, "count": 1, "copyOf": set.id })));
@@ -402,7 +402,7 @@ mod r316_library_overflow {
 
         // Copying a face-down trap: the other seat reads neither card nor face.
         let mut hidden = full_library("r316-radiant-hidden");
-        let mut trap = put_at(&mut hidden, "fx-2", slot(P1, Row::Units, 1));
+        let mut trap = put_at(&mut hidden, "fx-2", unit_slot(P1, 1));
         let mut hidden_sink = Bench::new(&hidden);
         let mut copy = new_instance(&mut hidden, "fx-2", P1, Zone::Library { player: P1 });
         copy.radiant = true;
@@ -471,7 +471,7 @@ mod r4821000_token_into_a_library_with_room {
         let mut state = new_game("r4821000-room", None);
         let before = state.players.p1.library.len();
         assert!(query::room_in(&state, P1, OffFieldZone::Library) > 0);
-        let mut token = put_at(&mut state, TOKEN, slot(P1, Row::Units, 1));
+        let mut token = put_at(&mut state, TOKEN, unit_slot(P1, 1));
         let mut sink = Bench::new(&state);
         let outcome = sink.run(&mut state, |s| {
             draw::shuffle_into_library(s, &mut token, true, None)
@@ -606,7 +606,7 @@ mod r317_a_full_hand_burns {
     fn r317_burns_a_unit_token_card_out_of_existence_public_and_no_graveyard() {
         let mut state = new_game("r317-token", None);
         set_library(&mut state, P1, &[] as &[&str]);
-        put_at(&mut state, &infinite_reserves().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &infinite_reserves().id, back_slot(P1, 1));
         in_hand(&mut state, "fx-30", P1, HAND_CAP);
         let mut sink = Bench::new(&state);
         let outcome = sink.run(&mut state, |s| draw::draw_one(s, P1, None));

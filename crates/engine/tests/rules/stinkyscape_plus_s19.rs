@@ -5,7 +5,7 @@ use jackioh_engine::effects;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{apply_now, setup_catalog};
+use crate::rules::fixtures::harness::{apply_now, cry_script, setup_catalog};
 
 const EXILE: &str = "s19-exile";
 const MOOSE: &str = "s19-moose";
@@ -45,10 +45,7 @@ fn card(
 }
 
 fn spell_script(effects_of: impl Fn() -> Vec<Effect> + Send + Sync + 'static) -> CardScripts {
-    let script = Script {
-        cry: Some(hook(move |_ctx| effects_of())),
-        ..Script::default()
-    };
+    let script = cry_script(move |_ctx| effects_of());
     CardScripts {
         base: script.clone(),
         radiant: script,

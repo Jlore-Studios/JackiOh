@@ -9,7 +9,7 @@ use jackioh_engine::combat::ally_attacked_of;
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
-use super::harness::both;
+use super::harness::{both, cry_script};
 
 pub const BOLT_DAMAGE: i32 = 3;
 pub const EMBER_DAMAGE: i32 = 2;
@@ -178,14 +178,11 @@ fn enemy_summons(id: &'static str, random: bool) -> TriggerDef {
 }
 
 fn self_burn(amount: i32) -> Script {
-    Script {
-        cry: Some(hook(move |_ctx| {
-            vec![effects::damage(json_as(
-                json!({ "to": { "of": "selfHero" }, "amount": amount }),
-            ))]
-        })),
-        ..Script::default()
-    }
+    cry_script(move |_ctx| {
+        vec![effects::damage(json_as(
+            json!({ "to": { "of": "selfHero" }, "amount": amount }),
+        ))]
+    })
 }
 
 fn masochism(redirect: Value) -> Script {
@@ -291,16 +288,13 @@ fn endless_reprieve(asking: bool) -> Script {
 }
 
 fn aimed_bolt(only: bool) -> Script {
-    Script {
-        cry: Some(hook(move |_ctx| {
-            let mut args = json!({ "def": BOLT, "aimAt": "hero:p2" });
-            if only {
-                args["aimOnly"] = json!(true);
-            }
-            vec![effects::cast_new(json_as(args))]
-        })),
-        ..Script::default()
-    }
+    cry_script(move |_ctx| {
+        let mut args = json!({ "def": BOLT, "aimAt": "hero:p2" });
+        if only {
+            args["aimOnly"] = json!(true);
+        }
+        vec![effects::cast_new(json_as(args))]
+    })
 }
 
 fn buff_attacked(attack: i32) -> Effect {
@@ -346,14 +340,11 @@ fn scripts() -> IndexMap<String, CardScripts> {
         ),
         (
             EMBER.to_string(),
-            both(Script {
-                cry: Some(hook(|_ctx| {
-                    vec![effects::damage_all(json_as(
-                        json!({ "amount": EMBER_DAMAGE, "side": "enemy" }),
-                    ))]
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                vec![effects::damage_all(json_as(
+                    json!({ "amount": EMBER_DAMAGE, "side": "enemy" }),
+                ))]
+            })),
         ),
         (
             RALLY.to_string(),
@@ -365,14 +356,11 @@ fn scripts() -> IndexMap<String, CardScripts> {
         ),
         (
             ZAP.to_string(),
-            both(Script {
-                cry: Some(hook(|_ctx| {
-                    vec![effects::damage(json_as(
-                        json!({ "to": { "of": "enemyHero" }, "amount": ZAP_DAMAGE }),
-                    ))]
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                vec![effects::damage(json_as(
+                    json!({ "to": { "of": "enemyHero" }, "amount": ZAP_DAMAGE }),
+                ))]
+            })),
         ),
         (
             WASP.to_string(),
@@ -434,10 +422,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
         ),
         (
             WIPE.to_string(),
-            both(Script {
-                cry: Some(hook(|_ctx| vec![effects::destroy_all(json_as(json!({})))])),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| vec![effects::destroy_all(json_as(json!({})))])),
         ),
         (
             OFFERING.to_string(),

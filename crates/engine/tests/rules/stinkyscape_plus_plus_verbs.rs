@@ -12,7 +12,9 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 use jackioh_engine::zones::is_locked;
 
-use crate::rules::fixtures::harness::{apply_now, live, run_effect, run_on_sink, setup_catalog, slot};
+use crate::rules::fixtures::harness::{
+    apply_now, back_slot, live, run_effect, run_on_sink, setup_catalog, slot, unit_slot,
+};
 use crate::rules::fixtures::resources::{RESOURCE_SCRIPTS, RESOURCES, resources_catalog};
 
 /// A plain Unit on either side.
@@ -68,7 +70,7 @@ fn register() {
 /// The top card of `player`'s backrow zone `lane`.
 fn backrow_card(s: &Scenario, player: PlayerId, lane: i32) -> CardInstance {
     must(
-        card_at(s.state(), slot(player, Row::Backrow, lane)).cloned(),
+        card_at(s.state(), back_slot(player, lane)).cloned(),
         "a backrow card",
     )
 }
@@ -379,10 +381,10 @@ mod r5681003_summon_arrives_with {
         assert_eq!(landed.def_id, FIELD_SPELL);
         assert_eq!(landed.giga, Some(true), "it takes its four zones (R3546000)");
         let span = [
-            slot(P1, Row::Backrow, 1),
-            slot(P1, Row::Units, 1),
-            slot(P1, Row::Backrow, 2),
-            slot(P1, Row::Units, 2),
+            back_slot(P1, 1),
+            unit_slot(P1, 1),
+            back_slot(P1, 2),
+            unit_slot(P1, 2),
         ];
         let mut locked = locked_zones(&events);
         locked.sort_by_key(|at| (at.lane, at.row == Row::Backrow));
@@ -412,7 +414,7 @@ mod r5681003_summon_arrives_with {
             summon_of(UNIT, None, Some(vec![Keyword::Crater])),
             P1,
         );
-        assert_eq!(locked_zones(&events), vec![slot(P1, Row::Units, 2)]);
+        assert_eq!(locked_zones(&events), vec![unit_slot(P1, 2)]);
         assert!(has_keyword(
             &unit_view(s.state(), &s.unit_at(P1, 2)).keywords,
             KeywordKind::Crater
@@ -445,7 +447,7 @@ mod r5681003_summon_arrives_with {
             }),
             P1,
         );
-        assert_eq!(locked_zones(&events), vec![slot(P1, Row::Units, 4)]);
+        assert_eq!(locked_zones(&events), vec![unit_slot(P1, 4)]);
     }
 
     #[test]

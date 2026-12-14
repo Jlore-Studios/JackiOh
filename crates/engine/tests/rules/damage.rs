@@ -12,7 +12,7 @@ use crate::rules::fixtures::damage_combat::{
     bolt, cancel_gambit, grunt, playing, recorder, solar, wall as spell_target,
 };
 use crate::rules::fixtures::harness::{
-    events_of_type, in_hand, json_of, live, new_game, put, put_at, slot, with_sink,
+    back_slot, events_of_type, in_hand, json_of, live, new_game, put, put_at, unit_slot, with_sink,
 };
 use crate::rules::fixtures::scripts::anti_oneshot;
 use crate::rules::fixtures::stinkyscape_verbs::{MASOCHISM, PLAIN, REDIRECT_CAP, register_stinkyscape_verbs};
@@ -77,8 +77,8 @@ mod the_damage_pipeline_s4_4_m2_t3 {
     #[test]
     fn step_0_spell_damage_raises_a_spell_s_hit_and_not_a_unit_s() {
         let mut state = playing("damage-step-0");
-        let mage = put_at(&mut state, &solar.id, slot(P1, Row::Units, 1));
-        let target = put_at(&mut state, &spell_target.id, slot(P2, Row::Units, 1));
+        let mage = put_at(&mut state, &solar.id, unit_slot(P1, 1));
+        let target = put_at(&mut state, &spell_target.id, unit_slot(P2, 1));
         let spell = in_hand(&mut state, &bolt.id, P1, 1).remove(0);
         with_sink(&mut state, |sink| {
             assert_eq!(spell_damage_of(sink.state, P1), 2);
@@ -124,7 +124,7 @@ mod the_damage_pipeline_s4_4_m2_t3 {
     #[test]
     fn step_1_divine_shield_negates_a_10_hit_fully_and_is_gone_and_the_next_hit_lands() {
         let mut state = game();
-        let target = put_at(&mut state, &shielded.id, slot(P2, Row::Units, 1));
+        let target = put_at(&mut state, &shielded.id, unit_slot(P2, 1));
         with_sink(&mut state, |sink| {
             assert_eq!(hit(sink, None, on_unit(&target.id), 10, None), 0);
             let now = live(sink.state, &target.id);
@@ -153,7 +153,7 @@ mod the_damage_pipeline_s4_4_m2_t3 {
     #[test]
     fn step_2_armor_7_turns_a_7_into_0_defense_adds_1_big_d_fender_adds_2_more_true_strike_ignores_it() {
         let mut state = game();
-        let target = put_at(&mut state, &armored.id, slot(P2, Row::Units, 1));
+        let target = put_at(&mut state, &armored.id, unit_slot(P2, 1));
         with_sink(&mut state, |sink| {
             assert_eq!(unit_view(sink.state, &live(sink.state, &target.id)).armor, 7);
             assert_eq!(hit(sink, None, on_unit(&target.id), 7, None), 0);
@@ -168,7 +168,7 @@ mod the_damage_pipeline_s4_4_m2_t3 {
             assert_eq!(hit(sink, None, on_unit(&target.id), 8, None), 0);
 
             // Big D-fender's aura: its controller's Defense units get Armor +2 (§10.4 layer 5).
-            put_at(sink.state, &big_dfender.id, slot(P2, Row::Units, 2));
+            put_at(sink.state, &big_dfender.id, unit_slot(P2, 2));
             assert_eq!(unit_view(sink.state, &live(sink.state, &target.id)).armor, 10);
             assert_eq!(hit(sink, None, on_unit(&target.id), 10, None), 0);
             assert_eq!(hit(sink, None, on_unit(&target.id), 12, None), 2);
@@ -191,16 +191,16 @@ mod the_damage_pipeline_s4_4_m2_t3 {
     #[test]
     fn r346_step_2_a_source_with_pierce_skips_armor_on_a_unit_and_a_hero_and_nothing_else() {
         let mut state = game();
-        let target = put_at(&mut state, &armored.id, slot(P2, Row::Units, 1)); // Armor 7
-        let shielded_target = put_at(&mut state, &shielded.id, slot(P2, Row::Units, 2));
-        let wall = put_at(&mut state, &indestructible.id, slot(P2, Row::Units, 3));
-        let source = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let target = put_at(&mut state, &armored.id, unit_slot(P2, 1)); // Armor 7
+        let shielded_target = put_at(&mut state, &shielded.id, unit_slot(P2, 2));
+        let wall = put_at(&mut state, &indestructible.id, unit_slot(P2, 3));
+        let source = put_at(&mut state, &plain.id, unit_slot(P1, 1));
         find_instance_mut(&mut state, &source.id)
             .expect("on the field")
             .granted_keywords
             .push(Keyword::Pierce);
         state.players[P2].hero.armor = 5;
-        put_at(&mut state, &anti_oneshot().id, slot(P2, Row::Backrow, 1));
+        put_at(&mut state, &anti_oneshot().id, back_slot(P2, 1));
         with_sink(&mut state, |sink| {
             find_instance_mut(sink.state, &target.id)
                 .expect("on the field")
@@ -234,8 +234,8 @@ mod the_damage_pipeline_s4_4_m2_t3 {
     #[test]
     fn step_3_the_hero_cap_clamps_12_to_4_3_when_radiant_and_applies_to_a_hero_only() {
         let mut state = game();
-        put_at(&mut state, &anti_oneshot().id, slot(P1, Row::Backrow, 1));
-        let own = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &anti_oneshot().id, back_slot(P1, 1));
+        let own = put_at(&mut state, &plain.id, unit_slot(P1, 1));
         with_sink(&mut state, |sink| {
             assert_eq!(hit(sink, None, on_hero(P1), 12, None), ANTI_ONESHOT_CAP.base);
             assert_eq!(
@@ -255,7 +255,7 @@ mod the_damage_pipeline_s4_4_m2_t3 {
         put(
             &mut radiant,
             &anti_oneshot().id,
-            slot(P1, Row::Backrow, 1),
+            back_slot(P1, 1),
             json!({ "radiant": true }),
         );
         assert_eq!(
@@ -268,7 +268,7 @@ mod the_damage_pipeline_s4_4_m2_t3 {
     #[test]
     fn r383_step_3_an_anti_oneshot_armor_standing_in_a_unit_zone_animated_still_caps_its_hero() {
         let mut state = game();
-        put_at(&mut state, &anti_oneshot().id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &anti_oneshot().id, unit_slot(P1, 1));
         assert_eq!(
             with_sink(&mut state, |sink| hit(sink, None, on_hero(P1), 12, None)),
             ANTI_ONESHOT_CAP.base
@@ -279,7 +279,7 @@ mod the_damage_pipeline_s4_4_m2_t3 {
         put(
             &mut radiant,
             &anti_oneshot().id,
-            slot(P1, Row::Units, 1),
+            unit_slot(P1, 1),
             json!({ "radiant": true }),
         );
         assert_eq!(
@@ -291,8 +291,8 @@ mod the_damage_pipeline_s4_4_m2_t3 {
     #[test]
     fn step_4_an_indestructible_unit_takes_0_stays_on_the_field_and_emits_no_damage_event() {
         let mut state = game();
-        let target = put_at(&mut state, &indestructible.id, slot(P2, Row::Units, 3));
-        let source = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let target = put_at(&mut state, &indestructible.id, unit_slot(P2, 3));
+        let source = put_at(&mut state, &plain.id, unit_slot(P1, 1));
         with_sink(&mut state, |sink| {
             assert_eq!(hit(sink, Some(&source.id), on_unit(&target.id), 99, None), 0);
             assert_eq!(
@@ -310,7 +310,7 @@ mod the_damage_pipeline_s4_4_m2_t3 {
             assert_eq!(now.marked_destroyed, None);
             assert_eq!(unit_view(sink.state, &now).health, 4);
             assert_eq!(
-                card_at(sink.state, slot(P2, Row::Units, 3)).map(|card| card.id.clone()),
+                card_at(sink.state, unit_slot(P2, 3)).map(|card| card.id.clone()),
                 Some(target.id.clone())
             );
             assert_eq!(events_of_type(sink.events, GameEventType::Damage).len(), 0);
@@ -320,8 +320,8 @@ mod the_damage_pipeline_s4_4_m2_t3 {
     #[test]
     fn step_4a_a_hit_that_alone_would_be_lethal_meets_the_replacement_before_anything_is_dealt() {
         let mut state = playing("damage-step-4a");
-        let attacker = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
-        put_at(&mut state, &cancel_gambit.id, slot(P2, Row::Backrow, 1));
+        let attacker = put_at(&mut state, &grunt.id, unit_slot(P1, 1));
+        put_at(&mut state, &cancel_gambit.id, back_slot(P2, 1));
         let action =
             json!({ "type": "attack", "attackerId": attacker.id, "targetId": "hero-p2", "playerId": "p1" });
 
@@ -344,8 +344,8 @@ mod the_damage_pipeline_s4_4_m2_t3 {
     #[test]
     fn step_5_the_damage_event_carries_the_amount_actually_dealt() {
         let mut state = game();
-        let source = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
-        let target = put_at(&mut state, &armored.id, slot(P2, Row::Units, 1));
+        let source = put_at(&mut state, &plain.id, unit_slot(P1, 1));
+        let target = put_at(&mut state, &armored.id, unit_slot(P2, 1));
         with_sink(&mut state, |sink| {
             assert_eq!(
                 hit(
@@ -381,8 +381,8 @@ mod the_damage_pipeline_s4_4_m2_t3 {
      {
         // Step 6 is the `damage` event on-damage triggers fire from.
         let mut state = game();
-        let armor = put_at(&mut state, &armored.id, slot(P2, Row::Units, 1));
-        let shield = put_at(&mut state, &shielded.id, slot(P2, Row::Units, 2));
+        let armor = put_at(&mut state, &armored.id, unit_slot(P2, 1));
+        let shield = put_at(&mut state, &shielded.id, unit_slot(P2, 2));
         with_sink(&mut state, |sink| {
             assert_eq!(hit(sink, None, on_unit(&armor.id), 7, None), 0);
             assert_eq!(live(sink.state, &armor.id).damage, 0);
@@ -410,8 +410,8 @@ mod the_damage_pipeline_s4_4_m2_t3 {
     fn r85_an_effect_may_state_its_damage_has_lifesteal_without_the_source_carrying_the_keyword() {
         let mut state = game();
         // A plain source: no Lifesteal (§6.1).
-        let source = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
-        let armor = put_at(&mut state, &armored.id, slot(P2, Row::Units, 1)); // Armor 7
+        let source = put_at(&mut state, &plain.id, unit_slot(P1, 1));
+        let armor = put_at(&mut state, &armored.id, unit_slot(P2, 1)); // Armor 7
         state.players[P1].hero.health = 20;
         with_sink(&mut state, |sink| {
             assert!(!unit_has(
@@ -464,9 +464,9 @@ mod the_damage_pipeline_s4_4_m2_t3 {
     #[test]
     fn r63_step_7_poisonous_destroys_on_1_dealt_not_on_0_and_never_affects_a_hero() {
         let mut state = game();
-        let source = put_at(&mut state, &poisonous.id, slot(P1, Row::Units, 1));
-        let victim = put_at(&mut state, &big_body.id, slot(P2, Row::Units, 1));
-        let armor = put_at(&mut state, &armored.id, slot(P2, Row::Units, 2));
+        let source = put_at(&mut state, &poisonous.id, unit_slot(P1, 1));
+        let victim = put_at(&mut state, &big_body.id, unit_slot(P2, 1));
+        let armor = put_at(&mut state, &armored.id, unit_slot(P2, 2));
         with_sink(&mut state, |sink| {
             assert_eq!(hit(sink, Some(&source.id), on_unit(&victim.id), 1, None), 1);
             let now = live(sink.state, &victim.id);
@@ -488,8 +488,8 @@ mod the_damage_pipeline_s4_4_m2_t3 {
     fn step_8_lifesteal_heals_the_source_s_controller_s_hero_by_the_amount_dealt_after_armor() {
         let mut state = game();
         state.players[P1].hero.health = 20;
-        let source = put_at(&mut state, &lifestealer.id, slot(P1, Row::Units, 1));
-        let target = put_at(&mut state, &armored.id, slot(P2, Row::Units, 1));
+        let source = put_at(&mut state, &lifestealer.id, unit_slot(P1, 1));
+        let target = put_at(&mut state, &armored.id, unit_slot(P2, 1));
         with_sink(&mut state, |sink| {
             assert_eq!(hit(sink, Some(&source.id), on_unit(&target.id), 10, None), 3);
             assert_eq!(sink.state.players[P1].hero.health, 23);
@@ -511,10 +511,10 @@ mod the_damage_pipeline_s4_4_m2_t3 {
      {
         let attacking = || Some(json!({ "attacking": true }));
         let mut state = game();
-        let source = put_at(&mut state, &trampler.id, slot(P1, Row::Units, 1));
-        let target = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
-        let spare = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
-        let other = put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
+        let source = put_at(&mut state, &trampler.id, unit_slot(P1, 1));
+        let target = put_at(&mut state, &plain.id, unit_slot(P2, 1));
+        let spare = put_at(&mut state, &plain.id, unit_slot(P2, 2));
+        let other = put_at(&mut state, &plain.id, unit_slot(P2, 3));
         with_sink(&mut state, |sink| {
             // R1750000: only an attack's hit, a strike back or a card's text tramples; all 10 land.
             assert_eq!(hit(sink, Some(&source.id), on_unit(&other.id), 10, None), 10);
@@ -555,8 +555,8 @@ mod the_damage_pipeline_s4_4_m2_t3 {
 
         // Trample plus Lifesteal heals the total once: 3 to the unit, 7 to the hero.
         let mut both = game();
-        let drainer = put_at(&mut both, &trample_lifesteal.id, slot(P1, Row::Units, 1));
-        let victim = put_at(&mut both, &plain.id, slot(P2, Row::Units, 1));
+        let drainer = put_at(&mut both, &trample_lifesteal.id, unit_slot(P1, 1));
+        let victim = put_at(&mut both, &plain.id, unit_slot(P2, 1));
         with_sink(&mut both, |sink| {
             assert_eq!(
                 hit(sink, Some(&drainer.id), on_unit(&victim.id), 10, attacking()),
@@ -572,12 +572,12 @@ mod the_damage_pipeline_s4_4_m2_t3 {
     fn r63_step_10_cleave_hits_both_neighbours_for_the_attacker_s_attack_never_across_sides_and_through_a_divine_shield()
      {
         let mut state = game();
-        let attacker = put_at(&mut state, &cleaver.id, slot(P1, Row::Units, 3));
-        let own_left = put_at(&mut state, &big_body.id, slot(P1, Row::Units, 2));
-        let own_right = put_at(&mut state, &big_body.id, slot(P1, Row::Units, 4));
-        let defender = put_at(&mut state, &big_body.id, slot(P2, Row::Units, 3));
-        let left = put_at(&mut state, &big_body.id, slot(P2, Row::Units, 2));
-        let right = put_at(&mut state, &big_body.id, slot(P2, Row::Units, 4));
+        let attacker = put_at(&mut state, &cleaver.id, unit_slot(P1, 3));
+        let own_left = put_at(&mut state, &big_body.id, unit_slot(P1, 2));
+        let own_right = put_at(&mut state, &big_body.id, unit_slot(P1, 4));
+        let defender = put_at(&mut state, &big_body.id, unit_slot(P2, 3));
+        let left = put_at(&mut state, &big_body.id, unit_slot(P2, 2));
+        let right = put_at(&mut state, &big_body.id, unit_slot(P2, 4));
         let all_combat = with_sink(&mut state, |sink| {
             let striking = live(sink.state, &attacker.id);
             let struck = live(sink.state, &defender.id);
@@ -597,10 +597,10 @@ mod the_damage_pipeline_s4_4_m2_t3 {
 
         // Cleave belongs to the attack: the defender's Divine Shield does not stop it.
         let mut shield_state = game();
-        let striker = put_at(&mut shield_state, &cleaver.id, slot(P1, Row::Units, 3));
-        let shield = put_at(&mut shield_state, &shielded.id, slot(P2, Row::Units, 3));
-        let next_to = put_at(&mut shield_state, &big_body.id, slot(P2, Row::Units, 2));
-        let also_next_to = put_at(&mut shield_state, &big_body.id, slot(P2, Row::Units, 4));
+        let striker = put_at(&mut shield_state, &cleaver.id, unit_slot(P1, 3));
+        let shield = put_at(&mut shield_state, &shielded.id, unit_slot(P2, 3));
+        let next_to = put_at(&mut shield_state, &big_body.id, unit_slot(P2, 2));
+        let also_next_to = put_at(&mut shield_state, &big_body.id, unit_slot(P2, 4));
         with_sink(&mut shield_state, |sink| {
             let striking = live(sink.state, &striker.id);
             let struck = live(sink.state, &shield.id);
@@ -621,7 +621,7 @@ mod r18_r19_heal_and_lose_health_s6_3_m2_t3 {
     #[test]
     fn heals_a_unit_only_up_to_its_max_health_and_heal_to_full_removes_all_damage() {
         let mut state = game();
-        let unit = put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1)); // 5/10
+        let unit = put_at(&mut state, &big_body.id, unit_slot(P1, 1)); // 5/10
         find_instance_mut(&mut state, &unit.id)
             .expect("on the field")
             .damage = 4;
@@ -674,7 +674,7 @@ mod r18_r19_heal_and_lose_health_s6_3_m2_t3 {
     #[test]
     fn r18_lose_health_bypasses_armor_the_hero_cap_and_the_damage_event() {
         let mut state = game();
-        put_at(&mut state, &anti_oneshot().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &anti_oneshot().id, back_slot(P1, 1));
         state.players[P1].hero.armor = 5;
         with_sink(&mut state, |sink| {
             assert_eq!(lose_health(sink, P1, 12), 12);
@@ -745,7 +745,7 @@ mod on_damage_triggers_s4_4_step_6_m2_t3 {
         );
         register_scripts(scripts);
 
-        let fauci = put_at(&mut state, &fauci_def.id, slot(P2, Row::Units, 1));
+        let fauci = put_at(&mut state, &fauci_def.id, unit_slot(P2, 1));
         with_sink(&mut state, |sink| {
             assert_eq!(hit(sink, None, on_unit(&fauci.id), 2, None), 2);
             settle(sink, Default::default());

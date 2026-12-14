@@ -4,7 +4,7 @@
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{act_result, both, in_hand, new_game, put_at, slot};
+use crate::rules::fixtures::harness::{act_result, back_slot, both, cry_script, in_hand, new_game, put_at};
 
 fn def(name: &str, type_: &str, cost: i32, index: i32) -> CardDef {
     json_as(json!({
@@ -74,20 +74,8 @@ fn scripts() -> IndexMap<String, CardScripts> {
     scripts.insert(counter_field().id, both(counter(false)));
     scripts.insert(counter_trap().id, both(counter(false)));
     scripts.insert(opponents_only().id, both(counter(true)));
-    scripts.insert(
-        two().id,
-        both(Script {
-            cry: Some(hook(|_ctx| vec![])),
-            ..Script::default()
-        }),
-    );
-    scripts.insert(
-        one().id,
-        both(Script {
-            cry: Some(hook(|_ctx| vec![])),
-            ..Script::default()
-        }),
-    );
+    scripts.insert(two().id, both(cry_script(|_ctx| vec![])));
+    scripts.insert(one().id, both(cry_script(|_ctx| vec![])));
     scripts
 }
 
@@ -139,7 +127,7 @@ mod r667_the_counter_warning_on_the_viewers_hand {
     #[test]
     fn r667_marks_each_seats_own_hand_cards_that_a_field_card_would_counter_at_every_price_and_no_others() {
         let mut state = playing("r658-field");
-        put_at(&mut state, &counter_field().id, slot(P2, Row::Backrow, 1));
+        put_at(&mut state, &counter_field().id, back_slot(P2, 1));
 
         assert_eq!(warned(&view_for(&state, P1)), vec![two().id]);
         assert_eq!(warned(&view_for(&state, P2)), vec![two().id]);
@@ -164,7 +152,7 @@ mod r667_the_counter_warning_on_the_viewers_hand {
     #[test]
     fn r667_a_counter_that_covers_only_its_controllers_opponent_warns_only_them() {
         let mut state = playing("r658-opponent");
-        put_at(&mut state, &opponents_only().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &opponents_only().id, back_slot(P1, 1));
 
         assert_eq!(warned(&view_for(&state, P1)), Vec::<String>::new());
         assert_eq!(warned(&view_for(&state, P2)), vec![two().id]);
@@ -181,14 +169,14 @@ mod r667_the_counter_warning_on_the_viewers_hand {
 
         // A Trap answers through `traps.rs`, not the trigger dispatch, and face-down is unreadable (R97).
         let mut trapped = playing("r658-trap");
-        put_at(&mut trapped, &counter_trap().id, slot(P2, Row::Backrow, 1));
+        put_at(&mut trapped, &counter_trap().id, back_slot(P2, 1));
         assert_eq!(warned(&view_for(&trapped, P1)), Vec::<String>::new());
     }
 
     #[test]
     fn r667_the_warning_is_the_viewers_own_it_is_asked_for_one_hand_and_lists_that_hands_ids() {
         let mut state = playing("r658-ids");
-        put_at(&mut state, &counter_field().id, slot(P1, Row::Backrow, 2));
+        put_at(&mut state, &counter_field().id, back_slot(P1, 2));
         let ids = |state: &GameState, player: PlayerId| -> Vec<String> {
             state.players[player]
                 .hand

@@ -8,7 +8,7 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::view_for::view_for;
 
 use super::fixtures::board_geometry::*;
-use super::fixtures::harness::{id_at, live, run_effect, run_with_targets, slot};
+use super::fixtures::harness::{id_at, live, run_effect, run_with_targets, unit_slot};
 
 /// p1's main phase with `p1` and `p2` as given, cards to draw; each test ends its own turns.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
@@ -483,9 +483,6 @@ mod r3554009_occupied_summon {
         assert_eq!(where_is(s.state(), &below), "exile");
         let crater = s.unit(P1, 2).expect("the crater").id.clone();
         assert_eq!(live(s.state(), &crater).def_id, CRATER);
-        assert!(
-            is_locked(s.state(), slot(P1, Row::Units, 2)),
-            "Crater locks its zone"
-        );
+        assert!(is_locked(s.state(), unit_slot(P1, 2)), "Crater locks its zone");
     }
 }

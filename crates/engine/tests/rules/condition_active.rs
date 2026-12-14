@@ -17,7 +17,8 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::harness::{
-    in_hand, json_of, live, matches_object, new_game, own_hand, put_at, slot, spread, with_sink,
+    back_slot, in_hand, json_of, live, matches_object, new_game, own_hand, put_at, spread, unit_slot,
+    with_sink,
 };
 
 fn def(name: &str, type_: &str, index: i32, extra: Value) -> CardDef {
@@ -556,8 +557,8 @@ mod r195_condition_active_stays_off_a_hand_card_outside_its_playable_window_b2 {
     fn r195_b2_after_the_game_has_ended_nothing_carries_the_flag_hand_or_field() {
         let (mut state, hooks) = game("r195-b2-over");
         let spell = one(in_hand(&mut state, &glow_spell().id, P1, 1));
-        put_at(&mut state, &glow_unit().id, slot(P1, Row::Units, 1));
-        put_at(&mut state, &glow_trap().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &glow_unit().id, unit_slot(P1, 1));
+        put_at(&mut state, &glow_trap().id, back_slot(P1, 1));
         state.result = Some(GameResult {
             winner: Winner::P2,
             reason: GameOverReason::HeroDeath,
@@ -613,7 +614,7 @@ mod r195_condition_active_on_the_viewer_s_own_field_b3 {
     fn r195_b3_a_unit_the_viewer_controls_carries_the_flag_on_the_viewer_s_turn_asked_as_field_with_yourturn_true()
      {
         let (mut state, hooks) = game("r195-b3-unit-own-turn");
-        let unit = put_at(&mut state, &glow_unit().id, slot(P1, Row::Units, 2));
+        let unit = put_at(&mut state, &glow_unit().id, unit_slot(P1, 2));
 
         let view = view_for(&state, P1);
 
@@ -631,7 +632,7 @@ mod r195_condition_active_on_the_viewer_s_own_field_b3 {
     fn r195_b3_the_same_unit_still_carries_it_on_the_opponent_s_turn_asked_with_yourturn_false() {
         let (mut state, hooks) = game("r195-b3-unit-their-turn");
         state.active = P2;
-        let unit = put_at(&mut state, &glow_unit().id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &glow_unit().id, unit_slot(P1, 1));
 
         let view = view_for(&state, P1);
 
@@ -650,9 +651,9 @@ mod r195_condition_active_on_the_viewer_s_own_field_b3 {
             let (mut state, hooks) = game(&format!("r195-b3-backrow-{active}"));
             hooks.clear(Which::Base);
             state.active = active;
-            let trap = put_at(&mut state, &glow_trap().id, slot(P1, Row::Backrow, 1));
-            let field_trap = put_at(&mut state, &glow_field_trap().id, slot(P1, Row::Backrow, 2));
-            let field_spell = put_at(&mut state, &glow_field_spell().id, slot(P1, Row::Backrow, 3));
+            let trap = put_at(&mut state, &glow_trap().id, back_slot(P1, 1));
+            let field_trap = put_at(&mut state, &glow_field_trap().id, back_slot(P1, 2));
+            let field_spell = put_at(&mut state, &glow_field_spell().id, back_slot(P1, 3));
 
             let view = view_for(&state, P1);
 
@@ -679,8 +680,8 @@ mod r195_condition_active_on_the_viewer_s_own_field_b3 {
     fn r195_b3_a_field_card_is_asked_outside_the_main_phase_and_with_a_prompt_open_and_still_carries_the_flag()
      {
         let (mut state, _hooks) = game("r195-b3-field-prompt");
-        put_at(&mut state, &glow_unit().id, slot(P1, Row::Units, 1));
-        put_at(&mut state, &glow_trap().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &glow_unit().id, unit_slot(P1, 1));
+        put_at(&mut state, &glow_trap().id, back_slot(P1, 1));
         open_mode_prompt(&mut state, P2);
 
         let with_prompt = view_for(&state, P1);
@@ -698,8 +699,8 @@ mod r195_condition_active_on_the_viewer_s_own_field_b3 {
     fn r195_b3_a_field_card_whose_hook_returns_false_carries_no_key() {
         let (mut state, hooks) = game("r195-b3-field-false");
         hooks.answer(Which::Base, false);
-        put_at(&mut state, &glow_unit().id, slot(P1, Row::Units, 1));
-        put_at(&mut state, &glow_trap().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &glow_unit().id, unit_slot(P1, 1));
+        put_at(&mut state, &glow_trap().id, back_slot(P1, 1));
 
         let view = view_for(&state, P1);
 
@@ -711,7 +712,7 @@ mod r195_condition_active_on_the_viewer_s_own_field_b3 {
     #[test]
     fn r195_b3_a_unit_the_viewer_controls_but_does_not_own_carries_it_its_owner_s_view_does_not() {
         let (mut state, hooks) = game("r195-b3-stolen");
-        let stolen = put_at(&mut state, &glow_unit().id, slot(P1, Row::Units, 3));
+        let stolen = put_at(&mut state, &glow_unit().id, unit_slot(P1, 3));
         find_instance_mut(&mut state, &stolen.id)
             .expect("on the field")
             .owner = P2;
@@ -766,13 +767,13 @@ mod r195_condition_active_on_the_viewer_s_own_field_b3 {
     #[test]
     fn r195_b3_a_buried_card_is_never_asked_only_the_top_of_its_pile_is() {
         let (mut state, hooks) = game("r195-b3-buried");
-        let buried = put_at(&mut state, &glow_unit().id, slot(P1, Row::Units, 3));
+        let buried = put_at(&mut state, &glow_unit().id, unit_slot(P1, 3));
         let mut top = new_instance(&mut state, &plain_stack().id, P1, Zone::Hand { player: P1 });
         let top_id = top.id.clone();
         assert!(place_on_field(
             &mut state,
             &mut top,
-            slot(P1, Row::Units, 3),
+            unit_slot(P1, 3),
             json_as(json!({ "stack": true }))
         ));
 
@@ -790,13 +791,13 @@ mod r195_condition_active_on_the_viewer_s_own_field_b3 {
     #[test]
     fn r195_b3_a_hooked_top_of_a_stack_pile_carries_the_flag_while_the_hooked_card_under_it_is_not_asked() {
         let (mut state, hooks) = game("r195-b3-hooked-top");
-        let buried = put_at(&mut state, &glow_unit().id, slot(P1, Row::Units, 4));
+        let buried = put_at(&mut state, &glow_unit().id, unit_slot(P1, 4));
         let mut top = new_instance(&mut state, &glow_stack().id, P1, Zone::Hand { player: P1 });
         let top_id = top.id.clone();
         assert!(place_on_field(
             &mut state,
             &mut top,
-            slot(P1, Row::Units, 4),
+            unit_slot(P1, 4),
             json_as(json!({ "stack": true }))
         ));
 
@@ -815,7 +816,7 @@ mod r195_condition_active_on_the_viewer_s_own_field_b3 {
     fn r195_b3_condition_active_asks_a_field_card_on_the_opponent_s_turn_with_yourturn_false() {
         let (mut state, hooks) = game("r195-b3-direct");
         state.active = P2;
-        let unit = put_at(&mut state, &glow_unit().id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &glow_unit().id, unit_slot(P1, 1));
 
         assert!(condition_active(
             &state,
@@ -842,15 +843,15 @@ mod r195_condition_active_is_the_viewer_s_alone_b4 {
      {
         let (mut state, hooks) = game("r195-b4-opponent-view");
         let hand = one(in_hand(&mut state, &glow_spell().id, P1, 1));
-        let unit = put_at(&mut state, &glow_unit().id, slot(P1, Row::Units, 1));
-        let trap = put_at(&mut state, &glow_trap().id, slot(P1, Row::Backrow, 1));
-        let field_spell = put_at(&mut state, &glow_field_spell().id, slot(P1, Row::Backrow, 2));
-        let fired_field_trap = put_at(&mut state, &glow_field_trap().id, slot(P1, Row::Backrow, 3));
+        let unit = put_at(&mut state, &glow_unit().id, unit_slot(P1, 1));
+        let trap = put_at(&mut state, &glow_trap().id, back_slot(P1, 1));
+        let field_spell = put_at(&mut state, &glow_field_spell().id, back_slot(P1, 2));
+        let fired_field_trap = put_at(&mut state, &glow_field_trap().id, back_slot(P1, 3));
         find_instance_mut(&mut state, &fired_field_trap.id)
             .expect("in the backrow")
             .face_up = Some(true);
         // p2's own hooked unit, for p2's view.
-        let their_unit = put_at(&mut state, &glow_unit().id, slot(P2, Row::Units, 2));
+        let their_unit = put_at(&mut state, &glow_unit().id, unit_slot(P2, 2));
 
         let mine = view_for(&state, P1);
         assert!(glows(Some(&hand_card(&mine, &hand.id))));
@@ -897,7 +898,7 @@ mod r195_condition_active_is_the_viewer_s_alone_b4 {
     #[test]
     fn r195_b4_condition_active_refuses_a_field_card_the_viewer_does_not_control_without_asking_the_hook() {
         let (mut state, hooks) = game("r195-b4-direct");
-        let theirs = put_at(&mut state, &glow_unit().id, slot(P2, Row::Units, 1));
+        let theirs = put_at(&mut state, &glow_unit().id, unit_slot(P2, 1));
 
         assert!(!condition_active(
             &state,
@@ -920,11 +921,11 @@ mod r195_condition_active_is_the_viewer_s_alone_b4 {
             in_hand(&mut state, &unscripted_unit().id, player, 1);
             in_hand(&mut state, &transient_unit().id, player, 1);
         }
-        put_at(&mut state, &quiet_unit().id, slot(P1, Row::Units, 1));
-        put_at(&mut state, &unscripted_unit().id, slot(P1, Row::Units, 2));
-        let transient = put_at(&mut state, &transient_unit().id, slot(P1, Row::Units, 3));
-        put_at(&mut state, &transient_unit().id, slot(P2, Row::Units, 1));
-        put_at(&mut state, &quiet_unit().id, slot(P2, Row::Units, 2));
+        put_at(&mut state, &quiet_unit().id, unit_slot(P1, 1));
+        put_at(&mut state, &unscripted_unit().id, unit_slot(P1, 2));
+        let transient = put_at(&mut state, &transient_unit().id, unit_slot(P1, 3));
+        put_at(&mut state, &transient_unit().id, unit_slot(P2, 1));
+        put_at(&mut state, &quiet_unit().id, unit_slot(P2, 2));
 
         for active in [P1, P2] {
             state.active = active;
@@ -1048,7 +1049,7 @@ mod r196_a_fusion_s_condition_met_is_its_ingredients_hooks_or_ed {
     #[test]
     fn r196_r77_a_fusion_kept_on_the_field_glows_for_its_controller_when_either_hook_holds() {
         let (mut state, hooks) = game("r196-field");
-        let target = put_at(&mut state, &glow_a().id, slot(P1, Row::Units, 2));
+        let target = put_at(&mut state, &glow_a().id, unit_slot(P1, 2));
         let ingredient = one(in_hand(&mut state, &glow_b().id, P1, 1));
         let fused = with_sink(&mut state, |sink| {
             let target = find_instance(sink.state, &target.id).cloned();

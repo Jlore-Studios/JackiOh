@@ -15,7 +15,7 @@ use jackioh_engine::effects::{
 };
 use jackioh_engine::testkit::*;
 
-use super::harness::{both, spread};
+use super::harness::{both, cry_script, spread};
 use super::resources::{ASTEROID, MYTHIC, RESOURCE_SCRIPTS, resources_catalog};
 
 /// What the aimer's Cry deals its chosen target.
@@ -155,19 +155,13 @@ fn anomaly_script(board: Value) -> CardScripts {
 
 /// A Cry replacing its caster's board with `args`, a `replaceBoard` argument.
 fn preset_script(args: Value) -> CardScripts {
-    both(Script {
-        cry: Some(hook(move |_ctx| vec![replace_board(json_as(args.clone()))])),
-        ..Script::default()
-    })
+    both(cry_script(move |_ctx| vec![replace_board(json_as(args.clone()))]))
 }
 
 fn probe_script() -> CardScripts {
-    both(Script {
-        cry: Some(hook(|_ctx| {
-            vec![scan_for_anomaly(json_as(json!({ "defId": found.id })))]
-        })),
-        ..Script::default()
-    })
+    both(cry_script(|_ctx| {
+        vec![scan_for_anomaly(json_as(json!({ "defId": found.id })))]
+    }))
 }
 
 fn to_enemy_hero(amount: i32) -> Effect {
@@ -264,19 +258,13 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         ),
         (
             banisher.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| {
-                    vec![exile_all(json_as(json!({ "side": "self", "excludeSelf": true })))]
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                vec![exile_all(json_as(json!({ "side": "self", "excludeSelf": true })))]
+            })),
         ),
         (
             ward.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| vec![to_enemy_hero(WARD_DAMAGE)])),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| vec![to_enemy_hero(WARD_DAMAGE)])),
         ),
         (
             greeter.id.clone(),
@@ -292,21 +280,17 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         ),
         (
             spinner.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| {
-                    vec![rotate(json_as(json!({ "direction": "right" })))]
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                vec![rotate(json_as(json!({ "direction": "right" })))]
+            })),
         ),
         (probe.id.clone(), probe_script()),
         (lucky_probe.id.clone(), probe_script()),
         (
             wipe.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| vec![destroy_all(json_as(json!({ "side": "any" })))])),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                vec![destroy_all(json_as(json!({ "side": "any" })))]
+            })),
         ),
         (
             anomaly.id.clone(),
@@ -374,10 +358,7 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         ),
         (
             flier.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| vec![to_enemy_hero(FLIER_DAMAGE)])),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| vec![to_enemy_hero(FLIER_DAMAGE)])),
         ),
         (
             hangar.id.clone(),

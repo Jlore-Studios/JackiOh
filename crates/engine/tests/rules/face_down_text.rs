@@ -7,7 +7,7 @@ use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::unit_def;
-use crate::rules::fixtures::harness::{both, in_hand, new_game, put_at, slot};
+use crate::rules::fixtures::harness::{back_slot, both, in_hand, new_game, put_at, static_script, unit_slot};
 
 const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
@@ -77,13 +77,6 @@ fn statics() -> CardDef {
     def("statics", 14879)
 }
 
-fn flags(flags: StaticFlags) -> Script {
-    Script {
-        static_flags: Some(flags),
-        ..Script::default()
-    }
-}
-
 fn aura_script(live_face_down: bool) -> Script {
     Script {
         aura: Some(aura_hook(|args| {
@@ -105,7 +98,7 @@ fn scripts() -> Vec<(String, CardScripts)> {
     vec![
         (
             armor().id,
-            both(flags(StaticFlags {
+            both(static_script(StaticFlags {
                 hero_armor: Some(FlagOrCount::Flag(true)),
                 ..StaticFlags::default()
             })),
@@ -125,7 +118,7 @@ fn scripts() -> Vec<(String, CardScripts)> {
         ),
         (
             reserves().id,
-            both(flags(StaticFlags {
+            both(static_script(StaticFlags {
                 infinite_reserves: Some(true),
                 ..StaticFlags::default()
             })),
@@ -201,8 +194,8 @@ enum Face {
 /// The Trap at p1's backrow 1 set per `face`, p2's 4/4 at units 1.
 fn board(seed: &str, trap: &str, face: Face) -> (GameState, CardInstance) {
     let mut state = game(seed);
-    let card = put_at(&mut state, trap, slot(P1, Row::Backrow, 1));
-    put_at(&mut state, &body().id, slot(P2, Row::Units, 1));
+    let card = put_at(&mut state, trap, back_slot(P1, 1));
+    put_at(&mut state, &body().id, unit_slot(P2, 1));
     let live = find_instance_mut(&mut state, &card.id).expect("the trap is set");
     match face {
         Face::Down => {}
@@ -302,8 +295,8 @@ mod r1487000_a_face_down_cards_lasting_text_sleeps_until_it_is_revealed_or_face_
     #[test]
     fn r1487000_a_face_down_trap_fused_with_hero_armor_gives_none_and_still_fires_on_its_trigger() {
         let mut state = game("fused");
-        let trap = put_at(&mut state, &firing().id, slot(P2, Row::Backrow, 1));
-        let played = put_at(&mut state, &body().id, slot(P1, Row::Units, 1));
+        let trap = put_at(&mut state, &firing().id, back_slot(P2, 1));
+        let played = put_at(&mut state, &body().id, unit_slot(P1, 1));
         let ingredient = in_hand(&mut state, &armor().id, P2, 1)
             .into_iter()
             .next()

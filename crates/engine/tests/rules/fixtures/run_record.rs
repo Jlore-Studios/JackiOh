@@ -16,7 +16,7 @@ use jackioh_engine::testkit::seams::record_destroy_mark;
 use jackioh_engine::testkit::*;
 use jackioh_engine::zones::{ZoneSlot, active_units_of};
 
-use super::harness::both;
+use super::harness::{both, cry_script};
 
 /// The enemy zone `crush_past_immunity`'s card crushes.
 pub const CRUSHED_LANE: i32 = 1;
@@ -133,10 +133,7 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
     IndexMap::from([
         (
             reach.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| vec![reach_past_immunity()])),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| vec![reach_past_immunity()])),
         ),
         (
             later.id.clone(),
@@ -187,31 +184,19 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         ),
         (
             mark.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| vec![mark_past_immunity(None)])),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| vec![mark_past_immunity(None)])),
         ),
         (
             mark_unit.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| vec![mark_past_immunity(None)])),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| vec![mark_past_immunity(None)])),
         ),
         (
             crush.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| vec![mark_past_immunity(Some(CRUSHED_LANE))])),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| vec![mark_past_immunity(Some(CRUSHED_LANE))])),
         ),
         (
             switch.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| vec![switch_past_immunity()])),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| vec![switch_past_immunity()])),
         ),
         (
             shield.id.clone(),

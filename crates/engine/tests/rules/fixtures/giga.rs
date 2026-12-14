@@ -4,7 +4,7 @@
 use jackioh_engine::effects::damage;
 use jackioh_engine::testkit::*;
 
-use super::harness::both;
+use super::harness::{both, static_script};
 
 /// (0) 2/6 Unit with GIGA.
 pub const GIGA_UNIT: &str = "giga-unit";
@@ -77,26 +77,20 @@ fn card(
 
 /// "Tribute 1" (R391), read off staticFlags.tribute.
 fn tribute_1() -> Script {
-    Script {
-        static_flags: Some(StaticFlags {
-            tribute: Some(1),
-            ..StaticFlags::default()
-        }),
-        ..Script::default()
-    }
+    static_script(StaticFlags {
+        tribute: Some(1),
+        ..StaticFlags::default()
+    })
 }
 
 pub fn scripts() -> IndexMap<String, CardScripts> {
     let entries: Vec<(&str, Script)> = vec![
         (
             LANE_ONLY,
-            Script {
-                static_flags: Some(StaticFlags {
-                    attacked_only_from_lane: Some(true),
-                    ..StaticFlags::default()
-                }),
-                ..Script::default()
-            },
+            static_script(StaticFlags {
+                attacked_only_from_lane: Some(true),
+                ..StaticFlags::default()
+            }),
         ),
         (
             GROWER,

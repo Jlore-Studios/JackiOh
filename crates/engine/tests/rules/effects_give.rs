@@ -8,7 +8,8 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::harness::{
-    Bench, act, act_logged, events_of_type, ids, in_hand, live, live_mut, pluck, put_at, set_library, slot,
+    Bench, act, act_logged, back_slot, events_of_type, ids, in_hand, live, live_mut, pluck, put_at,
+    set_library, unit_slot,
 };
 use crate::rules::fixtures::prompt_harness::{
     answer_keys, board, cast_now, expect_replays, hand_card, open_as, replayable, round_trip,
@@ -219,7 +220,7 @@ mod e16_cards_handed_from_one_hand_to_the_other_classic_9 {
 
     fn taxed(seed: &str, radiant: bool) -> GameState {
         let mut state = board(seed);
-        let trap = put_at(&mut state, &income_tax().id, slot(P1, Row::Backrow, 2));
+        let trap = put_at(&mut state, &income_tax().id, back_slot(P1, 2));
         live_mut(&mut state, &trap.id).radiant = radiant;
         in_hand(&mut state, &plain.id, P2, 2);
         in_hand(&mut state, &grunt().id, P2, 1);
@@ -455,7 +456,7 @@ mod e16_a_draw_from_the_other_player_s_deck_classic_58 {
     #[test]
     fn e16_common_resources_draws_at_its_controller_s_start_of_turn() {
         let mut state = board("resources-turn");
-        put_at(&mut state, &common_resources().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &common_resources().id, back_slot(P1, 1));
         set_library(&mut state, P1, &[plain.id.clone(), plain.id.clone()]);
         let theirs = set_library(&mut state, P2, &[plain.id.clone(), grunt().id, glitch().id]);
         state.active = P2;
@@ -475,10 +476,10 @@ mod r466_a_card_taken_off_the_field {
     fn r466_a_face_up_card_reads_to_both_a_face_down_one_to_whoever_controlled_it_neither_once_hidden_from_them_now()
      {
         let mut state = board("field-steal");
-        let face_up = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
-        let own_trap = put_at(&mut state, &income_tax().id, slot(P2, Row::Backrow, 1));
+        let face_up = put_at(&mut state, &plain.id, unit_slot(P2, 1));
+        let own_trap = put_at(&mut state, &income_tax().id, back_slot(P2, 1));
         // p2's trap, taken over by p1 earlier (R33: the controller reads a face-down trap, not its owner).
-        let taken_trap = put_at(&mut state, &income_tax().id, slot(P1, Row::Backrow, 2));
+        let taken_trap = put_at(&mut state, &income_tax().id, back_slot(P1, 2));
         live_mut(&mut state, &taken_trap.id).owner = P2;
         let mut sink = Bench::new(&state);
         for id in [&face_up.id, &own_trap.id, &taken_trap.id] {
@@ -603,7 +604,7 @@ mod e16_and_e3_a_draw_from_the_other_player_s_deck_is_the_drawer_s_draw_for_thei
             },
         );
         register_scripts(registry);
-        put_at(&mut state, limiter_id, slot(P2, Row::Units, 1));
+        put_at(&mut state, limiter_id, unit_slot(P2, 1));
         state.players[P1].draws = Some(DrawCount {
             turn: state.turn,
             count: 1,

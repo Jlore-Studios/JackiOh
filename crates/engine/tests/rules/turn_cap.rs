@@ -6,7 +6,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::vanilla_deck;
-use crate::rules::fixtures::harness::{act, act_result, new_game, put_at, slot};
+use crate::rules::fixtures::harness::{act, act_result, back_slot, new_game, put_at};
 use crate::rules::fixtures::scripts::infinite_reserves;
 
 /// Past both mulligans, p1's main phase on turn 1; only End turn ends a turn.
@@ -46,8 +46,8 @@ mod r389_b4_3_the_turn_cap {
         assert_eq!(TURN_CAP_PLAYER_TURNS, 60);
         let mut state = playing("reserves");
         // #75 Infinite Reserves turns every empty-library draw into a card: no hero fatigues.
-        put_at(&mut state, &infinite_reserves().id, slot(P1, Row::Backrow, 1));
-        put_at(&mut state, &infinite_reserves().id, slot(P2, Row::Backrow, 1));
+        put_at(&mut state, &infinite_reserves().id, back_slot(P1, 1));
+        put_at(&mut state, &infinite_reserves().id, back_slot(P2, 1));
         let over = pass_until_over(state);
         assert_eq!(
             over.result,
@@ -67,7 +67,7 @@ mod r389_b4_3_the_turn_cap {
     fn r2_r389_nothing_moves_past_the_turn_cap() {
         let mut state = playing("past");
         for player in [P1, P2] {
-            put_at(&mut state, &infinite_reserves().id, slot(player, Row::Backrow, 1));
+            put_at(&mut state, &infinite_reserves().id, back_slot(player, 1));
         }
         while state.turn < TURN_CAP_PLAYER_TURNS && state.result.is_none() {
             state = act(&state, json!({ "type": "endTurn", "playerId": state.active }));

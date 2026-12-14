@@ -5,7 +5,9 @@
 use jackioh_engine::testkit::*;
 use jackioh_engine::zones::is_locked;
 
-use super::fixtures::harness::{act, act_result, apply_now, events_of_type, put_at, set_library, slot};
+use super::fixtures::harness::{
+    act, act_result, apply_now, back_slot, events_of_type, put_at, set_library, slot, unit_slot,
+};
 use super::fixtures::keywords_783::{
     board_783 as playing, crater_cloaked, crater_field, crater_moon, crater_reborn, crater_spell,
     crater_trap, crater_unit, flicker_all, plague_field, plain_unit, recruiter, stacker, summon_crater,
@@ -22,7 +24,7 @@ fn in_hand(state: &mut GameState, def_id: &str, player: PlayerId) -> CardInstanc
 }
 
 fn unit_zone(lane: i32) -> ZoneSlot {
-    slot(P1, Row::Units, lane)
+    unit_slot(P1, lane)
 }
 
 fn play_into(state: &GameState, id: &str, row: &str, lane: i32) -> ReduceResult {
@@ -163,7 +165,7 @@ mod r783010_crater_arrivals {
         );
         assert_eq!(unit_in(&state, 2), Some(set.id.clone()));
         assert!(is_locked(&state, unit_zone(2)));
-        assert!(!is_locked(&state, slot(P1, Row::Backrow, 2)));
+        assert!(!is_locked(&state, back_slot(P1, 2)));
         assert_eq!(locked_count(&state), 1);
     }
 
@@ -207,19 +209,19 @@ mod r783011_crater_traps {
     fn r783011_a_crater_trap_locks_as_it_fires_a_spell_locks_nothing() {
         // The enemy's Crater Trap fires on p1's play and Locks its backrow zone.
         let mut state = playing("r783011-trap");
-        put_at(&mut state, &crater_trap().id, slot(P2, Row::Backrow, 3));
+        put_at(&mut state, &crater_trap().id, back_slot(P2, 3));
         let card = in_hand(&mut state, &plain_unit().id, P1);
         let before = state.players.p1.hero.health;
         let result = play_into(&state, &card.id, "units", 1);
         assert_eq!(result.error, None);
         assert_eq!(events_of_type(&result.events, GameEventType::TrapFired).len(), 1);
         assert_eq!(result.state.players.p1.hero.health, before - 1);
-        assert!(is_locked(&result.state, slot(P2, Row::Backrow, 3)));
+        assert!(is_locked(&result.state, back_slot(P2, 3)));
         assert_eq!(locked_count(&result.state), 1);
 
         // Firing as it replaces an event (§5.1, R33) Locks its zone too.
         let mut moon = playing("r783011-replacement");
-        put_at(&mut moon, &crater_moon().id, slot(P2, Row::Backrow, 4));
+        put_at(&mut moon, &crater_moon().id, back_slot(P2, 4));
         moon.players.p1.hero.health -= 5;
         let hurt = moon.players.p1.hero.health;
         let mut events: Vec<GameEvent> = Vec::new();
@@ -244,7 +246,7 @@ mod r783011_crater_traps {
         }
         assert_eq!(events_of_type(&events, GameEventType::TrapFired).len(), 1);
         assert_eq!(moon.players.p1.hero.health, hurt - 2);
-        assert!(is_locked(&moon, slot(P2, Row::Backrow, 4)));
+        assert!(is_locked(&moon, back_slot(P2, 4)));
         assert_eq!(locked_count(&moon), 1);
 
         // Crater on a Spell does nothing (a Field Spell's is R1850006's).
@@ -265,7 +267,7 @@ mod r1850006_crater_field_spells {
     use super::*;
 
     fn backrow_zone(lane: i32) -> ZoneSlot {
-        slot(P1, Row::Backrow, lane)
+        back_slot(P1, lane)
     }
 
     #[test]
@@ -353,10 +355,10 @@ mod r4693000_giga_craters {
     /// Lanes `lane` and `lane + 1`, both rows: a GIGA anchored at `lane`'s four zones.
     fn span(lane: i32) -> [ZoneSlot; 4] {
         [
-            slot(P1, Row::Units, lane),
-            slot(P1, Row::Backrow, lane),
-            slot(P1, Row::Units, lane + 1),
-            slot(P1, Row::Backrow, lane + 1),
+            unit_slot(P1, lane),
+            back_slot(P1, lane),
+            unit_slot(P1, lane + 1),
+            back_slot(P1, lane + 1),
         ]
     }
 
@@ -444,7 +446,7 @@ mod r4693000_giga_craters {
         );
         let trap = live(s.state(), &trap.id);
         let ((), events) = run_on_sink(s.state_mut(), |sink| {
-            jackioh_engine::crater::lock_on_firing(sink, &trap, Some(slot(P1, Row::Backrow, 1)));
+            jackioh_engine::crater::lock_on_firing(sink, &trap, Some(back_slot(P1, 1)));
         });
         assert_eq!(locked_events(&events).len(), 4);
         assert_span_locked(s.state(), 1, "a GIGA Trap firing");

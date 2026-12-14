@@ -15,7 +15,8 @@ use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::harness::{
-    events_json, events_of_type, ids_of, json_of, panics_with, put_at, setup_catalog, sink_for, slot,
+    back_slot, events_json, events_of_type, ids_of, json_of, panics_with, put_at, setup_catalog, sink_for,
+    unit_slot,
 };
 use crate::rules::fixtures::papaya::{
     body, curve, curve_now, curve_quickdraw, field, register_papaya_fixtures, snare, token,
@@ -400,7 +401,7 @@ mod r831003_each_cell_is_discovered_among_3_random_cells {
     #[test]
     fn r97_r177_the_other_seat_sees_only_how_many_cells_the_options_are_cells_never_cards() {
         let mut state = game("papaya-hidden");
-        let trap = put_at(&mut state, &snare().id, slot(P2, Row::Backrow, 2));
+        let trap = put_at(&mut state, &snare().id, back_slot(P2, 2));
         cast_now(&mut state, &curve().id, P1, false);
         // R2739000: how many cells are on offer, never which.
         assert_eq!(
@@ -461,7 +462,7 @@ mod r422_every_card_on_the_curve_is_exiled {
     #[test]
     fn r422_a_face_down_trap_on_the_curve_is_exiled_and_the_exile_names_it_openly_to_both_players() {
         let mut state = game("papaya-trap");
-        let trap = put_at(&mut state, &snare().id, slot(P2, Row::Backrow, 4));
+        let trap = put_at(&mut state, &snare().id, back_slot(P2, 4));
         assert_ne!(trap.face_up, Some(true));
         cast_now(&mut state, &curve().id, P1, false);
         pick(&mut state, 0, 3);
@@ -488,7 +489,7 @@ mod r422_every_card_on_the_curve_is_exiled {
     #[test]
     fn r11_a_unit_token_on_the_curve_ceases_to_exist_instead_of_reaching_the_exile_pile() {
         let mut state = game("papaya-token");
-        let made = put_at(&mut state, &token().id, slot(P2, Row::Units, 1));
+        let made = put_at(&mut state, &token().id, unit_slot(P2, 1));
         draw_curve(&mut state, &[(0, 2)], false);
         assert!(find_instance(&state, &made.id).is_none());
         assert!(state.players.p2.exile.is_empty());
@@ -498,18 +499,18 @@ mod r422_every_card_on_the_curve_is_exiled {
     fn s3_2_r13_the_top_of_a_stack_pile_is_exiled_and_the_card_beneath_resumes_not_exiled_by_the_same_curve()
     {
         let mut state = game("papaya-stack");
-        let beneath = put_at(&mut state, &body().id, slot(P2, Row::Units, 2));
+        let beneath = put_at(&mut state, &body().id, unit_slot(P2, 2));
         let mut top = new_instance(&mut state, &body().id, P2, Zone::Hand { player: P2 });
         assert!(place_on_field(
             &mut state,
             &mut top,
-            slot(P2, Row::Units, 2),
+            unit_slot(P2, 2),
             PlaceOnFieldOptions { stack: Some(true) }
         ));
         draw_curve(&mut state, &[(1, 2)], false);
         assert_eq!(zone_name(&state, &top.id), Some(ZoneName::Exile));
         assert_eq!(
-            card_at(&state, slot(P2, Row::Units, 2)).map(|card| card.id.clone()),
+            card_at(&state, unit_slot(P2, 2)).map(|card| card.id.clone()),
             Some(beneath.id.clone())
         );
         assert_eq!(zone_name(&state, &beneath.id), Some(ZoneName::Field));

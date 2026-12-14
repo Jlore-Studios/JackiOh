@@ -4,7 +4,9 @@ use jackioh_engine::effects::{damage, summon, summon_copy, summon_random};
 use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 
-use super::fixtures::harness::{both, events_of_type, live, live_mut, new_game, put_at, slot, spread};
+use super::fixtures::harness::{
+    back_slot, both, cry_script, events_of_type, live, live_mut, new_game, put_at, spread, unit_slot,
+};
 
 fn def_of_kind(name: &str, index: i32, type_: &str, overrides: Value) -> CardDef {
     let mut def = json!({
@@ -66,14 +68,11 @@ fn scripts() -> IndexMap<String, CardScripts> {
     let mut scripts = IndexMap::new();
     scripts.insert(
         crier().id,
-        both(Script {
-            cry: Some(hook(|_ctx| {
-                vec![damage(json_as(
-                    json!({ "to": { "of": "enemyHero" }, "amount": 3 }),
-                ))]
-            })),
-            ..Script::default()
-        }),
+        both(cry_script(|_ctx| {
+            vec![damage(json_as(
+                json!({ "to": { "of": "enemyHero" }, "amount": 3 }),
+            ))]
+        })),
     );
     scripts
 }
@@ -138,7 +137,7 @@ fn put_radiant(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstanc
 }
 
 fn unit_in(state: &GameState, lane: i32, player: PlayerId) -> Option<CardInstance> {
-    card_at(state, slot(player, Row::Units, lane)).cloned()
+    card_at(state, unit_slot(player, lane)).cloned()
 }
 
 fn keyword_kinds_at(state: &GameState, lane: i32) -> Vec<KeywordKind> {
@@ -222,7 +221,7 @@ mod summon_with_random_keywords_r21_s7_80 {
     fn r21_grants_nothing_when_the_summon_fizzled_and_takes_no_draw_for_it() {
         let mut state = game("kw-fizzle");
         for lane in [1, 2, 3, 4, 5] {
-            put_at(&mut state, &body().id, slot(P1, Row::Units, lane));
+            put_at(&mut state, &body().id, unit_slot(P1, lane));
         }
         let cursor_before = state.rng_cursor;
 
@@ -246,7 +245,7 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
     #[test]
     fn r57_keeps_the_radiant_flag_the_buffs_the_granted_keywords_vanilla_and_stats_override() {
         let mut state = game("copy-keeps");
-        let source = put_radiant(&mut state, &body().id, slot(P1, Row::Units, 2));
+        let source = put_radiant(&mut state, &body().id, unit_slot(P1, 2));
         {
             let card = live_mut(&mut state, &source.id);
             card.buffs = AttackHealth { attack: 2, health: 3 };
@@ -306,7 +305,7 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
     #[test]
     fn r57_resets_damage_exertion_counters_and_summoned_turn_on_the_copy() {
         let mut state = game("copy-resets");
-        let source = put_at(&mut state, &body().id, slot(P1, Row::Units, 2));
+        let source = put_at(&mut state, &body().id, unit_slot(P1, 2));
         {
             let card = live_mut(&mut state, &source.id);
             card.damage = 4;
@@ -363,7 +362,7 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
     #[test]
     fn s8_3_61_r781003_vanilla_true_and_granted_keywords_false_drop_the_buffs_and_keep_the_radiant_flag() {
         let mut state = game("copy-postdoc");
-        let source = put_radiant(&mut state, &body().id, slot(P1, Row::Units, 2));
+        let source = put_radiant(&mut state, &body().id, unit_slot(P1, 2));
         {
             let card = live_mut(&mut state, &source.id);
             card.buffs = AttackHealth { attack: 1, health: 1 };
@@ -400,7 +399,7 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
     #[test]
     fn s6_2_the_copy_fires_no_cry_where_the_sources_own_cry_is_observable() {
         let mut state = game("copy-no-cry");
-        let source = put_at(&mut state, &crier().id, slot(P1, Row::Units, 1));
+        let source = put_at(&mut state, &crier().id, unit_slot(P1, 1));
         let before = state.players.p2.hero.health;
 
         let events = run(
@@ -438,9 +437,9 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
     #[test]
     fn r64_fizzles_silently_with_a_full_row_creating_nothing() {
         let mut state = game("copy-full");
-        let source = put_at(&mut state, &body().id, slot(P1, Row::Units, 1));
+        let source = put_at(&mut state, &body().id, unit_slot(P1, 1));
         for lane in [2, 3, 4, 5] {
-            put_at(&mut state, &body().id, slot(P1, Row::Units, lane));
+            put_at(&mut state, &body().id, unit_slot(P1, lane));
         }
         let ids_before = state.next_id;
 
@@ -519,7 +518,7 @@ mod summon_random_s5_1_s10_7_r60_67 {
     fn s5_1_never_summons_the_requesting_cards_own_definition() {
         for seed in 0..12 {
             let mut state = game(&format!("random-exclude-{seed}"));
-            let self_ = put_at(&mut state, &pool_a().id, slot(P1, Row::Units, 5));
+            let self_ = put_at(&mut state, &pool_a().id, unit_slot(P1, 5));
 
             run(
                 &mut state,
@@ -547,7 +546,7 @@ mod summon_random_s5_1_s10_7_r60_67 {
         );
 
         assert_eq!(summoned_rows_and_lanes(&events), vec![(Row::Backrow, 2)]);
-        let trap = card_at(&state, slot(P1, Row::Backrow, 2)).cloned();
+        let trap = card_at(&state, back_slot(P1, 2)).cloned();
         assert_eq!(
             trap.as_ref().map(|card| card.def_id.clone()),
             Some(pool_trap().id)
@@ -558,7 +557,7 @@ mod summon_random_s5_1_s10_7_r60_67 {
     #[test]
     fn r47_fizzles_on_an_occupied_backrow_lane_but_a_locked_one_takes_the_summon_r688() {
         let mut occupied = game("random-occupied");
-        put_at(&mut occupied, &pool_trap().id, slot(P1, Row::Backrow, 2));
+        put_at(&mut occupied, &pool_trap().id, back_slot(P1, 2));
         let before = occupied.next_id;
         assert!(
             run(
@@ -574,7 +573,7 @@ mod summon_random_s5_1_s10_7_r60_67 {
 
         // A Lock refuses plays, not summons: the summon lands, the lock stays.
         let mut locked = game("random-locked");
-        lock_zone(&mut locked, slot(P1, Row::Backrow, 2));
+        lock_zone(&mut locked, back_slot(P1, 2));
         assert!(
             !run(
                 &mut locked,
@@ -586,7 +585,7 @@ mod summon_random_s5_1_s10_7_r60_67 {
             .is_empty()
         );
         assert_eq!(
-            card_at(&locked, slot(P1, Row::Backrow, 2)).map(|card| card.def_id.clone()),
+            card_at(&locked, back_slot(P1, 2)).map(|card| card.def_id.clone()),
             Some(pool_trap().id)
         );
     }

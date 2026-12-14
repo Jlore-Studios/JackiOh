@@ -17,7 +17,7 @@ use jackioh_engine::effects::{
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use super::harness::{both, new_game, next_action};
+use super::harness::{both, cry_script, new_game, next_action};
 
 /// A face as def-literal JSON.
 fn face(text: &str, extra: Value) -> Value {
@@ -339,15 +339,12 @@ fn toxins_aura<'a>(state: &'a GameState, me: &'a CardInstance, per: i32) -> Vec<
 }
 
 fn plague_book_face(count: i32) -> Script {
-    Script {
-        cry: Some(hook(move |_ctx| {
-            vec![
-                place_plague_tokens(json_as(json!({ "count": count }))),
-                damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 1 }))),
-            ]
-        })),
-        ..Script::default()
-    }
+    cry_script(move |_ctx| {
+        vec![
+            place_plague_tokens(json_as(json!({ "count": count }))),
+            damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 1 }))),
+        ]
+    })
 }
 
 fn outbreak_face(amount: i32) -> Script {
@@ -382,16 +379,13 @@ fn lab_face(radiant: bool) -> Script {
 }
 
 fn slop_face(radiant: bool) -> Script {
-    Script {
-        cry: Some(hook(move |_ctx| {
-            let mut args = json!({ "count": 3, "query": { "tags": ["AI"], "token": true } });
-            if radiant {
-                args["radiant"] = json!(true);
-            }
-            vec![fuse_generated(json_as(args))]
-        })),
-        ..Script::default()
-    }
+    cry_script(move |_ctx| {
+        let mut args = json!({ "count": 3, "query": { "tags": ["AI"], "token": true } });
+        if radiant {
+            args["radiant"] = json!(true);
+        }
+        vec![fuse_generated(json_as(args))]
+    })
 }
 
 static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
@@ -460,24 +454,18 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         ),
         (
             dusting.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| {
-                    vec![place_plague_each(json_as(json!({
-                        "scope": { "side": "any", "rows": ["units", "backrow"] },
-                        "amount": 1,
-                    })))]
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                vec![place_plague_each(json_as(json!({
+                    "scope": { "side": "any", "rows": ["units", "backrow"] },
+                    "amount": 1,
+                })))]
+            })),
         ),
         (
             scatter.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| {
-                    vec![place_plague_random(json_as(json!({ "count": 2, "amount": 1 })))]
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                vec![place_plague_random(json_as(json!({ "count": 2, "amount": 1 })))]
+            })),
         ),
         (
             charger.id.clone(),
@@ -511,15 +499,12 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         ),
         (
             deck_fusion.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| {
-                    vec![fuse_random_into(json_as(json!({
-                        "into": { "pile": "library" },
-                        "query": { "defId": *LAB_POOL },
-                    })))]
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                vec![fuse_random_into(json_as(json!({
+                    "into": { "pile": "library" },
+                    "query": { "defId": *LAB_POOL },
+                })))]
+            })),
         ),
         (
             fuser.id.clone(),
@@ -530,17 +515,11 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         ),
         (
             juhan.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| vec![transform_beneath(Default::default())])),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| vec![transform_beneath(Default::default())])),
         ),
         (
             pile_on.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| vec![recruit_all(Default::default())])),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| vec![recruit_all(Default::default())])),
         ),
         (
             asker.id.clone(),

@@ -8,8 +8,8 @@ use crate::rules::fixtures::combat::{
 };
 use crate::rules::fixtures::field::{flush, playing as field_playing, tower};
 use crate::rules::fixtures::harness::{
-    act, act_result, events_of_type, expect_match, in_hand, input, json_of, live,
-    past_the_mulligans as playing, put, put_at, sink_for, slot,
+    act, act_result, back_slot, events_of_type, expect_match, in_hand, input, json_of, live,
+    past_the_mulligans as playing, put, put_at, sink_for, unit_slot,
 };
 
 fn refusal(check: Result<(), EngineError>) -> Option<String> {
@@ -112,14 +112,14 @@ mod positions_and_exertion_m2_t1 {
         assert_eq!(view.armor, 0);
 
         // Any other entry is the same.
-        let summoned = put_at(&mut played, &plain.id, slot(P1, Row::Units, 4));
+        let summoned = put_at(&mut played, &plain.id, unit_slot(P1, 4));
         assert_eq!(view_of(&played, &summoned.id).position, Position::Atk);
     }
 
     #[test]
     fn r6_a_unit_that_switched_position_cannot_attack_that_turn() {
         let mut state = playing("switch-then-attack");
-        put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &plain.id, unit_slot(P1, 1));
 
         let first = unit_in(&state, P1, 1).id;
         state = act(
@@ -168,7 +168,7 @@ mod positions_and_exertion_m2_t1 {
     #[test]
     fn a_unit_that_attacked_cannot_switch_position_that_turn_4_1() {
         let mut state = playing("attack-then-switch");
-        put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &plain.id, unit_slot(P1, 1));
 
         let attacker = unit_in(&state, P1, 1).id;
         state = act(
@@ -198,8 +198,8 @@ mod positions_and_exertion_m2_t1 {
     #[test]
     fn resets_both_exertions_at_the_controllers_next_turn_not_the_opponents_4_1() {
         let mut state = playing("exertion-reset");
-        put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
-        put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        put_at(&mut state, &plain.id, unit_slot(P1, 1));
+        put_at(&mut state, &plain.id, unit_slot(P1, 2));
 
         let first = unit_in(&state, P1, 1).id;
         state = act(
@@ -257,8 +257,8 @@ mod positions_and_exertion_m2_t1 {
     #[test]
     fn r49_deft_duelist_attacks_and_switches_in_one_turn() {
         let mut state = playing("deft-duelist");
-        put_at(&mut state, &deft_duelist.id, slot(P1, Row::Units, 1));
-        put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        put_at(&mut state, &deft_duelist.id, unit_slot(P1, 1));
+        put_at(&mut state, &plain.id, unit_slot(P1, 2));
 
         let first = unit_in(&state, P1, 1).id;
         state = act(
@@ -323,7 +323,7 @@ mod positions_and_exertion_m2_t1 {
     #[test]
     fn r20_a_unit_switched_by_a_spell_keeps_its_exertion() {
         let mut state = playing("r20");
-        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &plain.id, unit_slot(P1, 1));
 
         let (to_defense_events, to_defense_error) = switch_by_effect(&mut state, &unit, None);
         assert_eq!(to_defense_error, None);
@@ -376,9 +376,9 @@ mod positions_and_exertion_m2_t1 {
     #[test]
     fn defense_position_grants_taunt_4_1() {
         let mut state = playing("defense-taunt");
-        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
-        let open = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
-        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
+        let attacker = put_at(&mut state, &plain.id, unit_slot(P1, 1));
+        let open = put_at(&mut state, &plain.id, unit_slot(P2, 1));
+        let defender = put_at(&mut state, &plain.id, unit_slot(P2, 2));
 
         assert_eq!(attack_targets(&state, &live(&state, &attacker.id)).len(), 3); // both units and the hero
 
@@ -412,9 +412,9 @@ mod positions_and_exertion_m2_t1 {
     #[test]
     fn defense_armor_1_stacks_with_printed_armor_and_big_d_fenders_aura_4_1() {
         let mut state = playing("defense-armor");
-        let armor = put_at(&mut state, &armored.id, slot(P1, Row::Units, 1));
-        let dfender = put_at(&mut state, &big_dfender.id, slot(P1, Row::Units, 2));
-        let enemy = put_at(&mut state, &armored.id, slot(P2, Row::Units, 1));
+        let armor = put_at(&mut state, &armored.id, unit_slot(P1, 1));
+        let dfender = put_at(&mut state, &big_dfender.id, unit_slot(P1, 2));
+        let enemy = put_at(&mut state, &armored.id, unit_slot(P2, 1));
 
         // In Attack, neither bonus nor aura applies.
         assert_eq!(view_of(&state, &armor.id).armor, 7);
@@ -440,11 +440,11 @@ mod positions_and_exertion_m2_t1 {
         assert_eq!(view_of(&state, &enemy.id).armor, 8);
 
         let mut radiant_state = playing("defense-armor-radiant");
-        let radiant_armor = put_at(&mut radiant_state, &armored.id, slot(P1, Row::Units, 1));
+        let radiant_armor = put_at(&mut radiant_state, &armored.id, unit_slot(P1, 1));
         put(
             &mut radiant_state,
             &big_dfender.id,
-            slot(P1, Row::Units, 2),
+            unit_slot(P1, 2),
             json_as(json!({ "radiant": true })),
         );
         switch_by_effect(&mut radiant_state, &radiant_armor, Some(Position::Def));
@@ -454,8 +454,8 @@ mod positions_and_exertion_m2_t1 {
     #[test]
     fn spikey_pillow_cannot_be_switched_to_defense_position_4_1() {
         let mut state = playing("spikey-pillow");
-        put_at(&mut state, &spikey_pillow.id, slot(P1, Row::Units, 1));
-        put_at(&mut state, &taunter.id, slot(P1, Row::Units, 2));
+        put_at(&mut state, &spikey_pillow.id, unit_slot(P1, 1));
+        put_at(&mut state, &taunter.id, unit_slot(P1, 2));
 
         let pillow = unit_in(&state, P1, 1);
         assert_eq!(unit_view(&state, &pillow).position, Position::Atk);
@@ -540,12 +540,12 @@ mod positions_and_exertion_m2_t1 {
     #[test]
     fn lists_a_switch_exactly_when_reduce_accepts_it_4_1() {
         let mut state = field_playing("switch-agreement-exertions");
-        let sick = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
-        let switched = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
-        let attacked = put_at(&mut state, &plain.id, slot(P1, Row::Units, 3));
-        let windfury = put_at(&mut state, &windfurier.id, slot(P1, Row::Units, 4));
-        let deft = put_at(&mut state, &deft_duelist.id, slot(P1, Row::Units, 5));
-        let foe = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let sick = put_at(&mut state, &plain.id, unit_slot(P1, 1));
+        let switched = put_at(&mut state, &plain.id, unit_slot(P1, 2));
+        let attacked = put_at(&mut state, &plain.id, unit_slot(P1, 3));
+        let windfury = put_at(&mut state, &windfurier.id, unit_slot(P1, 4));
+        let deft = put_at(&mut state, &deft_duelist.id, unit_slot(P1, 5));
+        let foe = put_at(&mut state, &plain.id, unit_slot(P2, 1));
         let turn = state.turn;
         find_instance_mut(&mut state, &sick.id)
             .expect("the sick unit")
@@ -569,7 +569,7 @@ mod positions_and_exertion_m2_t1 {
         assert!(!switch_agrees(&state, &foe.id));
 
         let mut state = field_playing("switch-agreement-board");
-        put_at(&mut state, &tower.id, slot(P1, Row::Backrow, 2));
+        put_at(&mut state, &tower.id, back_slot(P1, 2));
         let rider = hand_card(&mut state, &plain.id, P1);
         flush(&mut state, P1, 10);
         state = act(
@@ -583,17 +583,17 @@ mod positions_and_exertion_m2_t1 {
                 .iter()
                 .any(|card| card.id == rider.id)
         );
-        let pillow_atk = put_at(&mut state, &spikey_pillow.id, slot(P1, Row::Units, 1));
-        let pillow_def = put_at(&mut state, &spikey_pillow.id, slot(P1, Row::Units, 2));
+        let pillow_atk = put_at(&mut state, &spikey_pillow.id, unit_slot(P1, 1));
+        let pillow_def = put_at(&mut state, &spikey_pillow.id, unit_slot(P1, 2));
         find_instance_mut(&mut state, &pillow_def.id)
             .expect("the pillow in Defense")
             .position = Some(Position::Def);
-        let dormant = put_at(&mut state, &plain.id, slot(P1, Row::Units, 3));
+        let dormant = put_at(&mut state, &plain.id, unit_slot(P1, 3));
         let mut top = new_instance(&mut state, &stacker.id, P1, Zone::Hand { player: P1 });
         assert!(place_on_field(
             &mut state,
             &mut top,
-            slot(P1, Row::Units, 3),
+            unit_slot(P1, 3),
             PlaceOnFieldOptions { stack: Some(true) }
         ));
         assert!(!switch_agrees(&state, &pillow_atk.id));
@@ -612,8 +612,8 @@ mod r2179000_indestructible_never_in_defense {
     #[test]
     fn r2179000_no_switch_to_defense_by_an_action_or_an_effect_and_the_list_agrees() {
         let mut state = playing("indestructible-no-defense");
-        let unit = put_at(&mut state, &indestructible.id, slot(P1, Row::Units, 1));
-        put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let unit = put_at(&mut state, &indestructible.id, unit_slot(P1, 1));
+        put_at(&mut state, &plain.id, unit_slot(P1, 2));
 
         assert!(!has_switch_for(&state, P1, Some(&unit.id)));
         assert!(has_switch_for(&state, P1, None));
@@ -644,8 +644,8 @@ mod r2179000_indestructible_never_in_defense {
     #[test]
     fn r2179000_one_standing_in_defense_switches_to_attack_at_the_state_check_spending_no_exertion() {
         let mut state = playing("indestructible-leaves-defense");
-        let unit = put_at(&mut state, &indestructible.id, slot(P1, Row::Units, 1));
-        let other = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let unit = put_at(&mut state, &indestructible.id, unit_slot(P1, 1));
+        let other = put_at(&mut state, &plain.id, unit_slot(P1, 2));
         for id in [&unit.id, &other.id] {
             find_instance_mut(&mut state, id).expect("a unit").position = Some(Position::Def);
         }
@@ -667,7 +667,7 @@ mod r2179000_indestructible_never_in_defense {
     #[test]
     fn r2179000_a_unit_given_indestructible_in_defense_leaves_it_and_one_that_loses_it_may_switch_again() {
         let mut state = playing("indestructible-given");
-        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &plain.id, unit_slot(P1, 1));
         state = act(
             &state,
             input(json!({ "type": "switchPosition", "instanceId": unit.id, "playerId": "p1" })),
@@ -683,7 +683,7 @@ mod r2179000_indestructible_never_in_defense {
         assert_eq!(live(&state, &unit.id).position, Some(Position::Atk));
 
         // A Vanilla strips a printed Indestructible (§6.3): the switch is back.
-        let printed = put_at(&mut state, &indestructible.id, slot(P1, Row::Units, 2));
+        let printed = put_at(&mut state, &indestructible.id, unit_slot(P1, 2));
         assert!(!has_switch_for(&state, P1, Some(&printed.id)));
         find_instance_mut(&mut state, &printed.id)
             .expect("the printed one")

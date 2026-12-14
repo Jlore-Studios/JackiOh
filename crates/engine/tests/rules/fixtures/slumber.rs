@@ -15,7 +15,7 @@ use jackioh_engine::prelude::{active_units_of, awaken, units_on_field_of, when_t
 use jackioh_engine::testkit::*;
 
 use super::combat::{big_body, plain};
-use super::harness::both;
+use super::harness::{both, cry_script};
 
 fn def(index: u32, name: &str, type_: &str, cost: i32, stats: (i32, i32), keywords: Value) -> CardDef {
     let (attack, health) = stats;
@@ -247,10 +247,9 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         ),
         (
             copycat.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| vec![effects::transform_beneath(json_as(json!({})))])),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                vec![effects::transform_beneath(json_as(json!({})))]
+            })),
         ),
         (
             snipe.id.clone(),

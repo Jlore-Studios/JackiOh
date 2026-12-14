@@ -14,7 +14,7 @@ use jackioh_engine::effects;
 use jackioh_engine::prelude::{draw_priced, fill_board, raise_times_played, set_stats_all, take_to_hand};
 use jackioh_engine::testkit::*;
 
-use super::harness::both;
+use super::harness::{both, cry_script, static_script};
 
 /// Harmony Spirit's 3/3.
 pub const SET_TO: i32 = 3;
@@ -103,17 +103,14 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
     IndexMap::from([
         (
             harmony.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| {
-                    vec![set_stats_all(json_as(json!({
-                        "side": "any",
-                        "excludeSelf": true,
-                        "attack": SET_TO,
-                        "health": SET_TO,
-                    })))]
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                vec![set_stats_all(json_as(json!({
+                    "side": "any",
+                    "excludeSelf": true,
+                    "attack": SET_TO,
+                    "health": SET_TO,
+                })))]
+            })),
         ),
         (
             banner.id.clone(),
@@ -163,45 +160,33 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         ),
         (
             summit.id.clone(),
-            both(Script {
-                static_flags: Some(StaticFlags {
-                    counts_plays: Some(true),
-                    ..StaticFlags::default()
-                }),
-                ..Script::default()
-            }),
+            both(static_script(StaticFlags {
+                counts_plays: Some(true),
+                ..StaticFlags::default()
+            })),
         ),
         (
             camp.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| {
-                    vec![
-                        raise_times_played(json_as(json!({ "defId": "b7-summit", "amount": RAISE_BY }))),
-                        raise_times_played(json_as(json!({ "defId": "b7-plain-spell", "amount": RAISE_BY }))),
-                    ]
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                vec![
+                    raise_times_played(json_as(json!({ "defId": "b7-summit", "amount": RAISE_BY }))),
+                    raise_times_played(json_as(json!({ "defId": "b7-plain-spell", "amount": RAISE_BY }))),
+                ]
+            })),
         ),
         (
             party.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| {
-                    vec![fill_board(json_as(
-                        json!({ "defId": "fx-token-rush", "chinese": true }),
-                    ))]
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                vec![fill_board(json_as(
+                    json!({ "defId": "fx-token-rush", "chinese": true }),
+                ))]
+            })),
         ),
         (
             xerox.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| {
-                    vec![draw_priced(json_as(json!({ "fillWithCopies": true })))]
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                vec![draw_priced(json_as(json!({ "fillWithCopies": true })))]
+            })),
         ),
         (
             spark.id.clone(),

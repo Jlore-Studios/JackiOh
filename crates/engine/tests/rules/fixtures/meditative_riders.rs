@@ -10,6 +10,7 @@ use std::sync::LazyLock;
 
 use serde_json::{Value, json};
 
+use super::harness::cry_script;
 use jackioh_engine::effects::{fuse_generated, gain_mana, grant_ability};
 use jackioh_engine::testkit::*;
 
@@ -217,15 +218,12 @@ pub static fuser: LazyLock<CardDef> = LazyLock::new(|| {
 });
 
 fn fuser_script() -> Script {
-    Script {
-        cry: Some(hook(|_ctx| {
-            vec![fuse_generated(json_as(json!({
-                "count": 2,
-                "pools": [{ "tags": ["Book"] }, { "tags": ["AI"] }],
-            })))]
-        })),
-        ..Script::default()
-    }
+    cry_script(|_ctx| {
+        vec![fuse_generated(json_as(json!({
+            "count": 2,
+            "pools": [{ "tags": ["Book"] }, { "tags": ["AI"] }],
+        })))]
+    })
 }
 
 /// MD-D26: notes each `manaSpent`.

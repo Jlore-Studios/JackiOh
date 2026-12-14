@@ -7,7 +7,7 @@ use jackioh_engine::effects::{self, FuseBoardIntoArgs, LoseMaxManaArgs};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{apply_now, setup_catalog};
+use crate::rules::fixtures::harness::{apply_now, cry_script, setup_catalog};
 
 const RADIANT_WORLD: &str = "s22-radiant-world";
 const UPGRADE_PILES: &str = "s22-upgrade-piles";
@@ -63,10 +63,7 @@ fn stalwart() -> CardDef {
 }
 
 fn spell_script(effects_of: impl Fn() -> Vec<Effect> + Send + Sync + 'static) -> CardScripts {
-    let script = Script {
-        cry: Some(hook(move |_ctx| effects_of())),
-        ..Script::default()
-    };
+    let script = cry_script(move |_ctx| effects_of());
     CardScripts {
         base: script.clone(),
         radiant: script,

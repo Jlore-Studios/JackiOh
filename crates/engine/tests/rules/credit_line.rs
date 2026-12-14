@@ -6,7 +6,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::credit::{body, lender, lender_open, playing, tapper};
-use crate::rules::fixtures::harness::{act, act_result, in_hand, live, put_at, sink_for, slot};
+use crate::rules::fixtures::harness::{act, act_result, back_slot, in_hand, live, put_at, sink_for};
 
 mod r1223_borrowing {
     use super::*;
@@ -14,7 +14,7 @@ mod r1223_borrowing {
     #[test]
     fn r1223_current_first_then_the_shortfall_is_borrowed() {
         let mut state = playing("credit-first");
-        put_at(&mut state, &lender().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &lender().id, back_slot(P1, 1));
         state.players.p1.mana.current = 2;
         let dealt = in_hand(&mut state, &body().id, P1, 1);
         let card = live(&state, only(&dealt));
@@ -38,7 +38,7 @@ mod r1223_borrowing {
     #[test]
     fn r1223_owing_never_passes_the_limit_legal_actions_and_refusal_agree() {
         let mut state = playing("credit-limit");
-        put_at(&mut state, &lender().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &lender().id, back_slot(P1, 1));
         state.players.p1.mana.current = 0;
         let first = only(&in_hand(&mut state, &body().id, P1, 2));
         let card = live(&state, &first);
@@ -90,8 +90,8 @@ mod r1223_borrowing {
     #[test]
     fn r1223_two_lenders_share_one_line() {
         let mut state = playing("credit-shared");
-        put_at(&mut state, &lender().id, slot(P1, Row::Backrow, 1));
-        put_at(&mut state, &lender_open().id, slot(P1, Row::Backrow, 2));
+        put_at(&mut state, &lender().id, back_slot(P1, 1));
+        put_at(&mut state, &lender_open().id, back_slot(P1, 2));
         // Two Jlarnas do not raise the limit: 4 over 4.
         let terms = credit_terms(&state, P1).expect("a line acts");
         assert_eq!(terms.limit, 4);
@@ -102,8 +102,8 @@ mod r1223_borrowing {
     #[test]
     fn r1223_x_and_activate_costs_borrow() {
         let mut state = playing("credit-x-activate");
-        put_at(&mut state, &lender().id, slot(P1, Row::Backrow, 1));
-        let tapper = put_at(&mut state, &tapper().id, slot(P1, Row::Backrow, 2));
+        put_at(&mut state, &lender().id, back_slot(P1, 1));
+        let tapper = put_at(&mut state, &tapper().id, back_slot(P1, 2));
         state.players.p1.mana.current = 1;
         // A mana-2 Activate works on 1 mana, borrowing 1.
         assert!(why_cannot_activate_ability(&state, P1, &tapper.id, Some("tap")).is_ok());
@@ -137,7 +137,7 @@ mod r1224_repayment {
     #[test]
     fn r1224_one_instalment_per_refresh_debts_add_up() {
         let mut state = playing("credit-add-up");
-        put_at(&mut state, &lender().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &lender().id, back_slot(P1, 1));
         state.players.p1.mana.current = 0;
         let owed = pay_on(&mut state, P1, 3);
         assert_eq!(owed, 3);
@@ -152,7 +152,7 @@ mod r1224_repayment {
     #[test]
     fn r1224_a_short_refresh_forgives_the_rest() {
         let mut state = playing("credit-forgiven");
-        put_at(&mut state, &lender().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &lender().id, back_slot(P1, 1));
         state.players.p1.owed_instalments = Some(vec![3, 1, 1, 1]);
         // A refresh giving nothing forgives the instalment: mana stays 0.
         refresh_for(&mut state, P1, 0);
@@ -164,7 +164,7 @@ mod r1224_repayment {
     #[test]
     fn r1224_the_debt_outlives_the_lender() {
         let mut state = playing("credit-outlives");
-        let lender = put_at(&mut state, &lender().id, slot(P1, Row::Backrow, 1));
+        let lender = put_at(&mut state, &lender().id, back_slot(P1, 1));
         state.players.p1.mana.current = 0;
         assert_eq!(pay_on(&mut state, P1, 2), 2);
         // The lender leaves; the schedule stays and still collects.
@@ -183,7 +183,7 @@ mod r1224_repayment {
     #[test]
     fn r1224_borrowing_on_the_opponents_turn() {
         let mut state = playing("credit-opponent-turn");
-        put_at(&mut state, &lender().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &lender().id, back_slot(P1, 1));
         // P2 to act; P1 still borrows, repaid from its own refreshes.
         state.active = P2;
         state.players.p1.mana.current = 1;
@@ -196,7 +196,7 @@ mod r1224_repayment {
     #[test]
     fn r1225_r1224_the_view_shows_the_offer_the_schedule_and_whether_it_was_used() {
         let mut state = playing("credit-view");
-        put_at(&mut state, &lender().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &lender().id, back_slot(P1, 1));
         let before = view_for(&state, P2).opponent.credit.expect("a line acts");
         assert_eq!(before.available, Some(4));
         assert!(before.owed.is_empty());

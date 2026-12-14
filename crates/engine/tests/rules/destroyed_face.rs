@@ -7,14 +7,14 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::field::playing;
-use crate::rules::fixtures::harness::{put, slot};
+use crate::rules::fixtures::harness::{put, unit_slot};
 
 fn killed(radiant: bool) -> Option<GameEvent> {
     let mut state = playing(&format!("destroyed-face-{radiant}"));
     let unit = put(
         &mut state,
         &plain.id,
-        slot(P2, Row::Units, 1),
+        unit_slot(P2, 1),
         json!({ "radiant": radiant }),
     );
     let (mut events, mut rng) = events_and_rng(&state);

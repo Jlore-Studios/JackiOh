@@ -18,7 +18,7 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::call_to_chaos_stinkyscape::{
     CORVETTE, INTERCEPTOR, MELTDOWN, PIECES, PROPAGATION, SHIELD, WEAPONS, stinkyscape_game as game,
 };
-use crate::rules::fixtures::harness::{put_at, slot};
+use crate::rules::fixtures::harness::{back_slot, put_at, unit_slot};
 
 /// Run `effect` as p1's from a resolving fixture card, then the check.
 fn run(state: &mut GameState, effect: Effect) -> Vec<GameEvent> {
@@ -54,7 +54,7 @@ fn piles(state: &GameState) -> Vec<Vec<String>> {
 /// p1's backrow, each zone's top.
 fn backrow_tops(state: &GameState) -> Vec<Option<String>> {
     (1..=BACKROW_ZONES)
-        .map(|lane| card_at(state, slot(P1, Row::Backrow, lane)).map(|card| card.def_id.clone()))
+        .map(|lane| card_at(state, back_slot(P1, lane)).map(|card| card.def_id.clone()))
         .collect()
 }
 
@@ -112,13 +112,13 @@ fn r1842000_the_battleship_entry_summons_its_three_layers_as_one_pile_the_shield
 #[test]
 fn r5700059_the_interceptors_entry_tops_every_backrow_zone_too_before_5700_only_the_unit_zones() {
     let mut state = game("scape-interceptors-backrow");
-    put_at(&mut state, INTERCEPTOR, slot(P1, Row::Backrow, 2));
+    put_at(&mut state, INTERCEPTOR, back_slot(P1, 2));
     run(&mut state, scape_interceptors());
     assert_eq!(
         backrow_tops(&state),
         vec![Some(INTERCEPTOR.to_string()); BACKROW_ZONES as usize]
     );
-    let beneath: Vec<&str> = beneath_at(&state, slot(P1, Row::Backrow, 2))
+    let beneath: Vec<&str> = beneath_at(&state, back_slot(P1, 2))
         .iter()
         .map(|card| card.def_id.as_str())
         .collect();
@@ -131,7 +131,7 @@ fn r5700059_the_interceptors_entry_tops_every_backrow_zone_too_before_5700_only_
 #[test]
 fn r1882007_the_interceptors_entry_tops_every_unit_zone_a_unit_standing_in_one_included() {
     let mut state = game("scape-interceptors");
-    put_at(&mut state, CORVETTE, slot(P1, Row::Units, 2));
+    put_at(&mut state, CORVETTE, unit_slot(P1, 2));
     run(&mut state, scape_interceptors());
     let piles = piles(&state);
     assert_eq!(piles.len(), UNIT_ZONES as usize);

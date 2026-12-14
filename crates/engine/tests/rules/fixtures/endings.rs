@@ -16,7 +16,7 @@ use jackioh_engine::effects;
 use jackioh_engine::prelude::{FleeArgs, PlayerSpec, choose_mode, flee, lose_health, vote_out};
 use jackioh_engine::testkit::*;
 
-use super::harness::both;
+use super::harness::{both, cry_script};
 
 /// Health loss killing any hero (not damage, R18).
 pub const LETHAL: i32 = 100 * HERO_HEALTH;
@@ -154,54 +154,39 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         (
             escape.id.clone(),
             CardScripts {
-                base: Script {
-                    cry: Some(hook(|_ctx| vec![flee(Default::default())])),
-                    ..Script::default()
-                },
+                base: cry_script(|_ctx| vec![flee(Default::default())]),
                 radiant: escape_radiant,
             },
         ),
         (
             doomed_escape.id.clone(),
-            both(Script {
-                cry: Some(hook(move |_ctx| {
-                    vec![lethal_to("self"), flee(Default::default())]
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(move |_ctx| {
+                vec![lethal_to("self"), flee(Default::default())]
+            })),
         ),
         (
             parting_shot.id.clone(),
-            both(Script {
-                cry: Some(hook(move |_ctx| {
-                    vec![lethal_to("enemy"), flee(Default::default())]
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(move |_ctx| {
+                vec![lethal_to("enemy"), flee(Default::default())]
+            })),
         ),
         (
             summit_escape.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| {
-                    vec![effects::win_game(json_as(json!({}))), flee(Default::default())]
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                vec![effects::win_game(json_as(json!({}))), flee(Default::default())]
+            })),
         ),
         (
             exodus.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| {
-                    vec![
-                        flee(Default::default()),
-                        flee(FleeArgs {
-                            player: Some(PlayerSpec::Enemy),
-                            opponent: None,
-                        }),
-                    ]
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                vec![
+                    flee(Default::default()),
+                    flee(FleeArgs {
+                        player: Some(PlayerSpec::Enemy),
+                        opponent: None,
+                    }),
+                ]
+            })),
         ),
     ])
 });

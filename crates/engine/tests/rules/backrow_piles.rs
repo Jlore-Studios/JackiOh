@@ -17,8 +17,8 @@ use crate::rules::fixtures::field::{
     banner, cover, flush, fuser, golem, mourner, notes_of, playing, tower, watcher, wrecker,
 };
 use crate::rules::fixtures::harness::{
-    act, act_result, by, events_of_type, expect_match, ids, in_hand, input, instance_ids, json_of, live,
-    live_mut, put_at, sink_for, slot,
+    act, act_result, back_slot, by, events_of_type, expect_match, ids, in_hand, input, instance_ids, json_of,
+    live, live_mut, put_at, sink_for, unit_slot,
 };
 use crate::rules::fixtures::scripts::heroic_power;
 
@@ -70,7 +70,7 @@ fn stack_onto(state: &mut GameState, top_def: &str, under: &CardInstance) -> Car
     if !place_on_field(
         state,
         &mut top,
-        slot(player, Row::Backrow, lane),
+        back_slot(player, lane),
         json_as(json!({ "stack": true })),
     ) {
         panic!("no stack");
@@ -96,7 +96,7 @@ mod r447_b5_e21_backrow_piles {
     fn r447_a_backrow_card_with_stack_may_be_played_onto_an_occupied_backrow_zone_the_card_beneath_goes_dormant()
      {
         let mut state = playing("piles-play");
-        let flag = put_at(&mut state, &banner.id, slot(P1, Row::Backrow, 1));
+        let flag = put_at(&mut state, &banner.id, back_slot(P1, 1));
         let Some(card) = in_hand(&mut state, &cover.id, P1, 1).into_iter().next() else {
             return;
         };
@@ -109,11 +109,8 @@ mod r447_b5_e21_backrow_piles {
                 "type": "play", "instanceId": card.id, "zone": { "row": "backrow", "lane": 1 }, "playerId": "p1"
             })),
         );
-        assert_eq!(id_at(&next, slot(P1, Row::Backrow, 1)), Some(card.id.clone()));
-        assert_eq!(
-            beneath_ids(&next, slot(P1, Row::Backrow, 1)),
-            vec![flag.id.clone()]
-        );
+        assert_eq!(id_at(&next, back_slot(P1, 1)), Some(card.id.clone()));
+        assert_eq!(beneath_ids(&next, back_slot(P1, 1)), vec![flag.id.clone()]);
         assert!(is_buried(&next, &live(&next, &flag.id)));
         for viewer in [P1, P2] {
             let view = view_for(&next, viewer);
@@ -130,8 +127,8 @@ mod r447_b5_e21_backrow_piles {
     #[test]
     fn r447_an_aura_under_a_pile_is_off_and_on_again_once_the_top_leaves() {
         let mut state = playing("piles-aura");
-        let flag = put_at(&mut state, &banner.id, slot(P1, Row::Backrow, 2));
-        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let flag = put_at(&mut state, &banner.id, back_slot(P1, 2));
+        let unit = put_at(&mut state, &plain.id, unit_slot(P1, 1));
         assert_eq!(
             view_for(&state, P1).you.units[0].as_ref().map(|unit| unit.attack),
             Some(5)
@@ -149,10 +146,7 @@ mod r447_b5_e21_backrow_piles {
         ));
         settle(&mut sink, SettleOptions::default());
         assert!(graveyard_ids(sink.state, P1).contains(&top.id));
-        assert_eq!(
-            id_at(sink.state, slot(P1, Row::Backrow, 2)),
-            Some(flag.id.clone())
-        );
+        assert_eq!(id_at(sink.state, back_slot(P1, 2)), Some(flag.id.clone()));
         assert_eq!(
             view_for(sink.state, P1).you.units[0]
                 .as_ref()
@@ -165,7 +159,7 @@ mod r447_b5_e21_backrow_piles {
     #[test]
     fn r1829000_the_card_a_backrow_pile_uncovers_takes_this_turn_as_its_summoned_turn() {
         let mut state = playing("piles-uncovered");
-        let flag = put_at(&mut state, &banner.id, slot(P1, Row::Backrow, 2));
+        let flag = put_at(&mut state, &banner.id, back_slot(P1, 2));
         let top = stack_onto(&mut state, &cover.id, &flag);
         assert_ne!(live(&state, &flag.id).summoned_turn, Some(state.turn));
         let mut sink = sink_for(&mut state);
@@ -176,17 +170,14 @@ mod r447_b5_e21_backrow_piles {
         ));
         settle(&mut sink, SettleOptions::default());
         assert!(graveyard_ids(sink.state, P1).contains(&top.id));
-        assert_eq!(
-            id_at(sink.state, slot(P1, Row::Backrow, 2)),
-            Some(flag.id.clone())
-        );
+        assert_eq!(id_at(sink.state, back_slot(P1, 2)), Some(flag.id.clone()));
         assert_eq!(live(sink.state, &flag.id).summoned_turn, Some(sink.state.turn));
     }
 
     #[test]
     fn r1829000_the_card_beneath_an_animated_top_is_uncovered_as_the_top_steps_into_a_unit_zone() {
         let mut state = playing("piles-step-off");
-        let flag = put_at(&mut state, &banner.id, slot(P1, Row::Backrow, 2));
+        let flag = put_at(&mut state, &banner.id, back_slot(P1, 2));
         let top = stack_onto(&mut state, &golem.id, &flag);
         assert_ne!(live(&state, &flag.id).summoned_turn, Some(state.turn));
         let mut sink = sink_for(&mut state);
@@ -194,11 +185,8 @@ mod r447_b5_e21_backrow_piles {
             json!({ "target": { "of": "instance", "instanceId": top.id } }),
         ))
         .apply)(&mut make_context(&mut sink, None, by(P1)));
-        assert_eq!(id_at(sink.state, slot(P1, Row::Units, 2)), Some(top.id.clone()));
-        assert_eq!(
-            id_at(sink.state, slot(P1, Row::Backrow, 2)),
-            Some(flag.id.clone())
-        );
+        assert_eq!(id_at(sink.state, unit_slot(P1, 2)), Some(top.id.clone()));
+        assert_eq!(id_at(sink.state, back_slot(P1, 2)), Some(flag.id.clone()));
         assert_eq!(live(sink.state, &flag.id).summoned_turn, Some(sink.state.turn));
     }
 
@@ -206,7 +194,7 @@ mod r447_b5_e21_backrow_piles {
     fn r447_a_face_down_trap_under_a_pile_never_fires_once_uncovered_it_answers_only_what_happens_after() {
         let mut state = playing("piles-trap");
         state.active = P2;
-        let trap = put_at(&mut state, &watcher.id, slot(P2, Row::Backrow, 3));
+        let trap = put_at(&mut state, &watcher.id, back_slot(P2, 3));
         let top = stack_onto(&mut state, &cover.id, &trap);
         state.active = P1;
         let first = play_from(&mut state, &plain.id, Some(json!({ "row": "units", "lane": 1 })));
@@ -221,10 +209,7 @@ mod r447_b5_e21_backrow_piles {
             by(P1),
         ));
         settle(&mut sink, SettleOptions::default());
-        assert_eq!(
-            id_at(sink.state, slot(P2, Row::Backrow, 3)),
-            Some(trap.id.clone())
-        );
+        assert_eq!(id_at(sink.state, back_slot(P2, 3)), Some(trap.id.clone()));
         assert!(graveyard_ids(sink.state, P2).contains(&top.id));
         let second = play_from(&mut state, &plain.id, Some(json!({ "row": "units", "lane": 2 })));
         assert_eq!(
@@ -236,9 +221,9 @@ mod r447_b5_e21_backrow_piles {
     #[test]
     fn r447_r212_a_card_that_resumes_answers_nothing_of_the_removal_that_uncovered_it_and_what_comes_after() {
         let mut state = playing("piles-uncovered");
-        let under = put_at(&mut state, &mourner.id, slot(P1, Row::Backrow, 4));
+        let under = put_at(&mut state, &mourner.id, back_slot(P1, 4));
         let top = stack_onto(&mut state, &cover.id, &under);
-        let unit = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let unit = put_at(&mut state, &plain.id, unit_slot(P2, 1));
         let mut sink = sink_for(&mut state);
         (destroy_all(json_as(json!({ "side": "self", "rows": ["backrow"] }))).apply)(&mut make_context(
             &mut sink,
@@ -246,10 +231,7 @@ mod r447_b5_e21_backrow_piles {
             by(P1),
         ));
         settle(&mut sink, SettleOptions::default());
-        assert_eq!(
-            id_at(sink.state, slot(P1, Row::Backrow, 4)),
-            Some(under.id.clone())
-        );
+        assert_eq!(id_at(sink.state, back_slot(P1, 4)), Some(under.id.clone()));
         assert!(graveyard_ids(sink.state, P1).contains(&top.id));
         assert!(notes_of(find_instance(sink.state, &under.id)).is_empty());
         live_mut(sink.state, &unit.id).damage = 3;
@@ -260,7 +242,7 @@ mod r447_b5_e21_backrow_piles {
     #[test]
     fn r447_hidden_information_a_face_down_card_beneath_is_a_count_to_both_seats_never_an_identity() {
         let mut state = playing("piles-hidden");
-        let trap = put_at(&mut state, &watcher.id, slot(P2, Row::Backrow, 1));
+        let trap = put_at(&mut state, &watcher.id, back_slot(P2, 1));
         stack_onto(&mut state, &cover.id, &trap);
         let mine = view_for(&state, P2);
         let theirs = view_for(&state, P1);
@@ -273,7 +255,7 @@ mod r447_b5_e21_backrow_piles {
         assert!(!text.contains(&trap.id));
         assert!(!text.contains(&watcher.id));
         // A face-down top shows its back and the count.
-        let deep = put_at(&mut state, &watcher.id, slot(P2, Row::Backrow, 4));
+        let deep = put_at(&mut state, &watcher.id, back_slot(P2, 4));
         let upper = stack_onto(&mut state, &watcher.id, &deep);
         assert_eq!(
             json_of(&view_for(&state, P1).opponent.backrow[3]),
@@ -285,17 +267,17 @@ mod r447_b5_e21_backrow_piles {
     #[test]
     fn r447_a_locked_zone_a_held_zone_and_a_zone_carrying_a_unit_take_no_stack_card() {
         let mut state = playing("piles-refusals");
-        put_at(&mut state, &banner.id, slot(P1, Row::Backrow, 1));
-        put_at(&mut state, &banner.id, slot(P1, Row::Backrow, 2));
-        put_at(&mut state, &tower.id, slot(P1, Row::Backrow, 3));
-        lock_zone(&mut state, slot(P1, Row::Backrow, 1));
-        reserve_zone(&mut state, slot(P1, Row::Backrow, 2));
-        let mut rider = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &banner.id, back_slot(P1, 1));
+        put_at(&mut state, &banner.id, back_slot(P1, 2));
+        put_at(&mut state, &tower.id, back_slot(P1, 3));
+        lock_zone(&mut state, back_slot(P1, 1));
+        reserve_zone(&mut state, back_slot(P1, 2));
+        let mut rider = put_at(&mut state, &plain.id, unit_slot(P1, 1));
         state.players.p1.units[0] = None;
         assert!(place_on_field(
             &mut state,
             &mut rider,
-            slot(P1, Row::Backrow, 3),
+            back_slot(P1, 3),
             Default::default()
         ));
         let Some(card) = in_hand(&mut state, &cover.id, P1, 1).into_iter().next() else {
@@ -311,18 +293,15 @@ mod r447_b5_e21_backrow_piles {
     #[test]
     fn r447_a_board_swap_carries_a_backrow_pile_whole_top_on_top_to_the_other_side() {
         let mut state = playing("piles-swap");
-        let flag = put_at(&mut state, &banner.id, slot(P1, Row::Backrow, 5));
+        let flag = put_at(&mut state, &banner.id, back_slot(P1, 5));
         let top = stack_onto(&mut state, &cover.id, &flag);
         let mut sink = sink_for(&mut state);
         (swap(SwapArgs {
             what: Some(SwapWhat::Board),
         })
         .apply)(&mut make_context(&mut sink, None, by(P1)));
-        assert_eq!(id_at(sink.state, slot(P2, Row::Backrow, 5)), Some(top.id.clone()));
-        assert_eq!(
-            beneath_ids(sink.state, slot(P2, Row::Backrow, 5)),
-            vec![flag.id.clone()]
-        );
+        assert_eq!(id_at(sink.state, back_slot(P2, 5)), Some(top.id.clone()));
+        assert_eq!(beneath_ids(sink.state, back_slot(P2, 5)), vec![flag.id.clone()]);
         assert_eq!(live(sink.state, &flag.id).controller, P2);
         assert!(sink.state.players.p1.backrow_piles.is_none());
     }
@@ -330,7 +309,7 @@ mod r447_b5_e21_backrow_piles {
     #[test]
     fn r447_a_card_dormant_under_a_backrow_pile_does_not_act_a_buried_heroic_power_cannot_be_used() {
         let mut state = playing("piles-power");
-        let power = put_at(&mut state, &heroic_power().id, slot(P1, Row::Backrow, 3));
+        let power = put_at(&mut state, &heroic_power().id, back_slot(P1, 3));
         live_mut(&mut state, &power.id)
             .memory
             .insert("power".to_string(), json!("ping"));
@@ -356,7 +335,7 @@ mod r447_b5_e21_backrow_piles {
         assert!(plain_state.players.p1.backrow_piles.is_none());
         assert!(plain_state.players.p1.carried.is_none());
         let mut state = playing("piles-json");
-        let flag = put_at(&mut state, &banner.id, slot(P1, Row::Backrow, 1));
+        let flag = put_at(&mut state, &banner.id, back_slot(P1, 1));
         stack_onto(&mut state, &cover.id, &flag);
         let round = json_round_trip(&state);
         assert_eq!(hash_state(&round), hash_state(&state));
@@ -376,7 +355,7 @@ mod r446_b5_e21_a_carrier_and_the_unit_it_holds {
 
     fn tower_game(seed: &str) -> TowerGame {
         let mut state = playing(seed);
-        let holder = put_at(&mut state, &tower.id, slot(P1, Row::Backrow, 2));
+        let holder = put_at(&mut state, &tower.id, back_slot(P1, 2));
         let result = play_from(
             &mut state,
             &plain.id,
@@ -407,7 +386,7 @@ mod r446_b5_e21_a_carrier_and_the_unit_it_holds {
     #[test]
     fn r446_a_unit_may_be_played_on_top_of_a_carrier_offered_placed_there_with_the_carrier_acting_beneath() {
         let mut state = playing("carrier-play");
-        put_at(&mut state, &tower.id, slot(P1, Row::Backrow, 2));
+        put_at(&mut state, &tower.id, back_slot(P1, 2));
         let Some(card) = in_hand(&mut state, &plain.id, P1, 1).into_iter().next() else {
             return;
         };
@@ -425,11 +404,11 @@ mod r446_b5_e21_a_carrier_and_the_unit_it_holds {
         assert_eq!(result.error, None);
         let mut next = result.state;
         assert_eq!(
-            carried_at(&next, slot(P1, Row::Backrow, 2)).map(|unit| unit.id.clone()),
+            carried_at(&next, back_slot(P1, 2)).map(|unit| unit.id.clone()),
             Some(card.id.clone())
         );
         assert_eq!(
-            card_at(&next, slot(P1, Row::Backrow, 2)).map(|holder| holder.def_id.clone()),
+            card_at(&next, back_slot(P1, 2)).map(|holder| holder.def_id.clone()),
             Some(tower.id.clone())
         );
         assert!(is_carried(&next, &live(&next, &card.id)));
@@ -449,7 +428,7 @@ mod r446_b5_e21_a_carrier_and_the_unit_it_holds {
         };
         assert!(plays_on_stack(&next, &held));
         // Only a carrier's zone takes a Unit.
-        put_at(&mut next, &banner.id, slot(P1, Row::Backrow, 4));
+        put_at(&mut next, &banner.id, back_slot(P1, 4));
         let refused = act_result(
             &next,
             input(json!({
@@ -479,7 +458,7 @@ mod r446_b5_e21_a_carrier_and_the_unit_it_holds {
         let TowerGame { mut state, rider, .. } = tower_game("carrier-combat");
         state.turn += 2;
         assert!(attack_targets(&state, &live(&state, &rider)).is_empty());
-        let enemy = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let enemy = put_at(&mut state, &plain.id, unit_slot(P2, 1));
         live_mut(&mut state, &enemy.id).summoned_turn = Some(0);
         state.active = P2;
         assert!(!can_attack(
@@ -558,16 +537,13 @@ mod r446_b5_e21_a_carrier_and_the_unit_it_holds {
             None,
             by(P2),
         ));
-        let now = carried_at(sink.state, slot(P1, Row::Backrow, 2)).cloned();
+        let now = carried_at(sink.state, back_slot(P1, 2)).cloned();
         assert_eq!(
             now.as_ref().map(|unit| unit.def_id.clone()),
             Some(taunter.id.clone())
         );
         assert_ne!(now.as_ref().map(|unit| unit.id.clone()), Some(rider.clone()));
-        assert_eq!(
-            id_at(sink.state, slot(P1, Row::Backrow, 2)),
-            Some(holder.id.clone())
-        );
+        assert_eq!(id_at(sink.state, back_slot(P1, 2)), Some(holder.id.clone()));
         assert_eq!(events_of_type(sink.events, GameEventType::Transformed).len(), 1);
     }
 
@@ -580,7 +556,7 @@ mod r446_b5_e21_a_carrier_and_the_unit_it_holds {
             .as_ref()
             .and_then(|exits| exits.last.get(&rider).copied());
         let events = destroy_own_backrow(&mut state);
-        assert_eq!(id_at(&state, slot(P1, Row::Units, 2)), Some(rider.clone()));
+        assert_eq!(id_at(&state, unit_slot(P1, 2)), Some(rider.clone()));
         assert!(!is_carried(&state, &live(&state, &rider)));
         assert_eq!(live(&state, &rider).damage, 1);
         assert_eq!(
@@ -604,20 +580,20 @@ mod r446_b5_e21_a_carrier_and_the_unit_it_holds {
     fn r446_its_lane_taken_it_goes_to_the_leftmost_open_unit_zone_with_none_it_is_destroyed_and_an_indestructible_one_waits()
      {
         let TowerGame { mut state, rider, .. } = tower_game("carrier-no-room");
-        put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        put_at(&mut state, &plain.id, unit_slot(P1, 2));
         destroy_own_backrow(&mut state);
-        assert_eq!(id_at(&state, slot(P1, Row::Units, 1)), Some(rider.clone()));
+        assert_eq!(id_at(&state, unit_slot(P1, 1)), Some(rider.clone()));
 
         let mut full = tower_game("carrier-full");
         for lane in 1..=5 {
-            put_at(&mut full.state, &plain.id, slot(P1, Row::Units, lane));
+            put_at(&mut full.state, &plain.id, unit_slot(P1, lane));
         }
         destroy_own_backrow(&mut full.state);
         assert!(graveyard_ids(&full.state, P1).contains(&full.rider));
 
         let mut tough = tower_game("carrier-indestructible");
         for lane in 1..=5 {
-            put_at(&mut tough.state, &plain.id, slot(P1, Row::Units, lane));
+            put_at(&mut tough.state, &plain.id, unit_slot(P1, lane));
         }
         live_mut(&mut tough.state, &tough.rider).def_id = indestructible.id.clone();
         let mut tough_sink = sink_for(&mut tough.state);
@@ -639,7 +615,7 @@ mod r446_b5_e21_a_carrier_and_the_unit_it_holds {
         tough_sink.state.players.p1.units[3] = None;
         settle(&mut tough_sink, SettleOptions::default());
         assert_eq!(
-            id_at(tough_sink.state, slot(P1, Row::Units, 4)),
+            id_at(tough_sink.state, unit_slot(P1, 4)),
             Some(tough.rider.clone())
         );
     }
@@ -654,11 +630,8 @@ mod r446_b5_e21_a_carrier_and_the_unit_it_holds {
         live_mut(&mut state, &placed.id).vanilla = true;
         let mut sink = sink_for(&mut state);
         settle(&mut sink, SettleOptions::default());
-        assert_eq!(id_at(sink.state, slot(P1, Row::Units, 2)), Some(rider.clone()));
-        assert_eq!(
-            id_at(sink.state, slot(P1, Row::Backrow, 2)),
-            Some(placed.id.clone())
-        );
+        assert_eq!(id_at(sink.state, unit_slot(P1, 2)), Some(rider.clone()));
+        assert_eq!(id_at(sink.state, back_slot(P1, 2)), Some(placed.id.clone()));
     }
 
     #[test]
@@ -689,7 +662,7 @@ mod r446_b5_e21_a_carrier_and_the_unit_it_holds {
                     "playerId": "p1"
                 })),
             );
-            assert_eq!(id_at(&done, slot(P1, Row::Units, 2)), Some(rider.clone()));
+            assert_eq!(id_at(&done, unit_slot(P1, 2)), Some(rider.clone()));
             assert!(
                 done.players
                     .p1
@@ -712,7 +685,7 @@ mod r653_a_carrier_that_fuses_its_unit_takes_one_unit_a_stay {
     fn r653_the_first_unit_to_stand_on_it_is_noted_and_no_other_may_name_its_zone_even_once_that_one_has_gone()
      {
         let mut state = playing("fuser-once");
-        let holder = put_at(&mut state, &fuser.id, slot(P1, Row::Backrow, 2));
+        let holder = put_at(&mut state, &fuser.id, back_slot(P1, 2));
         assert_eq!(stacked_onto(&holder).map(|id| id.to_string()), None);
         let result = play_from(
             &mut state,
@@ -723,7 +696,7 @@ mod r653_a_carrier_that_fuses_its_unit_takes_one_unit_a_stay {
         let rider = first_played(&result.events);
         let mut next = result.state;
         assert_eq!(
-            carried_at(&next, slot(P1, Row::Backrow, 2)).map(|unit| unit.id.clone()),
+            carried_at(&next, back_slot(P1, 2)).map(|unit| unit.id.clone()),
             Some(rider.clone())
         );
         assert_eq!(
@@ -738,7 +711,7 @@ mod r653_a_carrier_that_fuses_its_unit_takes_one_unit_a_stay {
             by(P1),
         ));
         settle(&mut sink, SettleOptions::default());
-        assert!(carried_at(sink.state, slot(P1, Row::Backrow, 2)).is_none());
+        assert!(carried_at(sink.state, back_slot(P1, 2)).is_none());
         let Some(held) = in_hand(sink.state, &plain.id, P1, 1).into_iter().next() else {
             return;
         };
@@ -766,7 +739,7 @@ mod r653_a_carrier_that_fuses_its_unit_takes_one_unit_a_stay {
     #[test]
     fn r653_r23_an_immutable_one_takes_none_since_its_text_could_not_take_the_unit_in() {
         let mut state = playing("fuser-immutable");
-        let holder = put_at(&mut state, &fuser.id, slot(P1, Row::Backrow, 2));
+        let holder = put_at(&mut state, &fuser.id, back_slot(P1, 2));
         live_mut(&mut state, &holder.id)
             .granted_keywords
             .push(Keyword::Immutable);

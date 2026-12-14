@@ -6,7 +6,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use super::combat::{big_body, charger};
-use super::harness::{both, new_game, put_at, slot};
+use super::harness::{both, new_game, put_at, static_script, unit_slot};
 
 /// Registers `script` for `def_id` after `new_game` (whose `setup_catalog` re-registers the engine's).
 pub fn register_script(def_id: &str, script: Script) {
@@ -19,14 +19,11 @@ pub fn register_script(def_id: &str, script: Script) {
 pub fn register_sweeper(def_id: &str) {
     register_script(
         def_id,
-        Script {
-            static_flags: Some(StaticFlags {
-                sweep_lane: Some(1),
-                sweep_adjacent: Some(1),
-                ..StaticFlags::default()
-            }),
-            ..Script::default()
-        },
+        static_script(StaticFlags {
+            sweep_lane: Some(1),
+            sweep_adjacent: Some(1),
+            ..StaticFlags::default()
+        }),
     );
 }
 
@@ -56,9 +53,9 @@ pub fn aura_board(seed: &str, attacker_def: &str, aura_lane: i32) -> (GameState,
             ..Script::default()
         },
     );
-    let attacker = put_at(&mut state, attacker_def, slot(P1, Row::Units, 1));
-    let defender = put_at(&mut state, &big_body.id, slot(P2, Row::Units, 1));
-    let aura = put_at(&mut state, &charger.id, slot(P2, Row::Units, aura_lane));
+    let attacker = put_at(&mut state, attacker_def, unit_slot(P1, 1));
+    let defender = put_at(&mut state, &big_body.id, unit_slot(P2, 1));
+    let aura = put_at(&mut state, &charger.id, unit_slot(P2, aura_lane));
     find_instance_mut(&mut state, &defender.id)
         .expect("on the field")
         .damage = 8;

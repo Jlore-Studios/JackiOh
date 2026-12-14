@@ -12,7 +12,8 @@ use jackioh_engine::subsystems::scorer::{ScorerOptions, ZEPHYRS_INDEX, candidate
 use jackioh_engine::testkit::*;
 
 use super::fixtures::harness::{
-    both, events_json, ids, in_hand, json_of, live, new_game, put_at, set_library, sink_for, slot, spread,
+    both, cry_script, events_json, ids, in_hand, json_of, live, new_game, put_at, set_library, sink_for,
+    slot, spread, static_script,
 };
 use super::fixtures::scripts::infinite_reserves;
 
@@ -310,22 +311,13 @@ fn scripts() -> IndexMap<String, CardScripts> {
             ..Script::default()
         }),
     );
-    scripts.insert(
-        GAMBLER.into(),
-        both(Script {
-            cry: Some(hook(|_ctx| vec![coin_stats(5)])),
-            ..Script::default()
-        }),
-    );
+    scripts.insert(GAMBLER.into(), both(cry_script(|_ctx| vec![coin_stats(5)])));
     scripts.insert(
         ANTI_ONESHOT.into(),
-        both(Script {
-            static_flags: Some(StaticFlags {
-                anti_oneshot: Some(true),
-                ..StaticFlags::default()
-            }),
-            ..Script::default()
-        }),
+        both(static_script(StaticFlags {
+            anti_oneshot: Some(true),
+            ..StaticFlags::default()
+        })),
     );
     scripts.insert(
         CAST_ON_DRAW_SPELL.into(),

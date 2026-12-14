@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 use jackioh_engine::effects::{self, CaptureArgs};
 use jackioh_engine::testkit::*;
 
-use super::harness::{both, spread};
+use super::harness::{both, cry_script, spread, static_script};
 
 fn def_json(index: u32, name: &str, type_: &str, extra: Value) -> Value {
     spread(
@@ -152,54 +152,39 @@ pub static BP_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
     table.insert(
         plot().id,
         CardScripts {
-            base: Script {
-                static_flags: Some(StaticFlags {
-                    stack_base: Some(true),
-                    ..StaticFlags::default()
-                }),
-                ..Script::default()
-            },
-            radiant: Script {
-                static_flags: Some(StaticFlags {
-                    stack_base: Some(true),
-                    stack_base_buffs: Some(1),
-                    ..StaticFlags::default()
-                }),
-                ..Script::default()
-            },
+            base: static_script(StaticFlags {
+                stack_base: Some(true),
+                ..StaticFlags::default()
+            }),
+            radiant: static_script(StaticFlags {
+                stack_base: Some(true),
+                stack_base_buffs: Some(1),
+                ..StaticFlags::default()
+            }),
         },
     );
     table.insert(
         church().id,
-        both(Script {
-            static_flags: Some(StaticFlags {
-                tribute: Some(5),
-                tribute_cheap: Some(1),
-                ..StaticFlags::default()
-            }),
-            ..Script::default()
-        }),
+        both(static_script(StaticFlags {
+            tribute: Some(5),
+            tribute_cheap: Some(1),
+            ..StaticFlags::default()
+        })),
     );
     table.insert(
         bunker().id,
-        both(Script {
-            static_flags: Some(StaticFlags {
-                tribute: Some(2),
-                lane_multiplier: Some(3),
-                ..StaticFlags::default()
-            }),
-            ..Script::default()
-        }),
+        both(static_script(StaticFlags {
+            tribute: Some(2),
+            lane_multiplier: Some(3),
+            ..StaticFlags::default()
+        })),
     );
     table.insert(
         cleaving_bunker().id,
-        both(Script {
-            static_flags: Some(StaticFlags {
-                lane_multiplier: Some(3),
-                ..StaticFlags::default()
-            }),
-            ..Script::default()
-        }),
+        both(static_script(StaticFlags {
+            lane_multiplier: Some(3),
+            ..StaticFlags::default()
+        })),
     );
     table.insert(
         captor().id,
@@ -253,24 +238,18 @@ pub static BP_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
     table.insert(dear_unit().id, both(Script::default()));
     table.insert(
         worth_two().id,
-        both(Script {
-            static_flags: Some(StaticFlags {
-                tribute_worth: Some(2),
-                ..StaticFlags::default()
-            }),
-            ..Script::default()
-        }),
+        both(static_script(StaticFlags {
+            tribute_worth: Some(2),
+            ..StaticFlags::default()
+        })),
     );
     table.insert(
         cry_unit().id,
-        both(Script {
-            cry: Some(hook(|_ctx| {
-                vec![effects::damage(json_as(
-                    json!({ "to": { "of": "enemyHero" }, "amount": 1 }),
-                ))]
-            })),
-            ..Script::default()
-        }),
+        both(cry_script(|_ctx| {
+            vec![effects::damage(json_as(
+                json!({ "to": { "of": "enemyHero" }, "amount": 1 }),
+            ))]
+        })),
     );
     table.insert(big_unit().id, both(Script::default()));
     table.insert(armored_big_unit().id, both(Script::default()));

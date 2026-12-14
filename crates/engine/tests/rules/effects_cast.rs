@@ -7,7 +7,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{
-    act, act_result, both, events_of_type, ids, in_hand, put_at, round_trip, slot,
+    act, act_result, back_slot, both, cry_script, events_of_type, ids, in_hand, put_at, round_trip, unit_slot,
 };
 use crate::rules::fixtures::play_pipeline_b::{
     DISCOVER_POOL, RANDOM_POOL, ask_target, cast_field, cast_trap, discover_spell, grave_spell, in_graveyard,
@@ -91,27 +91,21 @@ fn inline_scripts() -> IndexMap<String, CardScripts> {
     let mut scripts: IndexMap<String, CardScripts> = IndexMap::new();
     scripts.insert(
         PING_A.to_string(),
-        both(Script {
-            cry: Some(hook(|_ctx| {
-                vec![
-                    damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 1 }))),
-                    cast_random(json_as(json!({ "query": { "defId": PING_B }, "count": 2 }))),
-                ]
-            })),
-            ..Script::default()
-        }),
+        both(cry_script(|_ctx| {
+            vec![
+                damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 1 }))),
+                cast_random(json_as(json!({ "query": { "defId": PING_B }, "count": 2 }))),
+            ]
+        })),
     );
     scripts.insert(
         PING_B.to_string(),
-        both(Script {
-            cry: Some(hook(|_ctx| {
-                vec![
-                    damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 1 }))),
-                    cast_random(json_as(json!({ "query": { "defId": PING_A }, "count": 2 }))),
-                ]
-            })),
-            ..Script::default()
-        }),
+        both(cry_script(|_ctx| {
+            vec![
+                damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 1 }))),
+                cast_random(json_as(json!({ "query": { "defId": PING_A }, "count": 2 }))),
+            ]
+        })),
     );
     scripts.insert(
         ECHO_TARGET.to_string(),
@@ -131,23 +125,17 @@ fn inline_scripts() -> IndexMap<String, CardScripts> {
     );
     scripts.insert(
         CASTS_NAMED.to_string(),
-        both(Script {
-            cry: Some(hook(|_ctx| {
-                vec![cast_new(json_as(json!({ "def": target_spell().id })))]
-            })),
-            ..Script::default()
-        }),
+        both(cry_script(|_ctx| {
+            vec![cast_new(json_as(json!({ "def": target_spell().id })))]
+        })),
     );
     scripts.insert(
         CASTS_DISCOVER.to_string(),
-        both(Script {
-            cry: Some(hook(|_ctx| {
-                vec![cast_random(json_as(
-                    json!({ "query": { "defId": discover_spell().id }, "count": 1 }),
-                ))]
-            })),
-            ..Script::default()
-        }),
+        both(cry_script(|_ctx| {
+            vec![cast_random(json_as(
+                json!({ "query": { "defId": discover_spell().id }, "count": 1 }),
+            ))]
+        })),
     );
     scripts.insert(
         HEAL_FRIEND.to_string(),
@@ -231,10 +219,7 @@ fn inline_scripts() -> IndexMap<String, CardScripts> {
     }
     scripts.insert(
         THEIR_CRY.to_string(),
-        both(Script {
-            cry: Some(hook(|_ctx| vec![run_the_cry_of_their_first_unit()])),
-            ..Script::default()
-        }),
+        both(cry_script(|_ctx| vec![run_the_cry_of_their_first_unit()])),
     );
     scripts
 }
@@ -407,9 +392,9 @@ fn set_damage(state: &mut GameState, id: &str, damage: i32) {
 /// R452: p2 has two Units; p1's one is CRY_ANY, whose Cry a cast of fixture Rewind sets off.
 fn cry_board(state: &mut GameState) -> CardInstance {
     register_prompt_fixtures();
-    put_at(state, "fx-3", slot(P2, Row::Units, 2));
-    put_at(state, "fx-3", slot(P2, Row::Units, 3));
-    put_at(state, CRY_ANY, slot(P1, Row::Units, 1))
+    put_at(state, "fx-3", unit_slot(P2, 2));
+    put_at(state, "fx-3", unit_slot(P2, 3));
+    put_at(state, CRY_ANY, unit_slot(P1, 1))
 }
 
 fn cast_rewind(target_enemies: bool) -> Vec<Effect> {
@@ -642,7 +627,7 @@ mod e12_casts_from_anywhere_r70_r453 {
         // A full backrow: the next cast Field Spell finds no zone and fizzles.
         let mut full = playing("r453-fizzle");
         for lane in [1, 2, 3, 4, 5] {
-            put_at(&mut full, &cast_trap().id, slot(P1, Row::Backrow, lane));
+            put_at(&mut full, &cast_trap().id, back_slot(P1, lane));
         }
         let health = full.players[P2].hero.health;
         let played = full.counters.played;
@@ -676,7 +661,7 @@ mod e12_casts_from_anywhere_r70_r453 {
     fn r453_a_card_on_the_field_is_never_cast_a_graveyard_card_cast_without_a_rider_resolves_and_lands_in_the_graveyard_again()
      {
         let mut state = playing("r453-where");
-        let on_field = put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
+        let on_field = put_at(&mut state, "fx-1", unit_slot(P1, 1));
         let played = state.counters.played;
         run(
             &mut state,
@@ -770,8 +755,8 @@ mod e12_random_casts_r452 {
             "r452-enemy-5",
         ] {
             let mut state = playing(seed);
-            let mine = put_at(&mut state, "fx-2", slot(P1, Row::Units, 2));
-            put_at(&mut state, "fx-3", slot(P2, Row::Units, 3));
+            let mine = put_at(&mut state, "fx-2", unit_slot(P1, 2));
+            put_at(&mut state, "fx-3", unit_slot(P2, 3));
             let card = only(in_hand(&mut state, &solarius().id, P1, 1));
             let result = act_result(
                 &state,
@@ -873,7 +858,7 @@ mod e12_random_casts_r452 {
             let seed = format!("r5762000-cry-{n}");
             for (unit, hit) in [(OFF_TURN_CRY_HELP, "hero-p2"), (OFF_TURN_CRY_UNAIMED, "hero-p1")] {
                 let mut state = playing(&seed);
-                put_at(&mut state, unit, slot(P2, Row::Units, 1));
+                put_at(&mut state, unit, unit_slot(P2, 1));
                 let card = only(in_hand(&mut state, THEIR_CRY, P1, 1));
                 let result = act_result(
                     &state,
@@ -1023,8 +1008,8 @@ mod e12_random_casts_r452 {
         for seed in 1..=8 {
             let mut state = playing(&format!("r452-cry-mode-{seed}"));
             register_prompt_fixtures();
-            put_at(&mut state, "fx-3", slot(P2, Row::Units, 2));
-            let mine = put_at(&mut state, &moder().id, slot(P1, Row::Units, 1));
+            put_at(&mut state, "fx-3", unit_slot(P2, 2));
+            let mine = put_at(&mut state, &moder().id, unit_slot(P1, 1));
             let mut again = round_trip(&state);
             let events = run(&mut state, cast_rewind(false), None);
             run(&mut again, cast_rewind(false), None);
@@ -1050,11 +1035,11 @@ mod e12_random_casts_r452 {
         aim: impl FnOnce(&CardInstance, &CardInstance) -> String,
     ) -> (GameState, CardInstance, Vec<GameEvent>) {
         let mut state = playing(seed);
-        put_at(&mut state, "fx-2", slot(P1, Row::Units, 1));
-        put_at(&mut state, "fx-3", slot(P2, Row::Units, 1));
-        put_at(&mut state, "fx-3", slot(P2, Row::Units, 2));
-        let trap = put_at(&mut state, &cast_trap().id, slot(P2, Row::Backrow, 1));
-        let aimed = put_at(&mut state, "fx-3", slot(P2, Row::Units, 3));
+        put_at(&mut state, "fx-2", unit_slot(P1, 1));
+        put_at(&mut state, "fx-3", unit_slot(P2, 1));
+        put_at(&mut state, "fx-3", unit_slot(P2, 2));
+        let trap = put_at(&mut state, &cast_trap().id, back_slot(P2, 1));
+        let aimed = put_at(&mut state, "fx-3", unit_slot(P2, 3));
         let aim = aim(&aimed, &trap);
         let events = run(
             &mut state,
@@ -1106,8 +1091,8 @@ mod e12_random_casts_r452 {
     fn r4353002_random_cast_never_picks_evasive_enemy_unit() {
         for seed in 1..=12 {
             let mut state = playing(&format!("r4353002-evasive-{seed}"));
-            let plain = put_at(&mut state, "fx-2", slot(P2, Row::Units, 1));
-            let mut evasive = put_at(&mut state, "fx-3", slot(P2, Row::Units, 2));
+            let plain = put_at(&mut state, "fx-2", unit_slot(P2, 1));
+            let mut evasive = put_at(&mut state, "fx-3", unit_slot(P2, 2));
             evasive.granted_keywords.push(Keyword::Evasive);
             *find_instance_mut(&mut state, &evasive.id).unwrap() = evasive.clone();
 
@@ -1132,7 +1117,7 @@ mod e12_random_casts_r452 {
     #[test]
     fn r4353002_random_cast_with_only_evasive_opens_nothing_and_resolves_rest() {
         let mut state = playing("r4353002-only-evasive");
-        let mut evasive = put_at(&mut state, "fx-3", slot(P2, Row::Units, 1));
+        let mut evasive = put_at(&mut state, "fx-3", unit_slot(P2, 1));
         evasive.granted_keywords.push(Keyword::Evasive);
         *find_instance_mut(&mut state, &evasive.id).unwrap() = evasive.clone();
 
@@ -1156,12 +1141,12 @@ mod e12_random_casts_r452 {
     fn r452_random_cast_never_picks_immune_to_spells_unit_or_dormant_unit() {
         for seed in 1..=12 {
             let mut state = playing(&format!("r452-immune-dormant-{seed}"));
-            let plain = put_at(&mut state, "fx-2", slot(P2, Row::Units, 1));
-            let mut immune = put_at(&mut state, "fx-3", slot(P2, Row::Units, 2));
+            let plain = put_at(&mut state, "fx-2", unit_slot(P2, 1));
+            let mut immune = put_at(&mut state, "fx-3", unit_slot(P2, 2));
             immune.granted_keywords.push(Keyword::ImmuneToSpells);
             *find_instance_mut(&mut state, &immune.id).unwrap() = immune.clone();
 
-            let mut dormant = put_at(&mut state, "fx-21", slot(P2, Row::Units, 3));
+            let mut dormant = put_at(&mut state, "fx-21", unit_slot(P2, 3));
             dormant.slumber = Some(Slumber { turns: Some(2) });
             *find_instance_mut(&mut state, &dormant.id).unwrap() = dormant.clone();
 
@@ -1186,11 +1171,11 @@ mod e12_random_casts_r452 {
     #[test]
     fn r452_random_cast_with_only_immune_or_dormant_opens_nothing() {
         let mut state = playing("r452-only-immune-dormant");
-        let mut immune = put_at(&mut state, "fx-3", slot(P2, Row::Units, 1));
+        let mut immune = put_at(&mut state, "fx-3", unit_slot(P2, 1));
         immune.granted_keywords.push(Keyword::ImmuneToSpells);
         *find_instance_mut(&mut state, &immune.id).unwrap() = immune.clone();
 
-        let mut dormant = put_at(&mut state, "fx-21", slot(P2, Row::Units, 2));
+        let mut dormant = put_at(&mut state, "fx-21", unit_slot(P2, 2));
         dormant.slumber = Some(Slumber { turns: Some(2) });
         *find_instance_mut(&mut state, &dormant.id).unwrap() = dormant.clone();
 
@@ -1218,8 +1203,8 @@ mod e39_target_enemies_on_a_cast_its_caster_makes_r452 {
     fn r452_a_card_carrying_the_target_enemies_enchantment_cast_offers_its_caster_only_enemies_when_there_is_one()
      {
         let mut state = playing("r452-enchanted");
-        put_at(&mut state, "fx-2", slot(P1, Row::Units, 1));
-        let enemy = put_at(&mut state, "fx-3", slot(P2, Row::Units, 1));
+        put_at(&mut state, "fx-2", unit_slot(P1, 1));
+        let enemy = put_at(&mut state, "fx-3", unit_slot(P2, 1));
         let mut card = new_instance(&mut state, &target_spell().id, P1, Zone::Hand { player: P1 });
         card.enchantments = Some(vec![json_as(json!({ "kind": "targetEnemies" }))]);
         state.players[P1].hand.push(card.clone());
@@ -1257,7 +1242,7 @@ mod e39_target_enemies_on_a_cast_its_caster_makes_r452 {
     #[test]
     fn r452_with_no_enemy_to_pick_or_too_few_every_option_stays() {
         let mut state = playing("r452-no-enemy");
-        let own = put_at(&mut state, "fx-2", slot(P1, Row::Units, 1));
+        let own = put_at(&mut state, "fx-2", unit_slot(P1, 1));
         let options = vec![
             Selection::Instance {
                 instance_id: own.id.clone(),
@@ -1283,8 +1268,8 @@ mod e39_target_enemies_on_a_cast_its_caster_makes_r452 {
     #[test]
     fn r656_enemy_aimed_cast_keeps_friendly_options_when_only_enemy_is_evasive() {
         let mut state = playing("r656-enemy-evasive");
-        let friendly = put_at(&mut state, "fx-2", slot(P1, Row::Units, 1));
-        let mut evasive = put_at(&mut state, "fx-3", slot(P2, Row::Units, 1));
+        let friendly = put_at(&mut state, "fx-2", unit_slot(P1, 1));
+        let mut evasive = put_at(&mut state, "fx-3", unit_slot(P2, 1));
         evasive.granted_keywords.push(Keyword::Evasive);
         *find_instance_mut(&mut state, &evasive.id).unwrap() = evasive.clone();
 
@@ -1315,8 +1300,8 @@ mod r656_aimed_random_targets {
     #[test]
     fn r656_a_helpful_pick_under_target_enemies_narrows_to_friends_when_one_is_legal() {
         let mut state = playing("r651-enchanted");
-        let own = put_at(&mut state, "fx-2", slot(P1, Row::Units, 1));
-        put_at(&mut state, "fx-3", slot(P2, Row::Units, 1));
+        let own = put_at(&mut state, "fx-2", unit_slot(P1, 1));
+        put_at(&mut state, "fx-3", unit_slot(P2, 1));
         let mut card = new_instance(&mut state, HEAL_FRIEND, P1, Zone::Hand { player: P1 });
         card.enchantments = Some(vec![json_as(json!({ "kind": "targetEnemies" }))]);
         state.players[P1].hand.push(card.clone());
@@ -1337,7 +1322,7 @@ mod r656_aimed_random_targets {
     #[test]
     fn r656_with_no_friend_to_pick_or_too_few_every_option_stays_and_a_mode_pick_is_kept_either_way() {
         let mut state = playing("r651-no-friend");
-        let foe = put_at(&mut state, "fx-3", slot(P2, Row::Units, 1));
+        let foe = put_at(&mut state, "fx-3", unit_slot(P2, 1));
         let options = vec![
             Selection::Instance {
                 instance_id: foe.id.clone(),
@@ -1348,7 +1333,7 @@ mod r656_aimed_random_targets {
             prefer_friends(&state, P1, &options, |selection: &Selection| selection.clone(), 1),
             options
         );
-        let own = put_at(&mut state, "fx-2", slot(P1, Row::Units, 1));
+        let own = put_at(&mut state, "fx-2", unit_slot(P1, 1));
         let mode = Selection::Mode {
             option: "a".to_string(),
         };
@@ -1386,8 +1371,8 @@ mod r656_aimed_random_targets {
             "r651-aim-5",
         ] {
             let mut state = playing(seed);
-            let mine = put_at(&mut state, "fx-2", slot(P1, Row::Units, 1));
-            let foe = put_at(&mut state, "fx-3", slot(P2, Row::Units, 1));
+            let mine = put_at(&mut state, "fx-2", unit_slot(P1, 1));
+            let foe = put_at(&mut state, "fx-3", unit_slot(P2, 1));
             set_damage(&mut state, &mine.id, 1);
             set_damage(&mut state, &foe.id, 1);
             let events = run(
@@ -1425,8 +1410,8 @@ mod r656_aimed_random_targets {
             "r651-box-6",
         ] {
             let mut state = playing(seed);
-            let mine = put_at(&mut state, "fx-2", slot(P1, Row::Units, 1));
-            let foe = put_at(&mut state, "fx-3", slot(P2, Row::Units, 1));
+            let mine = put_at(&mut state, "fx-2", unit_slot(P1, 1));
+            let foe = put_at(&mut state, "fx-3", unit_slot(P2, 1));
             set_damage(&mut state, &mine.id, 1);
             set_damage(&mut state, &foe.id, 1);
             let events = run(

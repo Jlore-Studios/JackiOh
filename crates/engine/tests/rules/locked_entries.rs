@@ -13,7 +13,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::field::{banner, playing, spatula};
 use crate::rules::fixtures::harness::{
-    Bench, in_hand, json_of, live, live_mut, new_game, put_at, run_effect, set_library, slot,
+    Bench, back_slot, in_hand, json_of, live, live_mut, new_game, put_at, run_effect, set_library, unit_slot,
 };
 
 /// A textless Unit.
@@ -95,17 +95,9 @@ fn board(seed: &str) -> GameState {
     state
 }
 
-fn units(player: PlayerId, lane: i32) -> ZoneSlot {
-    slot(player, Row::Units, lane)
-}
-
-fn backrow(player: PlayerId, lane: i32) -> ZoneSlot {
-    slot(player, Row::Backrow, lane)
-}
-
 fn fill(state: &mut GameState, player: PlayerId, lanes: &[i32]) {
     for lane in lanes {
-        put_at(state, UNIT, units(player, *lane));
+        put_at(state, UNIT, unit_slot(player, *lane));
     }
 }
 
@@ -189,29 +181,29 @@ fn check(name: &str, outcome: &Outcome) -> Option<String> {
 fn summon_into_the_last_zone() -> Outcome {
     let mut s = board("r5380000-summon");
     fill(&mut s, P1, &[1, 2, 3, 4]);
-    lock_zone(&mut s, units(P1, 5));
+    lock_zone(&mut s, unit_slot(P1, 5));
     let events = resolve(&mut s, summon(json_as(json!({ "defId": UNIT }))));
-    Outcome::new(s, events, units(P1, 5), UNIT)
+    Outcome::new(s, events, unit_slot(P1, 5), UNIT)
 }
 
 /// The same, enemy side.
 fn summon_for_the_enemy() -> Outcome {
     let mut s = board("r5380000-summon-enemy");
     fill(&mut s, P2, &[1, 2, 3, 4]);
-    lock_zone(&mut s, units(P2, 5));
+    lock_zone(&mut s, unit_slot(P2, 5));
     let events = resolve(
         &mut s,
         summon(json_as(json!({ "defId": UNIT, "player": "enemy" }))),
     );
-    Outcome::new(s, events, units(P2, 5), UNIT)
+    Outcome::new(s, events, unit_slot(P2, 5), UNIT)
 }
 
 /// A named-lane summon ("this lane", Reborn's zone) enters its Locked zone (R47).
 fn summon_into_a_named_lane() -> Outcome {
     let mut s = board("r5380000-named-lane");
-    lock_zone(&mut s, units(P1, 3));
+    lock_zone(&mut s, unit_slot(P1, 3));
     let events = resolve(&mut s, summon(json_as(json!({ "defId": UNIT, "lane": 3 }))));
-    Outcome::new(s, events, units(P1, 3), UNIT)
+    Outcome::new(s, events, unit_slot(P1, 3), UNIT)
 }
 
 /// A Flying Unit, its unit row full, takes the all-Locked backrow (R2248000).
@@ -219,256 +211,260 @@ fn summon_a_flyer_into_the_backrow() -> Outcome {
     let mut s = board("r5380000-flyer");
     fill(&mut s, P1, &[1, 2, 3, 4, 5]);
     for lane in 1..=5 {
-        lock_zone(&mut s, backrow(P1, lane));
+        lock_zone(&mut s, back_slot(P1, lane));
     }
     let events = resolve(&mut s, summon(json_as(json!({ "defId": FLYER }))));
-    Outcome::new(s, events, backrow(P1, 1), FLYER)
+    Outcome::new(s, events, back_slot(P1, 1), FLYER)
 }
 
 /// "Fill your board" fills a Locked zone too (R1136000).
 fn fill_the_board() -> Outcome {
     let mut s = board("r5380000-fill");
-    lock_zone(&mut s, units(P1, 2));
+    lock_zone(&mut s, unit_slot(P1, 2));
     let events = resolve(&mut s, fill_board(json_as(json!({ "defId": UNIT }))));
-    Outcome::new(s, events, units(P1, 2), UNIT)
+    Outcome::new(s, events, unit_slot(P1, 2), UNIT)
 }
 
 /// Layered summons into the only empty zone, Locked: the pile enters, top acting (R1842000).
 fn summon_a_pile_into_the_last_zone() -> Outcome {
     let mut s = board("r5380000-pile");
     fill(&mut s, P1, &[1, 2, 3, 4]);
-    lock_zone(&mut s, units(P1, 5));
+    lock_zone(&mut s, unit_slot(P1, 5));
     let events = resolve(&mut s, summon_pile(json_as(json!({ "defIds": [UNIT, MOVER] }))));
-    Outcome::new(s, events, units(P1, 5), MOVER)
+    Outcome::new(s, events, unit_slot(P1, 5), MOVER)
 }
 
 /// Recruit, the only empty zone Locked (R64, R688).
 fn recruit_into_the_last_zone() -> Outcome {
     let mut s = board("r5380000-recruit");
     fill(&mut s, P1, &[1, 2, 3, 4]);
-    lock_zone(&mut s, units(P1, 5));
+    lock_zone(&mut s, unit_slot(P1, 5));
     let id = set_library(&mut s, P1, &[MOVER])[0].id.clone();
     let events = resolve(&mut s, recruit(json_as(json!({}))));
-    Outcome::new(s, events, units(P1, 5), MOVER).of(&id)
+    Outcome::new(s, events, unit_slot(P1, 5), MOVER).of(&id)
 }
 
 /// M #63's summon from hand, the only empty zone Locked (R1083, R5380002).
 fn summon_from_the_hand() -> Outcome {
     let mut s = board("r5380000-from-hand");
     fill(&mut s, P1, &[1, 2, 3, 4]);
-    lock_zone(&mut s, units(P1, 5));
+    lock_zone(&mut s, unit_slot(P1, 5));
     s.players.p1.hand.clear();
     let id = in_hand(&mut s, MOVER, P1, 1)[0].id.clone();
     let events = resolve(&mut s, summon_random_from_hand(json_as(json!({}))));
-    Outcome::new(s, events, units(P1, 5), MOVER).of(&id)
+    Outcome::new(s, events, unit_slot(P1, 5), MOVER).of(&id)
 }
 
 /// A steal whose only room is Locked lands there, still hurt and buffed (R15, R14).
 fn steal_into_a_locked_zone() -> Outcome {
     let mut s = board("r5380000-steal");
-    let id = hurt(&mut s, MOVER, units(P2, 2));
+    let id = hurt(&mut s, MOVER, unit_slot(P2, 2));
     fill(&mut s, P1, &[1, 3, 4, 5]);
-    lock_zone(&mut s, units(P1, 2));
+    lock_zone(&mut s, unit_slot(P1, 2));
     let events = resolve(&mut s, steal(json_as(json!({ "instanceId": id }))));
-    Outcome::new(s, events, units(P1, 2), MOVER).of(&id).kept()
+    Outcome::new(s, events, unit_slot(P1, 2), MOVER).of(&id).kept()
 }
 
 /// A stolen GIGA whose only fit spans a Locked zone lands there (R3546003).
 fn steal_a_giga_over_a_locked_zone() -> Outcome {
     let mut s = board("r5380000-steal-giga");
-    let id = put_at(&mut s, GIGA_UNIT, units(P2, 1)).id;
+    let id = put_at(&mut s, GIGA_UNIT, unit_slot(P2, 1)).id;
     fill(&mut s, P1, &[3, 4, 5]);
-    lock_zone(&mut s, units(P1, 1));
+    lock_zone(&mut s, unit_slot(P1, 1));
     let events = resolve(&mut s, steal(json_as(json!({ "instanceId": id }))));
-    Outcome::new(s, events, units(P1, 1), GIGA_UNIT).of(&id)
+    Outcome::new(s, events, unit_slot(P1, 1), GIGA_UNIT).of(&id)
 }
 
 /// A rotation (Silly Silas) moves a Unit into a Locked zone (R831000).
 fn rotate_into_a_locked_zone() -> Outcome {
     let mut s = board("r5380000-rotate");
-    let id = hurt(&mut s, MOVER, units(P1, 1));
-    lock_zone(&mut s, units(P1, 2));
+    let id = hurt(&mut s, MOVER, unit_slot(P1, 1));
+    lock_zone(&mut s, unit_slot(P1, 2));
     let events = resolve(&mut s, rotate(json_as(json!({ "direction": "right" }))));
-    Outcome::new(s, events, units(P1, 2), MOVER).of(&id).kept()
+    Outcome::new(s, events, unit_slot(P1, 2), MOVER).of(&id).kept()
 }
 
 /// Pocket Chaos's board swap: p1's Unit to p2's Locked zone (R5380000).
 fn swap_into_the_enemys_locked_zone() -> Outcome {
     let mut s = board("r5380000-swap-mine");
-    let id = hurt(&mut s, MOVER, units(P1, 3));
-    lock_zone(&mut s, units(P2, 3));
+    let id = hurt(&mut s, MOVER, unit_slot(P1, 3));
+    lock_zone(&mut s, unit_slot(P2, 3));
     let events = resolve(&mut s, swap_board());
-    Outcome::new(s, events, units(P2, 3), MOVER).of(&id).kept()
+    Outcome::new(s, events, unit_slot(P2, 3), MOVER).of(&id).kept()
 }
 
 /// The same, p2's Unit to p1's Locked zone.
 fn swap_into_my_locked_zone() -> Outcome {
     let mut s = board("r5380000-swap-theirs");
-    let id = hurt(&mut s, MOVER, units(P2, 4));
-    lock_zone(&mut s, units(P1, 4));
+    let id = hurt(&mut s, MOVER, unit_slot(P2, 4));
+    lock_zone(&mut s, unit_slot(P1, 4));
     let events = resolve(&mut s, swap_board());
-    Outcome::new(s, events, units(P1, 4), MOVER).of(&id).kept()
+    Outcome::new(s, events, unit_slot(P1, 4), MOVER).of(&id).kept()
 }
 
 /// The same, a Flying Unit in the backrow (R1081000).
 fn swap_a_flyer_into_a_locked_backrow_zone() -> Outcome {
     let mut s = board("r5380000-swap-flyer");
-    let id = put_at(&mut s, FLYER, backrow(P1, 2)).id;
-    lock_zone(&mut s, backrow(P2, 2));
+    let id = put_at(&mut s, FLYER, back_slot(P1, 2)).id;
+    lock_zone(&mut s, back_slot(P2, 2));
     let events = resolve(&mut s, swap_board());
-    Outcome::new(s, events, backrow(P2, 2), FLYER).of(&id)
+    Outcome::new(s, events, back_slot(P2, 2), FLYER).of(&id)
 }
 
 /// The same, a GIGA with one of its four zones Locked (R3546003).
 fn swap_a_giga_over_a_locked_zone() -> Outcome {
     let mut s = board("r5380000-swap-giga");
-    let id = put_at(&mut s, GIGA_UNIT, units(P1, 1)).id;
-    lock_zone(&mut s, units(P2, 2));
+    let id = put_at(&mut s, GIGA_UNIT, unit_slot(P1, 1)).id;
+    lock_zone(&mut s, unit_slot(P2, 2));
     let events = resolve(&mut s, swap_board());
-    Outcome::new(s, events, units(P2, 1), GIGA_UNIT)
+    Outcome::new(s, events, unit_slot(P2, 1), GIGA_UNIT)
         .of(&id)
-        .locked_at(units(P2, 2))
+        .locked_at(unit_slot(P2, 2))
 }
 
 /// A Reborn Unit dies in its Locked zone and returns to it (R64).
 fn reborn_returns_into_its_locked_zone() -> Outcome {
     let mut s = board("r5380000-reborn");
-    let id = put_at(&mut s, REBORN, units(P1, 1)).id;
-    lock_zone(&mut s, units(P1, 1));
+    let id = put_at(&mut s, REBORN, unit_slot(P1, 1)).id;
+    lock_zone(&mut s, unit_slot(P1, 1));
     live_mut(&mut s, &id).damage = 2;
     let mut events = Vec::new();
     settle(&mut s, &mut events);
-    Outcome::new(s, events, units(P1, 1), REBORN).of(&id).deaths(1)
+    Outcome::new(s, events, unit_slot(P1, 1), REBORN)
+        .of(&id)
+        .deaths(1)
 }
 
 /// An "Animated on your turn" card steps down into its lane's Locked zone (B3.1 rule 2).
 fn animate_into_a_locked_zone() -> Outcome {
     let mut s = playing("r5380000-animate");
     fill(&mut s, P1, &[1, 2, 4, 5]);
-    let id = put_at(&mut s, &spatula.id, backrow(P1, 3)).id;
-    lock_zone(&mut s, units(P1, 3));
+    let id = put_at(&mut s, &spatula.id, back_slot(P1, 3)).id;
+    lock_zone(&mut s, unit_slot(P1, 3));
     let mut bench = Bench::new(&s);
     animate_at_turn_start(&mut bench.sink(&mut s), P1);
     let mut events = bench.events;
     settle(&mut s, &mut events);
-    Outcome::new(s, events, units(P1, 3), &spatula.id).of(&id)
+    Outcome::new(s, events, unit_slot(P1, 3), &spatula.id).of(&id)
 }
 
 /// It returns to its Locked home at cleanup (B3.1 rule 6, R688).
 fn return_home_into_a_locked_zone() -> Outcome {
     let mut s = playing("r5380000-return");
-    let id = put_at(&mut s, &spatula.id, backrow(P1, 3)).id;
+    let id = put_at(&mut s, &spatula.id, back_slot(P1, 3)).id;
     let mut bench = Bench::new(&s);
     animate_at_turn_start(&mut bench.sink(&mut s), P1);
-    lock_zone(&mut s, backrow(P1, 3));
+    lock_zone(&mut s, back_slot(P1, 3));
     return_at_cleanup(&mut bench.sink(&mut s), P1);
     let mut events = bench.events;
     settle(&mut s, &mut events);
-    Outcome::new(s, events, backrow(P1, 3), &spatula.id).of(&id)
+    Outcome::new(s, events, back_slot(P1, 3), &spatula.id).of(&id)
 }
 
 /// At cleanup it tops the pile it stepped off, its Locked home, again: the move stacks past the Lock
 /// (B5 E21, R688, `accepts_stack_card`'s `move_`).
 fn return_onto_a_locked_pile() -> Outcome {
     let mut s = playing("r5380000-return-pile");
-    let under = put_at(&mut s, &banner.id, backrow(P1, 3)).id;
+    let under = put_at(&mut s, &banner.id, back_slot(P1, 3)).id;
     let mut top = new_instance(&mut s, &spatula.id, P1, Zone::Hand { player: P1 });
     assert!(place_on_field(
         &mut s,
         &mut top,
-        backrow(P1, 3),
+        back_slot(P1, 3),
         json_as(json!({ "stack": true })),
     ));
     let mut bench = Bench::new(&s);
     animate_at_turn_start(&mut bench.sink(&mut s), P1);
     assert_eq!(
-        card_at(&s, backrow(P1, 3)).map(|card| card.id.clone()),
+        card_at(&s, back_slot(P1, 3)).map(|card| card.id.clone()),
         Some(under.clone()),
         "it stepped off the pile"
     );
-    lock_zone(&mut s, backrow(P1, 3));
+    lock_zone(&mut s, back_slot(P1, 3));
     return_at_cleanup(&mut bench.sink(&mut s), P1);
     let mut events = bench.events;
     settle(&mut s, &mut events);
     assert!(
-        beneath_at(&s, backrow(P1, 3)).iter().any(|card| card.id == under),
+        beneath_at(&s, back_slot(P1, 3))
+            .iter()
+            .any(|card| card.id == under),
         "it tops its pile"
     );
-    Outcome::new(s, events, backrow(P1, 3), &spatula.id).of(&top.id)
+    Outcome::new(s, events, back_slot(P1, 3), &spatula.id).of(&top.id)
 }
 
 /// A summon stacking onto a named, occupied, Locked lane tops its pile (§3.2, R47, R688).
 fn stack_onto_a_locked_unit() -> Outcome {
     let mut s = board("r5380000-stack");
-    let under = put_at(&mut s, UNIT, units(P1, 3)).id;
-    lock_zone(&mut s, units(P1, 3));
+    let under = put_at(&mut s, UNIT, unit_slot(P1, 3)).id;
+    lock_zone(&mut s, unit_slot(P1, 3));
     let events = resolve(
         &mut s,
         summon(json_as(json!({ "defId": MOVER, "lane": 3, "stack": true }))),
     );
-    let pile: Vec<String> = pile_at(&s, units(P1, 3))
+    let pile: Vec<String> = pile_at(&s, unit_slot(P1, 3))
         .into_iter()
         .flatten()
         .map(|card| card.id.clone())
         .collect();
     assert_eq!(pile.len(), 2, "it tops the pile");
     assert_eq!(pile[1], under, "it tops the pile");
-    Outcome::new(s, events, units(P1, 3), MOVER)
+    Outcome::new(s, events, unit_slot(P1, 3), MOVER)
 }
 
 /// A Transform in a Locked zone leaves the new Unit there (R35, R691).
 fn transform_in_a_locked_zone() -> Outcome {
     let mut s = board("r5380000-transform");
-    let id = put_at(&mut s, UNIT, units(P1, 2)).id;
-    lock_zone(&mut s, units(P1, 2));
+    let id = put_at(&mut s, UNIT, unit_slot(P1, 2)).id;
+    lock_zone(&mut s, unit_slot(P1, 2));
     let events = resolve(
         &mut s,
         transform(json_as(json!({ "instanceId": id, "defId": MOVER }))),
     );
-    Outcome::new(s, events, units(P1, 2), MOVER)
+    Outcome::new(s, events, unit_slot(P1, 2), MOVER)
 }
 
 /// A flicker leaves and re-enters the same Locked zone (R688).
 fn flicker_in_a_locked_zone() -> Outcome {
     let mut s = board("r5380000-flicker");
-    let id = put_at(&mut s, UNIT, units(P1, 2)).id;
-    lock_zone(&mut s, units(P1, 2));
+    let id = put_at(&mut s, UNIT, unit_slot(P1, 2)).id;
+    lock_zone(&mut s, unit_slot(P1, 2));
     let events = resolve(
         &mut s,
         flicker(json_as(
             json!({ "target": { "of": "instance", "instanceId": id } }),
         )),
     );
-    Outcome::new(s, events, units(P1, 2), UNIT).of(&id)
+    Outcome::new(s, events, unit_slot(P1, 2), UNIT).of(&id)
 }
 
 /// A captor's capture under its pile's top (R1284) resumes in the Locked zone when the top dies.
 fn uncovered_in_a_locked_zone() -> Outcome {
     let mut s = board("r5380000-uncovered");
-    let top = put_at(&mut s, UNIT, units(P1, 2)).id;
+    let top = put_at(&mut s, UNIT, unit_slot(P1, 2)).id;
     let mut captive = new_instance(&mut s, MOVER, P2, Zone::Hand { player: P2 });
-    assert!(place_beneath_top(&mut s, &mut captive, units(P1, 2)));
-    lock_zone(&mut s, units(P1, 2));
+    assert!(place_beneath_top(&mut s, &mut captive, unit_slot(P1, 2)));
+    lock_zone(&mut s, unit_slot(P1, 2));
     live_mut(&mut s, &top).damage = 2;
     let mut events = Vec::new();
     settle(&mut s, &mut events);
-    Outcome::new(s, events, units(P1, 2), MOVER).of(&captive.id)
+    Outcome::new(s, events, unit_slot(P1, 2), MOVER).of(&captive.id)
 }
 
 /// A GIGA summon, no named zone, whose only fit spans a Locked zone (R3546000, R688).
 fn summon_a_giga_over_a_locked_zone() -> Outcome {
     let mut s = board("r5380000-summon-giga");
     fill(&mut s, P1, &[3, 4, 5]);
-    lock_zone(&mut s, units(P1, 2));
+    lock_zone(&mut s, unit_slot(P1, 2));
     let events = resolve(&mut s, summon(json_as(json!({ "defId": GIGA_UNIT }))));
-    Outcome::new(s, events, units(P1, 1), GIGA_UNIT).locked_at(units(P1, 2))
+    Outcome::new(s, events, unit_slot(P1, 1), GIGA_UNIT).locked_at(unit_slot(P1, 2))
 }
 
 /// A Crater Unit Locks its own zone on arrival and stays (R783010).
 fn crater_locks_its_own_zone() -> Outcome {
     let mut s = board("r5380000-crater");
     let events = resolve(&mut s, summon(json_as(json!({ "defId": CRATER, "lane": 2 }))));
-    Outcome::new(s, events, units(P1, 2), CRATER)
+    Outcome::new(s, events, unit_slot(P1, 2), CRATER)
 }
 
 /// A row: a path's name and its scenario.

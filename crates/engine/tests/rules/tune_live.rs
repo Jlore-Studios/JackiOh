@@ -9,7 +9,7 @@ use jackioh_engine::effects::{
 use jackioh_engine::testkit::*;
 
 use super::fixtures::catalog::token_def;
-use super::fixtures::harness::{act, both, live, put_at, slot};
+use super::fixtures::harness::{act, back_slot, both, live, put_at, slot, static_script};
 use super::fixtures::prompt_harness::board;
 
 const P1: PlayerId = PlayerId::P1;
@@ -146,12 +146,7 @@ fn token() -> CardDef {
 /// p1's main phase on turn 3, 4 mana a side, this file's cards registered.
 fn playing(seed: &str) -> GameState {
     let state = board(seed);
-    let flags = |flags: StaticFlags| {
-        both(Script {
-            static_flags: Some(flags),
-            ..Script::default()
-        })
-    };
+    let flags = |flags: StaticFlags| both(static_script(flags));
     let echo = || {
         flags(StaticFlags {
             echo: Some(1),
@@ -640,7 +635,7 @@ fn r3888000_crater_is_drawn_in_a_deck_and_on_a_face_down_card_never_on_a_face_up
     let crater = TuneItem::Add(KeywordKind::Crater);
     let deck = place(&mut state, &plain(), At::Deck);
     let field = place(&mut state, &plain(), At::Field(1));
-    let set = put_at(&mut state, &trap().id, slot(P1, Row::Backrow, 1));
+    let set = put_at(&mut state, &trap().id, back_slot(P1, 1));
     assert_eq!(
         tune_zone_of(&state, &live(&state, set.id.as_str())),
         Some(TuneZone::FaceDown)

@@ -6,7 +6,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::{deft_duelist, plain, windfurier};
-use crate::rules::fixtures::harness::{act, act_result, new_game, put_at, slot};
+use crate::rules::fixtures::harness::{act, act_result, new_game, put_at, unit_slot};
 
 fn player_input(body: ActionBody, player_id: PlayerId) -> ActionInput {
     ActionInput { body, player_id }
@@ -82,7 +82,7 @@ mod r636_windfury {
     fn r636_a_unit_with_windfury_attacks_twice_in_a_turn_each_a_full_attack_and_not_a_third_time() {
         assert_eq!(WINDFURY_ATTACKS, 2);
         let mut state = playing("windfury-twice");
-        put_at(&mut state, &windfurier.id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &windfurier.id, unit_slot(P1, 1));
         assert_eq!(attacks_per_turn(&state, unit_in(&state, P1, 1)), 2);
 
         state = attack_hero(&state, 1);
@@ -110,8 +110,8 @@ mod r636_windfury {
     #[test]
     fn r636_r6_a_unit_without_windfury_still_attacks_once_and_the_first_windfury_attack_spends_the_switch() {
         let mut state = playing("windfury-switch");
-        put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
-        put_at(&mut state, &windfurier.id, slot(P1, Row::Units, 2));
+        put_at(&mut state, &plain.id, unit_slot(P1, 1));
+        put_at(&mut state, &windfurier.id, unit_slot(P1, 2));
 
         state = attack_hero(&state, 1);
         assert!(!offers_attack(&state, unit_in(&state, P1, 1)));
@@ -144,7 +144,7 @@ mod r636_windfury {
     #[test]
     fn r636_r6_a_unit_that_switched_cannot_attack_windfury_or_not() {
         let mut state = playing("windfury-switched");
-        put_at(&mut state, &windfurier.id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &windfurier.id, unit_slot(P1, 1));
         let instance_id = unit_in(&state, P1, 1).id.clone();
         state = act(
             &state,
@@ -186,7 +186,7 @@ mod r636_windfury {
     fn r636_the_second_attack_comes_back_next_turn_both_attacks_are_available_again_at_its_controllers_start()
     {
         let mut state = playing("windfury-reset");
-        put_at(&mut state, &windfurier.id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &windfurier.id, unit_slot(P1, 1));
         state = attack_hero(&state, 1);
         state = attack_hero(&state, 1);
         state = act(&state, player_input(ActionBody::EndTurn, P1));
@@ -209,8 +209,8 @@ mod r636_windfury {
     fn r636_the_count_is_read_when_the_second_attack_is_declared_windfury_gained_after_one_attack_gives_another_lost_it_takes_it()
      {
         let mut state = playing("windfury-gain-lose");
-        put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
-        put_at(&mut state, &windfurier.id, slot(P1, Row::Units, 2));
+        put_at(&mut state, &plain.id, unit_slot(P1, 1));
+        put_at(&mut state, &windfurier.id, unit_slot(P1, 2));
 
         state = attack_hero(&state, 1);
         state = attack_hero(&state, 2);
@@ -233,7 +233,7 @@ mod r636_windfury {
     #[test]
     fn r636_deft_duelist_keeps_its_independent_switch_beside_windfury() {
         let mut state = playing("windfury-duelist");
-        let duelist = put_at(&mut state, &deft_duelist.id, slot(P1, Row::Units, 1));
+        let duelist = put_at(&mut state, &deft_duelist.id, unit_slot(P1, 1));
         find_instance_mut(&mut state, &duelist.id)
             .expect("the duelist on the field")
             .granted_keywords

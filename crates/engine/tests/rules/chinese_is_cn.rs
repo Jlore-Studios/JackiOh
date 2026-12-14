@@ -10,7 +10,9 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::combat::plain;
-use crate::rules::fixtures::harness::{in_hand, json_of, live, put_at, run_as_p1 as run, set_library, slot};
+use crate::rules::fixtures::harness::{
+    back_slot, in_hand, json_of, live, put_at, run_as_p1 as run, set_library, unit_slot,
+};
 use crate::rules::fixtures::instance_data::{
     body, brittle_trap, instance_game, instance_main_phase as game, translator,
 };
@@ -100,8 +102,8 @@ mod r1176000_every_card_in_chinese_is_cn {
     #[test]
     fn r1176000_scopes_targets_and_plays_counted_by_tag_see_it() {
         let mut state = game("cn-reads");
-        let translated = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
-        let english = put_at(&mut state, &body.id, slot(P1, Row::Units, 2));
+        let translated = put_at(&mut state, &plain.id, unit_slot(P1, 1));
+        let english = put_at(&mut state, &body.id, unit_slot(P1, 2));
         translate_card(&mut state, &translated.id);
 
         let declarer = first(in_hand(&mut state, &plain.id, P1, 1));
@@ -156,7 +158,7 @@ mod r1176000_every_card_in_chinese_is_cn {
     fn r1176000_a_card_cn_twice_over_is_cn_once() {
         let mut state = game("cn-once");
         // Granted CN (M 35) and in Chinese: one CN.
-        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &plain.id, unit_slot(P1, 1));
         run(
             &mut state,
             grant_tag(json_as(json!({ "instanceId": unit.id, "tag": "CN" }))),
@@ -184,11 +186,11 @@ mod r1176000_every_card_in_chinese_is_cn {
     #[test]
     fn r1176000_the_view_lists_it_to_every_seat_that_reads_the_card() {
         let mut state = game("cn-views");
-        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &plain.id, unit_slot(P1, 1));
         translate_card(&mut state, &unit.id);
         let held = first(in_hand(&mut state, &body.id, P1, 1));
         translate_card(&mut state, &held.id);
-        let trap = put_at(&mut state, &brittle_trap.id, slot(P1, Row::Backrow, 1));
+        let trap = put_at(&mut state, &brittle_trap.id, back_slot(P1, 1));
         translate_card(&mut state, &trap.id);
         let deck = first(set_library(&mut state, P1, &[body.id.as_str()]));
         translate_card(&mut state, &deck.id);
@@ -215,7 +217,7 @@ mod r1176000_every_card_in_chinese_is_cn {
     #[test]
     fn r1176000_the_tag_follows_the_flag_through_copies_transforms_and_fuses() {
         let mut state = game("cn-copies");
-        let source = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let source = put_at(&mut state, &plain.id, unit_slot(P1, 2));
         translate_card(&mut state, &source.id);
         // A copy keeps the flag: CN.
         run(
@@ -224,18 +226,14 @@ mod r1176000_every_card_in_chinese_is_cn {
                 json!({ "of": { "of": "instance", "instanceId": source.id } }),
             )),
         );
-        let copy = card_at(&state, slot(P1, Row::Units, 1))
-            .cloned()
-            .expect("the copy");
+        let copy = card_at(&state, unit_slot(P1, 1)).cloned().expect("the copy");
         assert!(is_cn(&state, &copy.id));
         // A Transform's new card: neither (R1300, R923).
         run(
             &mut state,
             transform(json_as(json!({ "instanceId": source.id, "defId": body.id }))),
         );
-        let new_card = card_at(&state, slot(P1, Row::Units, 2))
-            .cloned()
-            .expect("the new card");
+        let new_card = card_at(&state, unit_slot(P1, 2)).cloned().expect("the new card");
         assert_eq!(new_card.def_id, body.id);
         assert!(!is_cn(&state, &new_card.id));
 

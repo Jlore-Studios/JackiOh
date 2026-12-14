@@ -6,7 +6,7 @@ use std::sync::LazyLock;
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
-use super::harness::{both, spread};
+use super::harness::{both, cry_script, spread};
 
 fn def(index: u32, name: &str, type_: &str, extra: Value) -> CardDef {
     json_as(spread(
@@ -507,27 +507,21 @@ pub fn fluffy_grip() -> CardDef {
 
 pub fn fluffy_grip_scripts() -> CardScripts {
     CardScripts {
-        base: Script {
-            cry: Some(hook(|_ctx| {
-                vec![effects::take_from_library(json_as(json!({
-                    "from": "enemy",
-                    "filter": { "type": "Unit" },
-                    "costOverride": 0,
-                })))]
-            })),
-            ..Script::default()
-        },
-        radiant: Script {
-            cry: Some(hook(|_ctx| {
-                vec![effects::take_from_library(json_as(json!({
-                    "from": "enemy",
-                    "filter": { "type": "Unit" },
-                    "costOverride": 0,
-                    "radiant": true,
-                })))]
-            })),
-            ..Script::default()
-        },
+        base: cry_script(|_ctx| {
+            vec![effects::take_from_library(json_as(json!({
+                "from": "enemy",
+                "filter": { "type": "Unit" },
+                "costOverride": 0,
+            })))]
+        }),
+        radiant: cry_script(|_ctx| {
+            vec![effects::take_from_library(json_as(json!({
+                "from": "enemy",
+                "filter": { "type": "Unit" },
+                "costOverride": 0,
+                "radiant": true,
+            })))]
+        }),
     }
 }
 
@@ -567,17 +561,14 @@ pub fn crier() -> CardDef {
 }
 
 fn crier_script() -> Script {
-    Script {
-        cry: Some(hook(|_ctx| {
-            vec![
-                damage_enemy_hero(2),
-                effects::buff(json_as(
-                    json!({ "target": { "of": "self" }, "attack": 1, "health": 1 }),
-                )),
-            ]
-        })),
-        ..Script::default()
-    }
+    cry_script(|_ctx| {
+        vec![
+            damage_enemy_hero(2),
+            effects::buff(json_as(
+                json!({ "target": { "of": "self" }, "attack": 1, "health": 1 }),
+            )),
+        ]
+    })
 }
 
 /// A Cry declaring a target (R81).
@@ -652,10 +643,7 @@ pub fn field_crier() -> CardDef {
 }
 
 fn field_crier_script() -> Script {
-    Script {
-        cry: Some(hook(|_ctx| vec![damage_enemy_hero(2)])),
-        ..Script::default()
-    }
+    cry_script(|_ctx| vec![damage_enemy_hero(2)])
 }
 
 /// A Cry declaring a Tribute (a play's price), then a target (R90, R123).
@@ -977,28 +965,25 @@ pub fn mill() -> CardDef {
 const MILL_COUNT: usize = 3;
 
 fn mill_script() -> Script {
-    Script {
-        cry: Some(hook(|_ctx| {
-            vec![Effect::new("fixture:mill", |ctx| {
-                let controller = ctx.controller;
-                let cards: Vec<CardInstance> = ctx.state.players[controller]
-                    .library
-                    .iter()
-                    .take(MILL_COUNT)
-                    .cloned()
-                    .collect();
-                for mut card in cards {
-                    let _ = zones::move_to_zone(
-                        &mut *ctx.state,
-                        &mut card,
-                        OffFieldZone::Graveyard,
-                        Default::default(),
-                    );
-                }
-            })]
-        })),
-        ..Script::default()
-    }
+    cry_script(|_ctx| {
+        vec![Effect::new("fixture:mill", |ctx| {
+            let controller = ctx.controller;
+            let cards: Vec<CardInstance> = ctx.state.players[controller]
+                .library
+                .iter()
+                .take(MILL_COUNT)
+                .cloned()
+                .collect();
+            for mut card in cards {
+                let _ = zones::move_to_zone(
+                    &mut *ctx.state,
+                    &mut card,
+                    OffFieldZone::Graveyard,
+                    Default::default(),
+                );
+            }
+        })]
+    })
 }
 
 pub fn spark() -> CardDef {
@@ -1006,10 +991,7 @@ pub fn spark() -> CardDef {
 }
 
 fn spark_script() -> Script {
-    Script {
-        cry: Some(hook(|_ctx| vec![damage_enemy_hero(1)])),
-        ..Script::default()
-    }
+    cry_script(|_ctx| vec![damage_enemy_hero(1)])
 }
 
 pub fn grunt() -> CardDef {

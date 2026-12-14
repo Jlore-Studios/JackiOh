@@ -11,7 +11,7 @@ use std::sync::LazyLock;
 use jackioh_engine::effects::{damage, delay};
 use jackioh_engine::testkit::*;
 
-use super::harness::both;
+use super::harness::{both, cry_script};
 
 /// A cost-1 Core Common, faces alike: a Unit is 1/1 unless `extra` sets `attack` or `health`, its other
 /// keys over the def.
@@ -141,13 +141,7 @@ pub static CORE_PATCH_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLoc
                 ..Script::default()
             }),
         ),
-        (
-            uncounted.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| vec![])),
-                ..Script::default()
-            }),
-        ),
+        (uncounted.id.clone(), both(cry_script(|_ctx| vec![]))),
         (marker.id.clone(), both(marker_script())),
         (quiet_trap.id.clone(), both(Script::default())),
         (

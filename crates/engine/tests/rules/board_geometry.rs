@@ -11,7 +11,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use super::fixtures::board_geometry::*;
-use super::fixtures::harness::{live, put_at, run_effect, run_on_sink as run, slot};
+use super::fixtures::harness::{live, put_at, run_effect, run_on_sink as run, slot, unit_slot};
 
 /// p1's main phase, `p1` and `p2` as given, plain cards to draw, so no turn ends itself.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
@@ -121,7 +121,7 @@ mod r3554000_black_hole {
             }),
         );
         // A Stack pile in the midlane: two plains, one zone.
-        let at = slot(P1, Row::Units, 3);
+        let at = unit_slot(P1, 3);
         let mut extra = new_instance(s.state_mut(), PLAIN, P1, Zone::Hand { player: P1 });
         assert!(
             place_on_field(
@@ -283,8 +283,8 @@ mod r3554000_black_hole {
             Some(1),
             "the view shows the number the hole closes at"
         );
-        let mine = put_at(s.state_mut(), PLAIN, slot(P1, Row::Units, 3)).id;
-        let theirs = put_at(s.state_mut(), PLAIN, slot(P2, Row::Units, 3)).id;
+        let mine = put_at(s.state_mut(), PLAIN, unit_slot(P1, 3)).id;
+        let theirs = put_at(s.state_mut(), PLAIN, unit_slot(P2, 3)).id;
         run(s.state_mut(), state_check);
         // One swallowed closes it; the lane's second card stays.
         assert_eq!(where_is(s.state(), &mine), "exile");
@@ -393,7 +393,7 @@ mod r3554001_pull {
             json!({}),
         );
         // A Dormant card beside the hole, Slumber stamped by hand (white-box).
-        let at = slot(P1, Row::Units, 4);
+        let at = unit_slot(P1, 4);
         let dormant = put_at(s.state_mut(), PLAIN, at);
         find_instance_mut(s.state_mut(), &dormant.id)
             .expect("the unit")
@@ -423,7 +423,7 @@ mod r3554001_pull {
             json!({}),
         );
         // A Dormant card in lane 2 (Slumber stamped by hand), topped by a Stack card.
-        let at = slot(P1, Row::Units, 2);
+        let at = unit_slot(P1, 2);
         let dormant = put_at(s.state_mut(), PLAIN, at);
         find_instance_mut(s.state_mut(), &dormant.id)
             .expect("the unit")
@@ -515,7 +515,7 @@ mod r3554002_slash {
             P1,
         );
         assert!(
-            card_at(s.state(), slot(P1, Row::Units, 3)).is_none(),
+            card_at(s.state(), unit_slot(P1, 3)).is_none(),
             "a summon into the void places nothing"
         );
         run_effect(
@@ -524,11 +524,11 @@ mod r3554002_slash {
             P1,
         );
         assert!(
-            card_at(s.state(), slot(P1, Row::Units, 3)).is_none(),
+            card_at(s.state(), unit_slot(P1, 3)).is_none(),
             "a GIGA into the void places nothing"
         );
         // A rotation into the void bounces home, no panic.
-        let at_lane_2 = put_at(s.state_mut(), PLAIN, slot(P1, Row::Units, 2));
+        let at_lane_2 = put_at(s.state_mut(), PLAIN, unit_slot(P1, 2));
         run(s.state_mut(), |sink| {
             rotate_rings(
                 sink,
@@ -654,10 +654,7 @@ mod r3554002_slash {
             effects::summon(json_as(json!({ "defId": CRATER, "lane": 4 }))),
             P2,
         );
-        assert!(
-            is_locked(s.state(), slot(P2, Row::Units, 4)),
-            "Crater locks its zone"
-        );
+        assert!(is_locked(s.state(), unit_slot(P2, 4)), "Crater locks its zone");
     }
 }
 

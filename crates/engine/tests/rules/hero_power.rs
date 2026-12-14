@@ -26,8 +26,8 @@ use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::feng_shui::{FS, register_feng_shui};
 use crate::rules::fixtures::harness::{
-    act_result, events_json, events_of_type, in_hand, json_of, live, new_game, put, put_at, set_library,
-    sink_for, slot, spread,
+    act_result, back_slot, events_json, events_of_type, in_hand, json_of, live, new_game, put, put_at,
+    set_library, sink_for, spread, unit_slot,
 };
 use crate::rules::fixtures::scripts::{HERO_POWERS as FIXTURE_POWER_NAMES, heroic_power};
 
@@ -190,7 +190,7 @@ fn powered(state: &mut GameState, name: &str, radiant: bool, lane: i32) -> CardI
     let card = put(
         state,
         &heroic().id,
-        slot(P1, Row::Backrow, lane),
+        back_slot(P1, lane),
         json!({ "radiant": radiant }),
     );
     set_memory(state, &card.id, POWER_KEY, json!(name))
@@ -369,7 +369,7 @@ mod heroic_power_the_thirteen_powers_and_their_abilities_r103_r752 {
             },
         );
         register_scripts(scripts);
-        let end_card = put_at(&mut state, &end_def.id, slot(P1, Row::Backrow, 2));
+        let end_card = put_at(&mut state, &end_def.id, back_slot(P1, 2));
         assert_eq!(edition_of(&state, &end_card), PowerEdition::EndTimes);
     }
 
@@ -689,7 +689,7 @@ mod heroic_power_the_powers_r753_r758 {
     fn r756_ping_pierces_armor_on_the_radiant_face_a_unit_it_kills_leaves_a_ghoul_token_with_its_stats() {
         let mut state = game("r756-ping");
         let card = powered(&mut state, "ping", false, 1);
-        let victim = put_at(&mut state, &armored().id, slot(P2, Row::Units, 1));
+        let victim = put_at(&mut state, &armored().id, unit_slot(P2, 1));
         keep_turn(&mut state);
         // R81: the target comes with the activation; `legal_actions` lists each.
         let listed = legal_actions(&state, P1)
@@ -722,7 +722,7 @@ mod heroic_power_the_powers_r753_r758 {
 
         let mut shining = game("r756-ping-radiant");
         let radiant = powered(&mut shining, "ping", true, 1);
-        let prey = put_at(&mut shining, &armored().id, slot(P2, Row::Units, 1));
+        let prey = put_at(&mut shining, &armored().id, unit_slot(P2, 1));
         keep_turn(&mut shining);
         let killed = use_power(
             &shining,
@@ -744,7 +744,7 @@ mod heroic_power_the_powers_r753_r758 {
             Some(json!([{ "pick": "hero", "player": "p2" }])),
         );
         assert!(active_units_of(&face.state, P1).is_empty());
-        let sturdy = put_at(&mut shining, &plain.id, slot(P2, Row::Units, 2));
+        let sturdy = put_at(&mut shining, &plain.id, unit_slot(P2, 2));
         let survived = use_power(
             &shining,
             &radiant,
@@ -843,7 +843,7 @@ mod heroic_power_the_powers_r753_r758 {
             for n in 0..40 {
                 let mut state = game(&format!("r758-insect-{}-{n}", if radiant { "r" } else { "b" }));
                 let card = powered(&mut state, "insect", radiant, 1);
-                put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+                put_at(&mut state, &plain.id, unit_slot(P2, 1));
                 keep_turn(&mut state);
                 let result = use_power(&state, &card, None);
                 assert_eq!(result.error, None);
@@ -873,9 +873,9 @@ mod heroic_power_the_powers_r753_r758 {
             register_feng_shui();
             let card = powered(&mut state, "insect", false, 1);
             if judge {
-                put_at(&mut state, &FS.judge.id, slot(P1, Row::Backrow, 2));
+                put_at(&mut state, &FS.judge.id, back_slot(P1, 2));
             }
-            put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+            put_at(&mut state, &plain.id, unit_slot(P2, 1));
             keep_turn(&mut state);
             let cursor = state.rng_cursor;
             let result = use_power(&state, &card, None);
@@ -1173,7 +1173,7 @@ mod heroic_power_rolling_the_power_r43_r78 {
     #[test]
     fn r4816000_r3134002_a_heroic_power_a_transform_makes_rolls_its_power() {
         let mut state = game("r4816000-transformed");
-        let old = put_at(&mut state, &lamp().id, slot(P1, Row::Backrow, 1));
+        let old = put_at(&mut state, &lamp().id, back_slot(P1, 1));
         let mut sink = sink_for(&mut state);
         {
             let mut ctx = make_context(

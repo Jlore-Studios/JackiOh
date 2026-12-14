@@ -8,7 +8,7 @@
 use jackioh_engine::restrictions::{evasive_bars, evasive_in_play, immutable_in_play, targeting_type_of};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{ids, in_hand, new_game, next_nonce, put, slot};
+use crate::rules::fixtures::harness::{back_slot, ids, in_hand, new_game, next_nonce, put, unit_slot};
 use crate::rules::fixtures::play_pipeline_a::{PA, with_play_a};
 
 fn game(seed: &str) -> GameState {
@@ -66,7 +66,7 @@ fn grant(state: &mut GameState, card: &CardInstance, keyword: Keyword) -> CardIn
 }
 
 fn unit_with(state: &mut GameState, player: PlayerId, lane: i32, keyword: Keyword) -> CardInstance {
-    let unit = put(state, "fx-1", slot(player, Row::Units, lane), json!({}));
+    let unit = put(state, "fx-1", unit_slot(player, lane), json!({}));
     grant(state, &unit, keyword)
 }
 
@@ -81,7 +81,7 @@ mod r4353002_spells_and_field_spells_cant_target_an_evasive_card_in_play {
     fn r4353002_a_spells_declaration_never_offers_it_and_a_units_cry_does() {
         let mut state = game("r4353002-declared");
         let ghost = unit_with(&mut state, PlayerId::P2, 1, Keyword::Evasive);
-        let other = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 2), json!({}));
+        let other = put(&mut state, "fx-1", unit_slot(PlayerId::P2, 2), json!({}));
         let bolt = one(&mut state, PlayerId::P1, &PA.bolt.id);
         let zapper = one(&mut state, PlayerId::P1, &PA.zapper.id);
 
@@ -126,7 +126,7 @@ mod r4353002_spells_and_field_spells_cant_target_an_evasive_card_in_play {
     fn r4353002_a_spells_target_prompt_never_offers_it() {
         let mut state = game("r4353002-prompt");
         let ghost = unit_with(&mut state, PlayerId::P2, 1, Keyword::Evasive);
-        let other = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 2), json!({}));
+        let other = put(&mut state, "fx-1", unit_slot(PlayerId::P2, 2), json!({}));
         let chooser = one(&mut state, PlayerId::P1, &PA.chooser.id);
 
         let (asked, _) = reduce_ok(
@@ -171,22 +171,17 @@ mod r4353002_spells_and_field_spells_cant_target_an_evasive_card_in_play {
         let ghost = unit_with(&mut state, PlayerId::P2, 1, Keyword::Evasive);
         let spell = one(&mut state, PlayerId::P1, &PA.bolt.id);
         let unit = one(&mut state, PlayerId::P1, &PA.zapper.id);
-        let field_spell = put(
-            &mut state,
-            &PA.field.id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
+        let field_spell = put(&mut state, &PA.field.id, back_slot(PlayerId::P1, 1), json!({}));
         let field_trap = put(
             &mut state,
             &PA.hidden_field_trap.id,
-            slot(PlayerId::P1, Row::Backrow, 2),
+            back_slot(PlayerId::P1, 2),
             json!({}),
         );
         let trap = put(
             &mut state,
             &PA.hidden_trap.id,
-            slot(PlayerId::P1, Row::Backrow, 3),
+            back_slot(PlayerId::P1, 3),
             json!({}),
         );
 
@@ -223,7 +218,7 @@ mod r4353002_spells_and_field_spells_cant_target_an_evasive_card_in_play {
         let set = put(
             &mut state,
             &PA.hidden_trap.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
+            back_slot(PlayerId::P2, 1),
             json!({}),
         );
         let set = grant(&mut state, &set, Keyword::Evasive);
@@ -239,7 +234,7 @@ mod r4353002_spells_and_field_spells_cant_target_an_evasive_card_in_play {
     #[test]
     fn r4353002_without_evasive_nothing_changes() {
         let mut state = game("r4353002-plain");
-        let plain = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 1), json!({}));
+        let plain = put(&mut state, "fx-1", unit_slot(PlayerId::P2, 1), json!({}));
         let bolt = one(&mut state, PlayerId::P1, &PA.bolt.id);
         assert!(offered(&state, PlayerId::P1, &bolt).contains(&at(&plain)));
         assert!(!evasive_bars(&state, Some(&bolt), &plain));
@@ -271,16 +266,11 @@ mod r4353001_immutable_bars_no_targeting {
     fn r4353001_r781002_field_spells_and_field_traps_may_target_it_too() {
         let mut state = game("r4353001-sources");
         let wall = unit_with(&mut state, PlayerId::P2, 1, Keyword::Immutable);
-        let field_spell = put(
-            &mut state,
-            &PA.field.id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
+        let field_spell = put(&mut state, &PA.field.id, back_slot(PlayerId::P1, 1), json!({}));
         let field_trap = put(
             &mut state,
             &PA.hidden_field_trap.id,
-            slot(PlayerId::P1, Row::Backrow, 2),
+            back_slot(PlayerId::P1, 2),
             json!({}),
         );
         assert!(!evasive_bars(&state, Some(&field_spell), &wall));
@@ -295,7 +285,7 @@ mod r4353000_an_indestructible_card_is_immutable_innately {
     fn r4353000_an_indestructible_card_in_play_is_immutable_in_play_and_still_targetable() {
         let mut state = game("r4353000-in-play");
         let rock = unit_with(&mut state, PlayerId::P2, 1, Keyword::Indestructible);
-        let plain = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 2), json!({}));
+        let plain = put(&mut state, "fx-1", unit_slot(PlayerId::P2, 2), json!({}));
         let bolt = one(&mut state, PlayerId::P1, &PA.bolt.id);
 
         assert!(immutable_in_play(&state, &rock));
@@ -307,12 +297,7 @@ mod r4353000_an_indestructible_card_is_immutable_innately {
     #[test]
     fn r4353000_an_indestructible_field_spell_is_not_immutable() {
         let mut state = game("r4353000-field-spell");
-        let field = put(
-            &mut state,
-            &PA.field.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            json!({}),
-        );
+        let field = put(&mut state, &PA.field.id, back_slot(PlayerId::P2, 1), json!({}));
         let field = grant(&mut state, &field, Keyword::Indestructible);
         assert!(!immutable_in_play(&state, &field));
         assert!(!jackioh_engine::layers::is_immutable(&state, &field));
@@ -393,7 +378,7 @@ mod r5113000_immutable_takes_no_other_cards_buff_grant_aura_or_lend {
     fn r5113000_another_cards_buff_debuff_and_keywords_pass_an_immutable_unit_by() {
         let mut state = game("r5113000-immutable");
         let wall = unit_with(&mut state, PlayerId::P2, 1, Keyword::Immutable);
-        let plain = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 2), json!({}));
+        let plain = put(&mut state, "fx-1", unit_slot(PlayerId::P2, 2), json!({}));
         let before = unit_view(&state, &wall);
 
         let events = change(&mut state, &wall, None);
@@ -439,9 +424,9 @@ mod r5113000_immutable_takes_no_other_cards_buff_grant_aura_or_lend {
     fn r5113000_no_other_cards_aura_and_no_lend_reaches_it() {
         // p2's Charger (lane 3) gives p2's other Units +2 Health.
         let (mut state, _, _, _) = aura_board("r5113000-aura", &big_body.id, 3);
-        let wall = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 2), json!({}));
+        let wall = put(&mut state, "fx-1", unit_slot(PlayerId::P2, 2), json!({}));
         let wall = grant(&mut state, &wall, Keyword::Immutable);
-        let plain = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 4), json!({}));
+        let plain = put(&mut state, "fx-1", unit_slot(PlayerId::P2, 4), json!({}));
         let (walled, open) = (unit_view(&state, &wall), unit_view(&state, &plain));
         assert_eq!(
             open.max_health,
@@ -482,7 +467,7 @@ mod r5113000_immutable_takes_no_other_cards_buff_grant_aura_or_lend {
     #[test]
     fn r5113001_r3547002_grant_keywords_gives_its_list_together_and_an_immutable_card_none() {
         let mut state = game("r5113001-list");
-        let plain = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 1), json!({}));
+        let plain = put(&mut state, "fx-1", unit_slot(PlayerId::P2, 1), json!({}));
         let wall = unit_with(&mut state, PlayerId::P2, 2, Keyword::Immutable);
         let list = || {
             grant_keywords(json_as(json!({
@@ -560,7 +545,7 @@ mod r5226000_a_keyword_another_card_gives_for_good_passes_an_immutable_card_by {
         }
 
         // Flashback lands on a non-Immutable card, on the field or in hand.
-        let plain_unit = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 2), json!({}));
+        let plain_unit = put(&mut state, "fx-1", unit_slot(PlayerId::P2, 2), json!({}));
         let plain_card = one(&mut state, PlayerId::P2, "fx-1");
         for card in [&plain_unit, &plain_card] {
             let events = gift(&mut state, card, Some(&source));
@@ -633,7 +618,7 @@ mod r5653000_another_cards_granted_ability_passes_an_immutable_card_by {
         }
 
         // Both land on a plain Unit.
-        let plain = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 3), json!({}));
+        let plain = put(&mut state, "fx-1", unit_slot(PlayerId::P2, 3), json!({}));
         gift(&mut state, &plain, Some(&source), false);
         gift(&mut state, &plain, Some(&source), true);
         let on: Vec<Option<GrantOn>> = live(&state, &plain)

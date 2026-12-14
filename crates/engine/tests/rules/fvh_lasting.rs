@@ -6,6 +6,7 @@
 //! table casting them keeps it too (R7087000). `install` registers each test's catalog: (0) fillers, then its
 //! cards; ids `fvhl-…`.
 
+use crate::rules::fixtures::harness::{cry_script, static_script};
 use jackioh_engine::effects;
 use jackioh_engine::prelude::*;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -147,10 +148,7 @@ fn hero_health(s: &Scenario, player: PlayerId) -> i32 {
 
 /// A Spell whose Cry is `effect`, fresh each play.
 fn cast(effect: impl Fn() -> Effect + Send + Sync + 'static) -> Script {
-    Script {
-        cry: Some(hook(move |_ctx| vec![effect()])),
-        ..Script::default()
-    }
+    cry_script(move |_ctx| vec![effect()])
 }
 
 /// A Spell at one Unit of either side, Cry `effect`.
@@ -859,13 +857,10 @@ mod r5237009_harm_ignores_tags {
     const PURGE_HUMANS: &str = "fvhl-purge-humans";
 
     fn ignores_felinor() -> Script {
-        Script {
-            static_flags: Some(StaticFlags {
-                harm_ignores_tags: Some(vec![Tag::Felinor]),
-                ..StaticFlags::default()
-            }),
-            ..Script::default()
-        }
+        static_script(StaticFlags {
+            harm_ignores_tags: Some(vec![Tag::Felinor]),
+            ..StaticFlags::default()
+        })
     }
 
     fn purge(tag: Tag) -> Script {
@@ -976,13 +971,10 @@ mod r5237010_immune_to_tag {
         vec![
             (
                 def(WARDED, 523_080, "Unit", Some((1, 6)), Vec::new()),
-                Script {
-                    static_flags: Some(StaticFlags {
-                        immune_to_tag: Some(Tag::Human),
-                        ..StaticFlags::default()
-                    }),
-                    ..Script::default()
-                },
+                static_script(StaticFlags {
+                    immune_to_tag: Some(Tag::Human),
+                    ..StaticFlags::default()
+                }),
             ),
             (
                 def(HUMAN_BLAST, 523_081, "Spell", None, vec![Tag::Human]),
@@ -1129,13 +1121,10 @@ mod r5237011_log2_utility_all {
     const BITS: &str = "fvhl-bits";
 
     pub fn bits(id: &'static str, index: u32, mode: Log2Utility) -> (CardDef, Script) {
-        let script = Script {
-            static_flags: Some(StaticFlags {
-                log2_utility: Some(mode),
-                ..StaticFlags::default()
-            }),
-            ..Script::default()
-        };
+        let script = static_script(StaticFlags {
+            log2_utility: Some(mode),
+            ..StaticFlags::default()
+        });
         (def(id, index, "Field Spell", None, Vec::new()), script)
     }
 

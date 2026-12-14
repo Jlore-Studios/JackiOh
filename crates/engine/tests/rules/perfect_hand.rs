@@ -16,7 +16,7 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::catalog::vanilla_catalog;
-use crate::rules::fixtures::harness::{act_ok, in_hand, json_of, new_game, spread};
+use crate::rules::fixtures::harness::{act_ok, cry_script, in_hand, json_of, new_game, spread};
 
 fn face(text: &str, extra: Value) -> Value {
     spread(json!({ "keywords": [], "text": text }), extra)
@@ -203,24 +203,18 @@ const ALL_MANA: i32 = i32::MAX / 2;
 
 fn zealot_scripts() -> CardScripts {
     CardScripts {
-        base: Script {
-            cry: Some(hook(|_ctx| {
-                vec![
-                    replace_hand_with_perfect(json_as(json!({}))),
-                    refresh_mana(json_as(json!({ "amount": ALL_MANA }))),
-                ]
-            })),
-            ..Script::default()
-        },
-        radiant: Script {
-            cry: Some(hook(|_ctx| {
-                vec![
-                    replace_hand_with_perfect(json_as(json!({ "radiant": true }))),
-                    refresh_mana(json_as(json!({ "amount": ALL_MANA }))),
-                ]
-            })),
-            ..Script::default()
-        },
+        base: cry_script(|_ctx| {
+            vec![
+                replace_hand_with_perfect(json_as(json!({}))),
+                refresh_mana(json_as(json!({ "amount": ALL_MANA }))),
+            ]
+        }),
+        radiant: cry_script(|_ctx| {
+            vec![
+                replace_hand_with_perfect(json_as(json!({ "radiant": true }))),
+                refresh_mana(json_as(json!({ "amount": ALL_MANA }))),
+            ]
+        }),
     }
 }
 

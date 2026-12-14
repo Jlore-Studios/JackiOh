@@ -7,7 +7,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use super::fixtures::feng_shui::{FS, with_feng_shui};
-use super::fixtures::harness::{events_json, in_hand, new_game, put, put_at, reduce_ok, slot};
+use super::fixtures::harness::{back_slot, events_json, in_hand, new_game, put, put_at, reduce_ok};
 
 fn game(seed: &str) -> GameState {
     let mut ready = begin_game(&with_feng_shui(new_game(seed, None))).state;
@@ -44,7 +44,7 @@ fn judge(state: &mut GameState, radiant: bool) -> CardInstance {
     put(
         state,
         &FS.judge.id,
-        slot(P1, Row::Backrow, 1),
+        back_slot(P1, 1),
         if radiant {
             json!({ "radiant": true })
         } else {
@@ -355,7 +355,7 @@ mod r984_two_judges_punish_twice {
     fn r984_two_judges_punish_twice() {
         let mut state = game("r984-twice");
         let first_judge = judge(&mut state, false);
-        let second_judge = put_at(&mut state, &FS.judge.id, slot(P1, Row::Backrow, 2));
+        let second_judge = put_at(&mut state, &FS.judge.id, back_slot(P1, 2));
         let wood = one(&mut state, P1, &id_for("wood"), false);
         let state = play(&state, P1, &wood.id).state;
         let mut state = state;

@@ -9,7 +9,8 @@ use jackioh_engine::testkit::*;
 
 use super::fixtures::catalog as catalog_fx;
 use super::fixtures::harness::{
-    events_of_type, in_hand, json_of, new_game, put_at, set_library, setup_catalog, slot, types_of,
+    back_slot, events_of_type, in_hand, json_of, new_game, put_at, set_library, setup_catalog, types_of,
+    unit_slot,
 };
 use super::fixtures::turn as turn_fx;
 use crate::rules::fixtures::harness::{act, act_ok, live, live_mut, matches_object, round_trip};
@@ -44,7 +45,7 @@ fn playing(seed: &str) -> GameState {
     put_at(
         &mut state,
         &turn_fx::log_card().id,
-        slot(P2, Row::Backrow, turn_fx::LOG_LANE),
+        back_slot(P2, turn_fx::LOG_LANE),
     );
     // R345: only the rule under test ends a turn (R82).
     state.players.p1.auto_end_turn = Some(false);
@@ -392,7 +393,7 @@ mod b5_e10_one_more_action_then_your_turn_ends_r456 {
     fn r456_the_action_that_sets_the_rider_is_not_counted_a_draw_offer_is_not_an_action_and_a_position_switch_is()
      {
         let mut state = playing("count");
-        let unit = put_at(&mut state, "fx-2", slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, "fx-2", unit_slot(P1, 1));
         let turn = state.turn;
         live_mut(&mut state, &unit.id).summoned_turn = Some(turn);
         let set = play(&mut state, P1, &turn_fx::one_more().id).state;
@@ -455,8 +456,8 @@ mod b5_e10_one_more_action_then_your_turn_ends_r456 {
     #[test]
     fn r456_with_two_riders_on_one_turn_the_sooner_end_holds_and_names_the_card_that_set_it() {
         let mut state = playing("two-riders");
-        let first = put_at(&mut state, "fx-3", slot(P1, Row::Units, 1));
-        let second = put_at(&mut state, "fx-4", slot(P1, Row::Units, 2));
+        let first = put_at(&mut state, "fx-3", unit_slot(P1, 1));
+        let second = put_at(&mut state, "fx-4", unit_slot(P1, 2));
         let (first, second) = (live(&state, &first.id), live(&state, &second.id));
         // One sink for all three contexts.
         let (mut events, mut rng) = events_and_rng(&state);
@@ -496,7 +497,7 @@ mod b5_e10_the_opponents_trap_ends_the_turn_r456_the_ai_card_rate_limit {
     #[test]
     fn r456_the_play_that_set_it_off_resolves_first_then_the_active_players_turn_ends_named_by_the_trap() {
         let mut state = playing("rate-limit");
-        let trap = put_at(&mut state, &turn_fx::rate_limit().id, slot(P2, Row::Backrow, 1));
+        let trap = put_at(&mut state, &turn_fx::rate_limit().id, back_slot(P2, 1));
         let Played {
             state: after, events, ..
         } = play(&mut state, P1, &turn_fx::marker().id);

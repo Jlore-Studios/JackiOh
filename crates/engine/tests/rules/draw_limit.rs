@@ -10,8 +10,8 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::harness::{
-    Bench, act, act_ok, events_json, ids, in_hand, matches_object, new_game, put_at, set_library,
-    setup_catalog, slot,
+    Bench, act, act_ok, back_slot, events_json, ids, in_hand, matches_object, new_game, put_at, set_library,
+    setup_catalog, unit_slot,
 };
 use crate::rules::fixtures::turn::{
     LOG_LANE, TURN_SCRIPTS, anti_greed, cast_spell, cast_unit, draw_two, log_card, notes, palantir, plain,
@@ -40,7 +40,7 @@ fn playing(seed: &str) -> GameState {
             json!({ "type": "mulligan", "keep": keep, "playerId": player }),
         );
     }
-    put_at(&mut state, &log_card().id, slot(P2, Row::Backrow, LOG_LANE));
+    put_at(&mut state, &log_card().id, back_slot(P2, LOG_LANE));
     state.players.p1.auto_end_turn = Some(false);
     state.players.p2.auto_end_turn = Some(false);
     state
@@ -156,7 +156,7 @@ mod r457_b5_e4_draws_counted_per_player_per_turn {
     fn r457_a_trap_on_the_opponents_2nd_draw_reads_the_draws_own_number_however_late_the_loop_hands_it_the_event()
      {
         let mut state = playing("taxman");
-        put_at(&mut state, &taxman().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &taxman().id, back_slot(P1, 1));
         set_library(&mut state, P2, &strings(&["fx-25", "fx-26", "fx-27", "fx-28"]));
         // p2's turn: the turn draw, the 1st, sets nothing off.
         let mut started = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
@@ -187,7 +187,7 @@ mod r457_b5_e3_draw_limits {
      {
         let mut state = playing("limit-opponent-deck");
         // Palantir in p2's backrow limits p1 to one draw a turn.
-        put_at(&mut state, &palantir().id, slot(P2, Row::Backrow, 1));
+        put_at(&mut state, &palantir().id, back_slot(P2, 1));
         assert_eq!(draw_limit_of(&state, P1), Some(1));
         // p1's turn draw is made: the one the limit allows.
         assert_eq!(draws_this_turn(&state, P1), 1);
@@ -212,7 +212,7 @@ mod r457_b5_e3_draw_limits {
     fn r457_a_draw_past_the_limit_does_not_happen_no_card_moves_nothing_is_cast_no_fatigue_and_draw_limited_says_so()
      {
         let mut state = playing("limit");
-        put_at(&mut state, &palantir().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &palantir().id, back_slot(P1, 1));
         assert_eq!(draw_limit_of(&state, P2), Some(1));
         assert_eq!(draw_limit_of(&state, P1), None);
 
@@ -250,7 +250,7 @@ mod r457_b5_e3_draw_limits {
     #[test]
     fn r457_the_start_of_turn_draw_counts_toward_the_limit_so_a_draw_2_on_that_turn_draws_nothing() {
         let mut state = playing("start-draw");
-        put_at(&mut state, &palantir().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &palantir().id, back_slot(P1, 1));
         set_library(&mut state, P2, &strings(&["fx-25", "fx-26", "fx-27"]));
         let mut started = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
         assert_eq!(draws_this_turn(&started, P2), 1);
@@ -277,10 +277,10 @@ mod r457_b5_e3_draw_limits {
     #[test]
     fn r457_with_several_limits_the_lowest_holds_and_a_limit_on_both_players_binds_its_own_controller_too() {
         let mut state = playing("lowest");
-        put_at(&mut state, &anti_greed().id, slot(P2, Row::Units, 1));
+        put_at(&mut state, &anti_greed().id, unit_slot(P2, 1));
         assert_eq!(draw_limit_of(&state, P1), Some(2));
         assert_eq!(draw_limit_of(&state, P2), Some(2));
-        put_at(&mut state, &palantir().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &palantir().id, back_slot(P1, 1));
         assert_eq!(draw_limit_of(&state, P2), Some(1));
         assert_eq!(draw_limit_of(&state, P1), Some(2));
         // §6.3 Vanilla: a card with no text sets no limit.
@@ -294,7 +294,7 @@ mod r457_b5_e3_draw_limits {
     #[test]
     fn r457_a_named_draw_is_a_draw_the_limit_stops_it_and_the_card_stays_in_the_library() {
         let mut state = playing("named");
-        put_at(&mut state, &palantir().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &palantir().id, back_slot(P1, 1));
         let library = ids(set_library(&mut state, P2, &strings(&["fx-25", "fx-26"])));
         let (first, second) = (library[0].clone(), library[1].clone());
         let mut bench = Bench::new(&state);
@@ -322,7 +322,7 @@ mod r457_b5_e3_draw_limits {
     #[test]
     fn r457_a_cast_on_draw_chain_stops_at_the_limit_the_next_draw_of_the_chain_does_not_happen() {
         let mut state = playing("chain");
-        put_at(&mut state, &palantir().id, slot(P2, Row::Backrow, 1));
+        put_at(&mut state, &palantir().id, back_slot(P2, 1));
         set_library(&mut state, P1, &[cast_spell().id, plain().id]);
         // No p1 draw yet this turn: the chain's first is allowed.
         state.players.p1.draws = Some(DrawCount {
@@ -342,7 +342,7 @@ mod r457_b5_e3_draw_limits {
     #[test]
     fn r457_draw_limited_is_public_in_both_views_it_names_a_player_and_no_card() {
         let mut state = playing("public");
-        put_at(&mut state, &palantir().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &palantir().id, back_slot(P1, 1));
         set_library(&mut state, P2, &strings(&["fx-25", "fx-26"]));
         let mut started = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
         let two = first_card(&mut started, P2, &draw_two().id);
@@ -485,7 +485,7 @@ mod r459_b5_e39_and_classic_plus_26_cast_on_draw {
      {
         let mut state = playing("unit-room");
         for lane in 1..=UNIT_ZONES {
-            put_at(&mut state, "fx-2", slot(P1, Row::Units, lane));
+            put_at(&mut state, "fx-2", unit_slot(P1, lane));
         }
         let unit = set_library(&mut state, P1, &[cast_unit().id])
             .first()
@@ -504,7 +504,7 @@ mod r459_b5_e39_and_classic_plus_26_cast_on_draw {
         );
 
         let mut open = playing("unit-open");
-        put_at(&mut open, "fx-2", slot(P1, Row::Units, 1));
+        put_at(&mut open, "fx-2", unit_slot(P1, 1));
         let second = set_library(&mut open, P1, &[cast_unit().id]).first().cloned();
         let mut open_bench = Bench::new(&open);
         assert_eq!(
@@ -536,7 +536,7 @@ mod r5966000_a_cast_on_draw_unit_needs_its_whole_fit {
     fn drawing_with(seed: &str, lanes: &[i32], giga: bool) -> (GameState, CardInstance) {
         let mut state = playing(seed);
         for lane in lanes {
-            put_at(&mut state, "fx-2", slot(P1, Row::Units, *lane));
+            put_at(&mut state, "fx-2", unit_slot(P1, *lane));
         }
         if giga {
             hold_lasting_giga(&mut state);
@@ -599,7 +599,7 @@ mod r5966000_a_cast_on_draw_unit_needs_its_whole_fit {
 
     fn announced_and_summoned(seed: &str, giga: bool) -> (Value, Value) {
         let (mut state, _unit) = drawing_with(seed, &[], false);
-        put_at(&mut state, &log_card().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &log_card().id, back_slot(P1, 1));
         if giga {
             hold_lasting_giga(&mut state);
         }

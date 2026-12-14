@@ -7,7 +7,9 @@ use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
-use crate::rules::fixtures::harness::{in_hand, json_of, live, put_at, run_as_p1 as run, set_library, slot};
+use crate::rules::fixtures::harness::{
+    back_slot, in_hand, json_of, live, put_at, run_as_p1 as run, set_library, unit_slot,
+};
 use crate::rules::fixtures::instance_data::{
     body, brittle_trap, instance_main_phase as game, stoic, translator,
 };
@@ -44,7 +46,7 @@ mod r1300_the_flag_and_its_verb {
     #[test]
     fn r1300_translate_marks_a_named_field_card_and_both_players_see_it() {
         let mut state = game("translate-field");
-        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &plain.id, unit_slot(P1, 1));
         let events = run(&mut state, translate_id(&unit.id));
         assert_eq!(live(&state, &unit.id).chinese, Some(true));
         assert_eq!(
@@ -65,7 +67,7 @@ mod r1300_the_flag_and_its_verb {
     #[test]
     fn r1300_over_a_scope_it_reaches_both_hands_and_decks_silently_r440() {
         let mut state = game("translate-scope");
-        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &plain.id, unit_slot(P1, 1));
         let mut reached = in_hand(&mut state, &plain.id, P1, 2);
         reached.extend(in_hand(&mut state, &body.id, P2, 1));
         reached.extend(set_library(
@@ -138,7 +140,7 @@ mod r1300_the_flag_and_its_verb {
     #[test]
     fn r1300_an_immutable_card_is_translated() {
         let mut state = game("translate-immutable");
-        let unit = put_at(&mut state, &stoic.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &stoic.id, unit_slot(P1, 1));
         let events = run(&mut state, translate_id(&unit.id));
         assert_eq!(live(&state, &unit.id).chinese, Some(true));
         assert_eq!(events.len(), 1);
@@ -163,7 +165,7 @@ mod r1300_the_flag_and_its_verb {
     #[test]
     fn r1300_the_flag_survives_reset_instance_and_reset_price_and_every_zone() {
         let mut state = game("translate-resets");
-        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &plain.id, unit_slot(P1, 1));
         run(&mut state, translate_id(&unit.id));
         let mut card = live(&state, &unit.id);
         reset_instance(&mut card);
@@ -207,7 +209,7 @@ mod r1300_copies_transforms_and_fuses_md_b11 {
     #[test]
     fn r1300_a_copy_is_chinese_a_transform_s_new_card_is_not() {
         let mut state = game("translate-copy");
-        let source = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let source = put_at(&mut state, &plain.id, unit_slot(P1, 2));
         mark(&mut state, &source.id);
         run(
             &mut state,
@@ -215,9 +217,7 @@ mod r1300_copies_transforms_and_fuses_md_b11 {
                 json!({ "of": { "of": "instance", "instanceId": source.id } }),
             )),
         );
-        let copy = card_at(&state, slot(P1, Row::Units, 1))
-            .cloned()
-            .expect("the copy");
+        let copy = card_at(&state, unit_slot(P1, 1)).cloned().expect("the copy");
         assert_ne!(copy.id, source.id);
         assert_eq!(copy.chinese, Some(true));
 
@@ -225,9 +225,7 @@ mod r1300_copies_transforms_and_fuses_md_b11 {
             &mut state,
             transform(json_as(json!({ "instanceId": source.id, "defId": body.id }))),
         );
-        let new_card = card_at(&state, slot(P1, Row::Units, 2))
-            .cloned()
-            .expect("the new card");
+        let new_card = card_at(&state, unit_slot(P1, 2)).cloned().expect("the new card");
         assert_eq!(new_card.def_id, body.id);
         assert_ne!(new_card.id, source.id);
         assert_eq!(new_card.chinese, None);
@@ -284,7 +282,7 @@ mod r1300_copies_transforms_and_fuses_md_b11 {
     #[test]
     fn r1300_a_fuse_keeps_the_kept_card_s_flag_and_a_crafted_card_is_chinese_when_an_ingredient_was() {
         let mut state = game("translate-fuse");
-        let kept = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let kept = put_at(&mut state, &plain.id, unit_slot(P1, 1));
         mark(&mut state, &kept.id);
         let other = new_instance(&mut state, &body.id, P1, Zone::Gone { player: P1 });
         let fuse_with = |state: &mut GameState, args: FuseArgs| -> Option<CardInstance> {
@@ -341,7 +339,7 @@ mod r1301_who_sees_it {
     fn r1301_the_flag_is_on_every_readable_view_and_never_on_a_hidden_card() {
         let mut state = game("translate-views");
         let held = first(in_hand(&mut state, &plain.id, P1, 1));
-        let trap = put_at(&mut state, &brittle_trap.id, slot(P1, Row::Backrow, 1));
+        let trap = put_at(&mut state, &brittle_trap.id, back_slot(P1, 1));
         let deck = first(set_library(&mut state, P1, &[plain.id.as_str()]));
         for id in [&held.id, &trap.id, &deck.id] {
             mark(&mut state, id);
@@ -393,7 +391,7 @@ mod r1301_who_sees_it {
     #[test]
     fn r1301_translated_reaches_both_players_with_the_id_hidden_where_unreadable() {
         let mut state = game("translate-event");
-        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &plain.id, unit_slot(P1, 1));
         let events = run(&mut state, translate_id(&unit.id));
         assert_eq!(
             sent(&mut state, events.clone(), P2),

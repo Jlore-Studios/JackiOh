@@ -15,7 +15,7 @@ use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 use jackioh_engine::view_for::view_for;
 
-use crate::rules::fixtures::harness::new_game;
+use crate::rules::fixtures::harness::{cry_script, new_game};
 
 fn unit(name: &str, index: i32) -> CardDef {
     json_as(json!({
@@ -50,19 +50,16 @@ thread_local! {
 /// A Cry recording its card, showing the concatenated hook's ingredients.
 fn marked(name: &str) -> Script {
     let name = name.to_string();
-    Script {
-        cry: Some(hook(move |_ctx| {
-            let name = name.clone();
-            vec![Effect::new("marker", move |_ctx| {
-                SEEN.with(|seen| {
-                    let mut list = seen.take();
-                    list.push(format!("marker:{name}"));
-                    seen.set(list);
-                });
-            })]
-        })),
-        ..Script::default()
-    }
+    cry_script(move |_ctx| {
+        let name = name.clone();
+        vec![Effect::new("marker", move |_ctx| {
+            SEEN.with(|seen| {
+                let mut list = seen.take();
+                list.push(format!("marker:{name}"));
+                seen.set(list);
+            });
+        })]
+    })
 }
 
 fn setup() {

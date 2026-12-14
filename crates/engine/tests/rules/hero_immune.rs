@@ -7,7 +7,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::damage_combat::{grunt, playing, recorder};
-use crate::rules::fixtures::harness::{act, by, hero_health, input, put_at, sink_for, slot};
+use crate::rules::fixtures::harness::{act, by, hero_health, input, put_at, sink_for, unit_slot};
 
 fn immune(state: &mut GameState, player: PlayerId) {
     let mut sink = sink_for(state);
@@ -34,7 +34,7 @@ mod r1021_a_hero_immune_to_damage {
         // p2's hero is immune; p1's attacker is active, so the combat hit plays at once.
         immune(&mut state, P2);
         assert_eq!(immune_mods(&state, P2), 1);
-        let attacker = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+        let attacker = put_at(&mut state, &grunt.id, unit_slot(P1, 1));
         // An effect hit.
         {
             let mut sink = sink_for(&mut state);

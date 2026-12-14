@@ -5,7 +5,7 @@ use jackioh_engine::heroic::{MIGHTY, heroic_modes, heroic_options};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{both, setup_catalog};
+use crate::rules::fixtures::harness::{both, cry_script, setup_catalog, static_script};
 
 /// A Heroic Spell, (2) or Mighty (5): `TEXT_HIT` to the enemy hero, then its options'.
 const HERO: &str = "vg-heroic-hero";
@@ -87,12 +87,7 @@ fn hero() -> Script {
 }
 
 fn caster() -> Script {
-    Script {
-        cry: Some(hook(|_ctx| {
-            vec![effects::cast_new(json_as(json!({ "def": HERO, "random": true })))]
-        })),
-        ..Script::default()
-    }
+    cry_script(|_ctx| vec![effects::cast_new(json_as(json!({ "def": HERO, "random": true })))])
 }
 
 fn register() {
@@ -107,10 +102,9 @@ fn register() {
     merged.insert(CASTER.to_string(), both(caster()));
     merged.insert(
         GARDEN.to_string(),
-        both(Script {
-            static_flags: Some(json_as(json!({ "embiggenGarden": GARDEN_PREMIUM }))),
-            ..Script::default()
-        }),
+        both(static_script(json_as(
+            json!({ "embiggenGarden": GARDEN_PREMIUM }),
+        ))),
     );
     register_scripts(merged);
 }

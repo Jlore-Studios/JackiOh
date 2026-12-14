@@ -15,7 +15,7 @@ use jackioh_engine::effects::{
 };
 use jackioh_engine::testkit::*;
 
-use super::harness::{both, setup_catalog};
+use super::harness::{both, cry_script, setup_catalog};
 
 /// The fuse and code fixtures' vanilla units.
 pub const FIRST_UNIT: &str = "fx-1";
@@ -73,13 +73,7 @@ const PICKED: &str = "picked";
 
 pub static OUTSIDE_DATA_SCRIPTS: LazyLock<Vec<(String, CardScripts)>> = LazyLock::new(|| {
     vec![
-        (
-            offload.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| vec![autopilot()])),
-                ..Script::default()
-            }),
-        ),
+        (offload.id.clone(), both(cry_script(|_ctx| vec![autopilot()]))),
         (
             offload_on_draw.id.clone(),
             both(Script {
@@ -93,12 +87,9 @@ pub static OUTSIDE_DATA_SCRIPTS: LazyLock<Vec<(String, CardScripts)>> = LazyLock
         ),
         (
             refill.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| {
-                    vec![add_to_hand(json_as(json!({ "defId": "od-refill" })))]
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                vec![add_to_hand(json_as(json!({ "defId": "od-refill" })))]
+            })),
         ),
         (
             zap.id.clone(),
@@ -132,30 +123,24 @@ pub static OUTSIDE_DATA_SCRIPTS: LazyLock<Vec<(String, CardScripts)>> = LazyLock
         ),
         (
             fuse_two.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| {
-                    vec![fuse_generated(json_as(json!({
-                        "count": 2,
-                        "pools": [{ "defId": [FIRST_UNIT, SECOND_UNIT] }, { "defId": [FIRST_UNIT, SECOND_UNIT] }],
-                        "distinct": true,
-                        "costOverride": 2,
-                    })))]
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                vec![fuse_generated(json_as(json!({
+                    "count": 2,
+                    "pools": [{ "defId": [FIRST_UNIT, SECOND_UNIT] }, { "defId": [FIRST_UNIT, SECOND_UNIT] }],
+                    "distinct": true,
+                    "costOverride": 2,
+                })))]
+            })),
         ),
         (
             fuse_same.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| {
-                    vec![fuse_generated(json_as(json!({
-                        "count": 2,
-                        "pools": [{ "defId": [FIRST_UNIT] }, { "defId": [FIRST_UNIT] }],
-                        "distinct": true,
-                    })))]
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                vec![fuse_generated(json_as(json!({
+                    "count": 2,
+                    "pools": [{ "defId": [FIRST_UNIT] }, { "defId": [FIRST_UNIT] }],
+                    "distinct": true,
+                })))]
+            })),
         ),
         (
             code_seer.id.clone(),

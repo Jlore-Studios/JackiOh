@@ -13,7 +13,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::{plain, stacker};
 use crate::rules::fixtures::harness::{
-    act_result, both, hand_ids, in_hand, new_game, play_action, put_at, selection_ids, slot, spread,
+    act_result, both, hand_ids, in_hand, new_game, play_action, put_at, selection_ids, spread, unit_slot,
 };
 
 fn def(name: &str, type_: &str, index: i32, extra: Value) -> CardDef {
@@ -293,13 +293,13 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
     #[test]
     fn r90_r13_offers_only_the_top_of_a_stack_pile_and_refuses_a_card_dormant_under_it() {
         let mut state = playing("stack-dormant");
-        let buried = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
-        let mut top = put_at(&mut state, &stacker.id, slot(P1, Row::Units, 2));
+        let buried = put_at(&mut state, &plain.id, unit_slot(P1, 1));
+        let mut top = put_at(&mut state, &stacker.id, unit_slot(P1, 2));
         // Move the Stack card onto the occupied lane: a pile (§3.2).
         assert!(zones::place_on_field(
             &mut state,
             &mut top,
-            slot(P1, Row::Units, 1),
+            unit_slot(P1, 1),
             PlaceOnFieldOptions { stack: Some(true) },
         ));
         let pile: Vec<String> = state.players.p1.units[0]
@@ -392,9 +392,9 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
     #[test]
     fn r90_refuses_fewer_picks_than_a_declarations_minimum_and_more_than_its_maximum() {
         let mut state = playing("counts");
-        let a = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
-        let b = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
-        let c = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let a = put_at(&mut state, &plain.id, unit_slot(P1, 1));
+        let b = put_at(&mut state, &plain.id, unit_slot(P1, 2));
+        let c = put_at(&mut state, &plain.id, unit_slot(P2, 1));
         let card = hand_card(&mut state, &one_to_two().id, P1);
         let decl = first_decl(&state, &card);
         assert_eq!(decl.min, 1);
@@ -463,7 +463,7 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
     #[test]
     fn r90_gives_a_card_that_declared_nothing_nothing_a_target_or_a_mode_it_never_asked_for_is_refused() {
         let mut state = playing("declared-nothing");
-        let victim = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let victim = put_at(&mut state, &plain.id, unit_slot(P2, 1));
         let card = hand_card(&mut state, &declares_nothing().id, P1);
 
         assert_eq!(
@@ -674,7 +674,7 @@ mod r703_a_pick_the_play_needs {
         assert_eq!(refused.state, state);
 
         // A unit on either side satisfies it: offered per unit, and it plays.
-        let foe = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let foe = put_at(&mut state, &plain.id, unit_slot(P2, 1));
         let combos: Vec<Vec<String>> = play_choices::play_choice_combinations(&state, P1, &needed, None)
             .iter()
             .map(|combo| selection_ids(combo.targets.as_deref().unwrap_or(&[])))

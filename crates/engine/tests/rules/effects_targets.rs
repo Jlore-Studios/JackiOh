@@ -9,7 +9,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use super::fixtures::catalog as catalog_fx;
-use super::fixtures::harness::{ids_of, json_of, live, new_game, put_at, slot};
+use super::fixtures::harness::{back_slot, ids_of, json_of, live, new_game, put_at, unit_slot};
 
 // Fixture cards: two tags and a backrow type, so every filter bites.
 
@@ -88,7 +88,7 @@ mod target_spec_of_instance {
     #[test]
     fn resolves_a_card_by_the_id_a_script_captured_wherever_it_is() {
         let mut state = game();
-        let on_field = put_at(&mut state, &human().id, slot(P2, Row::Units, 3));
+        let on_field = put_at(&mut state, &human().id, unit_slot(P2, 3));
         let on_field = live(&state, &on_field.id);
 
         with_ctx(&mut state, None, |ctx| {
@@ -106,7 +106,7 @@ mod target_spec_of_instance {
     #[test]
     fn resolves_a_card_that_has_left_the_field_so_a_delayed_step_can_still_name_it_r76() {
         let mut state = game();
-        let card = put_at(&mut state, &human().id, slot(P1, Row::Units, 1));
+        let card = put_at(&mut state, &human().id, unit_slot(P1, 1));
         // The card dies; a Resume's captured id still finds it in the graveyard.
         let mut dead = live(&state, &card.id);
         state.players.p1.units[0] = None;
@@ -136,9 +136,9 @@ mod cards_in_scope {
     #[test]
     fn defaults_to_every_unit_on_both_sides_and_no_backrow_card() {
         let mut state = game();
-        let mine = put_at(&mut state, &human().id, slot(P1, Row::Units, 2));
-        let theirs = put_at(&mut state, &felinor().id, slot(P2, Row::Units, 1));
-        let backrow = put_at(&mut state, &field_spell().id, slot(P1, Row::Backrow, 1));
+        let mine = put_at(&mut state, &human().id, unit_slot(P1, 2));
+        let theirs = put_at(&mut state, &felinor().id, unit_slot(P2, 1));
+        let backrow = put_at(&mut state, &field_spell().id, back_slot(P1, 1));
 
         let found = with_ctx(&mut state, None, |ctx| {
             ids_of(&cards_in_scope(ctx, &BoardScope::default()))
@@ -152,10 +152,10 @@ mod cards_in_scope {
     fn walks_r68_order_the_active_players_side_first_then_the_opponents_lane_1_upward() {
         let mut state = game();
         state.active = P2;
-        let p1_lane1 = put_at(&mut state, &untagged().id, slot(P1, Row::Units, 1));
-        let p1_lane4 = put_at(&mut state, &untagged().id, slot(P1, Row::Units, 4));
-        let p2_lane2 = put_at(&mut state, &untagged().id, slot(P2, Row::Units, 2));
-        let p2_lane5 = put_at(&mut state, &untagged().id, slot(P2, Row::Units, 5));
+        let p1_lane1 = put_at(&mut state, &untagged().id, unit_slot(P1, 1));
+        let p1_lane4 = put_at(&mut state, &untagged().id, unit_slot(P1, 4));
+        let p2_lane2 = put_at(&mut state, &untagged().id, unit_slot(P2, 2));
+        let p2_lane5 = put_at(&mut state, &untagged().id, unit_slot(P2, 5));
 
         assert_eq!(
             with_ctx(&mut state, None, |ctx| ids_of(&cards_in_scope(
@@ -170,8 +170,8 @@ mod cards_in_scope {
     fn reads_side_relative_to_the_controller_not_to_the_active_player() {
         let mut state = game();
         state.active = P2;
-        let mine = put_at(&mut state, &human().id, slot(P1, Row::Units, 1));
-        let theirs = put_at(&mut state, &human().id, slot(P2, Row::Units, 1));
+        let mine = put_at(&mut state, &human().id, unit_slot(P1, 1));
+        let theirs = put_at(&mut state, &human().id, unit_slot(P2, 1));
 
         let (own, enemy) = with_ctx(&mut state, None, |ctx| {
             (
@@ -186,8 +186,8 @@ mod cards_in_scope {
     #[test]
     fn covers_the_named_rows_so_a_permanents_scope_reaches_the_backrow_s6_3() {
         let mut state = game();
-        let unit = put_at(&mut state, &human().id, slot(P1, Row::Units, 1));
-        let backrow = put_at(&mut state, &field_spell().id, slot(P1, Row::Backrow, 2));
+        let unit = put_at(&mut state, &human().id, unit_slot(P1, 1));
+        let backrow = put_at(&mut state, &field_spell().id, back_slot(P1, 2));
 
         let found = with_ctx(&mut state, None, |ctx| {
             ids_of(&cards_in_scope(
@@ -202,9 +202,9 @@ mod cards_in_scope {
     #[test]
     fn keeps_tags_and_rejects_not_tags_by_the_definition() {
         let mut state = game();
-        let the_human = put_at(&mut state, &human().id, slot(P1, Row::Units, 1));
-        put_at(&mut state, &felinor().id, slot(P1, Row::Units, 2));
-        let the_untagged = put_at(&mut state, &untagged().id, slot(P1, Row::Units, 3));
+        let the_human = put_at(&mut state, &human().id, unit_slot(P1, 1));
+        put_at(&mut state, &felinor().id, unit_slot(P1, 2));
+        let the_untagged = put_at(&mut state, &untagged().id, unit_slot(P1, 3));
 
         let (tagged, not_felinor) = with_ctx(&mut state, None, |ctx| {
             (
@@ -226,8 +226,8 @@ mod cards_in_scope {
     #[test]
     fn filters_by_card_type() {
         let mut state = game();
-        let unit = put_at(&mut state, &human().id, slot(P1, Row::Units, 1));
-        put_at(&mut state, &field_spell().id, slot(P1, Row::Backrow, 1));
+        let unit = put_at(&mut state, &human().id, unit_slot(P1, 1));
+        put_at(&mut state, &field_spell().id, back_slot(P1, 1));
 
         let found = with_ctx(&mut state, None, |ctx| {
             ids_of(&cards_in_scope(
@@ -241,8 +241,8 @@ mod cards_in_scope {
     #[test]
     fn exclude_self_leaves_the_card_running_the_script_standing_100_all_other_permanents() {
         let mut state = game();
-        let self_ = put_at(&mut state, &untagged().id, slot(P1, Row::Units, 1));
-        let other = put_at(&mut state, &untagged().id, slot(P1, Row::Units, 2));
+        let self_ = put_at(&mut state, &untagged().id, unit_slot(P1, 1));
+        let other = put_at(&mut state, &untagged().id, unit_slot(P1, 2));
 
         let found = with_ctx(&mut state, Some(&self_), |ctx| {
             ids_of(&cards_in_scope(
@@ -257,7 +257,7 @@ mod cards_in_scope {
     #[test]
     fn matches_only_the_top_of_a_stack_pile_never_the_dormant_card_underneath_s3_2_r13() {
         let mut state = game();
-        let ref_ = slot(P1, Row::Units, 1);
+        let ref_ = unit_slot(P1, 1);
         let bottom = put_at(&mut state, &untagged().id, ref_);
         let top = state.players.p1.units[0]
             .as_ref()
@@ -266,7 +266,7 @@ mod cards_in_scope {
         assert_eq!(top, Some(live(&state, &bottom.id)));
 
         // A Stack card lands on the occupied zone as its only active card.
-        let mut stacked = put_at(&mut state, &stackable().id, slot(P1, Row::Units, 2));
+        let mut stacked = put_at(&mut state, &stackable().id, unit_slot(P1, 2));
         state.players.p1.units[1] = None;
         stacked.zone = Zone::Field {
             player: P1,
@@ -306,10 +306,10 @@ mod adjacent_to {
     #[test]
     fn takes_lanes_n_1_and_n_1_on_the_targets_own_side_and_row_never_lane_n_s3_1() {
         let mut state = game();
-        let left = put_at(&mut state, &untagged().id, slot(P1, Row::Units, 2));
-        let middle = put_at(&mut state, &untagged().id, slot(P1, Row::Units, 3));
-        let right = put_at(&mut state, &untagged().id, slot(P1, Row::Units, 4));
-        let far = put_at(&mut state, &untagged().id, slot(P1, Row::Units, 5));
+        let left = put_at(&mut state, &untagged().id, unit_slot(P1, 2));
+        let middle = put_at(&mut state, &untagged().id, unit_slot(P1, 3));
+        let right = put_at(&mut state, &untagged().id, unit_slot(P1, 4));
+        let far = put_at(&mut state, &untagged().id, unit_slot(P1, 5));
 
         let found = with_ctx(&mut state, None, |ctx| {
             ids_of(&adjacent_to(
@@ -326,9 +326,9 @@ mod adjacent_to {
     #[test]
     fn never_crosses_to_the_other_side_even_in_the_facing_lane_s3_1() {
         let mut state = game();
-        let middle = put_at(&mut state, &untagged().id, slot(P1, Row::Units, 3));
-        let facing = put_at(&mut state, &untagged().id, slot(P2, Row::Units, 3));
-        let facing_neighbour = put_at(&mut state, &untagged().id, slot(P2, Row::Units, 2));
+        let middle = put_at(&mut state, &untagged().id, unit_slot(P1, 3));
+        let facing = put_at(&mut state, &untagged().id, unit_slot(P2, 3));
+        let facing_neighbour = put_at(&mut state, &untagged().id, unit_slot(P2, 2));
 
         let found = with_ctx(&mut state, None, |ctx| {
             ids_of(&adjacent_to(
@@ -344,9 +344,9 @@ mod adjacent_to {
     #[test]
     fn never_crosses_rows_so_adjacent_in_its_row_needs_no_extra_filter_34() {
         let mut state = game();
-        let middle = put_at(&mut state, &field_spell().id, slot(P1, Row::Backrow, 2));
-        let backrow_neighbour = put_at(&mut state, &field_spell().id, slot(P1, Row::Backrow, 1));
-        let unit_beside = put_at(&mut state, &untagged().id, slot(P1, Row::Units, 1));
+        let middle = put_at(&mut state, &field_spell().id, back_slot(P1, 2));
+        let backrow_neighbour = put_at(&mut state, &field_spell().id, back_slot(P1, 1));
+        let unit_beside = put_at(&mut state, &untagged().id, unit_slot(P1, 1));
 
         let found = with_ctx(&mut state, None, |ctx| {
             ids_of(&adjacent_to(
@@ -362,8 +362,8 @@ mod adjacent_to {
     #[test]
     fn clamps_at_the_ends_of_a_row() {
         let mut state = game();
-        let first = put_at(&mut state, &untagged().id, slot(P1, Row::Units, 1));
-        let second = put_at(&mut state, &untagged().id, slot(P1, Row::Units, 2));
+        let first = put_at(&mut state, &untagged().id, unit_slot(P1, 1));
+        let second = put_at(&mut state, &untagged().id, unit_slot(P1, 2));
 
         assert_eq!(
             with_ctx(&mut state, None, |ctx| {
@@ -380,9 +380,9 @@ mod adjacent_to {
     #[test]
     fn skips_empty_neighbouring_zones_and_applies_the_scopes_filters() {
         let mut state = game();
-        put_at(&mut state, &felinor().id, slot(P1, Row::Units, 1));
-        let middle = put_at(&mut state, &untagged().id, slot(P1, Row::Units, 2));
-        let the_human = put_at(&mut state, &human().id, slot(P1, Row::Units, 3));
+        put_at(&mut state, &felinor().id, unit_slot(P1, 1));
+        let middle = put_at(&mut state, &untagged().id, unit_slot(P1, 2));
+        let the_human = put_at(&mut state, &human().id, unit_slot(P1, 3));
 
         let found = with_ctx(&mut state, None, |ctx| {
             ids_of(&adjacent_to(
@@ -397,8 +397,8 @@ mod adjacent_to {
     #[test]
     fn gives_a_card_that_is_off_the_field_no_neighbours() {
         let mut state = game();
-        let card = put_at(&mut state, &untagged().id, slot(P1, Row::Units, 2));
-        put_at(&mut state, &untagged().id, slot(P1, Row::Units, 1));
+        let card = put_at(&mut state, &untagged().id, unit_slot(P1, 2));
+        put_at(&mut state, &untagged().id, unit_slot(P1, 1));
         let mut dead = live(&state, &card.id);
         state.players.p1.units[1] = None;
         dead.zone = Zone::Graveyard { player: P1 };
@@ -419,7 +419,7 @@ mod adjacent_to {
     #[test]
     fn gives_a_hero_spec_no_neighbours_rather_than_throwing() {
         let mut state = game();
-        put_at(&mut state, &untagged().id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &untagged().id, unit_slot(P1, 1));
         let hero: TargetSpec = json_as(json!({ "of": "enemyHero" }));
         assert!(
             with_ctx(&mut state, None, |ctx| ids_of(&adjacent_to(
@@ -438,7 +438,7 @@ mod matches_scope {
     #[test]
     fn passes_a_card_no_filter_rejects_and_is_independent_of_where_the_card_sits() {
         let mut state = game();
-        let card = put_at(&mut state, &human().id, slot(P2, Row::Units, 5));
+        let card = put_at(&mut state, &human().id, unit_slot(P2, 5));
         let card = live(&state, &card.id);
 
         with_ctx(&mut state, None, |ctx| {
@@ -456,7 +456,7 @@ mod matches_scope {
     #[test]
     fn rejects_the_running_card_only_when_exclude_self_says_so() {
         let mut state = game();
-        let self_ = put_at(&mut state, &untagged().id, slot(P1, Row::Units, 1));
+        let self_ = put_at(&mut state, &untagged().id, unit_slot(P1, 1));
         let self_ = live(&state, &self_.id);
 
         with_ctx(&mut state, Some(&self_), |ctx| {
@@ -472,7 +472,7 @@ mod matches_scope {
     #[test]
     fn keeps_a_card_matching_any_one_of_several_tags() {
         let mut state = game();
-        let the_felinor = put_at(&mut state, &felinor().id, slot(P1, Row::Units, 1));
+        let the_felinor = put_at(&mut state, &felinor().id, unit_slot(P1, 1));
         let the_felinor = live(&state, &the_felinor.id);
         assert!(with_ctx(&mut state, None, |ctx| {
             matches_scope(ctx, &the_felinor, &scope(json!({ "tags": ["Human", "Felinor"] })))

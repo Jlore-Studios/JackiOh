@@ -6,7 +6,9 @@ use jackioh_engine::effects::{add_to_hand, chosen_options, discover_from_catalog
 use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{act, act_result, events_of_type, in_hand, put_at, slot};
+use crate::rules::fixtures::harness::{
+    act, act_result, back_slot, events_of_type, in_hand, put_at, unit_slot,
+};
 use crate::rules::fixtures::play_pipeline_b::{
     DISCOVER_POOL, grave_trap, pb_playing, reborn_body, stack_body, titan, titan_two, tribute_field,
 };
@@ -97,7 +99,7 @@ fn fill_row(state: &mut GameState, defs: &[(i32, String)]) -> Vec<CardInstance> 
                 .iter()
                 .find(|(at, _)| *at == lane)
                 .map_or_else(|| format!("fx-{lane}"), |(_, def_id)| def_id.clone());
-            put_at(&mut *state, &def_id, slot(P1, Row::Units, lane))
+            put_at(&mut *state, &def_id, unit_slot(P1, lane))
         })
         .collect()
 }
@@ -176,7 +178,7 @@ mod r391_b4_5_a_tribute_can_pay_for_its_own_zone {
         assert!(after.players.p1.graveyard.iter().any(|unit| unit.id == row[1].id));
         // Its Cry fired; the held zone is released.
         assert_eq!(after.players.p2.hero.health, before - 1);
-        assert!(!is_reserved(&after, slot(P1, Row::Units, 2)));
+        assert!(!is_reserved(&after, unit_slot(P1, 2)));
     }
 
     #[test]
@@ -202,7 +204,7 @@ mod r391_b4_5_a_tribute_can_pay_for_its_own_zone {
         assert!(place_on_field(
             &mut state,
             &mut top,
-            slot(P1, Row::Units, 1),
+            unit_slot(P1, 1),
             json_as(json!({ "stack": true }))
         ));
         assert_eq!(
@@ -212,28 +214,12 @@ mod r391_b4_5_a_tribute_can_pay_for_its_own_zone {
             Some(vec![top.id.clone(), row[0].id.clone()])
         );
         // Lane 3: Locked under its unit.
-        lock_zone(&mut state, slot(P1, Row::Units, 3));
+        lock_zone(&mut state, unit_slot(P1, 3));
 
-        assert!(!freed_by_tribute(
-            &state,
-            &slot(P1, Row::Units, 1),
-            &[top.id.clone()]
-        ));
-        assert!(!freed_by_tribute(
-            &state,
-            &slot(P1, Row::Units, 2),
-            &[row[1].id.clone()]
-        ));
-        assert!(!freed_by_tribute(
-            &state,
-            &slot(P1, Row::Units, 3),
-            &[row[2].id.clone()]
-        ));
-        assert!(freed_by_tribute(
-            &state,
-            &slot(P1, Row::Units, 4),
-            &[row[3].id.clone()]
-        ));
+        assert!(!freed_by_tribute(&state, &unit_slot(P1, 1), &[top.id.clone()]));
+        assert!(!freed_by_tribute(&state, &unit_slot(P1, 2), &[row[1].id.clone()]));
+        assert!(!freed_by_tribute(&state, &unit_slot(P1, 3), &[row[2].id.clone()]));
+        assert!(freed_by_tribute(&state, &unit_slot(P1, 4), &[row[3].id.clone()]));
 
         let card = only(&in_hand(&mut state, &titan().id, P1, 1));
         assert_eq!(lanes(&plays(&state, &card)), vec![json!(4), json!(5)]);
@@ -246,7 +232,7 @@ mod r391_b4_5_a_tribute_can_pay_for_its_own_zone {
     fn r391_a_tribute_2_pairs_each_zone_with_the_sets_that_hold_its_unit_and_an_open_zone_with_every_set() {
         let mut state = playing("r391-two");
         let row: Vec<CardInstance> = (1..=4)
-            .map(|lane| put_at(&mut state, &format!("fx-{lane}"), slot(P1, Row::Units, lane)))
+            .map(|lane| put_at(&mut state, &format!("fx-{lane}"), unit_slot(P1, lane)))
             .collect();
         let card = only(&in_hand(&mut state, &titan_two().id, P1, 1));
         let offered = plays(&state, &card);
@@ -314,7 +300,7 @@ mod r391_b4_5_a_tribute_can_pay_for_its_own_zone {
             paused.pending.as_ref().map(|pending| pending.kind),
             Some(PromptKind::Discover)
         );
-        assert!(is_reserved(&paused, slot(P1, Row::Units, 5)));
+        assert!(is_reserved(&paused, unit_slot(P1, 5)));
         let round: GameState =
             serde_json::from_value(serde_json::to_value(&paused).expect("serializes")).expect("deserializes");
         let answers: Vec<ActionBody> = legal_actions(&paused, P1)
@@ -339,16 +325,16 @@ mod r391_b4_5_a_tribute_can_pay_for_its_own_zone {
         );
         assert_eq!(hash_state(&again), hash_state(&live));
         assert_eq!(top_id(&live, 4), Some(card.id.clone()));
-        assert!(!is_reserved(&live, slot(P1, Row::Units, 5)));
+        assert!(!is_reserved(&live, unit_slot(P1, 5)));
     }
 
     #[test]
     fn r391_a_backrow_card_with_a_tribute_cost_reads_the_rule_the_same_way_a_tribute_of_units_empties_no_backrow_zone()
      {
         let mut state = playing("r391-backrow");
-        put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
+        put_at(&mut state, "fx-1", unit_slot(P1, 1));
         for lane in [1, 2, 3, 4, 5] {
-            put_at(&mut state, &grave_trap().id, slot(P1, Row::Backrow, lane));
+            put_at(&mut state, &grave_trap().id, back_slot(P1, lane));
         }
         let card = only(&in_hand(&mut state, &tribute_field().id, P1, 1));
         assert!(plays(&state, &card).is_empty());

@@ -6,7 +6,7 @@
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
-use super::harness::both;
+use super::harness::{both, cry_script, static_script};
 
 /// What `bt-burner` adds to its target.
 pub const BT_BURN: i32 = 4;
@@ -85,10 +85,7 @@ fn card(index: u32, id: &str, type_: &str, stats: Option<(i32, i32)>, keywords: 
 }
 
 fn flagged(flags: StaticFlags) -> Script {
-    Script {
-        static_flags: Some(flags),
-        ..Script::default()
-    }
+    static_script(flags)
 }
 
 /// A one-Unit Spell whose Cry is `make`.
@@ -186,27 +183,21 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
         ),
         (
             TOXICANT,
-            Script {
-                cry: Some(hook(|_ctx| {
-                    vec![effects::toxic(json_as(
-                        json!({ "to": { "of": "enemyHero" }, "amount": BT_TOXIC }),
-                    ))]
-                })),
-                ..Script::default()
-            },
+            cry_script(|_ctx| {
+                vec![effects::toxic(json_as(
+                    json!({ "to": { "of": "enemyHero" }, "amount": BT_TOXIC }),
+                ))]
+            }),
         ),
         (
             SCOURGE,
-            Script {
-                cry: Some(hook(|_ctx| {
-                    let sweep = json!({ "amount": BT_SWEEP, "heroes": true, "side": "enemy" });
-                    vec![
-                        effects::burn_all(json_as(sweep.clone())),
-                        effects::toxic_all(json_as(sweep)),
-                    ]
-                })),
-                ..Script::default()
-            },
+            cry_script(|_ctx| {
+                let sweep = json!({ "amount": BT_SWEEP, "heroes": true, "side": "enemy" });
+                vec![
+                    effects::burn_all(json_as(sweep.clone())),
+                    effects::toxic_all(json_as(sweep)),
+                ]
+            }),
         ),
     ];
     entries

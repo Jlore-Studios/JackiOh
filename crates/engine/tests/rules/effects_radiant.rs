@@ -11,14 +11,16 @@ use jackioh_engine::config::HERO_HEALTH;
 use jackioh_engine::effects::{damage, set_radiant, set_radiant_random};
 use jackioh_engine::layers::{unit_has, unit_view};
 use jackioh_engine::resolve::{HookOptions, make_context};
-use jackioh_engine::script::{CardScripts, Effect, EngineSink, Script, hook};
+use jackioh_engine::script::{CardScripts, Effect, EngineSink};
 use jackioh_engine::scripts::registered_scripts;
 use jackioh_engine::state::{CardInstance, GameState, find_instance_mut, new_instance};
 use jackioh_engine::zones::{PlaceOnFieldOptions, place_on_field};
 
 use super::fixtures::catalog::unit_def;
 use super::fixtures::combat::{plain, stacker};
-use super::fixtures::harness::{events_json, ids, in_hand, live, new_game, put, put_at, set_library, slot};
+use super::fixtures::harness::{
+    cry_script, events_json, ids, in_hand, live, new_game, put, put_at, set_library, unit_slot,
+};
 
 /// A Cry that shows any re-fire on Make Radiant (R22).
 fn crier() -> CardDef {
@@ -85,22 +87,16 @@ fn scripts() -> IndexMap<String, CardScripts> {
     scripts.insert(
         crier().id,
         CardScripts {
-            base: Script {
-                cry: Some(hook(|_ctx| {
-                    vec![damage(json_as(
-                        json!({ "to": { "of": "enemyHero" }, "amount": 5 }),
-                    ))]
-                })),
-                ..Script::default()
-            },
-            radiant: Script {
-                cry: Some(hook(|_ctx| {
-                    vec![damage(json_as(
-                        json!({ "to": { "of": "enemyHero" }, "amount": 9 }),
-                    ))]
-                })),
-                ..Script::default()
-            },
+            base: cry_script(|_ctx| {
+                vec![damage(json_as(
+                    json!({ "to": { "of": "enemyHero" }, "amount": 5 }),
+                ))]
+            }),
+            radiant: cry_script(|_ctx| {
+                vec![damage(json_as(
+                    json!({ "to": { "of": "enemyHero" }, "amount": 9 }),
+                ))]
+            }),
         },
     );
     scripts
@@ -160,7 +156,7 @@ mod r22_r74_make_radiant_on_a_named_card_s6_3_s5_2_m3_t1 {
     fn r22_swaps_the_base_stat_layer_at_once_keeps_damage_and_buffs_and_re_fires_no_cry() {
         let mut state = game("radiant-test");
         // A 2/2 with a 4/4 radiant face.
-        let unit = put_at(&mut state, &crier().id, slot(P1, Row::Units, 2));
+        let unit = put_at(&mut state, &crier().id, unit_slot(P1, 2));
         {
             let card = find_instance_mut(&mut state, &unit.id).expect("the unit");
             card.damage = 1;
@@ -201,7 +197,7 @@ mod r22_r74_make_radiant_on_a_named_card_s6_3_s5_2_m3_t1 {
     #[test]
     fn r22_applies_a_keyword_the_radiant_face_adds_at_once() {
         let mut state = game("radiant-test");
-        let unit = put_at(&mut state, &glow_up().id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &glow_up().id, unit_slot(P1, 1));
         assert!(!unit_has(&state, &live(&state, &unit.id), KeywordKind::Taunt));
 
         run(&mut state, named(&unit.id), None, as_p1());
@@ -213,7 +209,7 @@ mod r22_r74_make_radiant_on_a_named_card_s6_3_s5_2_m3_t1 {
     #[test]
     fn r22_c81_targets_the_card_whose_script_is_running_so_radiant_saintess_includes_itself() {
         let mut state = game("radiant-test");
-        let saintess = put_at(&mut state, &plain.id, slot(P1, Row::Units, 4));
+        let saintess = put_at(&mut state, &plain.id, unit_slot(P1, 4));
 
         let events = run(
             &mut state,
@@ -233,7 +229,7 @@ mod r22_r74_make_radiant_on_a_named_card_s6_3_s5_2_m3_t1 {
         let unit = put(
             &mut state,
             &plain.id,
-            slot(P1, Row::Units, 1),
+            unit_slot(P1, 1),
             json!({ "radiant": true }),
         );
 
@@ -247,7 +243,7 @@ mod r22_r74_make_radiant_on_a_named_card_s6_3_s5_2_m3_t1 {
     #[test]
     fn r74_sets_the_flag_on_a_card_whose_radiant_form_is_the_same_as_its_base() {
         let mut state = game("radiant-test");
-        let unit = put_at(&mut state, &no_form().id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &no_form().id, unit_slot(P1, 1));
 
         let events = run(&mut state, named(&unit.id), None, as_p1());
 
@@ -354,7 +350,7 @@ mod r60_make_radiant_at_random_m3_t1 {
         let mut state = game("radiant-test");
         let hand = in_hand(&mut state, &plain.id, P1, 2);
         let library = set_library(&mut state, P1, &[plain.id.as_str(), crier().id.as_str()]);
-        let on_field = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let on_field = put_at(&mut state, &plain.id, unit_slot(P1, 1));
         let pool: Vec<CardInstance> = hand
             .iter()
             .chain(library.iter())
@@ -381,7 +377,7 @@ mod r60_make_radiant_at_random_m3_t1 {
         // More than the pool takes it all (R60).
         let mut all = game("radiant-test");
         let all_hand = in_hand(&mut all, &plain.id, P1, 2);
-        let all_field = put_at(&mut all, &plain.id, slot(P1, Row::Units, 1));
+        let all_field = put_at(&mut all, &plain.id, unit_slot(P1, 1));
         let everything = run(
             &mut all,
             at_random(json!({ "zones": ["hand", "field"], "count": 9 })),
@@ -402,12 +398,12 @@ mod r60_make_radiant_at_random_m3_t1 {
     #[test]
     fn r13_offers_only_the_top_of_a_stack_pile_never_the_dormant_card_beneath() {
         let mut state = game("radiant-test");
-        let beneath = put_at(&mut state, &plain.id, slot(P1, Row::Units, 3));
+        let beneath = put_at(&mut state, &plain.id, unit_slot(P1, 3));
         let mut top = new_instance(&mut state, &stacker.id, P1, Zone::Hand { player: P1 });
         assert!(place_on_field(
             &mut state,
             &mut top,
-            slot(P1, Row::Units, 3),
+            unit_slot(P1, 3),
             PlaceOnFieldOptions { stack: Some(true) }
         ));
 
@@ -481,7 +477,7 @@ mod r4817001_a_radiant_face_newly_printing_a_spent_keyword_puts_it_up {
 
     /// `def` on p1's unit lane 2, Divine Shield spent, Reborn used.
     fn spent(state: &mut GameState, def: &CardDef) -> String {
-        let unit = put_at(state, &def.id, slot(P1, Row::Units, 2));
+        let unit = put_at(state, &def.id, unit_slot(P1, 2));
         let card = find_instance_mut(state, &unit.id).expect("the unit");
         card.divine_shield_spent = Some(true);
         card.reborn_spent = Some(true);

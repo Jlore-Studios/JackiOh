@@ -7,8 +7,8 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{
-    Bench, act, act_result, both, events_of_type, hand_ids, in_hand, new_game, put_at, round_trip,
-    set_library, slot, types_of,
+    Bench, act, act_result, back_slot, both, cry_script, events_of_type, hand_ids, in_hand, new_game, put_at,
+    round_trip, set_library, types_of, unit_slot,
 };
 use crate::rules::fixtures::scripts::double_edge;
 
@@ -251,13 +251,7 @@ fn scripts() -> Vec<(String, CardScripts)> {
                 ..Script::default()
             }),
         ),
-        (
-            crier().id,
-            both(Script {
-                cry: Some(hook(|_ctx| vec![note("cry")])),
-                ..Script::default()
-            }),
-        ),
+        (crier().id, both(cry_script(|_ctx| vec![note("cry")]))),
         (
             draw_caster().id,
             both(Script {
@@ -266,13 +260,7 @@ fn scripts() -> Vec<(String, CardScripts)> {
                 ..Script::default()
             }),
         ),
-        (
-            chaos_spell().id,
-            both(Script {
-                cry: Some(hook(|_ctx| vec![note("cry:cast")])),
-                ..Script::default()
-            }),
-        ),
+        (chaos_spell().id, both(cry_script(|_ctx| vec![note("cry:cast")]))),
     ]
 }
 
@@ -303,11 +291,7 @@ fn playing(seed: &str) -> GameState {
         &state,
         json!({ "type": "mulligan", "keep": hand_ids(&state, P2), "playerId": "p2" }),
     );
-    put_at(
-        &mut state,
-        &log_card().id,
-        slot(P1, Row::Backrow, NOTE_LANE as i32),
-    );
+    put_at(&mut state, &log_card().id, back_slot(P1, NOTE_LANE as i32));
     state
 }
 
@@ -347,8 +331,8 @@ mod events_triggers_and_the_s10_3_resolution_loop_m3_t2 {
     fn r68_two_end_of_turn_triggers_on_one_side_resolve_in_lane_order_not_in_creation_order() {
         let mut state = playing("r68-lane-order");
         // Created in lane 3 first: instance and lane order disagree.
-        let later = put_at(&mut state, &closer().id, slot(P1, Row::Units, 3));
-        let earlier = put_at(&mut state, &closer().id, slot(P1, Row::Units, 1));
+        let later = put_at(&mut state, &closer().id, unit_slot(P1, 3));
+        let earlier = put_at(&mut state, &closer().id, unit_slot(P1, 1));
         assert!(id_number(&later.id) < id_number(&earlier.id));
 
         // The registry reads lane 1 first (R68's within-a-side order).
@@ -367,8 +351,8 @@ mod events_triggers_and_the_s10_3_resolution_loop_m3_t2 {
     fn s10_3_fires_a_trap_before_a_queued_trigger_because_a_trap_is_a_response() {
         let mut state = playing("trap-before-trigger");
         // Lane order would run the Field Spell first; the trap, a response, wins.
-        put_at(&mut state, &watcher().id, slot(P1, Row::Backrow, 1));
-        put_at(&mut state, &snap_trap().id, slot(P1, Row::Backrow, 2));
+        put_at(&mut state, &watcher().id, back_slot(P1, 1));
+        put_at(&mut state, &snap_trap().id, back_slot(P1, 2));
         let watched: Vec<String> = cards_in_trigger_order(&state)
             .iter()
             .map(|holder| holder.card.def_id.clone())
@@ -412,9 +396,9 @@ mod events_triggers_and_the_s10_3_resolution_loop_m3_t2 {
     #[test]
     fn r62_holds_the_end_of_turn_trap_window_back_to_its_scheduled_point_after_the_end_of_turn_triggers() {
         let mut state = playing("r62-window");
-        put_at(&mut state, &closer().id, slot(P1, Row::Units, 1));
-        put_at(&mut state, &window_trap().id, slot(P1, Row::Backrow, 1));
-        put_at(&mut state, &window_trap().id, slot(P2, Row::Backrow, 1));
+        put_at(&mut state, &closer().id, unit_slot(P1, 1));
+        put_at(&mut state, &window_trap().id, back_slot(P1, 1));
+        put_at(&mut state, &window_trap().id, back_slot(P2, 1));
 
         // `turnEnded` alone skips immediate dispatch: the window owns it (R62).
         let turn_ended = GameEvent::TurnEnded {
@@ -442,9 +426,9 @@ mod events_triggers_and_the_s10_3_resolution_loop_m3_t2 {
 
         // In the turn loop the window follows the end-of-turn triggers.
         let mut live = playing("r62-window-live");
-        put_at(&mut live, &closer().id, slot(P1, Row::Units, 1));
-        put_at(&mut live, &window_trap().id, slot(P1, Row::Backrow, 1));
-        put_at(&mut live, &window_trap().id, slot(P2, Row::Backrow, 1));
+        put_at(&mut live, &closer().id, unit_slot(P1, 1));
+        put_at(&mut live, &window_trap().id, back_slot(P1, 1));
+        put_at(&mut live, &window_trap().id, back_slot(P2, 1));
         let ended = act(&live, json!({ "type": "endTurn", "playerId": "p1" }));
         assert_eq!(notes(&ended), strings(&["end:lane1", "window:p1", "window:p2"]));
     }
@@ -505,8 +489,8 @@ mod events_triggers_and_the_s10_3_resolution_loop_m3_t2 {
     fn s10_3_pauses_the_loop_where_it_stands_when_a_trap_prompts_its_owner_keeping_the_queue_behind_it() {
         let mut state = playing("trap-prompt-pause");
         assert_eq!(state.active, P1);
-        let waiting = put_at(&mut state, &watcher().id, slot(P1, Row::Backrow, 1));
-        put_at(&mut state, &ask_trap().id, slot(P2, Row::Backrow, 1));
+        let waiting = put_at(&mut state, &watcher().id, back_slot(P1, 1));
+        put_at(&mut state, &ask_trap().id, back_slot(P2, 1));
 
         let mut sink = Bench::new(&state);
         {
@@ -541,7 +525,7 @@ mod events_triggers_and_the_s10_3_resolution_loop_m3_t2 {
     #[test]
     fn r118_r5710000_the_traps_prompt_is_drawn_inside_the_opponents_action_without_eating_the_cry_s10_3() {
         let mut state = playing("trap-prompt-blocks-action");
-        put_at(&mut state, &ask_trap().id, slot(P2, Row::Backrow, 1));
+        put_at(&mut state, &ask_trap().id, back_slot(P2, 1));
         let crier_id = hand_card(&mut state, &crier().id, P1).id;
         let played = act_result(
             &state,

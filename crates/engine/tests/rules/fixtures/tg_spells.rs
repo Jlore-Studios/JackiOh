@@ -16,7 +16,7 @@ use jackioh_engine::prelude::{
 };
 use jackioh_engine::testkit::*;
 
-use super::harness::both;
+use super::harness::{both, cry_script};
 
 /// Dino-size's Attack and Health, 10/10.
 pub const SET_TO: i32 = 10;
@@ -159,32 +159,29 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         (copier.id.clone(), copy_script(false, None)),
         (
             hurry.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| {
-                    let mut effects: Vec<Effect> = (0..TOKENS)
-                        .map(|n| summon(json_as(json!({ "defId": dasher.id, "rememberAs": token_key(n) }))))
-                        .collect();
-                    effects.push(for_each_card(ForEachCardArgs {
-                        cards: std::sync::Arc::new(|ctx| {
-                            (0..TOKENS)
-                                .filter_map(|n| recalled(ctx, &token_key(n)))
-                                .filter_map(|id| id.as_str().map(str::to_string))
-                                .collect()
-                        }),
-                        each: std::sync::Arc::new(|id| {
-                            delay(json_as(json!({
-                                "at": { "phase": "end", "player": THIS_TURN },
-                                "step": "destroy",
-                                "hook": DELAYED_DESTROY_HOOK,
-                                "data": { "instanceId": id },
-                                "watch": id,
-                            })))
-                        }),
-                    }));
-                    effects
-                })),
-                ..Script::default()
-            }),
+            both(cry_script(|_ctx| {
+                let mut effects: Vec<Effect> = (0..TOKENS)
+                    .map(|n| summon(json_as(json!({ "defId": dasher.id, "rememberAs": token_key(n) }))))
+                    .collect();
+                effects.push(for_each_card(ForEachCardArgs {
+                    cards: std::sync::Arc::new(|ctx| {
+                        (0..TOKENS)
+                            .filter_map(|n| recalled(ctx, &token_key(n)))
+                            .filter_map(|id| id.as_str().map(str::to_string))
+                            .collect()
+                    }),
+                    each: std::sync::Arc::new(|id| {
+                        delay(json_as(json!({
+                            "at": { "phase": "end", "player": THIS_TURN },
+                            "step": "destroy",
+                            "hook": DELAYED_DESTROY_HOOK,
+                            "data": { "instanceId": id },
+                            "watch": id,
+                        })))
+                    }),
+                }));
+                effects
+            })),
         ),
     ])
 });
