@@ -49846,7 +49846,8 @@
     "7355": {
       "owner": "muse-3",
       "owner_since": "2026-12-14T22:21:08Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -76298,13 +76299,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T08:29:08Z",
-        "number": 7194,
-        "title": "Patch: a move sent as its socket throws says it may not have gone through",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-14T08:38:51Z",
         "number": 7195,
         "title": "Patch: the hero tray's secret chips explain themselves on tap, as the counters and Rift flag do",
@@ -77699,6 +77693,13 @@
         "title": "Patch: pin probe-heavy AI positions as node-budget regression tests",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T22:21:17Z",
+        "number": 7355,
+        "title": "Patch: the corpus replay proves it uses the pinned Glitch boards",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
