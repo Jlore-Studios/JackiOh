@@ -67657,13 +67657,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-12T01:03:40Z",
-        "number": 6661,
-        "title": "Patch: the unique-draw header scan reads every card script folder, so a new set is scanned from its first card",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T01:04:28Z",
         "number": 6662,
         "title": "Patch: an older patch with one game says 1 game, and a scan fails any count that would read 1 games",
@@ -69066,15 +69059,17 @@
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-14T01:36:14Z",
+        "number": 7145,
+        "reason": "Reject: R6984000 leaves the effects store's separate try/catch path alone on purpose (spec/rulings/R6984000.md:20), so wiring FxControls to the kept/refused notice undoes that choice without naming what changed",
+        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-10-25T13:04:17Z",
-        "number": 1897,
-        "title": "Patch: an under-age answer retries the owed account deletion",
-        "why": "rejected by @MaxGoetzmann"
-      },
       {
         "at": "2026-10-25T14:17:44Z",
         "number": 1901,
@@ -70363,6 +70358,14 @@
         "reason": "Reject: its every-case-left claim is wrong \u2014 Holdings' Give XP and Give Jlore send Number(\"\")=0 on empty (Holdings.tsx:97-140), refused 400 by amount_of (api/dev.rs:77-84), so it is one more case, not every case left",
         "salvage": "Salvage: guard every empty-submittable admin write \u2014 News, Stats, Rating and Holdings XP/Jlore (Holdings.tsx:97-140) \u2014 to send nothing and disable its button while trimmed empty, in one change.",
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-14T01:36:14Z",
+        "number": 7145,
+        "reason": "Reject: R6984000 leaves the effects store's separate try/catch path alone on purpose (spec/rulings/R6984000.md:20), so wiring FxControls to the kept/refused notice undoes that choice without naming what changed",
+        "salvage": "Build only the Show card text and Plain text kept/refused notices beside the pressed button (apps/web/src/routes/cardText.tsx:40, apps/web/src/stats/PlainText.tsx:39), leaving the effects store untouched.",
+        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
         "why": "rejected by the judge"
       }
     ],
