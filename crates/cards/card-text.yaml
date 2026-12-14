@@ -13245,8 +13245,8 @@ vainglorious-005: # Oakheart
     cast: Roots hold.
   zh:
     name: "橡木之心"
-    base: "光环：你的英雄拥有+{health}点生命值。"
-    radiant: "光环：你的英雄拥有+{health}点生命值。"
+    base: "光环：你的英雄拥有+{heroHealth}点生命值。"
+    radiant: "光环：你的英雄拥有+{heroHealth}点生命值。"
 vainglorious-006: # Reflex Block
   flavour: Raise the arm before the fireball, not after.
   voice:
@@ -13261,8 +13261,8 @@ vainglorious-007: # Metal Jacket
     cast: Suited up.
   zh:
     name: "金属夹克"
-    base: "光环：你的英雄和单位拥有+{armor}点护甲。你的英雄受到的伤害减少{cut}%。"
-    radiant: "光环：你的英雄和单位拥有+{armor}点护甲。你的英雄受到的伤害减少{cut}%。"
+    base: "光环：你的英雄和单位拥有+{armor}点护甲。你的英雄受到的伤害减少{damageCut}%。"
+    radiant: "光环：你的英雄和单位拥有+{armor}点护甲。你的英雄受到的伤害减少{damageCut}%。"
 vainglorious-008: # Aegis
   flavour: A shield polished until spells slide right off it.
   voice:
@@ -13277,8 +13277,8 @@ vainglorious-009: # Slumbering Husk
     cast: Rest easy.
   zh:
     name: "沉睡外壳"
-    base: "光环：你的单位和英雄每次受到的伤害最多为其最大生命值的{cap}%。"
-    radiant: "光环：你的单位和英雄每次受到的伤害最多为其最大生命值的{cap}%。"
+    base: "光环：你的单位和英雄每次受到的伤害最多为其最大生命值的{hitCap}%。"
+    radiant: "光环：你的单位和英雄每次受到的伤害最多为其最大生命值的{hitCap}%。"
 vainglorious-010: # Lifespring
   flavour: Untouched water heals best.
   voice:
@@ -14197,8 +14197,8 @@ vainglorious-092: # Capacitor Plate
     cast: Charged.
   zh:
     name: "电容板甲"
-    base: "可交易\n光环：你的治疗效果多恢复{boost}%。你治疗的你的单位直到回合结束获得突袭。"
-    radiant: "可交易\n光环：你的治疗效果多恢复{boost}%。你治疗的你的单位直到回合结束获得突袭和风怒。"
+    base: "可交易\n光环：你的治疗效果多恢复{healBonus}%。你治疗的你的单位直到回合结束获得突袭。"
+    radiant: "可交易\n光环：你的治疗效果多恢复{healBonus}%。你治疗的你的单位直到回合结束获得突袭和风怒。"
 infiniteassault-001: # Seed Drone
   flavour: Seed 42. Everything after this is deterministic, allegedly.
   voice:

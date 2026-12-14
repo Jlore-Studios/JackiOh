@@ -47,10 +47,16 @@ const AURA_FLAGS: &[&str] = &[
     "revealsOpponentsHand",
     // R5235000: FvH #92's binary-digit counts, every card's.
     "log2Utility",
+    // R5865200 to R5865206: the Vainglorious Items' standing pieces.
+    "hitCapPercent",
+    "heroDamageCutPercent",
+    "heroHealthAura",
+    "heroImmuneToSpells",
+    "healBonusPercent",
     // R5865211, R5865212, R5865217: Vainglorious #28, #42 and #61's.
-    "firstAttackRider",
     "chainsEnemies",
     "chainsAllies",
+    "firstAttackRider",
 ];
 
 const KEYWORD: &str = "a keyword or play-time rule, printed as one (§6)";
@@ -130,6 +136,9 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("flashbackWithoutCry", ELSEWHERE),
     // R5482005: FvH #112 Jilliax Deluxe's "X can be 0", read as it is played from a hand.
     ("xCanBeZero", KEYWORD),
+    // R5865207, R5865202: VG #4.1's line is its own; Lifespring's record serves its end of turn.
+    ("attackableOnlyBy", OWN),
+    ("readsDamageTurns", TRIGGER),
 ];
 
 /// Cards whose script sets a standing hook while no line starts "Aura:".
@@ -155,12 +164,7 @@ const PRINTED_UNSCRIPTED: &[(&str, &str)] = &[
     ("stinkyscapeplus-074", "Galaxia's line is a field trigger on plays (R3568000)"),
     ("stinkyscape-148", "the engine gives Alteran Reach's travel (R1847001)"),
     ("felinorsvshumans-037", "Old Grum's Aura is its own summoning sickness, Script.stays_sick (R5237004)"),
-    ("vainglorious-005", "R5865100: a held stub until slice VG-E scripts it"),
-    ("vainglorious-007", "R5865100: a held stub until slice VG-E scripts it"),
-    ("vainglorious-008", "R5865100: a held stub until slice VG-E scripts it"),
-    ("vainglorious-009", "R5865100: a held stub until slice VG-E scripts it"),
     ("vainglorious-012", "R5865100: a held stub until slice VG-B scripts it"),
-    ("vainglorious-029", "R5865100: a held stub until slice VG-E scripts it"),
     ("vainglorious-037", "R5865706: the designer labels its own conditional Indestructible an Aura"),
     ("vainglorious-043", "R5865100: a held stub until slice VG-B scripts it"),
     ("vainglorious-080-6", "R5865100: a held stub until slice VG-I scripts it"),

@@ -1,17 +1,101 @@
-//! VG #8 Aegis: STUB (#5865), slice VG-E.
+//! SPEC §8.16 VG #8 Aegis (R5865100, R5865204).
+//! A Field Spell. Its controller's Units are Immune to Spells by an aura, and their hero by
+//! `StaticFlags.hero_immune_to_spells` (A6, R5865204), while it acts. Radiant: the engine's
+//! `counter_first_enemy_spell` also Counters (§6.3) the first Spell the opponent plays each turn as it is
+//! announced.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-008";
 
+fn immune_aura() -> AuraHook {
+    aura_hook(|args: HookArgs<'_>| {
+        let controller = args.self_.controller;
+        vec![AuraEntry {
+            applies: Box::new(move |unit: &CardInstance| unit.controller == controller),
+            mod_: StatMod {
+                keywords: Some(vec![Keyword::ImmuneToSpells]),
+                ..StatMod::default()
+            },
+        }]
+    })
+}
+
+fn aegis(counters: bool) -> Script {
+    Script {
+        static_flags: Some(StaticFlags {
+            hero_immune_to_spells: Some(true),
+            ..StaticFlags::default()
+        }),
+        aura: Some(immune_aura()),
+        triggers: if counters { vec![counter_first_enemy_spell()] } else { Vec::new() },
+        ..Script::default()
+    }
+}
+
 pub fn script() -> CardScripts {
-    CardScripts { base: Script::default(), radiant: Script::default() }
+    CardScripts {
+        base: aegis(false),
+        radiant: aegis(true),
+    }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::ID;
+    use crate::testing::*;
+    use jackioh_engine::items::hero_immune_to_spells;
+
+    /// Core #35 Lunar Eclipse: a Spell that deals 3 damage.
+    const ECLIPSE: &str = LUNAR;
+    const WALL: &str = "stand-in (1) 0/10";
+
+    fn shielded(radiant: bool) -> Scenario {
+        crate::scenario(json!({
+            "active": "p2",
+            "p1": {
+                "hand": [FILLER],
+                "field": [WALL],
+                "backrow": [{ "def": ID, "radiant": radiant, "faceUp": true }],
+                "library": filler(4),
+            },
+            "p2": { "hand": [ECLIPSE, ECLIPSE, FILLER], "mana": 10, "library": filler(4) },
+        }))
+    }
+
+    fn own_hero() -> Value {
+        json!({ "targets": [{ "pick": "hero", "player": "p2" }] })
+    }
+
+    fn countered(s: &Scenario) -> bool {
+        s.last_events()
+            .iter()
+            .any(|event| matches!(event, GameEvent::Countered { .. }))
+    }
+
     #[test]
-    fn the_stub_is_a_held_vainglorious_entry() {
-        assert_eq!(crate::card_def(super::ID).set, jackioh_engine::SetName::Vainglorious);
+    fn base_its_units_and_hero_are_immune_to_spells() {
+        let mut s = shielded(false);
+        let wall = s.unit_at(P1, 1);
+        let immune = s.stats(&wall).keywords.iter().any(|keyword| matches!(keyword, Keyword::ImmuneToSpells));
+        assert!(immune);
+        assert!(hero_immune_to_spells(s.state(), P1));
+        let at_wall = json!({ "targets": [{ "pick": "instance", "instanceId": wall.id }] });
+        s.expect_refused(|s| s.play(ECLIPSE, at_wall.clone()));
+        s.expect_refused(|s| s.play(ECLIPSE, json!({ "targets": [{ "pick": "hero", "player": "p1" }] })));
+        s.play(ECLIPSE, own_hero());
+        assert!(!countered(&s), "the base face counters nothing");
+    }
+
+    #[test]
+    fn radiant_the_first_enemy_spell_each_turn_is_countered() {
+        let mut s = shielded(true);
+        assert!(hero_immune_to_spells(s.state(), P1));
+        s.play(ECLIPSE, own_hero());
+        assert!(countered(&s), "the first Spell is Countered");
+        s.expect_health(P2, HERO_HEALTH);
+        s.play(ECLIPSE, own_hero());
+        assert!(!countered(&s), "the second is not");
+        s.expect_health(P2, HERO_HEALTH - 3);
     }
 }
