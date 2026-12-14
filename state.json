@@ -73927,6 +73927,9 @@
   "usage_spool": {
     "readings": [
       "2026-12-14T11:02:06Z,claude-3,refusal,call,49270930178,103,2026-12-14T13:40:00Z,,,rejected,,,2026-12-14T13:40:00Z"
+    ],
+    "runs": [
+      "2026-12-14T11:02:06Z,49270930178,claude-3,opus,build,7053,hard,interrupted,refusal,0,0,0,0,,103,103,,,1073.9,claude-3,fresh,,1,,,"
     ]
   },
   "version": 1
