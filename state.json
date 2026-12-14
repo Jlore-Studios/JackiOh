@@ -71622,7 +71622,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7365": {
+        "at": "2026-12-14T23:09:28Z",
+        "why": "Confirmed identical hoverAllowed in useInspectTrigger.tsx:108 and LookHover.tsx:43 with hoverPointer differing only on undefined, safe to share."
+      }
+    },
     "auto_approved": [
       "2026-12-13T23:27:08Z",
       "2026-12-13T23:27:53Z",
