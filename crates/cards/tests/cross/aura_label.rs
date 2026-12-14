@@ -158,7 +158,7 @@ const PRINTED_UNSCRIPTED: &[(&str, &str)] = &[
     ("vainglorious-027", "R5865100: a held stub until slice VG-A scripts it"),
     ("vainglorious-028", "R5865100: a held stub until slice VG-F scripts it"),
     ("vainglorious-029", "R5865100: a held stub until slice VG-E scripts it"),
-    ("vainglorious-037", "R5865100: a held stub until slice VG-C scripts it"),
+    ("vainglorious-037", "R5865706: the designer labels its own conditional Indestructible an Aura"),
     ("vainglorious-042", "R5865100: a held stub until slice VG-F scripts it"),
     ("vainglorious-043", "R5865100: a held stub until slice VG-B scripts it"),
     ("vainglorious-052", "R5865100: a held stub until slice VG-D scripts it"),

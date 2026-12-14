@@ -134,5 +134,6 @@ pub mod tutorial_cards;
 pub mod tutorial_floor;
 pub mod unstoppable_lethal;
 pub mod vg_mechanics;
+pub mod vg_slice_c;
 pub mod wide_lethal;
 pub mod zone_lock;
