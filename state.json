@@ -45275,6 +45275,9 @@
       "requested_by": "jgoetzmann",
       "stop_requested": false,
       "suggestion": true
+    },
+    "7244": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -71743,13 +71746,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-20T23:04:07Z",
-        "number": 4289,
-        "title": "Patch: a sweep that fails each time the sleeping server wakes still raises its alert, its failed passes counted in the store instead of in the process",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-20T23:04:09Z",
         "number": 4248,
         "title": "Patch: a dungeon fight's report counts only for the fight the run dealt",
@@ -73144,6 +73140,13 @@
         "at": "2026-12-14T12:44:43Z",
         "number": 7243,
         "title": "Patch: a finished game's tab that another device took the seat from no longer follows the rematch and takes the new game's seat",
+        "verdict": "approved",
+        "why": "approved by @jgoetzmann"
+      },
+      {
+        "at": "2026-12-14T12:44:49Z",
+        "number": 7244,
+        "title": "Patch: a pull request that changes a file the tools' acceptance tests read runs those tests, the skip-listed mutation scripts and the invariant-range scan's docs included",
         "verdict": "approved",
         "why": "approved by @jgoetzmann"
       }
