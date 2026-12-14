@@ -41685,9 +41685,11 @@
         "by": "`muse` (medium)",
         "sha": "61b71b51aefef3883a4472b0b831da1e0d6220d1"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T01:59:23Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T02:17:45Z",
         "family": "muse",
@@ -41697,6 +41699,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: every check-fixtures refusal branch has a planted failing deck\"} -->\n- Built the 13 planted cases for issue #7147 in the one file the plan names.\n- What changed: [apps/web/src/net/check-fixtures.test.ts](/home/runner/work/_temp/work/item-7147/apps/web/src/net/check-fixtures.test.ts) gained a `writeRawDeck` raw-payload path (`writeDeck` now delegates to it, no behavior change), `validPayload`/`VALID_HANDICAP` helpers, and 13 `it(\"#7147 \u2026\")` cas\u2026\n- How I tested it: `pnpm --dir apps/web test src/net/check-fixtures.test.ts` \u2192 27/27 pass (14 existing plus 13 new); `pnpm --dir e2e check:fixtures` \u2192 45 deck fixture(s) OK; `eslint` on the file clean; `pnpm --dir apps/web typecheck` clean; `cargo jackioh spec check` clean.\n- Decisions the issue did not settle: missing-spec and missing-description plants omit the key outright rather than using an empty string, because an absent key and an empty value fail for the same reason on the same line and one plant pins it; the bad-handicap-field plant negates `manaBonus` (any on\u2026\n- Confirmed: `cargo jackioh spec check` finished clean \u2014 3298 rulings, 7706 proofs, ok. All verification for #7147 is now observed, not assumed: 27/27 web tests, 45 fixtures OK, eslint and typecheck clean, spec check ok. Nothing else changed.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7147 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7147/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7147,
       "kind": "review",
       "live": "reviewing",
