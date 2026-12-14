@@ -579,8 +579,8 @@ core-052: # Silly Silas
     hurt: Ow! Wrong step!
   zh:
     name: 憨憨塞拉斯
-    base: "结余减费。\n战吼：选择向左或向右。将场上的每张牌朝该方向轮转一格。跨到另一侧的牌改变控制者。"
-    radiant: "结余减费。\n战吼：选择向左或向右。将场上的每张牌朝该方向轮转一格。原本会跨到你对手一侧的牌改为被弹回，且其法力值消耗为(0)。"
+    base: 战吼：选择向左或向右。将场上的每张牌朝该方向轮转一格。跨到另一侧的牌改变控制者。过载({mana})。
+    radiant: 战吼：选择向左或向右。将场上的每张牌朝该方向轮转一格。原本会跨到你对手一侧的牌改为被弹回，且其法力值消耗为(0)。过载({mana})。
 core-053: # Reno
   flavour: Bring it back. Bring it all back.
   voice:
@@ -1059,8 +1059,8 @@ core-095: # Call to Chaos (Core Edition)
       - Look who showed up!
   zh:
     name: 混沌召唤（核心版）
-    base: 一个随机效果：召唤3个法力值消耗为(3)的随机单位；为你的英雄恢复50点生命值；抽出你的整个牌库并获得4点法力值，然后将25张随机核心牌洗入你的牌库；将3张随机牌置入你的手牌，其法力值消耗为(0)；使你的手牌变为光辉；召唤3个光辉突袭衍生物；你的手牌和牌库中的牌的法力值消耗减少(2)点；召唤一个混沌魔像；将5张随机场地法术或陷阱召唤到你的后场，陷阱为里侧表示；施放一张随机混沌召唤。
-    radiant: 三个不同的随机效果，按所列顺序结算：召唤3个法力值消耗为(3)的随机单位；为你的英雄恢复50点生命值；抽出你的整个牌库并获得4点法力值，然后将25张随机核心牌洗入你的牌库；将3张随机牌置入你的手牌，其法力值消耗为(0)；使你的手牌变为光辉；召唤3个光辉突袭衍生物；你的手牌和牌库中的牌的法力值消耗减少(2)点；召唤一个混沌魔像；将5张随机场地法术或陷阱召唤到你的后场，陷阱为里侧表示；施放一张随机混沌召唤。
+    base: 一个随机效果：召唤3个法力值消耗为(3)的随机单位；为你的英雄恢复35点生命值；抽出你的整个牌库并获得4点法力值，然后将25张随机核心牌洗入你的牌库；将3张随机牌置入你的手牌，其法力值消耗为(0)；使你的手牌变为光辉；召唤2个光辉突袭衍生物；你的手牌和牌库中的牌的法力值消耗减少(2)点；召唤一个混沌魔像；将5张随机场地法术或陷阱召唤到你的后场，陷阱为里侧表示；施放一张随机混沌召唤。
+    radiant: 三个不同的随机效果，按所列顺序结算：召唤3个法力值消耗为(3)的随机单位；为你的英雄恢复35点生命值；抽出你的整个牌库并获得4点法力值，然后将25张随机核心牌洗入你的牌库；将3张随机牌置入你的手牌，其法力值消耗为(0)；使你的手牌变为光辉；召唤2个光辉突袭衍生物；你的手牌和牌库中的牌的法力值消耗减少(2)点；召唤一个混沌魔像；将5张随机场地法术或陷阱召唤到你的后场，陷阱为里侧表示；施放一张随机混沌召唤。
 core-095-1: # Chaos Golem
   flavour: Made of leftovers from a very loud afternoon.
   voice:
@@ -6307,8 +6307,8 @@ stinkyscape-089: # Spice
       - Let it flow.
   zh:
     name: 香料
-    base: 发现一张臭臭星景牌。
-    radiant: 发现一张光辉臭臭星景牌。
+    base: 发现一张臭臭星景牌、臭臭星景+牌或臭臭星景++牌。
+    radiant: 发现一张光辉臭臭星景牌、臭臭星景+牌或臭臭星景++牌。
 stinkyscape-090: # After Burner
   flavour: Bolted on at the last minute, it turns a slow ship into a very loud mistake.
   voice:
@@ -7344,8 +7344,8 @@ stinkyscape-173: # Abandoned Spice Tower
     death: The last spice spills out.
   zh:
     name: 废弃香料塔
-    base: "无法攻击，无法守备\n亡语：将{spices}张香料置入你的手牌。\n激活：受到{selfDamage}点伤害。献祭这张牌。"
-    radiant: "无法攻击，无法守备\n亡语：将{spices}张光辉香料置入你的手牌。\n激活：受到{selfDamage}点伤害。献祭这张牌。"
+    base: "无法攻击，无法守备\n亡语：将{spices}张香料置入你的手牌，它们的法力值消耗为(0)。\n激活：受到{selfDamage}点伤害。献祭这张牌。"
+    radiant: "无法攻击，无法守备\n亡语：将{spices}张光辉香料置入你的手牌，它们的法力值消耗为(0)。\n激活：受到{selfDamage}点伤害。献祭这张牌。"
 stinkyscape-174: # Aerelret
   flavour: A fleet folded into a single card, waiting for someone to swing first.
   voice:
@@ -9363,8 +9363,8 @@ stinkyscapeplus-097: # Selective Enrollment
       - Application denied, darling.
   zh:
     name: 择优招生
-    base: "结余减费。\n将你的手牌填满随机光辉S级牌，若无则为A级牌。"
-    radiant: "结余减费。\n将你的手牌填满随机光辉S级牌，若无则为A级牌。它们的法力值消耗减少(2)点。"
+    base: 将你的手牌填满随机光辉S级牌，若无则为A级牌。过载({mana})。
+    radiant: 将你的手牌填满随机光辉S级牌，若无则为A级牌。它们的法力值消耗减少(2)点。过载({mana})。
 stinkyscapeplus-098: # Doomed Ship
   flavour: The captain seated them at opposite ends. Fate had notes.
   voice:
@@ -11590,8 +11590,8 @@ felinorsvshumans-093: # Twin Tyrant
     death: You blinked first.
   zh:
     name: 双生暴君
-    base: 战吼：对两个不同的随机敌人造成{damage}点伤害。
-    radiant: "幸运1\n战吼：对两个不同的随机敌人造成{damage}点伤害。"
+    base: 战吼：对两个不同的随机敌方单位造成{damage}点伤害。
+    radiant: "幸运1\n战吼：对两个不同的随机敌方单位造成{damage}点伤害。"
 felinorsvshumans-094: # Bad Luck Felinor
   flavour: It crossed your path once. Now it crosses your deck, over and over.
   voice:
@@ -13245,8 +13245,8 @@ vainglorious-005: # Oakheart
     cast: Roots hold.
   zh:
     name: "橡木之心"
-    base: "光环：你的英雄拥有+{health}点生命值。"
-    radiant: "光环：你的英雄拥有+{health}点生命值。"
+    base: "光环：你的英雄拥有+{heroHealth}点生命值。"
+    radiant: "光环：你的英雄拥有+{heroHealth}点生命值。"
 vainglorious-006: # Reflex Block
   flavour: Raise the arm before the fireball, not after.
   voice:
@@ -13261,8 +13261,8 @@ vainglorious-007: # Metal Jacket
     cast: Suited up.
   zh:
     name: "金属夹克"
-    base: "光环：你的英雄和单位拥有+{armor}点护甲。你的英雄受到的伤害减少{cut}%。"
-    radiant: "光环：你的英雄和单位拥有+{armor}点护甲。你的英雄受到的伤害减少{cut}%。"
+    base: "光环：你的英雄和单位拥有+{armor}点护甲。你的英雄受到的伤害减少{damageCut}%。"
+    radiant: "光环：你的英雄和单位拥有+{armor}点护甲。你的英雄受到的伤害减少{damageCut}%。"
 vainglorious-008: # Aegis
   flavour: A shield polished until spells slide right off it.
   voice:
@@ -13277,8 +13277,8 @@ vainglorious-009: # Slumbering Husk
     cast: Rest easy.
   zh:
     name: "沉睡外壳"
-    base: "光环：你的单位和英雄每次受到的伤害最多为其最大生命值的{cap}%。"
-    radiant: "光环：你的单位和英雄每次受到的伤害最多为其最大生命值的{cap}%。"
+    base: "光环：你的单位和英雄每次受到的伤害最多为其最大生命值的{hitCap}%。"
+    radiant: "光环：你的单位和英雄每次受到的伤害最多为其最大生命值的{hitCap}%。"
 vainglorious-010: # Lifespring
   flavour: Untouched water heals best.
   voice:
@@ -14197,8 +14197,8 @@ vainglorious-092: # Capacitor Plate
     cast: Charged.
   zh:
     name: "电容板甲"
-    base: "可交易\n光环：你的治疗效果多恢复{boost}%。你治疗的你的单位直到回合结束获得突袭。"
-    radiant: "可交易\n光环：你的治疗效果多恢复{boost}%。你治疗的你的单位直到回合结束获得突袭和风怒。"
+    base: "可交易\n光环：你的治疗效果多恢复{healBonus}%。你治疗的你的单位直到回合结束获得突袭。"
+    radiant: "可交易\n光环：你的治疗效果多恢复{healBonus}%。你治疗的你的单位直到回合结束获得突袭和风怒。"
 infiniteassault-001: # Seed Drone
   flavour: Seed 42. Everything after this is deterministic, allegedly.
   voice:

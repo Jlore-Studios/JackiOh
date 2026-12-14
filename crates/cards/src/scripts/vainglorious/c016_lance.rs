@@ -1,15 +1,125 @@
-//! SPEC §8.16 VG #16 Lance (R5865100).
-//! STUB (#5865): slice VG-A (docs/vainglorious-set.md VG5) replaces this with its script and tests; it
-//! needs no engine piece the plan names. Until then it runs no hook: its keywords and stats are catalog
-//! data.
+//! SPEC §8.16 VG #16 Lance (R5865100, R963, R5865600).
+//! A `cardPlayed` trigger for the opponent's play (a Cast included, R70; a cast on draw is no play, R2179002)
+//! of a card printing Power-Item or Crystal-Item; `allured_by_enemy` then Allures this for the opponent
+//! (R5865600): stolen at the start of their next turn, destroyed with no open zone (R963). Its keywords are
+//! catalog data.
 
+use jackioh_engine::catalog::def_of;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-016";
 
-pub fn script() -> CardScripts {
-    CardScripts { base: Script::default(), radiant: Script::default() }
+/// R5865600: the opponent played a Power-Item or a Crystal-Item.
+fn enemy_item_played(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
+    let GameEvent::CardPlayed { player, def_id, .. } = event else {
+        return false;
+    };
+    *player != ctx.controller
+        && !cast_on_draw_event(event)
+        && def_of(Some(&*ctx.state), def_id)
+            .tags
+            .iter()
+            .any(|tag| matches!(tag, Tag::PowerItem | Tag::CrystalItem))
 }
 
-// No mod tests: a stub (#5865) runs nothing; its slice writes them, and c001_cataclysm_black.rs
-// proves every stub registered.
+pub fn script() -> CardScripts {
+    let base = Script {
+        triggers: vec![
+            TriggerDef::new("lance", &[GameEventType::CardPlayed], |_ctx, _event| vec![allured_by_enemy()])
+                .with_when(enemy_item_played),
+        ],
+        ..Script::default()
+    };
+    // The Radiant face adds Rush and doubles the stats: catalog data.
+    let radiant = base.clone();
+    CardScripts { base, radiant }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ID;
+    use crate::testing::*;
+
+    /// VG #27 Lucky Strike: a Power-Item Field Spell.
+    const POWER_ITEM: &str = "vainglorious-027";
+    /// VG #15 Sprint Boots: a Utility-Item.
+    const UTILITY_ITEM: &str = "vainglorious-015";
+    const SPELL: &str = "stand-in (0) Spell";
+
+    fn board(radiant: bool, p2_hand: Value) -> Scenario {
+        scenario(json!({
+            "p1": {
+                "field": [{ "def": ID, "radiant": radiant, "lane": 1 }],
+                "hand": [FILLER],
+                "library": filler(6),
+            },
+            "p2": { "hand": p2_hand, "library": filler(6), "mana": 10 },
+        }))
+    }
+
+    fn lance_controller(s: &Scenario) -> PlayerId {
+        s.card(ID).controller
+    }
+
+    fn r5865600_check(radiant: bool) {
+        let mut s = board(radiant, json!([POWER_ITEM, FILLER]));
+        s.end_turn();
+        s.play(POWER_ITEM, json!({}));
+        assert_eq!(lance_controller(&s), P1, "Allured, not yet taken");
+        s.end_turn();
+        s.end_turn();
+        assert_eq!(lance_controller(&s), P2, "taken at the start of the opponent's next turn");
+    }
+
+    mod base {
+        use super::*;
+
+        #[test]
+        fn r5865600_an_enemy_power_item_allures_it_for_the_opponent() {
+            r5865600_check(false);
+        }
+
+        #[test]
+        fn r5865600_an_enemy_utility_item_or_spell_leaves_it_alone() {
+            let mut s = board(false, json!([UTILITY_ITEM, SPELL, FILLER]));
+            s.end_turn();
+            s.play(UTILITY_ITEM, json!({}));
+            s.play(SPELL, json!({}));
+            s.end_turn();
+            s.end_turn();
+            assert_eq!(lance_controller(&s), P1);
+        }
+
+        #[test]
+        fn r5865600_its_own_controllers_power_item_leaves_it_alone() {
+            let mut s = scenario(json!({
+                "p1": {
+                    "field": [{ "def": ID, "lane": 1 }],
+                    "hand": [POWER_ITEM, FILLER],
+                    "library": filler(6),
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": filler(6) },
+            }));
+            s.play(POWER_ITEM, json!({}));
+            s.end_turn();
+            s.end_turn();
+            assert_eq!(lance_controller(&s), P1);
+        }
+    }
+
+    mod radiant {
+        use super::*;
+
+        #[test]
+        fn r5865600_an_enemy_power_item_allures_the_radiant_face_too() {
+            r5865600_check(true);
+        }
+
+        #[test]
+        fn it_prints_rush() {
+            let s = board(true, json!([FILLER]));
+            assert!(has_keyword(&s.stats(ID).keywords, KeywordKind::Rush));
+        }
+    }
+}

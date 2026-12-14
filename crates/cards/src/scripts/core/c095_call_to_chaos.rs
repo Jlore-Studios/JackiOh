@@ -1,4 +1,4 @@
-//! #95 Call to Chaos (Core Edition) (SPEC §8.4, R28, R58, R60, R70, R87, R423, R436, BUILD M4-T4 row 95, R1240, R1420, R1857000, R2194000, R3535000, R5222000, R380, R3563000, R5700053, R387, R767000, R3, R4, R11, R33, R64, R65, R78, R275).
+//! #95 Call to Chaos (Core Edition) (SPEC §8.4, R28, R58, R60, R70, R87, R423, R436, BUILD M4-T4 row 95, R1240, R1420, R1857000, R2194000, R3535000, R5222000, R380, R3563000, R5700053, R387, R767000, R3, R4, R11, R33, R64, R65, R78, R275, R7203008).
 //! Handled by subsystems::call_to_chaos; board read at resolution (R87); chain key on cast memory
 //! (§10.1, CHAOS_CHAIN_KEY). R28 cap of 20 (CALL_TO_CHAOS_CHAIN_CAP); R436 chaosRolled names
 //! clauses. Recursion is one of ten and is a Cast (R70, R87, §10.5 step 7).
@@ -31,6 +31,10 @@ pub fn script() -> CardScripts {
 
 pub fn script_before_5700() -> CardScripts {
     rolling(subsystems::CHAOS_EFFECTS_BEFORE_5700)
+}
+
+pub fn script_before_7203() -> CardScripts {
+    rolling(subsystems::CHAOS_EFFECTS_BEFORE_7203)
 }
 
 // #95 and #95.1 — SPEC §8.4, §7, §5.1, §10.5, §10.8, §5.2, §9.3, §10.7, R4, R11, R28, R60, R64, R70,
@@ -370,18 +374,32 @@ mod tests {
         }
 
         #[test]
-        fn r5700053_s8_4_2_10_heals_your_hero_50_and_only_yours_past_30_s6_3_heal_has_no_hero_cap() {
+        fn r7203008_s8_4_2_10_heals_your_hero_35_and_only_yours_past_30_s6_3_heal_has_no_hero_cap() {
             crate::register_all();
             let mut hurt = chaos(
                 Some("heal"),
                 ChaosOpts { p1: Some(side(json!({ "health": 12 }))), p2: Some(json!({ "health": 12 })), ..ChaosOpts::default() },
             );
-            hurt.expect_health(P1, 62);
+            hurt.expect_health(P1, 47);
             hurt.expect_health(P2, 12);
             assert_eq!(events_of(&hurt, "healed").len(), 1);
 
             let mut full = chaos(Some("heal"), ChaosOpts::default());
-            full.expect_health(P1, 80);
+            full.expect_health(P1, 65);
+        }
+
+        #[test]
+        fn r767000_r7203008_the_script_kept_from_before_issue_7203_heals_50_and_summons_3_tokens() {
+            crate::under_kept(CHAOS, script_before_7203(), || {
+                let mut s = chaos(Some("heal"), ChaosOpts::default());
+                s.expect_health(P1, 80);
+                let s = chaos(Some("tokens"), ChaosOpts::default());
+                assert_eq!(units_of(&s, P1).len(), 3);
+                assert_eq!(
+                    events_of(&s, "chaosRolled")[0]["effects"],
+                    json!(["Summon 3 Radiant Rush Tokens"])
+                );
+            });
         }
 
         /// R5700053, R387: the deck the draw entry leaves.
@@ -487,13 +505,13 @@ mod tests {
         }
 
         #[test]
-        fn r5700053_s8_4_6_10_summons_three_radiant_rush_tokens_s7_s_6_6_not_a_bespoke_5_5() {
+        fn r7203008_s8_4_6_10_summons_two_radiant_rush_tokens_s7_s_6_6_not_a_bespoke_5_5() {
             crate::register_all();
             let mut s = chaos(Some("tokens"), ChaosOpts::default());
             let tokens = units_of(&s, P1);
             assert_eq!(
                 tokens.iter().map(|unit| unit.def_id.clone()).collect::<Vec<_>>(),
-                vec![RUSH_TOKEN.to_string(); 3],
+                vec![RUSH_TOKEN.to_string(); 2],
             );
             let token_def = js(&crate::card_def(RUSH_TOKEN));
             assert_eq!(token_def["base"]["attack"], 3);
@@ -511,9 +529,9 @@ mod tests {
             crate::register_all();
             let s = chaos(
                 Some("tokens"),
-                ChaosOpts { p1: Some(side(json!({ "field": [MENACE, MENACE, MENACE] }))), ..ChaosOpts::default() },
+                ChaosOpts { p1: Some(side(json!({ "field": [MENACE, MENACE, MENACE, MENACE] }))), ..ChaosOpts::default() },
             );
-            assert_eq!(units_of(&s, P1).iter().filter(|unit| unit.def_id == RUSH_TOKEN).count(), 2);
+            assert_eq!(units_of(&s, P1).iter().filter(|unit| unit.def_id == RUSH_TOKEN).count(), 1);
             assert!(units_of(&s, P2).is_empty());
         }
 
@@ -848,8 +866,8 @@ mod tests {
                 ChaosOpts { chain: Some(CALL_TO_CHAOS_CHAIN_CAP - 1), ..ChaosOpts::default() },
             );
             assert_eq!(chaos_plays(&s).len(), 1);
-            s.expect_health(P1, 80);
-            assert_eq!(announced(&s), vec![vec!["Heal your hero 50".to_string()]]);
+            s.expect_health(P1, 65);
+            assert_eq!(announced(&s), vec![vec!["Heal your hero 35".to_string()]]);
         }
     }
 

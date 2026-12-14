@@ -362,7 +362,7 @@ pub struct AiSearch {
     pub expensive_def_ids: &'static [&'static str],
     /// Nodes a Play of an `expensive_def_ids` card pays beyond the one every `simulate` takes.
     pub expensive_def_nodes: i32,
-    /// R5679000: cards whose Start of turn ranks every shipped card (S #147.2 Wardrum Blob): a step that
+    /// R5679000: cards whose Start of turn ranks every shipped card (S #147.2 Wardrum Blob, VG #83): a step that
     /// starts a turn pays `expensive_def_nodes` for each its player's field holds.
     /// Test-pinned: a Start of turn on each face; and every catalog card with one on each face is listed or
     /// waived with its reason in `TURN_SCORER_WAIVED` (#6880).
@@ -477,7 +477,7 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     fat_budget_nodes: 600,
     expensive_def_ids: &["core-097", "classicplus-027"],
     expensive_def_nodes: 100,
-    turn_scorer_def_ids: &["stinkyscape-147-2"],
+    turn_scorer_def_ids: &["stinkyscape-147-2", "vainglorious-083"],
     memo_steps: 8,
     ai_turn_trap_ids: &["core-096"],
     ai_turn_trap_nodes: 40,
@@ -496,6 +496,9 @@ const CLEARED_2026_11_13: &str = "Hard plays it: no Hard flag in pass 1 of sweep
 const CLEARED_2026_11_29: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-11-29.md";
 /// Absent from `SHADOW_WATCH`: Hard played it in pass 1 of `training/history/sweep-2026-12-08.md`, unflagged.
 const CLEARED_2026_12_08: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-12-08.md";
+
+/// #5865: a held Vainglorious card's Activate, built after every sweep of record.
+const VG_UNJUDGED: &str = "unjudged: its Activate came in #5865 (2026-12-14), a held set's card no sweep has dealt yet, so no sweep flag lists it";
 
 /// #6880: the reason each `TURN_SCORER_WAIVED` card is not listed.
 const NO_RANKING: &str = "its Start of turn resolves without ranking every shipped card";
@@ -590,6 +593,8 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("traininggrounds-019", NO_RANKING),
     ("traininggrounds-020", NO_RANKING),
     ("traininggrounds-060", NO_RANKING),
+    ("vainglorious-030", NO_RANKING),
+    ("vainglorious-049", NO_RANKING),
 ];
 
 /// #6770: the cards with an Activate on both faces that `AI_SEARCH.activation_line_def_ids` leaves out, each
@@ -605,6 +610,10 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
 ///   field never is, and the sweep deals no token, so none can carry the flag a listing takes.
 /// - R5868000's shipyard keep, which already does for S+ #157 what a listing would.
 ///
+/// R5865662: a held Vainglorious Item whose Activate is one step, which the walk reaches unlisted.
+const VG_B_ACTIVATE: &str = "a one-step Activate (a Freeze, a keyword, a cast or a Discover) the walk reaches \
+     unlisted: vainglorious_b.rs's Boots, Flask and Battery scenes (R5865662); the sweep is the release's";
+
 /// Test-pinned: sorted by id, each reason given, no listed card, an Activate on each face; and every
 /// catalog card with an Activate on each face is listed or here.
 pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
@@ -944,6 +953,33 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     ("stinkyscapeplusplus-019", CLEARED_2026_12_08),
     ("stinkyscapeplusplus-022", CLEARED_2026_12_08),
+    ("vainglorious-011", VG_UNJUDGED),
+    ("vainglorious-012", VG_B_ACTIVATE),
+    ("vainglorious-015", VG_B_ACTIVATE),
+    ("vainglorious-018", VG_UNJUDGED),
+    ("vainglorious-019", VG_UNJUDGED),
+    ("vainglorious-021", VG_UNJUDGED),
+    ("vainglorious-025", VG_UNJUDGED),
+    ("vainglorious-035", VG_UNJUDGED),
+    ("vainglorious-040", VG_UNJUDGED),
+    ("vainglorious-041", VG_UNJUDGED),
+    ("vainglorious-053", VG_UNJUDGED),
+    ("vainglorious-054", VG_UNJUDGED),
+    ("vainglorious-055", VG_UNJUDGED),
+    ("vainglorious-056", VG_B_ACTIVATE),
+    ("vainglorious-057", VG_UNJUDGED),
+    ("vainglorious-058", VG_UNJUDGED),
+    ("vainglorious-059", VG_UNJUDGED),
+    ("vainglorious-060", VG_UNJUDGED),
+    ("vainglorious-062", VG_UNJUDGED),
+    ("vainglorious-063", VG_UNJUDGED),
+    ("vainglorious-064", VG_B_ACTIVATE),
+    ("vainglorious-070", VG_UNJUDGED),
+    ("vainglorious-072", VG_UNJUDGED),
+    ("vainglorious-073", VG_UNJUDGED),
+    ("vainglorious-076", VG_UNJUDGED),
+    ("vainglorious-084", VG_UNJUDGED),
+    ("vainglorious-089", VG_UNJUDGED),
 ];
 
 /// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer
@@ -1883,6 +1919,7 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("stinkyscape-149", DISCOUNT_UNFOUND),
     ("stinkyscape-151", DISCOUNT_UNFOUND),
     ("stinkyscape-154", DISCOUNT_UNFOUND),
+    ("stinkyscape-173", DISCOUNT_OFF_PLAY),
     ("stinkyscape-t-ai-03", DISCOUNT_UNFOUND),
     ("stinkyscape-t-ai-05", DISCOUNT_LAUNCH),
     ("stinkyscape-t-ai-06", DISCOUNT_UNFOUND),
@@ -1914,6 +1951,9 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("traininggrounds-040", DISCOUNT_UNFOUND),
     ("traininggrounds-055", LISTING_CANDIDATE),
     ("traininggrounds-057", DISCOUNT_OFF_PLAY),
+    ("vainglorious-002", DISCOUNT_UNFOUND),
+    ("vainglorious-049", DISCOUNT_OFF_PLAY),
+    ("vainglorious-079-1", DISCOUNT_UNFOUND),
 ];
 
 /// #7155: a clear that removes nothing.
@@ -1922,6 +1962,10 @@ const CLEAR_NO_REMOVAL: &str =
 /// #7155: a clear R5858000 leaves alone.
 const CLEAR_UNLISTED: &str = "a clear R5858000 leaves unlisted: its keep is Dark Skies' alone, on that card's \
      sweep and scene evidence";
+
+/// R5865662: a sure clear, scored as it lands.
+const VG_B_CLEAR: &str = "a sure clear, its board scored one step in: vainglorious_b.rs's scenes cast and hold it \
+     unlisted (R5865662)";
 
 /// #7155: the Spells of the test module's `clears` shape that `AI_SEARCH.clear_def_ids` leaves out, each with
 /// its reason. The AI never reads it. A listing (R5858000) changes which line takes `clear_lines`' slot in
@@ -2039,16 +2083,25 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplusplus-042", CLEAR_NO_REMOVAL),
     ("traininggrounds-010", CLEAR_UNLISTED),
     ("traininggrounds-039", CLEAR_UNLISTED),
+    ("vainglorious-001", VG_B_CLEAR),
+    ("vainglorious-031", CLEAR_NO_REMOVAL),
+    ("vainglorious-078-2", CLEAR_UNLISTED),
 ];
 
 /// #7155: the cards of the test module's `perfect` shape that `AI_SEARCH.expensive_def_ids` leaves out. The
 /// AI never reads it.
 /// Test-pinned: sorted, reasoned, unlisted, of that shape; and every such card is listed or here.
-pub const EXPENSIVE_WAIVED: &[(&str, &str)] = &[(
-    "felinorsvshumans-112",
-    "its \"perfect\" names the Perfect Module it may Discover; its Cry offers Modules by cost, from the four \
-     dearest, and never calls the §10.7 scorer",
-)];
+pub const EXPENSIVE_WAIVED: &[(&str, &str)] = &[
+    (
+        "felinorsvshumans-112",
+        "its \"perfect\" names the Perfect Module it may Discover; its Cry offers Modules by cost, from the four \
+         dearest, and never calls the §10.7 scorer",
+    ),
+    (
+        "vainglorious-083",
+        "its Play ranks nothing: its Start of turn ranks every shipped card, which turn_scorer_def_ids lists",
+    ),
+];
 
 /// #7155: an answer that plays out no turn.
 const ANSWER_IN_STEP: &str = "its answer resolves inside the attack's step and plays out no turn, which is what \
@@ -2452,7 +2505,8 @@ pub struct AiReply {
     pub close_steps: i32,
     /// Nodes `decide` reserves per reply when it splits the budget (a typical reply, not the most).
     pub reserve_steps: i32,
-    /// Plays of cards the line put in the opponent's hand that one reply step tries, in move order.
+    /// Plays of cards the line put in the opponent's hand, or of a hand the seat's Ground Truth reveals
+    /// (R7235000), that one reply step tries, in move order.
     pub known_plays: i32,
     /// Activations of cards the seat can see on the field that one reply step tries, in reply.rs
     /// `ordered_tries`' order.

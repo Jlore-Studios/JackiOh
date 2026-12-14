@@ -1420,9 +1420,9 @@ string_union! {
         Held = "held",
         BoardReplaced = "boardReplaced",
         Rolled = "rolled",
-        HookResolving = "hookResolving",
         HeroicOption = "heroicOption",
         Unlucky = "unlucky",
+        HookResolving = "hookResolving",
     }
 }
 
@@ -1837,9 +1837,9 @@ mod tests {
         assert_eq!(over.event_type().as_str(), "gameOver");
         // Added since the 66: R1301, R800, R1127, R983, R961, R860, R864, R1102, R1109, R831003, R1183002,
         // R1839002, R1838001, R1840005, R1852000, R1852003, R1843000, R1843002, R1847001, R1850003, R1853003,
-        // R1855000, R2652001, R2783000, R3536005, R3554005, R3857000, R3925000, R5045000 and R5183000's
-        // events; the Resource tray's three went (R2250000).
-        assert_eq!(GAME_EVENT_TYPES.len(), 99);
+        // R1855000, R2652001, R2783000, R3536005, R3554005, R3857000, R3925000, R5045000, R5183000, R5865402
+        // and R5865403's events; the Resource tray's three went (R2250000).
+        assert_eq!(GAME_EVENT_TYPES.len(), 101);
     }
 
     /// R1360, D14: `absorbed` is on the wire only when Armor took part of the hit, so an Armor-free hit reads

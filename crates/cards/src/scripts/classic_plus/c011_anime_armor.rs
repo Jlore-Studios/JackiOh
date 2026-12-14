@@ -13,6 +13,7 @@ fn anime_armor(guards_self: bool) -> Script {
                 cap: Some(param(&args, "cap")),
                 divisor: None,
                 guards_self: guards_self.then_some(true),
+                self_only: None,
             }]
         })),
         ..Script::default()
