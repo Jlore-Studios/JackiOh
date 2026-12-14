@@ -49175,6 +49175,13 @@
     "7332": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T20:56:48Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "The change is confined to the tools crate (golden.rs, fuzz.rs setup helpers, tests, one fixture). It needs no engine rules (ReplayInput/CreateGameArgs already carry these fields), no AI work, no migration, and about 7 files, so none of the five hard lines holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
