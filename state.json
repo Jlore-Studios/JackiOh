@@ -41114,6 +41114,13 @@
     "7141": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T01:29:59Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "CLAUDE.md rule 11: hard needs engine rules, the AI's decisions/search, multi-crate design, a migration, or ~40 files \u2014 this is a GameLine/loader/notebook telemetry extension with no verdict, budget, seed, engine, or AI-search change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
