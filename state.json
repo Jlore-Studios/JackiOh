@@ -69846,15 +69846,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7194": {
-        "at": "2026-12-14T08:29:02Z",
-        "why": "Confirmed net.ts:1062 and duos/socket.ts:518 patch messageOf(cause) on send-throw while Game.tsx:1138 renders t(error) and zh-CN.json:363 already translates the unconfirmed line, with no send-throw test; R6914000 owns the wording."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-13T08:19:06Z",
-      "2026-12-13T08:19:06Z",
       "2026-12-13T08:33:45Z",
       "2026-12-13T08:44:43Z",
       "2026-12-13T09:34:52Z",
@@ -69940,7 +69933,8 @@
       "2026-12-14T07:44:56Z",
       "2026-12-14T07:49:44Z",
       "2026-12-14T07:49:44Z",
-      "2026-12-14T08:01:25Z"
+      "2026-12-14T08:01:25Z",
+      "2026-12-14T08:29:05Z"
     ],
     "decided": [
       {
