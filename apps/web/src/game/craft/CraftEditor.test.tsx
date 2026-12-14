@@ -279,6 +279,7 @@ describe("R883 the palettes offer what the card's type takes", () => {
     fireEvent.click(taunt);
     expect(taunt.getAttribute("aria-pressed")).toBe("false");
     expect(screen.queryByLabelText("Chosen keywords")).toBeNull();
+    expect(screen.getByRole("status", { name: "Why this recipe is refused" })).toBeEmptyDOMElement();
 
     fireEvent.click(lifesteal);
     expect(lifesteal.getAttribute("aria-pressed")).toBe("true");
