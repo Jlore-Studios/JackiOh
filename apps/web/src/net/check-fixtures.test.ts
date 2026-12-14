@@ -1,4 +1,4 @@
-// e2e/scripts/check-fixtures.mjs: planted bad decks hold its refusal branches (#6785).
+// e2e/scripts/check-fixtures.mjs: planted bad decks hold its refusal branches (#6785, #7147).
 //
 // The deck gate lives twice: `e2e/support/deckable.ts`'s `isDeckableDef`, which the browser
 // checks share, and `e2e/scripts/fixture-deckable.mjs`'s `isFixtureDeckableDef`, which the pre-flight
@@ -60,6 +60,17 @@ afterEach(() => {
   scratch = "";
 });
 
+/**
+ * A scratch deck dir holding one file: `payload` written as JSON, or written byte for
+ * byte when it is a string (#7147's bad-JSON plant). `filename` may differ from the
+ * payload's `id` (#7147's id-mismatch plant).
+ */
+function writeRawDeck(filename: string, payload: unknown): string {
+  scratch = mkdtempSync(join(tmpdir(), "jackioh-check-fixtures-"));
+  writeFileSync(join(scratch, `${filename}.json`), typeof payload === "string" ? payload : JSON.stringify(payload));
+  return scratch;
+}
+
 function writeDeck(
   id: string,
   cards: string[],
@@ -69,20 +80,35 @@ function writeDeck(
     handicap?: typeof ZERO_DECK_HANDICAP;
   } = {},
 ): string {
-  scratch = mkdtempSync(join(tmpdir(), "jackioh-check-fixtures-"));
-  writeFileSync(
-    join(scratch, `${id}.json`),
-    JSON.stringify({
-      id,
-      spec: opts.spec ?? KNOWN_SPEC,
-      description: `#6785 scratch deck ${id}: a planted pre-flight case, not a real fixture.`,
-      cards,
-      ...(opts.base === true ? { base: true } : {}),
-      ...(opts.handicap === undefined ? {} : { handicap: opts.handicap }),
-    }),
-  );
-  return scratch;
+  return writeRawDeck(id, {
+    id,
+    spec: opts.spec ?? KNOWN_SPEC,
+    description: `#6785 scratch deck ${id}: a planted pre-flight case, not a real fixture.`,
+    cards,
+    ...(opts.base === true ? { base: true } : {}),
+    ...(opts.handicap === undefined ? {} : { handicap: opts.handicap }),
+  });
 }
+
+/** An otherwise-valid deck payload, so only the plant's own mutation fires (#7147). */
+function validPayload(id: string, cards: string[] = FILLERS.slice(0, DECK_SIZE)): Record<string, unknown> {
+  return {
+    id,
+    spec: KNOWN_SPEC,
+    description: `#7147 scratch deck ${id}: a planted pre-flight case, not a real fixture.`,
+    cards,
+    base: true,
+  };
+}
+
+/** Every handicap field valid with `deckSize: DECK_SIZE`, so only the plant's mutation fires (#7147). */
+const VALID_HANDICAP: Record<string, unknown> = {
+  deckSize: DECK_SIZE,
+  manaBonus: 0,
+  manaCap: 4,
+  extraOpeningCards: 0,
+  extraDrawsPerTurn: 0,
+};
 
 function check(dir: string): { status: number | null; output: string } {
   const run = spawnSync(process.execPath, [SCRIPT, dir], { encoding: "utf8" });
@@ -165,6 +191,133 @@ describe("check-fixtures", () => {
     const { status, output } = check(writeDeck("zz-6785-unquoted", FILLERS.slice(0, DECK_SIZE)));
     expect(status, output).toBe(1);
     expect(output).toContain("no spec or support file quotes");
+  });
+
+  it("#7147 bad JSON fails naming it", () => {
+    const { status, output } = check(writeRawDeck("zz-7147-bad-json", "{ not valid json"));
+    expect(status, output).toBe(1);
+    expect(output).toContain("not valid JSON");
+  });
+
+  it("#7147 id mismatch fails naming it", () => {
+    const { status, output } = check(writeRawDeck("zz-7147-id-mismatch", validPayload("zz-7147-id-other")));
+    expect(status, output).toBe(1);
+    expect(output).toContain('"id" is "zz-7147-id-other"');
+    expect(output).toContain('expected "zz-7147-id-mismatch"');
+  });
+
+  it("#7147 missing spec fails naming it", () => {
+    const id = "zz-7147-missing-spec";
+    const { status, output } = check(
+      writeRawDeck(id, {
+        id,
+        description: `#7147 scratch deck ${id}: a planted pre-flight case, not a real fixture.`,
+        cards: FILLERS.slice(0, DECK_SIZE),
+        base: true,
+      }),
+    );
+    expect(status, output).toBe(1);
+    expect(output).toContain('missing "spec"');
+  });
+
+  it("#7147 missing description fails naming it", () => {
+    const id = "zz-7147-missing-description";
+    const { status, output } = check(
+      writeRawDeck(id, {
+        id,
+        spec: KNOWN_SPEC,
+        cards: FILLERS.slice(0, DECK_SIZE),
+        base: true,
+      }),
+    );
+    expect(status, output).toBe(1);
+    expect(output).toContain('missing "description"');
+  });
+
+  it("#7147 non-true base fails naming it", () => {
+    const id = "zz-7147-non-true-base";
+    const { status, output } = check(writeRawDeck(id, { ...validPayload(id), base: false }));
+    expect(status, output).toBe(1);
+    expect(output).toContain('"base" must be true when present');
+  });
+
+  it("#7147 non-array cards fails naming it", () => {
+    const id = "zz-7147-non-array-cards";
+    const { status, output } = check(writeRawDeck(id, { ...validPayload(id), cards: "core-001" }));
+    expect(status, output).toBe(1);
+    expect(output).toContain('"cards" must be an array');
+  });
+
+  it("#7147 unknown catalog id fails naming it", () => {
+    const missing = "zz-7147-no-such-card";
+    const id = "zz-7147-unknown-id";
+    const { status, output } = check(
+      writeRawDeck(id, validPayload(id, [...FILLERS.slice(0, DECK_SIZE - 1), missing])),
+    );
+    expect(status, output).toBe(1);
+    expect(output).toContain(`"${missing}" is not in the catalog`);
+    expect(output).toContain("L6");
+  });
+
+  it("#7147 non-object handicap fails naming it", () => {
+    const id = "zz-7147-non-object-handicap";
+    const { status, output } = check(writeRawDeck(id, { ...validPayload(id), handicap: "fast" }));
+    expect(status, output).toBe(1);
+    expect(output).toContain('"handicap" must be an object');
+    expect(output).toContain("R180");
+  });
+
+  it("#7147 bad handicap field fails naming it", () => {
+    const id = "zz-7147-bad-handicap-field";
+    const { status, output } = check(
+      writeRawDeck(id, { ...validPayload(id), handicap: { ...VALID_HANDICAP, manaBonus: -1 } }),
+    );
+    expect(status, output).toBe(1);
+    expect(output).toContain("handicap.manaBonus must be a non-negative integer");
+    expect(output).toContain("R180");
+  });
+
+  it("#7147 missing handicap field fails naming it", () => {
+    const id = "zz-7147-missing-handicap-field";
+    const { status, output } = check(
+      writeRawDeck(id, {
+        ...validPayload(id),
+        handicap: { deckSize: DECK_SIZE, manaCap: 4, extraOpeningCards: 0, extraDrawsPerTurn: 0 },
+      }),
+    );
+    expect(status, output).toBe(1);
+    expect(output).toContain("handicap.manaBonus must be a non-negative integer");
+    expect(output).toContain("R180");
+  });
+
+  it("#7147 out-of-range deckSize fails naming it", () => {
+    const id = "zz-7147-out-of-range-decksize";
+    const { status, output } = check(
+      writeRawDeck(id, { ...validPayload(id), handicap: { ...VALID_HANDICAP, deckSize: LIBRARY_CAP + 1 } }),
+    );
+    expect(status, output).toBe(1);
+    expect(output).toContain(`handicap.deckSize must be between 1 and ${LIBRARY_CAP}`);
+    expect(output).toContain("R184");
+  });
+
+  it("#7147 bad heroHealth fails naming it", () => {
+    const id = "zz-7147-bad-hero-health";
+    const { status, output } = check(
+      writeRawDeck(id, { ...validPayload(id), handicap: { ...VALID_HANDICAP, heroHealth: 0 } }),
+    );
+    expect(status, output).toBe(1);
+    expect(output).toContain("handicap.heroHealth must be a positive integer");
+    expect(output).toContain("R290");
+  });
+
+  it("#7147 unknown handicap field fails naming it", () => {
+    const id = "zz-7147-unknown-handicap-field";
+    const { status, output } = check(
+      writeRawDeck(id, { ...validPayload(id), handicap: { ...VALID_HANDICAP, foo: 1 } }),
+    );
+    expect(status, output).toBe(1);
+    expect(output).toContain("handicap.foo is not a handicap field");
+    expect(output).toContain("R180");
   });
 
   it("#6785 the predicate and the script agree on every planted card row", () => {
