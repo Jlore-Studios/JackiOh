@@ -43289,7 +43289,8 @@
     "7191": {
       "owner": "muse-2",
       "owner_since": "2026-12-14T07:49:39Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -69768,13 +69769,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T14:15:03Z",
-        "number": 7026,
-        "title": "Patch: the Deck-full and Hand-full notice cards open their rules like log lines do",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-13T14:15:13Z",
         "number": 7027,
         "title": "Patch: either seat's Heroic Power opens its rules at the table",
@@ -71174,6 +71168,13 @@
         "at": "2026-12-14T07:49:48Z",
         "number": 7190,
         "title": "Patch: the deck editor's card pool mounts only the rows near the view",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T07:49:56Z",
+        "number": 7191,
+        "title": "Patch: a craft keyword a type cannot take says why on tap",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
