@@ -22,6 +22,7 @@ type SecretView = NonNullable<SideView["secrets"]>[number];
 import { Icon } from "../cards/index.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { animTestid } from "./animations.ts";
+import { BadgeBubble } from "./badgeBubble.tsx";
 import { bubblePlacement, ModifierBadge } from "./ModifierBadge.tsx";
 import { type AnimatingMap, type Side } from "./contract.ts";
 import { useHeroTrayAllowance } from "./heroLayout.ts";
@@ -30,6 +31,13 @@ import { secretBadgeText } from "./secrets.ts";
 /** R847: the badge a side wears once a Temporal Rift has granted it its one extra turn, and its tooltip. */
 export const RIFT_SPENT_LABEL = "Rift turn used";
 export const RIFT_SPENT_NOTE = "Temporal Rift has granted this player's one extra turn this game; another Rift grants none";
+
+/**
+ * #7195: the opponent's secret bubble, paraphrasing SPEC §6.3's Keep-a-secret ("a hidden choice
+ * with its reward to come"). Client words only, never view data: it names no mode, card, timing
+ * or reveal condition, so the leak boundary stays the engine's `viewFor` and invariant I6 (R860).
+ */
+export const SECRET_HIDDEN_NOTE = "A hidden choice with its reward to come";
 
 type CounterKind = "luck" | "burn" | "toxic" | "woozy";
 
@@ -51,7 +59,11 @@ function CounterChip({ kind, value }: { kind: CounterKind; value: number }): Rea
           ? t("Toxic counters")
           : t("Woozy counter");
   return (
-    <span
+    // #7105: the hover `title`'s words open on a tap too, in `BadgeBubble`'s bubble (#6988),
+    // so a touch screen reads what each counter means. The span keeps every attribute, and
+    // the tap passes through to the hero beneath, as the portrait's badges already do.
+    <BadgeBubble
+      note={title}
       className={`modifier-badge hero-counter hero-${kind}`}
       data-luck={kind === "luck" ? value : undefined}
       data-burn={kind === "burn" ? value : undefined}
@@ -63,7 +75,7 @@ function CounterChip({ kind, value }: { kind: CounterKind; value: number }): Rea
     >
       {kind === "woozy" ? <Icon name="stein" /> : null}
       <span className="hero-counter-name">{name}</span> <span className="hero-counter-n">{formatNumber(value)}</span>
-    </span>
+    </BadgeBubble>
   );
 }
 
@@ -73,18 +85,36 @@ type TrayEntry =
   | { kind: "rift" };
 
 function SecretChip({ secret }: { secret: SecretView }): ReactElement {
+  // #7195: the tray's last chip with no touch path. A tap opens the same kind of bubble the
+  // counter and Rift chips open (#7105, #6988), since a touch screen never sees a hover `title`.
+  // The note branches on what the view carries (CLAUDE.md rule 7), never on the side: `choice`
+  // is undefined for an unrevealed opponent's secret, defined for the owner or once revealed.
+  const note = secret.choice === undefined ? t(SECRET_HIDDEN_NOTE) : secretBadgeText(secret.choice);
   return (
-    <span className="modifier-badge secret-badge" data-secret-id={secret.id} data-choice={secret.choice}>
+    // No `title=`: the chip never had hover words to preserve, so desktop hover stays as it was
+    // and the touch-titles registry needs no entry — only the bubble's `note` covers it.
+    <BadgeBubble
+      note={note}
+      className="modifier-badge secret-badge"
+      data-secret-id={secret.id}
+      data-choice={secret.choice}
+    >
       {secretBadgeText(secret.choice)}
-    </span>
+    </BadgeBubble>
   );
 }
 
 function RiftChip(): ReactElement {
+  // #7105: as the counter chips above, the once-a-game rule opens on a tap (#6988).
   return (
-    <span className="modifier-badge rift-badge" data-rift-extra-turn="true" title={t(RIFT_SPENT_NOTE)}>
+    <BadgeBubble
+      note={t(RIFT_SPENT_NOTE)}
+      className="modifier-badge rift-badge"
+      data-rift-extra-turn="true"
+      title={t(RIFT_SPENT_NOTE)}
+    >
       {t(RIFT_SPENT_LABEL)}
-    </span>
+    </BadgeBubble>
   );
 }
 

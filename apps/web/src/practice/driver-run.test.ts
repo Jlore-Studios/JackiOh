@@ -1,8 +1,6 @@
-// B22, B25, R2706000 (DR14 part E, #2706): a dungeon run's fight in the practice driver. A config with
-// `run` plays the setup's seed, decks, handicaps and the human's deck marks, the AI at the other seat;
-// it brings no last board and leaves none, is never saved or kept, and once over answers `runReport`
-// with what the run reads off its setup and log. The machine is Rust (`crates/shared/tests/practice.rs`
-// holds the same rulings natively); these hold what the web sees of it, through the real WebAssembly module.
+// B22, B25, R2706000 (DR14 part E, #2706): a `run` config plays the setup's seed, decks, handicaps and the
+// human's deck marks, brings no last board and leaves none, is never saved or kept, and once over answers
+// `runReport`. Through the real WebAssembly module.
 
 import { describe, expect, it } from "vitest";
 
@@ -38,7 +36,7 @@ const SETUP: RunFightSetup = {
   enemy: { id: "cave-troll", name: "Cave Troll", tier: 1, deck: ENEMY_DECK, artifacts: [] },
 };
 
-/** A fight whose config says otherwise everywhere the setup decides: the seed, the tier, the deck, a last board. */
+/** Differs from the setup everywhere it decides: the seed, the tier, the deck, a last board. */
 const FIGHT: PracticeStartConfig = {
   seed: "ignored",
   difficulty: "hard",
@@ -79,11 +77,11 @@ describe("B22 a dungeon run's fight starts from the run's setup", () => {
     const started = d.send({ type: "start", config: FIGHT });
     if (started.type !== "started") throw new Error(`the fight did not start: ${JSON.stringify(started)}`);
     expect(started.aiSeat).toBe("p2");
-    // Each hero starts at its setup's health: the run's HP and the enemy's.
+    // The run's HP and the enemy's.
     expect(started.snapshot.view.you.hero.health).toBe(17);
     expect(started.snapshot.view.opponent.hero.health).toBe(20);
 
-    // The seed, the decks and both handicaps are the setup's; no seat is dealt (R433) and no last board comes in.
+    // No seat is dealt (R433) and no last board comes in.
     const debug = debugOf(d.send({ type: "debug" }));
     expect(debug.seed).toBe(SETUP.seed);
     expect(debug.decks).toEqual([HUMAN_DECK, ENEMY_DECK]);
@@ -109,14 +107,14 @@ describe("B22 a dungeon run's fight starts from the run's setup", () => {
 });
 
 describe("R3476000 a run fight left unfinished waits where it stood", () => {
-  /** The true state behind a driver, the test's only door into it (`debugOf` reads an answer). */
+  /** The test's only door into the true state. */
   function debugDriver(d: Driver): PracticeDebug {
     const response = d.send({ type: "debug" });
     if (response.type !== "debug") throw new Error(`expected debug, got ${JSON.stringify(response).slice(0, 400)}`);
     return response.debug;
   }
 
-  /** One step of the fight: the AI's when it owes one, else the human's random policy on the true state. */
+  /** The AI's step when it owes one, else the human's random policy. */
   function fightStep(d: Driver, human: PlayerId, rng: Rng, last: PracticeSnapshot): PracticeSnapshot | null {
     if (last.view.result !== null) return null;
     if (last.aiToAct) return snapshotOf(d.send({ type: "aiStep" }));
@@ -127,7 +125,7 @@ describe("R3476000 a run fight left unfinished waits where it stood", () => {
 
   it("R3476000 a run fight played three turns resumes on its turn with its board, hands and log", { timeout: 120_000 }, () => {
     const saves = memorySaveStore();
-    // A free game the device already holds: the fight must never touch it.
+    // The fight must never touch this free game.
     const free = driver(saves);
     snapshotOf(free.send({ type: "start", config: FREE }));
     const freeSave = saves.read();
@@ -152,7 +150,7 @@ describe("R3476000 a run fight left unfinished waits where it stood", () => {
     expect(fightSave?.hash).toBe(before.hash);
     expect(saves.read(), "the free game's save is untouched").toEqual(freeSave);
 
-    // The reload: a fresh driver over the same store, named by the fight's seed as the page names it.
+    // The reload, named by the fight's seed.
     const again = driver(saves);
     const resumed = again.send({ type: "resume", config: { ...FIGHT, seed: SETUP.seed } });
     expect(resumed.type).toBe("started");
@@ -164,7 +162,7 @@ describe("R3476000 a run fight left unfinished waits where it stood", () => {
     expect(after.hash, "the fight reaches the hash it was left at").toBe(before.hash);
     expect(after.log).toEqual(before.log);
 
-    // The AI picks its stream up at the saved cursor: both cores play on alike.
+    // The AI picks its stream up at the saved cursor.
     const rngA = createRng(`${SETUP.seed}:next`);
     const rngB = createRng(`${SETUP.seed}:next`);
     let a = last;
@@ -179,7 +177,7 @@ describe("R3476000 a run fight left unfinished waits where it stood", () => {
     }
     expect(debugDriver(again).hash).toBe(debugDriver(d).hash);
 
-    // A finished fight clears its slot, and the run's report carries no log either.
+    // A finished fight clears its slot, and the report carries no log.
     const over = snapshotOf(again.send({ type: "act", action: { type: "concede" } }));
     expect(over.view.result).not.toBeNull();
     expect(saves.readRunFight(), "a finished fight keeps nothing").toBeNull();
@@ -193,7 +191,7 @@ describe("R3476000 a run fight left unfinished waits where it stood", () => {
     const saves = memorySaveStore();
     const d = driver(saves);
     snapshotOf(d.send({ type: "start", config: FREE }));
-    // The free game's save is no fight: asked as one, it is refused and leaves no game running.
+    // Asked as a fight, the free game's save is refused and leaves no game running.
     expect(d.send({ type: "resume", config: { ...FIGHT, seed: SETUP.seed } }).type).toBe("failed");
     expect(d.send({ type: "aiStep" }).type, "a refused resume leaves no game running").toBe("failed");
     // A fight's own save resumes it, but no other fight's.
@@ -202,7 +200,7 @@ describe("R3476000 a run fight left unfinished waits where it stood", () => {
     const other = driver(saves);
     expect(other.send({ type: "resume", config: { ...FIGHT, seed: "RUNSED-9-9" } }).type).toBe("failed");
     expect(other.send({ type: "resume", config: { ...FIGHT, seed: SETUP.seed } }).type).toBe("started");
-    // The free game is still there to resume too: the slots never overwrite each other.
+    // The slots never overwrite each other.
     expect(driver(saves).send({ type: "resume", config: FREE }).type).toBe("started");
   });
 });
@@ -224,7 +222,6 @@ describe("R2706000 a run's fight is a game of its own kind", () => {
     expect(saves.read()).toBe(freeSave);
     expect(saves.readReplays()).toEqual([]);
 
-    // The free game the device saved is still there to pick up.
     expect(d.send({ type: "resume", config: FREE }).type).toBe("started");
   });
 });
@@ -236,7 +233,7 @@ describe("B25 runReport answers the run's FightOver once the fight is over", () 
     snapshotOf(d.send({ type: "act", action: { type: "concede" } }));
     const answered = d.send({ type: "runReport" });
     if (answered.type !== "runReport" || !("action" in answered)) throw new Error(`expected a report, got ${JSON.stringify(answered)}`);
-    // The human conceded: the run's fight is lost, at the HP it began with, the log never crossing.
+    // Lost at the HP it began with, the log never crossing.
     expect(answered.action).toMatchObject({ type: "fightOver", won: false, hp: 17 });
     expect(JSON.stringify(answered)).not.toContain("nonce");
   });

@@ -1,9 +1,9 @@
-// The pack-opening scene's model (#1308, SPEC §14.3, §14.4): constants, test ids and pure helpers for
-// the scene, the pack object and the odds and pity the Purchases page shows (#1651).
+// The pack-opening scene's model (#1308, §14.3, §14.4): constants, test ids and pure helpers for the scene,
+// the pack object and the odds and pity the Purchases page shows (#1651).
 //
-// EVERY NUMBER SHOWN COMES FROM THE SERVER (CLAUDE.md rule 7): nothing here rolls, counts or decides,
-// and the constants below are timings and looks, never a rate. A pack has no `PlayerView`, so the scene
-// draws `CardFace` and mounts the fx director itself (`PackOpening.tsx`), over the cues built here.
+// EVERY NUMBER SHOWN COMES FROM THE SERVER (rule 7): nothing here rolls, counts or decides, and the
+// constants below are timings and looks, never a rate. A pack has no `PlayerView`, so the scene draws
+// `CardFace` and mounts the fx director itself (`PackOpening.tsx`), over the cues built here.
 
 import { CATALOG } from "@jackioh/cards";
 import { GLOBAL_PACK_NAME } from "@jackioh/server-config";
@@ -13,24 +13,17 @@ import { getAudioEngine } from "../audio/engine.ts";
 import { raysCue, tid, tunedBurst, type BurstTuning } from "../fx/build.ts";
 import type { FxCue, FxProjectileCue } from "../fx/types.ts";
 import type { HapticMoment } from "../haptics/haptics.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import type { CollectionResponse, OpenedPackResponse, PackSlot, PacksResponse } from "../net/api.ts";
 import { cosmeticName, quantitiesOf } from "../shop/shop.ts";
 import { type CosmeticRarity } from "../wire/generated/cosmetics.ts";
 
-/** How long a torn pack takes to open before its cards show. */
 export const PACK_TEAR_MS = 900;
-/** The tracked fraction at which opening the pack is spent. */
 export const PACK_TEAR_COMMIT_FRACTION = 0.6;
-/** The progress interval that emits one tear sound and haptic tick. */
 export const PACK_TEAR_FEEDBACK_STEP = 0.1;
-/** How long a released, uncommitted tear takes to spring shut. */
 export const PACK_TEAR_SPRING_MS = 180;
-/** How often a fully torn pack shivers while its answer is pending. */
 export const PACK_TEAR_SHIVER_MS = 240;
-/** How far a fully torn pack shivers while its answer is pending. */
 export const PACK_TEAR_SHIVER_PX = 2;
-/** How long a card of Epic or above is held before it turns over. */
 export const PACK_HOLD_MS = 600;
 /** R5573000: how long a Legendary card is held: about 1.5× the Epic hold. */
 export const PACK_HOLD_LEGENDARY_MS = 900;
@@ -45,9 +38,9 @@ export const PACK_CHARGE_SETTLE_MS = 150;
  * `--motion-fast`, and reduced motion shows every face at once with no stagger.
  */
 export const PACK_HAUL_STAGGER_MS = 60;
-/** R5573000: how far a fully charged back shakes side to side, read by the sheet as `--pack-charge-shake-px`. */
+/** R5573000: how far a fully charged back shakes side to side (`--pack-charge-shake-px`). */
 export const PACK_CHARGE_SHAKE_PX = 3;
-/** R5573000: how much a fully charged back grows, read by the sheet as `--pack-charge-scale`. */
+/** R5573000: how much a fully charged back grows (`--pack-charge-scale`). */
 export const PACK_CHARGE_SCALE = 0.08;
 /**
  * R5573000: the upper bound of one charge riser grain. The SFX entry keeps the same bound as a
@@ -57,9 +50,8 @@ export const PACK_CHARGE_GRAIN_MS = 150;
 export const PACK_FLIP_MS = 350;
 /** R5571000: how long a NEW stamp takes to slam onto a flipped card. */
 export const PACK_STAMP_MS = 300;
-/** R5571000: how large a NEW stamp starts before it slams down, read by the sheet as `--pack-stamp-from`. */
+/** R5571000: how large a NEW stamp starts before it slams down (`--pack-stamp-from`). */
 export const PACK_STAMP_FROM_SCALE = 2.2;
-/** How long a Legendary's or Mythic's rays last. */
 export const PACK_RAYS_MS = 1200;
 /** R5572000: how long the torn seam's Mythic light takes to breathe in and out. */
 export const PACK_TEARGLOW_SWEEP_MS = 1600;
@@ -78,24 +70,19 @@ export const PACK_MYTHIC_SWEEP_MS = 2400;
 export const PACK_HUM_SFX = "packHum" as const;
 /** R5571000: the cue a NEW stamp slams with. */
 export const PACK_STAMP_SFX = "packStamp" as const;
-/** How far, in degrees, a pack object leans toward the pointer at the edge of its face. */
 export const PACK_TILT_DEG = 8;
 /** How many offset layers a held-packs tray stack may show; the count label says the rest (#5820). */
 export const PACK_TRAY_DEPTH_MAX = 3;
-/** The pack object's name for the cosmetic pack; a card pack is a shipped set's name or `GLOBAL_PACK_NAME`. */
 export const COSMETIC_PACK = "cosmetic";
-/** The dungeon run's reward packs (#3588): the beaten enemy's deck, with a boss look on a boss node. */
+/** The dungeon run's reward packs (#3588). */
 export const DUNGEON_ENEMY_PACK = "dungeon-enemy";
 export const DUNGEON_BOSS_PACK = "dungeon-boss";
-/** The dungeon run's random pack and its type, tag or rarity pack. */
 export const DUNGEON_RANDOM_PACK = "dungeon-random";
 export const DUNGEON_FILTER_PACK = "dungeon-filter";
 export const PACK_ODDS_DECIMALS = 1;
 
-/** Rarities lowest first. */
 export const RARITY_ORDER: readonly PrintedRarity[] = ["Common", "Rare", "Epic", "Legendary", "Mythic"];
 
-/** The five tiers of the server's odds, commonest first, in the order the panel lists them. */
 export const ODDS_RARITIES = [
   { key: "common", rarity: "Common" },
   { key: "rare", rarity: "Rare" },
@@ -111,7 +98,6 @@ export const PITY_RARITIES = [
   { key: "mythic", rarity: "Mythic" },
 ] as const;
 
-/** A reveal's burst, by rarity: the particle count at intensity "normal" and the power it is thrown with. */
 export const PACK_BURSTS: Readonly<Record<"Rare" | "Epic" | "Legendary" | "Mythic", BurstTuning>> = {
   Rare: { count: 18, power: 0.9 },
   Epic: { count: 30, power: 1.1 },
@@ -132,7 +118,7 @@ export const packTestid = {
   duplicate: "packs-duplicate",
   none: "packs-none",
   heldRow: (pack: string) => `packs-held-${pack}`,
-  /** The held-packs tray (#5820, part of #5816): its open shelf, its collapsed entry and its close. */
+  /** The held-packs tray (#5820, part of #5816). */
   tray: "packs-tray",
   trayEntry: "packs-tray-entry",
   stack: (pack: string) => `packs-stack-${pack}`,
@@ -172,12 +158,10 @@ export const packTestid = {
   below: (index: number) => `pack-slot-${String(index)}-below`,
 } as const;
 
-/** A rate as a percentage to `PACK_ODDS_DECIMALS`, without trailing zeros. */
 export function percent(rate: number): string {
   return `${String(Number((rate * 100).toFixed(PACK_ODDS_DECIMALS)))}%`;
 }
 
-/** The highest rarity among a pack's slots; Common for none. */
 export function bestRarity(slots: readonly PackSlot[]): PrintedRarity {
   return slots.reduce<PrintedRarity>(
     (best, slot) => (RARITY_ORDER.indexOf(slot.rarity) > RARITY_ORDER.indexOf(best) ? slot.rarity : best),
@@ -215,8 +199,7 @@ export function packName(pack: string): string {
 
 /**
  * What a slot became, as the server decided it (R1301002). Every slot adds its `points`, the opening's
- * `slotPoints`, to each bar (R1953000, R1999000), and its flight shows them; only a spent duplicate,
- * which grants nothing else, says them too.
+ * `slotPoints`, to each bar (R1953000, R1999000); only a spent duplicate, which grants nothing else, says them too.
  */
 export function slotOutcome(slot: PackSlot, points: number): string {
   switch (slot.grant.kind) {
@@ -225,25 +208,22 @@ export function slotOutcome(slot: PackSlot, points: number): string {
     case "cosmetic":
       return t("New cosmetic: {name}", { name: cosmeticName(slot.grant.cosmeticId) });
     case "bars":
-      return t("Duplicate: +{card} card token bar, +{cosmetic} cosmetic token bar", { card: points, cosmetic: points });
+      return t("Duplicate: +{card} card token bar, +{cosmetic} cosmetic token bar", { card: formatNumber(points), cosmetic: formatNumber(points) });
   }
 }
 
 /**
- * R5571000: one set's collection progress under the slots: the distinct non-token cards of the set
- * the account owned when the cards were dealt (`before`), where the flipped NEW cards move it
- * (`after`), and the set's collectible total. Presentation only (CLAUDE.md rule 7): it reads the
- * collection snapshot and the server's slots and nothing else.
+ * R5571000: one set's collection progress under the slots: the distinct non-token cards of the set owned when
+ * the cards were dealt (`before`), where the flipped NEW cards move it (`after`), and the set's collectible
+ * total. Presentation only (rule 7): it reads the collection snapshot and the server's slots.
  */
 export type PackSetProgress = { set: string; before: number; after: number; total: number };
 
 /**
- * R5571000: the sets' progress lines for an opening: one for a set pack's own set, one per set a
- * global pack pulled a card of, in catalog order. Empty when the collection is not in hand: the
- * opening never waits on that read, so the stamps still show and the lines are left out. Unknown
- * card ids are ignored. `MAX_COPIES` is 1, so a `card` grant is always the account's first copy.
- * R5626000: `earlier` is the batch's earlier openings' `card` `cardId`s, counted as owned in
- * `before`; empty for a single open, whose lines are unchanged.
+ * R5571000: the sets' progress lines for an opening: one for a set pack's own set, one per set a global pack
+ * pulled a card of, in catalog order. Empty when the collection is not in hand (the opening never waits on that
+ * read). Unknown card ids are ignored. `MAX_COPIES` is 1, so a `card` grant is always the first copy.
+ * R5626000: `earlier` is the batch's earlier openings' `card` `cardId`s, counted as owned in `before`.
  */
 export function packProgress(
   collection: CollectionResponse | null,
@@ -279,13 +259,12 @@ export function packProgress(
 export function progressWords(line: PackSetProgress): string {
   return t("{set}: {before} → {after} / {total}", {
     set: t(line.set),
-    before: line.before,
-    after: line.after,
-    total: line.total,
+    before: formatNumber(line.before),
+    after: formatNumber(line.after),
+    total: formatNumber(line.total),
   });
 }
 
-/** The panel after an opening: the server's pity counters and its count of the kind opened, a kind with none left dropped. */
 export function withOpening(info: PacksResponse, opened: OpenedPackResponse): PacksResponse {
   return {
     ...info,
@@ -296,7 +275,6 @@ export function withOpening(info: PacksResponse, opened: OpenedPackResponse): Pa
   };
 }
 
-/** The sting a reveal plays on the existing audio buses. */
 export function playStinger(rarity: PrintedRarity): void {
   const audio = getAudioEngine();
   switch (rarity) {
@@ -319,9 +297,8 @@ export function playStinger(rarity: PrintedRarity): void {
 }
 
 /**
- * R5569000: a sealed Legendary or Mythic back's hum under the pointer or focus, one bounded swell per
- * hover session; any other rarity plays nothing. The engine's `playSfx` is one-shot with no stop
- * handle, so the caller's hover session bounds it: it ends when the pointer or focus leaves.
+ * R5569000: a sealed Legendary or Mythic back's hum under the pointer or focus; any other rarity plays nothing.
+ * `playSfx` is one-shot with no stop handle, so the caller's hover session bounds it.
  */
 export function playPackHum(rarity: PrintedRarity): void {
   if (rarity !== "Legendary" && rarity !== "Mythic") return;
@@ -347,7 +324,6 @@ export function playTearFinish(fromProgress: number): void {
   }
 }
 
-/** How long a variant-level grant reveal holds the card's previous look before it wipes into the new level. */
 export const GRANT_BEFORE_MS = 700;
 /** How long a variant-level grant reveal's wipe into the new level takes; `grantReveal.css` reads it as `--grant-wipe`. */
 export const GRANT_WIPE_MS = 600;
@@ -367,25 +343,18 @@ export const GRANT_TREATMENT: Readonly<Record<CosmeticRarity, GrantTreatment>> =
   Mythic: "takeover",
 };
 
-/**
- * A chase buy takes the screen from Legendary up (R3349000): a Legendary or Mythic chase plays the
- * takeover, any other grant its own rarity's treatment.
- */
+/** A chase buy takes the screen from Legendary up (R3349000); any other grant gets its own rarity's treatment. */
 export function treatmentOf(rarity: CosmeticRarity, chase: boolean): GrantTreatment {
   if (rarity === "Mythic" || (chase && rarity === "Legendary")) return "takeover";
   return GRANT_TREATMENT[rarity];
 }
 
-/**
- * R5570000: one face of the haul an Open all ends on: the slot and where it sat, so ties keep pack
- * order (the opening's index, then the slot's).
- */
+/** R5570000: one face of the haul: the slot and where it sat, so ties keep pack order (opening index, then slot's). */
 export type HaulEntry = { openingIndex: number; slotIndex: number; slot: PackSlot };
 
 /**
- * R5570000: every slot of every opening of the batch, rarest first by `RARITY_ORDER` descending,
- * ties in pack order; the first entry is the batch's best pull. Presentation only (CLAUDE.md rule 7):
- * it orders the server's answers and nothing else, and never mutates what it was given.
+ * R5570000: every slot of every opening of the batch, rarest first by `RARITY_ORDER`, ties in pack order.
+ * Presentation only (rule 7): it orders the server's answers and never mutates them.
  */
 export function haulEntries(openings: readonly OpenedPackResponse[]): HaulEntry[] {
   return openings
@@ -402,9 +371,8 @@ export function haulEntries(openings: readonly OpenedPackResponse[]): HaulEntry[
 export type HaulTally = { rarities: Record<PrintedRarity, number>; newCards: number; newCosmetics: number };
 
 /**
- * R5570000: each rarity's count across all slots including zeros, `newCards` the `card` grants and
- * `newCosmetics` the `cosmetic` grants; a `bars` grant counts toward its slot's rarity and toward
- * neither new-count. Presentation only (CLAUDE.md rule 7): it counts the server's answers.
+ * R5570000: each rarity's count across all slots including zeros; `newCards` and `newCosmetics` count the `card`
+ * and `cosmetic` grants; a `bars` grant counts toward its slot's rarity only. Presentation only (rule 7).
  */
 export function haulTally(openings: readonly OpenedPackResponse[]): HaulTally {
   const rarities: Record<PrintedRarity, number> = { Common: 0, Rare: 0, Epic: 0, Legendary: 0, Mythic: 0 };
@@ -432,8 +400,8 @@ export function orderGrantsRarestLast<T extends { rarity: CosmeticRarity }>(item
 }
 
 /**
- * A Legendary pull's flare on its sealed tile: gold rays with a rising burst, mirroring `revealCues`'
- * Legendary entry, played once the pack tears and before any flip (R3349000).
+ * A Legendary pull's flare on its sealed tile: gold rays with a rising burst, played once the pack tears and
+ * before any flip (R3349000).
  */
 export function legendaryFlareCues(testid: string, intensity: number): FxCue[] {
   const at = tid(testid);
@@ -441,8 +409,8 @@ export function legendaryFlareCues(testid: string, intensity: number): FxCue[] {
 }
 
 /**
- * R5572000: the slow light-ray fan behind a torn pack whose best pull is Legendary or Mythic,
- * played once through the scene's fx director; any other best plays no cue.
+ * R5572000: the slow light-ray fan behind a torn pack whose best pull is Legendary or Mythic; any other best
+ * plays no cue.
  */
 export function bestRaysCues(best: PrintedRarity, testid: string): FxCue[] {
   if (best !== "Legendary" && best !== "Mythic") return [];
@@ -450,11 +418,9 @@ export function bestRaysCues(best: PrintedRarity, testid: string): FxCue[] {
 }
 
 /**
- * R5573000: the inward particles a running hold draws toward its slot, one short inward projectile
- * per charge tick (`PACK_CHARGE_TICK_MS`) from the scene to the slot while the hold runs, in the
- * reveal's own preset; Common and Rare never hold, so they play no cue. The caller plays one per
- * tick, so an early release stops emission with the interval; each tick's arrival micro-burst lands
- * during the hold and the flip keeps its own `revealCues` burst.
+ * R5573000: the inward particles a running hold draws toward its slot, one short projectile per charge tick
+ * (`PACK_CHARGE_TICK_MS`) in the reveal's own preset; Common and Rare never hold, so they play no cue. The caller
+ * plays one per tick, so an early release stops emission with the interval; the flip keeps its own `revealCues` burst.
  */
 export function chargeCues(rarity: PrintedRarity, testid: string, intensity: number): FxCue[] {
   if (holdMsFor(rarity) === null) return [];

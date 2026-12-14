@@ -10,7 +10,6 @@ import { poolWindow, type PoolBand, type PoolShape } from "../game/deckbuilder/p
 import CardGrid from "./CardGrid.tsx";
 import { collectionTestid } from "./collection.ts";
 
-/** What the page says of the grid's layout: null where it has none. */
 const layout = vi.hoisted(() => ({
   shape: null as PoolShape | null,
   band: { top: 0, bottom: 0 } as PoolBand,
@@ -24,7 +23,6 @@ vi.mock("../game/deckbuilder/poolWindow.ts", async (importOriginal) => ({
 }));
 
 const SHAPE: PoolShape = { columns: 4, rowHeight: 100, rowGap: 10, paddingTop: 10 };
-/** 300 cards fill 75 rows of four. */
 const IDS = Array.from({ length: 300 }, (_, index) => `c-${String(index)}`);
 const TOP: PoolBand = { top: 0, bottom: 300 };
 

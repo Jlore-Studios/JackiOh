@@ -27,11 +27,15 @@ export const testids = {
   bootError: "admin-boot-error",
   retry: "admin-retry",
   signOut: "admin-sign-out",
+  /** R7089000: the sign-in the tab could not keep, and its Try again. */
+  unkept: "admin-unkept",
+  unkeptRetry: "admin-unkept-retry",
 
   // The dashboard (Dashboard.tsx) and its one status line.
   dashboard: "admin-dashboard",
   status: "admin-status",
   loadError: "admin-load-error",
+  loadAgain: "admin-load-again",
 
   // Tabs.
   tabs: "admin-tabs",

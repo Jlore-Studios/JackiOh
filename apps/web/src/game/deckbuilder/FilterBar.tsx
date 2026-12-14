@@ -304,7 +304,7 @@ export default function FilterBar(props: FilterBarProps): ReactElement {
                 setExpanded(!expanded);
               }}
             >
-              {active > 0 ? t("Filters · {count}", { count: active }) : t("Filters")}
+              {active > 0 ? t("Filters · {count}", { count: formatNumber(active) }) : t("Filters")}
             </button>
           )}
           {/* The count and Clear close the top row rather than taking a row of their own, so a

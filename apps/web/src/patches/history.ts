@@ -3,7 +3,7 @@
 import { SHIPPED_SETS, type CardDef, type SetName } from "@jackioh/shared";
 
 import { isGlitch } from "../cards/glitch.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { foldForSearch } from "../i18n/searchFold.ts";
 import { dataOnly, diffCard, type CardDelta } from "./diff.ts";
 import type { HistoryIndex, Patch, Snapshot } from "./source.ts";
@@ -24,7 +24,7 @@ export type AddedGroup = {
   readonly cards: readonly CardDef[];
 };
 
-/** Patch-page cards (R507). */
+/** R507 */
 export type PatchCards = {
   readonly changed: readonly Extract<CardDelta, { kind: "changed" }>[];
   readonly dataOnly: readonly Extract<CardDelta, { kind: "changed" }>[];
@@ -37,7 +37,7 @@ function setRank(set: SetName): number {
   return at < 0 ? SHIPPED_SETS.length : at;
 }
 
-/** R388: diff recorded cards from the preceding snapshot; omit identical cards. */
+/** R388: omits identical cards. */
 export function patchCards(patch: Patch, after: Snapshot, before: Snapshot | null): PatchCards {
   const changed: Extract<CardDelta, { kind: "changed" }>[] = [];
   const quiet: Extract<CardDelta, { kind: "changed" }>[] = [];
@@ -71,14 +71,13 @@ export function nameMatches(name: string, query: string): boolean {
   return words.every((word) => haystack.includes(word));
 }
 
-/** "1 card", "{n} cards": how the page counts a patch's cards. */
 export function cardCount(count: number): string {
-  return count === 1 ? t("1 card") : t("{n} cards", { n: count });
+  return count === 1 ? t("{n} card", { n: formatNumber(1) }) : t("{n} cards", { n: formatNumber(count) });
 }
 
-/** A patch's counts, "2 cards added · 1 card changed"; empty when it changed no card. */
+/** Empty when it changed no card. */
 export function countsLine(patch: Patch): string {
-  // R674: Glitch is not counted, as it is not listed (`patchCards`).
+  // R674: Glitch is not counted, as it is not listed.
   const count = (kind: Patch["changes"][number]["kind"]): number =>
     patch.changes.filter((change) => change.kind === kind && !isGlitch(change.id)).length;
   const parts = [
@@ -108,7 +107,7 @@ export function versionsForCard(id: string, patches: readonly Patch[], index: Hi
   return patches.map((patch) => patch.version).filter((version) => needed.has(version));
 }
 
-/** R388: list indexed changes newest first, skipping missing snapshots. */
+/** R388: newest first, skipping missing snapshots. */
 export function cardHistory(
   id: string,
   patches: readonly Patch[],

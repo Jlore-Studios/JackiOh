@@ -118,6 +118,17 @@ pub async fn replace_quest(
     now: i64,
 ) -> StoreResult<ReplaceOutcome> {
     tx.economy_lock_account(profile_id).await?;
+    replace_locked(tx, profile_id, quest_id, now).await
+}
+
+/// [`replace_quest`] for a caller that already holds the account's economy lock in `tx` (R1301003), as
+/// a keyed replace does to replay a kept answer first (R2124000).
+pub async fn replace_locked(
+    tx: &mut Tx<'_>,
+    profile_id: &str,
+    quest_id: &str,
+    now: i64,
+) -> StoreResult<ReplaceOutcome> {
     let book = tx.economy_quests_get(profile_id).await?;
     let removed = removed_today(tx, profile_id, now).await?;
     let grants = match decide_replace(&book, removed, quest_id, &fresh_seed(), now) {

@@ -1,5 +1,4 @@
-// #3727: this device's push subscription (daily/push.ts), through the real module. The server is a stubbed
-// `fetch` (test/stubServer.ts); the browser's service worker, Push API and `Notification` are stubbed.
+// #3727: this device's push subscription, through the real module; the browser's push and `Notification` are stubbed.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,7 +13,7 @@ const FAILED: Reply = { status: 500, body: { error: { code: "internal", message:
 
 type FakeSubscription = { endpoint: string; toJSON: () => PushSubscriptionJSON; unsubscribe: ReturnType<typeof vi.fn> };
 
-/** The browser's push: `held` is the subscription it keeps, null when it keeps none. */
+/** `held`: the subscription it keeps, null when none. */
 function stubBrowser(permission: NotificationPermission = "granted") {
   const browser = {
     held: null as FakeSubscription | null,
@@ -41,7 +40,7 @@ function stubBrowser(permission: NotificationPermission = "granted") {
   return browser;
 }
 
-/** `POST` and `DELETE /api/daily/push` answer from `replies`, in turn, then 200. */
+/** Answers from `replies`, in turn, then 200. */
 function serve(replies: Reply[] = []): StubServer {
   const queue = [...replies];
   return stubServer((call) => (call.path === "/api/daily/push" ? (queue.shift() ?? OK) : undefined));

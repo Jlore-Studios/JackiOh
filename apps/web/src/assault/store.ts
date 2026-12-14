@@ -1,6 +1,5 @@
-// The Infinite Assault's device store: one open, versioned attempt, plus the recent days' records. A
-// fight in progress is kept by the practice worker in a slot of its own (R4582001), never here. The
-// Assault's rules, through the WebAssembly module, decide every transition (CLAUDE.md rule 7).
+// The Infinite Assault's device store: one open, versioned attempt plus recent days' records. A fight in
+// progress is kept by the practice worker (R4582001). The module's rules decide every transition (rule 7).
 
 import { useMemo, useSyncExternalStore } from "react";
 
@@ -59,19 +58,15 @@ export type Assault = {
   state: AssaultState | null;
   record: AssaultRecord;
   records: Readonly<Record<string, AssaultRecord>>;
-  /** The refusal, worded when it is drawn (R711000), or null. */
+  /** R7047000: the open attempt's last write was refused; it plays on in memory and a reload loses it. */
+  unkept: boolean;
+  /** The refusal, worded when drawn (R711000), or null. */
   start(start: AssaultStart): StatusLine | null;
-  /** The refusal, worded when it is drawn (R711000), or null. */
   act(action: AssaultAction): StatusLine | null;
-  /**
-   * R4733000: hold a finished fight's report beside the kept attempt, for the fight screen's
-   * arrival effect. Silent unless an attempt stands on a fight: only the fight's own `fightOver`
-   * is ever held.
-   */
+  /** R4733000: hold a finished fight's report; silent unless an attempt stands on a fight. */
   hold(action: AssaultAction): void;
-  /** A finished attempt's Try again (R4581000): the refusal, worded when it is drawn, or null. */
+  /** R4581000: the refusal, worded when drawn, or null. */
   tryAgain(): StatusLine | null;
-  /** Leave a finished attempt's result for today's day screen. */
   dismiss(): void;
 };
 
@@ -83,6 +78,8 @@ type Core = {
   file: AssaultFile | null;
   records: Record<string, AssaultRecord>;
   record: AssaultRecord;
+  /** R7047000: the open attempt's last write was refused. In memory only, since it needs no storage to be said. */
+  unkept: boolean;
 };
 
 function assaultToday(now: Date = new Date()): string {
@@ -162,10 +159,7 @@ function readAttempt(constants: AssaultConstants): AssaultFile | null {
   return attempt;
 }
 
-/**
- * R4733000: a finished fight's report, held beside the kept attempt keyed to its fight: the
- * fight's own `fightOver` with the attempt and the level.
- */
+/** R4733000: a finished fight's report, keyed to the attempt and level of its fight. */
 type HeldAssault = { attempt: number; level: number; action: AssaultAction };
 
 function parseHeld(raw: unknown): HeldAssault | null {
@@ -215,8 +209,8 @@ function readRecords(constants: AssaultConstants): Record<string, AssaultRecord>
   return records;
 }
 
-function writeJson(key: string, value: unknown): void {
-  setStored(key, JSON.stringify(value));
+function writeJson(key: string, value: unknown): boolean {
+  return setStored(key, JSON.stringify(value));
 }
 
 function emptyRecord(date: string): AssaultRecord {
@@ -235,15 +229,16 @@ function persistRecords(records: Readonly<Record<string, AssaultRecord>>): void 
   writeJson(ASSAULT_RECORDS_KEY, { v: ASSAULT_STORAGE_VERSION, days: records });
 }
 
-function persistAttempt(file: AssaultFile): void {
-  writeJson(ASSAULT_ATTEMPT_KEY, { v: ASSAULT_STORAGE_VERSION, file });
+/** R7047000: whether the attempt reached storage; the callers say so when it did not. */
+function persistAttempt(file: AssaultFile): boolean {
+  return writeJson(ASSAULT_ATTEMPT_KEY, { v: ASSAULT_STORAGE_VERSION, file });
 }
 
 function terminal(state: AssaultState): boolean {
   return state.phase === "lost" || state.phase === "repelled" || state.phase === "abandoned";
 }
 
-/** R4581000: an open attempt is folded on the content version and UTC day it started on. */
+/** R4581000: folded on the content version and UTC day the attempt started on. */
 function foldAttempt(file: AssaultFile, currentContent: AssaultContent): {
   content: AssaultContent;
   day: AssaultDay;
@@ -277,9 +272,9 @@ function loadCore(): Core {
       let state = folded.state;
       let kept = file;
       let foldedRecord = record;
-      // R4733000: a held report for this fight is the fight's result, left before Continue sent
-      // it: apply it once, as Continue would, in the same tick that clears the hold. A refused
-      // or mismatched hold is dropped, and the fight is dealt fresh from its seed as today.
+      let unkept = false;
+      // R4733000: a held report is the fight's result left before Continue: apply it once, in the
+      // tick that clears the hold. A refused or mismatched hold is dropped and the fight dealt fresh.
       const held = readHeld();
       if (held !== null) {
         if (state.phase === "fight" && state.setup.attempt === held.attempt && state.level === held.level) {
@@ -291,6 +286,7 @@ function loadCore(): Core {
             file: kept,
             records,
             record: foldedRecord,
+            unkept: false,
           };
           const applied = commitAction(base, held.action);
           if (!("say" in applied)) {
@@ -298,9 +294,9 @@ function loadCore(): Core {
             kept = applied.file as AssaultFile;
             records = applied.records;
             foldedRecord = applied.record;
+            unkept = applied.unkept;
           }
         }
-        // The hold is consumed either way: applied once, or dropped with the fight dealt fresh.
         clearHeld();
       }
       if (terminal(state)) removeStored(ASSAULT_ATTEMPT_KEY);
@@ -312,10 +308,12 @@ function loadCore(): Core {
         file: kept,
         records,
         record: foldedRecord,
+        // R7047000: a held report applied here was written like any action, so a refusal of it counts.
+        unkept: unkept && !terminal(state),
       };
     }
     removeStored(ASSAULT_ATTEMPT_KEY);
-    // R4733000: no attempt stands on the held report's fight, so the hold goes with it.
+    // R4733000: no attempt stands on the held fight.
     clearHeld();
   }
   const date = assaultToday();
@@ -328,13 +326,14 @@ function loadCore(): Core {
     file: null,
     records,
     record: records[date] ?? emptyRecord(date),
+    unkept: false,
   };
 }
 
 let core: Core | null = null;
 const listeners = new Set<() => void>();
 let pageListening = false;
-/** An Assault page was open and left: the cache may be older than what the device holds. */
+/** The cache may be older than the device once a page was open and left. */
 let pageWasOpen = false;
 
 function current(): Core {
@@ -348,19 +347,21 @@ function commit(next: Core): void {
 }
 
 function reloadCore(): void {
-  // Another tab changed what is kept: read it all again, but for a finished attempt this tab still shows.
+  // Another tab changed what is kept; a finished attempt this tab shows stays.
   const kept = core;
+  // R7047000: a read cannot see a refused write (refused storage reads as nothing kept), so this tab's own
+  // last outcome stands.
   const next = loadCore();
+  const unkept = next.unkept || (kept?.unkept ?? false);
   commit(
     next.state === null && kept !== null && kept.state !== null && terminal(kept.state)
-      ? { ...next, content: kept.content, day: kept.day, state: kept.state, file: kept.file, record: next.records[kept.record.date] ?? kept.record }
-      : next,
+      ? { ...next, content: kept.content, day: kept.day, state: kept.state, file: kept.file, record: next.records[kept.record.date] ?? kept.record, unkept }
+      : { ...next, unkept },
   );
 }
 
 function onStorage(event: StorageEvent): void {
-  // R4733000: another tab holding or clearing a report reloads this tab too, so a report is
-  // applied once no matter which tab left the fight.
+  // R4733000: another tab's hold or clear reloads this tab, so a report applies once.
   if (event.key !== null && event.key !== ASSAULT_ATTEMPT_KEY && event.key !== ASSAULT_RECORDS_KEY && event.key !== ASSAULT_HELD_KEY) return;
   reloadCore();
 }
@@ -370,9 +371,7 @@ function subscribe(listener: () => void): () => void {
   if (!pageListening && typeof window !== "undefined") {
     window.addEventListener("storage", onStorage);
     pageListening = true;
-    // The page opens again after leaving: start from what the device holds now, as another tab
-    // may have written while nothing listened. A first load already read it. A finished attempt
-    // this tab still shows is kept.
+    // Reopened: another tab may have written while nothing listened. A shown finished attempt is kept.
     if (pageWasOpen) reloadCore();
   }
   return () => {
@@ -387,18 +386,15 @@ function subscribe(listener: () => void): () => void {
 
 function startAttempt(start: AssaultStart): StatusLine | null {
   const from = current();
-  // R711000: every refusal is worded when its screen draws it (`say`), never here: the stored
-  // sentence would go stale on a language switch.
+  // R711000: refusals are worded when drawn (`say`), so a language switch never leaves one stale.
   if (from.state !== null && !terminal(from.state)) return { say: () => t("Finish or abandon the attempt in progress first.") };
-  // R4581000: every attempt started is dealt on the current UTC day, so a Start from a screen left open
-  // past UTC midnight, which names the day before, is refused and the screen shows the new day (#5005).
+  // R4581000: attempts are dealt on today's UTC day, so a Start left open past midnight is refused (#5005).
   if (start.date !== assaultToday()) {
     reloadCore();
     return { say: () => t("A new day's Assault has begun. Look it over and start again.") };
   }
   try {
-    // R4581000: a finished attempt may have been folded on an older catalog's content; the next one
-    // is dealt on the current content, the version its file names.
+    // R4581000: the next attempt is dealt on the current content, whatever the finished one used.
     const content = from.state === null ? from.content : assaultContent();
     const day = content === from.content && from.day.date === start.date ? from.day : assaultDay(start.date, content);
     const record = from.records[start.date] ?? emptyRecord(start.date);
@@ -414,11 +410,11 @@ function startAttempt(start: AssaultStart): StatusLine | null {
     const file: AssaultFile = { version: catalogVersion(), setup, record, actions: [] };
     const nextRecord = assaultRecord(record, created.state);
     const records = trimRecords({ ...from.records, [start.date]: nextRecord }, from.constants);
-    persistAttempt(file);
+    const attemptKept = persistAttempt(file);
     // R4733000: a new attempt stands on no fight the hold names.
     clearHeld();
     persistRecords(records);
-    commit({ ...from, content, day, state: created.state, file, records, record: nextRecord });
+    commit({ ...from, content, day, state: created.state, file, records, record: nextRecord, unkept: !attemptKept });
     return null;
   } catch (cause) {
     const refusal = messageOf(cause);
@@ -426,9 +422,7 @@ function startAttempt(start: AssaultStart): StatusLine | null {
   }
 }
 
-/** R4581000: Try again starts today's next attempt, even when the finished one was an earlier day's,
- *  from the highest checkpoint today's record holds (IA7), with the finished attempt's deck, or today's
- *  Assault deck when it played the day's. */
+/** R4581000: today's next attempt, from today's highest checkpoint (IA7), with the finished deck or today's. */
 function tryAgain(): StatusLine | null {
   const from = current();
   if (from.state === null) return { say: () => t("No attempt is in progress.") };
@@ -448,9 +442,8 @@ function tryAgain(): StatusLine | null {
 }
 
 /**
- * R4733000: the attempt after `action`, kept on the device, or the attempt's own refusal. The
- * state in memory is the caller's to commit. A taken action clears any hold for its fight in the
- * same tick that appends it, so Continue-then-leave and two tabs apply nothing twice.
+ * R4733000: the attempt after `action`, or its refusal; the caller commits it. A taken action clears
+ * its fight's hold in the same tick, so Continue-then-leave and two tabs apply nothing twice.
  */
 function commitAction(from: Core, action: AssaultAction): Core | StatusLine {
   if (from.state === null || from.file === null) return { say: () => t("No attempt is in progress.") };
@@ -462,13 +455,15 @@ function commitAction(from: Core, action: AssaultAction): Core | StatusLine {
     const record = assaultRecord(from.record, reduced.state);
     const records = trimRecords({ ...from.records, [record.date]: record }, from.constants);
     persistRecords(records);
+    // R7047000: only the attempt's own write says it is unkept; a refused records write loses nothing a reload resumes.
+    let unkept = false;
     if (terminal(reduced.state)) {
       removeStored(ASSAULT_ATTEMPT_KEY);
-      // R6027000: the server counts the finished attempt, if it is awake for this tab.
+      // R6027000: the server counts the finished attempt, if awake.
       reportFinishedRun({ mode: "assault", floor: reduced.state.level, won: reduced.state.phase === "repelled" });
-    } else persistAttempt(file);
+    } else unkept = !persistAttempt(file);
     clearHeld();
-    return { ...from, state: reduced.state, file, records, record };
+    return { ...from, state: reduced.state, file, records, record, unkept };
   } catch (cause) {
     const refusal = messageOf(cause);
     return { say: () => t(refusal) };
@@ -482,10 +477,7 @@ function actOn(action: AssaultAction): StatusLine | null {
   return null;
 }
 
-/**
- * R4733000: hold a finished fight's report beside the kept attempt, keyed to its fight. Only the
- * fight's own `fightOver` is ever held, and only while the attempt still stands on a fight.
- */
+/** R4733000: only the fight's own `fightOver` is held, and only while the attempt stands on a fight. */
 function holdAttemptReport(action: AssaultAction): void {
   const from = current();
   if (from.state === null || from.state.phase !== "fight") return;
@@ -508,6 +500,7 @@ function dismissResult(): void {
     state: null,
     file: null,
     record: from.records[date] ?? emptyRecord(date),
+    unkept: false,
   });
 }
 
@@ -525,6 +518,7 @@ export function useAssault(): Assault {
       state: value.state,
       record: value.record,
       records: value.records,
+      unkept: value.unkept && value.state !== null && !terminal(value.state),
       start: startAttempt,
       act: actOn,
       hold: holdAttemptReport,
@@ -535,7 +529,7 @@ export function useAssault(): Assault {
   );
 }
 
-/** Tests: forget every in-memory read; storage is left exactly as the test set it. */
+/** Tests: forget every in-memory read; storage is left as the test set it. */
 export function __resetAssaultForTests(): void {
   core = null;
   listeners.clear();

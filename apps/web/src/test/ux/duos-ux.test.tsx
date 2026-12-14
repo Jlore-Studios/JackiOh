@@ -1,5 +1,5 @@
 // R2095000: the Both boards view's styles, read off the stylesheet. No JavaScript width number
-// (CLAUDE.md rule 9): the narrow fallback is a media query at the Duos phone layout's breakpoint.
+// (rule 9): the narrow fallback is a media query at the Duos phone layout's breakpoint.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";

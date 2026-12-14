@@ -1,7 +1,7 @@
 // Shared by every section: `run` sends one request at a time to the status line, and each success moves
 // `revision` so every section reads again.
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { messageOf, type AdminApi } from "./api.ts";
 import { useAuthLoss } from "./authLoss.ts";
@@ -10,12 +10,16 @@ export type Run = (action: () => Promise<string>) => void;
 
 export type SectionProps = { api: AdminApi; revision: number; working: boolean; run: Run };
 
-/** The last answer stays while the next is out. */
-export type Read<T> = { value: T | null; error: string | null };
+/** The last answer stays while the next is out; `retry` asks again with the same `load`. */
+export type Read<T> = { value: T | null; error: string | null; retry: () => void };
 
-/** Reads with `load` (a `useCallback`), and again when `revision` moves. A 401 or 403 goes to `authLoss.ts`. */
+/** Reads with `load` (a `useCallback`), and again when `revision` moves or on `retry`. A 401 or 403 goes to `authLoss.ts`. */
 export function useRead<T>(load: () => Promise<T>, revision: number): Read<T> {
-  const [state, setState] = useState<Read<T>>({ value: null, error: null });
+  const [state, setState] = useState<Omit<Read<T>, "retry">>({ value: null, error: null });
+  const [round, setRound] = useState(0);
+  const retry = useCallback(() => {
+    setRound((count) => count + 1);
+  }, []);
   const reportAuthLoss = useAuthLoss();
   useEffect(() => {
     let live = true;
@@ -31,8 +35,8 @@ export function useRead<T>(load: () => Promise<T>, revision: number): Read<T> {
     return () => {
       live = false;
     };
-  }, [load, revision, reportAuthLoss]);
-  return state;
+  }, [load, revision, round, reportAuthLoss]);
+  return { ...state, retry };
 }
 
 /** A volatility's scale is far smaller. */

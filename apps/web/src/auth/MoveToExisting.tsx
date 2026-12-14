@@ -1,9 +1,8 @@
-// R3147002: "Already have a JackiOh account?" A sign-in with a provider that matched no account made a new
-// one (Roblox names no address, so it never matches one; R3147000). This removes that new account, as "Delete
-// my account" does, so the provider is free to be linked to the account the player already had (R3025000):
-// the device signs out, `/login` says what to do, and the sign-in after it opens `/account`.
-// Only a pending account is offered it (it holds nothing yet), and only when it signed up with a provider
-// this build names. The token's `app_metadata` only says which; the server decides the deletion.
+// R3147002: "Already have a JackiOh account?" A sign-in with a provider that matched no account made a new one (Roblox
+// names no address, so it never matches one; R3147000). This removes it, as "Delete my account" does, so the provider
+// can be linked to the account the player already had (R3025000). Only a pending account is offered it (it holds
+// nothing yet), and only when it signed up with a provider this build names; `app_metadata` only says which, the
+// server decides.
 
 import { useState, type ReactElement } from "react";
 
@@ -23,7 +22,6 @@ export const moveTestid = {
   error: "move-to-existing-error",
 } as const;
 
-/** The provider this account signed up with, when this build offers it. */
 export function signedUpWith(token: string): OAuthProvider | null {
   const name = tokenMetadata(token, "app_metadata", "provider");
   return oauthProviders().find((provider) => provider === name) ?? null;

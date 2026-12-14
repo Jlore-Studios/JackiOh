@@ -46,12 +46,16 @@ import {
   FILTER_SETS,
   FILTER_TYPES,
   deckListOrder,
+  visiblePool,
   type SortKey,
 } from "./filters.ts";
+import { poolWindow, type PoolBand, type PoolShape } from "./poolWindow.ts";
 import { fixtureCatalog, fixtureCollection, legalDecks } from "./fixtures.ts";
 import type { DeckSyncApi } from "./sync.ts";
 import { decksResponse, fakeDeckServer, manualClock, quietDeckApi, savedDeck } from "./testkit.ts";
 import {
+  CARD_POOL,
+  poolCardId,
   poolRateId,
   DB_DETAIL_ADD,
   DB_EMPTY,
@@ -83,6 +87,21 @@ import {
   addPoolId,
 } from "./testids.ts";
 import { rulePairs } from "../../test/cssSheet.ts";
+
+// #7190: the deck editor's pool is virtual (#2334), so the page's layout is mocked as
+// PoolGrid.virtual.test.tsx does it. No layout (the default) mounts every card, as jsdom
+// does without the mock, so every other test in this file reads the whole pool.
+const editorLayout = vi.hoisted(() => ({
+  shape: null as PoolShape | null,
+  band: { top: 0, bottom: 300 } as PoolBand,
+}));
+
+vi.mock("./poolWindow.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./poolWindow.ts")>()),
+  clippingBoxes: () => [],
+  readShape: () => editorLayout.shape,
+  readBand: () => editorLayout.band,
+}));
 
 // The inline catalog (the same shape as filters.test.ts's, restated so each file stands alone)
 
@@ -1417,5 +1436,112 @@ describe("the filter bar's Collection groups (issue #3734)", () => {
     bar({ count: 1040 });
     expect(screen.getByTestId(DB_RESULT_COUNT)).toHaveTextContent("1,040张牌");
     expect(screen.getByTestId(DB_RESULT_COUNT)).toHaveAttribute("data-count", "1040");
+  });
+});
+
+// #7190: the deck editor's pool is virtual (#2334). The whole catalog behind it mounts only
+// the rows near the view, while adding a card, opening its detail and filtering work as before.
+describe("the virtual editor pool (#7190)", () => {
+  const SHAPE: PoolShape = { columns: 4, rowHeight: 100, rowGap: 10, paddingTop: 10 };
+  const TOP: PoolBand = { top: 0, bottom: 300 };
+
+  /** The real catalog, every card owned: the ~700-id pool a big collection opens. */
+  const BIG_CATALOG: CatalogSnapshot = { version: "7190", cards: CORE_CATALOG };
+  const BIG_COLLECTION: Collection = Object.fromEntries(Object.keys(CORE_CATALOG).map((id) => [id, 1]));
+
+  /** The pool the editor shows for it, as DeckEditor computes it. */
+  function bigPool(): readonly string[] {
+    return visiblePool(BIG_CATALOG, BIG_COLLECTION, DEFAULT_FILTER, DEFAULT_SORT);
+  }
+
+  function mountedIds(): string[] {
+    const pool = screen.getByTestId(CARD_POOL);
+    return Array.from(pool.querySelectorAll<HTMLElement>(".db-item")).map((item) => item.getAttribute("data-card") ?? "");
+  }
+
+  /** Moves the mocked view, as the browser's scroll does. */
+  function scrollPool(band: PoolBand): void {
+    editorLayout.band = band;
+    act(() => {
+      fireEvent.scroll(screen.getByTestId(CARD_POOL));
+    });
+  }
+
+  afterEach(() => {
+    editorLayout.shape = null;
+    editorLayout.band = TOP;
+  });
+
+  it("#7190 a 700-id editor pool mounts only windowed rows plus overscan, under tracks for every row", () => {
+    editorLayout.shape = SHAPE;
+    editorLayout.band = TOP;
+    mount([], { catalog: BIG_CATALOG, collection: BIG_COLLECTION });
+    const pool = bigPool();
+    expect(pool.length).toBeGreaterThan(500);
+
+    const reach = poolWindow(pool.length, SHAPE, TOP);
+    const rows = pool.slice(reach.firstRow * SHAPE.columns, (reach.lastRow + 1) * SHAPE.columns);
+    expect(mountedIds()).toEqual(rows);
+    expect(rows.length).toBeLessThan(pool.length);
+    expect(screen.queryByTestId(poolCardId(pool[pool.length - 1] ?? ""))).toBeNull();
+
+    expect(screen.getByTestId(CARD_POOL)).toHaveClass("db-pool--virtual");
+    expect(screen.getByTestId(CARD_POOL).style.gridTemplateRows).toBe(
+      `repeat(${String(Math.ceil(pool.length / SHAPE.columns))}, 100px)`,
+    );
+  });
+
+  it("#7190 a card scrolled into the mocked band adds to the open deck with the status toast", () => {
+    editorLayout.shape = SHAPE;
+    editorLayout.band = TOP;
+    mount([], { catalog: BIG_CATALOG, collection: BIG_COLLECTION });
+    const pool = bigPool();
+    const target = pool[150] ?? "";
+    expect(screen.queryByTestId(poolCardId(target))).toBeNull();
+
+    const row = Math.floor(150 / SHAPE.columns);
+    const middle = row * (SHAPE.rowHeight + SHAPE.rowGap) + SHAPE.rowHeight / 2;
+    scrollPool({ top: middle - 150, bottom: middle + 150 });
+    expect(mountedIds()).toContain(target);
+
+    fireEvent.click(screen.getByTestId(addPoolId(target)));
+    expect(screen.getByTestId(deckCardId(target))).toBeInTheDocument();
+    const name = BIG_CATALOG.cards[target]?.name;
+    expect(name).toBeDefined();
+    expect(screen.getByTestId(DECK_STATUS)).toHaveTextContent(name ?? "");
+  });
+
+  it("#7190 a click on a mounted card opens its detail, whose add puts it into the open deck", () => {
+    editorLayout.shape = SHAPE;
+    editorLayout.band = TOP;
+    mount([], { catalog: BIG_CATALOG, collection: BIG_COLLECTION });
+    const target = bigPool()[0] ?? "";
+    fireEvent.click(screen.getByTestId(poolCardId(target)));
+    const name = BIG_CATALOG.cards[target]?.name;
+    expect(name).toBeDefined();
+    expect(detailName()).toBe(name);
+    const add = screen.getByTestId(DB_DETAIL_ADD);
+    expect(add).toBeEnabled();
+    fireEvent.click(add);
+    expect(screen.getByTestId(deckCardId(target))).toBeInTheDocument();
+  });
+
+  it("#7190 filtering a 700-id virtual pool narrows the mounted rows to the matches", () => {
+    editorLayout.shape = SHAPE;
+    editorLayout.band = TOP;
+    mount([], { catalog: BIG_CATALOG, collection: BIG_COLLECTION });
+    const total = bigPool().length;
+    search("Zephrys");
+    const matches = visiblePool(BIG_CATALOG, BIG_COLLECTION, { ...DEFAULT_FILTER, search: "Zephrys" }, DEFAULT_SORT);
+    expect(matches.length).toBeGreaterThan(0);
+    expect(matches.length).toBeLessThan(total);
+    expect(screen.getByTestId(DB_RESULT_COUNT)).toHaveAttribute("data-count", String(matches.length));
+
+    const reach = poolWindow(matches.length, SHAPE, TOP);
+    expect(mountedIds()).toEqual(matches.slice(reach.firstRow * SHAPE.columns, (reach.lastRow + 1) * SHAPE.columns));
+
+    const target = matches[0] ?? "";
+    fireEvent.click(screen.getByTestId(poolCardId(target)));
+    expect(detailName()).toBe(BIG_CATALOG.cards[target]?.name);
   });
 });

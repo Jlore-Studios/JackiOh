@@ -34,7 +34,7 @@ export const twoStepTestid = {
   cancel: "account-two-step-cancel",
   remove: "account-two-step-remove",
   removeConfirm: "account-two-step-remove-confirm",
-  /** #1568: factors that could not be read offer Try again beside the notice. */
+  /** #1568 */
   retry: "account-two-step-retry",
   notice: "account-two-step-notice",
   error: "account-two-step-error",
@@ -57,7 +57,6 @@ function sessionFor(token: string): Session {
   return stored !== null && stored.accessToken === token ? stored : { accessToken: token };
 }
 
-/** Nothing at all on a build with no auth provider (the end-to-end fixture builds): nothing to set up. */
 export default function TwoStepSettings({ token }: { token: string }): ReactElement | null {
   const [configured] = useState(() => authConfig() !== null);
   return configured ? <TwoStepPanel token={token} /> : null;

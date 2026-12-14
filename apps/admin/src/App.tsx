@@ -95,18 +95,32 @@ function Signed({
   }
 }
 
+/** R7089000: the sign-in works for this page, but a reload or closing the tab signs out. */
+export const UNKEPT_NOTICE =
+  "This tab could not keep your sign-in. You are signed in for now, but reloading or closing the tab signs you out.";
+
 export function App(): ReactElement {
-  const { session, notice, adopt, end, token } = useSession();
+  const { session, notice, unkept, keepAgain, adopt, end, token } = useSession();
   const api = useMemo(() => adminApi(token), [token]);
 
   if (session === null) return <SignIn notice={notice} onSignedIn={adopt} />;
   return (
-    <Signed
-      api={api}
-      onSignOut={() => {
-        end(null);
-      }}
-      onSessionEnded={end}
-    />
+    <>
+      {unkept && (
+        <div className="row" role="status" data-testid={testids.unkept}>
+          <p>{UNKEPT_NOTICE}</p>
+          <button type="button" data-testid={testids.unkeptRetry} onClick={keepAgain}>
+            Try again
+          </button>
+        </div>
+      )}
+      <Signed
+        api={api}
+        onSignOut={() => {
+          end(null);
+        }}
+        onSessionEnded={end}
+      />
+    </>
   );
 }

@@ -1,10 +1,7 @@
-// The storefront's category nav (#5818, part of #5816): the four tabs as a `tablist`, with the
-// arrow-key movement `Tabs` owns (Left/Right/Home/End; the vertical desktop rail keeps that, with no
-// Up/Down). The tab is the URL's (`?c=`, `shopCategoryOf`), so Back and a shared link return to it;
-// a change replaces the address. The panels wrapper keeps the scrolling body's test id, so the page
-// still never scrolls and only the category body does (R1579000). Every category stays mounted, the
-// inactive ones `hidden`: a spend's answer folds into the panels that show it, the token picker's
-// bars among them, with no read on a category's next visit (R3211000).
+// The storefront's category nav (#5818, part of #5816): `Tabs` owns the arrow keys (no Up/Down on the vertical
+// rail). The tab is the URL's (`?c=`), so Back and a shared link return to it. The panels wrapper keeps the
+// scrolling body's test id: only the category body scrolls (R1579000). Inactive categories stay mounted,
+// `hidden`, so a spend's answer folds into them with no read on the next visit (R3211000).
 
 import type { ReactElement, ReactNode } from "react";
 
@@ -20,7 +17,7 @@ export const storefrontNavTestid = {
   panel: (category: ShopCategory): string => `storefront-panel-${category}`,
 } as const;
 
-/** Each text is its own literal, so the translation guard sees it, as the Collection's labels do. */
+/** Each text is its own literal, so the translation guard sees it. */
 function labelOf(category: ShopCategory): string {
   switch (category) {
     case "featured":

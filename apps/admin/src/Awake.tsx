@@ -3,6 +3,7 @@
 import { useCallback, useId, type ReactElement } from "react";
 
 import { count } from "./count.ts";
+import { LoadError } from "./LoadError.tsx";
 import { useRead, when, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
 import type { AwakeReport } from "./types.ts";
@@ -26,11 +27,7 @@ export function Awake({ api, revision }: SectionProps): ReactElement {
   return (
     <section data-testid={testids.awake} aria-labelledby={`${ids}-heading`}>
       <h2 id={`${ids}-heading`}>Server</h2>
-      {read.error === null ? null : (
-        <p className="error" data-testid={testids.loadError}>
-          {read.error}
-        </p>
-      )}
+      <LoadError error={read.error} retry={read.retry} />
       {report === null ? (
         <p>…</p>
       ) : (

@@ -1,7 +1,6 @@
-// Stryker over the web's layers (#3490): whether a unit test fails when the code it covers is wrong,
-// which coverage cannot say. `sh scripts/mutants.sh web-<layer> [k]` runs one layer's shard and
-// mutants.yml runs one of each layer every week; `pnpm --dir apps/web exec stryker run
-// stryker.config.mjs` runs all of them at once. It reports and gates nothing yet (`break: null`).
+// Stryker over the web's layers (#3490): whether a unit test fails when the code it covers is wrong, which coverage cannot say. `sh scripts/mutants.sh
+// web-<layer> [k]` runs one layer's shard and mutants.yml runs one of each layer every week; `pnpm --dir apps/web exec stryker run stryker.config.mjs`
+// runs all at once. It reports and gates nothing yet (`break: null`).
 
 /** @type {import("@stryker-mutator/api/core").PartialStrykerOptions} */
 export default {
@@ -11,13 +10,11 @@ export default {
   // `related`: each mutant runs only the test files that import what it changed. The config leaves out
   // the tests that read the sources as text, which in place see every mutant (its header says why).
   vitest: { configFile: "vitest.stryker.config.ts", related: true },
-  // In place, not in a sandbox copy of apps/web: the tests read files by their path from the
-  // repository's root (the spec's notes, the stylesheets, the voice and music manifests). Stryker
-  // puts each file back when it ends.
+  // In place, not in a sandbox copy of apps/web: the tests read files by their path from the repository's root (the spec's notes, the stylesheets, the
+  // voice and music manifests). Stryker puts each file back when it ends.
   inPlace: true,
-  // Game.tsx's layers (apps/web/README.md: animations, effects, audio, cards, drag, settings)
-  // and the client's two adapters, the wire and the WebAssembly module's, without their tests, the
-  // generated (ts-rs's types and the engine's and the server's constants) or the built module.
+  // Game.tsx's layers (apps/web/README.md: animations, effects, audio, cards, drag, settings) and the client's two adapters, the wire and the
+  // WebAssembly module's, without their tests, the generated files or the built module.
   mutate: [
     "src/game/animations.ts",
     "src/fx/**/*.{ts,tsx}",

@@ -1,7 +1,6 @@
-// Static public patch data (§5.1) loads lazily one file at a time (R388).
-// Patch order follows patches.json, never version-string sorting (R105 as B4.2 rewrites it).
-// R5268000: a snapshot is the fold of its version's delta (`deltas/<version>.json`) and every one
-// before it, its cards in `order.json`'s order; no version keeps a whole-catalog file.
+// Static public patch data (§5.1) loads lazily one file at a time (R388), in patches.json's order, never
+// version-string sorting (R105 as B4.2 rewrites it). R5268000: a snapshot is the fold of its version's
+// delta and every one before it, its cards in `order.json`'s order.
 // Keep the glob path-based: Vite rejects package specifiers.
 
 import type { CardDefs } from "@jackioh/shared";
@@ -14,7 +13,7 @@ export type PatchChange = {
   readonly fields?: readonly string[];
 };
 
-/** R724001: what players read of a patch, apart from its record: a title and one fact per line. */
+/** R724001: apart from its record: a title and one fact per line. */
 export type PlayerNote = {
   readonly title: string;
   readonly new: readonly string[];
@@ -32,28 +31,24 @@ export type Patch = {
   readonly notes: string;
   /** R724001: every shipped patch has one (`cargo jackioh patches check`); a fixture may not. */
   readonly player?: PlayerNote;
-  /** R1369000: recorded by `patches ship` since #1366; the patches shipped before it have none. */
+  /** R1369000: recorded by `patches ship` since #1366. */
   readonly tier?: "major" | "patch" | "micro";
   /**
-   * R3944000: on a major or a patch that rolls micros up (the daily patch `patches cut` writes, or a major
-   * `patches ship` names after them), the versions of those micros, oldest first: exactly the micros
-   * between the major or patch before it and itself. The entries shipped before it have none.
+   * R3944000: on an entry that rolls micros up (`patches cut`'s daily patch, or a major `patches ship`
+   * names after them), exactly the micros between the major or patch before it and itself, oldest first.
    */
   readonly includes?: readonly string[];
   readonly changes: readonly PatchChange[];
 };
 
-/**
- * R1369000: one line of the technical log, `technical.json` (`cargo jackioh patches log`): a change
- * that shipped no card data, logged on the X that was live when it reached players.
- */
+/** R1369000: `technical.json` (`cargo jackioh patches log`), logged on the X live when it reached players. */
 export type TechnicalEntry = {
   readonly version: string;
   readonly commit: string;
   readonly pr?: number;
   readonly title: string;
   readonly kind: "app" | "ai" | "internal";
-  /** The line players read; the page shows only App and AI entries that have one. */
+  /** The page shows only App and AI entries that have one. */
   readonly player?: string;
 };
 
@@ -103,10 +98,7 @@ function readIndex(value: unknown): HistoryIndex {
   return value as HistoryIndex;
 }
 
-/**
- * One cached loader per file; failures leave no cache entry so callers can retry. `deltas` are each
- * version's delta by version (R5268000), and each snapshot is folded once.
- */
+/** Failures leave no cache entry so callers can retry. `deltas` by version (R5268000); each snapshot folds once. */
 export function sourceFromLoaders(loaders: Readonly<Record<string, Loader>>, deltas: Readonly<Record<string, Loader>> = {}): PatchSource {
   const cache = new Map<string, Promise<unknown>>();
   const loadFrom = (from: Readonly<Record<string, Loader>>, key: string, stem: string): Promise<unknown> | null => {

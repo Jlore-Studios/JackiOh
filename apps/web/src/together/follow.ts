@@ -6,7 +6,6 @@ import { CHALLENGE_TTL_MS } from "@jackioh/server-config";
 
 let followUntil = 0;
 
-/** A challenge was just sent from this tab. */
 export function followChallenge(now: number = Date.now()): void {
   followUntil = now + CHALLENGE_TTL_MS;
 }

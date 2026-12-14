@@ -28,7 +28,6 @@ describe("R3335001 the Fleet track panel", () => {
     const panel = screen.getByTestId(T.fleet);
 
     expect(within(panel).getByTestId(T.fleetLevel)).toHaveTextContent(`Level 7 of ${String(FLEET_TRACK_LEVELS)}`);
-    // The level's bar: levelXp − xpToNext of levelXp, at rest, as the set tracks' is.
     const bar = within(panel).getByRole("progressbar", { name: "Fleet track XP" });
     expect(bar).toHaveAttribute("max", "800");
     expect(bar).toHaveAttribute("value", "500");

@@ -1,7 +1,6 @@
-// B14–B19 (DR14 part D, #2705): the Dungeon run's start screen. The run's rules are `crates/run`'s, so
-// `../wasm/index.ts`'s run bindings are the fixtures' scripted ones and the `Dungeon` is a plain object
-// whose verbs record what the screen sends them; the store's own behavior is `../store.test.ts`'s.
-// Time is frozen at a known UTC day so the daily seed is the one the fixtures' `runDailySeed` makes.
+// B14–B19 (DR14 part D, #2705): the start screen. The run's rules are `crates/run`'s, so the run bindings are the
+// fixtures' scripted ones and the `Dungeon` records what the screen sends. Time is frozen at a known UTC day so the
+// daily seed is the one the fixtures' `runDailySeed` makes.
 
 import { useState, type ReactElement } from "react";
 
@@ -69,7 +68,6 @@ function show(dungeon: Dungeon = dungeonOf(), onEnter: () => void = vi.fn()): { 
 
 const byId = (id: string): HTMLElement => screen.getByTestId(id);
 
-/** Pick the first preset deck. */
 function pick(): void {
   fireEvent.click(screen.getByTestId(dungeonTestid.preset("first-charge")));
 }
@@ -130,7 +128,7 @@ describe("B15 the seed", () => {
   it("B15 daily random and typed seeds", () => {
     show();
 
-    // The day's run is chosen to begin with, from today's date (UTC) and the day's first run number.
+    // The day's run first, from today's date (UTC) and the day's first run number.
     expect(byId(dungeonTestid.seedDaily)).toBeChecked();
     expect(wasmBindings.runDailySeed).toHaveBeenLastCalledWith(TODAY, 1);
     expect(byId(dungeonTestid.seedValue)).toHaveTextContent(`Seed: ${seedFrom(`daily:${TODAY}:1`)}`);
@@ -208,7 +206,6 @@ describe("B16 the starting deck", () => {
     expect(screen.queryByTestId(dungeonTestid.slot("Epic"))).toBeNull();
     expect(wasmBindings.runConstants).toHaveBeenCalled();
 
-    // The three named preset decks, each with its theme line, none picked yet.
     const presets = byId(dungeonTestid.presets);
     for (const [id, name, theme] of [
       ["first-charge", "First Charge", "Cheap units that hit fast and hit hard."],
@@ -271,14 +268,13 @@ describe("B16 the starting deck", () => {
     expect(screen.queryByTestId(poolCardId(LOCKED))).toBeNull();
     expect(screen.getByTestId(DB_RESULT_COUNT)).toHaveAttribute("data-count", "10");
 
-    // A search narrows the pool to what it matches.
     fireEvent.change(screen.getByTestId(DB_SEARCH), { target: { value: "felinor" } });
     expect(screen.getByTestId(DB_RESULT_COUNT)).toHaveAttribute("data-count", "2");
     expect(screen.getByTestId(poolCardId("traininggrounds-017"))).toBeInTheDocument();
     expect(screen.getByTestId(poolCardId("traininggrounds-023"))).toBeInTheDocument();
     expect(screen.queryByTestId(poolCardId("traininggrounds-001"))).toBeNull();
 
-    // So does a type chip; clearing brings every unlocked card back.
+    // A type chip narrows it too; clearing brings every unlocked card back.
     fireEvent.change(screen.getByTestId(DB_SEARCH), { target: { value: "" } });
     fireEvent.click(screen.getByTestId(filterTypeId("Spell")));
     expect(screen.getByTestId(DB_RESULT_COUNT)).toHaveAttribute("data-count", "1");
@@ -286,7 +282,6 @@ describe("B16 the starting deck", () => {
     fireEvent.click(screen.getByTestId(DB_FILTER_CLEAR));
     expect(screen.getByTestId(DB_RESULT_COUNT)).toHaveAttribute("data-count", "10");
 
-    // Nothing matching is an empty pool, said as the browser says it.
     fireEvent.change(screen.getByTestId(DB_SEARCH), { target: { value: "xyznothing" } });
     expect(screen.getByTestId(DB_EMPTY)).toHaveTextContent("No card matches these filters.");
   });
@@ -304,7 +299,7 @@ describe("B16 the starting deck", () => {
     expect(byId(dungeonTestid.slotsMeter)).toHaveTextContent("Rare 4 of 4");
     expect(byId(dungeonTestid.slotsMeter)).toHaveTextContent("Anything 1 of 1");
 
-    // What the run refuses is shown as the run says it, and the run does not start on it.
+    // The run's refusal is shown as it says it, and the run does not start.
     fireEvent.click(byId(dungeonTestid.card(STARTERS[0] ?? "")));
     expect(byId(dungeonTestid.chosenCount)).toHaveTextContent("Cards: 9 of 10");
     expect(byId(dungeonTestid.slotsMeter)).toHaveTextContent("Common 5 of 5");
@@ -370,7 +365,6 @@ describe("B16 the starting deck", () => {
     expect(byId(dungeonTestid.chosenCount)).toHaveTextContent("Cards: 11 of 10");
     expect(byId(dungeonTestid.setupRefusal)).toHaveTextContent("a starting deck holds 10 cards, not 11");
     expect(byId(dungeonTestid.startRun)).toBeDisabled();
-    // A card taken can be put back through the deck list.
     fireEvent.click(byId(dungeonTestid.card(EXTRACTABLE)));
     expect(byId(dungeonTestid.chosenCount)).toHaveTextContent("Cards: 10 of 10");
     expect(screen.queryByTestId(dungeonTestid.setupRefusal)).toBeNull();
@@ -547,7 +541,6 @@ describe("B19 a run in progress", () => {
     // The setup is not offered beside it: a new run starts once this one is finished or given up.
     expect(screen.queryByTestId(dungeonTestid.startRun)).toBeNull();
     expect(screen.queryByTestId(dungeonTestid.seedDaily)).toBeNull();
-    // The Embers stay in reach.
     expect(byId(dungeonTestid.embers)).toBeInTheDocument();
 
     fireEvent.click(byId(dungeonTestid.continueRun));
@@ -595,6 +588,25 @@ describe("B19 a run in progress", () => {
 
     expect(screen.queryByTestId(dungeonTestid.saved)).toBeNull();
     expect(byId(dungeonTestid.startRun)).toBeInTheDocument();
+  });
+});
+
+describe("R7047000 a run the device could not keep", () => {
+  it("R7047000 the start screen says a live run is not being kept", () => {
+    show(dungeonOf({ notice: "runUnkept" }));
+
+    const notice = byId(dungeonTestid.notice);
+    expect(notice).toHaveTextContent("This device could not keep your run, so a reload will lose it.");
+    expect(notice).toHaveAttribute("role", "status");
+  });
+
+  it("R7047000 the notice is worded again on a language switch", async () => {
+    show(dungeonOf({ notice: "runUnkept" }));
+
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    expect(byId(dungeonTestid.notice)).toHaveTextContent("这台设备没能留住你的闯关，因此重新加载后它将丢失。");
   });
 });
 

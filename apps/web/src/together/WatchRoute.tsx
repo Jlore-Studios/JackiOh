@@ -1,20 +1,15 @@
-// `/watch/:matchId?friend=<id>` — a friend's live game, watched from the friend's seat (#936, B50).
-// The watch socket (authenticated as `/ws/match` is) is told whom to watch in its hello, and answers the
-// friend's `PlayerView` frames, each `SPECTATE_DELAY_MS` after the state it shows, with `legal: []`.
-// The board is `Game.tsx` as a replay draws it. Nothing a watcher sends after the hello reaches the
-// game, and this screen sends the hello and its emotes, nothing else (CLAUDE.md rule 7).
-// R2990000, R2990001: the socket deals the watcher its own emote hand (`spectatorHand`), which the
-// sideline strip offers while the socket is open; a pick goes out as `{type:"emote"}` and shows at
-// once, since the server never echoes it, and the other watchers' relays (`spectatorEmote`) show by name.
-// Whether the friend may be watched is the server's: a refusal is a `forbidden` frame and a closed
-// socket. A tab that wakes probes a quiet socket with the hello again and replaces one that does not
-// answer (R1441, R1103000), within the reopen attempts.
+// `/watch/:matchId?friend=<id>`: a friend's live game from the friend's seat (#936, B50). The hello names whom
+// to watch; the socket answers the friend's `PlayerView` frames, each `SPECTATE_DELAY_MS` late, with
+// `legal: []`. Nothing a watcher sends after the hello reaches the game, and this screen sends the hello and
+// its emotes, nothing else (rule 7). R2990000, R2990001: the socket deals the watcher an emote hand
+// (`spectatorHand`); a pick shows at once, since the server never echoes it, and others' relays
+// (`spectatorEmote`) show by name. Whether the friend may be watched is the server's (a `forbidden` frame).
+// A woken tab probes a quiet socket with the hello and replaces one that does not answer (R1441, R1103000),
+// within the reopen attempts.
 // R1834003, R1834004: both seats' frozen loadouts are kept merged as the match socket keeps them
 // (game/net.ts); a watched board wears nobody's device picks, so both seats wear their own.
-// R2881000: a co-op game (`coop`, the link's `&coop=1`) is watched over the same socket and hello; its
-// frames are the friend's seat's `DuosView`s, drawn on the co-op board as its replay draws a step.
-// #2974: the board's turn clock counts down from each frame's `clockMs`, silently, and a finished game's
-// status line says "Game over" in place of the connection's words.
+// R2881000: a co-op game (the link's `&coop=1`) uses the same socket; its frames are `DuosView`s.
+// #2974: the turn clock counts down from each frame's `clockMs`, silently.
 
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 
@@ -23,6 +18,7 @@ import { SPECTATE_DELAY_MS } from "@jackioh/server-config";
 
 import { getAudioEngine } from "../audio/index.ts";
 import { createLoadoutsHolder, type SeatLoadouts } from "../cards/loadouts.ts";
+import { watchConnectionWords, type WatchConnection } from "../game/connectionWords.ts";
 import Game from "../game/Game.tsx";
 import { ModifierList } from "../game/ModifierList.tsx";
 import { CatalogContext } from "../game/catalog.ts";
@@ -53,18 +49,14 @@ import { Named } from "./words.tsx";
 
 import "./together.css";
 
-/** `WS_PATH`'s sibling on the server: the watch socket. */
 const WATCH_PATH = "/ws/watch";
 
-export type WatchConnection = "connecting" | "open" | "closed" | "refused";
-
-/** A watched board is offered nothing, and sends nothing. */
 const NOTHING_LEGAL: readonly ActionBody[] = [];
 const IGNORE = (): void => undefined;
-/** R2881000: and a watched co-op board is offered nothing and hears no ping, as `DuosReplay.tsx`'s. */
+/** R2881000: a watched co-op board is offered nothing and hears no ping, as `DuosReplay.tsx`'s. */
 const NO_COOP_ACTIONS: readonly DuosActionBody[] = [];
 const NO_PINGS: readonly ReceivedPing[] = [];
-/** R2990001: no hand dealt yet, or none to offer while the socket is not open. */
+/** R2990001: no hand dealt yet, or the socket is not open. */
 const NO_HAND: readonly EmojiEmoteId[] = [];
 
 /** What ends a query string: without these, `/\?.*$/` would cross lines (#4009). */
@@ -86,10 +78,7 @@ export function watchSocketUrl(matchId: string, friendId: string, base: string =
   return `${stripQuery(serverSocketUrl(WATCH_PATH, base))}?${query}`;
 }
 
-/**
- * The newest delayed view of the friend's seat (a co-op seat's in `coopView`, R2881000), both seats' loadouts
- * (R1834003), how the socket stands, and the watcher's own retry.
- */
+/** The newest delayed view (a co-op seat's in `coopView`, R2881000), both seats' loadouts (R1834003) and a retry. */
 function useWatch(
   matchId: string,
   friendId: string,
@@ -108,7 +97,6 @@ function useWatch(
   hand: readonly EmojiEmoteId[];
   /** R2990000: another watcher's last relayed emote; `seq` makes repeats notify. */
   relayed: { watcher: string; emote: EmojiEmoteId; seq: number } | null;
-  /** R2990000: one emote out on the open socket; dropped while there is none. */
   sendEmote: (emote: EmojiEmoteId) => void;
 } {
   const [view, setView] = useState<PlayerView | null>(null);
@@ -126,7 +114,6 @@ function useWatch(
   const [relayed, setRelayed] = useState<{ watcher: string; emote: EmojiEmoteId; seq: number } | null>(null);
   /** The running effect's retry (#1570); a no-op until the effect sets it. */
   const reconnectRef = useRef<() => void>(IGNORE);
-  /** The running effect's emote send, as `reconnectRef` is its retry. */
   const sendEmoteRef = useRef<(emote: EmojiEmoteId) => void>(IGNORE);
   const relaySeq = useRef(0);
 
@@ -204,8 +191,7 @@ function useWatch(
         wakeProbe.cancel();
         if (typeof event.data !== "string") return;
         if (coop) {
-          // R2881000: a co-op game's watcher is sent the seat's views and a refusal, and, R2990000, the
-          // emote frames.
+          // R2881000: a co-op seat's views and a refusal, and R2990000's emote frames.
           const frame = parseDuosFrame(event.data);
           if (frame?.type === "view") {
             over = frame.view.result !== null;
@@ -257,8 +243,7 @@ function useWatch(
       });
     };
 
-    // #1570: once the reopens run out on a game still running, the watcher's own retry opens the
-    // socket again and starts the attempts over.
+    // #1570: once the reopens run out on a running game, the watcher's retry starts the attempts over.
     reconnectRef.current = () => {
       if (stopped || refused || over || socket !== null) return;
       window.clearTimeout(timer);
@@ -266,7 +251,7 @@ function useWatch(
       setConnection("connecting");
       open();
     };
-    // R2990000: cosmetic, as a seat's emote is: with no socket, or one not yet open, it is dropped.
+    // R2990000: cosmetic, as a seat's emote is: dropped without an open socket.
     sendEmoteRef.current = (emote) => {
       try {
         socket?.send(JSON.stringify({ type: "emote", emote }));
@@ -302,20 +287,6 @@ function useWatch(
   return { view, coopView, loadouts, clock, connection, everDropped, reconnect, hand, relayed, sendEmote };
 }
 
-/** The connection in a watcher's words: `connecting` is the first open until a drop is seen (#7038). */
-function connectionWords(connection: WatchConnection, everDropped: boolean): string {
-  switch (connection) {
-    case "open":
-      return t("Connected");
-    case "connecting":
-      return everDropped ? t("Reconnecting…") : t("Connecting…");
-    case "closed":
-      return t("Disconnected");
-    case "refused":
-      return t("This game can't be watched");
-  }
-}
-
 function BackToTogether(): ReactElement {
   return (
     <a className="button-secondary" href={paths.together} data-testid={watchTestid.back} onClick={followInApp(paths.together)}>
@@ -324,7 +295,7 @@ function BackToTogether(): ReactElement {
   );
 }
 
-/** #1570: the match bar's "Reconnect now", offered once the screen's own reopens have run out and, #1691, while one waits. */
+/** #1570: offered once the reopens have run out and, #1691, while one waits. */
 function ReconnectNow({ className, onReconnect }: { className: string; onReconnect: () => void }): ReactElement {
   return (
     <button type="button" className={className} data-testid={watchTestid.reconnect} onClick={onReconnect}>
@@ -365,9 +336,9 @@ export function WatchRoute({
   const shown = coop ? coopView : view;
   // #2974: a game with a result is over, whatever its socket does after (it closes as "closed" too).
   const finished = shown?.result != null;
-  // #1570: the reopens ran out on a game still running.
+  // #1570: the reopens ran out on a running game.
   const exhausted = connection === "closed" && !finished;
-  // #1691: and while a reopen waits, as the match bar offers it; a click opens the socket at once.
+  // #1691: and while a reopen waits; a click opens the socket at once.
   const offerReconnect = exhausted || (connection === "connecting" && !finished);
   // #2974: the friend's turn clock, counted down silently from the newest frame; a finished game has none.
   const turnClock = <WatchClock reading={finished ? null : clock} />;
@@ -375,7 +346,7 @@ export function WatchRoute({
     <>
       <span data-testid={watchTestid.status} data-connection={connection}>
         {name === undefined ? t("Watching your friend") : <Named text={t("Watching {name}")} name={name} />} ·{" "}
-        {t("{seconds} s behind", { seconds: formatNumber(behind) })} · {finished ? t("Game over") : connectionWords(connection, everDropped)}
+        {t("{seconds} s behind", { seconds: formatNumber(behind) })} · {finished ? t("Game over") : watchConnectionWords(connection, everDropped)}
       </span>
       {offerReconnect ? (
         <>
@@ -399,7 +370,7 @@ export function WatchRoute({
       </ShellPanel>
     );
   } else if (shown === null && connection === "closed") {
-    // #1599: the reopens ran out before any view; a spinner here would be a dead end.
+    // #1599: the reopens ran out before any view; a spinner would be a dead end.
     screen = (
       <ShellPanel testId={watchTestid.waiting}>
         <p className="notice" data-testid={watchTestid.gone} role="alert">
@@ -441,7 +412,7 @@ export function WatchRoute({
             boardRail={
               <>
                 <BackLink to={paths.together} label="Back to Play together" showSettings={false} />
-                {/* R169: the friend's seat's live modifiers in full, one tap away, from the newest view. */}
+                {/* R169: the friend's seat's live modifiers, from the newest view. */}
                 <ModifierList view={view} opponentLabel={t("Opponent")} />
               </>
             }

@@ -2450,6 +2450,7 @@ button.modifier-badge[data-open="true"] {
   max-width: calc(100vw - 24px);
   /* R4773000: the menu scrolls inside itself while the page is locked. */
   max-height: min(50vh, 320px);
+  max-height: min(50dvh, 320px);
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;

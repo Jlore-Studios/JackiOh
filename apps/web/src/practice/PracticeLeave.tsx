@@ -1,8 +1,6 @@
-// "Leave this game?": what "New game" and "Menu" ask while a practice game is still being played, since
-// it is minutes of play one stray tap from gone. Staying is the default: it has the focus, and Escape,
-// Back (R2127000) or a click outside the panel means stay. R765: a free game's question offers Save and
-// leave; a tutorial lesson is never kept (R668), so its question keeps the one way out. It draws through
-// `Dialog.tsx` (R3220000): Stay first, Save and leave between, the way out last.
+// "Leave this game?", asked while a practice game is still being played. Escape, Back (R2127000) or a click
+// outside means stay. R765: a free game's question offers Save and leave; a tutorial lesson is never kept
+// (R668). It draws through `Dialog.tsx` (R3220000).
 
 import type { ReactElement } from "react";
 
@@ -16,9 +14,8 @@ export type PracticeLeaveTo = "setup" | "menu" | "lessons";
 type PracticeLeaveProps = {
   to: PracticeLeaveTo;
   onStay(): void;
-  /** Leave and give the game up. */
   onLeave(): void;
-  /** R765: leave and keep the game; offered only when given (a free game, never a lesson). */
+  /** R765: leave and keep the game (a free game, never a lesson). */
   onSaveAndLeave?: () => void;
 };
 
@@ -35,7 +32,7 @@ const LEAVE_BODY: Record<PracticeLeaveTo, string> = {
   lessons: `It ends here and you go back to ${LEAVE_TO.lessons}. You can start it again any time.`,
 };
 
-/** R765: a free game's question, which can keep it. */
+/** R765: a free game's question. */
 function saveBody(to: PracticeLeaveTo): string {
   return `You go back to ${LEAVE_TO[to]}. Save it to pick it up later from the practice menu, or leave without saving and it ends here.`;
 }

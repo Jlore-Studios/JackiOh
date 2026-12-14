@@ -21,11 +21,14 @@ import {
   HeroInspect,
 } from "../emotes/HeroInspect.tsx";
 import { DEFAULT_EMOTE_HAND } from "../emotes/hand.ts";
+import { setLocale, resetLocaleForTests } from "../i18n/i18n.ts";
 import { withCatalog } from "../test/board.tsx";
 import { baseView, emptySide } from "../test/fixtures.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { readSheet } from "../test/setup.ts";
+import { BADGE_BUBBLE_TESTID } from "./badgeBubble.tsx";
 import Hero from "./Hero.tsx";
+import { RIFT_SPENT_LABEL, RIFT_SPENT_NOTE } from "./HeroTray.tsx";
 import {
   HERO_DESKTOP_QUERY,
   HERO_TABLET_QUERY,
@@ -36,6 +39,7 @@ import {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  resetLocaleForTests();
 });
 
 const noop = (): void => undefined;
@@ -230,5 +234,135 @@ describe("#4251 the hero's counters", () => {
     expect(boardCss).toMatch(/\.hero-tray \.hero-counter-name\s*\{[^}]*display:\s*none;/);
     expect(boardCss).toMatch(/\.hero-opponent \.hero-tray\s*\{[^}]*top:\s*auto;[^}]*bottom:\s*calc\(100% \+ var\(--space-2\)\);/);
     expect(boardCss).toMatch(/\.hero-you \.hero-tray\s*\{[^}]*bottom:\s*calc\(100% \+ var\(--space-2\)\);/);
+  });
+});
+
+// #7105: the tray's counter chips (Luck, Burn, Toxic, Woozy) and the Rift flag explain
+// themselves on a tap, in `BadgeBubble`'s bubble (#6988), since a touch screen never sees
+// the hover `title` that carries those words.
+describe("#7105 the counter chips and the Rift flag open their notes on tap", () => {
+  function riftedSide(): Parameters<typeof emptySide>[1] {
+    return {
+      hero: { health: 30, armor: 0, powers: [], power: null },
+      luck: 2,
+      riftExtraTurn: true,
+    };
+  }
+
+  it("#7105 tapping a Luck chip opens its roll-rule bubble, and a tap elsewhere closes it", () => {
+    mockDesktop();
+    render(withCatalog(<Hero view={baseView({ you: emptySide("p1", riftedSide()) })} side="you" />));
+    const luck = screen.getByTestId("hero-luck");
+    const title = luck.getAttribute("title") ?? "";
+    expect(title).toContain("2");
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+
+    fireEvent.click(luck);
+    const bubble = screen.getByTestId(BADGE_BUBBLE_TESTID);
+    expect(bubble.textContent).toBe(title);
+    expect(bubble.parentElement).toBe(document.body);
+    // The hover path is unchanged: the chip still carries the same words.
+    expect(luck).toHaveAttribute("title", title);
+
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+  });
+
+  it("#7105 tapping a Burn, Toxic and Woozy chip opens its bubble", () => {
+    mockDesktop();
+    render(withCatalog(<Hero view={bothCountered(2)} side="you" />));
+    for (const [selector, words] of [
+      [".hero-burn", "Burn counters"],
+      [".hero-toxic", "Toxic counters"],
+      [".hero-woozy", "Woozy counter"],
+    ] as const) {
+      const chip = document.querySelector(`[data-testid="hero-you"] ${selector}`) as HTMLElement;
+      expect(chip.getAttribute("title")).toBe(words);
+      fireEvent.click(chip);
+      expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toHaveTextContent(words);
+      // A second tap on the chip closes its bubble again.
+      fireEvent.click(chip);
+      expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+    }
+  });
+
+  it("#7105 tapping the Rift flag opens its once-a-game rule", () => {
+    mockDesktop();
+    render(withCatalog(<Hero view={baseView({ you: emptySide("p1", riftedSide()) })} side="you" />));
+    const flag = document.querySelector('[data-testid="rift-spent-you"] .rift-badge') as HTMLElement;
+    expect(flag).toHaveTextContent(RIFT_SPENT_LABEL);
+    expect(flag).toHaveAttribute("title", RIFT_SPENT_NOTE);
+
+    fireEvent.click(flag);
+    expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toHaveTextContent(RIFT_SPENT_NOTE);
+    // The visible label stays the short one; only the bubble carries the rule.
+    expect(flag).toHaveTextContent(RIFT_SPENT_LABEL);
+  });
+
+  it("#7105 a second tap, a resize and a scroll dismiss a chip bubble", () => {
+    mockDesktop();
+    render(withCatalog(<Hero view={baseView({ you: emptySide("p1", riftedSide()) })} side="you" />));
+    const luck = screen.getByTestId("hero-luck");
+
+    fireEvent.click(luck);
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).not.toBeNull();
+    fireEvent.click(luck);
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+
+    fireEvent.click(luck);
+    fireEvent(window, new Event("resize"));
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+
+    fireEvent.click(luck);
+    fireEvent.scroll(document.body);
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+  });
+
+  it("#7105 the chip bubble is placed by bubblePlacement on a narrow phone", () => {
+    mockDesktop();
+    vi.stubGlobal("innerWidth", 390);
+    vi.stubGlobal("innerHeight", 800);
+    try {
+      render(withCatalog(<Hero view={baseView({ you: emptySide("p1", riftedSide()) })} side="you" />));
+      const luck = screen.getByTestId("hero-luck");
+      vi.spyOn(luck, "getBoundingClientRect").mockReturnValue({
+        top: 100,
+        bottom: 120,
+        left: 2,
+        right: 22,
+        width: 20,
+        height: 20,
+        x: 2,
+        y: 100,
+        toJSON: () => ({}),
+      });
+      fireEvent.click(luck);
+      const bubble = screen.getByTestId(BADGE_BUBBLE_TESTID);
+      // Below the chip in the top half, 16px from the edge, 320px at most: off the plate.
+      expect(bubble.style.top).toBe("126px");
+      expect(bubble.style.left).toBe("16px");
+      expect(bubble.style.maxWidth).toBe("320px");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("#7105 the chip and Rift bubbles read translated in zh-CN", async () => {
+    await setLocale("zh-CN");
+    mockDesktop();
+    render(withCatalog(<Hero view={baseView({ you: emptySide("p1", riftedSide()) })} side="you" />));
+    const luck = screen.getByTestId("hero-luck");
+    fireEvent.click(luck);
+    const luckBubble = screen.getByTestId(BADGE_BUBBLE_TESTID);
+    expect(luckBubble.textContent).toContain("幸运");
+    expect(luckBubble.textContent).not.toContain("every roll");
+    fireEvent.click(luck);
+
+    const flag = document.querySelector('[data-testid="rift-spent-you"] .rift-badge') as HTMLElement;
+    expect(flag).toHaveTextContent("裂隙回合已用");
+    fireEvent.click(flag);
+    const riftBubble = screen.getByTestId(BADGE_BUBBLE_TESTID);
+    expect(riftBubble.textContent).toContain("时空裂隙");
+    expect(riftBubble.textContent).not.toContain("Temporal Rift");
   });
 });

@@ -1,18 +1,16 @@
-// A finished co-op game, a step at a time (#965, SPEC §13.9, B41), read once (`openDuosReplay`). A
-// failed read that can pass (`reason: "error"`) offers Try again (#1691); an expired or refused one
-// offers none. CLAUDE.md rule 7: only the server's views are drawn, on `DuosBoard`'s `replay` mode.
-// The controls are the 1v1 replay's (`replay/ReplayToolbar.tsx`), a round standing for a turn (§13.3).
-//
-// A step forward keeps the board's key, so its animations and sounds run as live play's do (R201's
-// speed included); any other move gives a fresh key, mounting with nothing animating. The controls sit
-// outside the board, so a remount never takes the scrubber from under the pointer, and the scrubber
-// held moves the board only when it is let go (#2025). Download JSON (R1242000) waits for the steps.
+// A finished co-op game, a step at a time (#965, §13.9, B41), read once (`openDuosReplay`). A failed read
+// that can pass (`reason: "error"`) offers Try again (#1691); an expired or refused one none. Rule 7: only
+// the server's views are drawn, in `DuosBoard`'s `replay` mode, with the 1v1 replay's controls
+// (`replay/ReplayToolbar.tsx`), a round standing for a turn (§13.3). A step forward keeps the board's key,
+// so animations and sounds run as live (R201's speed included); any other move remounts with nothing
+// animating. The controls sit outside the board, so a remount never takes the scrubber from the pointer,
+// and a held scrubber moves the board only on release (#2025). Download JSON (R1242000) waits for the steps.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 
 import { useFxSettings } from "../fx/settings.ts";
 import { scaleForSpeed } from "../game/animations.ts";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { ApiRequestError } from "../net/api.ts";
 import { getDuosReplay, type ReceivedPing } from "../net/duos.ts";
 import { REPLAY_OPEN_ATTEMPTS, REPLAY_OPEN_RETRY_MS, REPLAY_PLAY_GAP_MS } from "../replay/config.ts";
@@ -31,7 +29,6 @@ import { DuosBoard } from "./DuosBoard.tsx";
 import { duosTestid } from "./testids.ts";
 import "../replay/replay.css";
 
-/** A co-op replay's steps: the server's answer always holds step 0. */
 export type DuosReplaySteps = readonly [DuosView, ...DuosView[]];
 
 /** A board to look at is offered nothing, hears no ping and sends nothing. */
@@ -39,14 +36,12 @@ const NOTHING: readonly DuosActionBody[] = [];
 const NO_PINGS: readonly ReceivedPing[] = [];
 function ignore(): void {}
 
-/** The step on the board, and which mount of the board shows it (`DuosBoard`'s key). */
 type Shown = { at: number; board: number };
 
 /**
- * The replay of `matchId`, read once. The actor sends a match's last view before it writes its end
- * (`on_terminal`, `crates/server/src/duos/actor.rs`), so the server may still answer 409: it is asked
- * again, `REPLAY_OPEN_ATTEMPTS` times in all, as `openOnlineMatchReplay` asks (R768000). Any refusal
- * rejects with a `ReplayFailure`, as a 1v1 replay's does.
+ * Read once. The actor sends the last view before writing the end (`on_terminal`), so the server may
+ * answer 409: asked `REPLAY_OPEN_ATTEMPTS` times in all, as `openOnlineMatchReplay` (R768000). A refusal
+ * rejects with a `ReplayFailure`, as 1v1's does.
  */
 export async function openDuosReplay(
   matchId: string,
@@ -95,16 +90,14 @@ export function DuosReplayPlayer({ steps, back, actions }: { steps: DuosReplaySt
   const [shown, setShown] = useState<Shown>({ at: 0, board: 0 });
   const [playing, setPlaying] = useState(false);
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
-  /** The control that had focus when the board was mounted afresh, to give it back to the new one. */
   const refocus = useRef<string | null>(null);
   const [fx] = useFxSettings();
   const busy = useBoardBusy(root);
   const view = steps[shown.at] ?? steps[0];
-  // R4606000: one music key per replay, so steps that remount the board keep the match's music; a
-  // different replay is a different key, so it moves the rotation on. The replay's steps are that key.
+  // R4606000: one music key per replay (its steps), so remounts keep the music and another replay moves
+  // the rotation on.
   const musicKey: object = steps;
 
-  /** Shows step `index`, clamped to the replay; only the next step carries the board on. */
   const show = useCallback(
     (index: number): void => {
       setShown((prev) => {
@@ -116,7 +109,6 @@ export function DuosReplayPlayer({ steps, back, actions }: { steps: DuosReplaySt
     [last],
   );
 
-  /** A move the viewer made: Play stops. */
   function goTo(index: number): void {
     setPlaying(false);
     const target = Math.min(Math.max(index, 0), last);
@@ -128,8 +120,8 @@ export function DuosReplayPlayer({ steps, back, actions }: { steps: DuosReplaySt
     goTo(direction === 1 ? nextRound(steps, shown.at) : previousRound(steps, shown.at));
   }
 
-  // Play: the next step comes a gap after the board has settled, the gap shortened by the table's
-  // speed (R201); any move stops it, and so does the last step.
+  // Play: the next step comes a gap after the board settles, shortened by the table's speed (R201); any
+  // move stops it, as does the last step.
   useEffect(() => {
     if (!playing || busy || shown.at >= last) return undefined;
     const timer = window.setTimeout(() => {
@@ -179,7 +171,11 @@ export function DuosReplayPlayer({ steps, back, actions }: { steps: DuosReplaySt
         onPlaying={setPlaying}
         onGoTo={goTo}
         onTurn={goRound}
-        readout={t("Step {step} of {steps} · Round {round}", { step: shown.at + 1, steps: steps.length, round: view.round })}
+        readout={t("Step {step} of {steps} · Round {round}", {
+          step: formatNumber(shown.at + 1),
+          steps: formatNumber(steps.length),
+          round: formatNumber(view.round),
+        })}
         actions={actions}
       />
       <DuosChromeContext.Provider value={{ back }}>

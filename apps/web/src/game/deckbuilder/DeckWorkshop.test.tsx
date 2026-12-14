@@ -27,7 +27,7 @@ import { DECK_SIZE } from "./deckSize.ts";
 import DeckWorkshop, { syncWords, type WorkshopOpen } from "./DeckWorkshop.tsx";
 import { TOKEN_ID, fixtureCardId, fixtureCardName, fixtureCatalog, fixtureCollection, legalDecks } from "./fixtures.ts";
 import { droppedLines } from "./ImportPanel.tsx";
-import { OFFLINE_MESSAGE, UNTITLED_DECK, mirrorKey } from "./sync.ts";
+import { OFFLINE_MESSAGE, OFFLINE_UNKEPT_MESSAGE, UNTITLED_DECK, mirrorKey, type StorageLike } from "./sync.ts";
 import { TRIO_CODE_MESSAGES, decodeTrioCode, encodeTrioCode } from "./trioCode.ts";
 import {
   TEST_PROFILE,
@@ -122,7 +122,7 @@ const [ONE = [], TWO = [], THREE = []] = legalDecks();
 
 type Mounted = {
   server: ReturnType<typeof fakeDeckServer>;
-  storage: ReturnType<typeof memoryStorage>;
+  storage: StorageLike | null;
   tick: (ms: number) => Promise<void>;
 };
 
@@ -132,7 +132,7 @@ type MountOptions = {
   collection?: Collection | null;
   initialOpen?: WorkshopOpen;
   server?: ReturnType<typeof fakeDeckServer>;
-  storage?: ReturnType<typeof memoryStorage>;
+  storage?: StorageLike | null;
   catalogOverride?: typeof catalog;
 };
 
@@ -140,7 +140,7 @@ function mount(options: MountOptions = {}): Mounted {
   const server = options.server ?? fakeDeckServer();
   const data = decksResponse(options.decks ?? [], options.trios ?? [], catalog.version);
   server.seed(data);
-  const storage = options.storage ?? memoryStorage();
+  const storage: StorageLike | null = options.storage === undefined ? memoryStorage() : options.storage;
   const clock = manualClock();
   let minted = 0;
   render(
@@ -1245,7 +1245,7 @@ describe("the save status (R256)", () => {
     await first.tick(DECK_AUTOSAVE_DEBOUNCE_MS);
     expect(syncState()).toBe("offline");
     expect(screen.getByTestId(SYNC_STATUS)).toHaveTextContent(syncWords({ state: "offline", message: OFFLINE_MESSAGE }));
-    expect(storage.data.get(mirrorKey(TEST_PROFILE))).toContain(ONE[5] ?? "");
+    expect((storage as ReturnType<typeof memoryStorage>).data.get(mirrorKey(TEST_PROFILE))).toContain(ONE[5] ?? "");
     cleanup();
 
     server.state.offline = false;
@@ -1255,6 +1255,28 @@ describe("the save status (R256)", () => {
     await second.tick(DECK_AUTOSAVE_DEBOUNCE_MS);
     expect(server.decks.get("a")?.cards).toEqual([...ONE.slice(0, 2), ONE[5]]);
     expect(syncState()).toBe("saved");
+  });
+
+  it("R256 the offline status line says the reload will lose the changes when the device could not keep them", async () => {
+    const server = fakeDeckServer();
+    const refusing: StorageLike = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("SecurityError: storage is disabled");
+      },
+      removeItem: () => {},
+    };
+    const decks = [savedDeck("a", "Aggro", ONE.slice(0, 2), 1)];
+    server.state.offline = true;
+    const first = mount({ decks, server, storage: refusing, initialOpen: { kind: "deck", id: "a" } });
+    fireEvent.click(screen.getByTestId(addPoolId(ONE[5] ?? "")));
+    await first.tick(DECK_AUTOSAVE_DEBOUNCE_MS);
+    expect(syncState()).toBe("offline");
+    expect(screen.getByTestId(SYNC_STATUS)).toHaveAttribute("data-state", "offline");
+    expect(screen.getByTestId(SYNC_STATUS)).toHaveTextContent(syncWords({ state: "offline", message: OFFLINE_UNKEPT_MESSAGE }));
+    expect(screen.getByTestId(SYNC_STATUS).textContent ?? "").toContain("reload will lose them");
+    expect(screen.getByTestId(SYNC_STATUS).textContent ?? "").not.toContain("Kept on this device");
+    expect(screen.getByTestId(SYNC_STATUS).textContent ?? "").not.toContain("kept on this device");
   });
 
   it("R256 a refusal shows the server's message in the status line and on the deck", async () => {

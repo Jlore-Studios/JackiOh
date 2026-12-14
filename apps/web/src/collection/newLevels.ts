@@ -10,10 +10,8 @@ import { useEffect, useState } from "react";
 import { tokenClaim } from "../auth/claims.ts";
 import { getStored, setStored } from "../net/storage.ts";
 
-/** One earned unseen level: the level and the card it goes on (null for an account cosmetic). */
 export type NewLevel = { id: string; cardId: string | null };
 
-/** The levels no card view claims, so marks can outlive the grant sites' own state. */
 const NEW_LEVELS_KEY = "jackioh.new-levels.v1";
 
 const listeners = new Set<() => void>();
@@ -22,7 +20,6 @@ function notify(): void {
   for (const listener of [...listeners]) listener();
 }
 
-/** The store's own change signal; marks written elsewhere move the grid with them. */
 export function subscribeNewLevels(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
@@ -76,7 +73,6 @@ function writeAll(token: string, levels: NewLevel[]): void {
   memory.set(token, levels);
 }
 
-/** Keeps `levels` unseen for `token`, ignoring ids already kept; an empty token keeps nothing. */
 export function markNewLevels(token: string, levels: readonly NewLevel[]): void {
   if (token === "") return;
   const kept = readAll(token);
@@ -94,19 +90,16 @@ export function markNewLevels(token: string, levels: readonly NewLevel[]): void 
   notify();
 }
 
-/** The unseen level ids on `cardId`, in the order they were earned. */
 export function unseenForCard(token: string, cardId: string): string[] {
   return readAll(token)
     .filter((entry) => entry.cardId === cardId)
     .map((entry) => entry.id);
 }
 
-/** Whether `cardId` carries the "new" mark. */
 export function hasUnseen(token: string, cardId: string): boolean {
   return unseenForCard(token, cardId).length > 0;
 }
 
-/** Forgets every unseen level on `cardId`: its view or preview opened. */
 export function clearSeenForCard(token: string, cardId: string): void {
   if (token === "") return;
   const kept = readAll(token);
@@ -116,7 +109,6 @@ export function clearSeenForCard(token: string, cardId: string): void {
   notify();
 }
 
-/** A render's subscription to the store: marks written elsewhere move the grid with them. */
 export function useNewLevels(): void {
   const [, setVersion] = useState(0);
   useEffect(

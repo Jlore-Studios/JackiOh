@@ -1,7 +1,7 @@
-// The pack-opening scene and the card packs panel (#1308, SPEC §14.3, §14.4), with its token bars
-// (#1663, R1953000, R1999000), the page's fresh read (#1309) and one spend at a time (R2378000).
-// Nothing here rolls a pack: the fixtures are what `GET /api/packs` and `POST /api/packs/open` (one
-// opening of `POST /api/packs/open-all`'s, R3212000) answer, and the audio engine is the recording fake the audio suite's own wiring test uses.
+// The pack-opening scene and the card packs panel (#1308, §14.3, §14.4), with its token bars (#1663, R1953000,
+// R1999000), the page's fresh read (#1309) and one spend at a time (R2378000). Nothing here rolls a pack: the
+// fixtures are what `GET /api/packs` and `POST /api/packs/open` (one opening of `POST /api/packs/open-all`'s,
+// R3212000) answer, and the audio engine is the recording fake the audio suite's own wiring test uses.
 
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -12,7 +12,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { GLOBAL_PACK_NAME, PACKS_OPEN_ALL_MAX, PACK_SLOTS } from "@jackioh/server-config";
+import { GLOBAL_PACK_NAME, PACKS_OPEN_ALL_BATCH, PACK_SLOTS } from "@jackioh/server-config";
 
 /** R5572000: the scene's fx director, recording every cue it is asked to play. */
 const { playSpy } = vi.hoisted(() => ({ playSpy: vi.fn() }));
@@ -107,7 +107,6 @@ import {
 const TOKEN = "token-1";
 const NO_PACK = "no unopened pack of that kind";
 const GARY = "Gary the Gambler full art";
-/** What the fixture's spent duplicate, slot 3, says: the 4 points the server gave each bar. */
 const SPENT = "Duplicate: +4 card token bar, +4 cosmetic token bar";
 
 let engine: FakeAudioEngine;
@@ -353,7 +352,6 @@ describe("#1308 the pack model", () => {
     }
   });
 
-  /** One opening with every slot at `rarity`, as a card grant. */
   function atRarity(rarity: PrintedRarity): OpenedPackResponse {
     const fixture = openedPack();
     return {
@@ -367,7 +365,6 @@ describe("#1308 the pack model", () => {
     const before = batch.map((opening) => opening.slots.map((slot) => slot.rarity));
     const entries = haulEntries(batch);
     expect(entries).toHaveLength(3 * PACK_SLOTS);
-    // The Mythic pack's slots first, then the Epics' in pack order, ties keeping slot order.
     expect(entries.map((entry) => [entry.openingIndex, entry.slotIndex])).toEqual([
       [1, 0],
       [1, 1],
@@ -398,7 +395,6 @@ describe("#1308 the pack model", () => {
   });
 
   it("R5570000 the tally counts rarities and grant kinds", () => {
-    // The fixture's rarities: Mythic, Epic, Common (a cosmetic), Rare (bars), Common.
     const tally = haulTally([openedPack()]);
     expect(tally.rarities).toEqual({ Common: 2, Rare: 1, Epic: 1, Legendary: 0, Mythic: 1 });
     expect(tally.newCards, "the three card grants").toBe(3);
@@ -459,12 +455,10 @@ function dragTear(progress: number, release = true): void {
 
 const nonTearCalls = (): unknown[][] => engine.playSfx.mock.calls.filter(([id]) => id !== "tapParchment");
 
-/** The scene with the server's answer in, its pack torn open and its five cards face down. */
 function torn(over: Partial<PackSceneProps> = {}): PackSceneProps {
   const given = props({ opened: openedPack(), ...over });
   render(<PackScene {...given} />);
   advance(PACK_TEAR_MS);
-  // A Mythic pull tears into its takeover first; a tap moves on to the slots grid.
   const takeover = screen.queryByTestId(T.takeover);
   if (takeover !== null) fireEvent.click(takeover);
   return given;
@@ -575,8 +569,7 @@ describe("#1308 the pack-opening scene", () => {
   });
 
   it("R5568000 a release arriving after Reveal all keeps the answer face-up", () => {
-    // #5675 (docs/implicit-states.md §24, I10): the stale drag's end used to reset the tear, `skipped`
-    // with it, so the answer showed face down although Reveal all was pressed.
+    // #5675 (docs/implicit-states.md §24, I10): the stale drag's end must leave `skipped` alone.
     const given = props();
     const { rerender } = render(<PackScene {...given} />);
     setPackWidth();
@@ -591,8 +584,7 @@ describe("#1308 the pack-opening scene", () => {
   });
 
   it("R5568000 a pointercancel arriving after Reveal all keeps the answer face-up", () => {
-    // #5675 (docs/implicit-states.md §24, I10): the stale drag's end used to reset the tear, `skipped`
-    // with it, so the answer showed face down although Reveal all was pressed.
+    // #5675 (docs/implicit-states.md §24, I10): the stale drag's end must leave `skipped` alone.
     const given = props();
     const { rerender } = render(<PackScene {...given} />);
     setPackWidth();
@@ -693,7 +685,6 @@ describe("#1308 the pack-opening scene", () => {
     expect(screen.queryByTestId(T.slots)).toBeNull();
 
     advance(PACK_TEAR_MS);
-    // The fixture's Mythic pull tears into its takeover first; a tap moves on to the slots grid.
     fireEvent.click(screen.getByTestId(T.takeover));
     expect(screen.queryByTestId(T.pack)).toBeNull();
     for (let index = 0; index < 5; index += 1) {
@@ -793,7 +784,6 @@ describe("#1308 the pack-opening scene", () => {
     }
   });
 
-  /** A hold's slot turns after its rarity's hold; any other turns on a click. */
   function flipSlot(opened: OpenedPackResponse, index: number): void {
     const back = screen.getByTestId(T.flip(index));
     const holdMs = holdMsFor(opened.slots[index]!.rarity);
@@ -808,7 +798,6 @@ describe("#1308 the pack-opening scene", () => {
   it("R3349000 a Legendary pull flares before it flips", () => {
     const fixture = openedPack();
     const [first, second, third, fourth, fifth] = fixture.slots;
-    // Slot 1 is a Legendary card pulled; slot 2 a Common duplicate whose roll is a Legendary level.
     const opened: OpenedPackResponse = {
       ...fixture,
       slots: [
@@ -835,7 +824,6 @@ describe("#1308 the pack-opening scene", () => {
   });
 
   it("R5569000 each face-down back carries its rarity's glow, Common none", () => {
-    // The fixture's rarities: Mythic, Epic, Common (an Epic cosmetic), Rare (bars), Common.
     const opened = openedPack();
     torn({ opened });
     for (const [index, slot] of opened.slots.entries()) {
@@ -886,9 +874,7 @@ describe("#1308 the pack-opening scene", () => {
     const given = props({ opened: openedPack() });
     const { rerender } = render(<PackScene {...given} />);
     advance(PACK_TEAR_MS);
-    // A Mythic pull tears into its takeover first; a tap moves on to the slots grid.
     fireEvent.click(screen.getByTestId(T.takeover));
-    // The fixture's slot 1 is Epic (holds to flip), slot 4 Common.
     expect(screen.getByTestId(T.flip(1))).toHaveAccessibleName("Hold to reveal Epic card 2");
     expect(screen.getByTestId(T.flip(4))).toHaveAccessibleName("Reveal Common card 5");
     await setLocale("zh-CN");
@@ -897,7 +883,6 @@ describe("#1308 the pack-opening scene", () => {
     expect(screen.getByTestId(T.flip(4))).toHaveAccessibleName("翻开普通第 5 张卡");
   });
 
-  /** The fixture with its slot 2, a Common duplicate of core-004, rolling `cosmeticId` at `cosmeticRarity`. */
   function rolling(cosmeticId: string, cosmeticRarity: "Rare" | "Epic" | "Legendary" | "Mythic"): OpenedPackResponse {
     const fixture = openedPack();
     return {
@@ -921,11 +906,9 @@ describe("#1308 the pack-opening scene", () => {
     expect(screen.getByTestId(grantTestid.after(0))).toBeInTheDocument();
     expect(screen.getByTestId(grantTestid.name(0))).toHaveTextContent(`${GARY} · Epic`);
 
-    // A tap moves on, back to the slot, which says what it became.
     fireEvent.click(scene);
     expect(screen.queryByTestId(grantTestid.scene)).toBeNull();
     expect(screen.getByTestId(T.outcome(2))).toHaveTextContent(`New cosmetic: ${GARY}`);
-    // The other slots stay sealed: one reveal per slot opened.
     expect(screen.getByTestId(T.slot(1))).toHaveAttribute("data-revealed", "false");
   });
 
@@ -951,13 +934,11 @@ describe("#1308 the pack-opening scene", () => {
     render(<PackScene {...given} />);
     advance(PACK_TEAR_MS);
 
-    // Slot 0 is the fixture's Mythic pull: the pack tears open into its takeover, not the grid.
     const takeover = screen.getByTestId(T.takeover);
     expect(takeover).toHaveAttribute("data-card", "core-096");
     expect(takeover.querySelector('[data-testid="fullscreen-art"]')).not.toBeNull();
     expect(screen.queryByTestId(T.slots)).toBeNull();
 
-    // A tap moves on to the slots grid.
     fireEvent.click(takeover);
     expect(screen.queryByTestId(T.takeover)).toBeNull();
     expect(screen.getByTestId(T.slots)).toBeInTheDocument();
@@ -991,7 +972,6 @@ describe("#1308 the pack-opening scene", () => {
     for (let index = 0; index < 5; index += 1) {
       expect(screen.getByTestId(T.slot(index))).toHaveAttribute("data-revealed", "false");
     }
-    // The pack's order: each card turns alone, the others staying sealed.
     for (let index = 0; index < 5; index += 1) {
       flipSlot(opened, index);
       expect(screen.getByTestId(T.slot(index))).toHaveAttribute("data-revealed", "true");
@@ -1025,7 +1005,6 @@ describe("#1308 the pack-opening scene", () => {
   it("R5571000 every card grant gets the NEW stamp, and cosmetic and bars grants get none", () => {
     const opened = openedPack();
     torn({ opened });
-    // The fixture: Mythic and Epic cards, a cosmetic, a bars grant, a Common card.
     for (const index of [0, 1, 2, 3, 4]) flipSlot(opened, index);
 
     for (const index of [0, 1, 4]) {
@@ -1567,7 +1546,6 @@ describe("#1308 the pack-opening scene", () => {
     const card = (): HTMLElement => within(bars).getByTestId(`${T.bars}-card`);
     const cosmetic = (): HTMLElement => within(bars).getByTestId(`${T.bars}-cosmetic`);
 
-    // Epic and above hold to turn; a keyboard press turns them at once.
     for (const index of [4, 3, 2, 1]) {
       fireEvent.click(screen.getByTestId(T.flip(index)), { detail: 0 });
       expect(bars, `after card ${String(index)}`).toHaveAttribute("data-phase", "waiting");
@@ -1704,7 +1682,6 @@ async function panel(): Promise<void> {
   await waitFor(() => {
     expect(screen.queryByTestId(T.loading)).toBeNull();
   });
-  // The scene is entered through the tray: open the shelf, then choose a stack before its Open.
   const entry = screen.queryByTestId(T.trayEntry);
   if (entry !== null) fireEvent.click(entry);
 }
@@ -1937,23 +1914,166 @@ describe("#1308 the card packs panel", () => {
     expect(screen.getByTestId(T.heldRow(GLOBAL_PACK_NAME))).toBeInTheDocument();
   });
 
-  it("R3212000 Open all past PACKS_OPEN_ALL_MAX opens the cap", async () => {
-    const held = PACKS_OPEN_ALL_MAX + 5;
+  for (const held of [PACKS_OPEN_ALL_BATCH + 5, 100]) {
+    it(`R7052000 Open all opens every held pack in batches no larger than PACKS_OPEN_ALL_BATCH (${String(held)} held)`, async () => {
+      const server = packsServer({
+        info: { status: 200, body: { ...packsInfo(), unopened: [{ pack: "Core", count: held }] } satisfies PacksResponse },
+        open: (call): Reply => ({ status: 200, body: { ...openedPack(), unopened: held - call } satisfies OpenedPackResponse }),
+      });
+      await panel();
+      fireEvent.click(screen.getByTestId(T.stack("Core")));
+      expect(screen.getByTestId(T.openAll("Core"))).toHaveTextContent(`Open all ${String(held)}`);
+
+      fireEvent.click(screen.getByTestId(T.stack("Core")));
+      fireEvent.click(screen.getByTestId(T.openAll("Core")));
+      fireEvent.click(screen.getByTestId(T.skipAll));
+      await screen.findByTestId(T.stamp(0));
+      const bodies = server.to("POST", "/api/packs/open-all").map((call) => call.body as { pack: string; count: number });
+      expect(bodies.length).toBeGreaterThan(1);
+      expect(bodies.reduce((sum, body) => sum + body.count, 0)).toBe(held);
+      for (const body of bodies) {
+        expect(body.pack).toBe("Core");
+        expect(body.count).toBeLessThanOrEqual(PACKS_OPEN_ALL_BATCH);
+      }
+      expect(server.to("POST", "/api/packs/open")).toHaveLength(0);
+      expect(screen.queryByTestId(T.heldRow("Core")), "every pack opened").toBeNull();
+    });
+  }
+
+  it("R7052000 a refusal partway keeps the earlier openings, shows the server's words and counts the rest", async () => {
+    const held = PACKS_OPEN_ALL_BATCH + 5;
+    let openedCount = 0;
     const server = packsServer({
       info: { status: 200, body: { ...packsInfo(), unopened: [{ pack: "Core", count: held }] } satisfies PacksResponse },
-      open: (call): Reply => ({ status: 200, body: { ...openedPack(), unopened: held - call } satisfies OpenedPackResponse }),
+      open: (call): Reply => {
+        // The second batch's first attempt is refused; its retry opens the rest.
+        if (call === PACKS_OPEN_ALL_BATCH + 1) return refusal(409, "conflict", NO_PACK);
+        openedCount += 1;
+        return { status: 200, body: { ...openedPack(), unopened: held - openedCount } satisfies OpenedPackResponse };
+      },
     });
     await panel();
-    fireEvent.click(screen.getByTestId(T.stack("Core")));
-    expect(screen.getByTestId(T.openAll("Core"))).toHaveTextContent(`Open all ${String(PACKS_OPEN_ALL_MAX)}`);
-
     fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
     fireEvent.click(screen.getByTestId(T.skipAll));
     await screen.findByTestId(T.stamp(0));
-    expect(server.to("POST", "/api/packs/open-all").map((call) => call.body)).toEqual([{ pack: "Core", count: PACKS_OPEN_ALL_MAX }]);
-    expect(screen.getByTestId(T.next)).toHaveTextContent(`Next pack (${String(PACKS_OPEN_ALL_MAX - 1)} left)`);
-    expect(text(T.heldRow("Core")), "the last opening's count").toContain(`Core pack: ${String(held - PACKS_OPEN_ALL_MAX)} unopened`);
+
+    // The first batch shows as a normal opening, with the server's words beside it.
+    expect(screen.getByTestId(T.slots)).toBeInTheDocument();
+    const error = await screen.findByTestId(T.error);
+    expect(error).toHaveTextContent(NO_PACK);
+    expect(error).toHaveTextContent(`${String(held - PACKS_OPEN_ALL_BATCH)} left`);
+    expect(text(T.heldRow("Core")), "the last good opening's count").toContain(
+      `Core pack: ${String(held - PACKS_OPEN_ALL_BATCH)} unopened`,
+    );
+    expect(server.to("POST", "/api/packs/open-all").map((call) => call.body)).toEqual([
+      { pack: "Core", count: PACKS_OPEN_ALL_BATCH },
+      { pack: "Core", count: held - PACKS_OPEN_ALL_BATCH },
+    ]);
+
+    // The rest still opens afterwards: walking past the kept packs re-tears for what is left.
+    // Each Next remounts the scene, so Reveal all is pressed again before the next one.
+    for (let shown = 0; shown < PACKS_OPEN_ALL_BATCH; shown += 1) {
+      fireEvent.click(screen.getByTestId(T.next));
+      fireEvent.click(screen.getByTestId(T.skipAll));
+    }
+    await screen.findByTestId(T.stamp(0));
+    expect(screen.queryByTestId(T.error), "the retry answered").toBeNull();
+    expect(screen.queryByTestId(T.heldRow("Core")), "every pack opened").toBeNull();
+    expect(
+      server.to("POST", "/api/packs/open-all").map((call) => call.body),
+    ).toEqual([
+      { pack: "Core", count: PACKS_OPEN_ALL_BATCH },
+      { pack: "Core", count: held - PACKS_OPEN_ALL_BATCH },
+      { pack: "Core", count: held - PACKS_OPEN_ALL_BATCH },
+    ]);
+  });
+
+  it("R7052000 Open all asks for no more than the server's unopened count says it holds", async () => {
+    const held = PACKS_OPEN_ALL_BATCH + 5;
+    const server = packsServer({
+      info: { status: 200, body: { ...packsInfo(), unopened: [{ pack: "Core", count: held }] } satisfies PacksResponse },
+      // Three packs went in another tab after the tray's read: every opening's `unopened`
+      // trails the tray's held count by three.
+      open: (call): Reply => ({
+        status: 200,
+        body: { ...openedPack(), unopened: Math.max(0, held - 3 - call) } satisfies OpenedPackResponse,
+      }),
+    });
+    await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
+    fireEvent.click(screen.getByTestId(T.openAll("Core")));
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    await screen.findByTestId(T.stamp(0));
+
+    // The second batch asks for the 2 the server's last opening says are left, not the 5
+    // the tray's held count leaves: two requests, no refusal, no error.
+    expect(server.to("POST", "/api/packs/open-all").map((call) => call.body)).toEqual([
+      { pack: "Core", count: PACKS_OPEN_ALL_BATCH },
+      { pack: "Core", count: 2 },
+    ]);
+    expect(screen.queryByTestId(T.error)).toBeNull();
+    expect(screen.getByTestId(T.next)).toHaveTextContent(`Next pack (${String(held - 3 - 1)} left)`);
+
+    // Every opening shows: walking past the last one ends on the haul with none held.
+    for (let shown = 0; shown < held - 3 - 1; shown += 1) {
+      fireEvent.click(screen.getByTestId(T.next));
+      fireEvent.click(screen.getByTestId(T.skipAll));
+    }
+    await screen.findByTestId(T.haul);
+    expect(screen.queryByTestId(T.next)).toBeNull();
+    expect(screen.queryByTestId(T.error)).toBeNull();
+    expect(screen.queryByTestId(T.heldRow("Core")), "every pack opened").toBeNull();
+  });
+
+  it("R7052000 a refusal after a stale held count says what the server's unopened leaves", async () => {
+    const held = PACKS_OPEN_ALL_BATCH + 5;
+    const server = packsServer({
+      info: { status: 200, body: { ...packsInfo(), unopened: [{ pack: "Core", count: held }] } satisfies PacksResponse },
+      open: (call): Reply =>
+        // Three packs went in another tab after the tray's read; past the server's count it refuses.
+        call > PACKS_OPEN_ALL_BATCH
+          ? refusal(409, "conflict", NO_PACK)
+          : { status: 200, body: { ...openedPack(), unopened: held - 3 - call } satisfies OpenedPackResponse },
+    });
+    await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
+    fireEvent.click(screen.getByTestId(T.openAll("Core")));
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    await screen.findByTestId(T.stamp(0));
+
+    // The last good opening says 2 are left, so the error counts 2, not the tray's 5.
+    const error = await screen.findByTestId(T.error);
+    expect(error).toHaveTextContent(NO_PACK);
+    expect(error).toHaveTextContent("(2 left)");
+    expect(text(T.heldRow("Core")), "the last good opening's count").toContain("Core pack: 2 unopened");
+    expect(server.to("POST", "/api/packs/open-all").map((call) => call.body)).toEqual([
+      { pack: "Core", count: PACKS_OPEN_ALL_BATCH },
+      { pack: "Core", count: 2 },
+    ]);
+
+    // The re-tear after walking past the kept packs asks for those 2 again, not 5.
+    for (let shown = 0; shown < PACKS_OPEN_ALL_BATCH; shown += 1) {
+      fireEvent.click(screen.getByTestId(T.next));
+      fireEvent.click(screen.getByTestId(T.skipAll));
+    }
+    await waitFor(() => {
+      expect(server.to("POST", "/api/packs/open-all")).toHaveLength(3);
+    });
+    expect(
+      server.to("POST", "/api/packs/open-all").map((call) => call.body),
+    ).toEqual([
+      { pack: "Core", count: PACKS_OPEN_ALL_BATCH },
+      { pack: "Core", count: 2 },
+      { pack: "Core", count: 2 },
+    ]);
+    // The retry opened nothing, so its refusal reads like a first refusal: the server's
+    // words with no count beside them.
+    await waitFor(() => {
+      const retry = screen.getByTestId(T.error);
+      expect(retry).toHaveTextContent(NO_PACK);
+      expect(retry).not.toHaveTextContent("left)");
+    });
   });
 
   it("R3212000 a refused Open all shows the server's words and keeps the pack sealed", async () => {
@@ -1985,7 +2105,6 @@ describe("#1308 the card packs panel", () => {
     expect(screen.queryByTestId(T.next)).toBeNull();
   });
 
-  /** Three openings with distinct rarities, as one Open-all answer holds them. */
   function threePackBatch(): { first: OpenedPackResponse; second: OpenedPackResponse; third: OpenedPackResponse } {
     const fixture = openedPack();
     const second: OpenedPackResponse = {
@@ -1999,7 +2118,6 @@ describe("#1308 the card packs panel", () => {
     return { first: fixture, second, third };
   }
 
-  /** An Open all of three packs, answered distinctly: the fixture, all Legendary, all Rare. */
   function threePackServer(): ReturnType<typeof packsServer> {
     const { first, second, third } = threePackBatch();
     const openings = [first, second, third];
@@ -2009,7 +2127,6 @@ describe("#1308 the card packs panel", () => {
     });
   }
 
-  /** Reveal-all the shown pack, then Next through every pack but the last. */
   async function revealUpToLast(): Promise<void> {
     fireEvent.click(screen.getByTestId(T.skipAll));
     await screen.findByTestId(T.stamp(0));
@@ -2019,7 +2136,6 @@ describe("#1308 the card packs panel", () => {
     fireEvent.click(screen.getByTestId(T.next));
   }
 
-  /** Every haul face dealt in: the stagger deals them over `PACK_HAUL_STAGGER_MS` each. */
   async function hauledFaces(): Promise<HTMLElement[]> {
     await screen.findByTestId(T.haul);
     await waitFor(
@@ -2037,14 +2153,12 @@ describe("#1308 the card packs panel", () => {
     fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
     await revealUpToLast();
-    // The last pack's reveal-all ends on the haul at once: no slots grid is left to read.
     fireEvent.click(screen.getByTestId(T.skipAll));
 
     const faces = await hauledFaces();
     expect(screen.getByTestId(T.haul)).toBeInTheDocument();
     expect(screen.queryByTestId(T.next), "no pack is left").toBeNull();
     expect(screen.queryByTestId(T.skipAll), "the haul replaces the actions").toBeNull();
-    // The fixture's Mythic, the Legendary pack, the fixture's Epic, the Rares, the Commons.
     const { first, second, third } = threePackBatch();
     const expected = haulEntries([first, second, third]).map((entry) => entry.slot.rarity);
     expect(expected).toEqual([
@@ -2080,7 +2194,6 @@ describe("#1308 the card packs panel", () => {
     fireEvent.click(screen.getByTestId(T.skipAll));
     await hauledFaces();
 
-    // The fixture (Mythic, Epic, a cosmetic, bars, a card), all Legendary, all Rare.
     const { first, second, third } = threePackBatch();
     const tally = haulTally([first, second, third]);
     const tallyText = screen.getByTestId(T.haulTally).textContent ?? "";
@@ -2097,7 +2210,6 @@ describe("#1308 the card packs panel", () => {
     await panel();
     fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
-    // Tear the first pack open but reveal nothing: past its Mythic takeover its slots show face down.
     fireEvent.click(screen.getByTestId(T.pack));
     fireEvent.click(await screen.findByTestId(T.takeover, {}, { timeout: 5000 }));
     await screen.findByTestId(T.slots);
@@ -2111,7 +2223,6 @@ describe("#1308 the card packs panel", () => {
     expect(server.to("POST", "/api/packs/open")).toHaveLength(0);
   });
 
-  /** Three openings whose bars pay distinct, non-overlapping rewards, as one Open-all answer holds them. */
   function threePackBars(): { first: OpenedPackResponse; second: OpenedPackResponse; third: OpenedPackResponse } {
     const { first, second, third } = threePackBatch();
     return {
@@ -2147,7 +2258,6 @@ describe("#1308 the card packs panel", () => {
     };
   }
 
-  /** An Open all of three packs with the bars above: a card token, a Rare token, a cosmetic pack. */
   function threePackBarsServer(): ReturnType<typeof packsServer> {
     const { first, second, third } = threePackBars();
     const openings = [first, second, third];
@@ -2157,7 +2267,6 @@ describe("#1308 the card packs panel", () => {
     });
   }
 
-  /** The haul's HUD once its merged sweep has rested. */
   async function restedBars(): Promise<{ card: HTMLElement; cosmetic: HTMLElement }> {
     const bars = screen.getByTestId(T.bars);
     const card = (): HTMLElement => within(bars).getByTestId(`${T.bars}-card`);
@@ -2177,7 +2286,6 @@ describe("#1308 the card packs panel", () => {
     await panel();
     fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
-    // Tear the first pack open but reveal nothing: past its Mythic takeover its slots show face down.
     fireEvent.click(screen.getByTestId(T.pack));
     fireEvent.click(await screen.findByTestId(T.takeover, {}, { timeout: 5000 }));
     await screen.findByTestId(T.slots);
@@ -2186,7 +2294,6 @@ describe("#1308 the card packs panel", () => {
     fireEvent.click(screen.getByTestId(T.skipHaul));
     await hauledFaces();
 
-    // The merged sweep runs from the first opening's before to the last's after, paying every reward.
     const { card, cosmetic } = await restedBars();
     expect(card).toHaveTextContent("2 / 12");
     expect(cosmetic).toHaveTextContent("12 / 30");
@@ -2204,14 +2311,12 @@ describe("#1308 the card packs panel", () => {
     await panel();
     fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
-    // Reveal-all plays the first pack's bars on its own screen.
     fireEvent.click(screen.getByTestId(T.skipAll));
     await screen.findByTestId(T.stamp(0));
 
     fireEvent.click(screen.getByTestId(T.skipHaul));
     await hauledFaces();
 
-    // The merged sweep starts at the first pack's after: no reward reveals twice.
     const { card, cosmetic } = await restedBars();
     expect(card).toHaveTextContent("2 / 12");
     expect(cosmetic).toHaveTextContent("12 / 30");
@@ -2232,7 +2337,6 @@ describe("#1308 the card packs panel", () => {
     fireEvent.click(screen.getByTestId(T.skipAll));
     await screen.findByTestId(T.stamp(0));
     fireEvent.click(screen.getByTestId(T.next));
-    // The next pack is sealed, the batch still in hand: Skip to haul is offered on it.
     expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "sealed");
     expect(screen.queryByTestId(T.slots), "a fresh pack, sealed").toBeNull();
     expect(screen.getByTestId(T.skipHaul)).toBeInTheDocument();
@@ -2312,7 +2416,6 @@ describe("#1308 the card packs panel", () => {
         { cardId: "core-003", quantity: 2 },
       ],
     } satisfies CollectionResponse;
-    // A global opening pulling two sets: core-005 twice, a Classic card, a cosmetic and a bars grant.
     const global: OpenedPackResponse = {
       ...openedPack(),
       pack: GLOBAL_PACK_NAME,
@@ -2335,7 +2438,6 @@ describe("#1308 the card packs panel", () => {
     });
     await panel();
 
-    // The set pack: Core, owning two cards the fixture does not pull.
     fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.open("Core")));
     fireEvent.click(screen.getByTestId(T.pack));
@@ -2415,7 +2517,6 @@ describe("#1308 the card packs panel", () => {
     fireEvent.click(screen.getByTestId(T.flip(0)));
     expect(screen.getByTestId(T.progressLine("Core"))).toHaveTextContent(`Core: 8 → 9 / ${String(coreTotal)}`);
     fireEvent.click(screen.getByTestId(T.skipAll));
-    // The last pack's reveal-all ends on the haul, which shows no progress line.
     await screen.findByTestId(T.haul);
   });
 
@@ -2563,13 +2664,11 @@ describe("#1308 the card packs panel", () => {
 });
 
 describe("R2378000 one spend at a time", () => {
-  /** The server's words for a spend sent past the ones waiting their turn. */
   const BUSY = "your last purchase or opening is still going through; try again in a moment";
 
   let release: () => void = () => undefined;
   let outside: Promise<void> = Promise.resolve();
 
-  /** Another spend of the tab's (a Shop buy, say), out until `settleOutside`. */
   function spendOutside(): void {
     act(() => {
       outside = whileSpending(
@@ -2820,7 +2919,6 @@ describe("R1955000 a revealed new cosmetic is equipped from the scene", () => {
     resetCosmeticsForTests();
   });
 
-  /** The opened fixture with `grants` in place of slots 2 and 3's: slot 2 is `core-004`, slot 3 is `core-007`. */
   function granting(...grants: OpenedPackResponse["slots"][number]["grant"][]): OpenedPackResponse {
     const opened = openedPack();
     return { ...opened, slots: opened.slots.map((slot, index) => (grants[index - 2] === undefined ? slot : { ...slot, grant: grants[index - 2]! })) };
@@ -2970,14 +3068,12 @@ describe("R3211000 the panel folds the page's answers and tells it once when the
     fireEvent.click(screen.getByTestId(T.trayEntry));
     expect(text(T.heldRow("Core"))).toContain("Core pack: 2 unopened");
 
-    // The page hands over what a Buy answered: the count of its kind, every other untouched.
     rerender(<PackOpening token={TOKEN} bought={{ pack: "Core", jlore: 12, unopened: 5 }} />);
     await waitFor(() => {
       expect(text(T.heldRow("Core"))).toContain("Core pack: 5 unopened");
     });
     expect(text(T.heldRow(GLOBAL_PACK_NAME))).toContain("Global pack: 1 unopened");
 
-    // A kind the account held none of is listed once its first pack is bought.
     rerender(<PackOpening token={TOKEN} bought={{ pack: "Classic", jlore: 2, unopened: 1 }} />);
     await waitFor(() => {
       expect(text(T.heldRow("Classic"))).toContain("Classic pack: 1 unopened");
@@ -2999,7 +3095,6 @@ describe("R3211000 the panel folds the page's answers and tells it once when the
     await screen.findByTestId(T.trayEntry);
     fireEvent.click(screen.getByTestId(T.trayEntry));
 
-    // A refused open spent nothing, so closing its scene has nothing to settle.
     fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.open("Core")));
     fireEvent.click(screen.getByTestId(T.pack));
@@ -3028,7 +3123,6 @@ describe("R3211000 the panel folds the page's answers and tells it once when the
     expect(server.to("POST", "/api/packs/open")).toHaveLength(1);
     expect(server.to("POST", "/api/packs/open-all")).toHaveLength(1);
 
-    // The next scene starts again from nothing: closing one with no opening does not tell the page.
     fireEvent.click(screen.getByTestId(T.stack(GLOBAL_PACK_NAME)));
     fireEvent.click(screen.getByTestId(T.open(GLOBAL_PACK_NAME)));
     fireEvent.click(screen.getByTestId(T.close));

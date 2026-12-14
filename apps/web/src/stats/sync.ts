@@ -1,6 +1,6 @@
-// Player statistics sync with the account (SPEC §9.11, R654, R1142000): with an active session, the
-// device's statistics go to PUT /api/stats/player with no privacy flag (R2000000), pruned to the
-// summary's inputs (R1142000) and bounded by PLAYER_STATS_BYTES_MAX.
+// Player statistics sync with the account (§9.11, R654, R1142000): with an active session, the device's
+// statistics go to PUT /api/stats/player with no privacy flag (R2000000), pruned to the summary's inputs
+// and bounded by PLAYER_STATS_BYTES_MAX.
 
 import { putPlayerStats } from "../net/api.ts";
 import { readSession } from "../net/session.ts";

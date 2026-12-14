@@ -1,17 +1,12 @@
-// The screens a fight against the AI shows around its board, shared by a dungeon run's fight
-// (`dungeon/fight/FightScreen.tsx`) and an Infinite Assault fight (`assault/fight/FightScreen.tsx`):
-// the shell, the no-setup, stopped and shuffling stages, and the board's Menu. Each screen passes its
-// own `data-testid` vocabulary (`fightTestid`, `assaultFightTestid`) and imports the stylesheets
-// (`auth/tavern.css`, `practice.css`), so the order they load in stays the screen's. The stages are
-// functions that return elements, not components: every screen a fight shows then roots in the one
-// `FightShell`, and React keeps its nodes from one stage to the next, as when each screen drew them inline.
+// What a fight against the AI shows around its board, for a dungeon run and Infinite Assault. Each screen imports
+// the stylesheets, so the order they load in stays its own. The stages are functions, not components, so every
+// stage roots in the one `FightShell` and React keeps its nodes from one to the next.
 
 import type { ReactElement, ReactNode } from "react";
 
 import { t } from "../i18n/i18n.ts";
 import { PageTitle } from "../routes/PageTitle.tsx";
 
-/** The test ids of the stages below, as each fight screen names them. */
 export type FightStageTestids = Readonly<Record<"screen" | "loading" | "failed" | "retry" | "noSetup" | "menu", string>>;
 
 /** The setup, loading and failure screens are practice's reading column; the fight is its full-width board. */
@@ -32,7 +27,6 @@ export function FightShell({
   );
 }
 
-/** The fight could not be set up from what its screen was given. */
 export function fightNoSetup(testids: FightStageTestids): ReactElement {
   return (
     <FightShell variant="lobby" testids={testids}>
@@ -45,7 +39,7 @@ export function fightNoSetup(testids: FightStageTestids): ReactElement {
   );
 }
 
-/** The game stopped (the worker refused it or failed): why, and Try again, which deals it fresh. */
+/** The game stopped: why, and Try again, which deals it fresh. */
 export function fightStopped(testids: FightStageTestids, failure: string | null, onRetry: () => void): ReactElement {
   return (
     <FightShell variant="lobby" testids={testids}>
@@ -62,7 +56,6 @@ export function fightStopped(testids: FightStageTestids, failure: string | null,
   );
 }
 
-/** The deal on its way. */
 export function fightShuffling(testids: FightStageTestids): ReactElement {
   return (
     <FightShell variant="lobby" testids={testids}>
@@ -80,7 +73,7 @@ export function fightShuffling(testids: FightStageTestids): ReactElement {
   );
 }
 
-/** The board's Menu: mid-fight its screen asks first (a dialog), and once the fight is `over` it leaves at once. */
+/** The board's Menu: mid-fight it asks first, and once the fight is `over` it leaves at once. */
 export function FightMenuButton({
   testids,
   over,

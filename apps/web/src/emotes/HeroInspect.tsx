@@ -1,11 +1,8 @@
-// A hero's inspect view (R1330, issue #544): the dialog a hold on either portrait opens, or a
-// right-click, the context-menu key or Shift+F10 on it (R1449; a click hangs the menu off the
-// portrait instead). It shows the portrait large (`PortraitArt`, R1332), its printed words (R660),
-// the hero's health and Armor and every other counter above 0 (#4251), and holds the click's
-// menu inline (R643).
-// It is the touch sheet's kind of overlay (`useModalOverlay`, cards/inspect/InspectSheet.tsx). It
-// reads only the portrait's id and the viewer's own `PlayerView` (CLAUDE.md rule 7); a portrait and
-// its words are public (R642).
+// A hero's inspect view (R1330, issue #544): the dialog a hold, right-click, context-menu key or
+// Shift+F10 on a portrait opens (R1449; a click hangs the menu instead). It shows the portrait large
+// (`PortraitArt`, R1332), its printed words (R660), health, Armor and every counter above 0 (#4251),
+// and holds the menu inline (R643). It reads only the portrait's id and the viewer's own `PlayerView`
+// (rule 7); a portrait and its words are public (R642).
 
 import { useId, useRef, type ReactElement } from "react";
 import { createPortal } from "react-dom";
@@ -18,7 +15,7 @@ import { flavourFor, useFlavour } from "../cards/flavour.ts";
 import { useModalOverlay } from "../cards/inspect/store.ts";
 import "../cards/inspect/inspect.css";
 import { DialogClose } from "../game/Dialog.tsx";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { PortraitArt } from "./PortraitArt.tsx";
 import { portraitDefs } from "./portraits.ts";
 import { EmoteMenu, MuteMenu } from "./ui.tsx";
@@ -45,19 +42,20 @@ export type HeroInspectProps = {
   /** The hero's true health from the view; the view draws it clamped to 0 like the badge. */
   health: number;
   armor: number;
-  /** #4251: the seat's counters, each drawn only above 0 (Credits whenever the view carries
-      them, 0 included, like the badge). */
+  /** #4251: each drawn only above 0 (Credits whenever the view carries them, 0 included, like the badge). */
   luck?: number;
   jade?: number;
   burn?: number;
   toxic?: number;
   woozy?: number;
   marketCredits?: number;
-  /** Which menu the view holds: your emotes, or the opponent's mute item (R643). */
+  /** Your emotes, or the opponent's mute item (R643). */
   menu: "emotes" | "mute";
-  /** R1343: the emotes your menu offers — your dealt hand, in the pool's order. */
+  /** R1343: your dealt hand, in the pool's order. */
   hand: readonly EmoteId[];
   gate: () => EmoteGate;
+  /** R7097000: false greys the emote menu (the match socket is down). Absent, true. */
+  canSend?: boolean;
   muted: boolean;
   onPick: (emote: EmoteId) => void;
   onMute: () => void;
@@ -78,6 +76,7 @@ export function HeroInspect({
   menu,
   hand,
   gate,
+  canSend = true,
   muted,
   onPick,
   onMute,
@@ -120,40 +119,40 @@ export function HeroInspect({
         <dl className="hero-inspect-stats">
           <div className="hero-inspect-stat" data-testid={HERO_INSPECT_HEALTH} data-health={health}>
             <dt>{t("Health")}</dt>
-            <dd>{Math.max(0, health)}</dd>
+            <dd>{formatNumber(Math.max(0, health))}</dd>
           </div>
           <div className="hero-inspect-stat" data-testid={HERO_INSPECT_ARMOR} data-armor={armor}>
             <dt>{t("Armor")}</dt>
-            <dd>{armor}</dd>
+            <dd>{formatNumber(armor)}</dd>
           </div>
           {(luck ?? 0) > 0 && (
             <div className="hero-inspect-stat" data-testid={HERO_INSPECT_LUCK} data-luck={luck}>
               <dt>{t("Luck")}</dt>
-              <dd>{luck}</dd>
+              <dd>{formatNumber(luck ?? 0)}</dd>
             </div>
           )}
           {(jade ?? 0) > 0 && (
             <div className="hero-inspect-stat" data-testid={HERO_INSPECT_JADE} data-jade={jade}>
               <dt>{t("Jade Counter")}</dt>
-              <dd>{jade}</dd>
+              <dd>{formatNumber(jade ?? 0)}</dd>
             </div>
           )}
           {(burn ?? 0) > 0 && (
             <div className="hero-inspect-stat" data-testid={HERO_INSPECT_BURN} data-burn={burn}>
               <dt>{t("Burn")}</dt>
-              <dd>{burn}</dd>
+              <dd>{formatNumber(burn ?? 0)}</dd>
             </div>
           )}
           {(toxic ?? 0) > 0 && (
             <div className="hero-inspect-stat" data-testid={HERO_INSPECT_TOXIC} data-toxic={toxic}>
               <dt>{t("Toxic")}</dt>
-              <dd>{toxic}</dd>
+              <dd>{formatNumber(toxic ?? 0)}</dd>
             </div>
           )}
           {(woozy ?? 0) > 0 && (
             <div className="hero-inspect-stat" data-testid={HERO_INSPECT_WOOZY} data-woozy={woozy}>
               <dt>{t("Woozy")}</dt>
-              <dd>{woozy}</dd>
+              <dd>{formatNumber(woozy ?? 0)}</dd>
             </div>
           )}
           {marketCredits !== undefined && (
@@ -163,12 +162,12 @@ export function HeroInspect({
               data-credits={marketCredits}
             >
               <dt>{t("Credits")}</dt>
-              <dd>{marketCredits}</dd>
+              <dd>{formatNumber(marketCredits)}</dd>
             </div>
           )}
         </dl>
         {menu === "emotes" ? (
-          <EmoteMenu inline side={side} hand={hand} gate={gate} onPick={onPick} onClose={modal.close} />
+          <EmoteMenu inline side={side} hand={hand} gate={gate} disabled={!canSend} onPick={onPick} onClose={modal.close} />
         ) : (
           <MuteMenu inline muted={muted} onMute={onMute} onClose={modal.close} />
         )}

@@ -22,12 +22,16 @@ use crate::app::{App, now_ms};
 use crate::config::QUEST_MAX_HELD;
 use crate::db::store::Tx;
 use crate::economy::grants::{Writing, internal_refusal, write_grants};
+use crate::economy::idempotency::{RequestKey, keep, replayed};
 use crate::economy::quests::{
-    ReplaceOutcome, complete_quest, fresh_seed, give_quest, quest_def, quest_xp, replace_quest,
+    ReplaceOutcome, complete_quest, fresh_seed, give_quest, quest_def, quest_xp, replace_locked,
     replaces_left, top_up_quests,
 };
 use crate::economy::store::{EconomyReason, HeldQuest, QuestBook};
 use jackioh_shared::economy::ledger::LedgerGrant;
+
+/// The route a replace's `Idempotency-Key` is kept under (R2124000).
+const REPLACE_ROUTE: &str = "/api/quests/:questId/replace";
 
 fn quest_view(held: &HeldQuest) -> Option<Value> {
     let def = quest_def(&held.quest_id)?;
@@ -77,10 +81,12 @@ pub async fn get_quests(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(json(200, quests_answer(app, &book, left)))
 }
 
-/// `POST /api/quests/:questId/replace` (`AuthLevel::Active`): replaces a held quest ([`replace_quest`],
-/// [[R2210000]]). 409 while the economy is off, today's replaces are spent or no other quest is left; 404
-/// for a quest not held; a refusal writes nothing. Past the requests waiting their economy turn it is 429
-/// `rate_limited` (R2378000).
+/// `POST /api/quests/:questId/replace` (`AuthLevel::Active`): replaces a held quest ([`replace_locked`],
+/// [[R2210000]]), with an optional `Idempotency-Key` hashing the quest (R2124000): under the account's
+/// lock a key already committed answers as it did, before any check below. 409 while the economy is off,
+/// today's replaces are spent or no other quest is left; 404 for a quest not held; a refusal writes
+/// nothing and keeps no key. Past the requests waiting their economy turn it is 429 `rate_limited`
+/// (R2378000).
 pub async fn post_replace_quest(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     if !app.economy_live {
@@ -91,12 +97,17 @@ pub async fn post_replace_quest(app: &Arc<App>, req: Req) -> ApiResult {
     }
     let not_held = || ApiError::new(ApiErrorCode::NotFound, "That quest is not held.");
     let quest_id = req.params.get("questId").cloned().ok_or_else(not_held)?;
+    let request = RequestKey::of_target(app, &req, REPLACE_ROUTE, &quest_id)?;
     // R2378000: the account's turn first, so a burst waits here holding no connection, not on the lock
-    // `replace_quest` takes.
+    // the transaction takes.
     let _turn = app.spends.claim(&profile.id).await?;
     let now = now_ms();
     let mut tx = app.db.begin(Some(&profile.id)).await?;
-    match replace_quest(&mut tx, &profile.id, &quest_id, now).await? {
+    tx.economy_lock_account(&profile.id).await?;
+    if let Some(before) = replayed::<Value>(&mut tx, &profile.id, request.as_ref()).await? {
+        return before.answer();
+    }
+    match replace_locked(&mut tx, &profile.id, &quest_id, now).await? {
         ReplaceOutcome::Replaced(_) => {}
         ReplaceOutcome::Spent => {
             return Err(ApiError::new(
@@ -114,8 +125,10 @@ pub async fn post_replace_quest(app: &Arc<App>, req: Req) -> ApiResult {
     }
     let book = tx.economy_quests_get(&profile.id).await?;
     let left = replaces_left(&mut tx, &profile.id, now).await?;
+    let answer = quests_answer(app, &book, left);
+    keep(&mut tx, &profile.id, request.as_ref(), &answer).await?;
     tx.commit().await?;
-    Ok(json(200, quests_answer(app, &book, left)))
+    Ok(json(200, answer))
 }
 
 /// `POST /api/dev/quests` (`AuthLevel::Active`, the dev tools): a quest at once, drawn as an arrival is,

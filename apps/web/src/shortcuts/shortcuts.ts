@@ -1,6 +1,5 @@
-// R2126000: the client's own keyboard shortcuts, each named once, and how a hint writes them.
-// Hints only (CLAUDE.md rule 7): nothing here listens for a key, and no shortcut is added but
-// R2785000's Space, which skips a set piece (game/Game.tsx listens for it).
+// R2126000: the client's own keyboard shortcuts and how a hint writes them. Hints only (rule 7): nothing
+// here listens for a key, and no shortcut is added but R2785000's Space, which skips a set piece (game/Game.tsx).
 import { COARSE_POINTER_QUERY } from "../breakpoints.ts";
 import { INSPECT_KEY_SHORTCUT } from "../cards/inspect/keys.ts";
 import { queryList, subscribeTo } from "../game/mediaQuery.ts";

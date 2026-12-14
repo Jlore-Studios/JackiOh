@@ -26,7 +26,6 @@ const NOTHING: Owed = { ageCheckOwed: false, termsOwed: false };
 /** A lazily-imported route chunk plus a stubbed round trip can outrun the 1 s default. */
 const SLOW = { timeout: 5_000 } as const;
 
-/** The server. `me` is read on every call, so a test can move the account on. */
 function serveAs(initial: Me, consent: { status: number; body: unknown } = { status: 200, body: NOTHING }): {
   calls: Call[];
   set: (next: Me) => void;
@@ -104,7 +103,6 @@ describe("R757000 the age screen at the gate", () => {
     expect(within(prompt).getByTestId(consentTestid.agree)).not.toBeChecked();
     expect(within(prompt).getByTestId(shellTestid.signOut), "a way out").toBeInTheDocument();
 
-    // Nothing is sent until both are answered.
     fireEvent.click(screen.getByTestId(consentTestid.submit));
     expect(screen.getByTestId(consentTestid.birthError)).toBeInTheDocument();
     expect(consentPosts(server.calls)).toHaveLength(0);

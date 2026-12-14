@@ -1,6 +1,4 @@
-// The feature-owned settings slots (`./slots.ts`, R669): one entry per section control,
-// each with a unique id, a render and a reset. The panel integration that proves they mount
-// is `wiring.test.tsx`; here the table's own shape, each slot's control and each reset are pinned.
+// The feature-owned settings slots (`./slots.ts`, R669). The panel integration is `wiring.test.tsx`.
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { Fragment, createElement } from "react";
@@ -14,7 +12,6 @@ import { SETTINGS_SLOTS, type SettingsSlot } from "./slots.ts";
 
 type SlotsModule = typeof import("./slots.ts");
 
-/** The slots as a page load builds them: a fresh module imported inside the test, so the table is made for it. */
 async function freshSlots(): Promise<SlotsModule> {
   vi.resetModules();
   return import("./slots.ts");

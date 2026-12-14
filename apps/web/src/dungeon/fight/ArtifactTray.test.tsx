@@ -1,12 +1,12 @@
-// B23 (DR14 part E, #2706): a side's relics in a tray beside its hero, one icon each in its tier's
-// color, and a button, reachable by keyboard and named for a screen reader, that opens their names,
-// tiers, levels and texts.
+// B23 (DR14 part E, #2706): one icon per relic in its tier's color, and a keyboard-reachable, named button.
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { RunPassiveDef } from "@jackioh/run";
 
+import { resetLocaleForTests } from "../../i18n/i18n.ts";
+import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import { ArtifactTray, type TrayItem } from "./ArtifactTray.tsx";
 import { fightTestid } from "./testids.ts";
 
@@ -24,6 +24,7 @@ const ITEMS: TrayItem[] = [
 
 afterEach(() => {
   cleanup();
+  resetLocaleForTests();
 });
 
 describe("B23 the relic tray", () => {
@@ -87,5 +88,18 @@ describe("B23 the relic tray", () => {
   it("B23 with no relic or blessing, nothing renders", () => {
     const { container } = render(<ArtifactTray side="enemy" items={[]} passives={PASSIVES} />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("R711000 the tray level reads in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      render(<ArtifactTray side="own" items={ITEMS} passives={PASSIVES} />);
+      fireEvent.click(screen.getByRole("button", { name: "Your relics and blessings: 3" }));
+      const list = screen.getByTestId(fightTestid.trayList("own"));
+      expect(within(list).getByTestId(fightTestid.trayItem("own", "lucky-coin"))).toHaveTextContent(`Level ${arabicDigits(1)}`);
+      expect(within(list).getByTestId(fightTestid.trayItem("own", "war-drum"))).toHaveTextContent(`Level ${arabicDigits(2)}`);
+    } finally {
+      restore();
+    }
   });
 });

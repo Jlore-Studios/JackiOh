@@ -33,6 +33,8 @@ import {
   HISTORY_OFFLINE_MESSAGE,
   IMPORT_OFFLINE_MESSAGE,
   IMPORT_UNSAVED_MESSAGE,
+  OFFLINE_MESSAGE,
+  OFFLINE_UNKEPT_MESSAGE,
   RESTORE_OFFLINE_MESSAGE,
   RESTORE_UNSAVED_MESSAGE,
   UNTITLED_DECK,
@@ -500,6 +502,64 @@ describe("offline", () => {
 
     const second = open({ api: server.api, clock: manualClock(), storage });
     expect(second.getSnapshot().decks.map((deck) => deck.id)).toEqual([id]);
+  });
+
+  it("R256 offline with storage missing says the changes will be lost on reload", async () => {
+    const server = fakeServer();
+    const clock = manualClock();
+    const store = open({
+      api: server.api,
+      clock,
+      storage: null,
+      server: response([savedDeck("d1", "Aggro", [fixtureCardId(1)], 1)]),
+    });
+    server.state.offline = true;
+    store.updateDeck("d1", { name: "Aggro v2", cards: [fixtureCardId(1), fixtureCardId(2)] });
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+    expect(store.getSnapshot().status).toEqual({ state: "offline", message: OFFLINE_UNKEPT_MESSAGE });
+    expect(store.getSnapshot().status.message ?? "").toContain("reload will lose them");
+    expect(store.getSnapshot().status.message ?? "").not.toContain("kept on this device");
+  });
+
+  it("R256 offline with a refusing storage says the changes will be lost on reload", async () => {
+    const server = fakeServer();
+    const clock = manualClock();
+    const refusing: StorageLike = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("SecurityError: storage is disabled");
+      },
+      removeItem: () => {},
+    };
+    const store = open({
+      api: server.api,
+      clock,
+      storage: refusing,
+      server: response([savedDeck("d1", "Aggro", [fixtureCardId(1)], 1)]),
+    });
+    server.state.offline = true;
+    store.updateDeck("d1", { name: "Aggro v2", cards: [fixtureCardId(1), fixtureCardId(2)] });
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+    expect(store.getSnapshot().status).toEqual({ state: "offline", message: OFFLINE_UNKEPT_MESSAGE });
+    expect(store.getSnapshot().status.message ?? "").toContain("reload will lose them");
+    expect(store.getSnapshot().status.message ?? "").not.toContain("kept on this device");
+  });
+
+  it("R256 offline with working storage still says the edit is kept on this device", async () => {
+    const server = fakeServer();
+    const storage = memoryStorage();
+    const clock = manualClock();
+    const store = open({
+      api: server.api,
+      clock,
+      storage,
+      server: response([savedDeck("d1", "Aggro", [fixtureCardId(1)], 1)]),
+    });
+    server.state.offline = true;
+    store.updateDeck("d1", { name: "Aggro v2", cards: [fixtureCardId(1), fixtureCardId(2)] });
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+    expect(store.getSnapshot().status.state).toBe("offline");
+    expect(store.getSnapshot().status.message).toBe(OFFLINE_MESSAGE);
   });
 });
 

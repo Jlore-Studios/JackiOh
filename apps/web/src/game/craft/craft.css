@@ -10,6 +10,7 @@
   width: min(1080px, 100%);
   max-width: none;
   max-height: min(92vh, 860px);
+  max-height: min(92dvh, 860px);
   overflow: hidden;
   padding: 0;
   gap: 0;
@@ -236,6 +237,14 @@
   display: none;
 }
 
+/* A press on a keyword block the type cannot take says why, under the row (CraftEditor.tsx). */
+.craft-keyword-reason {
+  margin: 0;
+  font-size: var(--type-sm);
+  color: var(--pal-lacquer-300);
+  overflow-wrap: anywhere;
+}
+
 .craft-suggestions button {
   min-height: 32px;
   font: inherit;
@@ -348,6 +357,7 @@
 @media (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
   .prompt.craft-editor[data-layout="sheet"] {
     max-height: 92vh;
+    max-height: 92dvh;
     padding: 0;
   }
 

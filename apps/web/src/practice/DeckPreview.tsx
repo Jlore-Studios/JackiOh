@@ -1,6 +1,5 @@
-// What the chosen deck is, before Start. The card
-// data is the catalog the worker sends (§5.1: the catalog is public), so this page imports none of its own;
-// until it arrives, or when it cannot be read, the preview says so and Start still works.
+// The chosen deck, before Start, from the catalog the worker sends (§5.1: the catalog is public); until it
+// arrives, or when it cannot be read, Start still works.
 
 import { useMemo, type ReactElement } from "react";
 
@@ -15,7 +14,7 @@ import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { practiceTestid } from "./testids.ts";
 import { printedPrice } from "../game/deckbuilder/filters.ts";
 
-/** The curve's columns, Hearthstone's way: one per cost up to the last, which holds the rest. */
+/** One column per cost up to the last, which holds the rest. */
 const CURVE_COLUMNS = ["0", "1", "2", "3", "4", "5+"] as const;
 type CurveColumn = (typeof CURVE_COLUMNS)[number] | "X";
 
@@ -41,13 +40,12 @@ function previewCards(ids: readonly string[], defs: CardDefs): PreviewCard[] {
 export type DeckPreviewProps = {
   title: string;
   identity: string;
-  /** The deck's card ids; null for the random deck, which is dealt only when the game starts. */
+  /** Null for the random deck, dealt only when the game starts. */
   cards: readonly string[] | null;
-  /** The worker's catalog; null while it loads or when it could not be read. */
+  /** Null while it loads or when it could not be read. */
   defs: CardDefs | null;
-  /** The catalog could not be read, so there is nothing to wait for. */
   defsFailed: boolean;
-  /** #1691: asks for the catalog again; offered beside the failure when given. */
+  /** #1691: asks for the catalog again. */
   onRetry?: () => void;
 };
 
@@ -82,9 +80,9 @@ export function DeckPreview({ title, identity, cards, defs, defsFailed, onRetry 
             const count = counts.get(column) ?? 0;
             return (
               <span key={column} className="deck-preview__bar" data-cost={column} data-count={count}>
-                <span className="deck-preview__bar-count">{count}</span>
+                <span className="deck-preview__bar-count">{formatNumber(count)}</span>
                 <span className="deck-preview__bar-fill" style={{ height: `${String(Math.round((count / tallest) * 100))}%` }} />
-                <span className="deck-preview__bar-cost">{column}</span>
+                <span className="deck-preview__bar-cost">{columnWords(column)}</span>
               </span>
             );
           })}
@@ -114,7 +112,7 @@ export function DeckPreview({ title, identity, cards, defs, defsFailed, onRetry 
   );
 }
 
-/** One card of the list: hover and long-press inspect it as the deck builder's list does (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md). */
+/** Hover and long-press inspect a card as the deck builder's list does (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md). */
 function PreviewRow({ card }: { card: PreviewCard }): ReactElement {
   const def = card.def;
   const locale = useLocale();
@@ -131,8 +129,8 @@ function PreviewRow({ card }: { card: PreviewCard }): ReactElement {
       data-rarity={def?.rarity}
       {...inspect.handlers}
     >
-      <span className="deck-preview__cost" aria-label={t("({cost}) Cost", { cost: String(card.cost) })}>
-        {card.cost}
+      <span className="deck-preview__cost" aria-label={t("({cost}) Cost", { cost: costWords(card.cost) })}>
+        {costWords(card.cost)}
       </span>
       <span className="deck-preview__name">{card.name}</span>
       {inspect.overlay}
@@ -140,7 +138,17 @@ function PreviewRow({ card }: { card: PreviewCard }): ReactElement {
   );
 }
 
+/** A cost in the reader's digits; the X of an X-cost card is a letter and stays one. */
+function costWords(cost: number | "X"): string {
+  return cost === "X" ? cost : formatNumber(cost);
+}
+
+/** A curve column's label: its digits in the reader's, so "5+" reads "٥+" where the reader's digits are Arabic-Indic; "X" stays a letter. */
+function columnWords(column: CurveColumn): string {
+  return column.replace(/\d+/, (digits) => formatNumber(Number(digits)));
+}
+
 function curveLabel(columns: readonly CurveColumn[], counts: ReadonlyMap<CurveColumn, number>): string {
-  const parts = columns.map((column) => t("{count} at {cost}", { count: formatNumber(counts.get(column) ?? 0), cost: column }));
+  const parts = columns.map((column) => t("{count} at {cost}", { count: formatNumber(counts.get(column) ?? 0), cost: columnWords(column) }));
   return t("Mana curve: {columns}", { columns: parts.join(t(", ")) });
 }

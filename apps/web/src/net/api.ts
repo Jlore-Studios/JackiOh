@@ -693,11 +693,12 @@ export function getQuests(token: string): Promise<QuestsResponse> {
 
 /** `POST /api/quests/:questId/replace`: a held quest swapped for another; answers as `GET /api/quests`. */
 export async function replaceQuest(token: string, questId: string): Promise<QuestsResponse> {
-  const answer = await apiRequest<QuestsResponse>(`/api/quests/${encodeURIComponent(questId)}/replace`, {
-    method: "POST",
+  // R2124000: a spend, so a retry of this press sends its key again.
+  const answer = await spendRequest<QuestsResponse>(
+    `/api/quests/${encodeURIComponent(questId)}/replace`,
     token,
-    body: {},
-  });
+    {},
+  );
   // R2125000: the next visit shows what this answer left.
   rememberRead(token, keptPaths.quests, answer);
   return answer;
@@ -806,8 +807,9 @@ export async function openPack(token: string, pack: string): Promise<OpenedPackR
 export type OpenedPacksResponse = { openings: OpenedPackResponse[] };
 
 /**
- * R3212000: `count` packs of one kind (at most `PACKS_OPEN_ALL_MAX`) in one spend, all or nothing. Each
- * opening's `unopened` is what it left, so the last one's counters are the account's.
+ * R3212000: `count` packs of one kind (at most `PACKS_OPEN_ALL_BATCH`) in one spend, all or nothing.
+ * Each opening's `unopened` is what it left, so the last one's counters are the account's. R7052000:
+ * Open all sends one request per batch until every held pack of the kind is open.
  */
 export async function openAllPacks(token: string, pack: string, count: number): Promise<OpenedPacksResponse> {
   const answer = await spendRequest<OpenedPacksResponse>("/api/packs/open-all", token, { pack, count });

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { adminApi } from "./api.ts";
 import { AuthLossProvider } from "./authLoss.ts";
-import { GAME_POLL_MS, Game, WAITING_TEXT, type Opened } from "./Game.tsx";
+import { GAME_POLL_MS, Game, LIVE_UNREAD, WAITING_TEXT, settleLive, type Opened } from "./Game.tsx";
 import { LIVE_GAME, REPLAY_PAGE, seatView } from "./test/canned.ts";
 import { fakeFetch, type Route } from "./test/fakes.ts";
 import { testids } from "./testids.ts";
@@ -94,6 +94,53 @@ describe("Game", () => {
     expect(fake.sent("GET", P1)).toHaveLength(2);
     await advance(GAME_POLL_MS);
     expect(fake.sent("GET", P1)).toHaveLength(3);
+  });
+
+  it("R6024000 a good read then a 404 shows the missing notice with no stale view", async () => {
+    const { fake } = await show(LIVE, { [`GET ${P1}`]: { body: LIVE_GAME } });
+    expect(screen.getByTestId(testids.gameView)).toBeInTheDocument();
+    fake.routes[`GET ${P1}`] = {
+      status: 404,
+      body: { error: { code: "not_found", message: "This game is no longer held." } },
+    };
+    await advance(GAME_POLL_MS);
+    expect(screen.getByTestId(testids.gameMissing)).toHaveTextContent("This game is no longer held.");
+    expect(screen.getByTestId(testids.gameAgain)).toBeInTheDocument();
+    expect(screen.queryByTestId(testids.gameView)).toBeNull();
+    expect(screen.queryByTestId(testids.gameBehind)).toBeNull();
+    expect(fake.sent("GET", P1)).toHaveLength(2);
+    await advance(GAME_POLL_MS * 5);
+    expect(fake.sent("GET", P1)).toHaveLength(2);
+  });
+
+  it("R6024000 a 404 then a good read leaves the view alone, with no missing notice", () => {
+    const missing = settleLive(LIVE_UNREAD, { kind: "missing", message: "This game is no longer held." });
+    expect(missing).toEqual({ answer: null, error: null, missing: "This game is no longer held." });
+    expect(settleLive(missing, { kind: "game", game: LIVE_GAME })).toEqual({
+      answer: LIVE_GAME,
+      error: null,
+      missing: null,
+    });
+  });
+
+  it("R6024000 a failure keeps the last good view, and a 404 after an error clears the error", () => {
+    const good = settleLive(LIVE_UNREAD, { kind: "game", game: LIVE_GAME });
+    const failed = settleLive(good, { kind: "failed", message: "The database is away." });
+    expect(failed).toEqual({ answer: LIVE_GAME, error: "The database is away.", missing: null });
+    expect(settleLive(failed, { kind: "missing", message: "Gone." })).toEqual({
+      answer: null,
+      error: null,
+      missing: "Gone.",
+    });
+  });
+
+  it("R6024000 a 500 after a good read keeps the view and shows the error", async () => {
+    const { fake } = await show(LIVE, { [`GET ${P1}`]: { body: LIVE_GAME } });
+    fake.routes[`GET ${P1}`] = { status: 500, body: { error: { code: "internal", message: "The database is away." } } };
+    await advance(GAME_POLL_MS);
+    expect(screen.getByTestId(testids.loadError)).toHaveTextContent("The database is away.");
+    expect(screen.getByTestId(testids.gameView)).toBeInTheDocument();
+    expect(screen.queryByTestId(testids.gameMissing)).toBeNull();
   });
 
   it("R6024000 a second 404 after Check again shows the notice and the button again", async () => {

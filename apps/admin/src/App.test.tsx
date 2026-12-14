@@ -3,9 +3,9 @@
 
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { App } from "./App.tsx";
+import { App, UNKEPT_NOTICE } from "./App.tsx";
 import { AUTH_MESSAGES, EMAIL_CODE_SENT } from "./auth.ts";
 import { E2E_SESSION_STORAGE_KEY, parseSession, SESSION_STORAGE_KEY } from "./session.ts";
 import { SECOND_FACTOR_NOTICE } from "./SignIn.tsx";
@@ -141,6 +141,64 @@ describe("signing in", () => {
     expect(await screen.findByTestId(testids.signInError)).toHaveTextContent(AUTH_MESSAGES.credentials);
     expect(screen.queryByText(/Invalid login credentials/u)).toBeNull();
     expect(stored()).toBeNull();
+  });
+});
+
+describe("R7089000 a sign-in the tab could not keep", () => {
+  const refuse = (): void => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("quota", "QuotaExceededError");
+    });
+  };
+  const routes = () => ({ ...dashboardRoutes(), [PASSWORD]: tokens(AAL1, "refresh-1"), [USER]: { body: { factors: [] } } });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("R7089000 signing in with refusing storage shows the unkept notice and stays working for the page", async () => {
+    refuse();
+    fakeFetch(routes());
+    const user = userEvent.setup();
+    render(<App />);
+    await signInWithPassword(user);
+
+    expect(await screen.findByTestId(testids.dashboard)).toBeInTheDocument();
+    const notice = screen.getByTestId(testids.unkept);
+    expect(notice).toHaveTextContent(UNKEPT_NOTICE);
+    expect(notice).toHaveTextContent(/tab/u);
+    expect(within(notice).getByTestId(testids.unkeptRetry)).toHaveTextContent("Try again");
+    expect(stored()).toBeNull();
+  });
+
+  it("R7089000 Try again keeps the notice while storage refuses and stores once it works; a kept sign-in stays silent", async () => {
+    refuse();
+    fakeFetch(routes());
+    const user = userEvent.setup();
+    render(<App />);
+    await signInWithPassword(user);
+    await screen.findByTestId(testids.dashboard);
+
+    await user.click(screen.getByTestId(testids.unkeptRetry));
+    expect(screen.getByTestId(testids.unkept)).toBeInTheDocument();
+    expect(screen.getByTestId(testids.dashboard)).toBeInTheDocument();
+    expect(stored()).toBeNull();
+
+    vi.restoreAllMocks();
+    await user.click(screen.getByTestId(testids.unkeptRetry));
+    expect(screen.queryByTestId(testids.unkept)).toBeNull();
+    expect(stored()?.accessToken).toBe(AAL1);
+    expect(screen.getByTestId(testids.dashboard)).toBeInTheDocument();
+  });
+
+  it("R7089000 a kept sign-in shows no notice", async () => {
+    fakeFetch(routes());
+    const user = userEvent.setup();
+    render(<App />);
+    await signInWithPassword(user);
+    expect(await screen.findByTestId(testids.dashboard)).toBeInTheDocument();
+    expect(screen.queryByTestId(testids.unkept)).toBeNull();
+    expect(stored()?.accessToken).toBe(AAL1);
   });
 });
 

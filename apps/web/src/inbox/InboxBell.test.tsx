@@ -111,7 +111,6 @@ const DECKS = {
   limits: { decks: 20, trios: 10, nameLength: 40 },
 };
 
-/** The reads the bell makes, and a plain answer to each answer the panel sends; `state` changes as the stub is answered. */
 function serve(state: World, special?: (call: Call) => Reply | Promise<Reply> | undefined): StubServer {
   return stubServer((call) => {
     const answer = special?.(call);
@@ -182,7 +181,6 @@ function kinds(panel: HTMLElement): (string | null)[] {
     .map((each) => each.getAttribute("data-kind"));
 }
 
-/** How many times the bell's lists were read. */
 function reads(server: StubServer, path: string): number {
   return server.to("GET", path).length;
 }
@@ -212,7 +210,6 @@ describe("R3729002 the bell", () => {
       signIn("tok-inbox");
       serve(world());
       shell();
-      // No read of the challenges yet: no bell, as the Friends button has none.
       expect(screen.queryByTestId(inboxTestid.bell)).toBeNull();
       const button = await bell();
       expect(button).toHaveAccessibleName("Inbox");
@@ -279,7 +276,6 @@ describe("R3729002 the bell", () => {
       }, SOON);
       expect(JSON.parse(window.localStorage.getItem(INBOX_SEEN_KEY) ?? "[]")).toEqual([replayKey(SHARED)]);
 
-      // Another visit: the replay was seen, so only what needs an answer counts.
       cleanup();
       resetInboxForTests();
       shell();
@@ -298,7 +294,6 @@ describe("R3729002 the bell", () => {
       await settle({ macrotasks: 5 });
       expect(readSession()).toBeNull();
       expect(screen.queryByTestId(inboxTestid.bell)).toBeNull();
-      // Signed out the bell reads nothing of its own.
       expect(reads(server, "/api/daily")).toBe(0);
       expect(reads(server, "/api/friends")).toBe(0);
       expect(reads(server, "/api/replays/shared")).toBe(0);
@@ -390,7 +385,6 @@ describe("R3729002 a live challenge in the inbox", () => {
       expect(joins).toHaveLength(1);
       expect(joins[0]?.body).toEqual({ mode: "random" });
       expect(server.to("POST", "/api/challenges/ch-1/decline")).toHaveLength(0);
-      // The answer reads the lists again.
       await waitFor(() => {
         expect(reads(server, "/api/daily")).toBeGreaterThan(before);
       }, SOON);
@@ -448,7 +442,6 @@ describe("R3729002 a live challenge in the inbox", () => {
       expect(await within(panel).findByTestId(inboxTestid.error, undefined, SOON)).toHaveTextContent("finish your current match first");
       expect(window.location.pathname).toBe("/collection");
       expect(server.to("POST", "/api/rooms/HJK134/join")).toHaveLength(1);
-      // The row stays, to try again or to open the lobby.
       expect(within(row(panel, "challenge")).getByTestId(inboxTestid.accept)).not.toBeDisabled();
       expect(within(row(panel, "challenge")).getByTestId(inboxTestid.lobby)).toBeInTheDocument();
     },
@@ -579,7 +572,6 @@ describe("R3729002 the other kinds in the inbox", () => {
       }, SOON);
       const panel = await openPanel();
       const invites = within(panel).getAllByTestId(inboxTestid.item);
-      // The newest invite first.
       expect(invites.map((each) => each.getAttribute("data-key"))).toEqual(["invite:COOPCD", "invite:K7Q2XM"]);
       expect(invites[0]).toHaveTextContent("Bob#3 invites you to a co-op lobby");
       expect(invites[1]).toHaveTextContent("Ann#2 invites you to a 1v1 lobby");
@@ -593,7 +585,6 @@ describe("R3729002 the other kinds in the inbox", () => {
       await waitFor(() => {
         expect(screen.queryByTestId(inboxTestid.panel)).toBeNull();
       }, SOON);
-      // Joined: the invite is answered, so it is not listed again.
       fireEvent.click(await bell());
       expect(await screen.findByTestId(inboxTestid.empty, undefined, SOON)).toBeInTheDocument();
     },
@@ -696,7 +687,6 @@ describe("R3729002 what the bell reads", () => {
       shell();
       const first = await openPanel();
       await within(first).findByTestId(inboxTestid.item, undefined, SOON);
-      // Close it, let the next read fail, and open it again: opening reads the lists again.
       fireEvent.keyDown(document.body, { key: "Escape" });
       await waitFor(() => {
         expect(screen.queryByTestId(inboxTestid.panel)).toBeNull();
@@ -774,7 +764,6 @@ describe("R5659000 an answer in the panel takes its toast away", () => {
         socket.deliver({ type: "notification", notification: feedRow(1, "friendRequest", "rq-1") });
         expect(await screen.findByTestId(inboxTestid.toast, undefined, SOON)).toHaveAttribute("data-kind", "friendRequest");
 
-        // Another request answered: its subject differs, so the toast stays.
         fireEvent.click(within(keyed(panel, "request:rq-2")).getByTestId(inboxTestid.decline));
         await waitFor(() => {
           expect(server.to("POST", "/api/friends/requests/rq-2/decline")).toHaveLength(1);

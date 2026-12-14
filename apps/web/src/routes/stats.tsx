@@ -631,7 +631,7 @@ function OutputsTable({
         <HiddenRowsNote
           text={
             hidden === 1
-              ? t("1 output hidden: not enough games")
+              ? t("{count} output hidden: not enough games", { count: formatNumber(1) })
               : t("{count} outputs hidden: not enough games", { count: formatNumber(hidden) })
           }
           onShowAll={() => onRows("all")}
@@ -778,7 +778,7 @@ function OutcomesTables({
         <HiddenRowsNote
           text={
             hidden === 1
-              ? t("1 outcome from another edition hidden")
+              ? t("{count} outcome from another edition hidden", { count: formatNumber(1) })
               : t("{count} outcomes from other editions hidden", { count: formatNumber(hidden) })
           }
           onShowAll={() => onRows("all")}
@@ -3085,7 +3085,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                           <ul className="stats-drilldown-list">
                             {drillDownData.byTurn.map((row) => (
                               <li key={row.turn} className="stats-drilldown-item">
-                                <span className="stats-drilldown-label">{t("Turn {turn}:", { turn: row.turn })}</span>{" "}
+                                <span className="stats-drilldown-label">{t("Turn {turn}:", { turn: formatNumber(row.turn) })}</span>{" "}
                                 <span>
                                   {row.winRate !== null ? `${Math.round(row.winRate * 100)}%` : "—"}{" "}
                                   {gamesParen(row.games)}

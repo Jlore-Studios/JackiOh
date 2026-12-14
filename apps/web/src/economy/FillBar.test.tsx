@@ -1,4 +1,4 @@
-// The bar that fills (#1658). Fake timers move the bar; nothing here waits in real time.
+// The bar that fills (#1658). Fake timers move the bar; nothing waits in real time.
 
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { existsSync, readFileSync } from "node:fs";
@@ -51,7 +51,6 @@ function advance(ms: number): void {
   });
 }
 
-/** The system's reduced-motion switch, on for the test. */
 function systemReducesMotion(): void {
   vi.spyOn(window, "matchMedia").mockImplementation(
     (query: string) =>
@@ -106,7 +105,7 @@ describe("#1658 a bar that fills", () => {
     const onDone = vi.fn<() => void>();
     render(<FillBar label="Card token bar" size={20} value={3} from={18} fills={1} testid={ID} onFill={onFill} onDone={onDone} />);
 
-    // The native progress rests at the server's value from the start: the picture moves, it does not.
+    // The native progress rests at the server's value: the picture moves, it does not.
     expect(bar()).toHaveAttribute("data-state", "filling");
     expect(bar()).toHaveAttribute("data-bursts", "0");
     expect(progress().value).toBe(3);
@@ -200,7 +199,6 @@ describe("#1658 a bar that fills", () => {
     expect(calls).toEqual(["fill 1"]);
     expect(fillTransform()).toBe("scaleX(1)");
 
-    // The second step's bar of 100 takes a whole sweep's time from 0.
     advance(BURST_MS);
     expect(fillTransform()).toBe("scaleX(0)");
     expect(sweepMs()).toBe(`${String(FILL_MS)}ms`);
@@ -209,7 +207,6 @@ describe("#1658 a bar that fills", () => {
     advance(1);
     expect(calls).toEqual(["fill 1", "fill 2"]);
 
-    // Then it rests at 10 of the step after, 50.
     advance(BURST_MS);
     advance(segmentMs({ from: 0, to: 10, burst: false }, 50));
     expect(calls).toEqual(["fill 1", "fill 2", "done"]);
@@ -263,7 +260,6 @@ describe("#1658 a bar that fills", () => {
 });
 
 describe("#1658 reduced motion", () => {
-  /** Whichever switch is on, the end state is drawn at once and every callback has run. */
   function expectEndStateAtOnce(onFill: Mock<(fill: number) => void>, onDone: Mock<() => void>): void {
     expect(progress().value).toBe(3);
     expect(bar()).toHaveAttribute("data-state", "resting");
@@ -357,7 +353,6 @@ describe("#1658 reduced motion", () => {
 
 type Block = { prelude: string; body: string };
 
-/** The top-level `prelude { body }` blocks of a stylesheet's comment-free text. */
 function blocks(text: string): Block[] {
   const out: Block[] = [];
   let depth = 0;
@@ -379,7 +374,6 @@ function blocks(text: string): Block[] {
   return out;
 }
 
-/** The property names a declaration list holds. */
 function properties(body: string): string[] {
   return body
     .split(";")
@@ -387,7 +381,7 @@ function properties(body: string): string[] {
     .filter((name) => name !== "");
 }
 
-/** The stylesheet as text: vitest stubs CSS imports, so the file is read from the test's working directory. */
+/** Vitest stubs CSS imports, so the file is read from the test's working directory. */
 const sheet: string = (() => {
   for (const candidate of ["src/economy/economy.css", "apps/web/src/economy/economy.css"]) {
     const path = resolve(process.cwd(), candidate);
@@ -442,7 +436,7 @@ describe("#1658 economy.css", () => {
       expect(animation, rule.prelude).not.toBeNull();
       used.add(animation![1]!);
     }
-    // Every keyframes is played somewhere in the gate, and only there.
+    // Every keyframes is played in the gate, and only there.
     expect([...used].sort()).toEqual(keyframes.map((block) => block.prelude.replace("@keyframes ", "")).sort());
   });
 

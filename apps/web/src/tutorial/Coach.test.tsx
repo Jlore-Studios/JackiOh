@@ -1,5 +1,4 @@
-// The coach on the board (tutorial/Coach.tsx, fed by tutorial/tracker.ts), on a small fake lesson
-// script and a fake controller, so nothing here depends on the real lessons.
+// The coach on the board (Coach.tsx, fed by tracker.ts), on a fake lesson script and controller.
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -95,7 +94,6 @@ function snap(view: PlayerView, legal: ActionBody[] = [PLAY, { type: "endTurn" }
   return { view, legal, aiToAct, error: null };
 }
 
-/** The board's elements the coach points at, each with a laid-out box (jsdom has no layout). */
 function boardWith(ids: readonly string[]): HTMLElement {
   const root = document.createElement("div");
   root.setAttribute("data-testid", "fake-board");
@@ -116,7 +114,7 @@ let tracker: CoachTracker | null = null;
 type DockStub = { set(matches: boolean): void; restore(): void };
 let dockStub: DockStub | null = null;
 
-/** The board's phone layouts as `matchMedia(COACH_DOCK_QUERY)` reports them; `set` fires the query's `change`. */
+/** Phone layouts as `matchMedia(COACH_DOCK_QUERY)` reports them; `set` fires the query's `change`. */
 function phoneLayout(matches: boolean): DockStub {
   const listeners = new Set<() => void>();
   let now = matches;
@@ -148,13 +146,11 @@ function phoneLayout(matches: boolean): DockStub {
   return dockStub;
 }
 
-/** jsdom lays nothing out: give the coach's text the heights a clamped (or unclamped) text has. */
 function textHeights(scrollHeight: number, clientHeight: number): void {
   const text = bubble().querySelector(".coach__text");
   if (!(text instanceof HTMLElement)) throw new Error("the coach has no text");
   Object.defineProperty(text, "scrollHeight", { configurable: true, get: () => scrollHeight });
   Object.defineProperty(text, "clientHeight", { configurable: true, get: () => clientHeight });
-  // The coach re-measures on a resize as well as on its timer.
   act(() => {
     window.dispatchEvent(new Event("resize"));
   });
@@ -177,7 +173,7 @@ function bubble(): HTMLElement {
   return screen.getByTestId(tutorialTestid.coach);
 }
 
-/** The bubble's buttons, by their text. There is no Skip step (R314): at most "Got it". */
+/** The bubble's buttons by text. No Skip step (R314): at most "Got it". */
 function buttonsInBubble(): string[] {
   return within(bubble())
     .queryAllByRole("button")
@@ -220,7 +216,7 @@ describe("the coach bubble", () => {
     expect(buttonsInBubble()).toEqual(["Got it"]);
   });
 
-  it("#7060 the visible step counter reads in the reader's digits, and its aria-label keeps Latin digits", () => {
+  it("#7060 the visible step counter reads in the reader's digits, and so does its aria-label (#7124)", () => {
     const restore = writeArabicDigits();
     try {
       const source = fakeSource();
@@ -229,7 +225,8 @@ describe("the coach bubble", () => {
       const el = bubble();
       expect(el).toHaveTextContent(`${arabicDigits(1)} / ${arabicDigits(3)}`);
       expect(el).not.toHaveTextContent("1 / 3");
-      expect(el.querySelector('[aria-label="Step 1 of 3"]')).not.toBeNull();
+      expect(el.querySelector(`[aria-label="Step ${arabicDigits(1)} of ${arabicDigits(3)}"]`)).not.toBeNull();
+      expect(el.querySelector('[aria-label="Step 1 of 3"]')).toBeNull();
     } finally {
       restore();
     }
@@ -360,7 +357,6 @@ describe("the coach bubble", () => {
     const source = fakeSource();
     source.push(snap(myTurn(2, { active: "p2" }), [], true));
     mount(source, boardWith([]));
-    // The welcome has no `when`, so it shows even now; Got it reaches "play".
     fireEvent.click(screen.getByTestId(tutorialTestid.coachAck));
     const el = bubble();
     expect(el).toHaveAttribute("data-coach-mode", "waiting");
@@ -430,8 +426,8 @@ describe("the coach bubble", () => {
     fireEvent.click(screen.getByTestId(tutorialTestid.coachAck));
     expect(bubble()).toHaveAttribute("data-coach-step", "play");
 
-    // The board draws `data-animating` in the render after the snapshot (Game.tsx plans the events in a
-    // layout effect), which here is after the coach's own effect has run.
+    // The board draws `data-animating` in the render after the snapshot (Game.tsx plans in a layout
+    // effect), here after the coach's own effect has run.
     act(() => {
       source.push(snap(myTurn(1, { you: emptySide("p1", { hand: [] }) }), [{ type: "endTurn" }]));
     });
@@ -639,7 +635,7 @@ describe("the coach on a phone: a panel between the HUD and the board", () => {
     });
     expect(bubble()).toHaveAttribute("data-coach-dock", "panel");
     expect(bubble()).toHaveAttribute("data-coach-step", "welcome");
-    // The same element, so the focus stays where it was.
+    // The same element, so focus stays.
     expect(screen.getByTestId(tutorialTestid.coachAck)).toBe(ack);
     expect(ack).toHaveFocus();
 

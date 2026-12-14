@@ -3,6 +3,7 @@
 
 import { useCallback, useId, useState, type ReactElement } from "react";
 
+import { LoadError } from "./LoadError.tsx";
 import { shown, useRead, VOLATILITY_DECIMALS, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
 import type { AdminRating, Ladder } from "./types.ts";
@@ -25,11 +26,7 @@ export function Rating({ api, revision, working, run }: SectionProps): ReactElem
     <section data-testid={testids.rating} aria-labelledby={`${ids}-heading`}>
       <h2 id={`${ids}-heading`}>Rating</h2>
       <p>On a strict server a hand-set rating is off the public ladder until reset.</p>
-      {read.error === null ? null : (
-        <p className="error" data-testid={testids.loadError}>
-          {read.error}
-        </p>
-      )}
+      <LoadError error={read.error} retry={read.retry} />
       {read.value === null ? <p>…</p> : null}
       <div className="cards">
         {(read.value?.ladders ?? []).map((rating) => {
