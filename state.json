@@ -1320,7 +1320,7 @@
       "provider": "claude-3",
       "queued_at": "2026-12-12T02:41:10Z",
       "requested_by": "jgoetzmann",
-      "run_id": "pending:94b3af84-1797255570",
+      "run_id": "49299619992",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-14T13:40:22Z",
       "stop_requested": false,
