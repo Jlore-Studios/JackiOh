@@ -44962,6 +44962,15 @@
       "failures": 0,
       "feedback_since": "2026-12-14T22:50:12Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-14T22:56:28Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-6",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- Bash: {\"command\": \"sed -n 1,40p .bot-notes.md; git status --short | head; sed -n 1490,1535p apps/web/src/routes/match.test.tsx\"}\n- Bash: {\"command\": \"cd apps/web && for i in 1 2 3; do pnpm exec vitest run --project web src/routes/match.test.tsx -t \\\"takes a series game\\\" 2>&1 | tail -8; done\", \"timeout\": 600000}\n- Bash: {\"command\": \"pnpm exec vitest run --project web src/routes/match.test.tsx -t \\\"takes a series game\\\" 2>&1 | head -30\", \"timeout\": 600000}\n- said: Need the WASM build first.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7352 && sh scripts/build-wasm.sh 2>&1 | tail -5\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd apps/web && for i in 1 2 3; do pnpm exec vitest run --project web src/routes/match.test.tsx 2>&1 | tail -8; done\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the landing reads reduced motion through the shared hook\", \"ci_local\": \"passed\"} --> I changed nothing for this revision. The failing test passes locally on this branch, so the harness should run CI again on this head. **The failure.** CI's `web (unit 1\u2026"
+      },
       "interruptions": 0,
       "issue": 7348,
       "kind": "revise",
