@@ -45675,14 +45675,27 @@
     "7249": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49298349675",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-14T13:47:00Z",
-        "until": "2026-12-14T14:17:00Z"
-      },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7267,
+          5320,
+          7162,
+          7167
+        ],
+        "building": [
+          5320,
+          7162,
+          7167
+        ],
+        "ends": "2026-12-14T15:48:19Z",
+        "paths": [
+          "crates/tools/tests/acceptance.rs",
+          "crates/cards/patches/pending/<slug>.json",
+          "spec/08-catalog/8.13-infinite-assault.md"
+        ],
+        "since": "2026-12-14T13:48:19Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T13:35:52Z",
