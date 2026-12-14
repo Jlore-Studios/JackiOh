@@ -1,6 +1,6 @@
 // A match socket's state in a player's words: the match bar's, the Duos screen's (whose DuosConnection names the same six states, #2644, R3767000) and the watch screen's (#7099).
 
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import type { ConnectionState } from "./net.ts";
 
 /** A connection state in a player's words, for the match bar and the wait before the board. */
@@ -19,6 +19,11 @@ export function connectionWords(state: ConnectionState): string {
     case "elsewhere":
       return t("This game is open in another tab or on another device");
   }
+}
+
+/** The server's `watchers {count}` frame in a player's words, shared by the 1v1 and Duos status lines (#7124): the count in the reader's digits. */
+export function watchersWords(count: number): string {
+  return count === 1 ? t("A friend is watching") : t("{count} friends are watching", { count: formatNumber(count) });
 }
 
 /** The watch socket's states: the match socket's minus the mid-game ones, since a watcher only opens, waits or gives up. */

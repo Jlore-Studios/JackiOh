@@ -5,7 +5,7 @@
 import { useId, useState, type ReactElement } from "react";
 
 import { readerName } from "../../cards/chinese.ts";
-import { t } from "../../i18n/i18n.ts";
+import { formatNumber, t } from "../../i18n/i18n.ts";
 import { ChangeList } from "../../patches/ChangeList.tsx";
 import { useLoaded, usePatchSource } from "../../patches/context.tsx";
 import { loadNewestChanges, type ChangedCard, type NewestChanges } from "../../patches/deckChanges.ts";
@@ -48,7 +48,7 @@ export default function DeckPatchBadge({
           setOpen((was) => !was);
         }}
       >
-        {count === 1 ? t("{count} card changed in {version}", { count, version }) : t("{count} cards changed in {version}", { count, version })}
+        {count === 1 ? t("{count} card changed in {version}", { count: formatNumber(count), version }) : t("{count} cards changed in {version}", { count: formatNumber(count), version })}
       </button>
       <div id={listId} className="ws-patch-panel" hidden={!open}>
         {open ? (
