@@ -23,7 +23,9 @@ export const DORMANT_STYLE = {
 
 /** A minion's `data-dormant`: "true" when no countdown wakes it, else the turns left; undefined while awake. */
 export function dormantAttr(dormant: FaceModel["dormant"]): string | undefined {
-  if (dormant === undefined || dormant === null) return undefined;
+  // A face always carries `dormant` (DormantFace | null, never left out: crates/shared/src/face/types.rs), so null is the
+  // only awake value; a check for undefined could never change the answer (#7162).
+  if (dormant === null) return undefined;
   return dormant.turns === null ? "true" : String(dormant.turns);
 }
 

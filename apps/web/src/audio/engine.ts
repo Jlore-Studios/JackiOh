@@ -147,7 +147,7 @@ export type AudioEngineOptions = {
 // Defaults
 
 /** How long after a cue's last sample its gain node is disconnected. */
-const DISCONNECT_GRACE_MS = 250;
+export const DISCONNECT_GRACE_MS = 250;
 
 function defaultContextFactory(): (() => AudioContext) | null {
   const w = window as unknown as {
@@ -1210,7 +1210,13 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     scope: ScopeRec | null,
   ): boolean {
     try {
-      if (!accepting() || ctx === null) return false;
+      if (
+        !accepting() ||
+        // Stryker disable next-line ConditionalExpression: accepting() is already false while ctx is null; this narrows ctx for TypeScript
+        ctx === null
+      ) {
+        return false;
+      }
       if (!voiceWanted()) return false;
       if (defId === HIDDEN_DEF_ID) return false;
       const delay = delayMs ?? 0;
@@ -1258,6 +1264,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
       if (busy || disposed) return;
       const held = heldPreload;
       heldPreload = null;
+      // Stryker disable next-line ConditionalExpression: true is equivalent, as preloadVoices(null) throws inside its own try before it changes anything (false: the B58 held-preload tests)
       if (held !== null) preloadVoices(held);
       pumpPrefetch();
     } catch {
@@ -1281,7 +1288,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     }
     for (const line of waiting) if (line.scope === rec) setOutcome(line, "dropped");
     waiting = waiting.filter((line) => line.scope !== rec);
-    waitingForTables = waitingForTables.filter((item) => item.scope !== rec);
+    // Its lines waiting for the tables need no filter: queueOrPlayVoice refuses a closed scope's line when they land.
     if (ctx !== null) {
       const t = ctx.currentTime;
       for (const cue of [...rec.cues]) {
@@ -1300,6 +1307,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
           } catch {
             // Already gone.
           }
+          // Stryker disable next-line CallExpression: only frees the node; a closed scope's set is never read again (closeScope returns at rec.closed, guarded refuses every play)
           rec.cues.delete(cue);
         }
       });
@@ -1313,13 +1321,10 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   function scope(): AudioScope {
     const rec: ScopeRec = { id: nextScopeId++, closed: false, cues: new Set<GainNode>() };
     scopes.add(rec);
+    // No try: each play it guards catches its own errors and answers false.
     const guarded = <T>(run: () => T, fallback: T): T => {
-      try {
-        if (rec.closed || disposed) return fallback;
-        return run();
-      } catch {
-        return fallback;
-      }
+      if (rec.closed || disposed) return fallback;
+      return run();
     };
     return {
       playSfx: (id, params, delayMs, options) =>
@@ -1351,25 +1356,32 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
       }
     }
     for (const id of timers) clearTimeout(id);
+    // Stryker disable next-line CallExpression: only frees the ids, each cleared above; dispose returns at `disposed` before it could read them again
     timers.clear();
     unsubscribeLifecycle?.();
+    // Stryker disable next-line CallExpression: only frees the listener; setSfx returns at `disposed`, so one left behind changes nothing
     unsubscribeSfx();
     unsubscribe?.();
     unsubscribe = null;
     if (channel?.phase === "speaking") {
       try {
+        // Stryker disable next-line OptionalChaining: a line is "speaking" only through speakNow, which fails it when speech is null
         speech?.cancel();
       } catch {
         // Nothing to stop.
       }
     }
     setChannel(null);
+    // Stryker disable next-line CallExpression: setChannel(null) told them last, and after dispose begin() refuses (accepting()), so the channel never changes again
     speakingListeners.clear();
     stateListeners.clear();
+    // Stryker disable next-line ArrayDeclaration: after dispose no line leaves the queue (startNext returns at accepting()), and a scope made later matches none
     waiting = [];
+    // Stryker disable next-line ArrayDeclaration: onTablesLoaded returns at `disposed`, so this queue is never read again
     waitingForTables = [];
     heldPreload = null;
     prefetchRest = null;
+    // Stryker disable next-line ConditionalExpression: true is equivalent, as a null ctx's close() throws into the catch below, which drops it as it drops a closed one (false: the dispose tests)
     if (ctx !== null) {
       try {
         void ctx.close().catch(() => {});
@@ -1404,15 +1416,29 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
         speakingListeners.delete(listener);
       };
     },
-    musicOutput: () => (ctx === null || buses === null || disposed ? null : { context: ctx, input: buses.music }),
+    musicOutput: () =>
+      buses === null ||
+      disposed ||
+      // Stryker disable next-line ConditionalExpression: ctx is null only while buses is too (createFresh sets ctx before buses, teardownClosed clears both); this narrows ctx for TypeScript
+      ctx === null
+        ? null
+        : { context: ctx, input: buses.music },
     // R3332002, R4512000: closed while the page is hidden.
     sfxOutput: () =>
-      ctx === null || buses === null || disposed || visibility() === "hidden"
+      buses === null ||
+      disposed ||
+      visibility() === "hidden" ||
+      // Stryker disable next-line ConditionalExpression: as in musicOutput
+      ctx === null
         ? null
         : { context: ctx, input: buses.sfx },
     // R4512000: closed while the page is hidden.
     crowdOutput: () =>
-      ctx === null || buses === null || disposed || visibility() === "hidden"
+      buses === null ||
+      disposed ||
+      visibility() === "hidden" ||
+      // Stryker disable next-line ConditionalExpression: as in musicOutput
+      ctx === null
         ? null
         : { context: ctx, crowd: buses.crowd },
     subscribeState: (listener) => {

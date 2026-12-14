@@ -372,16 +372,17 @@ pub fn assault_day_deck(date_json: &str) -> Result<String, String> {
     let day_seed = jackioh_run::assault_day_seed(&date)?;
     let seed = format!("{day_seed}-deck");
     let mut rng = Rng::new(&seed, 0);
-    let deck = jackioh_ai::build_ai_deck(
-        &mut rng,
-        DECK_SIZE,
-        &jackioh_ai::AiDeckOptions {
-            banned: Some(Vec::new()),
-            gated_sets: Some(Vec::new()),
-            ..Default::default()
-        },
-    );
+    let deck = jackioh_ai::build_ai_deck(&mut rng, DECK_SIZE, &day_deck_options());
     to_json(&deck)
+}
+
+/// R258: a human's random deck: no shadow ban and no gated set, whatever the AI's own defaults hold.
+fn day_deck_options() -> jackioh_ai::AiDeckOptions {
+    jackioh_ai::AiDeckOptions {
+        banned: Some(Vec::new()),
+        gated_sets: Some(Vec::new()),
+        ..Default::default()
+    }
 }
 
 // The engine (SURFACE §6.1)
@@ -501,16 +502,25 @@ fn preview(sets: &[engine::SetName]) -> Result<(), String> {
     Ok(())
 }
 
+// The stand-in has a module of its own, so a mutant of it is named apart from the real body's, which the
+// default build (cargo-mutants' included) compiles out.
 #[cfg(not(feature = "preview"))]
-fn preview(sets: &[engine::SetName]) -> Result<(), String> {
-    if sets.is_empty() {
-        return Ok(());
+mod preview_stub {
+    use jackioh_engine as engine;
+
+    pub(super) fn preview(sets: &[engine::SetName]) -> Result<(), String> {
+        if sets.is_empty() {
+            return Ok(());
+        }
+        Err(
+            "previewSets: this module was built without the `preview` feature, so it previews no set (R1420)"
+                .to_owned(),
+        )
     }
-    Err(
-        "previewSets: this module was built without the `preview` feature, so it previews no set (R1420)"
-            .to_owned(),
-    )
 }
+
+#[cfg(not(feature = "preview"))]
+use preview_stub::preview;
 
 // The AI (SURFACE §9)
 
@@ -1052,8 +1062,10 @@ mod duos_bodies {
     }
 }
 
+// The stand-ins are named apart from the real bodies (`duos_stubs`, `duos_bodies`), so a mutant of one is
+// told from a mutant of the other, which the default build (cargo-mutants' included) compiles out.
 #[cfg(not(feature = "duos"))]
-mod duos_bodies {
+mod duos_stubs {
     fn absent(what: &str) -> String {
         format!(
             "{what}: this module was built without the `duos` feature, which only development builds turn on (/dev/duos)"
@@ -1081,7 +1093,10 @@ mod duos_bodies {
     }
 }
 
+#[cfg(feature = "duos")]
 pub use duos_bodies::{duos_begin, duos_create, duos_legal_actions, duos_reduce, duos_view_for};
+#[cfg(not(feature = "duos"))]
+pub use duos_stubs::{duos_begin, duos_create, duos_legal_actions, duos_reduce, duos_view_for};
 
 #[cfg(test)]
 mod engine_body_tests {
@@ -1661,6 +1676,50 @@ mod assault_body_tests {
         assert_eq!(at, expected);
         assert_eq!(at.commanders.len(), 12);
     }
+
+    #[test]
+    fn assault_constants_body_serializes_the_modes_numbers() {
+        assert_eq!(assault_constants(), to_json(&jackioh_run::assault_constants()));
+    }
+
+    /// The attempt's first fight, its log empty: a fight not over reports the run's refusal as `error`.
+    #[test]
+    fn assault_fight_report_body_serializes_the_runs_report() {
+        jackioh_cards::register_all();
+        let content = assault_content().unwrap();
+        let day_text = assault_day("\"2026-11-23\"", &content).unwrap();
+        let day: AssaultDay = serde_json::from_str(&day_text).unwrap();
+        let deck: Vec<String> = serde_json::from_str(&assault_day_deck("\"2026-11-23\"").unwrap()).unwrap();
+        let setup = AssaultSetup {
+            date: "2026-11-23".into(),
+            deck,
+            source: jackioh_run::AssaultDeckSource::DayDeck,
+            start_level: 1,
+            attempt: 1,
+        };
+        let record = AssaultRecord {
+            date: "2026-11-23".into(),
+            best: 0,
+            checkpoints: vec![],
+            attempts: 0,
+            repelled_on: None,
+        };
+        let state = jackioh_run::assault_create(&setup, &record, &day).unwrap();
+        let fighting = jackioh_run::assault_reduce(&state, &day, &AssaultAction::Fight).unwrap();
+        let fight = jackioh_run::assault_fight_setup(&fighting, &day).expect("a fight is being played");
+        let game = json!({
+            "seed": fight.seed,
+            "decks": [fight.human_deck, fight.enemy_deck],
+            "handicaps": { "p1": fight.human_handicap, "p2": fight.enemy_handicap },
+            "log": [],
+        });
+        let input: ReplayInput = serde_json::from_value(game.clone()).unwrap();
+        let refusal =
+            jackioh_run::assault_fight_report(&input, PlayerId::P1).expect_err("the fight is not over");
+        let answer: Value =
+            serde_json::from_str(&assault_fight_report(&game.to_string(), "\"p1\"").unwrap()).unwrap();
+        assert_eq!(answer, json!({ "error": refusal }));
+    }
 }
 
 #[cfg(test)]
@@ -2032,5 +2091,710 @@ mod ai_competence_tests {
             json!({ "percent": 100, "level": "Simple", "levelPenalty": 0, "sweep": "clear", "sweepPenalty": 0 })
         );
         assert_eq!(ai_competence("no-such-card").unwrap(), "null");
+    }
+}
+
+/// What the bodies' tests below share: a game from two random human decks, and one played on by §10.7's
+/// random policy.
+#[cfg(test)]
+mod body_fixtures {
+    use super::*;
+
+    /// The most policy steps `played` takes before it gives up.
+    const MAX_STEPS: usize = 600;
+
+    /// R258: a human's random deck from `rng_seed`, as `assault_day_deck` deals one.
+    pub fn deck(rng_seed: &str) -> Vec<String> {
+        jackioh_cards::register_all();
+        jackioh_ai::build_ai_deck(&mut Rng::new(rng_seed, 0), DECK_SIZE, &day_deck_options())
+    }
+
+    pub fn setup(seed: &str) -> CreateGameArgs {
+        serde_json::from_value(json!({ "seed": seed, "decks": [deck("deck-a"), deck("deck-b")] })).unwrap()
+    }
+
+    /// The game `seed` at its mulligan, `begin_game` run.
+    pub fn begun(seed: &str) -> GameState {
+        engine::begin_game(&engine::create_game(&setup(seed))).state
+    }
+
+    /// The game from `begun(seed)` with each seat to act playing §10.7's random policy, up to the first
+    /// state `stop` answers for (given the actions accepted so far).
+    pub fn played<T>(seed: &str, mut stop: impl FnMut(&GameState, &[Action]) -> Option<T>) -> T {
+        let mut state = begun(seed);
+        let mut log: Vec<Action> = Vec::new();
+        let mut rng = Rng::new(&format!("{seed}-policy"), 0);
+        for step in 0..MAX_STEPS {
+            if let Some(found) = stop(&state, &log) {
+                return found;
+            }
+            let seat = engine::seat_to_act(&state).expect("a seat owes an action");
+            let body = jackioh_ai::random_action(&state, seat, &mut rng).expect("the policy acts");
+            let action = Action::new(body, seat, format!("n{step}"));
+            let result = engine::reduce(&state, &action);
+            assert!(result.error.is_none(), "{:?}", result.error);
+            state = result.state;
+            log.push(action);
+        }
+        panic!("{seed}: no state in {MAX_STEPS} policy steps was the one asked for");
+    }
+
+    /// p1's own main phase, nothing open.
+    pub fn own_main(state: &GameState) -> bool {
+        state.active == PlayerId::P1
+            && state.phase == engine::Phase::Main
+            && state.pending.is_none()
+            && state.result.is_none()
+    }
+
+    pub fn never_read() -> f64 {
+        unreachable!("no deadline, no clock")
+    }
+}
+
+#[cfg(test)]
+mod engine_read_body_tests {
+    use super::body_fixtures::{begun, own_main, played, setup};
+    use super::*;
+
+    const P1: PlayerId = PlayerId::P1;
+    const P2: PlayerId = PlayerId::P2;
+
+    /// SURFACE §6.1: each read answers the engine's own, as serde writes it, for either seat.
+    #[test]
+    fn engine_reads_answer_the_engines_own() {
+        let state = played("reads", |state, _| own_main(state).then(|| state.clone()));
+        let text = to_json(&state).unwrap();
+        for (seat, name) in [(P1, "p1"), (P2, "p2")] {
+            assert_eq!(
+                legal_actions(&text, name),
+                to_json(&engine::legal_actions(&state, seat))
+            );
+            assert_eq!(view_for(&text, name), to_json(&engine::view_for(&state, seat)));
+            assert_eq!(
+                seat_played_by(&text, name),
+                Ok(engine::seat_played_by(&state, seat).as_str().to_string())
+            );
+        }
+        assert!(!engine::legal_actions(&state, P1).is_empty());
+        assert_eq!(seat_to_act(&text), Ok("p1".to_owned()));
+        assert_eq!(hash_state(&text), Ok(engine::hash_state(&state)));
+        assert!(legal_actions(&text, "p3").is_err());
+    }
+
+    /// R417, R508: the board a seat takes away, as the engine answers it.
+    #[test]
+    fn r417_last_board_for_answers_the_engines_board() {
+        let state = played("last-board", |state, _| own_main(state).then(|| state.clone()));
+        let text = to_json(&state).unwrap();
+        assert_eq!(
+            last_board_for(&text, "p1"),
+            to_json(&engine::last_board_for(&state, P1))
+        );
+    }
+
+    #[test]
+    fn find_instance_answers_the_engines_instance_or_null() {
+        let state = begun("find");
+        let text = to_json(&state).unwrap();
+        let value: Value = serde_json::from_str(&text).unwrap();
+        let id = value["players"]["p1"]["hand"][0]["id"]
+            .as_str()
+            .expect("p1 holds a card")
+            .to_owned();
+        let found = find_instance(&text, &id);
+        assert_eq!(found, to_json(&engine::find_instance(&state, &id)));
+        assert_ne!(found.as_deref(), Ok("null"));
+        assert_eq!(find_instance(&text, "no-such-card"), Ok("null".to_owned()));
+    }
+
+    /// R3100000: the forecast of the attacks a seat may declare, as the engine answers it.
+    #[test]
+    fn r3100000_combat_forecast_answers_the_engines_forecast() {
+        let state = played("forecast", |state, _| {
+            let attacks = !engine::combat_forecast(state, P1).attacks.is_empty();
+            (own_main(state) && attacks).then(|| state.clone())
+        });
+        let text = to_json(&state).unwrap();
+        assert_eq!(
+            combat_forecast(&text, "p1"),
+            to_json(&engine::combat_forecast(&state, P1))
+        );
+    }
+
+    /// R1341: the emote hand a seat is dealt for a seed, as the server deals it.
+    #[test]
+    fn r1341_deal_emote_hand_answers_the_engines_hand() {
+        assert_eq!(
+            deal_emote_hand("emotes", "p2"),
+            to_json(&engine::deal_emote_hand("emotes", P2))
+        );
+        assert!(deal_emote_hand("emotes", "p3").is_err());
+    }
+
+    /// The accepted actions `played` took to p1's second main phase, and one refused among them.
+    fn logged(seed: &str) -> (CreateGameArgs, Vec<Action>) {
+        let mut mains = 0;
+        let mut log = played(seed, |state, log| {
+            mains += usize::from(own_main(state));
+            (mains > 1).then(|| log.to_vec())
+        });
+        let refused = json!({ "type": "play", "instanceId": "no-such-card", "playerId": "p1", "nonce": "x" });
+        log.push(serde_json::from_value(refused).unwrap());
+        (setup(seed), log)
+    }
+
+    fn fold_args(setup: &CreateGameArgs, log: &[Action]) -> String {
+        let mut args = serde_json::to_value(setup).unwrap();
+        args["log"] = serde_json::to_value(log).unwrap();
+        args.to_string()
+    }
+
+    /// SURFACE §5.2: a log folds to the engine's state and refusals.
+    #[test]
+    fn fold_answers_the_engines_fold() {
+        let (setup, log) = logged("fold");
+        let args = fold_args(&setup, &log);
+        let input: FoldArgs = serde_json::from_str(&args).unwrap();
+        let folded = engine::fold(&input);
+        assert_eq!(folded.errors.len(), 1, "{:?}", folded.errors);
+        assert_eq!(fold(&args), to_json(&folded));
+    }
+
+    /// R768: a replay opens on this build's catalog as the engine opens it, and its pages are the engine's.
+    #[test]
+    fn r768_replay_open_and_replay_page_answer_the_engines_own() {
+        let (setup, log) = logged("replay");
+        let args = fold_args(&setup, &log);
+        let input: FoldArgs = serde_json::from_str(&args).unwrap();
+        let build = jackioh_cards::catalog_version();
+        let record = ReplayRecord {
+            catalog_version: build.to_owned(),
+            final_hash: engine::hash_state(&engine::fold(&input).state),
+        };
+        let opened = engine::replay_open(&input, &record, build);
+        assert_eq!(replay_open(&args, &to_json(&record).unwrap()), to_json(&opened));
+        let engine::ReplayOpen::Ready { checkpoints, .. } = opened else {
+            panic!("the recorded hash is the fold's: {opened:?}");
+        };
+        let text = to_json(&checkpoints).unwrap();
+        assert_eq!(
+            replay_page(&text, "p2", 1, 3),
+            to_json(&engine::replay_page(&checkpoints, P2, 1, 3))
+        );
+        assert!(replay_page(&text, "p3", 1, 3).is_err());
+    }
+}
+
+#[cfg(test)]
+mod ai_body_tests {
+    use super::body_fixtures::{begun, never_read, own_main, played};
+    use super::*;
+
+    const P1: PlayerId = PlayerId::P1;
+
+    /// R187, R188: p1 owes an action in its own main phase, p2 none.
+    #[test]
+    fn r187_ai_to_act_answers_whether_the_seat_owes_an_action() {
+        let state = played("to-act", |state, _| own_main(state).then(|| state.clone()));
+        let text = to_json(&state).unwrap();
+        assert_eq!(ai_to_act(&text, "p1"), Ok(true));
+        assert_eq!(ai_to_act(&text, "p2"), Ok(false));
+        assert!(ai_to_act(&text, "p3").is_err());
+    }
+
+    /// SURFACE §9: with no deadline the decision is the AI's own for the stream and budget, and the cursor
+    /// it stopped at comes back.
+    #[test]
+    fn ai_decide_answers_the_ais_decision_and_cursor() {
+        let state = begun("decide");
+        let text = to_json(&state).unwrap();
+        let mut options = jackioh_ai::AiOptions {
+            rng: Rng::new("decide-ai", 2),
+            budget: jackioh_ai::AI_BUDGET,
+            should_stop: None,
+            wrap_up: None,
+        };
+        let decision = jackioh_ai::decide(&state, P1, &mut options);
+        assert!(decision.is_some());
+        let expected = to_json(&json!({ "decision": decision, "rngCursor": options.rng.cursor() }));
+        let request = r#"{ "rngSeed": "decide-ai", "rngCursor": 2 }"#;
+        assert_eq!(ai_decide(&text, "p1", request, 0.0, never_read), expected);
+    }
+
+    /// p1's own main phase with p2's hero at 1 health, where `jackioh_ai::lethal_hint` finds a sure win.
+    fn lethal() -> GameState {
+        played("lethal", |state, _| {
+            if !own_main(state) {
+                return None;
+            }
+            let mut edited = state.clone();
+            edited.players.p2.hero.health = 1;
+            edited.players.p2.hero.armor = 0;
+            jackioh_ai::lethal_hint(&edited, P1, None).then_some(edited)
+        })
+    }
+
+    fn at_zero() -> f64 {
+        0.0
+    }
+
+    fn at_five() -> f64 {
+        5.0
+    }
+
+    fn past_the_deadline() -> f64 {
+        2_000.0
+    }
+
+    /// R2102000: the hint is the AI's own; a deadline still ahead lights it, one passed lights nothing, and
+    /// no deadline (`<= 0`) reads no clock.
+    #[test]
+    fn r2102000_lethal_hint_answers_the_ais_hint_until_its_deadline() {
+        let state = lethal();
+        let text = to_json(&state).unwrap();
+        assert_eq!(lethal_hint(&text, "p1", 0.0, at_five), Ok(true));
+        assert_eq!(lethal_hint(&text, "p1", -1.0, at_five), Ok(true));
+        assert_eq!(lethal_hint(&text, "p1", 1_000.0, at_zero), Ok(true));
+        assert_eq!(lethal_hint(&text, "p1", 1_000.0, past_the_deadline), Ok(false));
+        assert_eq!(lethal_hint(&text, "p2", 0.0, at_five), Ok(false));
+        assert!(lethal_hint(&text, "p3", 0.0, at_five).is_err());
+        let calm = begun("lethal");
+        assert!(!jackioh_ai::lethal_hint(&calm, P1, None));
+        assert_eq!(
+            lethal_hint(&to_json(&calm).unwrap(), "p1", 0.0, at_five),
+            Ok(false)
+        );
+    }
+
+    /// SPEC §10.7: the random policy's step from `(seed, cursor)`; a cursor that is not a whole `u32` is
+    /// refused.
+    #[test]
+    fn choose_action_answers_the_policys_step_and_refuses_a_cursor_not_whole() {
+        let state = played("policy", |state, _| own_main(state).then(|| state.clone()));
+        let text = to_json(&state).unwrap();
+        let mut rng = Rng::new("chosen", 3);
+        let action = jackioh_ai::random_action(&state, P1, &mut rng);
+        assert!(action.is_some());
+        assert_eq!(
+            choose_action(&text, "p1", "chosen", 3.0),
+            to_json(&json!({ "action": action, "rngCursor": rng.cursor() }))
+        );
+        let refused = Err("chooseAction: the cursor must be a whole number".to_owned());
+        for cursor in [1.5, -1.0, f64::from(u32::MAX) + 1.0, f64::NAN] {
+            assert_eq!(choose_action(&text, "p1", "chosen", cursor), refused, "{cursor}");
+        }
+    }
+
+    /// R258, IA5: the day's deck is a human's: no shadow ban and no gated set, whatever the AI's own defaults
+    /// (`SHADOW_BAN_IDS`, `AI_DECK_GATED_SETS`) come to hold. Both are empty today, so the deck alone cannot
+    /// tell `Some(vec![])` from the default; the options can.
+    #[test]
+    fn r258_the_day_deck_is_drawn_with_no_ban_and_no_gate() {
+        let options = day_deck_options();
+        assert_eq!(options.banned, Some(Vec::new()));
+        assert_eq!(options.gated_sets, Some(Vec::new()));
+        assert_eq!(
+            options,
+            jackioh_ai::AiDeckOptions {
+                banned: Some(Vec::new()),
+                gated_sets: Some(Vec::new()),
+                ..Default::default()
+            }
+        );
+        jackioh_cards::register_all();
+        let seed = format!("{}-deck", jackioh_run::assault_day_seed("2026-11-23").unwrap());
+        let deck = jackioh_ai::build_ai_deck(&mut Rng::new(&seed, 0), DECK_SIZE, &options);
+        assert_eq!(assault_day_deck("\"2026-11-23\""), to_json(&deck));
+    }
+}
+
+#[cfg(test)]
+mod table_body_tests {
+    use super::*;
+
+    fn recipe() -> Value {
+        json!({
+            "cost": 2, "type": "Unit", "adjective": "Tiny", "noun": "Pal", "attack": 1, "health": 2,
+            "keywords": [], "echo": 0, "hats": [],
+        })
+    }
+
+    /// R880: the engine's verdict on a recipe at a whole cost; any other cost is refused.
+    #[test]
+    fn r880_craft_preview_answers_the_engines_verdict_and_refuses_a_cost_not_whole() {
+        let parsed: CraftRecipe = serde_json::from_value(recipe()).unwrap();
+        let text = recipe().to_string();
+        assert_eq!(
+            craft_preview(&text, 2.0, "{}"),
+            to_json(&engine::subsystems::craft::craft_preview_for(
+                &parsed, 2, None, None
+            ))
+        );
+        assert!(craft_preview(&text, f64::from(i32::MAX), "{}").is_ok());
+        let refused = Err("craftPreview: the cost must be a whole number".to_owned());
+        for cost in [-1.0, 2.5, f64::from(i32::MAX) + 1.0, f64::NAN] {
+            assert_eq!(craft_preview(&text, cost, "{}"), refused, "{cost}");
+        }
+    }
+
+    /// The Call to Chaos tables and the Heroic Powers, in the engine's order.
+    #[test]
+    fn engine_tables_answer_the_engines_tables() {
+        use jackioh_engine::subsystems::{
+            call_to_chaos, call_to_chaos_meditative, call_to_chaos_plus, hero_power,
+        };
+
+        let tables: Value = serde_json::from_str(&engine_tables().unwrap()).unwrap();
+        let labels = |key: &str| -> Vec<String> {
+            tables[key]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|effect| effect["label"].as_str().unwrap().to_owned())
+                .collect()
+        };
+        let own = |table: &[&str]| -> Vec<String> { table.iter().map(|label| (*label).to_owned()).collect() };
+        let chaos: Vec<&str> = call_to_chaos::CHAOS_EFFECTS.iter().map(|e| e.label).collect();
+        let plus: Vec<&str> = call_to_chaos_plus::CHAOS_PLUS_EFFECTS
+            .iter()
+            .map(|e| e.label)
+            .collect();
+        let med: Vec<&str> = call_to_chaos_meditative::CHAOS_MED_EFFECTS
+            .iter()
+            .map(|e| e.label)
+            .collect();
+        assert_eq!(labels("chaosEffects"), own(&chaos));
+        assert_eq!(labels("chaosPlusEffects"), own(&plus));
+        assert_eq!(labels("chaosMedEffects"), own(&med));
+        let names: Vec<Value> = hero_power::HERO_POWERS
+            .iter()
+            .map(|power| json!(power.name))
+            .collect();
+        assert!(!names.is_empty());
+        assert_eq!(tables["heroPowerNames"], Value::Array(names));
+        let first = &hero_power::HERO_POWERS[0];
+        assert_eq!(tables["heroPowers"][0]["name"], json!(first.name));
+        assert_eq!(tables["heroPowers"][0]["title"], json!(first.title));
+    }
+}
+
+#[cfg(test)]
+mod validator_body_tests {
+    use super::*;
+    use jackioh_engine::validator;
+
+    fn draft(cards: &[&str], deckable: &[&str], portrait_known: Option<bool>) -> String {
+        let mut request = json!({
+            "name": "My deck", "cards": cards, "deckable": deckable, "nameMaxLength": 24,
+        });
+        if let Some(known) = portrait_known {
+            request["portrait"] = json!("hero-x");
+            request["portraitKnown"] = json!(known);
+        }
+        request.to_string()
+    }
+
+    fn checked(
+        cards: &[&str],
+        deckable: &[&str],
+        portrait_known: Option<bool>,
+    ) -> Vec<validator::DraftIssue> {
+        let is_deckable = |card_id: &str| deckable.contains(&card_id);
+        let is_portrait = move |_: &str| portrait_known.unwrap_or(true);
+        validator::check_deck_draft(&validator::DeckDraftInput {
+            name: "My deck".to_owned(),
+            cards: cards.iter().map(|id| (*id).to_owned()).collect(),
+            is_deckable: &is_deckable,
+            portrait: portrait_known.map(|_| "hero-x".to_owned()),
+            is_portrait: portrait_known.map(|_| &is_portrait as &dyn Fn(&str) -> bool),
+            name_max_length: 24,
+        })
+    }
+
+    /// SPEC §9.4: `checkDeckDraft` answers the validator's issues for the page's deckable ids and portrait.
+    #[test]
+    fn check_deck_draft_answers_the_validators_issues() {
+        let cards = ["core-001", "core-002"];
+        let issues = checked(&cards, &["core-001"], None);
+        let named = |id: &str| issues.iter().any(|issue| issue.message.contains(id));
+        assert!(named("core-002") && !named("core-001"), "{issues:?}");
+        assert_eq!(
+            validator("checkDeckDraft", &draft(&cards, &["core-001"], None)),
+            to_json(&issues)
+        );
+        for known in [true, false] {
+            assert_eq!(
+                validator("checkDeckDraft", &draft(&cards, &cards, Some(known))),
+                to_json(&checked(&cards, &cards, Some(known)))
+            );
+        }
+        assert_ne!(
+            checked(&cards, &cards, Some(true)),
+            checked(&cards, &cards, Some(false))
+        );
+    }
+
+    #[test]
+    fn validator_answers_the_named_call_and_refuses_another() {
+        assert_eq!(
+            validator("normalizeName", "\"  My   Deck \""),
+            to_json(&validator::normalize_name("  My   Deck "))
+        );
+        assert_eq!(
+            validator("trioConflicts", "[]"),
+            to_json(&validator::trio_conflicts(&[]))
+        );
+        assert_eq!(
+            validator("noSuchCall", "{}"),
+            Err("validator: no such call \"noSuchCall\"".to_owned())
+        );
+    }
+}
+
+#[cfg(test)]
+mod host_body_tests {
+    use super::body_fixtures::{begun, never_read};
+    use super::*;
+    use jackioh_engine::PerPlayer;
+    use jackioh_shared::host::boundary::{DecideCall, HostAnswer, HostCall};
+    use jackioh_shared::host::{BotSeat, DecideRequest, DuelEvent, DuelHost, DuelOutput, DuelSetup};
+
+    const NOW: i64 = 1_800_000_000_000;
+
+    /// A ranked match whose p2 is a ladder bot, at its mulligan.
+    fn duel_setup() -> DuelSetup {
+        DuelSetup {
+            match_id: "match".to_owned(),
+            seed: "seed-boundary".to_owned(),
+            created_at: NOW,
+            game: begun("host"),
+            ranked: true,
+            series_game: false,
+            finished: false,
+            next_seq: 1,
+            acked: Vec::new(),
+            clocks: jackioh_shared::host::clock::initial_clocks(NOW),
+            bots: PerPlayer::new(
+                None,
+                Some(BotSeat {
+                    strength: 0,
+                    speed: 1.0,
+                    persona: jackioh_shared::config::PersonaName::Balanced,
+                    hidden: true,
+                }),
+            ),
+            bot_moved_turn: PerPlayer::new(None, None),
+        }
+    }
+
+    /// #3101: one call of the match host machine answers what the machine answers.
+    #[test]
+    fn host_answers_the_machines_answer() {
+        let call = json!({ "call": "newDuel", "setup": duel_setup(), "now": NOW }).to_string();
+        let parsed: HostCall = serde_json::from_str(&call).unwrap();
+        let answer = jackioh_shared::host::boundary::apply(parsed);
+        assert!(matches!(answer, HostAnswer::Stepped { .. }));
+        assert_eq!(host(&call), to_json(&answer));
+        assert!(host("{}").is_err());
+    }
+
+    /// #3103: one call of the ladder bots' decisions answers what the function it names answers.
+    #[test]
+    fn bots_answers_the_named_decision() {
+        let call = r#"{ "call": "poolTarget", "weekly": 3 }"#;
+        let parsed = serde_json::from_str(call).unwrap();
+        assert_eq!(
+            bots(call),
+            to_json(&jackioh_shared::bots::boundary::apply(parsed))
+        );
+        assert!(bots("{}").is_err());
+    }
+
+    /// #3103: the move a bot owes, as the machine's `decide` makes it; a home no bot plays is refused.
+    #[test]
+    fn bot_decide_answers_the_bots_choice_and_refuses_a_seat_no_bot_plays() {
+        jackioh_cards::register_all();
+        let (mut duel, _) = DuelHost::new(duel_setup(), NOW);
+        let request: DecideRequest = duel
+            .step(DuelEvent::Arm, NOW)
+            .into_iter()
+            .find_map(|output| match output {
+                DuelOutput::Decide { request } => Some(request),
+                _ => None,
+            })
+            .expect("the bot owes its mulligan");
+        let call = DecideCall {
+            host: Box::new(duel),
+            request,
+        };
+        let choice = jackioh_shared::host::boundary::decide(&call, None, None).expect("a bot plays at p2");
+        let text = to_json(&call).unwrap();
+        assert_eq!(bot_decide(&text, 0.0, never_read), to_json(&choice));
+        let nobody = DecideCall {
+            request: DecideRequest {
+                home: PlayerId::P1,
+                ..call.request.clone()
+            },
+            ..call
+        };
+        assert_eq!(
+            bot_decide(&to_json(&nobody).unwrap(), 0.0, never_read),
+            Err("botDecide: no bot plays at p1 in this host".to_owned())
+        );
+    }
+}
+
+/// R1420: without the `preview` feature the module previews no set, and an empty list is no preview.
+#[cfg(test)]
+#[cfg(not(feature = "preview"))]
+mod preview_stub_tests {
+    use super::*;
+
+    #[test]
+    fn r1420_preview_sets_refuses_a_set_without_the_preview_feature() {
+        assert_eq!(preview_sets("[]"), Ok(()));
+        assert_eq!(
+            preview_sets("[\"Meditative\"]"),
+            Err(
+                "previewSets: this module was built without the `preview` feature, so it previews no set (R1420)"
+                    .to_owned()
+            )
+        );
+        assert!(preview_sets("[\"no-such-set\"]").is_err());
+    }
+}
+
+/// #936: without the `duos` feature each Duos body answers its reason.
+#[cfg(test)]
+#[cfg(not(feature = "duos"))]
+mod duos_stub_tests {
+    use super::*;
+
+    fn absent(what: &str) -> Result<String, String> {
+        Err(format!(
+            "{what}: this module was built without the `duos` feature, which only development builds turn on (/dev/duos)"
+        ))
+    }
+
+    #[test]
+    fn duos_bodies_answer_the_reason_without_the_duos_feature() {
+        assert_eq!(duos_create("{}"), absent("duosCreate"));
+        assert_eq!(duos_begin("{}"), absent("duosBegin"));
+        assert_eq!(duos_reduce("{}", "{}"), absent("duosReduce"));
+        assert_eq!(duos_legal_actions("{}", "a1"), absent("duosLegalActions"));
+        assert_eq!(duos_view_for("{}", "a1"), absent("duosViewFor"));
+    }
+}
+
+/// #936: the real Duos bodies, which `cargo test --workspace` builds (crates/wasm's dev-dependency turns
+/// `duos` on) and `cargo test -p jackioh-wasm-core --features duos` too.
+#[cfg(test)]
+#[cfg(feature = "duos")]
+mod duos_body_tests {
+    use super::body_fixtures::deck;
+    use super::*;
+    use jackioh_engine::duos as duos_engine;
+    use jackioh_engine::wire::{DuosCreateOptions, DuosSeat};
+
+    fn options(handicaps: Value, a2_size: usize) -> Value {
+        let mut a2 = deck("duos-a2");
+        a2.truncate(a2_size);
+        json!({
+            "seed": "duos",
+            "decks": { "a1": deck("duos-a1"), "a2": a2, "b1": deck("duos-b1"), "b2": deck("duos-b2") },
+            "handicaps": handicaps,
+        })
+    }
+
+    fn created() -> (duos_engine::DuosState, String) {
+        let options: DuosCreateOptions =
+            serde_json::from_value(options(json!({}), DECK_SIZE as usize)).unwrap();
+        let state = duos_engine::duos_create(&options);
+        let text = to_json(&state).unwrap();
+        (state, text)
+    }
+
+    /// S4, R180, R184: a good setup answers the engine's state; each seat's deck is held to its own
+    /// handicap's size, a bad handicap refused first, with the engine's messages.
+    #[test]
+    fn duos_create_checks_each_seats_handicap_and_deck_then_answers_the_engines_state() {
+        let good = options(json!({}), DECK_SIZE as usize);
+        let parsed: DuosCreateOptions = serde_json::from_value(good.clone()).unwrap();
+        assert_eq!(
+            duos_create(&good.to_string()),
+            to_json(&duos_engine::duos_create(&parsed))
+        );
+
+        let short = DECK_SIZE as usize - 5;
+        let handicap = |deck_size: usize| {
+            let mut handicap = serde_json::to_value(engine::config::HUMAN_HANDICAP).unwrap();
+            handicap["deckSize"] = json!(deck_size);
+            handicap
+        };
+        let small = options(json!({ "a2": handicap(short) }), short);
+        let parsed: DuosCreateOptions = serde_json::from_value(small.clone()).unwrap();
+        assert_eq!(
+            duos_create(&small.to_string()),
+            to_json(&duos_engine::duos_create(&parsed))
+        );
+
+        let unheld = options(json!({}), short);
+        let parsed: DuosCreateOptions = serde_json::from_value(unheld.clone()).unwrap();
+        let refusal = engine::validate_deck(&parsed.decks.a2, engine::registered_catalog(), "a2", DECK_SIZE)
+            .expect_err("a deck five cards short");
+        assert_eq!(duos_create(&unheld.to_string()), Err(refusal.to_string()));
+
+        let mut bad = handicap(DECK_SIZE as usize);
+        bad["manaBonus"] = json!(-1);
+        let refusal = engine::validate_handicap(&serde_json::from_value(bad.clone()).unwrap(), "b2")
+            .expect_err("a negative mana bonus");
+        let refused = options(json!({ "b2": bad }), short);
+        assert_eq!(duos_create(&refused.to_string()), Err(refusal.to_string()));
+        assert!(duos_create("{}").is_err());
+    }
+
+    /// S8: begin, reduce, legal actions and views answer the engine's, the state bare or enveloped; an
+    /// illegal action is refused in `error`, never thrown.
+    #[test]
+    fn duos_bodies_answer_the_engines_results() {
+        let (state, text) = created();
+        let begun = duos_engine::duos_begin(&state);
+        assert_eq!(duos_begin(&text), to_json(&begun));
+        assert_eq!(duos_begin(&format!("[\"\u{a0}\",{text}]")), to_json(&begun));
+        assert!(duos_begin("{}").is_err());
+
+        let state = begun.state;
+        let text = to_json(&state).unwrap();
+        for (seat, name) in [(DuosSeat::A1, "a1"), (DuosSeat::B2, "b2")] {
+            assert_eq!(
+                duos_legal_actions(&text, name),
+                to_json(&duos_engine::duos_legal_actions(&state, seat))
+            );
+            assert_eq!(
+                duos_view_for(&text, name),
+                to_json(&duos_engine::duos_view_for(&state, seat))
+            );
+        }
+        assert_ne!(duos_view_for(&text, "a1"), duos_view_for(&text, "b2"));
+        let seat_refusal = Err(DuosSeat::from_str("p1").unwrap_err().to_string());
+        assert_eq!(duos_legal_actions(&text, "p1"), seat_refusal);
+        assert_eq!(duos_view_for(&text, "p1"), seat_refusal);
+
+        let body = duos_engine::duos_legal_actions(&state, DuosSeat::A1)
+            .into_iter()
+            .next()
+            .expect("a1 owes its mulligan");
+        let legal = json!({ "seat": "a1", "nonce": "n1", "body": body });
+        let result = duos_engine::duos_reduce(&state, &serde_json::from_value(legal.clone()).unwrap());
+        assert!(result.error.is_none());
+        assert_eq!(duos_reduce(&text, &legal.to_string()), to_json(&result));
+
+        let illegal =
+            json!({ "seat": "a1", "nonce": "n2", "body": { "kind": "duel", "body": { "type": "endTurn" } } });
+        let result = duos_engine::duos_reduce(&state, &serde_json::from_value(illegal.clone()).unwrap());
+        assert!(result.error.is_some());
+        assert_eq!(duos_reduce(&text, &illegal.to_string()), to_json(&result));
+        assert!(duos_reduce(&text, "{}").is_err());
     }
 }

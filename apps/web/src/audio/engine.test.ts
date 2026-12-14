@@ -40,10 +40,12 @@ import {
 import {
   audibleSpan,
   createAudioEngine,
+  DISCONNECT_GRACE_MS,
   fetchAudioBytes,
   getAudioEngine,
   setAudioEngineForTests,
   type AudioEngineOptions,
+  type MatchFeelAudioEngine,
 } from "./engine.ts";
 import { LIMITER } from "./mix.ts";
 import { resetAudioSettingsForTests, writeAudioSettings } from "./settings.ts";
@@ -119,7 +121,7 @@ const url = (key: string, hash = FILE.hash): string => voiceUrl(key as VoiceKey,
 /* The rig */
 
 type Rig = {
-  engine: AudioEngine;
+  engine: MatchFeelAudioEngine;
   factory: FakeContextFactory;
   fetch: FakeFetch;
   speech: FakeSpeech;
@@ -536,6 +538,47 @@ describe("B5 the acceptance gate", () => {
     expect(r.engine.playSfx("draw")).toBe(false);
     expect(r.engine.playVoice("core-004", "play")).toBe(false);
     expect(r.engine.log()).toEqual([]);
+  });
+
+  it("B5 a hidden card's id is refused even when the tables name a line and a file for it", async () => {
+    const lines: CardAudioTable = {
+      ...LINES,
+      cards: { ...LINES.cards, [HIDDEN_DEF_ID]: { kind: "unit", play: { voice: "narrator", text: "You cannot see me." } } },
+    };
+    const manifest: VoiceManifest = { ...MANIFEST, files: { ...MANIFEST.files, [`${HIDDEN_DEF_ID}-play`]: FILE } };
+    const r = rig({ engine: { lines, manifest } });
+    unlocked(r);
+
+    expect(r.engine.playVoice(HIDDEN_DEF_ID, "play", 0)).toBe(false);
+    await elapse(r, 1_000);
+    expect(r.engine.log()).toEqual([]);
+    expect(r.fetch.fetchBytes).not.toHaveBeenCalled();
+    expect(r.speech.speak).not.toHaveBeenCalled();
+  });
+
+  it("B5 playVoice never throws: a clock that fails refuses the line", () => {
+    const r = rig({
+      engine: {
+        now: () => {
+          throw new Error("the clock failed");
+        },
+      },
+    });
+    unlocked(r);
+
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(false);
+    expect(r.engine.scope().playVoice("core-005", "cast", 0)).toBe(false);
+    expect(r.engine.log()).toEqual([]);
+  });
+
+  it("B5 log() hands back a copy: a cue accepted later leaves a log read before it as it was", () => {
+    const r = rig();
+    unlocked(r);
+    const before = r.engine.log();
+
+    expect(r.engine.playSfx("draw")).toBe(true);
+    expect(before).toEqual([]);
+    expect(r.engine.log()).toHaveLength(1);
   });
 
   it("B5 the log keeps only the last LOG_LIMIT accepted cues, oldest first", () => {
@@ -1400,6 +1443,26 @@ describe("B51 caches and prefetch", () => {
     expect(new Set(r.fetch.urls())).toEqual(new Set(all));
     expect(r.fetch.urls()).toHaveLength(all.length);
   });
+
+  it("B51 preloading a line that is already decoded marks it recently used, so the next eviction takes another", async () => {
+    const r = rig({ engine: { manifest: MANY_MANIFEST } });
+    const audio = unlocked(r);
+    const full = MANY_KEYS.slice(0, VOICE_DECODED_MAX);
+    for (let i = 0; i < full.length; i += VOICE_PRELOAD_MAX) r.engine.preloadVoices(full.slice(i, i + VOICE_PRELOAD_MAX));
+    await settle();
+    expect(audio.decodeCalls).toHaveLength(VOICE_DECODED_MAX);
+
+    const oldest = must(full[0], "the oldest key");
+    r.engine.preloadVoices([oldest]);
+    r.engine.preloadVoices([must(MANY_KEYS[VOICE_DECODED_MAX], "one key more than the cache holds")]);
+    await settle();
+    expect(audio.decodeCalls, "only the new key decoded").toHaveLength(VOICE_DECODED_MAX + 1);
+
+    expect(r.engine.playVoice(oldest.slice(0, -"-play".length), "play", 0)).toBe(true);
+    await settle();
+    expect(audio.decodeCalls, "the touched key stayed decoded").toHaveLength(VOICE_DECODED_MAX + 1);
+    expect(lastVoice(r)?.outcome).toBe("file");
+  });
 });
 
 describe("R4316000 no voice bulk prefetch while the browser asks to save data", () => {
@@ -1534,6 +1597,27 @@ describe("B58 background voice work waits while the engine is busy", () => {
     writeAudioSettings({ voice: 0.7 });
     await settle();
     expect(r.fetch.urls()).toHaveLength(1 + VOICE_PREFETCH_CONCURRENCY);
+  });
+
+  it("B58 a preload held for the tables outlasts a burst that begins while Voice lines are off", async () => {
+    const deferred = deferSoundTablesForTests();
+    const r = rig({ engine: { lines: undefined, manifest: undefined } });
+    unlocked(r);
+    r.engine.preloadVoices(["core-004-play"]);
+    await settle();
+
+    writeAudioSettings({ voiceOn: false });
+    r.engine.setBusy(true);
+    writeAudioSettings({ voiceOn: true });
+    r.engine.setBusy(false);
+    deferred.resolve({
+      cardAudio: LINES,
+      voiceManifest: MANIFEST,
+      musicManifest: { version: 1, format: "", files: {} },
+      musicCards: {},
+    });
+    await settle();
+    expect(r.fetch.urls()).toEqual([url("core-004-play")]);
   });
 });
 
@@ -2156,6 +2240,24 @@ describe("R655 a card's effect and a Unit picked up to attack", () => {
     expect(r.engine.playPickup("core-004"), "the next board's pick-up is not inside a gap").toBe(true);
     expect(audio.violations).toEqual([]);
   });
+
+  it("R655 R5633000 a scope's playEffect is true when its effect plays, keeps its delay, and false when refused or once the scope closes", () => {
+    const r = fxRig();
+    unlocked(r);
+    const board = r.engine.scope();
+
+    expect(board.playEffect("core-066", "play", 250)).toBe(true);
+    expect(effectEntries(r).at(-1)).toMatchObject({ defId: "core-066", hook: "play", effect: "thud", delayMs: 250 });
+    expect(board.playEffect("core-008", "play", 0), "core-008 has no effect").toBe(false);
+
+    board.close();
+    expect(board.playEffect("core-066", "death", 0)).toBe(false);
+    expect(board.playSfx("draw")).toBe(false);
+    expect(board.playVoice("core-004", "play", 0)).toBe(false);
+    expect(board.playPickup("core-004")).toBe(false);
+    expect(effectEntries(r)).toHaveLength(1);
+    expect(r.engine.log().map((c) => c.kind)).toEqual(["effect"]);
+  });
 });
 
 /* R669 (#259): lane panning, the effects' duck under voice, and the shared reverb */
@@ -2737,5 +2839,181 @@ describe("R5633000 a board's scope cuts what it started", () => {
     expect(voiceEntries(r)).toEqual([]);
     expect(r.engine.speaking()).toBe(false);
     expect(board.playVoice("core-004", "play", 0), "heard again, the scope's line plays").toBe(true);
+  });
+
+  it("R5633000 an unscoped line waiting behind the channel keeps its turn when a scope closes; the scope's waiting line never starts", async () => {
+    const r = rig();
+    const audio = unlocked(r);
+    const bus = buses(audio);
+
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+    await settle();
+    expect(r.engine.playVoice("core-008", "play", 0), "unscoped, behind the channel").toBe(true);
+    const board = r.engine.scope();
+    expect(board.playVoice("core-008", "death", 0)).toBe(true);
+    expect(voiceEntries(r).map((e) => e.outcome)).toEqual(["file", "pending", "pending"]);
+
+    board.close();
+    expect(voiceEntries(r).map((e) => e.outcome)).toEqual(["file", "pending", "dropped"]);
+    for (let i = 0; i < 3; i += 1) await elapse(r, 1_050);
+    expect(voiceEntries(r).map((e) => e.outcome), "the unscoped line played once the channel freed").toEqual([
+      "file",
+      "file",
+      "dropped",
+    ]);
+    expect(voiceSources(audio, bus.voice)).toHaveLength(2);
+    expect(audio.violations).toEqual([]);
+  });
+
+  it("R5633000 a closed scope's line waiting for the sound tables never starts; an unscoped one plays once they land", async () => {
+    const deferred = deferSoundTablesForTests();
+    const r = rig({ engine: { lines: undefined, manifest: undefined } });
+    unlocked(r);
+    const board = r.engine.scope();
+    expect(board.playVoice("core-008", "play", 0)).toBe(true);
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+    board.close();
+
+    deferred.resolve({
+      cardAudio: LINES,
+      voiceManifest: MANIFEST,
+      musicManifest: { version: 1, format: "", files: {} },
+      musicCards: {},
+    });
+    await settle();
+    expect(voiceEntries(r).map((e) => [e.defId, e.outcome])).toEqual([["core-004", "file"]]);
+  });
+
+  it("R5633000 a closed scope's booked cue drops what it had scheduled, fades, and is disconnected once the fade and its grace have run", () => {
+    const r = rig();
+    const audio = unlocked(r);
+    const bus = buses(audio);
+    const before = audio.nodes.length;
+    const board = r.engine.scope();
+    // Booked far ahead, so its own disconnect comes long after the scope's.
+    expect(board.playSfx("impact", { amount: 4 }, 5_000)).toBe(true);
+    const cue = must(
+      audio.nodes.slice(before).find((n) => n.kind === "gain" && n.connections.includes(bus.sfx)),
+      "the scope's cue",
+    );
+    tick(r, 100);
+
+    board.close();
+    expect(cue.param("gain").events.slice(-2)).toEqual([
+      { method: "cancelScheduledValues", time: 0.1 },
+      { method: "setTargetAtTime", value: 0, time: 0.1, timeConstant: SCOPE_CLOSE_FADE_S / 3 },
+    ]);
+    const letGo = SCOPE_CLOSE_FADE_S * 1000 + DISCONNECT_GRACE_MS;
+    tick(r, letGo - 1);
+    expect(cue.disconnects, "connected until the fade and its grace have run").toBe(0);
+    tick(r, 2);
+    expect(cue.disconnects).toBe(1);
+    expect(audio.violations).toEqual([]);
+  });
+});
+
+// dispose: what the engine holds is let go
+describe("dispose: the engine lets go of everything it holds", () => {
+  it("dispose: closes its context once; a second dispose does nothing, and unlock() after it builds no context", () => {
+    const r = rig();
+    const audio = unlocked(r);
+
+    r.engine.dispose();
+    expect(audio.close).toHaveBeenCalledTimes(1);
+    expect(r.engine.state()).toBe("closed");
+    r.engine.dispose();
+    expect(audio.close, "a second dispose").toHaveBeenCalledTimes(1);
+
+    r.engine.unlock();
+    expect(r.factory.create).toHaveBeenCalledTimes(1);
+    expect(r.engine.contextsCreated()).toBe(1);
+    expect(r.engine.playSfx("draw")).toBe(false);
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(false);
+  });
+
+  it("R5633000 dispose closes every open scope: its waiting line is dropped and its booked cue fades", async () => {
+    const r = rig();
+    const audio = unlocked(r);
+    const bus = buses(audio);
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+    await settle();
+    const before = audio.nodes.length;
+    const board = r.engine.scope();
+    expect(board.playVoice("core-008", "play", 0)).toBe(true);
+    expect(board.playSfx("impact", { amount: 4 }, 500)).toBe(true);
+    const cue = must(
+      audio.nodes.slice(before).find((n) => n.kind === "gain" && n.connections.includes(bus.sfx)),
+      "the scope's cue",
+    );
+
+    r.engine.dispose();
+    expect(voiceEntries(r).map((e) => e.outcome)).toEqual(["file", "dropped"]);
+    expect(cue.param("gain").targets().at(-1)).toMatchObject({ value: 0, timeConstant: SCOPE_CLOSE_FADE_S / 3 });
+  });
+
+  it("dispose: leaves no timer behind", async () => {
+    const r = rig();
+    unlocked(r);
+    expect(r.engine.playSfx("draw")).toBe(true);
+    expect(r.engine.playVoice("core-004", "play", 500)).toBe(true);
+    await settle();
+    expect(vi.getTimerCount(), "the cue's disconnect and the line's own timers").toBeGreaterThan(0);
+
+    r.engine.dispose();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("dispose: lets go of the page's lifecycle, and a resume that settles after it tells no state listener", async () => {
+    const off = vi.fn();
+    const r = rig({ engine: { lifecycle: { visible: () => true, subscribe: () => off } } });
+    const heard = vi.fn();
+    r.engine.subscribeState(heard);
+    r.engine.unlock();
+    expect(heard, "the context was made; its resume settles later").toHaveBeenCalledTimes(1);
+
+    r.engine.dispose();
+    expect(off).toHaveBeenCalledTimes(1);
+    await settle();
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  it("dispose: cancels the speech line it is speaking, and no speech under a file line", async () => {
+    const r = rig();
+    unlocked(r);
+    expect(r.engine.playVoice("core-005", "cast", 0)).toBe(true);
+    await elapse(r, 10);
+    expect(r.speech.spoken).toHaveLength(1);
+    r.engine.dispose();
+    expect(r.speech.cancel).toHaveBeenCalledTimes(1);
+    expect(r.engine.speaking()).toBe(false);
+
+    const file = rig();
+    unlocked(file);
+    expect(file.engine.playVoice("core-004", "play", 0)).toBe(true);
+    await settle();
+    expect(lastVoice(file)?.outcome).toBe("file");
+    file.engine.dispose();
+    expect(file.speech.cancel).not.toHaveBeenCalled();
+    expect(file.engine.speaking()).toBe(false);
+  });
+
+  it("R631 R3332002 R4512000 the music, effects and crowd outputs are null before the first unlock, after dispose, and when the mix could not be built", () => {
+    const r = rig();
+    const outputs = (e: MatchFeelAudioEngine): unknown[] => [e.musicOutput(), e.sfxOutput(), e.crowdOutput()];
+    expect(outputs(r.engine), "before the first unlock").toEqual([null, null, null]);
+    unlocked(r);
+    for (const output of outputs(r.engine)) expect(output).not.toBeNull();
+    r.engine.dispose();
+    expect(outputs(r.engine), "after dispose").toEqual([null, null, null]);
+
+    // A context that refuses the reverb's buffer (a sample rate no browser runs at) is made, but holds no mix.
+    const broken = rig({ factory: fakeContextFactory({ state: "suspended", resumeMode: "run", sampleRate: 1_000 }) });
+    try {
+      broken.engine.unlock();
+    } catch {
+      // unlock() lets buildMix's error through; installAudioUnlock's gesture handler catches it.
+    }
+    expect(broken.engine.contextsCreated()).toBe(1);
+    expect(outputs(broken.engine), "no mix").toEqual([null, null, null]);
   });
 });

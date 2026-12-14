@@ -93,6 +93,7 @@ export function setShips(set: SetName): boolean {
  */
 export function newestShippedSet(): SetName {
   const newest = SHIPPED_SETS[SHIPPED_SETS.length - 1];
+  // Stryker disable next-line ConditionalExpression,StringLiteral,CallExpression: SHIPPED_SETS is generated as a non-empty tuple (`readonly [SetName, ...SetName[]]`), so its last entry is never undefined and this never throws; the check is there for noUncheckedIndexedAccess.
   if (newest === undefined) throw new Error("SHIPPED_SETS lists no set");
   return newest;
 }
@@ -115,7 +116,8 @@ export function leanPicks(): LeanPick[] {
 
 /** R924000: whether a value is a pick the server and the practice worker read: "newest" or a set that ships. */
 export function isLeanPick(value: unknown): value is LeanPick {
-  return typeof value === "string" && (leanPicks() as string[]).includes(value);
+  // `includes` matches by SameValueZero, so no value but one of these strings is found.
+  return (leanPicks() as unknown[]).includes(value);
 }
 
 /** R924000: the set a pick leans on, asked when the deck is dealt: "newest" follows `newestShippedSet`. */
@@ -353,9 +355,11 @@ export const PARAM_PLACEHOLDER = /\{([A-Za-z][A-Za-z0-9]*)(?:\|([^|{}]*)\|([^|{}
 /** Every placeholder a text writes, in order: its key and, for the agreeing form, both wordings. */
 export function paramPlaceholders(text: string): { key: string; one?: string; many?: string }[] {
   return [...text.matchAll(PARAM_PLACEHOLDER)].map((match) => {
+    // Stryker disable next-line StringLiteral: the key's group is no optional one, so every match holds it; the ?? "" is there for noUncheckedIndexedAccess.
     const key = match[1] ?? "";
     const one = match[2];
     const many = match[3];
+    // Stryker disable next-line ConditionalExpression,LogicalOperator: the two wordings are one optional group, so a match holds both or neither and either test alone (or both with &&) answers the same; both are there to narrow the two for the type checker. The tests hold the whole condition.
     return one === undefined || many === undefined ? { key } : { key, one, many };
   });
 }
@@ -373,11 +377,12 @@ export function fillParams(
 ): string {
   const text = def[face].text;
   const params = def.params;
-  if (params === undefined || params.length === 0) return text;
+  if (params === undefined) return text;
   return text.replace(PARAM_PLACEHOLDER, (whole, key: string, one?: string, many?: string) => {
     const param = params.find((p) => p.key === key);
     if (param === undefined) return whole;
     const value = values?.[key] ?? param[face];
+    // Stryker disable next-line ConditionalExpression,LogicalOperator: the two wordings are one optional group of PARAM_PLACEHOLDER, so a match holds both or neither and either test alone (or both with &&) answers the same; both are there to narrow the two for the type checker. The tests hold the whole condition.
     if (one === undefined || many === undefined) return String(value);
     return `${String(value)} ${value === 1 ? one : many}`;
   });

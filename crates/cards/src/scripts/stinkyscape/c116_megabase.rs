@@ -212,6 +212,21 @@ mod tests {
         assert_eq!(credits(&s), (30, 30));
     }
 
+    /// R767000, R2657000: the kept v0.5.9f script is today's with the `never_defense` flag for its Can't Defend:
+    /// its Activate still gives both the chosen Credits.
+    #[test]
+    fn r767000_the_kept_v0_5_9f_script_keeps_its_activate_and_never_defends() {
+        let kept = super::script_v0_5_9f();
+        for face in [&kept.base, &kept.radiant] {
+            assert_eq!(face.static_flags.as_ref().and_then(|flags| flags.never_defense), Some(true));
+        }
+        crate::under_kept(ID, kept, || {
+            let mut s = landed(false, json!({}));
+            activate(&mut s, "10 Credits");
+            assert_eq!(credits(&s), (10, 10));
+        });
+    }
+
     #[test]
     fn death_gives_both_100() {
         let mut s = landed(false, json!({}));
