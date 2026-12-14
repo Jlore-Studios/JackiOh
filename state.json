@@ -44767,9 +44767,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T10:57:00Z",
+    "at": "2026-12-14T10:59:29Z",
     "url": "",
-    "what": "review #7202 on muse-2"
+    "what": "suggestions (ai) on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-14T10:57:20Z",
@@ -71242,27 +71242,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-23T02:44:16Z",
-        "number": 1692,
-        "title": "Patch: the phone's game-log toggle shows when new lines landed while it was closed",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-23T02:41:27Z",
-        "number": 1690,
-        "title": "Patch: a block landing while a friend request is accepted can't resurrect the friendship",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-22T14:59:52Z",
-        "number": 1637,
-        "title": "Patch: My Pawn's lethal check counts a Lifesteal strike back as the combat really heals it",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-22T01:39:03Z",
         "number": 1601,
         "title": "Patch: the Duos fuzz refuses the actions its legal list never offered",
@@ -72643,31 +72622,30 @@
         "title": "Patch: the hourly daily-games sweep reads the server's answer, so the Worker stops counting it as open forever",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-11T12:12:43Z",
+        "number": 6537,
+        "title": "Patch: the Zephyrs scorer's Charge check needs a four-zone fit for a GIGA face",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-11T12:11:51Z",
+        "number": 6535,
+        "title": "Patch: hold generation.json to the tip of its training history lane",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-10T19:22:13Z",
+        "number": 6404,
+        "title": "Patch: a cross-test holds every live script's param key to its card's declared params",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-11T15:37:51Z",
-        "number": 6564,
-        "reason": "R6340000 already fixed this exact 0-on-29 Hard-base neverPlayed by listing stinkyscapeplusplus-005 in AI_SEARCH.activation_line_def_ids (config.rs:343), and it explicitly rejected pricing the Activate higher, which this proposes",
-        "title": "Patch: price Mineral Launcher's launch so Hard plays its base face",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-11T23:42:10Z",
-        "number": 6641,
-        "reason": "New /api/admin/* routes cannot 404 at the dashboard Worker: FORWARDED prefixes (routes.ts:21-22) forward them via forwards() (routes.ts:28-35), so that half of the claim is wrong",
-        "salvage": "Hold only the server-reached exact FORWARDED paths (/api/auth/me, /api/quests, /api/wallet in routes.ts:15-25) to ROUTES, exempting worker-owned awake/traffic.",
-        "salvaged_by": 6657,
-        "title": "Patch: the admin Worker's forwarded routes are held to the server's route table",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-12T02:49:32Z",
-        "number": 6592,
-        "title": "Patch: Hard plays Splicing Matrix on its base face",
-        "why": "the bot could not build it: Close issue #6592 on GitHub without merging any code change, as @jgoetzmann decided (option 1). The bot can't close issues, and the branch has no diff to deliver. Suggested closing comment: \"No longer reproducing on main. A re-run of the sweep for Splicing Matrix (stinkys"
-      },
       {
         "at": "2026-12-12T04:14:37Z",
         "number": 6692,
@@ -73875,16 +73853,44 @@
         "number": 6263,
         "title": "Patch: the hourly daily-games sweep reads the server's answer, so the Worker stops counting it as open forever",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-11T12:12:43Z",
+        "number": 6537,
+        "title": "Patch: the Zephyrs scorer's Charge check needs a four-zone fit for a GIGA face",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-11T12:11:51Z",
+        "number": 6535,
+        "title": "Patch: hold generation.json to the tip of its training history lane",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-10T19:22:13Z",
+        "number": 6404,
+        "title": "Patch: a cross-test holds every live script's param key to its card's declared params",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T10:43:28Z",
-    "last_area": "rules",
-    "last_run": "2026-12-14T10:43:28Z",
+    "idle_since": "2026-12-14T10:59:29Z",
+    "last_area": "ai",
+    "last_run": "2026-12-14T10:59:29Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
-    "survey_on_at": "2026-12-14T10:43:28Z",
+    "running": {
+      "1": {
+        "area": "ai",
+        "count": 4,
+        "last_run": "2026-12-14T10:59:29Z",
+        "provider": "muse-4",
+        "rejudge": [],
+        "run_id": "pending:fcc41fc0-1797245930",
+        "taken_asks": []
+      }
+    },
+    "survey_on_at": "2026-12-14T10:59:29Z",
     "taken_asks": []
   },
   "usage": null,
