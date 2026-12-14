@@ -69515,15 +69515,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7183": {
-        "at": "2026-12-14T07:15:22Z",
-        "why": "Confirmed three 1v1 lags behind Duos (#7076/R7024000, #7107, #7150) with no parity hold since gate_timing is 1v1-only (crates/tools/src/gate.rs:25) versus duos TimedGame (crates/tools/src/duos_gate.rs:161), so build a parallel-shape table with a reasoned allowlist."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-13T07:07:26Z",
-      "2026-12-13T07:08:07Z",
       "2026-12-13T07:16:13Z",
       "2026-12-13T07:16:13Z",
       "2026-12-13T07:50:21Z",
@@ -69607,7 +69600,8 @@
       "2026-12-14T03:45:58Z",
       "2026-12-14T03:59:18Z",
       "2026-12-14T06:41:54Z",
-      "2026-12-14T07:01:49Z"
+      "2026-12-14T07:01:49Z",
+      "2026-12-14T07:15:24Z"
     ],
     "decided": [
       {
