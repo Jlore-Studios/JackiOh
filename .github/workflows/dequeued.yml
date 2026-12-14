@@ -1,0 +1,94 @@
+# #7214: a pull request the merge queue took out without merging carries `dequeued` until it is
+# queued again, whoever opened it (a person, the night bot or Squishy) and whatever took it out (a
+# red queue build, a timeout, a conflict, the night bot's evacuation, bot/go/internal/events/evac.go,
+# or a person). Before this a dropped pull request said so only in its timeline: auto-merge just went
+# off (#7004 fell out four times unseen).
+#
+# The label is state, not history: an open pull request carries it when it is not in the queue and
+# its newest queue event is a removal. Both jobs read that state and set the label to it, so a run
+# that ends after a newer event's run (the night bot takes a stuck build out and straight back in)
+# leaves nothing wrong. Taking it off on `enqueued` covers a merge: the queue merges only what it
+# holds. A pull request closed while out keeps it.
+#
+# `pull_request`, not `_target` (#6029, infra/README.md "pull_request_target"): this repository's
+# own branches get the write token; a fork's gets a read-only one, so the event job skips it. A
+# `pull_request` run needs the pull request's merge ref, which a conflict takes away, so the hourly
+# sweep labels the ones the event never reached (a queue that drops a pull request for a conflict).
+name: dequeued
+
+on:
+  pull_request:
+    types: [enqueued, dequeued]
+  schedule:
+    - cron: "43 * * * *"
+  workflow_dispatch: {}
+
+permissions: {}
+
+env:
+  LABEL: dequeued
+  # As bot/go/internal/config `workflowLabels` says it: `--force` writes both back.
+  LABEL_COLOR: e99695
+  LABEL_SAYS: "The merge queue took it out without merging: fix what it says and queue it again"
+
+jobs:
+  sync:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: >-
+      vars.RELEASE_LINE_OWNER != 'false' && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository)
+    name: label what the queue dropped
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # One run a pull request at a time (the sweep runs alone): each sets the label from the state it
+    # reads, so a pending run replaced by a newer one loses nothing.
+    concurrency:
+      group: dequeued-${{ github.event.pull_request.number || 'sweep' }}
+      cancel-in-progress: false
+    permissions:
+      pull-requests: write
+      issues: write
+    steps:
+      - name: set the label from the queue's state
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          REASON: ${{ github.event.reason }}
+        run: |
+          set -euo pipefail
+          owner=${REPO%/*} name=${REPO#*/}
+          fields='number isInMergeQueue labels(first: 100) { nodes { name } }
+            timelineItems(itemTypes: [ADDED_TO_MERGE_QUEUE_EVENT, REMOVED_FROM_MERGE_QUEUE_EVENT], last: 1) {
+              nodes { __typename } }'
+          # One line a pull request: its number, whether it should carry the label, whether it does.
+          rule='(.isInMergeQueue | not) and ((.timelineItems.nodes[0].__typename // "") == "RemovedFromMergeQueueEvent")'
+          line="\"\\(.number) \\($rule) \\(any(.labels.nodes[]; .name == env.LABEL))\""
+          if [ -n "$NUMBER" ]; then
+            rows=$(gh api graphql -F owner="$owner" -F name="$name" -F number="$NUMBER" \
+              -f query="query(\$owner: String!, \$name: String!, \$number: Int!) {
+                repository(owner: \$owner, name: \$name) { pullRequest(number: \$number) { state $fields } } }" \
+              --jq ".data.repository.pullRequest | select(.state == \"OPEN\") | $line")
+            echo "#$NUMBER: ${GITHUB_EVENT_NAME} ${REASON:+($REASON)}" >> "$GITHUB_STEP_SUMMARY"
+          else
+            rows=$(gh api graphql --paginate -F owner="$owner" -F name="$name" \
+              -f query="query(\$owner: String!, \$name: String!, \$endCursor: String) {
+                repository(owner: \$owner, name: \$name) { pullRequests(states: OPEN, first: 100, after: \$endCursor) {
+                  pageInfo { hasNextPage endCursor } nodes { $fields } } } }" \
+              --jq ".data.repository.pullRequests.nodes[] | $line")
+          fi
+          created=false
+          while read -r number want has; do
+            [ -n "$number" ] || continue
+            if [ "$want" = true ] && [ "$has" = false ]; then
+              if [ "$created" = false ]; then
+                gh label create "$LABEL" --repo "$REPO" --color "$LABEL_COLOR" --description "$LABEL_SAYS" --force > /dev/null
+                created=true
+              fi
+              gh api "repos/$REPO/issues/$number/labels" -f "labels[]=$LABEL" > /dev/null
+              echo "#$number: out of the queue, labelled $LABEL" | tee -a "$GITHUB_STEP_SUMMARY"
+            elif [ "$want" = false ] && [ "$has" = true ]; then
+              gh api -X DELETE "repos/$REPO/issues/$number/labels/$LABEL" > /dev/null
+              echo "#$number: back in the queue, $LABEL taken off" | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+          done <<< "$rows"

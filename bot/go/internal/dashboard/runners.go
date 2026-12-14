@@ -74,6 +74,7 @@ var Workflows = map[string]string{
 	"hygiene.yml":            "weekly: the hygiene issues for the bots, and the report for a person",
 	"issues.yml":             "the one workflow an issue's opening, label or assignment starts: calls the four that act on one",
 	"lock-conversations.yml": "locks every conversation to collaborators",
+	"dequeued.yml":           "labels a pull request the merge queue dropped until it is back in",
 	"owner-check.yml":        "daily: an issue once a guarded workflow's scheduled run is skipped here",
 	"mutants.yml":            "weekly: a shard of every area's mutation testing, each area's score in its summary",
 	"patches-ship.yml":       "ships the pending card-patch fragments after a merge",
