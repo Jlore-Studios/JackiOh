@@ -776,6 +776,9 @@ pub struct StaticFlags {
     /// R5482005 (FvH #112): "X can be 0": its least X is `LEAST_X_CAN_BE_ZERO`, not `MIN_CHOSEN_X` (R348).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub x_can_be_zero: Option<bool>,
+    /// R5865400, R5865401: a Heroic face's Mighty terms beyond a mana premium.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mighty: Option<crate::heroic::MightyTerms>,
 }
 
 string_union! {

@@ -850,8 +850,11 @@ pub fn has_embiggen_price(state: &GameState, card: &CardInstance) -> bool {
 }
 
 /// R1563004: a dearer price, by embiggen or Mountaintop Garden's Radiant price; named by `embiggen: true`.
+/// R5865400: or a Heroic card's Mighty terms.
 pub fn has_dearer_price(state: &GameState, card: &CardInstance) -> bool {
-    has_embiggen_price(state, card) || crate::mana::garden_offers_radiant(state, card)
+    has_embiggen_price(state, card)
+        || crate::heroic::has_mighty_terms(state, card)
+        || crate::mana::garden_offers_radiant(state, card)
 }
 
 /// R1181002: Mountaintop Garden leaves a Radiant card only its normal price; R1563004: a non-Radiant
@@ -859,7 +862,10 @@ pub fn has_dearer_price(state: &GameState, card: &CardInstance) -> bool {
 pub fn legal_embiggen_choices(state: &GameState, card: &CardInstance) -> Vec<bool> {
     if !has_dearer_price(state, card) {
         Vec::new()
-    } else if card.radiant && crate::mana::garden_reaches(state, card) {
+    } else if (card.radiant && crate::mana::garden_reaches(state, card))
+        || !crate::heroic::mighty_open(state, card)
+    {
+        // R5865401: a Mighty its terms keep shut.
         vec![false]
     } else {
         vec![false, true]
@@ -899,9 +905,11 @@ pub fn tribute_cost_of(state: &GameState, card: &CardInstance) -> i32 {
         .find(|decl| decl.kind == PromptKind::Tribute)
         .and_then(|decl| decl.amount);
     let flagged = crate::scripts::script_of(state, card).flags();
+    // R5865400: a Mighty play's Tribute premium joins it.
     let printed = tribute_set_on(card)
         .unwrap_or_else(|| declared.or(flagged.tribute).unwrap_or(0))
-        .max(0);
+        .max(0)
+        + crate::heroic::mighty_tribute(state, card);
     // R386: Nerf or Buff (`tuning.x`), floor 1.
     let tuned = crate::tuning::tuned_count(card, crate::numbers::NumberedKey::Tribute.as_str(), printed);
     // R1841003: one per owner's Float, floor 0.
@@ -2513,7 +2521,15 @@ pub fn priced_play_actions(
         let bound = declares_bound_tribute(state, &face);
         // #1889: payable choices ignore Tribute set and zone, so list once per price that offers a zone.
         let mut payable: Option<Vec<PlayChoices>> = None;
-        for tributes in &tribute_sets {
+        // R5865400: a Mighty Tribute premium pays its own sets.
+        let premium_sets;
+        let sets = if crate::heroic::mighty_tribute(state, &probe) > 0 {
+            premium_sets = legal_tribute_sets(state, player, &probe);
+            &premium_sets
+        } else {
+            &tribute_sets
+        };
+        for tributes in sets {
             // R1086: plain zones, then Equip hosts (D14: a game without Equip lists as before).
             let zones: Vec<(Option<ZoneChoice>, Option<bool>)> = if needs_zone(state, card) {
                 // R3546002: zones at the embiggened size.
@@ -3101,7 +3117,8 @@ pub fn why_choices_refused(
     }
     refuse_x(state, player, card, action.x)?;
     refuse_embiggen(state, card, action.embiggen)?;
-    refuse_tributes(state, player, card, action.tributes.as_deref())?;
+    // R5865400: stamped, so a Mighty premium's Tribute is asked.
+    refuse_tributes(state, player, &stamped, action.tributes.as_deref())?;
     // R214: targets and modes against the resolving face; the Tribute, paid at step 2 before step 3 can
     // change the face, is the hand face's. R1868000: the face carries the X.
     let face = resolving_face(

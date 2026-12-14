@@ -624,10 +624,11 @@ pub fn validate_play(
     why_choices_refused(sink.state, player, &card, action)?;
 
     let chooses = chooses_x(sink.state, &card);
+    // R5865400: a Heroic card's Mighty terms stamp it as an embiggen price does.
     let embiggens = matches!(
         def_of(Some(&*sink.state), &card.def_id).cost,
         CardCost::Embiggen { .. }
-    );
+    ) || crate::heroic::has_mighty_terms(sink.state, &card);
     // R1563004: a one-price card on Garden's Radiant price carries it to §10.5 step 3 (`garden_step`).
     let garden_radiant =
         action.embiggen == Some(true) && crate::mana::garden_offers_radiant(sink.state, &card);
@@ -931,6 +932,10 @@ fn pay_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     if run.targeting_owed > 0 {
         let keep = play_uses(&card, &run.targets);
         pay_targeting_discards(sink, run.player, run.targeting_owed, &keep);
+    }
+    // R5865400: a Mighty premium of the whole hand.
+    if crate::heroic::mighty_discards_hand(sink.state, &card) {
+        crate::heroic::pay_mighty_discard(sink, run.player, &play_uses(&card, &run.targets));
     }
     // R210: held to step 4 like a Reborn zone (R64): a tributed Death (#22, #86) lands cards by R64 and R15.
     if let Some(zone) = run.zone
@@ -1703,6 +1708,11 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
     if !cast_on_draw(run) {
         record_play(sink.state, run.player, &card);
     }
+    // R5865401: a play, not a cast, may open a letters Mighty.
+    if run.cast != Some(true) && !cast_on_draw(run) {
+        let face_down = card.set_as.is_some() || former_id.is_some();
+        crate::heroic::note_play(sink.state, run.player, &card, face_down);
+    }
     // R3548001: the live Woozy stamp, read before its own Woozy counts.
     if let Some(stamp) = crate::woozy::stamp_for(sink.state, run.player)
         && let Some(live) = crate::state::find_instance_mut(sink.state, &card.id)
@@ -1813,6 +1823,7 @@ pub fn take_from_play_source(state: &mut GameState, run: &PlayRun, card: &mut Ca
     side.hand.remove(at);
     // R1140: its hand stay ends.
     crate::zones::forget_hand_watch(state, &card.id);
+    crate::heroic::end_hand_stay(card);
     true
 }
 
@@ -2111,6 +2122,7 @@ fn flashback_skips_cry(state: &GameState, run: &PlayRun, card: &CardInstance) ->
 fn run_script_cry(sink: &mut EngineSink<'_>, run: &PlayRun, face: &CardInstance) {
     // R1180005: a Spell's declared or cast-chosen targets.
     crate::targeted::note_spell_targets(sink.state, &run.instance_id, &run.targets);
+    crate::heroic::record_options(sink.state, &run.instance_id, &run.modes);
     run_hook_resumable(
         sink,
         face,

@@ -117,8 +117,10 @@ anything not listed (CLAUDE.md rule 3).
   alone, and its text runs, then every option in the order printed. Mighty is being Embiggened, so
   Mountaintop Garden's stamp (R5109000) plays a Heroic card Mighty at its normal price, as it does any
   embiggen card. A premium other than mana (Overload, a card given to the opponent) is the Mighty version's
-  own text, paid as it resolves, at a dearer price equal to the normal one; a Tribute premium waits for a
-  card that prints one. A cast is never Mighty: one option, its caster's pick, or at random for a random
+  own text, paid as it resolves, at a dearer price equal to the normal one; a Tribute or whole-hand premium
+  is a Mighty term paid at §10.5 step 2 (R5865400). A Mighty may instead open in hand, after Unlucky
+  outcomes (R5865402) or a play spelling its letters, at the normal price (R5865401); the options a card
+  resolved with are kept as its own text, each cued by its key (R5865403). A cast is never Mighty: one option, its caster's pick, or at random for a random
   cast (R452).
 
 ### Cards
@@ -210,6 +212,12 @@ helpers; it may not rename these. "Exists" points at code on `main` today. Every
   when Mighty, else the declared one), in reach through the prelude.
 - No new play field: the Mighty play is the embiggen play (`embiggen: true`), so `legal_actions`, the
   refusal, the AI's enumeration, the view's `embiggenCost` and the client's embiggen choice all serve it.
+- R5865400 to R5865403 (the v5 Heroic cards): `StaticFlags.mighty` (`heroic::MightyTerms`: `tribute`,
+  `discardHand`, `unlucky`, `letters`, `eitherPlayer`), `CardInstance.heroic` (`HeroicMemory`: hand
+  progress, then the options kept), `PlayerState.unlucky` and `unlucky.rs` (`unlucky_count`), the cues
+  `heroicOption` and `unlucky`, `CardView.heroic` and `UnitView.heroic` (`HeroicView`), and for scripts
+  `heroic_option_effects`, `option_cue`, `has_option`, `granted_by`, `keywords_by_option`, `mighty_open`,
+  `spells`, in the prelude.
 - Owed by the cards: the card-text lint (`tests/cross/card_text.rs`) names "Embiggened (+N):" for an
   embiggen card's dearer version, so the first Heroic card teaches it "Mighty (+N):" for a card declaring
   `MIGHTY`; the client's labels for the options (`modeText.ts`); the "Heroic" glossary term (§6.3), which takes
