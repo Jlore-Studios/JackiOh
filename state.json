@@ -43179,10 +43179,13 @@
         ],
         "building": [],
         "ends": "2026-12-14T09:52:21Z",
+        "lifted": true,
+        "lifted_at": "2026-12-14T09:52:38Z",
         "paths": [
           "crates/engine/src/query.rs"
         ],
-        "since": "2026-12-14T07:52:21Z"
+        "since": "2026-12-14T07:52:21Z",
+        "why": "it waited 120 minutes behind #6835, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
