@@ -44,7 +44,7 @@ export const ITEM_DETAILS: Readonly<Record<ItemTag, VgDetail>> = {
   "Defense-Item": { prop: "shield", paint: "blue-600" },
   "Power-Item": { prop: "blade", paint: "red-500" },
   "Crystal-Item": { prop: "crystal", paint: "cyan-400", size: 1.2 },
-  "Utility-Item": { prop: "map", paint: "parchment" },
+  "Utility-Item": { prop: "map", paint: "slate-100" },
   "Consumable-Item": { prop: "flask", paint: "red-400", size: 1.2 },
 };
 
@@ -115,10 +115,10 @@ export const VAINGLORIOUS_SCENE_CARDS: readonly (readonly [string, VgTemplate, V
   ["vainglorious-059", "shop", "plain", ITEM_DETAILS["Crystal-Item"]], // Frostburn
   ["vainglorious-060", "shop", "plain", ITEM_DETAILS["Crystal-Item"]], // Broken Myth
   ["vainglorious-061", "hero", "legendary", { prop: "beast" }], // Churnwalker
-  ["vainglorious-062", "shop", "plain", { ...ITEM_DETAILS["Crystal-Item"], prop: "wire-coil" }], // Alternating Current
-  ["vainglorious-062-1", "spell", "plain", { prop: "wire-coil" }], // Second Jolt
+  ["vainglorious-062", "shop", "plain", { ...ITEM_DETAILS["Crystal-Item"], prop: "bulbs" }], // Alternating Current
+  ["vainglorious-062-1", "spell", "plain", { prop: "bulbs" }], // Second Jolt
   ["vainglorious-063", "hero", "plain", { prop: "beast" }], // Kestrel
-  ["vainglorious-064", "shop", "plain", { ...ITEM_DETAILS["Crystal-Item"], prop: "wire-coil" }], // Void Battery
+  ["vainglorious-064", "shop", "plain", { ...ITEM_DETAILS["Crystal-Item"], prop: "bulbs" }], // Void Battery
   ["vainglorious-065", "shop", "plain", { ...ITEM_DETAILS["Crystal-Item"], prop: "cog" }], // Clockwork
   ["vainglorious-066", "hero", "plain", { prop: "soldier" }], // Baron
   ["vainglorious-067", "hero", "plain", { prop: "soldier" }], // Vox
@@ -204,7 +204,7 @@ const TEMPLATES: Readonly<Record<VgTemplate, (v: Vary, detail: VgDetail) => Draw
   // The item shop: the item on its counter under a chandelier and the shop's bunting, its wares on the shelves behind.
   shop: (v, d) => ({
     sky: ["wood-900", "brass-800"],
-    light: { x: 50, y: 60, r: 36, paint: "yellow-400", opacity: 0.32 },
+    light: { x: 50, y: 60, r: 36, paint: "orange-400", opacity: 0.32 },
     layers: {
       sky: [
         { part: "chandelier", x: v.move(50), y: 10, scale: 1 },
@@ -223,8 +223,8 @@ const TEMPLATES: Readonly<Record<VgTemplate, (v: Vary, detail: VgDetail) => Draw
         { part: "crate", x: v.move(10), y: 100, scale: 1.2 },
         { part: "sack", x: v.move(90), y: 100, scale: 1.1, flip: -1 },
       ],
-      light: [halo(v, "yellow-400"), { part: "light-shaft", x: v.move(70), y: 14, scale: 1, paint: "white" }],
-      particles: [motes(v, "yellow-400"), sparks(v, "white")],
+      light: [halo(v, "orange-400"), { part: "light-shaft", x: v.move(70), y: 14, scale: 1, paint: "white" }],
+      particles: [motes(v, "orange-400"), sparks(v, "white")],
     },
   }),
   // A hero on a lane at sunset, a tower of each side behind and the side's banner beside.
