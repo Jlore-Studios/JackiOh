@@ -3,15 +3,25 @@
 // for this row: the landing's calls to action carry no Stats link and the footer's "Stats" link opens
 // `/stats`; no provisional banner and no reading notes (R2325000); no data source is named anywhere.
 // R4680001: the Experimental tab's Versions view opens an old play version's drill-down, drawn from the
-// catalog files the built client carries.
+// catalog files the built client carries; R7324000: the tab is a dev account's, so that test signs one in.
 // R4676001: at a phone's size the drill-down's Extended stats panel opens from a shared link inside the screen.
 
 import { landingTestid } from "../../../apps/web/src/auth/testids.ts";
 import { patchTestid } from "../../../apps/web/src/patches/testids.ts";
 import { statsTestid } from "../../../apps/web/src/stats/testids.ts";
 import { CARD_NAMES, cardId } from "../../support/cards.ts";
-import { seedFor, viewports } from "../../support/config.ts";
+import { accounts, seedFor, viewports } from "../../support/config.ts";
 import { NAV_BACK, SITE_FOOTER, SITE_FOOTER_ALMANAC, SITE_FOOTER_STATS, ts } from "../../support/testids.ts";
+
+/** R7324000: `/api/auth/me` for a dev account (R1300000), the one reader the Experimental tab is offered to. */
+const DEV_ME = {
+  profile: { id: "e2e-dev", status: "active" },
+  needsInviteCode: false,
+  emailVerified: true,
+  currentMatchId: null,
+  email: null,
+  isDev: true,
+};
 
 const PROVISIONAL_CARDS_FIXTURE = {
   patch: "v0.2.0",
@@ -149,6 +159,8 @@ describe("Spec 34 — the public Statistics page (R654)", () => {
   const seed = seedFor("34-stats");
 
   beforeEach(() => {
+    // Signed out, but for the one test that signs a dev account in (R7324000).
+    cy.signOut();
     // Intercept card drill-down first
     cy.intercept("GET", "**/api/stats/cards/core-001*", (req) => {
       req.reply(CARD_DRILL_DOWN_FIXTURE);
@@ -200,12 +212,10 @@ describe("Spec 34 — the public Statistics page (R654)", () => {
       .and("not.contain.text", "Data source")
       .and("not.contain.text", "AI games + live games (provisional)");
 
-    // The summary counts the patch's games in one tile — never the gate's live count or the word
-    // "live" (R661)
-    cy.get(ts(statsTestid.summaryTiles)).should("be.visible").and("not.contain.text", "live");
-    cy.get(ts(statsTestid.summaryTotalGames))
-      .should("contain.text", "Games on patch v0.2.0")
-      .and("contain.text", "1,412");
+    // No tile counts the games (R7324000: the patch's tab carries them), and nothing names the gate's live count
+    // (R661)
+    cy.get(".stats-summary-tiles").should("not.exist");
+    cy.get(ts(statsTestid.screen)).should("not.contain.text", "412");
 
     cy.get(ts(statsTestid.cardsTable)).should("be.visible");
     cy.get(ts(statsTestid.cardsTable)).should("contain.text", "Big D-fender").and("contain.text", "Speciesist");
@@ -238,6 +248,9 @@ describe("Spec 34 — the public Statistics page (R654)", () => {
     }).as("getVersionCards");
     cy.intercept("GET", "**/api/stats/versions*", VERSIONS_FIXTURE).as("getVersions");
 
+    // R7324000: the Experimental tab is a dev account's: a session, and an /api/auth/me that says so.
+    cy.intercept({ method: "GET", pathname: "/api/auth/me" }, { body: DEV_ME });
+    cy.signIn(accounts.p1());
     cy.visit("/stats?tab=experimental&experimental=versions");
     cy.get(ts(statsTestid.versionsTable)).should("be.visible").find("tbody tr").should("have.length", 3);
     cy.get(ts(statsTestid.versionsPastOnly)).click();

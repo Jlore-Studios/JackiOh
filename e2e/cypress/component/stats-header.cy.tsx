@@ -1,5 +1,6 @@
-// Issue #5480: /stats' header row, where a dev account's Fetch live (R5274000) sits beside Show card text
-// (R3324003). The two are one size on one line: the same height and top, font size, padding and radius, with
+// Issue #5480: /stats' header row, where a dev account's Fetch live (R5274000) sat beside Show card text
+// (R3324003). R7324000 moved Fetch live into the page's Advanced; the #5480 mount below still holds the button's
+// own size and face beside Show card text. The two are one size on one line: the same height and top, font size, padding and radius, with
 // Fetch live's lacquer border kept. Measured in a real browser (jsdom has no layout; FetchLive.test.tsx reads
 // the stylesheet's text instead) at a phone and a desktop width, and with the longest label it can show.
 //
@@ -198,7 +199,8 @@ describe("#5480 a non-dev account's /stats header row is unchanged", () => {
 });
 
 // R5974000: the real page, at a phone's visible area in Safari (390x664, bars on) and its full screen (390x844),
-// and at a desktop. The fixture is a dev account with six patches, so Fetch live shows and five tabs are offered.
+// and at a desktop. The fixture is a dev account with six patches, so its Advanced button shows and five tabs are
+// offered (R7324000).
 const PHONES = [
   { width: 390, height: 664 },
   { width: 390, height: 844 },
@@ -207,8 +209,6 @@ const PHONES = [
 const TABS_TOP_MAX_RATIO = 0.4;
 /** `--space-9`, the room the tab rows' fade takes at their end. */
 const FADE_PX = 24;
-/** The slimmest the games tile may be on a phone, with its one line. */
-const TILE_PHONE_MAX_PX = 40;
 /** The tallest the desktop header's row is (Back's line). */
 const DESKTOP_NAV_MAX_PX = 44;
 
@@ -289,7 +289,7 @@ describe("R5974000 /stats' top on a phone", () => {
     describe(`${String(width)}x${String(height)}`, () => {
       beforeEach(() => {
         mountStats(width, height);
-        cy.get(ts(statsTestid.fetchLive)).should("be.visible");
+        cy.get(ts(statsTestid.advancedToggle)).should("be.visible");
         cy.get(ts(statsTestid.patchTab)).should("have.length", 5);
       });
 
@@ -330,13 +330,9 @@ describe("R5974000 /stats' top on a phone", () => {
         });
       });
 
-      it("R5974000 the games tile is one slim row", () => {
-        cy.get(ts(statsTestid.summaryTiles)).should(() => {
-          const tiles = first(ts(statsTestid.summaryTiles));
-          expect(tiles.getBoundingClientRect().height, "tile height").to.be.at.most(TILE_PHONE_MAX_PX);
-          const tile = tiles.querySelector<HTMLElement>(".stats-summary-tile");
-          expect(getComputedStyle(tile as HTMLElement).flexDirection).to.equal("row");
-        });
+      it("R7324000 no games tile takes a row: the patch tabs carry the games", () => {
+        cy.get(ts(statsTestid.patchTab)).first().should("contain.text", "games");
+        cy.get(".stats-page > .stats-summary-tiles").should("not.exist");
       });
 
       it("R5974000 the view tabs fade where they scroll on, and the last one clears the fade", () => {
@@ -376,7 +372,7 @@ describe("R5974000 /stats' top on a phone", () => {
 describe("R5974000 /stats' header and patch bar at 1280x720 are laid out as before", () => {
   beforeEach(() => {
     mountStats(1280, 720);
-    cy.get(ts(statsTestid.fetchLive)).should("be.visible");
+    cy.get(ts(statsTestid.advancedToggle)).should("be.visible");
     cy.get(ts(statsTestid.patchTab)).should("have.length", 5);
   });
 
@@ -409,10 +405,8 @@ describe("R5974000 /stats' header and patch bar at 1280x720 are laid out as befo
     });
   });
 
-  it("R5974000 the games tile is a column and the page keeps its 14 px gap", () => {
-    cy.get(ts(statsTestid.summaryTiles)).should(() => {
-      const tile = first(`${ts(statsTestid.summaryTiles)} .stats-summary-tile`);
-      expect(getComputedStyle(tile).flexDirection, "tile direction").to.equal("column");
+  it("R5974000 the page keeps its 14 px gap", () => {
+    cy.get(".stats-page").should(() => {
       expect(getComputedStyle(first(".stats-page")).rowGap, "page gap").to.equal("14px");
     });
   });

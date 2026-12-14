@@ -19,7 +19,7 @@ import { statsTestid } from "../../../apps/web/src/stats/testids.ts";
 import { SERIES_MAX_GAMES, SERIES_PICK_SECONDS, SERIES_WINS_NEEDED } from "../../../apps/web/src/wire/serverConfig.ts";
 import { allCardIds, cardId } from "../../support/cards.ts";
 import { MENU_SIZES, accounts, constants, routes, timeouts, type MenuSize } from "../../support/config.ts";
-import { visitStatsFigures } from "../../support/stats.ts";
+import { asStatsDev, visitStatsFigures } from "../../support/stats.ts";
 import {
   COLLECTION_DECKS,
   COLLECTION_GRID,
@@ -319,7 +319,9 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
 
         // R4678000: the fifth tab is reachable in its row, which scrolls sideways where the tabs are wider than the
         // window and never wraps or shrinks, and its page, Running and the line above the tabs, is one screen.
-        it("R1581000 R4335000 R4678000 /stats, the Experimental tab", () => {
+        // R7324000: the tab is a dev account's, so this visit is one's (the next test's beforeEach signs out).
+        it("R1581000 R4335000 R4678000 R7324000 /stats, the Experimental tab, as a dev account", () => {
+          asStatsDev(accounts.p1());
           cy.visit("/stats");
           cy.get(ts(statsTestid.screen), { timeout: timeouts.view }).should("be.visible");
           cy.get(ts(statsTestid.tabExperimental)).scrollIntoView().should("be.visible").click();
