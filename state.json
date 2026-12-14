@@ -44227,11 +44227,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-14T10:13:40Z",
+        "at": "2026-12-14T10:26:14Z",
         "difficulty": "hard",
-        "provider": "muse-1",
-        "tier": "medium",
-        "why": "Rule 2 (The AI: its decisions or its search (crates/ai/src/)) decides it because the change adds hold tables and tests in crates/ai/src/config.rs and candidates.rs"
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "Rule 2 (The AI: crates/ai/src/) holds: the change adds hold-shape readers, waiver tables and tests in crates/ai/src/config.rs that pin the AI's hold lists; the earlier rating was hard too"
       },
       "failures": 0,
       "forced": false,
