@@ -68469,6 +68469,10 @@
       "7160": {
         "at": "2026-12-14T03:16:34Z",
         "why": "Both toggles ignore setStored's false return (cardText.tsx:40, PlainText.tsx:39) while sibling switches arm the shared notice, and R6984000 leaves only the effects and stats stores silent, so this salvaged pair undoes nothing."
+      },
+      "7161": {
+        "at": "2026-12-14T03:16:40Z",
+        "why": "The registry itself names all three as gaps (touchTitles.registry.ts:41, :81, :89): the badge has no CSS rule, the sheet prints UNREVEALED_NOTE only (Card.tsx:298), and opponent sick has no attackReason (view_for.rs:931), all fixable from view-passed data with no engine change."
       }
     },
     "auto_approved": [
