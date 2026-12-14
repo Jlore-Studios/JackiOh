@@ -43275,7 +43275,8 @@
     "7190": {
       "owner": "muse-2",
       "owner_since": "2026-12-14T07:49:34Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7191": {
       "owner": "muse-2",
@@ -69759,13 +69760,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T13:59:32Z",
-        "number": 7025,
-        "title": "Patch: the Live tab's replay reader offers Check again after a failed read",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-13T14:15:03Z",
         "number": 7026,
         "title": "Patch: the Deck-full and Hand-full notice cards open their rules like log lines do",
@@ -71167,6 +71161,13 @@
         "title": "Patch: a banned account's open queue tickets pair with no one",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T07:49:48Z",
+        "number": 7190,
+        "title": "Patch: the deck editor's card pool mounts only the rows near the view",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
