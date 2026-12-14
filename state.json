@@ -41899,13 +41899,6 @@
     "7155": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49202212252",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-12-14T03:22:32Z",
-        "until": "2026-12-14T03:52:32Z"
-      },
       "difficulty_by": {
         "at": "2026-12-14T03:22:22Z",
         "difficulty": "hard",
@@ -41914,6 +41907,19 @@
         "why": "Rule 2 (The AI: its decisions or its search): every change lands in crates/ai/src/config.rs, adding shape readers and every-card holds for four of the AI's search lists (discount, clear, expensive, attack-trap)"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7135
+        ],
+        "building": [
+          7135
+        ],
+        "ends": "2026-12-14T05:25:11Z",
+        "paths": [
+          "crates/ai/src/config.rs"
+        ],
+        "since": "2026-12-14T03:25:11Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T03:16:48Z",
