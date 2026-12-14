@@ -47682,24 +47682,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-4",
+        "built_by": "claude-7",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-4",
-            "run": "49359538444",
-            "tier": "strong"
-          }
-        ],
-        "sha": "a7de4425944eb7c0392b35800ee4257d5de1b298",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "85cf677c61f0b61e75981157eb077f76f19f6a4e",
+        "tiers": {}
       },
       "waiting_comment": 7706707246
     },
