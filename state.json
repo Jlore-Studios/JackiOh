@@ -42233,13 +42233,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "muse",
         "built_by": "muse-3",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-4",
+            "run": "49214528846",
+            "tier": "medium"
+          }
+        ],
         "sha": "1fdc1653350a1aafc006f4a4feb925e4f1af51fa",
-        "tiers": {}
+        "tiers": {
+          "claude": "medium"
+        }
       }
     },
     "7166": {
