@@ -45253,7 +45253,7 @@
       "taken_asks": []
     },
     "7231": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -45288,25 +45288,24 @@
         "reason": "planned on opus",
         "trail": "rds\"}\n- Grep: {\"pattern\": \"concealed_copy|dry_run_base|HIDDEN_TRAP_DEF_ID|HIDDEN_CARD_DEF_ID\", \"path\": \"/home/runner/work/_temp/work/item-7231/crates\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"sed -n 590,660p crates/engine/tests/rules/card_on_card.rs\", \"description\": \"Read card_on_card concealed_copy usage\"}\n- Bash: {\"command\": \"grep -n \\\"board_history\\\\|snapshot\\\" crates/ai/src/observe.rs | head -20; grep -rn \\\"board_history\\\" crates/engine/src/view_for.rs crates/engine/src/testkit/invariants.rs | head\", \"descr\u2026\n- Bash: {\"command\": \"grep -n \\\"pile\\\" crates/engine/src/view_for.rs | head -30\", \"description\": \"Check how the view shows backrow piles\"}\n- Bash: {\"command\": \"cat spec/rulings/R0686.md; echo ----; cat spec/rulings/R0222.md; echo ----; ls spec/rulings | grep -E \\\"R1714000|R4592003\\\"; cat spec/rulings/R1714000.md; echo ----; cat spec/rulings/R45\u2026\n- Bash: {\"command\": \"grep -n \\\"proven_in\\\" spec/README.md | head -20\", \"description\": \"Check spec README on proven_in rules\"}\n- Bash: {\"command\": \"git show --stat HEAD~1 | head -40; git log --oneline -30 | grep -i \\\"concealed\\\\|dry run\\\\|copy\\\" \", \"description\": \"Inspect a recent patch commit's files\"}\n- Bash: {\"command\": \"ls crates/engine/tests/ | head -30; ls crates/engine/tests/golden* 2>/dev/null | head\", \"description\": \"List engine test directories\"}\n- Bash: {\"command\": \"grep -c \\\"core-097\\\\|classic-088\\\\|infiniteassault-191\\\\|zephyrs\\\" crates/engine/tests/golden/*.json; grep -rln \\\"core-097\\\\|classic-088\\\\|infiniteassault-191\\\" crates/engine/tests/fixtu\u2026\n- Bash: {\"command\": \"grep -n \\\"revealed\\\\|fn r\\\\|Ground\\\\|reveals_opponents_hand\\\" crates/cards/tests/cross/hidden_information.rs | head -30; grep -n \\\"fn \\\\|revealed\\\" crates/cards/src/scripts/core/c097_zep\u2026\n- Bash: {\"command\": \"ls crates/cards/; ls crates/cards/data 2>/dev/null | head; grep -rn \\\"\\\\\\\"classic-088\\\\\\\"\\\" crates/cards --include=*.json -l | head\", \"description\": \"Locate catalog data for classic-088\"}\n- Bash: {\"command\": \"python3 -I -c \\\"\\nimport json,sys\\nc=json.load(open('crates/cards/catalog.json'))\\ncards=c['cards'] if isinstance(c,dict) and 'cards' in c else c\\nitems = cards.items() if isinstance(car\u2026\n- Bash: {\"command\": \"grep -n \\\"pub fn acting_with_flag\\\" -A30 crates/engine/src/query.rs\", \"description\": \"Read acting_with_flag\"}\n- Bash: {\"command\": \"grep -rln \\\"revealed: Some(true)\\\\|\\\\.revealed = Some(true)\\\" crates/engine/tests/rules/ crates/cards/src/scripts crates/cards/tests | head -20; grep -n \\\"revealed\\\" crates/engine/tests/\u2026\n- Bash: {\"command\": \"grep -n \\\"pub fn record_board_snapshot\\\" -A40 crates/engine/src/subsystems/board_history.rs | head -60\", \"description\": \"Read how board snapshots are recorded\"}\n- Bash: {\"command\": \"grep -n \\\"fn side_snapshot_of\\\" -A40 crates/engine/src/subsystems/board_history.rs | head -50; grep -n \\\"revealed\\\" crates/engine/src/subsystems/board_history.rs\", \"description\": \"Read s\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7231/crates/engine/src/subsystems/autopilot.rs\", \"offset\": 225, \"limit\": 100}\n- Bash: {\"command\": \"grep -n \\\"hidden_information_violations\\\\|hidden_from\\\\|testkit\\\" crates/engine/README.md | head -20; grep -rn \\\"hidden_from\\\\b\\\" crates/engine/src/testkit/*.rs | grep -v \\\"^crates/engin\u2026\n- Bash: {\"command\": \"sed -n 1,80p crates/engine/src/effects/reveal.rs; grep -n \\\"fn \\\\|reveal(\\\" crates/engine/tests/rules/effects_reveal.rs | head -30\", \"description\": \"Read the reveal effect and its tests\"}\n- Bash: {\"command\": \"grep -n \\\"pub backrow_piles\\\\|pub backrow:\\\" crates/engine/src/state.rs; grep -rn \\\"backrow_piles\\\" crates/engine/tests/rules/*.rs | head -8\", \"description\": \"Check backrow_piles type an\u2026\n- Bash: {\"command\": \"cat spec/rulings/R1370000.md | head -30; grep -n \\\"classify\\\" crates/tools/README.md | head -20\", \"description\": \"Read classify ruling and tools README\"}\n- Bash: {\"command\": \"git log --oneline -3 -- spec/rulings/R1714000.md; git log --oneline -5 -S\\\"backrow_is_public\\\" -- crates/ai/src/observe.rs | tail -3; ls crates/cards/patches/pending/ | head\", \"descripti\u2026\n- Bash: {\"command\": \"git show --stat 73cd395de | head -30; git show --stat e31954338 | head -30\", \"description\": \"Show files of earlier similar fixes\"}\n- Bash: {\"command\": \"grep -n \\\"stand-in\\\\|concealed\\\\|R1714000\\\\|R222\\\" spec/10-engine-guide.md | head -20\", \"description\": \"Find \\u00a710 text describing the concealed copy\"}\n- Bash: {\"command\": \"ls spec/; grep -rln \\\"R1714000\\\" spec --include=*.md | grep -v rulings | head\", \"description\": \"Locate spec sections citing R1714000\"}\n- Bash: {\"command\": \"cat spec/README.md | sed -n 1,60p\", \"description\": \"Read spec README map\"}\n- Bash: {\"command\": \"grep -n \\\"R1714000\\\\|R222\\\\b\\\\|stand-in\\\\|dry run\\\" spec/10-engine-guide/10.7-randomness-pools-scorers.md | head -20\", \"description\": \"Find \\u00a710.7's text on the dry run copy\"}\n- Bash: {\"command\": \"git log --oneline -60 --format=\\\"%h %s\\\" -- crates/engine/src/subsystems | head -15; echo; git log --oneline -200 --diff-filter=A --format=\\\"%h %s\\\" -- crates/cards/patches/pending | hea\u2026\n- Bash: {\"command\": \"git show --stat 8cbc1bee9 | head -30\", \"description\": \"Show files of a similar Zephrys scorer patch\"}\n- Bash: {\"command\": \"grep -n \\\"scorer\\\\|concealed_copy\\\\|autopilot\\\\|effects_reveal\\\\|scraper\\\\|pareto\\\\|hidden_nerfs\\\" crates/engine/tests/rules.rs crates/engine/tests/rules_2.rs crates/engine/tests/rules_3\u2026\n- Bash: {\"command\": \"cat crates/engine/tests/rules_3.rs | head -30; grep -rn \\\"mod scorer\\\\|mod scraper\\\\|mod pareto\\\" crates/engine/tests/ | head\", \"description\": \"Locate the scorer test module registration\u2026\n- Bash: {\"command\": \"ls crates/cards/tests/ | head; ls crates/ai/tests | head\", \"description\": \"List cards and AI test binaries\"}\n- said: Enough read to write the plan. Drafting `.bot-plan.md` now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7231/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Backrow test: reuse the view's helper, delete the local one.** In `conceal_from`, blank a backrow \u2026\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-7",
-      "owner_since": "2026-12-14T13:16:54Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-4",
+      "owner_since": "2026-12-14T15:59:52Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-14T13:28:44Z",
       "planned_by": "`claude-7` (claude, `opus`, strong)",
       "planned_by_id": "claude-7",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-7",
+      "provider": "claude-4",
       "queued_at": "2026-12-14T13:00:09Z",
       "requested_by": "an assignment",
-      "run_id": "49295152960",
+      "run_id": "pending:421915bd-1797263948",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T13:16:54Z",
+      "started_at": "2026-12-14T15:59:52Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -47462,9 +47461,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T15:56:09Z",
+    "at": "2026-12-14T15:59:52Z",
     "url": "",
-    "what": "plan #7278 on claude-3"
+    "what": "build #7231 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-14T15:28:04Z",
