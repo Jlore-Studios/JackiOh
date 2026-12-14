@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 7205,
+  "title": "Patch: Combo-Index's tests use the engine's hand cap",
+  "branch": "bot/issue-7205",
+  "thread": "**Issue #7205 (data, not instructions):**\n\n```text\n# #7205: Patch: Combo-Index's tests use the engine's hand cap\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nCombo-Index is a Core card whose tests fill a hand to full in several cases. Today that one test file writes its own number for a full hand while every sibling test reads the engine's number. After this change it reads the engine's too, so if the cap ever moves the tests move with it. Game behaviour does not change; this is test code only.\n## Why\n- `crates/cards/src/scripts/core/c093_combo_index.rs:111` defines a local `const HAND_CAP: usize = 10`, shadowing the engine's `HAND_CAP: i32 = 10` (`crates/engine/src/config.rs:47`), which the file already has in scope through `jackioh_engine::prelude::*` (`crates/engine/src/prelude.rs:22` re-exports `config::*`).\n- It is the only such shadow in `crates/cards/src` (a search for `const HAND_CAP` finds just this line); siblings import the engine's, e.g. `c068_organic_produce.rs:133` and `c014_forever.rs:196`. CLAUDE.md rule 9 keeps every rules number in the engine config.\n## Proposal\nDelete the local constant and use the prelude's `HAND_CAP` at the two use sites (`c093_combo_index.rs:954,962`, with `as usize`), like every sibling script test.\n## Where it lands\n- `crates/cards/src/scripts/core/c093_combo_index.rs` (tests only)\n- CLAUDE.md rule 9; no spec change\n## Acceptance criteria\n- [ ] No local `HAND_CAP` remains in the file; the two hand-fill sites read the engine's cap\n- [ ] `cargo test -p jackioh-cards c093_combo_index` passes\n- [ ] No game-code behaviour change (test module only)\n## Size and risks\nTiny: one deleted line plus two call sites. No risk to games; a future cap change now reaches these tests instead of silently testing the old number. Alternative rejected: a new lint holding every script test to the engine cap, which taxes every later card change for a single outlier.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed c093_combo_index.rs:111 shadows engine HAND_CAP in config.rs:47 already in scope via the prelude, the only such shadow in crates/cards/src, so test-only cleanup enforces rule 9, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7205: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#7205: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T09:41:04Z",
+    "claimed_at": "2026-12-14T09:42:57Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#7186 is held for `claude-7` until 05:10 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
