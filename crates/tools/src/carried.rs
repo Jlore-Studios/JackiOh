@@ -522,13 +522,15 @@ fn play_eras_watched(eras: &[Era]) -> Vec<Result<Played, EraFailure>> {
         return eras.iter().map(play_era).collect();
     }
     let ran = u32::try_from(eras.len()).expect("more changed eras than a u32 counts");
+    let owned = eras.to_vec();
     crate::seed_watch::watched(
         "carried changed",
         0,
         ran,
         |at| era_reproduce(eras, at),
-        |at| play_era(&eras[at as usize]),
+        move |at| play_era(&owned[at as usize]),
     )
+    .into_complete_or_exit()
 }
 
 #[derive(Debug, Default)]
