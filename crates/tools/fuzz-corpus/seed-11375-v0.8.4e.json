@@ -1,0 +1,101 @@
+{
+  "seed": 11375,
+  "catalogVersion": "v0.8.4e",
+  "decks": [
+    [
+      "stinkyscapeplus-011",
+      "felinorsvshumans-183",
+      "meditative-018",
+      "traininggrounds-028",
+      "infiniteassault-209",
+      "traininggrounds-050",
+      "core-038",
+      "felinorsvshumans-163",
+      "felinorsvshumans-172",
+      "meditative-051",
+      "classicplus-016",
+      "meditative-097",
+      "infiniteassault-111",
+      "stinkyscapeplus-027",
+      "infiniteassault-069",
+      "infiniteassault-041",
+      "stinkyscape-038",
+      "traininggrounds-025",
+      "stinkyscape-139",
+      "stinkyscape-088",
+      "felinorsvshumans-167",
+      "traininggrounds-039",
+      "stinkyscapeplus-124",
+      "felinorsvshumans-030",
+      "traininggrounds-014"
+    ],
+    [
+      "meditative-013",
+      "traininggrounds-021",
+      "stinkyscapeplus-008",
+      "stinkyscape-151",
+      "stinkyscapeplus-146",
+      "stinkyscape-071",
+      "infiniteassault-145",
+      "core-020",
+      "classic-057",
+      "stinkyscape-094",
+      "classicplus-024",
+      "felinorsvshumans-063",
+      "infiniteassault-182",
+      "core-041",
+      "core-029",
+      "core-037",
+      "classicplus-015",
+      "traininggrounds-019",
+      "felinorsvshumans-182",
+      "stinkyscape-037",
+      "stinkyscape-053",
+      "meditativeplus-004",
+      "infiniteassault-234",
+      "classicplus-004",
+      "core-085"
+    ]
+  ],
+  "start": "glitch-boards",
+  "glitchBoards": [
+    [
+      {
+        "defId": "felinorsvshumans-002",
+        "radiant": true
+      },
+      {
+        "defId": "meditative-029",
+        "radiant": true
+      },
+      {
+        "defId": "t-1:meditative-102+stinkyscapeplus-124",
+        "radiant": false
+      }
+    ],
+    [
+      {
+        "defId": "stinkyscape-t-drone-corvette",
+        "radiant": true
+      },
+      {
+        "defId": "felinorsvshumans-121",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscape-083",
+        "radiant": false
+      },
+      {
+        "defId": "traininggrounds-054",
+        "radiant": true
+      },
+      {
+        "defId": "t-1:stinkyscapeplusplus-027+infiniteassault-082",
+        "radiant": true
+      }
+    ]
+  ],
+  "endings": false,
+  "found": "The daily-size fuzz on #7202 and #7339 (`rust (fuzz, daily size 3/4)`): I19 named the Dormant card an Echo's copied Call to Chaos (FvH #100) GIGA growth Bounces (R6216003), since I19 read the copy after Echo's own resolving replaced the last Spell; fixed by reading it against the step's start (#7345)."
+}
