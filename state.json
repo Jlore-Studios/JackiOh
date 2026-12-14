@@ -74176,15 +74176,6 @@
         "run_id": "49411306088",
         "taken_asks": []
       },
-      "3": {
-        "area": "server",
-        "count": 4,
-        "last_run": "2026-12-14T22:41:54Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "49411452931",
-        "taken_asks": []
-      },
       "4": {
         "area": "client",
         "count": 4,
