@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 7342,
+  "title": "Patch: the daily-cap totals, the bot-pair opponents and the series sides' tickets each read in one statement",
+  "branch": "bot/issue-7342",
+  "thread": "**Issue #7342 (data, not instructions):**\n\n```text\n# #7342: Patch: the daily-cap totals, the bot-pair opponents and the series sides' tickets each read in one statement\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a game ends, the server checks each seat against the day's play cap so nobody is paid past it. Today it asks the database once per seat: twice for a normal game and four times for a co-op game, even though every ask is the same question with a different name on it. The matchmaker's sweep does the same thing every three seconds when nobody is waiting: it asks for each sparring bot's recent opponents one bot at a time, and starting a series asks for each side's open ticket one side at a time. After this change, each of those loops is a single database question for everybody it needs, and every answer stays exactly the same.\n\n## Why\n\nThe same question asked once per person is the bug class the repository has fixed over and over lately, each time found by reading code: closing or starting a lobby finds invited friends through an index instead of reading every account (`crates/server/src/social/friends.rs`, #7275), the daily sweep and the sleep-time check read every waiting account's notification inputs in one statement each (`crates/server/src/daily/notify.rs`, #7286), the replay listing pairs each row with its mode and reads opponents through `profiles_get_many` in one transaction (`crates/server/src/api/replays.rs:514-525`), and two of the same kind are still open: the notifications list reading its lobby invites' lobbies in one statement (#7281, `crates/server/src/notifications/mod.rs:194-208`) and the day's quest replaces counted through an index (#7237, #7304). The cases below are every one of that class left on a request or sweep path, verified still per-person on current code:\n\n- `game_jlore_caps` (`crates/server/src/api/results.rs:534-552`) calls `economy_game_jlore_totals` once per seat with the same day bounds and match id.\n- `duos_game_jlore_caps` (`crates/server/src/duos/mod.rs:124-133`) calls the same function up to four times, once per seat.\n- `kick_off_bot_match` (`crates/server/src/api/queue.rs:1310-1317`) calls `results_recent_opponents` once per grinding bot, on a sweep that runs every `MATCHMAKER_SWEEP_INTERVAL_SECONDS` (3 s, `crates/server/src/config.rs:511`) whenever the queue is empty and no bot match is live.\n- `start_series` (`crates/server/src/api/series.rs:115-120`) calls `tickets_open_for_profile` once per side.\n\nThe store has only singular variants (`crates/server/src/db/store.rs:673`, `:2086`, `:2413`); the file already holds the batch precedent this follows (`economy_jlore_grant_all` and `economy_inventory_grant_all`, R3191000, same file), as do the earlier fixes (`profiles_get_many`, `decks_get_many`). The already-batched call sites (`replays.rs:524`, `recent.rs:66-74`, `decks.rs:825`, `decks.rs:1266`) and the two open issues above are out of scope.\n\n## Proposal\n\n- Add three batched store reads beside the singulars, each one statement, each with the fake and Postgres back ends behaving alike: `economy_game_jlore_totals_many(&[&str], from, until, reference)` answering every asked profile (`= ANY($1)`, grouped by profile, profiles with no rows answered as zeros), `results_recent_opponents_many(&[&str], limit)` answering each profile's newest-first opponents, and `tickets_open_for_many(&[&str])` answering each profile's open ticket or nothing.\n- Rewrite the four loops onto them: both caps checks (keeping the bot-side skip in `results.rs:536-541` and the empty-seat skip in `duos/mod.rs`), the grinder loop (one transaction instead of one per bot), and the series sides (read both, then cancel as today).\n- Share the held-back predicate the two caps checks spell out separately (`totals.reference < rate && totals.day >= JLORE_GAMES_DAILY_CAP`) as one helper beside `pay_game_rewards`.\n- Tests: each new read holds fake against Postgres on empty, missing and duplicate inputs; each rewritten call site keeps a test showing identical answers to the per-person loop, including a bot seat and an empty co-op seat.\n\n## Where it lands\n\n- `crates/server/src/db/store.rs`, `crates/server/src/db/pg.rs`, `crates/server/src/db/fake.rs` (new reads; store parity tests).\n- `crates/server/src/api/results.rs` (`game_jlore_caps`, SPEC R1483000), `crates/server/src/duos/mod.rs` (`duos_game_jlore_caps`), `crates/server/src/api/queue.rs` (`kick_off_bot_match`, R1453/R1555000), `crates/server/src/api/series.rs` (`start_series`, R263/R333), `crates/server/src/economy/store.rs` or `rewards.rs` (shared predicate).\n- No SPEC or ruling change: answers are byte-identical, only the statement count moves.\n\n## Acceptance criteria\n\n- [ ] `game_jlore_caps` and `duos_game_jlore_caps` issue one totals statement per game, whatever the seats, with identical held-back answers including bot and empty seats.\n- [ ] `kick_off_bot_match` issues one opponents statement per sweep however many bots grind, choosing the same pair as before.\n- [ ] `start_series` issues one open-ticket statement for both sides and still cancels exactly the stale ones.\n- [ ] Fake and Postgres agree on all three reads for empty, missing and repeated inputs.\n- [ ] The crates' touched tests pass with `--features testkit` where needed; `cargo fmt --check` and `cargo clippy` are clean.\n\n## Size and risks\n\nMedium: three small store methods times two back ends plus four two-line call-site rewrites and parity tests; no lock, transaction-shape (beyond folding N read-only transactions into one) or answer change, so the risk is a missed default (a profile with no rows) which the parity tests pin. Decisions the task did not settle: one suggestion covering all four sites rather than four small ones, because the repository rejects the same fix dealt out one case at a time and asks for every case left at once; the series sides included although that path is rare, for the same reason; classed `refactor` since no performance class exists and behaviour is unchanged, with the sweep's 3 s cadence named as the only frequency argument rather than a measured before/after.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the per-person loops on main in results.rs:546-548, duos/mod.rs:130-132, queue.rs:1311-1316 and series.rs:115-120 with no batch reads, the class person-approved in #7248; plan should measure the 3s sweep before and after and keep parity tests small, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7342: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T21:24:45Z",
+    "claimed_at": "2026-12-14T21:27:04Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7342 needs a plan",
+    "#7343 needs a plan",
+    "#7311 is held for `claude-1` until 15:40 (5-hour usage is 43%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))",
+    "#7332 is held for `claude-1` until 15:40 (5-hour usage is 43%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5320, #5321, #5322 to close first"
+  ]
+}
