@@ -43953,13 +43953,6 @@
     "7199": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49250569529",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-14T09:09:02Z",
-        "until": "2026-12-14T09:39:02Z"
-      },
       "difficulty_by": {
         "at": "2026-12-14T09:08:51Z",
         "difficulty": "medium",
@@ -43968,6 +43961,17 @@
         "why": "None of the five hard lines holds: the change is one memoizing helper in e2e/support/commands.ts, with no engine, AI, cross-crate, migration or size impact."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7170
+        ],
+        "building": [],
+        "ends": "2026-12-14T11:10:19Z",
+        "paths": [
+          "e2e/support/commands.ts"
+        ],
+        "since": "2026-12-14T09:10:19Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T09:07:03Z",
