@@ -67842,12 +67842,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7137": {
-        "at": "2026-12-14T00:46:24Z",
-        "why": "Confirmed on main: post_replace_quest takes no key (crates/server/src/api/quests.rs:84-119) while sibling spends do, and replaceQuest sends none (apps/web/src/net/api.ts:695-700), leaving R2124000's every-spend promise unmet."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-13T01:30:15Z",
       "2026-12-13T01:30:15Z",
@@ -67944,7 +67939,8 @@
       "2026-12-13T23:50:23Z",
       "2026-12-13T23:50:23Z",
       "2026-12-14T00:37:51Z",
-      "2026-12-14T00:37:51Z"
+      "2026-12-14T00:37:51Z",
+      "2026-12-14T00:46:27Z"
     ],
     "decided": [
       {
