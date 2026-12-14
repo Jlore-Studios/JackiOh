@@ -10,10 +10,11 @@ use anyhow::Result;
 use serde::Serialize;
 
 use jackioh_ai::{
-    AI_GATE, AI_GATE_BUDGET, GateGame, MatchConfig, MatchDecisionRow, MatchHooks, play_gate_game,
+    AI_GATE, AI_GATE_BUDGET, GateGame, MatchConfig, MatchDecisionRow, MatchHooks, RejectedAction, SimPanic,
+    ThrownError, play_gate_game,
 };
 use jackioh_engine::rng::Rng;
-use jackioh_engine::{GameState, PlayerId};
+use jackioh_engine::{GameState, PlayerId, Winner};
 
 use crate::gate::{MS_PER_SECOND, Timing, time_decision};
 
@@ -25,6 +26,8 @@ pub(crate) struct SlowDecision {
     rng: Rng,
     /// `MatchDecisionRow::at`.
     at: usize,
+    /// The decision's index among the subject's timed decisions (the first timed one is 0).
+    ordinal: usize,
     elapsed: Duration,
 }
 
@@ -58,7 +61,8 @@ pub(crate) fn play_timed_game(config: MatchConfig, subject_seat: PlayerId) -> Ti
                 if seat != subject_seat {
                     return;
                 }
-                timed_decisions.set(timed_decisions.get() + 1);
+                let ordinal = timed_decisions.get();
+                timed_decisions.set(ordinal + 1);
                 total.set(total.get() + elapsed);
                 let mut slowest = slowest.borrow_mut();
                 if slowest.as_ref().is_none_or(|held| elapsed > held.elapsed) {
@@ -67,6 +71,7 @@ pub(crate) fn play_timed_game(config: MatchConfig, subject_seat: PlayerId) -> Ti
                         seat,
                         rng: rng.clone(),
                         at: accepted.get(),
+                        ordinal,
                         elapsed,
                     });
                 }
@@ -140,31 +145,62 @@ pub(crate) struct GameLine<'a> {
     decision_rows_cut: usize,
     replay_hash: &'a str,
     replay_errors: i32,
+    /// Actions `reduce` refused, each replaced by the random policy's.
+    rejected: usize,
+    /// The first of them, by seat; None when there is none.
+    first_rejected: Option<RejectedAction>,
+    /// The match's first caught search panic; None when there is none.
+    first_sim_panic: Option<SimPanic>,
+    /// The match's first thrown error; None when there is none.
+    first_thrown: Option<ThrownError>,
+    /// Whether the game was drawn.
+    drawn: bool,
+    /// The result's reason; None when the game never ended.
+    reason: Option<String>,
+    /// The match's accepted actions, in order.
+    actions: usize,
     timed_decisions: usize,
     /// None (never 0) when none was timed.
     slowest_decision_ms: Option<f64>,
     slowest_decision_at: Option<usize>,
+    /// The slowest decision's ordinal among the timed decisions; None exactly when nothing was timed.
+    slowest_decision_ordinal: Option<usize>,
     slowest_decision: Option<&'a MatchDecisionRow>,
 }
 
 impl<'a> GameLine<'a> {
     pub(crate) fn of(timed: &'a TimedGateGame) -> Self {
         let game = &timed.game;
+        let record = &game.record;
         let slowest = timed.slowest.as_ref();
         Self {
             seed: &game.seed,
             subject_seat: game.subject_seat,
             won: game.won,
-            decisions: game.record.decisions,
-            fallbacks: game.record.fallbacks,
-            sim_panics: game.record.sim_panics,
+            decisions: record.decisions,
+            fallbacks: record.fallbacks,
+            sim_panics: record.sim_panics,
             flagged: flagged_rows(game),
-            decision_rows_cut: game.record.decision_rows_cut,
+            decision_rows_cut: record.decision_rows_cut,
             replay_hash: &game.replay_hash,
             replay_errors: game.replay_errors,
+            rejected: record.rejected.len(),
+            first_rejected: record.rejected.first().cloned(),
+            first_sim_panic: record.first_sim_panic.clone(),
+            first_thrown: record.thrown.first().cloned(),
+            drawn: record
+                .result
+                .as_ref()
+                .is_some_and(|result| result.winner == Winner::Draw),
+            reason: record
+                .result
+                .as_ref()
+                .map(|result| result.reason.as_str().to_string()),
+            actions: record.log.len(),
             timed_decisions: timed.timed_decisions,
             slowest_decision_ms: slowest.map(|slow| ms_of(slow.elapsed)),
             slowest_decision_at: slowest.map(|slow| slow.at),
+            slowest_decision_ordinal: slowest.map(|slow| slow.ordinal),
             slowest_decision: slowest.and_then(|slow| row_at(game, slow.at)),
         }
     }
@@ -240,7 +276,7 @@ pub(crate) fn matchup_line(played: &[TimedGateGame]) -> Result<MatchupLine<'_>> 
 mod tests {
     use super::*;
     use jackioh_ai::{DecisionReason, Matchup, SearchStats, fixture_game_config, subject_seat_of};
-    use jackioh_engine::ActionBody;
+    use jackioh_engine::{ActionBody, GameOverReason, GameResult};
 
     fn row(at: usize, seat: PlayerId, fallback: bool, sim_panics: usize) -> MatchDecisionRow {
         MatchDecisionRow {
@@ -370,6 +406,73 @@ mod tests {
         let dirty = serde_json::to_value(GameLine::of(&timed)).expect("a dirty game serialises");
         assert_eq!(dirty["replayHash"].as_str(), Some("deadbeef"), "{dirty}");
         assert_eq!(dirty["replayErrors"].as_i64(), Some(2), "{dirty}");
+    }
+
+    #[test]
+    fn r7024000_the_game_line_carries_rejection_panic_thrown_draw_reason_actions_and_ordinal() {
+        let (mut timed, _) = played(1);
+        let seat = timed.game.subject_seat;
+        timed.game.record.rejected.push(RejectedAction {
+            seat,
+            action: ActionBody::EndTurn,
+            error: "illegal endTurn: not your turn".to_string(),
+        });
+        timed.game.record.thrown.push(ThrownError {
+            seat,
+            message: "controller ai threw: canned boom".to_string(),
+        });
+        timed.game.record.first_sim_panic = Some(SimPanic {
+            seat,
+            message: "index out of bounds: the len is 3".to_string(),
+        });
+        timed.game.record.result = Some(GameResult {
+            winner: Winner::Draw,
+            reason: GameOverReason::TurnCap,
+        });
+        let slow = timed.slowest.as_ref().expect("the subject decided");
+        assert!(slow.ordinal < timed.timed_decisions);
+        let line = serde_json::to_value(GameLine::of(&timed)).expect("a game line serialises");
+        assert_eq!(line["rejected"], 1, "{line}");
+        assert_eq!(line["firstRejected"]["seat"], seat.as_str(), "{line}");
+        assert_eq!(line["firstRejected"]["action"]["type"], "endTurn", "{line}");
+        assert!(
+            line["firstRejected"]["error"]
+                .as_str()
+                .is_some_and(|error| error.contains("illegal")),
+            "{line}"
+        );
+        assert_eq!(line["firstSimPanic"]["seat"], seat.as_str(), "{line}");
+        assert_eq!(
+            line["firstSimPanic"]["message"], "index out of bounds: the len is 3",
+            "{line}"
+        );
+        assert_eq!(line["firstThrown"]["seat"], seat.as_str(), "{line}");
+        assert_eq!(
+            line["firstThrown"]["message"], "controller ai threw: canned boom",
+            "{line}"
+        );
+        assert_eq!(line["drawn"], true, "{line}");
+        assert_eq!(line["reason"], "turn-cap", "{line}");
+        assert_eq!(line["actions"], timed.game.record.log.len(), "{line}");
+        assert_eq!(line["slowestDecisionOrdinal"], slow.ordinal, "{line}");
+
+        // A game with nothing refused, thrown or caught reads the old defaults.
+        let (mut clean, _) = played(3);
+        clean.game.record.rejected.clear();
+        clean.game.record.thrown.clear();
+        clean.game.record.first_sim_panic = None;
+        clean.game.record.result = None;
+        let line = serde_json::to_value(GameLine::of(&clean)).expect("a clean game serialises");
+        assert_eq!(line["rejected"], 0, "{line}");
+        assert!(line["firstRejected"].is_null(), "{line}");
+        assert!(line["firstSimPanic"].is_null(), "{line}");
+        assert!(line["firstThrown"].is_null(), "{line}");
+        assert_eq!(line["drawn"], false, "{line}");
+        assert!(line["reason"].is_null(), "{line}");
+        assert_eq!(line["actions"], clean.game.record.log.len(), "{line}");
+        let ordinal = serde_json::to_value(clean.slowest.as_ref().map(|slow| slow.ordinal))
+            .expect("an ordinal serialises");
+        assert_eq!(line["slowestDecisionOrdinal"], ordinal, "{line}");
     }
 
     #[test]
