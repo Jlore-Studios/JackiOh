@@ -44418,7 +44418,7 @@
       "taken_asks": []
     },
     "7332": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-14T20:56:48Z",
@@ -44460,33 +44460,24 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"wc -l crates/tools/src/golden.rs crates/tools/tests/golden.rs && sed -n 1,120p crates/tools/src/golden.rs\"}\n- Bash: {\"command\": \"sed -n 440,700p crates/tools/src/golden.rs\"}\n- Bash: {\"command\": \"sed -n 740,860p crates/engine/src/replay.rs; sed -n 980,1200p crates/tools/src/fuzz.rs\"}\n- Bash: {\"command\": \"grep -n \\\"fn \\\\|Subcommand\\\\|enum \\\\|struct \\\" crates/tools/src/golden.rs | sed -n 1,200p; grep -rn \\\"golden\\\" crates/tools/src --include=*.rs -l\"}\n- Bash: {\"command\": \"sed -n 1200,1500p crates/tools/src/fuzz.rs; grep -n \\\"fn replay_game\\\" -A60 crates/engine/src/testkit/golden.rs | head -150\"}\n- Bash: {\"command\": \"sed -n 225,300p crates/tools/src/golden.rs; sed -n 783,915p crates/tools/src/golden.rs; grep -n \\\"fn \\\\|^#\\\\[test\\\\]\\\" crates/tools/tests/golden.rs | head -60\"}\n- Bash: {\"command\": \"grep -n \\\"pub struct CreateGameArgs\\\" -B3 -A45 crates/engine/src/*.rs | head -90; grep -n \\\"fn create_recorded_game\\\" -A20 crates/engine/src/*.rs | head -40; grep -n \\\"start_for\\\\|fn .*s\u2026\n- Bash: {\"command\": \"sed -n 1560,1780p crates/tools/src/fuzz.rs; sed -n 2960,3000p crates/tools/src/fuzz.rs; grep -n \\\"struct CreateGameArgs\\\\|type CreateGameArgs\\\\|struct CreateGameOptions\\\" -A40 crates/eng\u2026\n- Bash: {\"command\": \"grep -n \\\"SetupKind\\\" crates/engine/src/state.rs | head -30; grep -n \\\"pub fn create_game\\\\b\\\" -A8 crates/engine/src/state.rs; sed -n 300,372p crates/tools/src/golden.rs; grep -rn \\\"Game\u2026\n- Bash: {\"command\": \"grep -n \\\"SHIPPED_FUZZ_POOL\\\\|static FUZZ_POOL\\\\|pub(crate) fn decks_for_seed\\\\|pub(crate) fn decks_for_seed_from\\\\|fn run_deck_size\\\\|struct SeedHandicap\\\" -B2 -A12 crates/tools/src/fuz\u2026\n- Bash: {\"command\": \"sed -n 155,224p crates/tools/src/golden.rs; sed -n 905,960p crates/tools/src/golden.rs; sed -n 373,440p crates/tools/src/golden.rs; sed -n 776,786p crates/tools/src/golden.rs\"}\n- Bash: {\"command\": \"grep -rn \\\"golden record\\\" --include=*.md . 2>/dev/null | grep -v node_modules | grep -v \\\"^./spec/history\\\" | head -20; grep -n \\\"pub enum Format\\\" -B4 -A25 crates/engine/src/wire/*.rs \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7332/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Reuse the gate's `GameSetup`, do not re-derive it.** `fuzz.rs` `GameSetup` (private) owns `stream(\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"The change is confined to the tools crate (golden.rs, fuzz.rs setup helpers, tests, one fixture). It needs no engine rules (ReplayInput/CreateGameArgs already carry these fields), no AI work, no migration, and about 7 files, so none of the five hard lines \u2026"
       },
-      "hold": {
-        "ends": "2026-12-14T22:59:15Z",
-        "lifted": "2026-12-14T21:42:18Z",
-        "owner": "claude-1",
-        "since": "2026-12-14T20:59:15Z",
-        "until": "2026-12-14T21:40:00Z",
-        "why": "5-hour usage is 43%, too close to its 40% cap outside its hours to start a long run (it starts under 35%)"
-      },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-1",
-      "owner_since": "2026-12-14T20:45:49Z",
-      "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-4",
+      "owner_since": "2026-12-14T23:47:53Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-14T20:56:58Z",
       "planned_by": "`claude-1` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-1",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-1",
+      "provider": "claude-4",
       "queued_at": "2026-12-14T20:38:52Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49388699754",
+      "run_id": "pending:3d34ffa9-1797292038",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T20:45:49Z",
+      "started_at": "2026-12-14T23:47:53Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -45332,9 +45323,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T23:47:05Z",
+    "at": "2026-12-14T23:47:53Z",
     "url": "",
-    "what": "spot-check #7352 on claude-7"
+    "what": "build #7332 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-14T23:29:21Z",
