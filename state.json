@@ -43041,6 +43041,13 @@
     "7178": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T06:50:04Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No hard-rule line holds: one web component guard, not engine rules, AI, cross-crate design, migration, or ~40 files, so medium."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
