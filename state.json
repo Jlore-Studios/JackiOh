@@ -43843,16 +43843,9 @@
       "verdict_rounds": 1
     },
     "7199": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "audit_tier": "",
-      "build_next": {
-        "from_run": "49301443892",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-14T14:00:44Z",
-        "until": "2026-12-14T14:30:44Z"
-      },
       "died": 0,
       "difficulty_by": {
         "at": "2026-12-14T14:00:29Z",
@@ -43886,11 +43879,10 @@
         "reason": "planned on opus",
         "trail": "scription\": \"Read draft plan and journal headings\"}\n- Bash: {\"command\": \"sed -n '44,66p;133,380p' .bot-journal.md\", \"description\": \"Read journal entries after the plan\"}\n- Bash: {\"command\": \"grep -n 'CATALOG_PATH\\\\|deckableIds\\\\|readFile\\\\|isDeckableDef\\\\|CORE_IDS\\\\|function asDeck\\\\|asDeck(' e2e/support/commands.ts | head -40; wc -c crates/cards/catalog.json\", \"description\"\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7199/e2e/support/commands.ts\", \"offset\": 195, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7199/e2e/support/commands.ts\", \"offset\": 380, \"limit\": 50}\n- Bash: {\"command\": \"git show --stat 20c130fbb4d1 2>&1 | head -20; git show e13af85edf8e -- e2e/support/commands.ts 2>&1 | head -5; git log --oneline -8 -- e2e/support/commands.ts e2e/cypress/e2e/09* e2e/cyp\u2026\n- Bash: {\"command\": \"git show --stat 515d9419d | head -30; git show --stat 0b0d6de95 | head -20\", \"description\": \"Inspect recent commits touching related files\"}\n- Bash: {\"command\": \"ls e2e; sed -n '1,80p' e2e/cypress.config.ts 2>/dev/null | grep -n 'experimental\\\\|testIsolation\\\\|supportFile\\\\|specPattern\\\\|retries\\\\|defaultCommandTimeout' ; grep -rn 'CATALOG_PATH\\\\\u2026\n- Bash: {\"command\": \"cd e2e && for f in cypress/e2e/*.cy.ts; do n=$(grep -c 'seedGame(' \\\"$f\\\"); [ \\\"$n\\\" -gt 0 ] && echo \\\"$n $f\\\"; done | sort -rn | head -12; grep -rn 'seedGame(' support/*.ts | grep -v 'C\u2026\n- Bash: {\"command\": \"grep -rln 'seedGame\\\\b' support cypress | sort; echo ---; for f in cypress/e2e/01*.cy.ts cypress/e2e/04*.cy.ts cypress/e2e/17*.cy.ts; do echo \\\"$f: its=$(grep -cE '^\\\\s*it\\\\(' $f) before\u2026\n- Bash: {\"command\": \"grep -n 'seedGame\\\\|deckableIds\\\\|commands' cypress/component/deckable.cy.tsx | head; grep -n 'seedGame\\\\|catalog' support/deckable.ts | head; cat package.json | grep -n 'check:fixtures\\\u2026\n- Bash: {\"command\": \"sed -n '60,66p;88,108p' ../.bot-journal.md; grep -n 'note\\\\|readFile\\\\|measure' ../.bot-journal.md | head -30\", \"description\": \"Read build run notes and review notes\"}\n- Bash: {\"command\": \"cd .. && grep -n 'support' e2e/scripts/spec-map.json | head; grep -n 'smoke' e2e/README.md | head -8; grep -n 'e2e/support\\\\|e2e/' scripts/ci-scope.sh | head\", \"description\": \"Check how \u2026\n- Bash: {\"command\": \"sed -n '575,600p' scripts/ci-scope.sh; grep -n 'e2e/\\\\*\\\\|e2e/support' scripts/ci-scope.sh | sed -n '1,20p'\", \"description\": \"Read ci-scope rules for e2e support files\"}\n- Bash: {\"command\": \"grep -n '\\\"e2e\\\"\\\\|e2e/' crates/tools/tests/acceptance.rs | head -30\", \"description\": \"Find acceptance scans covering e2e sources\"}\n- Bash: {\"command\": \"sed -n '385,470p' crates/tools/tests/acceptance.rs\", \"description\": \"Read the V23 Markdown-read scans\"}\n- Bash: {\"command\": \"sed -n '1,30p' e2e/cypress/component/deckable.cy.tsx; grep -n 'commands' e2e/support/component*.ts* e2e/support/e2e.ts 2>/dev/null\", \"description\": \"Read deckable component test header a\u2026\n- Bash: {\"command\": \"grep -rn 'writeFile\\\\|catalog.json' e2e/cypress e2e/support --include=*.ts | grep -iv 'node_modules' | grep -i 'catalog\\\\|writeFile' | head; grep -n 'experimentalRunAllSpecs\\\\|experiment\u2026\n- Bash: {\"command\": \"sed -n '1,37p;40,120p' e2e/cypress.config.ts | grep -n 'task\\\\|log\\\\|on(' | head -20\", \"description\": \"Check Cypress config for a log task\"}\n- Bash: {\"command\": \"grep -n '^\\\\s*[a-zA-Z\\\"]*[:(]' e2e/support/tasks/index.ts | head -30; grep -n 'log' e2e/support/tasks/index.ts | head\", \"description\": \"List registered Cypress tasks\"}\n- Bash: {\"command\": \"grep -n -i 'networked\\\\|need the server\\\\|needs the server\\\\|:8787' e2e/README.md | head -8\", \"description\": \"Find which specs need the server\"}\n- Bash: {\"command\": \"git show 0b0d6de95 -- e2e/support/commands.ts | sed -n '1,60p' | grep '^[+-]' | head -20; sed -n '505,530p' e2e/cypress/e2e/17-card-showcase-and-hovers.cy.ts\", \"description\": \"Inspect #7\u2026\n- said: Writing the draft plan now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7199/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue suggests measuring on spec 01 or 36. Each of those calls `seedGame` only once (`01-hotseat-full-g\u2026\n- Bash: {\"command\": \"ls crates/tools/tests/ | head; grep -n 'seedGame' e2e/cypress/e2e/36-meditative-play-through.cy.ts; grep -nE 'forEach|for \\\\(|\\\\.each\\\\(' e2e/cypress/e2e/17-card-showcase-and-hovers.cy.t\u2026\n- Bash: {\"command\": \"sed -n '225,250p' e2e/cypress/e2e/36-meditative-play-through.cy.ts; grep -nE '^\\\\s*(it|describe|for|\\\\w+\\\\.forEach)\\\\b|forEach|for \\\\(' e2e/cypress/e2e/36-meditative-play-through.cy.ts |\u2026\n- said: Spec 36 seeds its games from a loop (`36-meditative-play-through.cy.ts:219`), so it is deck-heavy after all. Fixing that in the draft; only spec 01 really has a single call.\n- Bash: {\"command\": \"grep -rn 'MAX_GAMES\\\\s*=' e2e/cypress/e2e/36-meditative-play-through.cy.ts e2e/support/*.ts | head -3; grep -n '36' e2e/README.md | grep -i 'min\\\\|slow\\\\|daily\\\\|long' | head -5\", \"descr\u2026\n- Bash: {\"command\": \"sed -n '202,212p' e2e/cypress/e2e/36-meditative-play-through.cy.ts; grep -n 'readFile' e2e/cypress/e2e/04-combat.cy.ts e2e/cypress/e2e/17-card-showcase-and-hovers.cy.ts\", \"description\": \u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7199/.bot-plan.md\", \"old_string\": \"The issue suggests measuring on spec 01 or 36. Each of those calls `seedGame` only once (`01-\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7199/.bot-plan.md\", \"old_string\": \" - Specs 19 (`:77`) and 36 (`:35`) keep their own `CATALOG_PATH` reads.\", \"new_string\": \" - S\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7199/.bot-plan.md\", \"old_string\": \" - Land when reads go from five to one and the gate's time drops.\", \"new_string\": \" - If you \u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"No line of the rule holds on its own (one e2e support file, no engine, AI, cross-crate design, migration or 40 files), so the rule alone says medium; but the bot's step-up already rated it hard, and a rating may not go lower.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-14T13:49:47Z",
       "owner_why": "handed off from `muse-3`: its owner `muse-3` has no strong seat, which it needs",
@@ -43908,9 +43900,9 @@
       "queued_at": "2026-12-14T12:54:34Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "",
-      "run_id": "49301443892",
+      "run_id": "pending:ac64c411-1797256908",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T13:49:47Z",
+      "started_at": "2026-12-14T14:03:01Z",
       "stop_requested": false,
       "strike_log": [],
       "strikes": 0,
@@ -46396,9 +46388,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T13:58:11Z",
+    "at": "2026-12-14T14:03:01Z",
     "url": "",
-    "what": "plan #7235 on claude-3"
+    "what": "build #7199 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-14T13:42:16Z",
