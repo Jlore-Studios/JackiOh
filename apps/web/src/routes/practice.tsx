@@ -788,6 +788,8 @@ function PracticeScreen({
     // the in-memory banner still resumes it on this page.
     const kept = writePracticeResume(left, { saved: true });
     setSaveUnkept(!kept);
+    // R7047000: a later write that lands clears the start notice; one the device refuses raises it.
+    setUnkeptStart(kept ? null : left);
     if (to === "menu" && kept) {
       navigate(playSoloPath());
       return;
@@ -813,7 +815,10 @@ function PracticeScreen({
     resumeFrom.current = null;
     resumeAsked.current = false;
     // R6915000: as in Save and leave, the setup says when the device could not keep the game.
-    setSaveUnkept(!writePracticeResume(game, { saved: true }));
+    const kept = writePracticeResume(game, { saved: true });
+    setSaveUnkept(!kept);
+    // R7047000: as in Save and leave, this write settles the start notice.
+    setUnkeptStart(kept ? null : game);
     setSavedGame(game);
     setGame(null);
   }, [game, onNewGame]);

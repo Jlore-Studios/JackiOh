@@ -2071,6 +2071,45 @@ describe("R765 leaving a practice game: Save and leave, or Leave without saving"
     expect(screen.queryByTestId(T.startUnkept)).toBeNull();
   });
 
+  it("R7047000 a start the device refused, then a Save and leave that lands, clears the start notice on in-page Resume", async () => {
+    const refuse = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    visit("?seed=unkept8&difficulty=hard&deck=random&seat=p2");
+    renderRoute(routeHost());
+    await screen.findByTestId("game");
+    await screen.findByTestId(T.startUnkept);
+    refuse.mockRestore();
+
+    await askToLeave("newGame");
+    fireEvent.click(screen.getByTestId(T.leaveSave));
+    expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
+    expect(readPracticeResumeState()?.saved).toBe(true);
+
+    fireEvent.click(screen.getByTestId(T.resume));
+    await screen.findByTestId("game");
+    expect(screen.queryByTestId(T.startUnkept)).toBeNull();
+  });
+
+  it("R7047000 a start that landed, then a Save and leave the device refuses, raises the start notice on in-page Resume", async () => {
+    visit("?seed=unkept9&difficulty=hard&deck=random&seat=p2");
+    renderRoute(routeHost());
+    await screen.findByTestId("game");
+    expect(screen.queryByTestId(T.startUnkept)).toBeNull();
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+
+    await askToLeave("newGame");
+    fireEvent.click(screen.getByTestId(T.leaveSave));
+    expect(await screen.findByTestId(T.resumeUnkept)).toBeInTheDocument();
+    expect(readPracticeResumeState()).toBeNull();
+
+    fireEvent.click(screen.getByTestId(T.resume));
+    await screen.findByTestId("game");
+    expect(await screen.findByTestId(T.startUnkept)).toBeInTheDocument();
+  });
+
   it("R7047000 a game that was kept raises no start notice", async () => {
     visit("?seed=kept7&difficulty=easy&deck=random&seat=p1");
     renderRoute(routeHost());
