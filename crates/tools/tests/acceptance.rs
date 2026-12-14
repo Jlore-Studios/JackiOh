@@ -6906,7 +6906,7 @@ fn no_tracked_file_names_an_invariant_range() {
         }) {
             continue;
         }
-        let Ok(text) = fs::read_to_string(root.join(&path)) else {
+        let Ok(text) = fs::read_to_string(root.join(path)) else {
             continue;
         };
         if names_invariant_range(&text) {
