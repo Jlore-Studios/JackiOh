@@ -48230,6 +48230,13 @@
         "sha": "ed96304e09af2328e6761a7d8f70b001fa2362a4",
         "tiers": {}
       }
+    },
+    "7294": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-14T15:55:05Z",
+      "issue": 7249,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
