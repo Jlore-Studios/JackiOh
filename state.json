@@ -43690,15 +43690,6 @@
       "failures": 0,
       "feedback_since": "2026-12-14T21:02:48Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-14T22:18:47Z",
-        "family": "muse",
-        "kind": "work",
-        "notes": "",
-        "provider": "muse-2",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Plagiarism Bot and Scraped Profile read a Cloaked set as the Trap it was played as\"} -->\n- CI's classify failure is this branch's doing, and the fix is in: the pending fragment now claims the 11 reader families.\n- **Cause.** The failure was not the AI change main absorbed in the merge. Running the failing check locally (`classify --base bc991d\u2026`, same base CI used) reproduces it at stage 1: `cards` is exactly those 11 families with `unchecked: [\"play-code\", \"ai\"]`, and none of the 11 cards' files changed in \u2026\n- **Fix (fragment only, no code touched).** Regenerated the pending fragment with the same title/source/notes plus a clause naming R2173001, and `--plays` with the 11 shipped reader families. Not claimed: `infiniteassault-180/181` (R1366000 rejects unshipped ids).\n- **Decisions.** Claiming the readers follows the check's own prescription and R2173001's definition; rejected alternatives: dropping the kept scripts (ADDING_CARDS.md and R767000 require keeping a replaced script, and `carried` would fail without them), shrinking the kept code to dodge the threshold\u2026\n- **Tests run.** `patches check`, `catalog check`, `spec check` all pass; stage-1 `classify --json` confirms the same deterministic 11 and that the fragment's plays cover all of them, so `problems()` empties. Full stage 2 needs CI's base build and runs there.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7294 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7294/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
-      },
       "interruptions": 0,
       "issue": 7249,
       "kind": "review",
