@@ -57,6 +57,7 @@ const ELSEWHERE: &str = "works off the field: a Spell's, a hand's or a deck's";
 
 const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("castOnDraw", KEYWORD),
+    ("castOnDiscard", KEYWORD),
     ("quickdraw", KEYWORD),
     ("tribute", KEYWORD),
     ("tributeWorth", KEYWORD),
