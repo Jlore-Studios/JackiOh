@@ -70970,7 +70970,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7219": {
+        "at": "2026-12-14T11:12:28Z",
+        "why": "Both gates drop the slowest row past the cap today (match_.rs:183, duos.rs:1054, gate_timing.rs:204, duos_gate.rs:666) while the 1v1 loader already re-appends it (records:1267), the reader is the person triaging a red gate, so keep the carve-out to that single row."
+      }
+    },
     "auto_approved": [
       "2026-12-13T10:34:49Z",
       "2026-12-13T10:35:34Z",
