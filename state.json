@@ -40676,7 +40676,7 @@
       "provider": "claude-4",
       "queued_at": "2026-12-14T01:34:40Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:a9381072-1797212225",
+      "run_id": "49192978324",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
