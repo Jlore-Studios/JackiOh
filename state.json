@@ -49534,6 +49534,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "7352": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-14T21:57:00Z",
+      "issue": 7348,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
