@@ -43082,6 +43082,13 @@
     "7181": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T07:06:33Z",
+        "difficulty": "hard",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Big: 23 listed source files plus their extended test files and zh-CN strings totals about 40 files changed, tests included"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
