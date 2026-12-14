@@ -43794,10 +43794,13 @@
         ],
         "building": [],
         "ends": "2026-12-14T11:10:19Z",
+        "lifted": true,
+        "lifted_at": "2026-12-14T09:43:40Z",
         "paths": [
           "e2e/support/commands.ts"
         ],
-        "since": "2026-12-14T09:10:19Z"
+        "since": "2026-12-14T09:10:19Z",
+        "why": "#7170, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
