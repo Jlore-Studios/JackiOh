@@ -42204,13 +42204,6 @@
     "7161": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49204618368",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-14T03:26:54Z",
-        "until": "2026-12-14T03:56:54Z"
-      },
       "difficulty_by": {
         "at": "2026-12-14T03:26:44Z",
         "difficulty": "medium",
@@ -42219,6 +42212,17 @@
         "why": "the planner gave no rating line"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7152
+        ],
+        "building": [],
+        "ends": "2026-12-14T05:29:48Z",
+        "paths": [
+          "apps/web/src/cards/inspect/inspect.css"
+        ],
+        "since": "2026-12-14T03:29:48Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T03:22:14Z",
