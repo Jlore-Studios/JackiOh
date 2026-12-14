@@ -45119,6 +45119,13 @@
     "7358": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T22:57:50Z",
+        "difficulty": "hard",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Engine rules: adds and wires a Duos listed-accepted invariant inside crates/engine/src/"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
