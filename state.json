@@ -43325,9 +43325,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T06:34:12Z",
+    "at": "2026-12-14T06:35:02Z",
     "url": "",
-    "what": "suggestions (ai) on muse-3"
+    "what": "suggestions (server) on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-14T06:26:07Z",
@@ -69800,20 +69800,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T03:08:20Z",
-        "number": 6914,
-        "title": "Patch: a move sent as the socket drops says it may not have gone through",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T03:08:30Z",
-        "number": 6915,
-        "title": "Patch: Save and leave says when the device could not keep the practice game",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-13T03:48:16Z",
         "number": 6919,
         "title": "Patch: refused-send alerts drop once the dialog's picks change",
@@ -71208,21 +71194,23 @@
         "title": "Patch: a saved trio keeps its earlier versions, and one can be restored",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-21T04:25:04Z",
+        "number": 4377,
+        "title": "Patch: card controls announce the card's full rules text to screen readers",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-21T04:24:04Z",
+        "number": 4370,
+        "title": "Patch: a Duos hotseat spec folds its log through the replay check",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-22T01:20:38Z",
-        "number": 4425,
-        "title": "Patch: the fuzz plays practice sandbox games, using the sandbox's tools at random mid-game",
-        "why": "rejected by @MaxGoetzmann"
-      },
-      {
-        "at": "2026-11-22T05:07:36Z",
-        "number": 4448,
-        "title": "Patch: the AI's turn-hook and Activate shares are fork-screened at a whole use and set where the screen keeps them",
-        "why": "the bot could not build it: run the issue's two fork screens on a machine of your own (Part P below). Then post, in one comment on #4448, each screen's closing tally line, its wall time, the control's commit and the machine. Then take `human required` off and put `bot:build` back. No bot run can fin"
-      },
       {
         "at": "2026-11-22T06:18:47Z",
         "number": 4467,
@@ -72512,11 +72500,23 @@
         "number": 4337,
         "title": "Patch: a saved trio keeps its earlier versions, and one can be restored",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-21T04:25:04Z",
+        "number": 4377,
+        "title": "Patch: card controls announce the card's full rules text to screen readers",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-21T04:24:04Z",
+        "number": 4370,
+        "title": "Patch: a Duos hotseat spec folds its log through the replay check",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T06:34:12Z",
-    "last_area": "ai",
-    "last_run": "2026-12-14T06:34:12Z",
+    "idle_since": "2026-12-14T06:35:02Z",
+    "last_area": "server",
+    "last_run": "2026-12-14T06:35:02Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -72530,6 +72530,15 @@
         "run_id": "49228060790",
         "taken_asks": []
       },
+      "2": {
+        "area": "server",
+        "count": 4,
+        "last_run": "2026-12-14T06:35:02Z",
+        "provider": "muse-4",
+        "rejudge": [],
+        "run_id": "pending:8cbf3a81-1797230066",
+        "taken_asks": []
+      },
       "3": {
         "area": "ui",
         "count": 4,
@@ -72540,7 +72549,7 @@
         "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T06:34:12Z",
+    "survey_on_at": "2026-12-14T06:35:02Z",
     "taken_asks": []
   },
   "usage": null,
