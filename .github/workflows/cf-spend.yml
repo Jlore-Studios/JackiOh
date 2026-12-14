@@ -92,7 +92,7 @@ jobs:
     timeout-minutes: 5
     steps:
       # The data branch's script alone, from the default branch.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/ci
       - name: read each site's awake hours, and open an issue for a container that stopped sleeping

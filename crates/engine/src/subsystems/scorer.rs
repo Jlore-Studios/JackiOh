@@ -15,7 +15,9 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 
 use crate::catalog::index_rank;
-use crate::config::{DISCOVER_OPTIONS, SCORER_DRY_RUN_PLAYS, SCORER_LOW_HEALTH, SCORER_WEIGHTS};
+use crate::config::{
+    DISCOVER_OPTIONS, SCORER_DRY_RUN_PLAYS, SCORER_LOW_HEALTH, SCORER_WEIGHTS, WINDFURY_ATTACKS,
+};
 use crate::damage::DamageTarget;
 use crate::layers::AuraTable;
 use crate::play_choices::{PlayAction, graveyard_play_actions_for};
@@ -88,7 +90,8 @@ fn face_for(def: &CardDef, radiant: bool) -> &CardFace {
     if radiant { &def.radiant } else { &def.base }
 }
 
-/// The viewer's hits at the enemy hero this turn, `(attack, pierces)` (R44, R346).
+/// The viewer's hits at the enemy hero this turn, `(attack, pierces)` (R44, R346): one per attack each Unit
+/// that may attack the hero has left this turn, Windfury's second included (R636, each a full attack).
 fn board_hits(auras: &AuraTable<'_>, viewer: PlayerId) -> Vec<(i32, bool)> {
     let state = auras.state();
     let at_hero = DamageTarget::Hero {
@@ -97,11 +100,13 @@ fn board_hits(auras: &AuraTable<'_>, viewer: PlayerId) -> Vec<(i32, bool)> {
     crate::zones::active_units_of(state, viewer)
         .iter()
         .filter(|unit| crate::combat::can_attack_in(auras, unit, &at_hero))
-        .map(|unit| {
-            (
+        .flat_map(|unit| {
+            let hit = (
                 auras.unit_view(unit).attack,
                 crate::damage::pierces(state, Some(unit), None),
-            )
+            );
+            let left = crate::combat::attacks_left_in(auras, unit);
+            std::iter::repeat_n(hit, usize::try_from(left).unwrap_or(0))
         })
         .collect()
 }
@@ -118,14 +123,15 @@ pub fn projected_board_damage_in(auras: &AuraTable<'_>, viewer: PlayerId) -> i32
     crate::damage::hero_hits_wearing(auras.state(), opponent_of(viewer), &board_hits(auras, viewer))
 }
 
-/// §10.7 priority 1: an affordable Charge Unit (§6.1; Rush may not) with a zone and clear path: its hero hit
-/// `(attack, pierces)`, one series with the board's (R5183000).
+/// §10.7 priority 1: an affordable Charge Unit (§6.1; Rush may not) with a zone and clear path: its hero hits
+/// `(attack, pierces)`, one series with the board's (R5183000), two when its face prints Windfury (R636) and
+/// none when it may not swing. Only the face is read: no Windfury an aura would grant it on entry.
 fn charge_hit(
     auras: &AuraTable<'_>,
     viewer: PlayerId,
     def: &CardDef,
     face: &CardFace,
-) -> Option<(i32, bool)> {
+) -> Option<Vec<(i32, bool)>> {
     let state = auras.state();
     if def.type_ != CardType::Unit {
         return None;
@@ -161,10 +167,17 @@ fn charge_hit(
         return None;
     }
     // R346: Pierce skips step 2.
-    Some((
+    let hit = (
         face.attack.unwrap_or(0),
         has_keyword(&face.keywords, KeywordKind::Pierce),
-    ))
+    );
+    // R636: each Windfury attack is a full attack, and a hero strikes nothing back.
+    let attacks = if has_keyword(&face.keywords, KeywordKind::Windfury) {
+        WINDFURY_ATTACKS
+    } else {
+        1
+    };
+    Some(vec![hit; usize::try_from(attacks).unwrap_or(0)])
 }
 
 /// R783002, R783003: whether a Charge body not yet on the field may attack a Flying Unit in Attack Position.
@@ -791,10 +804,10 @@ fn score_parts(
     // Armor; the body must add damage.
     let lethal = played.lethal
         || (crate::state::can_lose(state, enemy)
-            && charge.is_some_and(|hit| {
+            && charge.is_some_and(|charge_hits| {
                 let mut hits = board_hits(auras, viewer);
                 let board = crate::damage::hero_hits_wearing(state, enemy, &hits);
-                hits.push(hit);
+                hits.extend(charge_hits);
                 let total = crate::damage::hero_hits_wearing(state, enemy, &hits);
                 total > board && total >= crate::duos_life::effective_life(state, enemy)
             }));

@@ -24,11 +24,11 @@ import { paths } from "../net/navigate.ts";
 import { followInApp } from "../routes/nav.tsx";
 import { DeckPreview } from "./DeckPreview.tsx";
 import {
-  RANDOM_DECK_IDENTITY,
   deckChoiceFromValue,
   deckOptions,
   isPlayableSavedDeck,
   presetById,
+  randomDeckIdentity,
   savedDeckOf,
   savedDeckRefusal,
   type PracticeSavedDeck,
@@ -129,7 +129,7 @@ function previewFor(
 ): { title: string; identity: string; cards: readonly string[] | null } {
   switch (choice.kind) {
     case "random":
-      return { title: t("Random deck"), identity: t(RANDOM_DECK_IDENTITY), cards: null };
+      return { title: t("Random deck"), identity: randomDeckIdentity(), cards: null };
     case "preset": {
       const preset = presetById(choice.id);
       return preset === undefined

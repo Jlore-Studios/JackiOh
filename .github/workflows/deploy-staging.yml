@@ -150,14 +150,14 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "deploying ${sha:0:12} to staging (_staging's head is ${head:0:12})"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ steps.sha.outputs.sha }}
 
       # The production build of the WASM module, when nothing it is built from changed.
       - name: the WASM module, if cached
         id: wasm
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: apps/web/src/wasm/pkg
           key: ${{ env.WASM_CACHE }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'crates/**', 'scripts/build-wasm.sh') }}
@@ -172,8 +172,8 @@ jobs:
       # from HEAD. buildx and the cache service's URL and token are for a build on CI's layer cache,
       # when neither the registry nor the CI run has the image. The script is this workflow's
       # commit's, not the deployed one's, which may predate it.
-      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
-      - uses: crazy-max/ghaction-github-runtime@3cb05d89e1f492524af3d41a1c98c83bc3025124 # v3
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5 # v4.1.0
       - name: the server's image
         id: image
         env:
@@ -335,13 +335,13 @@ jobs:
       # deployed again from its own checkout and waited for. `_staging` is not moved back.
       - name: "roll back: check out what was live"
         if: failure() && steps.verdict.outputs.action == 'rollback'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ steps.before.outputs.previous }}
       - name: "roll back: the WASM module, if cached"
         id: wasm_back
         if: failure() && steps.verdict.outputs.action == 'rollback'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: apps/web/src/wasm/pkg
           key: ${{ env.WASM_CACHE }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'crates/**', 'scripts/build-wasm.sh') }}

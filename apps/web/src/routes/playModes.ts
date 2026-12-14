@@ -2,6 +2,8 @@
 // time and need, in one place, so the screen restates none of them (CLAUDE.md rule 9). Nothing here is a rule
 // (rule 7): the modes' rules are the engine's and the server's, and these are the words that say what a card is.
 
+import { LOADOUT_DECKS } from "@jackioh/engine/config";
+
 import type { QueueMode } from "../net/api.ts";
 import { MODE_LABEL } from "../net/liveGame.ts";
 import { paths } from "../net/navigate.ts";
@@ -153,7 +155,7 @@ export function playCards({ signedIn, dailyWaiting }: PlayCardsOptions): readonl
             id: "assault" as const,
             group: "solo" as const,
             name: t("Infinite Assault"),
-            line: t("20 levels against AI-made bosses. New every day."),
+            line: t("Climb a ladder of AI-made bosses. New every day."),
             time: minutesText(GAME_MINUTES.assault),
             needs: t("Nothing to bring"),
             testid: PLAY_CARD_TESTID.assault,
@@ -185,7 +187,11 @@ export function playCards({ signedIn, dailyWaiting }: PlayCardsOptions): readonl
   });
   return [
     queue("bo1", t("One deck, one game, and rank on the line."), t("One saved deck")),
-    queue("bo3", t("Win a game with each of your three decks."), t("A trio of decks")),
+    queue(
+      "bo3",
+      t("Win a game with each of your {count} decks.", { count: formatNumber(LOADOUT_DECKS) }),
+      t("A trio of decks"),
+    ),
     queue("random", t("The server deals you both a deck, so only skill counts."), t("Nothing to bring")),
     {
       id: "daily",

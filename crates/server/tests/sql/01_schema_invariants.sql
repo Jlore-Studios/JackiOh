@@ -1924,4 +1924,71 @@ begin
     array_to_string(open_tables, ' and ');
 end $$;
 
+\echo '=== CHECK 32 (#7238): migration 0115''s index exists, and a lobby''s close or start finds its invitees through it ==='
+-- When a host closes a private lobby or starts its game, lobby::tell_invite_gone takes the invite off every
+-- invited friend's feed (R5476000), and notifications_invitees (src/notifications/store.rs, INVITEES_SQL)
+-- finds them: the profiles holding a `lobbyInvite` row about the lobby's code, across every account's feed.
+-- Migration 0115's notifications_lobby_invite_subject_idx is keyed on subject and partial on the query's
+-- literal `kind = 'lobbyInvite'`; 0093's indexes all lead with another column, so without it the read walks
+-- the table. First the index is held to its shape. Then, over 300 accounts' analysed feeds of 40 rows each,
+-- of every kind and mostly not invites, with a few invites spread over ten lobby codes, and with sequential
+-- scans priced out, the probe must read no notifications whole and must seek the index on `subject =`: an
+-- Index Cond, never a Filter, which is what `is not distinct from` (no btree operator) would leave. The
+-- probe is store.rs's query with its bind as a literal: an edit there edits it here too. The generic plan
+-- the server prepares is held by tests/store/notifications_plans.rs. Rolled back, as CHECK 21.
+do $$
+declare
+  definition text;
+begin
+  select indexdef into definition from pg_indexes
+   where schemaname = 'public' and indexname = 'notifications_lobby_invite_subject_idx';
+  if not found then
+    raise exception 'FAIL (CHECK 32): index public.notifications_lobby_invite_subject_idx is missing';
+  end if;
+  if definition !~ 'ON public\.notifications USING btree \(subject\) WHERE \(kind = ''lobbyInvite''::text\)$' then
+    raise exception E'FAIL (CHECK 32): index public.notifications_lobby_invite_subject_idx is not the shape migration 0115 built:\n%', definition;
+  end if;
+  raise notice 'OK (CHECK 32): notifications_lobby_invite_subject_idx is (subject) where kind = ''lobbyInvite''';
+end $$;
+begin;
+insert into auth.users (id, email, email_confirmed_at)
+  select gen_random_uuid(), format('check-32-%s@example.test', n), now() from generate_series(1, 300) as n;
+insert into public.notifications (profile_id, kind, subject, created_at)
+  select u.id,
+         case when n % 20 = 0 then 'lobbyInvite'
+              else (array['dailyMove', 'dailyEnded', 'dailyChallenge', 'dailyAnswered', 'friendRequest',
+                          'friendAccepted', 'replayShared'])[n % 7 + 1] end,
+         case when n % 20 = 0 then format('C32-%s', (u.k + n) % 10) else format('check-32-%s-%s', u.k, n) end,
+         1000000000000 + n
+    from (select id, row_number() over (order by id) as k from auth.users where email like 'check-32-%') u
+   cross join generate_series(1, 40) as n;
+analyze public.notifications;
+do $$
+declare
+  plan_text text;
+  line      text;
+begin
+  if (select count(*) from public.notifications where kind = 'lobbyInvite' and subject = 'C32-3') = 0 then
+    raise exception 'FAIL (CHECK 32): the seed holds no invite for the probe''s code, so this check measured nothing';
+  end if;
+  -- Local to this file's transaction, which the rollback below ends.
+  perform set_config('enable_seqscan', 'off', true);
+  for line in execute
+    'explain (costs off) select distinct profile_id::text as profile_id from public.notifications
+       where kind = ''lobbyInvite'' and subject = ''C32-3''::text' loop
+    plan_text := coalesce(plan_text, '') || line || E'\n';
+  end loop;
+  if plan_text ~ 'Seq Scan on notifications\M' then
+    raise exception E'FAIL (CHECK 32): the invitees read walks every account''s feed:\n%', plan_text;
+  end if;
+  if plan_text !~ '\mnotifications_lobby_invite_subject_idx\M'
+     or plan_text !~ 'Index Cond: [^\n]*\msubject = ' then
+    raise exception E'FAIL (CHECK 32): the invitees read does not seek notifications_lobby_invite_subject_idx on subject:\n%',
+      plan_text;
+  end if;
+  raise notice 'OK (CHECK 32): the invitees read seeks % on subject and reads no feed whole',
+    'notifications_lobby_invite_subject_idx';
+end $$;
+rollback;
+
 \echo '=== ALL CHECKS RAN ==='

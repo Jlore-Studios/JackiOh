@@ -258,11 +258,18 @@ pub fn exertion_unspent(state: &GameState, unit: &CardInstance, kind: ExertionKi
     exertion_unspent_in(&AuraTable::per_read(state), unit, kind)
 }
 
+/// R636: the attacks a Unit has left this turn, `attacks_per_turn_in` less those made, never below 0 (a
+/// Windfury lost after its second attack leaves none, not minus one).
+pub(crate) fn attacks_left_in(auras: &AuraTable<'_>, unit: &CardInstance) -> i32 {
+    let spent = &unit.exertion;
+    let attacks = spent.attacks.unwrap_or(if spent.attacked { 1 } else { 0 });
+    (attacks_per_turn_in(auras, unit) - attacks).max(0)
+}
+
 pub fn exertion_unspent_in(auras: &AuraTable<'_>, unit: &CardInstance, kind: ExertionKind) -> bool {
     let spent = &unit.exertion;
     if kind == ExertionKind::Attack {
-        let attacks = spent.attacks.unwrap_or(if spent.attacked { 1 } else { 0 });
-        if attacks >= attacks_per_turn_in(auras, unit) {
+        if attacks_left_in(auras, unit) <= 0 {
             return false;
         }
         return has_two_exertions(auras, unit) || !spent.switched;

@@ -117,7 +117,7 @@ jobs:
       # among them: main as it was then), so a rerun plays the same commit, and its batches are byte
       # for byte the ones a database may hold already (a record names the build that played it,
       # R1367000), each folded once.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
@@ -211,7 +211,7 @@ jobs:
               seconds: $seconds}' > "$RUNNER_TEMP/figures/part-$PART.json"
           percent=$(awk -v d="$discarded" -v p="$played" 'BEGIN { printf "%.1f", p ? 100 * d / p : 0 }')
           echo "$played games played: $kept kept in $files files, $discarded discarded at the deadline ($percent%), $unrecorded ended with no record." >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ always() && steps.play.outputs.dir != '' }}
         with:
           name: gather-${{ github.run_number }}-${{ matrix.part }}
@@ -220,7 +220,7 @@ jobs:
           retention-days: ${{ env.GATHER_RETENTION_DAYS }}
       # The part's figures, apart from its games: `ledger` reads every part's without their records,
       # and the filing's `gather-*` never matches it.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ always() && steps.count.outcome == 'success' }}
         with:
           name: figures-${{ github.run_number }}-${{ matrix.part }}
@@ -242,12 +242,12 @@ jobs:
       contents: write
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
           sparse-checkout: .github/ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: figures-${{ github.run_number }}-*
           merge-multiple: true
@@ -321,7 +321,7 @@ jobs:
       actions: write
       issues: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
@@ -376,7 +376,7 @@ jobs:
       checks: read
       issues: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
