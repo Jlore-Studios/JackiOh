@@ -246,7 +246,7 @@ function Pity({ info }: { info: PacksResponse }): ReactElement {
           {PITY_RARITIES.map(({ key, rarity }) => (
             <tr key={key} data-testid={purchasesTestid.pityRow(key)}>
               <th scope="row">{t(rarity)}</th>
-              <td>{t("{count} packs", { count: thresholds[key] })}</td>
+              <td>{t("{count} packs", { count: formatNumber(thresholds[key]) })}</td>
               <td>{`${formatNumber(pity[key])} / ${formatNumber(thresholds[key])}`}</td>
             </tr>
           ))}

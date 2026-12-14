@@ -153,6 +153,34 @@ describe("R643 R1343 the emote picker", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it("R7097000 a menu with sending disabled greys every item and reports no pick", () => {
+    const onPick = vi.fn();
+    const onClose = vi.fn();
+    render(<EmoteMenu side="you" hand={HAND} gate={() => OPEN} disabled onPick={onPick} onClose={onClose} />);
+
+    expect(screen.getByTestId("emote-menu")).toHaveAttribute("data-offline", "true");
+    const items = screen.getAllByRole("menuitem");
+    expect(items).toHaveLength(EMOTE_HAND_SIZE);
+    for (const item of items) {
+      expect(item).toBeDisabled();
+      expect(item).not.toHaveAttribute("data-limited");
+    }
+    // Not the limiter's grey: no wait counts down.
+    expect(document.querySelectorAll(".emote-wait")).toHaveLength(0);
+
+    fireEvent.click(screen.getByTestId("emote-threaten"));
+    expect(onPick).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("R7097000 a menu not disabled is as it was: items live, no offline mark", () => {
+    const onPick = vi.fn();
+    render(<EmoteMenu side="you" hand={HAND} gate={() => OPEN} onPick={onPick} onClose={noop} />);
+    expect(screen.getByTestId("emote-menu")).not.toHaveAttribute("data-offline");
+    fireEvent.click(screen.getByTestId("emote-threaten"));
+    expect(onPick).toHaveBeenCalledWith("threaten");
+  });
+
   it("R643 the menu closes on a press outside it and on Escape, but not on a press inside", () => {
     const onClose = vi.fn();
     render(<EmoteMenu side="you" hand={HAND} gate={() => OPEN} onPick={noop} onClose={onClose} />);

@@ -109,6 +109,7 @@ const T = {
   leaveSave: "practice-leave-save",
   resumeLost: "practice-resume-lost",
   resumeUnkept: "practice-resume-unkept",
+  startUnkept: "practice-start-unkept",
   resumeBanner: "practice-resume-banner",
   resume: "practice-resume",
   liveBanner: "live-game-banner",
@@ -2046,6 +2047,75 @@ describe("R765 leaving a practice game: Save and leave, or Leave without saving"
     expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
     expect(screen.queryByTestId(T.resumeBanner)).toBeNull();
     expect(screen.queryByTestId(T.resumeUnkept)).toBeNull();
+  });
+
+  it("R7047000 starting a game with refusing storage says the game is not kept, while it plays on", async () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    visit("?seed=unkept7&difficulty=hard&deck=random&seat=p2");
+    renderRoute(routeHost());
+    await screen.findByTestId("game");
+
+    const unkept = await screen.findByTestId(T.startUnkept);
+    expect(unkept).toHaveAttribute("role", "status");
+    expect(unkept).toHaveTextContent("could not keep this game");
+    expect(readPracticeResumeState()).toBeNull();
+    cleanup();
+
+    // A reload finds nothing, as the notice said, and says nothing of it.
+    visit("");
+    renderRoute(routeHost());
+    expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
+    expect(screen.queryByTestId(T.resumeBanner)).toBeNull();
+    expect(screen.queryByTestId(T.startUnkept)).toBeNull();
+  });
+
+  it("R7047000 a start the device refused, then a Save and leave that lands, clears the start notice on in-page Resume", async () => {
+    const refuse = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    visit("?seed=unkept8&difficulty=hard&deck=random&seat=p2");
+    renderRoute(routeHost());
+    await screen.findByTestId("game");
+    await screen.findByTestId(T.startUnkept);
+    refuse.mockRestore();
+
+    await askToLeave("newGame");
+    fireEvent.click(screen.getByTestId(T.leaveSave));
+    expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
+    expect(readPracticeResumeState()?.saved).toBe(true);
+
+    fireEvent.click(screen.getByTestId(T.resume));
+    await screen.findByTestId("game");
+    expect(screen.queryByTestId(T.startUnkept)).toBeNull();
+  });
+
+  it("R7047000 a start that landed, then a Save and leave the device refuses, raises the start notice on in-page Resume", async () => {
+    visit("?seed=unkept9&difficulty=hard&deck=random&seat=p2");
+    renderRoute(routeHost());
+    await screen.findByTestId("game");
+    expect(screen.queryByTestId(T.startUnkept)).toBeNull();
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+
+    await askToLeave("newGame");
+    fireEvent.click(screen.getByTestId(T.leaveSave));
+    expect(await screen.findByTestId(T.resumeUnkept)).toBeInTheDocument();
+    expect(readPracticeResumeState()).toBeNull();
+
+    fireEvent.click(screen.getByTestId(T.resume));
+    await screen.findByTestId("game");
+    expect(await screen.findByTestId(T.startUnkept)).toBeInTheDocument();
+  });
+
+  it("R7047000 a game that was kept raises no start notice", async () => {
+    visit("?seed=kept7&difficulty=easy&deck=random&seat=p1");
+    renderRoute(routeHost());
+    await screen.findByTestId("game");
+    expect(screen.queryByTestId(T.startUnkept)).toBeNull();
+    expect(readPracticeResumeState()?.saved).toBe(false);
   });
 
   it("R6915000 Save and leave with storage available shows no notice", async () => {

@@ -17,7 +17,7 @@ import { EmptyState } from "../empty/EmptyState.tsx";
 import { CardDetail } from "../cards/inspect/CardDetail.tsx";
 import { CardDefsProvider } from "../cards/refContext.tsx";
 import { Dialog } from "../game/Dialog.tsx";
-import { formatDay, t } from "../i18n/i18n.ts";
+import { formatDay, formatNumber, t } from "../i18n/i18n.ts";
 import { Skeleton, useShownAfterDelay } from "../skeleton/Skeleton.tsx";
 import { ChangeList, changeSummary } from "./ChangeList.tsx";
 import { PATCHES_OPEN_ON_LOAD, PATCH_LEGEND_BAND_MARGIN, RELEASES_OPEN_ON_LOAD } from "./constants.ts";
@@ -104,7 +104,7 @@ function Section({ title, count, children }: { title: string; count: number; chi
   return (
     <section className="patch-section" aria-labelledby={headingId}>
       <h4 className="patch-section__title" id={headingId}>
-        {title} <span className="patch-count">({count})</span>
+        {title} <span className="patch-count">({formatNumber(count)})</span>
       </h4>
       {children}
     </section>

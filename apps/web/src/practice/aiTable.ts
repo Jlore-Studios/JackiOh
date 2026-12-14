@@ -1,6 +1,6 @@
 // The hooks that pace the AI at a practice table (SPEC §9.9): the practice route
-// (`routes/practice.tsx`) and a dungeon fight's screen (`dungeon/fight/FightScreen.tsx`, SPEC §15, #2925)
-// both use them. The AI's next step waits while the board animates (`data-animating`), while the card it
+// (`routes/practice.tsx`), a dungeon fight's screen (`dungeon/fight/FightScreen.tsx`, SPEC §15, #2925) and an
+// Infinite Assault fight's screen (`assault/fight/FightScreen.tsx`) all call `usePacedTable`. The AI's next step waits while the board animates (`data-animating`), while the card it
 // just played is held up (`data-showcase`) and while a voice line plays (`data-speaking`).
 
 import { useEffect, useSyncExternalStore } from "react";
@@ -90,6 +90,22 @@ export function useVoiceHold(controller: PracticeController | null, boardRoot: H
 /** Hold the AI's next step while its last card is held up (`data-showcase`), so it never plays over it. */
 export function useShowcaseHold(controller: PracticeController | null): void {
   useMarkHold(controller, "showcase", "data-showcase", PRACTICE_SHOWCASE_HOLD_MAX_MS, document.documentElement);
+}
+
+/**
+ * Pace the AI at a table: its next step waits while the board animates, while its last card is held up and
+ * while a voice line plays (the three waits above, so a table cannot drop one). `held` is the controller the
+ * voice and showcase holds go to; it defaults to `controller`, and a table passes `null` to skip the holds
+ * (practice's `?pace=fast`) while the board watch stays.
+ */
+export function usePacedTable(
+  boardRoot: HTMLElement | null,
+  controller: PracticeController | null,
+  held: PracticeController | null = controller,
+): void {
+  useBoardBusy(boardRoot, controller);
+  useVoiceHold(held, boardRoot);
+  useShowcaseHold(held);
 }
 
 const noSubscribe = (): (() => void) => () => {};

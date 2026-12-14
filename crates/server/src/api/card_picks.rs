@@ -31,7 +31,9 @@ use crate::economy::store::{CardPicks, FullArtPick, OwnedCosmetics};
 use crate::loadout::{AUGMENTS_KEY, CARD_SLOT_KINDS, FULL_ART_SETTING, setting_key};
 
 pub(crate) fn is_playable(app: &App, card_id: &str) -> bool {
-    app.catalog.card_ids.iter().any(|id| id == card_id) && !app.catalog.is_token(card_id)
+    app.catalog.card_ids.iter().any(|id| id == card_id)
+        && !app.catalog.is_token(card_id)
+        && !app.catalog.is_rule_made(card_id)
 }
 
 /// R3015005: a write of `card_id`'s level pick against the account's ledger: `false` always passes, `true`

@@ -13,7 +13,8 @@ import { readerName } from "../cards/chinese.ts";
 import { faceModel, type FaceModel } from "../cards/model.ts";
 import { RulesText } from "../cards/RulesText.tsx";
 import { t, useLocale } from "../i18n/i18n.ts";
-import { getStored, setStored } from "../net/storage.ts";
+import { setStored } from "../net/storage.ts";
+import { useKeptNotice } from "../settings/StorageNotice.tsx";
 import { statsTestid } from "./testids.ts";
 
 import "./plainText.css";
@@ -21,9 +22,48 @@ import "./plainText.css";
 /** R3887000: the localStorage key that holds "1" while the Statistics page prints its cards as plain text. */
 export const PLAIN_TEXT_KEY = "jackioh.plainText";
 
+/**
+ * R6984000: the choice storage refused to keep, with what storage held then (`undefined`
+ * when it could not be read at all). Storage wins again as soon as it holds something else.
+ */
+let fallback: { value: boolean; raw: string | null | undefined } | null = null;
+
+const listeners = new Set<() => void>();
+
+function notify(): void {
+  for (const listener of [...listeners]) listener();
+}
+
+function onStorage(event: StorageEvent): void {
+  // A null key is another tab's `localStorage.clear()`; any other key is not ours.
+  if (typeof event.key === "string" && event.key !== PLAIN_TEXT_KEY) return;
+  notify();
+}
+
+/** What storage holds under the key: `null` when empty, `undefined` when storage is unusable. */
+function readRaw(): string | null | undefined {
+  try {
+    return window.localStorage.getItem(PLAIN_TEXT_KEY);
+  } catch {
+    return undefined;
+  }
+}
+
 /** R3887000: whether the page prints its cards as plain text, as the device keeps it (off when it keeps nothing). */
 export function readPlainText(): boolean {
-  return getStored(PLAIN_TEXT_KEY) === "1";
+  const raw = readRaw();
+  if (fallback !== null) {
+    // A refused write holds for the page until storage holds something else.
+    if (raw === undefined || raw === fallback.raw) return fallback.value;
+    fallback = null;
+  }
+  return raw === "1";
+}
+
+/** R6984000: keeps the new choice on the device (in memory where it cannot), remembering a refusal. */
+function persistPlainText(next: boolean): void {
+  fallback = setStored(PLAIN_TEXT_KEY, next ? "1" : "0") ? null : { value: next, raw: readRaw() };
+  notify();
 }
 
 /** R3887000: the page's choice and its toggle. */
@@ -36,27 +76,86 @@ export function usePlainText(): PlainText {
     shown,
     toggle: () => {
       const next = !shown;
-      setStored(PLAIN_TEXT_KEY, next ? "1" : "0");
+      // R6984000: the refusal is remembered, so the button that was pressed can say so.
+      persistPlainText(next);
       setShown(next);
     },
   };
 }
 
-/** R3887000: the button, pressed while the page's cards print as plain text. */
+/** R6984000: re-renders when the kept/refused state changes. */
+export function subscribePlainText(listener: () => void): () => void {
+  listeners.add(listener);
+  // The DOM keeps one listener however many subscribe; it goes when the last one leaves.
+  window.addEventListener("storage", onStorage);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) window.removeEventListener("storage", onStorage);
+  };
+}
+
+/**
+ * R6984000: whether the device refused to keep the in-memory choice. Reading heals a
+ * refused write storage has since replaced, as `readPlainText` does.
+ */
+export function isPlainTextUnsaved(): boolean {
+  readPlainText();
+  return fallback !== null;
+}
+
+/**
+ * R6984000: keeps the refused choice again, never a reset to off; true when storage kept
+ * it, so a refused write's Try again clears the notice, and false with storage still refusing.
+ */
+export function retryPlainTextPersist(): boolean {
+  if (!isPlainTextUnsaved() || fallback === null) return true;
+  if (setStored(PLAIN_TEXT_KEY, fallback.value ? "1" : "0")) fallback = null;
+  notify();
+  return fallback === null;
+}
+
+/** Test seam: drops a refused write and its listeners so the next read reloads storage. */
+export function resetPlainTextForTests(): void {
+  fallback = null;
+  listeners.clear();
+  window.removeEventListener("storage", onStorage);
+}
+
+/**
+ * R3887000: the button, pressed while the page's cards print as plain text.
+ * R6984000: the kept-failed notice sits beside the pressed button, with Try again.
+ */
 export function PlainTextButton({ shown, onToggle }: { shown: boolean; onToggle: () => void }): ReactElement {
+  // R6984000: the notice when the device refused to keep this button's flip, with Try again.
+  const kept = useKeptNotice({
+    subscribe: subscribePlainText,
+    isUnsaved: isPlainTextUnsaved,
+    retryPersist: retryPlainTextPersist,
+    testId: `storage-notice-${statsTestid.plainTextToggle}`,
+    retryTestId: `storage-retry-${statsTestid.plainTextToggle}`,
+  });
+  const press = (): void => {
+    onToggle();
+    kept.afterWrite();
+  };
+  // R6984000: beside the pressed button, never inside the Segmented's look; nothing renders
+  // until this button's own refused write arms it.
   return (
-    <div className="segmented">
-      <button
-        type="button"
-        className={`segmented__item stats-view-btn ${shown ? "segmented__item--selected" : ""}`}
-        data-testid={statsTestid.plainTextToggle}
-        aria-pressed={shown}
-        title={t("Every card prints as plain text, with no face")}
-        onClick={onToggle}
-      >
-        {t("Plain text")}
-      </button>
-    </div>
+    <>
+      <div className="segmented">
+        <button
+          type="button"
+          className={`segmented__item stats-view-btn ${shown ? "segmented__item--selected" : ""}`}
+          data-testid={statsTestid.plainTextToggle}
+          aria-pressed={shown}
+          title={t("Every card prints as plain text, with no face")}
+          onClick={press}
+        >
+          {t("Plain text")}
+        </button>
+      </div>
+      {kept.notice}
+    </>
   );
 }
 

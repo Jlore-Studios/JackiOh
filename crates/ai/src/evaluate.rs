@@ -1621,6 +1621,31 @@ fn alt_win_worth(state: &GameState, player: PlayerId, w: &EvalWeights) -> f64 {
     w.alt_win * closest * closest
 }
 
+/// R7054000: whether a held alternative win's shortfall is above 0 and within `player`'s next turn's
+/// reach (`alt_win_reach_*` × `next_turn_crystals`), from public counts only (R185, R169).
+fn alt_win_in_reach(state: &GameState, player: PlayerId, w: &EvalWeights) -> bool {
+    let side = &state.players[player];
+    side.mods.iter().any(|held| {
+        let ModifierKind::AltWin { condition, threshold } = held.kind else {
+            return false;
+        };
+        let crystals = f64::from(next_turn_crystals(side));
+        let (now, reach) = match condition {
+            AltWinCondition::Health => (side.hero.health, w.alt_win_reach_health * crystals),
+            AltWinCondition::Graveyard => (
+                side.graveyard.len() as i32,
+                (w.alt_win_reach_cards * crystals).min(side.hand.len() as f64),
+            ),
+            AltWinCondition::Board => {
+                let (attack, health) = board_totals(state, player);
+                (attack.min(health), w.alt_win_reach_board * crystals)
+            }
+        };
+        let shortfall = threshold - now;
+        shortfall > 0 && f64::from(shortfall) <= reach
+    })
+}
+
 /// §3.2, R13: the cards dormant under `player`'s Stack piles: the seat's own unit piles card by card at
 /// `dormant_share` of `unit_worth`, every other at `dormant_card` (the enemy's unit piles and every backrow
 /// pile show only a count, R447).
@@ -4793,6 +4818,12 @@ pub fn evaluate_priced(
         } else {
             w.threat_per_damage * f64::from(enemy_damage)
         });
+    // R7054000: an enemy alternative win in reach is a second cliff.
+    let alt_threat = if w.alt_win_in_reach != 0.0 && alt_win_in_reach(state, opp, w) {
+        threat_share * w.alt_win_in_reach
+    } else {
+        0.0
+    };
     let pressure = if our_damage >= opp_life {
         if seat_first {
             w.lethal_on_board
@@ -4816,7 +4847,7 @@ pub fn evaluate_priced(
 
     let board = material(state, seat, seat, w, prices) - material(state, opp, seat, w, prices);
 
-    hero_side(state, seat, seat_ticks, w) - hero_side(state, opp, opp_ticks, w) + board - threat
+    hero_side(state, seat, seat_ticks, w) - hero_side(state, opp, opp_ticks, w) + board - threat - alt_threat
         + pressure
         + closing
         - race

@@ -9,6 +9,7 @@
 //! the Call to Chaos tag, so the `call-to-chaos` pool draws it (R3869001). Its Golems are FvH #100.1 and
 //! #100.2. R6216003: entry 7 makes enemy Units on the field and in hand GIGA, the field ones growing.
 //! `script_before_6216` and `script_before_5700` roll the tables before #6216 and #5700 (R767000).
+//! R7087000: entry 4 keeps the recursion log.
 
 use jackioh_engine::prelude::*;
 
@@ -185,6 +186,46 @@ mod tests {
         for entry in subsystems::CHAOS_FVH_EFFECTS {
             assert!(seen.contains(&entry.name), "{} never rolled", entry.name);
         }
+    }
+
+    #[test]
+    fn r7087000_a_plagiarized_roll_leaves_the_plays_before_the_cast_in_the_log() {
+        const EARLIER: &str = "stand-in (0) Spell";
+        crate::register_all();
+        let seed = format!("{SEED}-r7087000");
+        let mut p1 = side(false);
+        p1["hand"].as_array_mut().expect("a hand").push(json!(EARLIER));
+        let mut s = scenario(json!({
+            "seed": seed,
+            "p1": p1,
+            "p2": { "hand": [VANILLA], "library": filler(6) },
+        }));
+        assert!(
+            jackioh_engine::state::every_instance(s.state())
+                .filter(|card| card.def_id != ID)
+                .filter_map(|card| jackioh_engine::catalog::find_def(Some(s.state()), &card.def_id))
+                .all(|def| !def.tags.contains(&Tag::Plagiarized) && def.set != SetName::InfiniteAssault),
+            "no other card keeps the log"
+        );
+        s.play(EARLIER, json!({}));
+        s.state_mut().rng_cursor = cursor_in(&seed, "plagiarized");
+        s.play(ID, json!({}));
+        assert!(
+            played_after(&s).iter().any(|def_id| {
+                jackioh_engine::catalog::find_def(Some(s.state()), def_id)
+                    .is_some_and(|def| def.tags.contains(&Tag::Plagiarized))
+            }),
+            "the entry cast Plagiarized cards"
+        );
+        let logged: Vec<String> = jackioh_engine::recursion_log::played_this_game(s.state(), P1)
+            .iter()
+            .map(|play| play.def_id.clone())
+            .collect();
+        assert_eq!(
+            logged.get(..2),
+            Some(&[EARLIER.to_string(), ID.to_string()][..]),
+            "the log opens with the plays before the cast: {logged:?}"
+        );
     }
 
     mod base {

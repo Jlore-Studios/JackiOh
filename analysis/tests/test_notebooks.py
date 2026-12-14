@@ -19,15 +19,18 @@ from pathlib import Path
 import nbformat
 import pytest
 from helpers import record, seat, write_records
-from jackioh_records import ai_sweep
+from jackioh_records import ai_sweep, gate_needed, load_1v1_gate
 from nbconvert.preprocessors import ExecutePreprocessor
+from test_1v1_gate import game as gate_game
+from test_1v1_gate import row as gate_row
+from test_1v1_gate import write as gate_write
 from test_duos_gate import game, report, row, write
 
 ANALYSIS = Path(__file__).resolve().parents[1]
 NOTEBOOKS = sorted((ANALYSIS / "notebooks").glob("*.ipynb"))
 TIMEOUT_SECONDS = 300
 LOW_MINIMUM = {"JACKIOH_MIN_SAMPLE": "3"}
-INPUTS = ("JACKIOH_RECORDS", "JACKIOH_CATALOG", "JACKIOH_SWEEP", "JACKIOH_DUOS", "JACKIOH_REPO", "JACKIOH_PATCH", "JACKIOH_MIN_SAMPLE", "JACKIOH_SOURCE")
+INPUTS = ("JACKIOH_RECORDS", "JACKIOH_CATALOG", "JACKIOH_SWEEP", "JACKIOH_DUOS", "JACKIOH_GATE", "JACKIOH_REPO", "JACKIOH_PATCH", "JACKIOH_MIN_SAMPLE", "JACKIOH_SOURCE")
 
 
 def sweep_line(
@@ -522,6 +525,100 @@ def test_the_sweep_notebook_says_so_when_a_sweep_has_no_pass_2_line(monkeypatch,
 
 def streams(executed):
     return "".join(output.text for output in outputs_of(executed) if output.output_type == "stream")
+
+
+GATE_1V1_FIXTURE = ANALYSIS / "fixtures" / "1v1-gate-small.jsonl"
+
+
+def test_the_sweep_notebook_triages_the_1v1_gate_on_the_fixture(monkeypatch):
+    executed = run(NOTEBOOKS[2], monkeypatch)
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = streams(executed)
+    assert "1v1 gate:" in text
+    gate = load_1v1_gate(GATE_1V1_FIXTURE)
+    assert len(gate.games) == 3
+    for matchup, rows in gate.games.groupby("matchup"):
+        needed = gate_needed(matchup, len(rows))
+        assert f"{matchup}: {int(rows['won'].sum())}/{len(rows)} won (needed {needed})" in text
+    assert "matchup" in text and "needed" in text
+    timed = gate.games["slowest_decision_ms"].notna().sum()
+    assert f"{timed} of {len(gate.games)} games carry a decision time" in text
+
+
+def failing_1v1_gate(path):
+    """One lost 1v1 game with a fallback and replay errors, one clean win, one refused/panicked/thrown loss."""
+    fell_back = gate_row(2, reason="fallback", fallback=True)
+    slow = gate_row(9)
+    lines = [
+        "[gate ai-vs-random game] "
+        + json.dumps(
+            gate_game(
+                "gate:v3:ai-vs-random:1",
+                [fell_back],
+                slow,
+                won=False,
+                replayErrors=2,
+                actions=40,
+                slowestDecisionOrdinal=0,
+            )
+        ),
+        "[gate ai-vs-random game] "
+        + json.dumps(gate_game("gate:v3:ai-vs-random:2", [], gate_row(4), actions=37, slowestDecisionOrdinal=1)),
+        json.dumps(
+            gate_game(
+                "gate:v3:ai-vs-greedy:1",
+                [gate_row(5, sim_panics=1)],
+                gate_row(6),
+                won=False,
+                rejected=1,
+                firstRejected={"seat": "p2", "action": {"type": "play"}, "error": "illegal play: no mana"},
+                firstSimPanic={"seat": "p1", "message": "index out of bounds: the len is 3"},
+                firstThrown={"seat": "p2", "message": "controller ai threw: canned boom"},
+                drawn=True,
+                reason="turn-cap",
+                actions=42,
+                slowestDecisionOrdinal=1,
+            )
+        ),
+    ]
+    return gate_write(path, lines)
+
+
+def test_the_sweep_notebook_shows_a_failing_1v1_gate(monkeypatch, tmp_path):
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_GATE": failing_1v1_gate(tmp_path / "gate.jsonl")})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = streams(executed)
+    assert "ai-vs-random: 1/2 won (needed 2), FAILS: won 1, short of the 2 needed; 1 fallbacks; 2 replay errors" in text
+    assert "ai-vs-greedy: 0/1 won (needed 0), FAILS: 1 rejected; 1 sim panics" in text
+    assert (
+        "gate:v3:ai-vs-random:1 (ai-vs-random, subject p1): not won after 40 actions; 1 fallbacks, 2 replay errors"
+        in text
+    )
+    assert "    action 2 by p1: decided endTurn, 0 panic(s)" in text
+    assert (
+        "gate:v3:ai-vs-greedy:1 (ai-vs-greedy, subject p1): drawn after 42 actions, reason turn-cap; "
+        "1 rejected, 1 sim panics" in text
+    )
+    assert "3 of 3 games carry a decision time; the slowest 3:" in text
+    assert "gate:v3:ai-vs-random:1" in text and "slowest_decision_ms" in text
+
+
+def test_the_sweep_notebook_names_a_refusal_panic_and_thrown_error_for_a_bad_1v1_game(monkeypatch, tmp_path):
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_GATE": failing_1v1_gate(tmp_path / "gate.jsonl")})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = streams(executed)
+    assert "ai-vs-greedy: 0/1 won (needed 0), FAILS: 1 rejected; 1 sim panics" in text
+    assert (
+        "gate:v3:ai-vs-greedy:1 (ai-vs-greedy, subject p1): drawn after 42 actions, reason turn-cap; "
+        "1 rejected, 1 sim panics" in text
+    )
+    assert "    refused (p2): play: illegal play: no mana" in text
+    assert "    first panic (p1): index out of bounds: the len is 3" in text
+    assert "    thrown (p2): controller ai threw: canned boom" in text
+    table = text[text.index("3 of 3 games carry a decision time") :].splitlines()
+    assert "slowest_decision_ordinal" in table[1]
+    greedy = next(line for line in table[2:] if "gate:v3:ai-vs-greedy:1" in line)
+    assert greedy.split()[-2:] == ["1", "False"]
 
 
 @pytest.mark.parametrize("path", NOTEBOOKS[:2], ids=lambda path: path.stem)
