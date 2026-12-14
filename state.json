@@ -44632,6 +44632,8 @@
     "7220": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "1612568c3c3323e39cb541636f7ad6e4e03cb9d0",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T10:42:38Z",
