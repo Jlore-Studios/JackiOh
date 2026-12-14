@@ -45261,6 +45261,9 @@
       "requested_by": "jgoetzmann",
       "stop_requested": false,
       "suggestion": true
+    },
+    "7241": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -71729,13 +71732,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-18T23:22:38Z",
-        "number": 4190,
-        "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-20T23:04:02Z",
         "number": 4338,
         "title": "Patch: the AI's static attack valuation counts collateral damage and kills from sweeping attacks",
@@ -73130,6 +73126,13 @@
         "at": "2026-12-14T12:44:38Z",
         "number": 7232,
         "title": "Patch: the scorer's lethal counts every attack a Unit has left this turn, Windfury's second included",
+        "verdict": "approved",
+        "why": "approved by @jgoetzmann"
+      },
+      {
+        "at": "2026-12-14T12:44:40Z",
+        "number": 7241,
+        "title": "Patch: a friend's game watched in two tabs stops at \"open elsewhere\" instead of the two taking the watch from each other",
         "verdict": "approved",
         "why": "approved by @jgoetzmann"
       }
