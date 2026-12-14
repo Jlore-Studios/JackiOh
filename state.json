@@ -42725,6 +42725,8 @@
     "7175": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "b1ec7fb12884187e2a91011949ff933a7df0bbc4",
+      "ci_fixes": 1,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-14T03:11:56Z",
