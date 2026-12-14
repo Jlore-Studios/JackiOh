@@ -49019,24 +49019,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-1",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-1",
-            "run": "49380703579",
-            "tier": "strong"
-          }
-        ],
-        "sha": "f8060893b0aff2ae9afb0c7f079abca824460eb9",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "3bd92b68295c27bbe4762d06dc88e80e5dfd488a",
+        "tiers": {}
       },
       "waiting_comment": 7714116662
     },
