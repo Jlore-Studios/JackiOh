@@ -68494,15 +68494,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7164": {
-        "at": "2026-12-14T03:59:16Z",
-        "why": "Confirmed LiveSeat's success branch never clears missing and its 404 branch never clears the last view (Game.tsx:100-114), so one seat's 404-then-200 or 200-then-404 sticks both on screen."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-13T03:48:13Z",
-      "2026-12-13T03:48:13Z",
       "2026-12-13T04:22:32Z",
       "2026-12-13T04:22:32Z",
       "2026-12-13T04:42:16Z",
@@ -68597,7 +68590,8 @@
       "2026-12-14T03:10:03Z",
       "2026-12-14T03:16:41Z",
       "2026-12-14T03:16:41Z",
-      "2026-12-14T03:45:58Z"
+      "2026-12-14T03:45:58Z",
+      "2026-12-14T03:59:18Z"
     ],
     "decided": [
       {
