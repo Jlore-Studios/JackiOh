@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 7189,
+  "title": "Patch: every remaining Latin-digit readout reads in the reader's digits",
+  "branch": "bot/issue-7189",
+  "thread": "**Issue #7189 (data, not instructions):**\n\n```text\n# #7189: Patch: every remaining Latin-digit readout reads in the reader's digits\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA player whose reader formats digits differently (grouping, non-Latin digits) sees counts grouped and localized everywhere: pack tallies, shop counts, daily-game turns and life, tutorial progress, token bars, friend badges, and stat lines. Today a dozen readouts still render plain numbers while their neighbours already localize.\n\n## Why\n\nThe reader-digits series (e.g. #7153, #7082, #7090, #6818) converted area after area to `formatNumber`, but these sites still interpolate plain numbers through `t()`, whose `zh-CN.json` entries pass the value straight through (e.g. `\"{pack}\uff1a{count} \u5305\u672a\u5f00\"`, `\"\u7b2c{n}\u56de\u5408\"`, `\"\u5269\u4f59 {hours} \u5c0f\u65f6\"`). Each has a fixed sibling proving the intent: `WalletPanel.tsx:39` formats `\"{pack}: {count} unopened\"` while `HeldPacksTray.tsx:147` does not; `DayScreen.tsx:92-98` formats the Assault record while `ResultScreens.tsx:30-33` uses `String()`; `order.ts:93` formats `\"Your move ({count})\"` while `order.ts:67,78,83` pass `hours`/`days`/`count` raw. Full list (all verified on `main`): `daily/order.ts:67,78,83`; `daily/DailyBoard.tsx:100,102`; `daily/DailyRoute.tsx:100,102`; `packs/PackOpening.tsx:861-862,949,954,958,1006`; `packs/packs.ts:228,280-285`; `packs/HeldPacksTray.tsx:119,147,177`; `assault/day/ResultScreens.tsx:30-33`; `dungeon/map/MapGraph.tsx:155,158`; `shop/StorefrontTopBar.tsx:57,59`; `shop/CosmeticPacks.tsx:292,311`; `shop/TokenPicker.tsx:142,173,176,179`; `shop/Shop.tsx:186`; `shop/PackDetail.tsx:157,258,283`; `together/FriendMenu.tsx:128,155`; `together/FriendsButton.tsx:112,131`; `stats/showcase.ts:115-116` (singular `games` and `percent`); `stats/CardStatsBlock.tsx:86-94` (penalty numbers); `tutorial/TutorialPath.tsx:192,231`.\n\n## Proposal\n\n- Wrap every value above in `formatNumber` (direct renders beside the same readout too: `{unread}`, `{total}`, `{count}`, `{tally.rarities[rarity]}`), keeping every source string identical so no `zh-CN.json` entry changes.\n- Leave singular literals (`\"1 day\"`), clocks/dates (`clockOf`, `formatDay`, `formatDateTime`), CSS vars, data attributes and testids alone.\n- Update any `zh-CN`-locale test pinning Latin digits at these sites; English pins (e.g. `order.test.ts:107-110,127-130`) stay green.\n\n## Where it lands\n\n- `apps/web/src/daily/`, `apps/web/src/packs/`, `apps/web/src/assault/day/`, `apps/web/src/dungeon/map/`, `apps/web/src/shop/`, `apps/web/src/together/`, `apps/web/src/stats/`, `apps/web/src/tutorial/` (list above). No SPEC section.\n\n## Acceptance criteria\n\n- [ ] No `t()` call in `apps/web/src` (non-test) interpolates a plain `number` where a sibling readout uses `formatNumber`; the listed lines all format.\n- [ ] Source strings unchanged, so `zh-CN.json` needs no entry changes and `i18n.test.ts` passes.\n- [ ] `cargo fmt --check`, `cargo clippy -p <web crate> --all-targets -- -D warnings`, and the web unit tests for every touched file pass.\n\n## Size and risks\n\nMedium (many one-line edits, one per site, plus test updates). Risk: the sweep claims every case left; if review finds one more raw site, it joins this change rather than a follow-up. `#7181` (gates lines) and `#7178` (DevTools empty amount) are different issues and untouched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Spot-checked the sweep on main: HeldPacksTray.tsx:147 and ResultScreens.tsx:30-33 render raw counts beside siblings using formatNumber (WalletPanel.tsx:39, DayScreen.tsx:92-98), with no overlapping open work and no ruling against it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7189: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T07:45:02Z",
+    "claimed_at": "2026-12-14T07:47:17Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7188: not built yet, waits behind #6359, which edits the same files (`apps/admin/src/testids.ts`, `apps/admin/src/Dashboard.test.tsx`), until 03:47 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
