@@ -48745,7 +48745,8 @@
     "7300": {
       "owner": "muse-3",
       "owner_since": "2026-12-14T19:11:41Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7301": {
       "owner": "muse-3",
@@ -75213,13 +75214,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T08:12:38Z",
-        "number": 4566,
-        "title": "Patch: the arena reports the AI's search health beside its wins",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T08:12:45Z",
         "number": 4564,
         "title": "Patch: the replay listing reads its counts, ticket modes and series flags without a subquery per row",
@@ -76612,6 +76606,13 @@
         "at": "2026-12-14T19:02:13Z",
         "number": 7298,
         "title": "Patch: the wording and i18n scans share the source-files walk",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T19:12:03Z",
+        "number": 7300,
+        "title": "Patch: the hero tray's layout hook reads the shared media-query cache",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
