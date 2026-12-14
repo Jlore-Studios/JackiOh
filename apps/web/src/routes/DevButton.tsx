@@ -1,9 +1,11 @@
-// R3156000 (#3156): the Dev tools' door on the front screen, a button in the top bar beside the
-// account's, for a dev account on a computer (no `DEV_PANEL_HIDDEN_QUERY` window). It opens the Dev tools
-// (`DevTools.tsx`) in a dialog over the front screen. The server decides (CLAUDE.md rule 7): the
-// button shows only when `/api/auth/me` says `isDev`, and every tool's route checks
-// `DEV_PROFILE_IDS` again. Escape, Back (R2127000), the scrim and the ✕ close the dialog, drawn
-// through Dialog.tsx (R3221000), and the focus goes back to the button.
+// R3156000 (#3156): the Dev tools' door, a button in the top bar beside the account's, for a dev account
+// on a computer (no `DEV_PANEL_HIDDEN_QUERY` window). It opens the Dev tools (`DevTools.tsx`) in a dialog
+// over the screen. R7327000: the menus' shell makes it once (`shell/MenuShell.tsx`) and each top bar places
+// it, the front screen's corner and BackLink's end group, so it stands on every menu screen; it wears the
+// bar's one skin (`top-bar-button`), its edge dashed (dev-panel.css). The server decides (CLAUDE.md rule 7):
+// the button shows only when `/api/auth/me` says `isDev`, and every tool's route checks `DEV_PROFILE_IDS`
+// again. Escape, Back (R2127000), the scrim and the ✕ close the dialog, drawn through Dialog.tsx
+// (R3221000), and the focus goes back to the button.
 
 import { useCallback, useId, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
 import { createPortal } from "react-dom";
@@ -19,6 +21,7 @@ import "../auth/tavern.css";
 import "./dev-panel.css";
 
 export const devButtonTestid = {
+  /** The name it had on the front screen alone (R3156000), kept for the specs that press it. */
   button: "landing-dev",
   panel: "dev-panel",
   close: "dev-panel-close",
@@ -79,7 +82,7 @@ export function DevButton({ account }: { account: Account }): ReactElement | nul
       <button
         ref={button}
         type="button"
-        className="landing-corner-link landing-dev-button"
+        className="top-bar-button top-bar-button--text dev-button"
         data-testid={devButtonTestid.button}
         aria-haspopup="dialog"
         aria-expanded={open}

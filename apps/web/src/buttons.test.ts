@@ -111,8 +111,6 @@ const UNROLED: Record<string, number> = {
   "game/deckbuilder/workshop.css": 2,
   // A reward's pick, a tile more than a button.
   "game/prompt.css": 2,
-  // The dev panel's own button.
-  "routes/dev-panel.css": 4,
   // The landing's quests and news panels' wood.
   "routes/landing.css": 2,
   // The stats page's retry and its pager.

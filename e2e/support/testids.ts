@@ -468,12 +468,16 @@ export function duosPingId(kind: DuosPingKind): string {
 export const LANDING_DEV = "landing-dev";
 export const DEV_PANEL = "dev-panel";
 
-/** §14.10: the Dev tools panel; its status line says "Done." or the server's refusal word for word. */
+/**
+ * §14.10: the Dev tools panel. R7327000: each section's answer line, `dev-tools-status-<section>`, says
+ * "Done." or the server's refusal word for word.
+ */
 export const DEV_TOOLS = "dev-tools";
 export const DEV_TOOLS_FILL_CARD_BAR = "dev-tools-fill-card-bar";
 export const DEV_TOOLS_FILL_COSMETIC_BAR = "dev-tools-fill-cosmetic-bar";
 export const DEV_TOOLS_GIVE_QUEST = "dev-tools-give-quest";
-export const DEV_TOOLS_STATUS = "dev-tools-status";
+export const DEV_TOOLS_STATUS_BARS = "dev-tools-status-bars";
+export const DEV_TOOLS_STATUS_QUESTS = "dev-tools-status-quests";
 
 /** §14.1, §14.3: the Jlore shop. `pack` is a shipped set's name, or `global`. */
 export const SHOP_PANEL = "shop-panel";

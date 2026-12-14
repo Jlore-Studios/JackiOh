@@ -77,7 +77,6 @@ const UNMIGRATED: Record<string, number> = {
   "replay/replay.css": 2,
   "routes/account.css": 9,
   "routes/command-menu.css": 7,
-  "routes/dev-panel.css": 2,
   "routes/entry-card.css": 9,
   "routes/game-banner.css": 9,
   "routes/landing.css": 54,

@@ -6,6 +6,7 @@
 //   Tab reaches the screen's Back before the navigation.
 // - R3728001: Friends opens the friends panel as a drawer.
 // - R3728002: the status row: the live game, else this tab's queue search (R3729001, on every menu screen).
+// - R7327000: the Dev button (R3156000), made here once for every menu screen and placed by its top bar.
 //
 // Rule 7: nothing here is a rule; the server still refuses whatever it would.
 
@@ -17,6 +18,7 @@ import type { QueueMode } from "../net/api.ts";
 import { useAccount } from "../net/gate.ts";
 import { useLiveGame, useQueued, type LiveGame } from "../net/liveGame.ts";
 import { isBoardPath, paths, seriesIdOf } from "../net/navigate.ts";
+import { DevButton } from "../routes/DevButton.tsx";
 import { LiveGameBanner } from "../routes/GameBanner.tsx";
 import { followInApp } from "../routes/nav.tsx";
 import { FriendsButton, FriendsIcon } from "../together/FriendsButton.tsx";
@@ -152,9 +154,11 @@ export function MenuShell({ path, children }: { path: string; children: ReactNod
   const token = account.kind === "ready" ? account.token : null;
   // A board on screen owns it: its rail's bar gets no status row.
   const status = board ? null : <ShellStatus game={game} queued={queued} token={token} path={path} />;
+  // R7327000: the Dev tools' door, for a dev account on a computer (DevButton decides), gone with the status row.
+  const dev = board ? null : <DevButton account={account} />;
 
   return (
-    <MenuShellContext.Provider value={{ status }}>
+    <MenuShellContext.Provider value={{ status, dev }}>
       <div className="menu-shell" data-testid={menuShellTestid.root} {...(board ? { "data-board": "" } : {})}>
         <div className="menu-shell__main">{children}</div>
         {board ? null : <ShellNav path={path} />}
