@@ -233,6 +233,16 @@ async fn match_row(app: &App) -> Value {
     table(app, |data| json!(data.tables.matches)).await.into_iter().next().expect("the match row")
 }
 
+/// The match's actor with both seats attached, once it has settled.
+async fn attached(h: &Harness) -> (MatchActor, FakeSocket, FakeSocket) {
+    let actor = actor_of(h).await;
+    let (p1, p2) = (create_fake_socket(), create_fake_socket());
+    actor.attach(PlayerId::P1, p1.socket());
+    actor.attach(PlayerId::P2, p2.socket());
+    actor.idle().await;
+    (actor, p1, p2)
+}
+
 async fn actor_of(h: &Harness) -> MatchActor {
     h.app.matches.actor_for(&h.app, MATCH_ID).await.expect("the match's actor")
 }
@@ -389,12 +399,7 @@ mod m6_t4_crash_recovery {
     async fn killing_the_actor_mid_game_and_reconnecting_yields_the_same_view_for_for_both_players() {
         let (logs, _recording) = JsonLogs::record();
         let h = start_match(StartOptions::default()).await;
-        let actor = actor_of(&h).await;
-        let p1 = create_fake_socket();
-        let p2 = create_fake_socket();
-        actor.attach(PlayerId::P1, p1.socket());
-        actor.attach(PlayerId::P2, p2.socket());
-        actor.idle().await;
+        let (actor, p1, p2) = attached(&h).await;
 
         // R79, §10.6: a rebuild mid-prompt restores the open prompt.
         let play = json!({ "type": "play", "instanceId": in_hand(&p1, "test-prompt-self") });
@@ -586,12 +591,7 @@ mod m6_t4_crash_recovery_with_the_real_engine {
         let decks = decks_the_engine_accepts(&pool);
         let h = start_match(StartOptions { real: Some(decks), ..StartOptions::default() }).await;
 
-        let actor = actor_of(&h).await;
-        let p1 = create_fake_socket();
-        let p2 = create_fake_socket();
-        actor.attach(PlayerId::P1, p1.socket());
-        actor.attach(PlayerId::P2, p2.socket());
-        actor.idle().await;
+        let (actor, p1, p2) = attached(&h).await;
         RealMatch { h, actor, p1, p2, pool }
     }
 
@@ -769,12 +769,7 @@ mod r744_disconnect_grace_for_a_seat_that_is_not_there {
     /// Play, then a restart: no actor, no socket.
     async fn joined_then_crashed() -> Harness {
         let h = start_match(StartOptions::default()).await;
-        let actor = actor_of(&h).await;
-        let p1 = create_fake_socket();
-        let p2 = create_fake_socket();
-        actor.attach(PlayerId::P1, p1.socket());
-        actor.attach(PlayerId::P2, p2.socket());
-        actor.idle().await;
+        let (actor, p1, p2) = attached(&h).await;
         h.app.matches.stop(MATCH_ID).await;
         h
     }
@@ -818,12 +813,7 @@ mod r744_disconnect_grace_for_a_seat_that_is_not_there {
     {
         let h = start_match(StartOptions::default()).await;
         let grace_ms = grace_of();
-        let actor = actor_of(&h).await;
-        let p1 = create_fake_socket();
-        let p2 = create_fake_socket();
-        actor.attach(PlayerId::P1, p1.socket());
-        actor.attach(PlayerId::P2, p2.socket());
-        actor.idle().await;
+        let (actor, p1, p2) = attached(&h).await;
 
         // p1 drops; the countdown is stored on the match (§9.5).
         let dropped_at = h.clock.now();
@@ -954,12 +944,7 @@ mod r744_disconnect_grace_for_a_seat_that_is_not_there {
         for id in ["profile-1", "profile-2"] {
             store!(h.app, t => t.profiles_set_in_match(id, Some(MATCH_ID)).await.expect("profiles.setInMatch"));
         }
-        let actor = actor_of(&h).await;
-        let p1 = create_fake_socket();
-        let p2 = create_fake_socket();
-        actor.attach(PlayerId::P1, p1.socket());
-        actor.attach(PlayerId::P2, p2.socket());
-        actor.idle().await;
+        let (actor, p1, p2) = attached(&h).await;
         p1.drop();
         actor.idle().await;
         h.app.matches.stop(MATCH_ID).await;
@@ -1014,12 +999,7 @@ mod r1437_a_result_the_store_fails_to_take {
         for id in ["profile-1", "profile-2"] {
             store!(h.app, t => t.profiles_set_in_match(id, Some(MATCH_ID)).await.expect("profiles.setInMatch"));
         }
-        let actor = actor_of(&h).await;
-        let p1 = create_fake_socket();
-        let p2 = create_fake_socket();
-        actor.attach(PlayerId::P1, p1.socket());
-        actor.attach(PlayerId::P2, p2.socket());
-        actor.idle().await;
+        let (actor, p1, p2) = attached(&h).await;
         (h, actor, p1, p2)
     }
 
@@ -1125,12 +1105,7 @@ mod r776000_a_server_action_the_store_fails_to_take {
     /// Both seats attached, no profile in a match.
     async fn attached() -> (Harness, MatchActor, FakeSocket, FakeSocket) {
         let h = start_match(StartOptions::default()).await;
-        let actor = actor_of(&h).await;
-        let p1 = create_fake_socket();
-        let p2 = create_fake_socket();
-        actor.attach(PlayerId::P1, p1.socket());
-        actor.attach(PlayerId::P2, p2.socket());
-        actor.idle().await;
+        let (actor, p1, p2) = attached(&h).await;
         (h, actor, p1, p2)
     }
 
@@ -1246,12 +1221,7 @@ mod r1253000_a_live_action_the_engine_panics_on {
         let runs = Arc::new(AtomicUsize::new(0));
         let h =
             start_match(StartOptions { panics: Some(Arc::clone(&runs)), ..StartOptions::default() }).await;
-        let actor = actor_of(&h).await;
-        let p1 = create_fake_socket();
-        let p2 = create_fake_socket();
-        actor.attach(PlayerId::P1, p1.socket());
-        actor.attach(PlayerId::P2, p2.socket());
-        actor.idle().await;
+        let (actor, p1, p2) = attached(&h).await;
         (h, actor, p1, p2, runs)
     }
 
