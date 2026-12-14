@@ -5163,6 +5163,15 @@ fn check_daily_days(table: &str, days: i32) -> Result<(), StoreError> {
     }
 }
 
+/// The ids Postgres's uuid filter keeps, plus the fake's own non-uuid profile ids.
+fn batch_profile_ids(tables: &FakeTables, profile_ids: &[String]) -> IndexSet<String> {
+    profile_ids
+        .iter()
+        .filter(|id| crate::auth::is_uuid(id) || tables.profiles.iter().any(|row| &row.id == *id))
+        .cloned()
+        .collect()
+}
+
 /// `daily_notify.profile_id` and `push_subscriptions.profile_id` reference the profile.
 fn check_daily_profile(tables: &FakeTables, table: &str, profile_id: &str) -> Result<(), StoreError> {
     if tables.profiles.iter().any(|row| row.id == profile_id) {
@@ -5616,6 +5625,20 @@ pub fn daily_notify_get(f: &mut FakeTx<'_>, profile_id: &str) -> Result<DailyNot
     Ok(daily_notify_row(f.tables(), profile_id)?.clone())
 }
 
+/// [`daily_notify_get`] for every id in one call; a missing profile errors.
+pub fn daily_notify_get_many(
+    f: &mut FakeTx<'_>,
+    profile_ids: &[String],
+) -> Result<IndexMap<String, DailyNotifyRow>, StoreError> {
+    call(f, "dailyNotify.getMany")?;
+    let ids = batch_profile_ids(f.tables(), profile_ids);
+    let mut out = IndexMap::new();
+    for id in &ids {
+        out.insert(id.clone(), daily_notify_row(f.tables(), id)?.clone());
+    }
+    Ok(out)
+}
+
 pub fn daily_notify_put(
     f: &mut FakeTx<'_>,
     profile_id: &str,
@@ -5726,6 +5749,31 @@ pub fn push_subs_of(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Vec<PushSubR
         .collect();
     rows.sort_by(|a, b| (a.created_at, &a.id).cmp(&(b.created_at, &b.id)));
     Ok(rows)
+}
+
+/// [`push_subs_of`] for every kept id in one call.
+pub fn push_subs_of_many(
+    f: &mut FakeTx<'_>,
+    profile_ids: &[String],
+) -> Result<IndexMap<String, Vec<PushSubRow>>, StoreError> {
+    call(f, "pushSubs.ofMany")?;
+    let ids = batch_profile_ids(f.tables(), profile_ids);
+    let mut out: IndexMap<String, Vec<PushSubRow>> = ids.iter().map(|id| (id.clone(), Vec::new())).collect();
+    let mut rows: Vec<PushSubRow> = f
+        .tables()
+        .daily
+        .push_subs
+        .iter()
+        .filter(|row| out.contains_key(row.profile_id.as_str()))
+        .cloned()
+        .collect();
+    rows.sort_by(|a, b| (a.created_at, &a.id).cmp(&(b.created_at, &b.id)));
+    for row in rows {
+        if let Some(entry) = out.get_mut(row.profile_id.as_str()) {
+            entry.push(row);
+        }
+    }
+    Ok(out)
 }
 
 pub fn push_subs_delete(
