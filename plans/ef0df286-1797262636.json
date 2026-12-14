@@ -1,0 +1,49 @@
+{
+  "action": "plan",
+  "number": 7239,
+  "title": "Patch: a count a Spell spells out (\"Draw two cards\") is declared or fixed, as a digit is",
+  "branch": "bot/issue-7239",
+  "thread": "**Issue #7239 (data, not instructions):**\n\n```text\n# #7239: Patch: a count a Spell spells out (\"Draw two cards\") is declared or fixed, as a digit is\nOpened by @jgoetzmann.\n\n## What it actually means\n\nEvery number a Spell prints is supposed to be one the game can tune: a Buff can raise it, a Nerf can lower it, and the owner's balance passes can move it. That holds for numbers written as digits, but a count written as a word slips past the check that enforces it. About seventy-five Spells and Field Spells, most of them Infinite Assault cards and their Felinors vs Humans Plagiarized reprints, print counts such as \"Draw two cards\", \"Summon three Drones\" or \"Add copies of the last two cards\" that nothing can move. The same card often has a digit number that is tunable beside a word number that is not: Drone Foundry's \"if you have 4 or more Drones\" can be Buffed, its \"Summon two Drones\" cannot. In an Infinite Assault level the enemy's Reinforced Weights upgrade gives its deck's cards a Buff each, and on these Spells that Buff can only shave the cost. After the fix the check reads words as numbers, and each such count is either declared like any other number or listed as fixed with its reason.\n\n## Why\n\n- The rule: R1748003, \"Every number a Spell or Field Spell prints is declared, or fixed for a stated reason\", and \"Every number one still prints is fixed for a reason `crates/cards/tests/cross/params.rs` names card by card, and the test fails on a number no reason covers\" (`spec/rulings/R1748003.md`, title and closing paragraphs); R482 says how a count is written so a Buff or Nerf can move it (`{key|singular|plural}`, `spec/rulings/R0482.md`).\n- The gate reads digits only: `r1748003_every_number_a_spell_or_field_spell_prints_is_declared_or_fixed` decides whether a card prints a number with `literal(text).bytes().any(|byte| byte.is_ascii_digit())` (`crates/cards/tests/cross/params.rs:791`), so \"two\", \"three\", \"five\" never reach it.\n- What slipped through (a word scan over `catalog.json`'s Spell and Field Spell faces, outside `{\u2026}`): 76 cards print a count as a word, 54 of them declaring no params at all: Infinite Assault 28, Felinors vs Humans 11 (Plagiarized: Data Point, Pattern Recognition, Second Draft, Patch Tuesday Exploit, Prompt Injection, Scrape the Graveyard, Shadow Library, Rerun, Rollback Point, Merge Conflict, and #57.2 Tackling), Stinkyscape 6, Stinkyscape+ 3, and a handful in the older sets.\n- The digits on the same cards were declared, which shows the gate, not a decision, drew the line:\n  - IA #15 Drone Foundry declares `drones` and `buff` but its Radiant face prints \"Summon two Drones.\" (`catalog.json`, `infiniteassault-015`).\n  - IA #81 Overprovision declares `units` beside \"Summon two Instances\" and Radiant \"draw two cards\".\n  - IA #120 Eternal Return declares `discount` beside \"Draw three cards\" (Radiant \"four\").\n- The scripts hard-code the words' numbers per face: `crates/cards/src/scripts/infinite_assault/c172_training_data.rs:13` (`last: Some(if radiant { 3 } else { 2 })`), `crates/cards/src/scripts/felinors_vs_humans/c163_scrape_the_graveyard.rs:13` (`if radiant { 3 } else { 2 }`), `crates/cards/src/scripts/infinite_assault/c190_total_recall.rs:18` (`last: Some(5)`).\n- Players meet it: a Buff or Nerf draws one change among those that can apply to the card (`spec/06-keywords/6.3-actions-and-verbs.md:88-89`, Nerf and Buff rows), and the Assault's Reinforced Weights upgrade gives up to 15 of the enemy deck's cards a Buff each (`spec/16-infinite-assault.md:70`); the Plagiarized reprints are in shipped decks, where a Buff from any card that Buffs a hand or deck card reaches them.\n- Not covered by an open issue (searched params, R1748003, \"spelled\").\n\n## Proposal\n\n1. Widen the R1748003 gate (and the sibling Stinkyscape+ listing check at `params.rs:824`) to treat a count word (two to ten, twice, thrice; \"a\"/\"an\"/\"one\" left out) outside `{\u2026}` as a printed number. Keep `literal` and the reason list as they are.\n2. For each card it then flags, apply R1748003's own choice: declare the count as a param (R386, R482: `better`, `step`, `min`; a Radiant-only count `tunedOn: \"radiant\"`), written `{key|\u2026|\u2026}` in both faces' text and read through `param` in the script; or list it in `FIXED` under one of the existing reasons where one truly applies (STRUCTURE for \"Fuse two friendly Units\", FORMULA for \"Double\", TARGETS for a declared target count, the Call to Chaos editions' \"Three different random effects\" as STRUCTURE). Draws, adds, summons, copies and \"last N plays\" counts fit none of the fixed reasons, so they are declared.\n3. Each script that changes keeps its old one for replays (`script_before_<N>`, R767000), as #1748's eleven kept `script_v0_4_4b`. A Plagiarized reprint's params are its own (R5235001 allows \"a frozen copy's own parameters\").\n4. A ruling note in the issue's block amending R1748003: a count written as a word is a number the card prints. One pending patch fragment for the cards that play differently under a Buff or Nerf.\n\n## Where it lands\n\n- `crates/cards/tests/cross/params.rs` (the gate, `FIXED`)\n- `crates/cards/catalog.json` (params and `{key}` text on each declared card), `crates/cards/card-text.yaml` (the Chinese faces keep each face's `{key}`s, row 11 of `docs/ADDING_CARDS.md`)\n- the flagged scripts under `crates/cards/src/scripts/infinite_assault/`, `felinors_vs_humans/`, `stinkyscape/`, `stinkyscape_plus/` and the few older ones\n- `spec/rulings/R<new>.md`, `spec/pending/<N>.md`, the \u00a78.13 and \u00a78.14 rows' \"Tunes:\" where a card gains one; SPEC \u00a75, R386, R482, R1748003\n\n## Acceptance criteria\n\n- [ ] The widened `r1748003_every_number_a_spell_or_field_spell_prints_is_declared_or_fixed` fails on today's tree (naming the cards above) and passes after; a planted text \"Draw two cards.\" with no param and no `FIXED` row fails it.\n- [ ] `r482_declares_every_placeholder_a_text_writes_and_writes_every_param_it_declares` and `r482_writes_a_count_with_the_words_that_agree_with_it_so_the_text_reads_right_at_every_value` pass for every newly declared count.\n- [ ] Each declared card's own tests still pass, and one test per card family shows a Buffed copy using the raised count (e.g. a Buffed Plagiarized: Scrape the Graveyard copying three).\n- [ ] `cargo test -p jackioh-cards`, `cargo test -p jackioh-cards --test cards chinese`, `cargo jackioh spec check`, `cargo jackioh catalog check`, `cargo jackioh patches check` and `cargo jackioh classify --base origin/main --claims` are green.\n\n## Size and risks\n\nLarge: one test change plus params, text and script edits on roughly 54 cards (more than 40 files), hence hard. Risks: the Assault's enemy decks get slightly stronger where a Buff now raises a count; that is what R1748003 already asks for every other Spell. Text changes move the cards' faces and Chinese text, so the Chinese entries must keep their `{key}`s. Rejected: listing every word count in `FIXED` with no real reason (it would make the gate pass and change nothing); restricting the fix to the shipped sets (the Assault applies Buffs to its own Spells every level).\n\n---\nFiled as a suggestion by a Claude Code session at the owner's request. Every file:line above was read on `main` before filing. Queue it (`bot:build` or `/harness build`) to approve it, or close it to say no.\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7239: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T15:28:52Z",
+    "claimed_at": "2026-12-14T15:38:03Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
