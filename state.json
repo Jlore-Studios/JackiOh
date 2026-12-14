@@ -42995,9 +42995,12 @@
       "file_wait": {
         "behind": [
           7196,
-          6719
+          6719,
+          7195
         ],
-        "building": [],
+        "building": [
+          7195
+        ],
         "ends": "2026-12-14T09:20:02Z",
         "paths": [
           "apps/web/src/game/deckbuilder/browse.test.tsx",
@@ -43022,7 +43025,8 @@
           "apps/web/src/patches/PatchNotes.test.tsx",
           "apps/web/src/patches/history.test.ts",
           "apps/web/src/collection/LooksScreen.test.tsx",
-          "apps/web/src/auth/CodeField.test.tsx"
+          "apps/web/src/auth/CodeField.test.tsx",
+          "apps/web/src/i18n/zh-CN.json"
         ],
         "since": "2026-12-14T07:20:02Z"
       },
