@@ -44618,10 +44618,13 @@
         ],
         "building": [],
         "ends": "2026-12-14T23:43:43Z",
+        "lifted": true,
+        "lifted_at": "2026-12-14T23:46:03Z",
         "paths": [
           "crates/server/src/economy/store.rs"
         ],
-        "since": "2026-12-14T21:43:43Z"
+        "since": "2026-12-14T21:43:43Z",
+        "why": "it waited 120 minutes behind #7304, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
