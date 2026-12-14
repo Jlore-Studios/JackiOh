@@ -41245,6 +41245,13 @@
     "7137": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T00:59:57Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No hard-rule line holds: not engine/AI, not a migration, not ~40 files, and the server+web span is one handler plus its one client call site, which hard clause 3 exempts"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
