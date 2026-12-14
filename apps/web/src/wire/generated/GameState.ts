@@ -244,9 +244,8 @@ generators?: { [key in string]: string },
  */
 makers?: { [key in string]: MadeBy }, 
 /**
- * R7053001: each held win's card, by claim (`win_conditions::ClaimKey`: a seat's won-by-effect, a seat's
- * flight, an `AltWin` modifier's id), for `gameOver`'s `wonBy`. Presentation only (CLAUDE.md rule 7):
- * unread by rules, unhashed (`replay::hash_state`), in no view, dropped by AI redaction.
+ * R7053001: each held win's card, by `win_conditions::ClaimKey`, for `gameOver`'s `wonBy`. Presentation
+ * only: unread by rules, unhashed, in no view, dropped by AI redaction.
  */
 winCards?: { [key in string]: string }, 
 /**
