@@ -74374,15 +74374,6 @@
     "requested": false,
     "run_id": null,
     "running": {
-      "1": {
-        "area": "rules",
-        "count": 4,
-        "last_run": "2026-12-14T23:13:55Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "49417168374",
-        "taken_asks": []
-      },
       "2": {
         "area": "ai",
         "count": 4,
