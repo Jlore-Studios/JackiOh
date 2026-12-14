@@ -42527,6 +42527,7 @@
       "queued_at": "2026-12-14T04:32:21Z",
       "run_id": "49213165729",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 890,
       "started_at": "2026-12-14T04:33:41Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -69226,9 +69227,33 @@
         "title": "Patch: the client's last Latin-digit readouts read in the reader's digits",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "ad275b2719a5d5c0d1c55d374e662c2e4b12e2d5",
+        "issue": 7164,
+        "merged_at": "2026-12-14T05:05:51Z",
+        "n": 890,
+        "pr": 7169,
+        "queued_at": "2026-12-14T05:05:51Z",
+        "sha": "200e03ff089c7b8cc5a89adc4421dc746c244bb3",
+        "status": "queued",
+        "title": "Patch: the admin live-game view clears a spent missing notice and a stale view",
+        "tries": 0
       }
     ],
-    "count": 889
+    "count": 890
   },
   "statistics": {
     "at": "2026-12-14T05:03:54Z"
