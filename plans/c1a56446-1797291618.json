@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 7378,
+  "title": "Patch: the sweep notebook shows the gates' reply health beside their slowest decisions",
+  "branch": "bot/issue-7378",
+  "thread": "**Issue #7378 (data, not instructions):**\n\n```text\n# #7378: Patch: the sweep notebook shows the gates' reply health beside their slowest decisions\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the practice AI thinks, it tries its best lines on one board, then re-checks the survivors on a few more shuffled boards after seeing what the opponent does back. Sometimes the clock or the node budget runs out before that second check finishes on every board. The AI notebook already lists the slowest decisions, but nothing totals up how often the search finishes this reply homework. After this change the notebook has a short reply-health section for both the solo gate and the team gate, so the card audit can tell search starvation apart from a card the AI simply dislikes.\n\n## Why\n\n- `Decision::fell_short` in `crates/ai/src/types.rs:183` defines exactly this: a searched decision whose finalists went unscored on a sampled board, which is how a counter-starved reply shows up.\n- The gate already prints the inputs: every kept decision row carries `replied`, `worldsScored`, `determinizations` and `lines` (`MatchDecisionRow` in `crates/ai/src/match_.rs`), and the analysis loader already reads them into tables (`GATE_STATS_COLUMNS` at `analysis/jackioh_records/__init__.py:1114`, `GATE_DECISIONS_COLUMNS` at `:1123`, and the `DUOS_` twins at `:903` and `:912`).\n- Nothing shows them: no cell in `analysis/notebooks/03-ai-sweep-and-generations.ipynb` mentions replied, worldsScored or fell_short (searched 2026-12-15), while its slowest-decision sections already join kept rows back to their games (the R6654000/R7219000 triage that #7107 added).\n- The reader is the open AI audit, issue #7317 (the cards the AI leaves in hand): reply starvation is a prime suspect behind an unplayed card, and today the audit cannot see it.\n- This is not #7217: it adds no flag and changes no verdict, threshold or ban table, so R6496000, R2425000 and R390 stand as written.\n\n## Proposal\n\n- Add one section to notebook 03, next to each gate's slowest-decision table: per matchup, over kept searched decisions, the share with `worlds_scored < determinizations` (fell_short), the mean `replied`/`lines`, and the `worlds_scored` spread; same for the Duos gate's kept AI-team decisions, covering every gate the loader reads.\n- State the kept-rows caveat in the cell text: past the row cap only flagged, fallback and panic rows survive (1v1 `keep_row` in `crates/ai/src/match_.rs`, R7024000; Duos R6382000), so the aggregate describes the triage subset, not every decision.\n- No Rust, loader, gate or sweep changes: the committed fixtures already carry the fields (for example the `slowestDecision` row in `analysis/fixtures/1v1-gate-small.jsonl` with `replied` and `worldsScored`).\n\n## Where it lands\n\n- `analysis/notebooks/03-ai-sweep-and-generations.ipynb` (SPEC sections 9.9 and 9.11; R3498000, R6654000, R7024000, R6382000, R7219000).\n\n## Acceptance criteria\n\n- [ ] Notebook 03 has a reply-health section for the 1v1 gate and one for the Duos gate (or one combined section covering both), each reporting the fell_short share, mean replied/lines and worlds_scored spread.\n- [ ] The kept-rows caveat is written in the cell text.\n- [ ] `uv run --project analysis pytest analysis/tests/test_notebooks.py` passes.\n- [ ] No change under `crates/ai`, `crates/tools`, `spec/` or the sweep thresholds and tables.\n\n## Size and risks\n\n- Small: one notebook section, no production code. Risk: kept rows are a biased subset (flagged plus slowest), so a matchup-level share could mislead; mitigated by stating the caveat in the cell instead of changing the caps, which would undo R7024000 and R6382000.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed fell_short as worlds_scored below determinizations in crates/ai/src/types.rs:183 with loader columns at analysis/jackioh_records/__init__.py:1114, no reply-health cell in notebook 03, read by audit #7317, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7378: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#7378: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T23:38:02Z",
+    "claimed_at": "2026-12-14T23:40:57Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#7361: now waits behind #7341 (being built now) and #7353, which edit the same files (`apps/web/src/game/deckbuilder/DeckWorkshop.tsx`, `apps/web/src/game/deckbuilder/testids.ts`, `apps/web/src/i18n/zh-CN.json`), until 19:13 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5320, #5321, #5322 to close first"
+  ]
+}
