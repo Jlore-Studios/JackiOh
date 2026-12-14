@@ -1319,18 +1319,9 @@ mod tests {
         assert_eq!(failures[3]["signature"], "[duos] ");
     }
 
-    /// #7225: the merge queue reads `seed`, `message` and `signature` out of every `--duos --json`
-    /// failure object (`scripts/fuzz-slice.sh` `judge` counts a seed with no readable signature as
-    /// main's already), but the live one-seed shape test in `tests/fuzz_json.rs` only ever sees the
-    /// empty-`failures` path on a green main, so its per-failure loop body never runs. This pin
-    /// serializes fabricated failures through the same `wave_json` builder the Duos wave uses (its
-    /// failure object carries `options` and `forced`, never the 1v1 `trace`), and fails when a key
-    /// is renamed or dropped. It does not extend the #6342 signature test above.
+    /// #7225: pins the Duos `wave_json` failure-object keys the queue reads.
     #[test]
     fn duos_json_failure_object_has_exactly_the_keys_the_queue_reads() {
-        /// The Duos failure object's exact key set, sorted: a dropped or renamed key fails here, and
-        /// so does an unreviewed new key (the reviewer then sees the schema change beside
-        /// `scripts/fuzz-slice.sh`).
         const FAILURE_KEYS: [&str; 5] = ["forced", "message", "options", "seed", "signature"];
         register_all();
         let forcing = Forcing::default();

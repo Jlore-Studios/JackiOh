@@ -6376,17 +6376,9 @@ pub(crate) mod tests {
             assert!(text.contains(&format!("  {}", failure.signature)), "{text}");
         }
 
-        /// #7225: the merge queue reads `seed`, `message` and `signature` out of every `--json`
-        /// failure object (`scripts/fuzz-slice.sh` `judge` counts a seed with no readable signature
-        /// as main's already), but the live one-seed shape tests in `tests/fuzz_json.rs` only ever
-        /// see the empty-`failures` path on a green main, so their per-failure loop body never runs.
-        /// This pin serializes fabricated failures through the same `Wave::json` builder the plain,
-        /// handicapped and Radiant waves share, and fails when a key is renamed or dropped.
+        /// #7225: pins the `Wave::json` failure-object keys the queue reads.
         #[test]
         fn fuzz_json_failure_object_has_exactly_the_keys_the_queue_reads() {
-            /// The failure object's exact key set, sorted: a dropped or renamed key fails here, and
-            /// so does an unreviewed new key (the reviewer then sees the schema change beside
-            /// `scripts/fuzz-slice.sh`).
             const FAILURE_KEYS: [&str; 13] = [
                 "forced",
                 "handicaps",
