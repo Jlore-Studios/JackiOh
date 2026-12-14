@@ -41188,7 +41188,8 @@
     "7146": {
       "owner": "muse-3",
       "owner_since": "2026-12-14T01:36:17Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -67675,13 +67676,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-12T01:04:37Z",
-        "number": 6663,
-        "title": "Patch: reopening the inbox after more than a page of new notifications shows the ones in between instead of skipping them",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T01:04:47Z",
         "number": 6664,
         "title": "Patch: a GIF export that failed reading its turn stops showing its error once the replay moves to another turn",
@@ -69083,6 +69077,13 @@
         "at": "2026-12-14T01:36:25Z",
         "number": 7144,
         "title": "Patch: the last game sheets and panels that size to the viewport read dvh",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T01:36:34Z",
+        "number": 7146,
+        "title": "Patch: the deck workshop stops promising offline edits are kept when its mirror is missing",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
