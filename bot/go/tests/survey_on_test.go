@@ -134,12 +134,12 @@ func TestSurveyOn_WithoutItAStrongSeatSurveysAndOwnsNothing(t *testing.T) {
 func TestSurveyOn_TheWorkReserveScalesWhatASurveyKeepsFree(t *testing.T) {
 	for reserve, want := range map[float64]string{1: "about 22% more before the reset, 54% in all",
 		0.5: "about 11% more before the reset, 43% in all"} {
-		ctx := spareNight(20, 6)
+		ctx := scenarioCosts(spareNight(20, 6))
 		ctx.Cfg.SuggestionsWorkReserve = reserve
 		claudeReadings(ctx, 0.70, 90*time.Minute)
 		assertIn(t, want, plan.SurveyExcess(ctx, ctx.Store.Load(), ctx.Cfg.Pool.Get("claude-3"), true))
 	}
-	ctx := spareNight(20, 6)
+	ctx := scenarioCosts(spareNight(20, 6))
 	ctx.Cfg.SuggestionsWorkReserve = 1
 	claudeReadings(ctx, 0.70, 90*time.Minute)
 	why := plan.SurveyExcess(ctx, ctx.Store.Load(), ctx.Cfg.Pool.Get("claude-3"), false)
@@ -150,7 +150,7 @@ func TestSurveyOn_TheWorkReserveScalesWhatASurveyKeepsFree(t *testing.T) {
 // Where no survey may use a spare lane, its row says why, and so does the verdict line; with the most
 // suggestions awaiting a verdict, the verdict says that instead.
 func TestSurveyOn_TheStatusSaysWhyNoSurveyUsesASpareLane(t *testing.T) {
-	ctx := spareNight(20, 6)
+	ctx := scenarioCosts(spareNight(20, 6))
 	claudeReadings(ctx, 0.70, 90*time.Minute)
 	section := strings.Join(excessSectionOf(ctx), "\n")
 	assertIn(t, "| `claude-3` | 2 | 📭 **No issue it can pick up**: queue 2 more, 🔴 hard or "+
