@@ -42020,10 +42020,13 @@
         ],
         "building": [],
         "ends": "2026-12-14T05:29:48Z",
+        "lifted": true,
+        "lifted_at": "2026-12-14T04:33:33Z",
         "paths": [
           "apps/web/src/cards/inspect/inspect.css"
         ],
-        "since": "2026-12-14T03:29:48Z"
+        "since": "2026-12-14T03:29:48Z",
+        "why": "#7152, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
