@@ -518,7 +518,7 @@ left pay for it; every finalist is then ranked by its share of worlds not lost, 
 (`pick_out`). The test takes no node and no draw, so a seat not lost decides as before. Each extra world
 counts in `determinizations`, each finished one in `worldsScored`.
 
-## The lethal hint (R2102000, R2291000)
+## The lethal hint (R2102000, R2291000, R7233000)
 
 ```rust
 pub fn lethal_hint(state: &GameState, seat: PlayerId, should_stop: Option<&dyn Fn() -> bool>) -> bool;
@@ -531,8 +531,11 @@ Whether `seat` has a sure win this turn by what it can see, for the lethal hint 
 practice worker plays against the AI (§9.9): the practice worker asks it for the human's seat. Like `decide` it reads the true state only
 through `redact`, so two states that differ only in what the seat cannot see give one answer. It
 fills the redaction in as `LETHAL_HINT_DETERMINIZATIONS` worlds drawn from `LETHAL_HINT_SEED`'s
-stream, a stream of its own (never the match's or a caller's), and answers whether `find_lethal`
-proves a line that wins on every one of them within `LETHAL_HINT_NODES` nodes. It is false outside
+stream, a stream of its own (never the match's or a caller's), and answers whether `find_lethal`'s
+walk proves a line that wins on every one of them within `LETHAL_HINT_NODES` nodes. R7233000: that walk
+takes only sure steps (`unstoppable.rs`'s `sure_step`, for `seat`, on every world): a step that draws a
+random number, moves `seat`'s library or rolls the board back is a dead end, so a win that needs a roll or
+a draw to fall well keeps it dark. `find_lethal` itself, and so `decide`, walks every step. It is false outside
 `seat`'s own main phase with no prompt open, once the game is over, when the search panics, and
 when `should_stop` (the browser's clock, as the AI's) stops the search before it proves a line.
 `decide` never calls it, so it changes no decision and no game. Its moves are the solver's, so a Created
