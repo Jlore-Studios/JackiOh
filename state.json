@@ -40683,15 +40683,6 @@
       "failures": 0,
       "feedback_since": "2026-12-14T02:54:14Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-14T03:20:58Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "\n## State (CI revision 2)\nCI 49199358585 (merge_group): e2e smoke shard 3/3 and rust tools/wasm 1/4, 2/4 were cancelled/out of time; no failing test. No code change.\n",
-        "provider": "claude-4",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7131; git status --short; git diff origin/main --stat | tail -1; printf '\\\\n## State (CI revision 2)\\\\nCI 49199358585 (merge_group): e2e smoke shard \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: an emote sent while the match socket is down stays local instead of playing\"} --> I made no code change this pass, because CI run 49199358585 shows no failing test to fix. The worktree is clean and the branch diff against `main` is still the same 13 fil\u2026"
-      },
       "interruptions": 0,
       "issue": 7097,
       "kind": "review",
