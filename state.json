@@ -40958,6 +40958,8 @@
       }
     },
     "7133": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T23:45:50Z",
@@ -40971,8 +40973,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: rule-made cards take no picks, stamps or dev grants\"} -->\n- Rule-made cards (Glitch, the Dormant Starship) are now refused by the two remaining server gates, matching the deck builder.\n- What changed:\n- - [card_picks.rs](/home/runner/work/_temp/work/item-7122/crates/server/src/api/card_picks.rs): `is_playable` also returns false for `is_rule_made` ids. This flows into `PUT /api/card-picks`, the upload keep-filter, and `PUT /api/proficiency/stamp` (which already calls `is_playable`).\n- - [dev.rs](/home/runner/work/_temp/work/item-7122/crates/server/src/api/dev.rs): `collectable_cards` skips `is_rule_made` ids; its doc comment now lists the rule-made exclusion with R1857001/R5497000. This covers the fill's card, cosmetic, and proficiency write-ups, since all three rows are dead fo\u2026\n- - Tests: four new proving tests (`r5497000_put_card_picks_refuses_rule_made_ids`, `r5497000_card_picks_upload_drops_rule_made_rows`, `r5497000_proficiency_stamp_refuses_rule_made_ids`, `r5497000_dev_fill_grants_no_rule_made_card`) plus the two `collectable` mirrors updated to the new predicate.\n- How tested: `cargo fmt --check` clean; `cargo clippy -p jackioh-server --all-targets -- -D warnings` clean; card-picks suite 21 passed, proficiency suite 9 passed, dev suite 21 passed; `cargo jackioh spec check` ok (3296 rulings, 7702 proofs). Revert check: with both predicates temporarily reverted\u2026\n- Decisions: none beyond the plan \u2014 no new ruling, no spec text change, launch grant/pack pools untouched, web deckbuilder `poolFrom` left as named-adjacent. Rejected alternative (per plan): a hard-coded id list in `card_picks.rs`, which would drift from the catalog source of truth.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7122 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7122/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7122,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T00:36:18Z",
         "from_run": "49180698699",
         "gates": [
           {
@@ -41083,7 +41088,14 @@
         "source": "build",
         "until": "2026-12-14T01:02:03Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-14T00:32:03Z",
+      "run_id": "pending:f48d9952-1797208537",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-14T00:36:18Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -41268,9 +41280,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T00:35:24Z",
+    "at": "2026-12-14T00:36:18Z",
     "url": "",
-    "what": "review #7132 on muse-1"
+    "what": "review #7133 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-14T00:11:26Z",
