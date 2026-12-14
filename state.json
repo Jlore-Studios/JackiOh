@@ -47510,6 +47510,8 @@
       "suggestion": true
     },
     "7282": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T14:55:43Z",
@@ -47523,8 +47525,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 1,60p crates/cards/tests/cross/aura_label.rs; sed -n 270,460p crates/cards/tests/cross/aura_label.rs\"}\n- Bash: {\"command\": \"sed -n 129p spec/08-catalog/8.14-felinors-vs-humans.md; grep -n \\\"TABLE_HEADER\\\\|CATALOG_NOTE\\\" crates/cards/tests/cross/radiant_stats.rs | head; grep -rn \\\"pub fn fill_params\\\" crates/e\u2026\n- Bash: {\"command\": \"sed -n 1300,1420p crates/engine/src/wire/catalog_types.rs; grep -n \\\"fill_params\\\" -r crates --include=*.rs | grep -v \\\"^crates/engine/src/wire/catalog_types\\\" | head -5; sed -n 40,60p c\u2026\n- Bash: {\"command\": \"grep -n \\\"pub static CATALOG\\\\|pub fn card_def\\\" -B1 -A6 crates/cards/src/*.rs | head -40; grep -n \\\"pub struct Param\\\\b\\\" -A12 crates/engine/src/wire/catalog_types.rs; grep -n \\\"fn on\\\"\u2026\n- Bash: {\"command\": \"grep -n \\\"fn placeholder_at\\\" -B3 -A40 crates/engine/src/wire/catalog_types.rs | head -80\"}\n- Bash: {\"command\": \"grep -n \\\"fill_params\\\\|param_placeholders\\\\|pub use wire\\\" crates/engine/src/lib.rs crates/engine/src/wire/mod.rs | head; grep -n \\\"type CardDefs\\\" crates/*/src -r\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/cards/tests/cross/aura_label.rs'\\ns=open(p).read()\\na=s.index(\\\"/// Rows of `note`'s \\u00a78 tables whose Base cell says\\\")\\nb=s.index(\\\"#[test]\\\\nfn r503900\u2026\n- Bash: {\"command\": \"sed -i 's/^pub mod resolving_face;$/pub mod resolving_face;\\\\npub mod row_numbers;/' crates/cards/tests/cross/mod.rs\\ncat > crates/cards/tests/cross/row_numbers.rs <<'EOF'\\n//! R6216000:\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7250/29ad471d-19e2-47d1-a316-dd4ae93e87f2/tasks/bx2yr7p0y.output | tail -40\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-7250/29ad471d-19e2-47d1-a316-dd4ae93e87f2/tasks/bx2yr7p0y.output tail -40. To wait for a conditi\u2026\n- Monitor: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-7250/29ad471d-19e2-47d1-a316-dd4ae93e87f2/tasks/bx2yr7p0y.output ]; do sleep 5; done; tail -60 /tmp/claude-1001/-home-runner\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-7250/29ad471d-19e2-47d1-a316-dd4ae93e87f2/tasks/bx2yr7p0y.output ]; do sleep 5; done; tail -60 /tmp/claude-1001/-home-runner\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\nd=c if isinstance(c,dict) else None\\nprint(type(c), list(c)[:3] if d else '')\\ncards = c.get('cards', c) i\u2026\n- Bash: {\"command\": \"grep -rn \\\"^| 8 | \\\\|^| 12 | \\\" spec/08-catalog/*infinite* | cut -c1-600; grep -rn \\\"^| 58 | \\\" spec/08-catalog/*classic* | cut -c1-500; ls spec/08-catalog | head -40\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/cards/tests/cross/aura_label.rs'\\ns=open(p).read()\\ns=s.replace(''' let cells: Vec<&str> = line.trim_matches('|').split(\\\" | \\\").map(str::trim).collect();\\n \u2026\n- Bash: {\"command\": \"cargo fmt && cargo test -p jackioh-cards --test cards cross::row_numbers 2>&1 | grep -v \\\"^\\\\s*$\\\" | tail -40\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd spec/08-catalog; grep -h \\\"^| 80 | \\\\|^| 29 | \\\\|^| 79 | \\\\|^| 89 | \\\" 8.12-stinkyscape-plus.md | cut -c1-420; grep -h \\\"^| 42 | \\\" 8.15*.md | cut -c1-400\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7250 && python3 - <<'EOF'\\np='crates/cards/tests/cross/row_numbers.rs'\\ns=open(p).read()\\ns=s.replace('''/// Every number a Base effect cell prints: \u2026\n- said: Exactly the issue's five. Fill in the list.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/cards/tests/cross/row_numbers.rs'\\ns=open(p).read()\\ns=s.replace('''const PARAPHRASED: &[(&str, &str)] = &[];''','''const PARAPHRASED: &[(&str, &str)] = &[\\n\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/cards/tests/cross/row_numbers.rs'\\ns=open(p).read()\\ns=s.replace('\\\"\\\\\\\\\\\"1\\u00d7\\\\\\\\\\\" is written in other words\\\"','\\\"\\\\\\\\\\\"damage equal to your Starship\\\\\u2026\n- said: All cross tests pass. Now the other checks.\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok; cargo jackioh spec check 2>&1 | tail -5; cargo clippy -p jackioh-cards --all-targets -- -D warnings 2>&1 | tail -15; git status --short\", \"timeout\": 600\u2026\n- Bash: {\"command\": \"printf '\\\\n## State\\\\nDone: spec row fixed, row_numbers.rs + 3 tests, aura_label.rs row walk lifted into section_eight_rows (cell split fixed), proven_in updated. cross:: tests, spec che\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Human Golem's \u00a78 row prints its +4/+4 aura, and a check holds every row's Base effect numbers to its catalog face\"} --> Human Golem's \u00a78 row now prints +4/+4 (Radiant +8/+8). A new check holds every row's Base effect cell to the numbers its card prints.\u2026"
       },
       "issue": 7250,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T15:45:18Z",
         "from_run": "49315012277",
         "gates": [
           {
@@ -47646,7 +47651,11 @@
         "source": "build",
         "until": "2026-12-14T16:13:18Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-14T15:43:18Z",
+      "run_id": "pending:5c2a2a8a-1797263058",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16774422430,
@@ -47664,6 +47673,9 @@
         "provider": "claude-7",
         "run": "49315012277"
       },
+      "started_at": "2026-12-14T15:45:18Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -47677,9 +47689,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T15:40:31Z",
+    "at": "2026-12-14T15:45:18Z",
     "url": "",
-    "what": "plan #7277 on claude-3"
+    "what": "review #7282 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-14T15:08:39Z",
