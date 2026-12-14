@@ -276,9 +276,7 @@ mod r1183003_what_the_autopilot_takes {
         ));
     }
 
-    /// Issue #7230: each card's score as its face states it (no dry run) walls the Charge body only by a Taunt
-    /// it could attack (§4.2 step 3), so an Evasive one (R3543002) leaves the lethal Charge card first, ahead of
-    /// a Radiant 6/6 that outscores it otherwise; mana for one of the two.
+    /// Issue #7230: an Evasive Taunt (R3543002) walls no Charge body, so the lethal goes before a Radiant 6/6.
     #[test]
     fn r1183003_r3543002_the_autopilot_plays_the_charge_lethal_past_an_evasive_taunt() {
         register_outside_data();

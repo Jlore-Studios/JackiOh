@@ -719,10 +719,7 @@ mod r5183000_the_armor_wears_hit_by_hit {
     }
 }
 
-/// Issue #7230: §10.7's Charge body is walled, with no dry run as with one, only by a Taunt it could legally
-/// attack (§4.2 step 3): one no attack may name (R3543002, R3551003) or a carried one (R446) binds nobody, and
-/// a Flying one in Attack Position binds only a Flying or Ranged body (R783002, R783003), its face's or one the
-/// viewer may lend it on arrival (R1859007, R1194000). Each case reads both paths (`main`).
+/// Issue #7230: §4.2 step 3, a Charge body is walled only by a Taunt it could attack, in both paths (`main`).
 mod a_charge_body_is_walled_only_by_a_taunt_it_could_attack {
     use jackioh_engine::script::{AuraEntry, CardScripts, Script, StatMod, StaticFlags, aura_hook};
     use jackioh_engine::state::{CardInstance, find_instance_mut, new_instance};
@@ -837,8 +834,7 @@ mod a_charge_body_is_walled_only_by_a_taunt_it_could_attack {
         register_scripts(registry);
     }
 
-    /// p1 with 4 mana and an empty board, p2's hero at 4 (every Charge body here hits for 4); `main` gives the
-    /// scorer its dry run.
+    /// p1 with 4 mana, p2's hero at 4; `main` gives the scorer its dry run.
     fn board(seed: &str, main: bool) -> GameState {
         let mut state = game(seed, &extra());
         register_extra_scripts();
