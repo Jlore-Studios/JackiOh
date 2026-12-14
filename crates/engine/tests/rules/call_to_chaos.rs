@@ -669,7 +669,7 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
                 .iter()
                 .all(|label| CHAOS_EFFECTS.iter().any(|effect| effect.label == label.as_str()))
         );
-        assert!(expected.contains(&"Heal your hero 50".to_string()));
+        assert!(expected.contains(&"Heal your hero 35".to_string()));
 
         let mut base_state = game("chaos-announce-base", None);
         let mut base_events: Vec<GameEvent> = Vec::new();
