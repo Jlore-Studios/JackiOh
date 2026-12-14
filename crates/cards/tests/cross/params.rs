@@ -760,6 +760,26 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("stinkyscapeplusplus-042", STRUCTURE),
         ("stinkyscapeplusplus-042", PRICE),
         ("stinkyscapeplusplus-t-heavy-water", PRICE),
+        // R7239000: counts spelled as words that stay fixed. Each names what its text is built on,
+        // a "twice the ..." term or a declared target count.
+        ("core-065", STRUCTURE),
+        ("classic-019", STRUCTURE),
+        ("meditative-022-1", STRUCTURE),
+        ("stinkyscape-176", STRUCTURE),
+        ("stinkyscapeplus-017", STRUCTURE),
+        ("stinkyscapeplus-018", STRUCTURE),
+        ("felinorsvshumans-100", STRUCTURE),
+        ("infiniteassault-085", STRUCTURE),
+        ("felinorsvshumans-150", STRUCTURE),
+        ("infiniteassault-184", STRUCTURE),
+        ("felinorsvshumans-131", STRUCTURE),
+        ("core-040", FORMULA),
+        ("stinkyscapeplus-t-warhero-token", FORMULA),
+        ("infiniteassault-124", TARGETS),
+        ("infiniteassault-125", TARGETS),
+        ("infiniteassault-143", TARGETS),
+        ("infiniteassault-157", TARGETS),
+        ("stinkyscapeplus-023", TARGETS),
     ];
 
     fn literal(text: &str) -> String {
@@ -776,27 +796,68 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         out
     }
 
+    /// R7239000: a count spelled as a word (two to ten, twice, thrice) is a number the card prints, as a
+    /// digit is; "a", "an", "one" and "once" are left out.
+    const COUNT_WORDS: [&str; 11] =
+        ["two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "twice", "thrice"];
+
+    fn prints_a_number(text: &str) -> bool {
+        let plain = literal(text);
+        plain.bytes().any(|byte| byte.is_ascii_digit())
+            || plain
+                .split(|ch: char| !ch.is_ascii_alphabetic())
+                .any(|word| COUNT_WORDS.iter().any(|count| word.eq_ignore_ascii_case(count)))
+    }
+
+    /// The cards of `cards` that print a number neither declared nor in `fixed`.
+    fn unexplained_numbers<'a>(
+        cards: impl IntoIterator<Item = &'a CardDef>,
+        fixed: &IndexSet<&str>,
+    ) -> Vec<String> {
+        cards
+            .into_iter()
+            .filter(|card| matches!(card.type_, CardType::Spell | CardType::FieldSpell))
+            .filter(|card| [&card.base.text, &card.radiant.text].iter().any(|text| prints_a_number(text)))
+            .filter(|card| !fixed.contains(card.id.as_str()))
+            .map(|card| format!("{} {}", card.id, card.name))
+            .collect()
+    }
+
+    #[test]
+    fn r7239000_a_count_spelled_as_a_word_is_a_number_a_spell_prints() {
+        for text in ["Draw two cards.", "Nerf it twice.", "Two enemy Units", "three-digit"] {
+            assert!(prints_a_number(text), "{text}");
+        }
+        for text in ["Draw {draw|card|cards}.", "Draw a card.", "Choose one:", "often", "network"] {
+            assert!(!prints_a_number(text), "{text}");
+        }
+        jackioh_cards::register_all();
+        let mut planted = card_def("core-021").clone();
+        planted.id = "planted-7239".to_string();
+        planted.type_ = CardType::Spell;
+        planted.base.text = "Draw two cards.".to_string();
+        planted.radiant.text = "Draw two cards.".to_string();
+        planted.params = None;
+        let fixed: IndexSet<&str> = FIXED.iter().map(|(id, _)| *id).collect();
+        assert_eq!(unexplained_numbers([&planted], &fixed), vec![format!("planted-7239 {}", planted.name)]);
+    }
+
     #[test]
     fn r1748003_every_number_a_spell_or_field_spell_prints_is_declared_or_fixed() {
         jackioh_cards::register_all();
         let fixed: IndexSet<&str> = FIXED.iter().map(|(id, _)| *id).collect();
         let mut printing: IndexSet<String> = IndexSet::new();
-        let mut unexplained: Vec<String> = Vec::new();
         for card in entries() {
             if !matches!(card.type_, CardType::Spell | CardType::FieldSpell) {
                 continue;
             }
-            let prints = [&card.base.text, &card.radiant.text]
-                .iter()
-                .any(|text| literal(text).bytes().any(|byte| byte.is_ascii_digit()));
+            let prints = [&card.base.text, &card.radiant.text].iter().any(|text| prints_a_number(text));
             if !prints {
                 continue;
             }
             printing.insert(card.id.clone());
-            if !fixed.contains(card.id.as_str()) {
-                unexplained.push(format!("{} {}", card.id, card.name));
-            }
         }
+        let unexplained = unexplained_numbers(entries(), &fixed);
         assert_eq!(unexplained, Vec::<String>::new(), "declare it as a param, or name why it is fixed");
         let stale: Vec<&str> = fixed.iter().copied().filter(|id| !printing.contains(*id)).collect();
         assert_eq!(stale, Vec::<&str>::new(), "a card here that prints no number any more");
@@ -819,9 +880,7 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         for (id, reason) in listed {
             let card = card_def(id);
             assert_eq!(card.set, SetName::StinkyscapePlus, "{id}");
-            let prints = [&card.base.text, &card.radiant.text]
-                .iter()
-                .any(|text| literal(text).bytes().any(|byte| byte.is_ascii_digit()));
+            let prints = [&card.base.text, &card.radiant.text].iter().any(|text| prints_a_number(text));
             assert!(prints, "{id} prints no number: drop it from the list");
             assert!(!reason.is_empty(), "{id}");
         }

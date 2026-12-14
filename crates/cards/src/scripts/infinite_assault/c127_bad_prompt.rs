@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #127 Bad Prompt (R4577000).
+//! SPEC §8.13 IA #127 Bad Prompt (R4577000, R7239000).
 //! The Cry lists the enemy hand and draws one pick per face without replacement (#43 Big Felinor's
 //! shape, R60), each replaced by a random Common card of the set (R1846001; a pool that names its
 //! set keeps to it while held, R4577000). A shorter hand transforms what it holds; the caster's view
@@ -25,7 +25,7 @@ fn bad_prompt(count: i32) -> Script {
                 .map(|card| card.id)
                 .collect();
             let mut effects = Vec::new();
-            for _ in 0..count {
+            for _ in 0..param_or(&*ctx, "transforms", count) {
                 if left.is_empty() {
                     break;
                 }
@@ -137,5 +137,13 @@ mod tests {
                 assert!(pool.contains(def), "{def} is a Common Infinite Assault card");
             }
         }
+    }
+
+    #[test]
+    fn r7239000_a_buffed_radiant_prompt_transforms_three() {
+        let mut s = board(true, "bad-prompt-buffed", json!([FILLER, FILLER, FILLER]));
+        step_param(s.card_mut(ID), "transforms", 1);
+        s.play(ID, json!({}));
+        assert!(hand_defs(&s).iter().all(|def| def != FILLER), "{:?}", hand_defs(&s));
     }
 }

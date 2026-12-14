@@ -1,5 +1,5 @@
 //! SPEC §8.14 FvH #126 Plagiarized: Generated Filler (R2195003, R4577000, R1846001, R387, §5.1, R637, R386,
-//! R1748003, R5235001, R380, R1420).
+//! R1748003, R5235001, R380, R1420, R7239000).
 //! A copy of IA #5 as of the set's founding (FV4), not a re-export. Change: its pool is the Plagiarized Units
 //! printed at (1), not the Infinite Assault ones. C+ #54 Book of Books' adds over a set-named pool (R387 and
 //! §5.1 leave this card and the tokens out), Temporary (R637); the Radiant price is its declared `setCost`
@@ -26,7 +26,7 @@ fn filler(radiant: bool) -> Script {
         cry: Some(hook(move |ctx| {
             let mut args = json!({
                 "query": { "set": SET, "tags": [TAG], "type": "Unit", "cost": PRICE },
-                "count": UNITS,
+                "count": param_or(&*ctx, "units", UNITS),
                 "temporary": true,
             });
             if radiant {
@@ -103,5 +103,13 @@ mod tests {
         fn adds_two_temporary_one_cost_units_that_cost_0() {
             holds_two_temporary_one_cost_units(true);
         }
+    }
+
+    #[test]
+    fn r7239000_a_buffed_generated_filler_adds_three() {
+        let mut s = scenario(json!({ "seed": "generated-filler", "p1": { "hand": [{ "def": ID }] } }));
+        step_param(s.card_mut(ID), "units", 1);
+        s.play(ID, json!({}));
+        assert_eq!(s.hand(P1).len(), 3);
     }
 }

@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #108 Second Draft (R4577000).
+//! SPEC §8.13 IA #108 Second Draft (R4577000, R7239000).
 //! `n` is the hand count as the Spell resolves (it has left the hand), or 0 under a discard guard
 //! (`discard_guarded`, R800, R4589007); then `discard_hand` and a draw of `n + EXTRA` (§2.4).
 
@@ -21,7 +21,7 @@ fn draft(extra: i32) -> Script {
             };
             vec![
                 discard_hand(json_as(json!({}))),
-                draw(json_as(json!({ "count": held + extra }))),
+                draw(json_as(json!({ "count": held + param_or(view, "extra", extra) }))),
             ]
         })),
         ..Script::default()
@@ -71,5 +71,16 @@ mod tests {
             let s = drafted(true, 3);
             assert_eq!(s.hand(P1).len(), 5, "three discarded, five drawn");
         }
+    }
+
+    #[test]
+    fn r7239000_a_buffed_radiant_draft_draws_three_more() {
+        let mut s = scenario(json!({
+            "p1": { "hand": [{ "def": ID, "radiant": true }, FILLER, FILLER, FILLER], "library": crate::filler(8) },
+            "p2": { "library": crate::filler(3) },
+        }));
+        step_param(s.card_mut(ID), "extra", 1);
+        s.play(ID, json!({}));
+        assert_eq!(s.hand(P1).len(), 6, "three discarded, six drawn");
     }
 }

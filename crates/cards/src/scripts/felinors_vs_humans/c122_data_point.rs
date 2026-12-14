@@ -1,5 +1,7 @@
-//! SPEC §8.14 FvH #122 Plagiarized: Data Point (R2195003, R4577000, R4592000, R4592002, R4592005, R5235001).
-//! A copy of IA #170 Data Point as of the set's founding (FV4), not a re-export; no change.
+//! SPEC §8.14 FvH #122 Plagiarized: Data Point (R2195003, R4577000, R4592000, R4592002, R4592005, R5235001,
+//! R7239000).
+//! A copy of IA #170 Data Point as of the set's founding (FV4), not a re-export; its declared `discovers` is
+//! its own.
 
 use jackioh_engine::effects::{
     DiscoverFromLibraryArgs, add_to_hand, discover_from_library,
@@ -12,50 +14,45 @@ const STEP_FIRST: &str = "data-point";
 const STEP_SECOND: &str = "data-point-again";
 const DISCOVER_COUNT: i32 = 3;
 
-fn data_point(radiant: bool) -> Script {
-    let mut resume = IndexMap::new();
+/// R7239000: the Discovers still to open after an answer, in the step's data only off the printed count.
+const LEFT: &str = "left";
+const DISCOVERS: i32 = 1;
+const RADIANT_DISCOVERS: i32 = 2;
 
-    resume.insert(
-        STEP_FIRST,
-        hook(move |_ctx| {
-            let Some(Selection::Instance { instance_id }) = _ctx.targets.first() else {
-                return vec![];
-            };
-            let mut effects = vec![add_to_hand(json_as(json!({ "copyOf": instance_id })))];
-            if radiant {
-                effects.push(discover_from_library(DiscoverFromLibraryArgs {
-                    step: STEP_SECOND.into(),
-                    count: Some(DISCOVER_COUNT),
-                    player: Some(PlayerSpec::Enemy),
-                    prompt: Some("Discover a card from your opponent's deck".into()),
-                    ..Default::default()
-                }));
-            }
-            effects
-        }),
-    );
+fn discover(step: &str, left: Option<i32>) -> Effect {
+    discover_from_library(DiscoverFromLibraryArgs {
+        step: step.into(),
+        count: Some(DISCOVER_COUNT),
+        player: Some(PlayerSpec::Enemy),
+        prompt: Some("Discover a card from your opponent's deck".into()),
+        data: left.map(|left| IndexMap::from([(LEFT.to_string(), json!(left))])),
+        ..Default::default()
+    })
+}
 
-    if radiant {
-        resume.insert(
-            STEP_SECOND,
-            hook(|ctx| {
-                let Some(Selection::Instance { instance_id }) = ctx.targets.first() else {
-                    return vec![];
-                };
-                vec![add_to_hand(json_as(json!({ "copyOf": instance_id })))]
-            }),
-        );
+/// The copy, then the next Discover while any is left, picked or not (`otherwise`: the count absent from the
+/// data).
+fn add_pick(ctx: &mut EffectContext<'_>, otherwise: i32) -> Vec<Effect> {
+    let carried = ctx.data.get(LEFT).and_then(Value::as_i64);
+    let left = carried.map_or(otherwise, |left| left as i32);
+    let mut effects: Vec<Effect> = match ctx.targets.first() {
+        Some(Selection::Instance { instance_id }) => vec![add_to_hand(json_as(json!({ "copyOf": instance_id })))],
+        _ => return vec![],
+    };
+    if left > 0 {
+        effects.push(discover(STEP_SECOND, (carried.is_some() || left > 1).then_some(left - 1)));
     }
+    effects
+}
 
+fn data_point(printed: i32) -> Script {
+    let mut resume: IndexMap<&'static str, Hook> = IndexMap::new();
+    resume.insert(STEP_FIRST, hook(move |ctx| add_pick(ctx, printed - 1)));
+    resume.insert(STEP_SECOND, hook(|ctx| add_pick(ctx, 0)));
     Script {
-        cry: Some(hook(|_ctx| {
-            vec![discover_from_library(DiscoverFromLibraryArgs {
-                step: STEP_FIRST.into(),
-                count: Some(DISCOVER_COUNT),
-                player: Some(PlayerSpec::Enemy),
-                prompt: Some("Discover a card from your opponent's deck".into()),
-                ..Default::default()
-            })]
+        cry: Some(hook(move |ctx| {
+            let discovers = param_or(&*ctx, "discovers", printed);
+            vec![discover(STEP_FIRST, (discovers != printed).then_some(discovers - 1))]
         })),
         resume,
         secret_option_counts: true,
@@ -65,8 +62,8 @@ fn data_point(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: data_point(false),
-        radiant: data_point(true),
+        base: data_point(DISCOVERS),
+        radiant: data_point(RADIANT_DISCOVERS),
     }
 }
 
@@ -135,6 +132,19 @@ mod tests {
             assert!(s.state().pending.is_none());
             assert_eq!(s.hand(P1).len(), 2);
             assert_eq!(s.state().players[P2].library.len(), 2);
+        }
+
+        #[test]
+        fn r7239000_a_buffed_data_point_discovers_three_cards() {
+            let mut s = board(true, json!([TARGET1, TARGET2]));
+            step_param(s.card_mut(ID), "discovers", 1);
+            s.play(ID, json!({}));
+            for _ in 0..3 {
+                let pick = first_option(&s);
+                s.answer(json!(pick));
+            }
+            assert!(s.state().pending.is_none());
+            assert_eq!(s.hand(P1).len(), 3);
         }
     }
 }

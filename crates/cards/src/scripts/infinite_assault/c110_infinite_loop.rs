@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #110 Infinite Loop (R4577000).
+//! SPEC §8.13 IA #110 Infinite Loop (R4577000, R7239000).
 //! One match-rng pick (R60) over `deaths_this_turn` (R4589000, R4589001), a fresh copy on the face
 //! it died with (R4577002), two from the one pick on Radiant; no deaths, nothing (R129); no Cry (R1).
 
@@ -16,7 +16,7 @@ fn infinite_loop(copies: i32) -> Script {
             let Some(picked) = ctx.rng.pick(&deaths).cloned() else {
                 return vec![];
             };
-            (0..copies)
+            (0..param_or(&*ctx, "copies", copies))
                 .map(|_| {
                     summon(json_as(json!({
                         "defId": picked.def_id.clone(),
@@ -103,5 +103,24 @@ mod tests {
             s.end_turn();
             assert_eq!(copies(&s), 2);
         }
+    }
+
+    #[test]
+    fn r7239000_a_buffed_radiant_loop_summons_three_copies() {
+        let mut s = scenario(json!({
+            "p1": {
+                "hand": [HIT_JOB],
+                "field": [FODDER],
+                "backrow": [{ "def": ID, "radiant": true }],
+                "library": ["infiniteassault-097", FILLER, FILLER],
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "library": crate::filler(3) },
+        }));
+        step_param(s.card_mut(ID), "copies", 1);
+        let fodder = s.unit_at(P1, 1);
+        s.play(HIT_JOB, pick::targets(pick::instance(&fodder)));
+        s.end_turn();
+        assert_eq!(copies(&s), 3);
     }
 }

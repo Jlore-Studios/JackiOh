@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #78 Batch Job (R4577000).
+//! SPEC §8.13 IA #78 Batch Job (R4577000, R7239000).
 //! IA #7's summons of IA #78.1, four into R64's leftmost free zones, fewer on a fuller board (§3.2); the
 //! Radiant face's are Radiant.
 
@@ -9,12 +9,12 @@ pub const ID: &str = "infiniteassault-078";
 /// IA #78.1 Worker.
 const WORKER: &str = "infiniteassault-078-1";
 
-const WORKERS: usize = 4;
+const WORKERS: i32 = 4;
 
 fn batch_job(radiant: bool) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
-            (0..WORKERS)
+        cry: Some(hook(move |ctx| {
+            (0..param_or(&*ctx, "workers", WORKERS))
                 .map(|_| {
                     let mut args = json!({ "defId": WORKER, "player": "self" });
                     if radiant {
@@ -84,5 +84,13 @@ mod tests {
                 assert_eq!((s.stats(&worker).attack, s.stats(&worker).health), (2, 4));
             }
         }
+    }
+
+    #[test]
+    fn r7239000_a_buffed_batch_job_summons_five_workers() {
+        let mut s = scenario(json!({ "p1": { "hand": [{ "def": ID }] } }));
+        step_param(s.card_mut(ID), "workers", 1);
+        s.play(ID, json!({}));
+        assert_eq!(active_units_of(s.state(), P1).into_iter().filter(|unit| unit.def_id == WORKER).count(), 5);
     }
 }
