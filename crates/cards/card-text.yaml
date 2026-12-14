@@ -13541,6 +13541,16 @@ vainglorious-037: # Ardan
     name: "阿丹"
     base: "战吼：施放夹道试炼。\n光环：此单位在夹道试炼之中时拥有不可摧毁。"
     radiant: "战吼：施放一个光辉夹道试炼。\n光环：此单位在夹道试炼之中时拥有不可摧毁。"
+vainglorious-038: # Miho
+  flavour: Her blade waits for the moment luck runs out.
+  voice:
+    play: Blade drawn.
+    attack: Moonlit cut!
+    death: Unlucky me.
+  zh:
+    name: "美穗"
+    base: "英勇：雷斩、新月、月读或无防。\n当这张牌在你的手牌中时，你遭遇厄运{unlucky}次后，它变为强力。\n雷斩：获得冲锋和圣盾。\n新月：标记你对手手牌中的4张牌，在你的下个回合开始时偷取它们。\n月读：诱惑一个敌方单位及其旁边的单位。\n无防：所有将在之后回合发生的效果提前一个回合发生。"
+    radiant: "英勇：雷斩、新月、月读或无防。\n当这张牌在你的手牌中时，你遭遇厄运{unlucky}次后，它变为强力。\n雷斩：获得冲锋和圣盾。\n新月：标记你对手手牌中的4张牌，在你的下个回合开始时偷取它们。\n月读：诱惑一个敌方单位及其旁边的单位。\n无防：所有将在之后回合发生的效果提前一个回合发生。"
 vainglorious-039: # Coldlight Joracle
   flavour: It knows the future and shares it with everyone.
   voice:
@@ -13585,6 +13595,16 @@ vainglorious-043: # Shiversteel
     name: "寒铁"
     base: "光环：你的单位冻结它们攻击的目标。"
     radiant: "光环：你的单位永久冻结它们攻击的目标。"
+vainglorious-044: # Catherine
+  flavour: Captain of the guard, and every guard agrees.
+  voice:
+    play: Shields up.
+    attack: Halt!
+    death: Guard... fallen.
+  zh:
+    name: "凯瑟琳"
+    base: "英勇：卫队长、无情追击、风暴守卫或爆裂震荡。\n强力：献祭{tribute}。\n当此单位攻击时，冻结并白板其目标。\n卫队长：在本局对战中你每冻结或白板一个敌人一次，获得+1点护甲。\n无情追击：获得突袭、风怒和先攻。\n风暴守卫：获得法术免疫和“此单位受到的伤害也会对其攻击者造成。”\n爆裂震荡：白板所有敌人，然后对它们每个造成2点伤害。"
+    radiant: "英勇：卫队长、无情追击、风暴守卫或爆裂震荡。\n强力：献祭{tribute}。\n当此单位攻击时，冻结并白板其目标。\n卫队长：在本局对战中你每冻结或白板一个敌人一次，获得+1点护甲。\n无情追击：获得突袭、风怒和先攻。\n风暴守卫：获得法术免疫和“此单位受到的伤害也会对其攻击者造成。”\n爆裂震荡：白板所有敌人，然后对它们每个造成2点伤害。"
 vainglorious-045: # Twilight Drake
   flavour: It grows fat on a full hand.
   voice:
@@ -13671,6 +13691,32 @@ vainglorious-053: # Crystal Bit
     name: "水晶碎片"
     base: "法术伤害+1，耐久1\n激活：造成{damage}点伤害。受法术伤害加成。"
     radiant: "法术伤害+2，耐久1\n激活：造成{damage}点伤害。受法术伤害加成。"
+vainglorious-054: # Viola
+  flavour: Her songs heal friends and break enemies, sometimes in one verse.
+  voice:
+    play: The stage is mine.
+    attack: Encore!
+    death: Final note.
+  zh:
+    name: "维奥拉"
+    base: "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的手牌。\n战吼：获得免疫，持续一个回合。将{notes}张随机和谐音符或不和音符置入你的手牌。\n悠扬之曲：获得“在你施放一个法术后，获得+1法术伤害。”\n和谐：获得“激活：施放一个和谐音符。”\n不和：获得“激活：施放一个不和音符。”\n力量民谣：获得“激活：消耗你最近的3个音符，演奏它们组合对应的乐曲。”"
+    radiant: "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的手牌。\n战吼：获得免疫，持续一个回合。将一张和谐音符、一张不和音符、一张光辉和谐音符和一张光辉不和音符置入你的手牌。它们的法力值消耗为(0)。\n悠扬之曲：获得“在你施放一个法术后，获得+1法术伤害。”\n和谐：获得“激活：施放一个和谐音符。”\n不和：获得“激活：施放一个不和音符。”\n力量民谣：获得“激活：消耗你最近的3个音符，演奏它们组合对应的乐曲。”"
+vainglorious-054-1: # Harmony Note
+  flavour: A chord that mends.
+  voice:
+    cast: Harmony.
+  zh:
+    name: "和谐音符"
+    base: "为你的友方角色恢复{heal}点生命值，并使其获得+{armor}点护甲，直到你的下个回合开始。受法术伤害加成。"
+    radiant: "回响2\n为你的友方角色恢复{heal}点生命值，并使其获得+{armor}点护甲，直到你的下个回合开始。受法术伤害加成。"
+vainglorious-054-2: # Discord Note
+  flavour: A chord that cuts.
+  voice:
+    cast: Discord!
+  zh:
+    name: "不和音符"
+    base: "穿透\n对所有敌人造成{damage}点伤害。"
+    radiant: "回响2，穿透\n对所有敌人造成{damage}点伤害。"
 vainglorious-055: # Shatterglass
   flavour: Every crack in it is another edge.
   voice:
@@ -13801,6 +13847,16 @@ vainglorious-068: # Angry Alex
     name: "愤怒的亚历克斯"
     base: "突袭，暴击50"
     radiant: "突袭，暴击100"
+vainglorious-069: # Yates
+  flavour: He takes his time choosing. Then he takes yours.
+  voice:
+    play: Wolf's hour.
+    attack: Flail!
+    death: Pack scatters.
+  zh:
+    name: "耶茨"
+    base: "英勇：毁灭连枷、狼之颚、压制或铁律。\n当这张牌在你的手牌中时，你打出一张名称包含字母M、O、U、S和E的牌后，它变为强力。\n毁灭连枷：获得“每回合可以攻击3次，每次攻击比上一次多造成15%的伤害。”\n狼之颚：获得“激活：将一个敌方单位拉到此单位面前并转为守备表示。直到回合结束，其攻击力为0。”\n压制：冻结所有敌方单位并对每个造成2点伤害，此纵列中的为5点。\n铁律：将此单位堆叠在你的一个单位上。此单位和其下方的单位获得“激活：轮换此牌堆并获得冲锋。”"
+    radiant: "英勇：毁灭连枷、狼之颚、压制或铁律。\n当这张牌在你的手牌中时，任意玩家打出一张名称包含字母M、O、U、S和E的牌后，它变为强力。\n毁灭连枷：获得“每回合可以攻击3次，每次攻击比上一次多造成15%的伤害。”\n狼之颚：获得“激活：将一个敌方单位拉到此单位面前并转为守备表示。直到回合结束，其攻击力为0。”\n压制：冻结所有敌方单位并对每个造成2点伤害，此纵列中的为5点。\n铁律：将此单位堆叠在你的一个单位上。此单位和其下方的单位获得“激活：轮换此牌堆并获得冲锋。”"
 vainglorious-070: # Windmill
   flavour: It grinds grain, and sometimes sheep.
   voice:
@@ -14127,6 +14183,14 @@ vainglorious-090: # Armed and Dangerous
     name: "全副武装"
     base: "召唤{items}件随机装备。"
     radiant: "召唤{items}件随机光辉装备。"
+vainglorious-091: # Coronation
+  flavour: Every hero needs a crown and someone to carry it.
+  voice:
+    cast: Long live!
+  zh:
+    name: "加冕"
+    base: "将一张随机英勇牌和一个帮助它变为强力的助手置入你的手牌。"
+    radiant: "将一张随机光辉英勇牌和一个帮助它变为强力的光辉助手置入你的手牌。"
 vainglorious-092: # Capacitor Plate
   flavour: Stores every heal and gives it back with a spark.
   voice:

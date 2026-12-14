@@ -7313,6 +7313,11 @@
       "attack": "Stand and fight!",
       "death": "Ring out."
     },
+    "vainglorious-038": {
+      "play": "Blade drawn.",
+      "attack": "Moonlit cut!",
+      "death": "Unlucky me."
+    },
     "vainglorious-039": {
       "play": "Fortune for all!",
       "attack": "Foretold!",
@@ -7331,6 +7336,11 @@
     },
     "vainglorious-043": {
       "cast": "Chill out."
+    },
+    "vainglorious-044": {
+      "play": "Shields up.",
+      "attack": "Halt!",
+      "death": "Guard... fallen."
     },
     "vainglorious-045": {
       "play": "Dusk wings.",
@@ -7372,6 +7382,17 @@
     },
     "vainglorious-053": {
       "cast": "Zap."
+    },
+    "vainglorious-054": {
+      "play": "The stage is mine.",
+      "attack": "Encore!",
+      "death": "Final note."
+    },
+    "vainglorious-054-1": {
+      "cast": "Harmony."
+    },
+    "vainglorious-054-2": {
+      "cast": "Discord!"
     },
     "vainglorious-055": {
       "cast": "Shatter!"
@@ -7427,6 +7448,11 @@
       "play": "Let me at 'em!",
       "attack": "Rage!",
       "death": "Still angry."
+    },
+    "vainglorious-069": {
+      "play": "Wolf's hour.",
+      "attack": "Flail!",
+      "death": "Pack scatters."
     },
     "vainglorious-070": {
       "cast": "Turning."
@@ -7568,6 +7594,9 @@
     },
     "vainglorious-090": {
       "cast": "Gear up!"
+    },
+    "vainglorious-091": {
+      "cast": "Long live!"
     },
     "vainglorious-092": {
       "cast": "Charged."

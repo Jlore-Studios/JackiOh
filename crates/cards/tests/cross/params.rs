@@ -769,6 +769,8 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("vainglorious-021", KEYWORD),
         ("vainglorious-025", KEYWORD),
         ("vainglorious-053", KEYWORD),
+        ("vainglorious-054-1", KEYWORD),
+        ("vainglorious-054-2", KEYWORD),
         ("vainglorious-055", KEYWORD),
         ("vainglorious-056", KEYWORD),
         ("vainglorious-057", KEYWORD),
