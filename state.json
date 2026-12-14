@@ -43882,7 +43882,7 @@
       "planned_at": "2026-12-14T14:00:36Z",
       "planned_by": "`claude-6` (claude, `opus`, strong)",
       "planned_by_id": "claude-6",
-      "planned_model": "sonnet",
+      "planned_model": "opus",
       "planned_tier": "strong",
       "previous_branch": "bot/old/issue-7199-20261214-1254",
       "previous_pr": 7208,
