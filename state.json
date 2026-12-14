@@ -71214,6 +71214,10 @@
       "7224": {
         "at": "2026-12-14T12:08:06Z",
         "why": "Confirmed RecordArgs has no --duos mode (golden.rs:195-211), the handicap byte-for-byte regen test has no duos counterpart (tests/golden.rs:273-294), and the --seed help cites record.ts (golden.rs:178) with no such file under scripts/."
+      },
+      "7225": {
+        "at": "2026-12-14T12:08:11Z",
+        "why": "Confirmed the failure asserts never execute on green main (fuzz_json.rs:35-45) while judge treats a missing signature as main's already (fuzz-slice.sh:30-31,116-118) as classify pins for the same silent downgrade (classify.rs:1-8), with duos pinned separately via duos_fuzz.rs:1179-1185 which carries options not trace."
       }
     },
     "auto_approved": [
