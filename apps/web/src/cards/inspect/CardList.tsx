@@ -9,7 +9,7 @@ import type { ReactElement } from "react";
 import { createPortal } from "react-dom";
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { DialogClose } from "../../game/Dialog.tsx";
-import { POOL_FIRST_CARDS, mountedAt, poolCell, poolRowTracks } from "../../game/deckbuilder/poolWindow.ts";
+import { POOL_FIRST_CARDS, mountedAt, poolCell, type PoolWindow } from "../../game/deckbuilder/poolWindow.ts";
 import { usePoolWindow } from "../../game/deckbuilder/usePoolWindow.ts";
 import { CardBack } from "../CardBack.tsx";
 import { CardFace } from "../CardFace.tsx";
@@ -228,10 +228,22 @@ export function CardListPreview({
 
 /**
  * #7222: the sheet grid's selector for a card, which sets a row's height (`readShape`): every tile
- * holds exactly one face, all one height (`--list-face-h` in inspect.css), while a Play button or
- * play reason under some faces makes those rows taller (their placed tiles paint past their tracks).
+ * holds exactly one face, all one height (`--list-face-h` in inspect.css).
  */
 const SHEET_CARD = ".inspect-list-face";
+
+/**
+ * #7222: the sheet grid's row tracks for `count` cards. The pool's `poolRowTracks` fixes every row
+ * at face height, which would paint a Play button or play reason standing under a face underneath
+ * the next row's tile, hiding and unclicking it. Pile rows are not one height, so each track starts
+ * at face height and grows where its own tiles need it; the tracks still hold every row's place, so
+ * the scrollbar and every card's place stay the whole pile's. The window math (`poolWindow`,
+ * `mountedAt`, `poolCell`) is still the pool's verbatim: the pile caps at 60 entries, so the few
+ * taller rows move the band-to-row mapping by far less than the window's overscan.
+ */
+function sheetRowTracks(count: number, mounted: PoolWindow): string {
+  return `repeat(${String(Math.ceil(count / mounted.columns))}, minmax(${String(mounted.rowHeight)}px, auto))`;
+}
 
 function FaceTile({
   entry,
@@ -249,8 +261,9 @@ function FaceTile({
 }): ReactElement {
   // #7222: only the tile itself (the grid item under `li { display: contents }`) takes the
   // cell: the wrapper below when a Play button or reason stands under the face, the face button
-  // when it stands alone. The face button inside the wrapper stays in the wrapper's flow, under
-  // the face, as before this change.
+  // when it stands alone. The tile stays in the grid's flow (never absolutely placed): its track
+  // grows past face height where the wrapper's controls need it. The face button inside the wrapper
+  // stays in the wrapper's flow, under the face, as before this change.
   const placed = area === undefined ? undefined : { gridArea: area };
   const lone = entry.play === undefined && face.playReason === undefined;
   const button = (
@@ -375,7 +388,7 @@ export function CardListSheet({
                 ? "inspect-list-grid inspect-list-grid--sheet"
                 : "inspect-list-grid inspect-list-grid--sheet inspect-list-grid--virtual"
             }
-            style={rows === null ? undefined : { gridTemplateRows: poolRowTracks(entries.length, rows) }}
+            style={rows === null ? undefined : { gridTemplateRows: sheetRowTracks(entries.length, rows) }}
             onFocus={(event) => {
               const item =
                 event.target instanceof Element

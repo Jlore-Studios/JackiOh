@@ -127,10 +127,12 @@ describe("#7222 the pile sheet windows its grid like the pool", () => {
     expect(screen.getByText("×2")).toBeInTheDocument();
     expect(screen.getByText("×3")).toBeInTheDocument();
 
-    // Each mounted tile sits in its own cell, under row tracks that hold every row.
+    // Each mounted tile sits in its own cell, under row tracks that hold every row. The tracks
+    // grow past face height where a tile's Play button or play reason needs it: pile rows are not
+    // one height, so fixed face-height tracks would paint those controls under the next row's tile.
     const grid = sheetGrid();
     expect(grid).toHaveClass("inspect-list-grid--virtual");
-    expect(grid.style.gridTemplateRows).toBe("repeat(15, 200px)");
+    expect(grid.style.gridTemplateRows).toBe("repeat(15, minmax(200px, auto))");
     const items = [...grid.querySelectorAll<HTMLElement>("li.inspect-list-item")].map(
       (item) => must(item.firstElementChild, "the tile") as HTMLElement,
     );
@@ -147,12 +149,19 @@ describe("#7222 the pile sheet windows its grid like the pool", () => {
     expect(wrappers.length).toBeGreaterThan(0);
     for (const wrapper of wrappers) {
       expect(wrapper).toHaveClass("inspect-list-placed");
+      // The wrapper stays in the grid's flow so its track grows around its controls: nothing here
+      // takes it out of flow, and the face button inside it takes no cell of its own.
+      expect(wrapper.style.position).toBe("");
       const face = must(
         wrapper.querySelector<HTMLElement>(`[data-testid="${INSPECT_LIST_CARD}"]`),
         "the wrapped face",
       );
       expect(face.style.gridArea).toBe("");
       expect(face).not.toHaveClass("inspect-list-placed");
+    }
+    // Lone faces take their own cell but likewise stay in flow, at face height.
+    for (const item of items.filter((item) => !item.hasAttribute("data-playable"))) {
+      expect(item.style.position).toBe("");
     }
   });
 
