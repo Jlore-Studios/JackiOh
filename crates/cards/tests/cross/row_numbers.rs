@@ -1,11 +1,5 @@
-//! R6216000: a §8 row's Base effect cell prints the numbers its card prints. A balance patch that moves a
-//! param (Human Golem's `buff`, 5 to 4) leaves the spec's effect cell on the old number unless something
-//! compares the two; `catalog.rs` holds a row's name, cost, stats and tags, `radiant_stats.rs` the spec
-//! against itself, and `aura_label.rs` the word "Aura:". This holds every integer of the base face's filled
-//! text (`fill_params`) to the cell: as digits, as a number word, or as a `{key}` placeholder whose param
-//! holds it. Base faces only: Radiant cells are written as differences ("Same", "3 of each").
-//!
-//! A row that says the same thing in other words is listed in `PARAPHRASED` with its reason.
+//! R6216000: a §8 Base effect cell prints the numbers its card's filled base text prints (Base faces only).
+//! A row that words one differently is in `PARAPHRASED` with its reason.
 
 use std::collections::BTreeSet;
 
@@ -14,7 +8,6 @@ use jackioh_engine::{FaceKind, fill_params, fill_text};
 use super::aura_label::section_eight_rows;
 use super::radiant_stats::{CATALOG_NOTE, TABLE_HEADER};
 
-/// Rows whose Base effect cell words a number its card prints as a digit, each with why.
 const PARAPHRASED: &[(&str, &str)] = &[
     ("core-099", "\"Discover a Unit, then Discover another\" for \"Discover 2 Units\""),
     ("classic-058", "\"draw the bottom card\" for \"Draw 1 card\" (`{cards|card|cards}` is 1)"),
@@ -24,7 +17,6 @@ const PARAPHRASED: &[(&str, &str)] = &[
     ("stinkyscapeplusplus-042", "the cell lists the five years in order, the card numbers them (\"Year 4\")"),
 ];
 
-/// The value a number word stands for in a cell.
 fn word_value(word: &str) -> Option<u32> {
     Some(match word.to_ascii_lowercase().as_str() {
         "a" | "an" | "one" | "another" | "additional" => 1,
@@ -41,7 +33,6 @@ fn word_value(word: &str) -> Option<u32> {
     })
 }
 
-/// Every whole digit run of `text` (`10` is ten, not one and zero).
 fn integers(text: &str) -> BTreeSet<u32> {
     let mut found = BTreeSet::new();
     let mut digits = String::new();
@@ -58,8 +49,6 @@ fn integers(text: &str) -> BTreeSet<u32> {
     found
 }
 
-/// Every number a Base effect cell prints: digit runs, number words, and `{key}` placeholders as their
-/// param's base value (the spec escapes the bars of a `{key|one|many}` one as `\|`).
 fn printed_numbers(cell: &str, def: &jackioh_engine::CardDef) -> BTreeSet<u32> {
     let filled = fill_text(&cell.replace("\\|", "|"), def, FaceKind::Base, None);
     let mut found = integers(&filled);
@@ -72,8 +61,6 @@ fn printed_numbers(cell: &str, def: &jackioh_engine::CardDef) -> BTreeSet<u32> {
     found
 }
 
-/// Rows of `note`'s §8 tables whose Base effect cell lacks a number its card's filled base text prints
-/// (`<id>: …`), and rows naming no catalog entry. `paraphrased` rows are left out.
 fn section_eight_number_mismatches(note: &str, paraphrased: &[(&str, &str)]) -> Vec<String> {
     let (rows, mut problems) = section_eight_rows(note);
     for (id, def, base) in rows {

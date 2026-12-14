@@ -337,7 +337,7 @@ fn r5039000_the_measure_flags_a_bare_aura_and_passes_own_text() {
     assert!(!prints_aura(&unlabeled), "Big D-fender without its label prints no \"Aura:\"");
 }
 
-/// A table row's cells, trimmed; an empty cell ("| |") stays one, and `\|` inside a cell is not a divider.
+/// A row's trimmed cells; an empty one stays, `\|` is no divider.
 fn row_cells(line: &str) -> Vec<String> {
     let inner = line.trim().strip_prefix('|').unwrap_or(line);
     let inner = inner.strip_suffix('|').unwrap_or(inner);
@@ -348,8 +348,7 @@ fn row_cells(line: &str) -> Vec<String> {
         .collect()
 }
 
-/// The rows of `note`'s §8 tables that name a catalog entry, as `(id, entry, Base effect cell)`, and the
-/// problems of the rest: a row too short to read, a row whose index and name match no entry.
+/// `note`'s §8 rows as `(id, entry, Base effect cell)`, and the problems of the rows that match no entry.
 pub(super) fn section_eight_rows(note: &str) -> (Vec<(&'static str, &'static CardDef, String)>, Vec<String>) {
     let header = row_cells(TABLE_HEADER);
     let index_at = header.iter().position(|cell| cell == "#").unwrap();
