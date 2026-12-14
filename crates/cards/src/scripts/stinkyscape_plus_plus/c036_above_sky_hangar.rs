@@ -78,7 +78,6 @@ mod tests {
     };
 
     const RADI: &str = "stinkyscapeplus-060";
-    /// Overload (2) since #7203 (R7203003).
     const OVERLOAD: i32 = 2;
 
     fn side(p1: Value) -> Scenario {

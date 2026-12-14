@@ -40,7 +40,7 @@ use jackioh_engine::{
     is_tradable, lasting_text_dormant, left_field_after, legal_actions, lost_refreshes_left,
     modifier_is_live, new_instance, outcome_for, owed_mana_of, own_cost, params_of,
     pays_credits_like_a_resource, pierces, pile_at, plague_on, playable_from_graveyard, query_cost,
-    queue_hook, reborn_body_of, reset_instance, riders_of, script_of, settle, slots_of, starship_pieces_of,
+    queue_hook, reborn_body_of, reset_instance, script_of, settle, slots_of, starship_pieces_of,
     start_slumber_on_field, stats_with_buffs, stays_sick, stolen_mana_crystals_of, subsystems,
     sync_fused_scripts, takes_move, takes_strike_back, toxic_on, tribute_cost_of, trigger_holders_with_hook,
     unit_damage_cap, unit_has, unit_view, units_on_field_of, why_sandbox_refused, with_pool_hold,
@@ -228,12 +228,10 @@ pub(crate) fn crumbles_before_swing(
 
 /// R4065000: whether the first tick of the unit's own Burn and Toxic (`tick_damage`) kills it at its
 /// controller's next turn start, before that turn's attacks, with no body back that may attack at once. Every
-/// such start ticks Toxic (R3540001); a Burn counts only on a unit whose controller is on turn, since it ticks
-/// at that turn's end and otherwise waits for the end of the unit's next turn, after its attacks (R7203000,
-/// R7203005); an Indestructible unit takes none; `on_turn_swings` and pools as in `crumbles_before_swing` and
-/// `afflicted` (R4064000). An unspent Reborn's body is back summoning sick (R83) after a Toxic kill, so out
-/// unless it has Charge (or Rush, `at_hero` false); after a Burn kill, ticking at the end of the turn under
-/// way, it swings. A Fragile unit falls to a tick of 1+ (R5236010).
+/// such start ticks Toxic (R3540001), a Burn only on the side on turn (R7203005); an Indestructible unit
+/// takes none; `on_turn_swings` and pools as in `crumbles_before_swing` and `afflicted` (R4064000). An
+/// unspent Reborn's body is back summoning sick (R83) after a Toxic kill, so out unless it has Charge (or
+/// Rush, `at_hero` false); after a Burn kill it swings. A Fragile unit falls to a tick of 1+ (R5236010).
 pub(crate) fn afflicted_before_swing(
     state: &GameState,
     unit: &CardInstance,
@@ -265,8 +263,7 @@ pub(crate) fn afflicted_before_swing(
     if !has_keyword(&view.keywords, KeywordKind::Reborn) {
         return true;
     }
-    // R4154000, R7203000: after a Burn kill at this turn's end the Reborn body is unsick next turn, the hero in
-    // reach.
+    // R4154000: after a Burn kill at this turn's end the Reborn body is unsick next turn.
     let mut shield = shielded;
     let (burned, _) = tick_damage(cap, burn, 0, true, &mut shield, pool);
     if tick_destroys(view, burned) {
@@ -833,11 +830,9 @@ fn evolve_price(
     entry.price * f64::from(runs) * evolve_closeness(state, unit, view, entry.condition, w)
 }
 
-/// R3540001, R7203000: one round of ticks on a unit, `burn` and `toxic`, and whether it spent the Divine
-/// Shield: both pierce Armor, `cap` holds each hit (R2179005), an unspent `shield` negates the first, and the
-/// pools at `pool` (R4064000) soak what they can. The Burn comes first (`burn_first`) when its controller is
-/// on turn, ticking at this turn's end before Toxic's tick at their next start; otherwise Toxic's turn-start
-/// tick comes before the Burn's at that turn's end (R7203005).
+/// R3540001, R7203000: one round of ticks on a unit and whether it spent the Divine Shield: both pierce
+/// Armor, `cap` holds each hit (R2179005), an unspent `shield` negates the first, the pools at `pool`
+/// (R4064000) soak what they can. The Burn ticks first when `burn_first` (R7203005).
 fn tick_damage(
     cap: Option<i32>,
     burn: i32,
@@ -864,8 +859,7 @@ fn tick_damage(
     (taken, popped)
 }
 
-/// R7203000, R7203005: whether `unit`'s Burn ticks at the end of the turn under way, its controller being on
-/// turn; else it waits for the end of their next turn.
+/// R7203005: whether `unit`'s Burn ticks at this turn's end.
 fn burns_this_turn(state: &GameState, unit: &CardInstance) -> bool {
     state.active == unit.controller
 }
@@ -2146,9 +2140,7 @@ fn face_threat_from(state: &GameState, attacker: PlayerId, w: &EvalWeights, on_t
     damage_past_taunts_from(state, attacker.opponent(), &attacks, w, swings_now)
 }
 
-/// R7203001, R7203005: the Attack `unit` swings with next: its view's, lowered by its Burn, unless that Burn
-/// ticks at the end of the turn under way, before the swing, and gives the Attack back (read with
-/// `w.affliction_kills_before_swing`).
+/// R7203001, R7203005: the Attack `unit` swings with next, its Burn's given back if it ticks first.
 fn swing_attack(
     state: &GameState,
     unit: &CardInstance,
@@ -2233,8 +2225,7 @@ pub fn damage_past_taunts(
 /// (R4402000): an attacker the Taunt's strike back destroys swings no more, and a Frenzy one that kills it
 /// and survives swings again (R3543003). `w.splash_trample_read` (R4805000): a splash meets each unbinding
 /// unit too, and a Trample excess goes to the hero (§4.4 step 9). `w.armor_wear_read` (R5228000): each hero
-/// hit meets its Armor less earlier wear (R5183000). A hero hit's Burn or Toxic rider adds none: the Burn
-/// ticks at the end of the hero's own turn (R7203000, R7203005), the Toxic at its start (R3540001).
+/// hit meets its Armor less earlier wear (R5183000). A hero hit's Burn or Toxic rider adds none (R7203005).
 pub fn damage_past_taunts_with(
     state: &GameState,
     defender: PlayerId,
@@ -2618,8 +2609,7 @@ fn soak_past_taunts(
         i += 1;
     }
 
-    // R5229000, R7203005: a hit's Burn rider adds nothing here: it ticks at the end of the hero's own turn
-    // (R7203000), after that turn, as Toxic ticks at its start (R3540001); `hero_ticks_added_by` prices both.
+    // R5229000, R7203005: no rider adds here; `hero_ticks_added_by` prices them.
     for (attacker, hit, may_hit_hero) in &free {
         // R4064001: a converting hit deals the hero nothing; R4402000: a struck-down attacker no swing.
         if !may_hit_hero || struck_down(&standing, attacker) || pools.converts(state, attacker) {

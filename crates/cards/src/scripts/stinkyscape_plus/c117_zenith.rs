@@ -1,5 +1,5 @@
 //! SPEC §8.12 S+ #117 Zenith (R7203003, R1420, R3535000, R5382004, R3540002, R386, R767000, R101, R783002,
-//! R783000, R346). The Burns are the rider (R3540002, `burns` per R386), 2 (Radiant 4) since #7203; the Cry
+//! R783000, R346). The Burns are the rider (R3540002, `burns` per R386); the Cry
 //! is `crate::automa`'s Overload, which a card with no Overload (S+ #129) does not pay. `script_before_5382`
 //! replays Tribute 1 (R101) with no Overload (R767000).
 
@@ -9,10 +9,10 @@ use crate::automa::{automa, before_5382};
 
 pub const ID: &str = "stinkyscapeplus-117";
 
-/// R7203003: Burn 2 (Radiant 4) since #7203; the declared `burns` is what the rider reads (R386).
+/// R7203003; the rider reads the declared `burns` (R386).
 const BASE_BURNS: i32 = 2;
 const RADIANT_BURNS: i32 = 4;
-/// R767000: the Burns through v0.7.0, which the kept scripts carry.
+/// R767000: the kept scripts' Burns.
 const BURNS_BEFORE_7203: [i32; 2] = [3, 6];
 const TRIBUTE_BEFORE_5382: i32 = 1;
 
@@ -37,7 +37,6 @@ mod tests {
 
     const WALL: &str = "stand-in (0) 40/60"; // strikes back for 40: only Ranged saves an attacker
     const ARMORED: &str = "stand-in (0) 40/60 Armor 2";
-    /// R7203003: 4/2 (Radiant 8/4) since #7203.
     const ATTACK: [i32; 2] = [4, 8];
     const HEALTH: [i32; 2] = [2, 4];
 

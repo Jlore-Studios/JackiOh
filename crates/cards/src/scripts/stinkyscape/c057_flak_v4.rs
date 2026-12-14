@@ -3,8 +3,8 @@
 //! hero (#2657), one hit each before one state check (`damage_all`, R59); "twice" is two such rounds, the
 //! second after the first's check, so a Unit the first destroyed is not hit again. Each hit is its own roll,
 //! made just before it lands (R2521001). Lucky is the card's Lucky plus its controller's Luck, as S #145
-//! reads it (R1438, R987). Once a turn (R384), the Radiant face's Activate 2 twice since #7203, when it lost
-//! its Lucky 1 (R7203003). Both ends are declared (R386), read through `param`. Death fuses a copy of its
+//! reads it (R1438, R987). Once a turn (R384), the Radiant face's Activate 2 twice
+//! (R7203003). Both ends are declared (R386), read through `param`. Death fuses a copy of its
 //! base version (R2521000). `script_v0_6_12c` keeps the older odds (R4665004, R767000).
 
 use jackioh_engine::effects::{DamageOdds, after_state_check, damage_all};
@@ -12,7 +12,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-057";
 
-/// Once a turn, the Radiant face's Activate 2 twice since #7203 (R1857003, R7203003).
+/// The Radiant face's Activate 2 (R1857003, R7203003).
 const BASE_USES: i32 = 1;
 const RADIANT_USES: i32 = 2;
 
@@ -97,7 +97,7 @@ pub fn script() -> CardScripts {
     scripts_using(RADIANT_USES, false, ODDS)
 }
 
-/// R767000: before #7203 the Radiant face activated once a turn, as the base does.
+/// R767000: the Radiant face once a turn.
 pub fn script_before_7203() -> CardScripts {
     scripts(false, ODDS)
 }
@@ -227,7 +227,7 @@ mod tests {
     mod radiant {
         use super::*;
 
-        /// R7203003: the Radiant face prints no Lucky since #7203, so each hit is one roll.
+        /// R7203003: no Lucky, one roll a hit.
         const LUCKY: i32 = 0;
 
         #[test]

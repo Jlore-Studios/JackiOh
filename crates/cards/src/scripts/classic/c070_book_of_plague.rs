@@ -455,7 +455,7 @@ mod tests {
             let stolen = |seed: String, field: Value| {
                 let mut s = scenario(json!({
                     "seed": seed,
-                    "p1": { "hand": [BOOK, ANCHOR], "field": field, "mana": 4 }, // (1): stolen (R7203003)
+                    "p1": { "hand": [BOOK, ANCHOR], "field": field, "mana": 4 },
                     "p2": { "hand": [ANCHOR], "backrow": [PALANTIR] },
                 }));
                 let warded = s.card(VANILLA).id.clone();

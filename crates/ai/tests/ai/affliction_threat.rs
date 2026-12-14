@@ -1,7 +1,6 @@
-//! A unit the first tick of its own Burn and Toxic destroys before it can attack (R4065000): a Burn
-//! ticks at the end of its controller's turn (R7203000), so only on the side on turn before that unit's
-//! next attacks (R7203005), and lowers its Attack until then (R7203001); a Toxic ticks at the start of its
-//! controller's turn (R3540001), before them. So `face_threat` counts none of its attacks, and
+//! A unit the first tick of its own Burn and Toxic destroys before it can attack (R4065000): a Burn on
+//! the side on turn (R7203005), a Toxic at its controller's turn start (R3540001). So `face_threat` counts
+//! none of its attacks, and
 //! neither `wall_switches` nor `stands_down` offers a switch on its account; each board is then stepped
 //! through the engine, which destroys exactly the units the read leaves out. The cards: Mr. Vanilla, a 4/4;
 //! Core #30 Archivist set to a 3/3; Core #25, a 4-mana 7/7 with Armor 7; Classic+ #6 Wrong-House Attacker
@@ -125,8 +124,7 @@ fn r4065000_a_unit_its_own_toxic_destroys_first_adds_nothing_to_the_face_threat(
     s.attack(ARCHIVIST, "hero").expect_health(AI, 4);
 }
 
-/// R7203005, R7203001: the AI's Burn 3 on the human's 4/4 waits through the human's turn, a 1/4 the while,
-/// so the threat is its 1 and the 3/3's 3, no lethal to wall; the Burn ticks at the end of that turn.
+/// R7203005, R7203001: the human's 4/4 on Burn 3 swings as a 1/4 before it ticks: 4, no lethal to wall.
 #[test]
 fn r7203005_a_burn_on_the_enemy_waits_past_its_swing_and_lowers_it() {
     let mut s = lethal(json!({ "burn": 3 }));
@@ -140,8 +138,7 @@ fn r7203005_a_burn_on_the_enemy_waits_past_its_swing_and_lowers_it() {
     assert_eq!((s.stats(&burned).attack, s.stats(&burned).health), (4, 1));
 }
 
-/// R7203000: Burn's tick pierces Armor as Toxic's does: Burn 4 on a 4/4 with Armor 2, a 0/4 through the
-/// human's turn, destroys it at that turn's end; Toxic 4 destroys it at its start.
+/// R7203000: Burn 4 pierces a 4/4's Armor 2 as Toxic 4 does.
 #[test]
 fn r4065000_r7203005_armor_meets_neither_burn_nor_toxic() {
     let mut s = lethal(json!({ "burn": 4 }));
@@ -164,9 +161,8 @@ fn r4065000_r7203005_armor_meets_neither_burn_nor_toxic() {
     assert!(in_graveyard(s.state(), HUMAN, VANILLA));
 }
 
-/// R4064000: the human's Force Projector, refilled, soaks the whole Toxic 5 at the start of the human's turn,
-/// so the 4/4 stands and still swings: it counts as `afflicted` reads the tick; with the pool read off it is
-/// left out.
+/// R4064000: the human's refilled Force Projector soaks the Toxic 5, so the 4/4 swings and counts; with the
+/// pool read off it is left out.
 #[test]
 fn r4065000_a_unit_its_damage_pool_keeps_standing_still_counts() {
     const NO_POOL: EvalWeights = EvalWeights {
@@ -194,9 +190,8 @@ fn r4065000_a_shielded_or_indestructible_unit_still_counts() {
     }
 }
 
-/// R7203005: on the side on turn the Burn ticks first, at this turn's end, and the Toxic at the next start:
-/// the AI's own 9/4 on Burn 5 (a 4/4 till then) and Toxic 4 with a Divine Shield spends the shield on the
-/// Burn and falls to the Toxic before its next swing; with the Burn alone it falls at this turn's end.
+/// R7203005: on the side on turn the Burn ticks first: the AI's shielded 9/4 on Burn 5 and Toxic 4 falls to
+/// the Toxic; on Burn alone, at this turn's end.
 #[test]
 fn r7203005_on_the_side_on_turn_the_burn_ticks_first() {
     let own = |counters: Value| {
@@ -228,9 +223,8 @@ fn r7203005_on_the_side_on_turn_the_burn_ticks_first() {
 
 #[test]
 fn r4065000_the_side_on_turn_swings_before_its_tick() {
-    // (a) The AI's own 9/4 on Burn 5, a 4/4 till its Burn ticks (R7203001), against an empty board and a hero
-    // at 4: read at the end of its turn it burns first (R7203005), so no lethal pressure; read swinging first it
-    // swings now, and it is lethal.
+    // (a) The AI's own 9/4 on Burn 5 against a hero at 4: read at the end of its turn it burns first
+    // (R7203005), no lethal pressure; read swinging first it is lethal.
     let mut s = game(
         side(
             30,
@@ -284,9 +278,8 @@ fn r4065000_an_unspent_reborn_its_toxic_spends_does_not_bring_the_swing_back() {
     assert!(s.attacks_of(&body).is_empty(), "{:?}", s.attacks_of(&body));
 }
 
-/// R4154000, R7203005: a Burn on the side on turn ticks at that turn's end, so the Reborn body of the human's
-/// 4/4 its Burn destroys on the human's turn 10 is back before the human's next turn: not summoning sick, it
-/// swings, hero included, and the face threat counts its 4 (its Burn 5 had it a 0/4).
+/// R4154000, R7203005: the human's Reborn 4/4 its Burn destroys on its turn 10 is back unsick for its next
+/// turn, and the face threat counts its 4.
 #[test]
 fn r4154000_r7203005_a_reborn_body_its_burn_brings_back_swings_on_its_controllers_turn() {
     let mut s = at(json!({

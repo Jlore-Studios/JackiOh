@@ -1,7 +1,7 @@
 //! SPEC §8.12 S+ #153 Noxious Rounds (R1420, R3535000, R4285001, R4440005, R767000, R7203002, R7203003).
 //! Equip fuses a piece into a Unit (R1086), which carries the rider. R5239007, R7203002: each hit deals its
-//! damage, then adds what it dealt to a surviving target's Toxic. `script_before_7203` keeps the conversion
-//! (R3540003: the hit became Toxic and dealt nothing).
+//! damage, then adds what it dealt to a surviving target's Toxic; `script_before_7203`
+//! converts (R3540003).
 
 use jackioh_engine::prelude::*;
 
@@ -28,7 +28,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through issue #7203 its hits converted to Toxic and dealt nothing (R3540003).
+/// R767000: the conversion (R3540003).
 pub fn script_before_7203() -> CardScripts {
     let converts = || StaticFlags {
         damage_is_toxic: Some(true),

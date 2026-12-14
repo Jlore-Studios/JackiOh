@@ -2119,10 +2119,9 @@ mod tests {
             .expect_in_zone(&archivist, "exile");
     }
 
-    /// R4065000, R7203005: a 4/4 on the side on turn its Burn 5 destroys at this turn's end (R7203000) attacks
-    /// nothing next turn; with Burn 3 it does. A Radiant Wrong-House Attacker its Toxic 5 destroys at its
-    /// next start is back with Rush (R83): a Unit, not the hero; under Burn 5, off turn, it may still attack
-    /// either before the Burn ticks at that turn's end.
+    /// R4065000, R7203005: a 4/4 on the side on turn its Burn 5 destroys attacks nothing next turn; with Burn
+    /// 3 it does. A Radiant Wrong-House Attacker its Toxic 5 destroys is back with Rush (R83): a Unit, not the
+    /// hero; under Burn 5, off turn, it attacks either first.
     #[test]
     fn r4065000_r7203005_a_unit_its_burn_destroys_first_could_attack_no_one_next_turn() {
         jackioh_cards::register_all();
@@ -2198,15 +2197,14 @@ mod tests {
 
     /// S+ #42 Force Projector, a Field Spell: the first 5 damage its side would take each turn is nullified.
     const PROJECTOR: &str = "stinkyscapeplus-042";
-    /// S+ #153 Noxious Rounds, a 1/1, as it played through #7203: "Damage dealt is Toxic." (`converting`).
+    /// S+ #153 Noxious Rounds before #7203: "Damage dealt is Toxic." (`converting`).
     const NOXIOUS: &str = "stinkyscapeplus-153";
     /// A 3/3 with no text.
     const THREE_THREE: &str = "stand-in (1) 3/3";
     /// The life p1's hero starts `armed` boards at, below its starting life so a heal shows.
     const ARMED_LIFE: i32 = 20;
 
-    /// R7203002: Noxious Rounds' damage now lands and adds Toxic, so no card prints the conversion; these
-    /// boards register its script through #7203 (R767000), whose `damageIsToxic` the engine still runs.
+    /// R7203002: no card prints the conversion now; this registers Noxious Rounds' old one (R767000).
     fn converting() {
         let converts = jackioh_engine::Script {
             static_flags: Some(jackioh_engine::StaticFlags {

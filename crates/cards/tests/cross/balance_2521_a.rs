@@ -1405,8 +1405,7 @@ fn b20_r4665004_base_flak_weights_its_amounts_60_33_7_lowest_first() {
 #[test]
 fn b20_r7203003_flak_mk5_s_lucky_1_rolls_twice_per_target_and_keeps_the_higher() {
     // Over 1–3 at 60/33/7 (R4665004) the higher of two rolls is 1 at 36%, 2 at about 50%, 3 at about 13.5%;
-    // one roll alone would make 1 commonest and 3 a fourteenth. Since #7203 the Lucky 1 is Flak mk5's, on
-    // both faces; Flak mk3's and mk4's Radiant faces print none (R7203003).
+    // one roll alone would make 1 commonest and 3 a fourteenth.
     let rolled = amounts(FLAK_V5, false, "b20-lucky", 200, &untuned);
     assert_eq!(rolled.len(), 200 * ENEMIES_A_ROUND * rounds_on(FLAK_V5, 2, false));
     let (ones, twos, threes) = (tally(&rolled, 1), tally(&rolled, 2), tally(&rolled, 3));

@@ -80,11 +80,10 @@ mod tests {
         assert_eq!(hero_burn_of(s.state(), P1), 0);
     }
 
-    /// R4154000, R7203000: the Burn ticks once at the end of the enemy's turn, then is gone.
+    /// R7203000: the Burn ticks once at the end of the enemy's turn, then is gone.
     fn ticks_once(radiant: bool) {
         let mut s = brewed(radiant);
         s.activate(ID, json!({}));
-        // R7203000: an enemy's Burn waits through their turn and ticks at its end.
         s.end_turn();
         s.expect_stats(ENEMY, json!({ "health": 5 }));
         s.expect_health(P2, HERO);

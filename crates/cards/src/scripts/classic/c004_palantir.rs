@@ -3,11 +3,11 @@
 //! move, no fatigue, no cast on draw), and the lowest of several holds. The steal answers their announce
 //! (§10.5 step 3a) as a Counter (§6.3, R448): canceled before it moves, it goes to your hand as
 //! yours (§3.2, R12; a full hand burns it, R317), then you cast it (R831001, R70: a play, answered
-//! too), every choice random and each target aimed your way (R452, R656). It answers the (1) Cost Spells
-//! (R7203003; (2) from R3139000 to #7203) by their own cost out of play (R65: an X Spell is 0, R396), Books or not. The base face
+//! too), every choice random and each target aimed your way (R452, R656). It answers (1) Cost Spells
+//! (R7203003) by their own cost out of play (R65: an X Spell is 0, R396). The base face
 //! Tributes itself unasked, then counters; not a Trap, it answers after the traps the announce woke
 //! (§10.3), the play waiting on `state.work` (R113). The Radiant face counts steals in `memory.stolen`.
-//! `script_v0_5_11o` keeps the (1) Cost answer and `script_before_7203` the (2) Cost one for replays (R767000).
+//! `script_v0_5_11o` and `script_before_7203` are for replays (R767000).
 
 use jackioh_engine::effects::{cast, counter_play, remember, sacrifice};
 use jackioh_engine::prelude::*;
@@ -123,7 +123,7 @@ pub fn script() -> CardScripts {
     palantir(STOLEN_COST)
 }
 
-/// R767000: the (2) Cost answer from R3139000 until #7203.
+/// R767000: the (2) Cost answer (R3139000).
 pub fn script_before_7203() -> CardScripts {
     palantir(STOLEN_COST_BEFORE_7203)
 }
@@ -168,12 +168,12 @@ mod tests {
         }))
     }
 
-    /// R7203003: a (1) Cost Spell as printed, its own cost out of play (R65).
+    /// A (1) Cost Spell (R7203003).
     fn dear(def: &str) -> Value {
         json!({ "def": def })
     }
 
-    /// A (1) Cost Spell made (2) by a `costMod` of 1: no longer answered since #7203.
+    /// A (1) Cost Spell made (2).
     fn dearer(def: &str) -> Value {
         json!({ "def": def, "costMod": 1 })
     }
@@ -493,7 +493,6 @@ mod tests {
                 assert!(revived.players.p1.graveyard.iter().any(|card| card.id == book.id));
             }
 
-            /// R7203003; Palantir stays.
             #[test]
             fn r7203003_a_2_cost_spell_is_no_longer_stolen_it_resolves_for_its_player() {
                 crate::register_all();

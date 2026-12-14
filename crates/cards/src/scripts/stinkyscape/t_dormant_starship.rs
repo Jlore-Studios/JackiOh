@@ -456,8 +456,7 @@ mod tests {
         }
     }
 
-    /// R77, §5.2: a Radiant hull wears each fused piece's Radiant face: its stats, and no Lucky, which neither
-    /// Flak mk3 face prints since #7203 (R7203003).
+    /// R77, §5.2: a Radiant hull wears each fused piece's Radiant face.
     #[test]
     fn r77_r7203003_a_radiant_hull_wears_each_pieces_radiant_face() {
         let (mut s, ship) = built_starship(
@@ -491,7 +490,7 @@ mod tests {
                 vec![record(AP_ROUNDS, radiant), record(FLAK_V3, radiant)],
                 "radiant {radiant}"
             );
-            // Each piece's printed stats on its fused face, summed; no Flak mk3 face prints Lucky.
+            // Each piece's printed stats on its fused face, summed.
             let stats = s.stats(ship.as_str());
             let (rounds, flak) = (printed(AP_ROUNDS, radiant), printed(FLAK_V3, radiant));
             let expected = (rounds.0 + flak.0, rounds.1 + flak.1);

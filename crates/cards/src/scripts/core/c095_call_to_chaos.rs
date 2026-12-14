@@ -1039,7 +1039,7 @@ mod tests {
             let fauci = must(s.unit(P2, 1), "the radiant #91");
 
             s.attack(&golem, &fauci);
-            s.expect_stats(&fauci, json!({ "health": 6 })); // 14 − 8 (R7203003)
+            s.expect_stats(&fauci, json!({ "health": 6 })); // 14 − 8
             s.expect_stats(&golem, json!({ "health": 8 })); // the 2 back was negated whole
             assert_eq!(s.card(&golem).divine_shield_spent, Some(true));
             let now = s.card(&golem).clone();

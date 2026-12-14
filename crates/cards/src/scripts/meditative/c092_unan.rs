@@ -1,5 +1,4 @@
-//! M #92 Unan (SPEC §8.8 row 92, §4.4, R1204, R460, R44, R59, R7203003): Armor 1 since #7203, Radiant
-//! Armor 4.
+//! M #92 Unan (SPEC §8.8 row 92, §4.4, R1204, R460, R44, R59, R7203003).
 //! `ReplacementDef { id: "92-lethal-guard", on: LethalHit, instead: redirect SelfCard }` (R1204): §4.4
 //! step 4a opens for Units too, so a fatal hit on a friendly ally goes to Unan through its own Armor,
 //! each Unan catching a given hit once.
@@ -38,7 +37,7 @@ mod tests {
     const ALLY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // A plain Unit to guard.
     const STRIKER: &str = "classic-049"; // Anti-Greed Machine: A plain Unit to strike with.
     const VITAL_KILL: &str = "classic-029"; // Book of Vital Kill: Sets a declared hero's health to 13.
-    const HEAVY: &str = "stand-in (4) 13/14 R39/42"; // 13 through Armor 1 leaves Unan 1 (R7203003).
+    const HEAVY: &str = "stand-in (4) 13/14 R39/42";
     const BURN: &str = "classic-036"; // Burn: deal 2 damage to any unit or hero
     const GOLEM: &str = "core-055"; // Lava Golem: Taunt
     const GHOST: &str = "classic-089"; // Paul Allen's Ghost: Divine Shield

@@ -42,7 +42,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through issue #7203 its hits converted to Toxic and dealt nothing (R3540003).
+/// R767000: the conversion (R3540003).
 pub fn script_before_7203() -> CardScripts {
     CardScripts {
         base: maomao(false, true),

@@ -2234,8 +2234,7 @@ mod r3822000_burn_and_toxic {
         out
     }
 
-    /// R7203001: `card` with its Attack lowered by `burn`, as a Burn lowers it, and no counter: what a Burned
-    /// unit's worth is read against.
+    /// R7203001: `card` with its Attack lowered by `burn` and no counter.
     fn lowered(card: &CardInstance, burn: i32) -> CardInstance {
         let mut out = card.clone();
         out.buffs.attack -= burn;

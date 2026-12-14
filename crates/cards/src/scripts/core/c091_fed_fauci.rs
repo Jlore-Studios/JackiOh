@@ -4,8 +4,7 @@
 //! `damage` event, so the trigger counts EVENTS, one per instance. R78: leaving the field resets counters.
 //! The condition is R99's `when`, read as the queued trigger resolves (R2271000), and also a guard in
 //! `run`. R280: the preview is the mana its next start of turn gives, off its own Plague Counters
-//! (public, §10.8). R7203004: damage it deals also applies that much Toxic (`damage_also_toxic`, R5239007);
-//! `script_before_7203` keeps the face without it.
+//! (public, §10.8). R7203004: its damage also applies that much Toxic (R5239007).
 
 use jackioh_engine::prelude::*;
 

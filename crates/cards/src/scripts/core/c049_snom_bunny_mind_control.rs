@@ -6,7 +6,7 @@
 //! the spell still counts as played. `script_v0_3_7b` (R767000) keeps the older
 //! steal of any enemy permanent and `script_v0_5_11o` that of an enemy Unit only, both with no Float, for replays.
 //! "Float reduces cost" (§6.2, R1563000) is the engine's `float_reduces_cost`, a hand trigger (R464), never
-//! in the deck (R2657002); at (5) since #7203 (R7203003) it needs a Float or extra mana (§2.3).
+//! in the deck (R2657002); at (5) it needs a Float or extra mana (§2.3).
 //! Placement is §6.3 Steal and R15; no room destroys the card, past Indestructible (R4205000). Control is
 //! field-only (R12): only `controller` moves; the rest stays (R78 is about leaving). `set_radiant` is the
 //! flag alone (R74): no Cry re-fires (R22); it resolves by instance id, so the zone move cannot make it miss.
@@ -72,7 +72,7 @@ mod tests {
     const TOKEN_MAKER: &str = "core-015";
     const WEAPONS: &str = "core-014";
 
-    /// Costs (5) since #7203 (R7203003), past the harness's 4 mana: a game gives p1 the mana.
+    /// Costs (5), past the harness's 4 mana: a game gives p1 the mana.
     const COST: i32 = 5;
 
     fn offered(state: &GameState, card: &CardInstance) -> Vec<Vec<String>> {

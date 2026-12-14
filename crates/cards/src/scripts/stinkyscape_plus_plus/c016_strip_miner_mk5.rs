@@ -56,7 +56,7 @@ mod tests {
     const GAINED: usize = 3;
     const USES: usize = 2;
     const TUNED: i32 = 5;
-    /// Unlucky 2 since issue #6510 (R6510000), Unlucky 1 since #7203 (R7203003).
+    /// Unlucky 1 (R7203003).
     const NET_LUCK: i32 = -1;
     const SEEDS: usize = 12;
     const LUCK_SEEDS: usize = 50;

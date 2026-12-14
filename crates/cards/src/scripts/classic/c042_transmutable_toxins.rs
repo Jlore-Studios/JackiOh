@@ -153,7 +153,7 @@ mod tests {
                 let first = s.hand(PlayerId::P1).first().map(|card| card.id.clone()).unwrap_or_else(|| ECLIPSE.to_string());
                 s.play(&first, json!({ "targets": [{ "pick": "instance", "instanceId": theirs }] }));
                 assert_eq!(tokens_on(&s, PlayerId::P2, 1), 1);
-                s.expect_stats(&theirs, json!({ "attack": 0, "maxHealth": 6, "health": 3 })); // Fed Fauci 1/7 (R7203003)
+                s.expect_stats(&theirs, json!({ "attack": 0, "maxHealth": 6, "health": 3 }));
                 let first = s.hand(PlayerId::P1).first().map(|card| card.id.clone()).unwrap_or_else(|| ECLIPSE.to_string());
                 s.play(&first, json!({ "targets": [{ "pick": "instance", "instanceId": mine }] }));
                 assert_eq!(tokens_on(&s, PlayerId::P1, 1), 1);
