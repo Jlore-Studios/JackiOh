@@ -45395,7 +45395,7 @@
       "stopped_at": "2026-12-14T20:35:04Z",
       "stopped_by": "jgoetzmann",
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 2
     },
     "7234": {
       "action": "build",
