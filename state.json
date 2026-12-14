@@ -45118,6 +45118,7 @@
           }
         ],
         "head": "2d0c383ef37f4cd0d784b365ed9e7c105e14fa70",
+        "interruptions": 0,
         "kind": "build",
         "model": "opus",
         "provider": "claude-4",
