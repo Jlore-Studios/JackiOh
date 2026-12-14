@@ -416,10 +416,8 @@ pub fn meet_kill_deadlines(state: &mut GameState, killer_id: &str) {
     });
 }
 
-/// R963, MD-C4 (Meditative #39.5): "Allure every enemy Unit": each enemy pile top (not carried, R446, nor
-/// under a Stack, R13) is stolen at the Allurer's next turn start, or destroyed with no open zone; one entry
-/// each, watching its stay (R174), marked (R437), outliving the Allurer (R76). A Spell's skips the Immune to
-/// Spells (R4453000).
+/// R963, MD-C4 (Meditative #39.5): "Allure every enemy Unit" (pile tops, R446, R13), one entry each (R174,
+/// R437, R76); a Spell's skips the Immune to Spells (R4453000).
 pub fn allure_enemy_units() -> Effect {
     Effect::new("allureEnemyUnits", move |ctx| {
         let owner = ctx.controller;
@@ -496,6 +494,19 @@ pub fn allure_unit(args: AllureUnitArgs) -> Effect {
         };
         if let Some(unit) = unit {
             schedule_allure(ctx, owner, &unit);
+        }
+    })
+}
+
+/// R5865600 (VG #16): the running card Allured by its controller's opponent.
+pub fn allured_by_enemy() -> Effect {
+    Effect::new("alluredByEnemy", move |ctx| {
+        let Some(me) = ctx.self_.as_ref().map(|card| card.id.clone()) else {
+            return;
+        };
+        let allurer = opponent_of(ctx.controller);
+        if allure_candidates(ctx, allurer).iter().any(|unit| unit.id == me) {
+            schedule_allure(ctx, allurer, &me);
         }
     })
 }

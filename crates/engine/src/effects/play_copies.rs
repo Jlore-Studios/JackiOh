@@ -62,3 +62,62 @@ pub fn add_play_copies(args: AddPlayCopiesArgs) -> Effect {
         }
     })
 }
+
+/// R5865309 (VG #81.4 Mimicked The Hollow): what a copy of the last Spell or Unit `player` played costs, its
+/// printed cost (X as 0, an Embiggen card its normal price) less `discount`, never below 0; `None` with none.
+pub fn last_played_copy_price(
+    state: &crate::state::GameState,
+    player: crate::wire::PlayerId,
+    discount: i32,
+) -> Option<i32> {
+    let play = crate::recursion_log::last_spell_or_unit_played(state, player)?;
+    let printed = match crate::catalog::def_of(Some(state), &play.def_id).cost {
+        crate::wire::CardCost::Fixed(cost) => cost,
+        crate::wire::CardCost::X => 0,
+        crate::wire::CardCost::Embiggen { base, .. } => base,
+    };
+    Some((printed - discount).max(0))
+}
+
+/// `castLastPlayed`'s argument.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct CastLastPlayedArgs {
+    /// Taken off the copy's printed cost (#81.4's 2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub discount: Option<i32>,
+    /// The copy costs nothing (#81.4 Radiant).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub free: Option<bool>,
+}
+
+/// R5865309: "Play a copy of the last Spell or Unit you played (for (2) less)": the controller pays the price
+/// (`last_played_copy_price`) and casts a new copy on that play's face, choosing as a play would (R70); with no
+/// such play, or mana short of the price, nothing happens.
+pub fn cast_last_played(args: CastLastPlayedArgs) -> Effect {
+    Effect::new("castLastPlayed", move |ctx| {
+        let player = ctx.controller;
+        let Some(play) = crate::recursion_log::last_spell_or_unit_played(ctx.sink.state, player) else {
+            return;
+        };
+        let price = if args.free == Some(true) {
+            0
+        } else {
+            last_played_copy_price(ctx.sink.state, player, args.discount.unwrap_or(0)).unwrap_or(0)
+        };
+        if !crate::credit::can_pay(ctx.sink.state, player, price) {
+            return;
+        }
+        crate::credit::pay_mana(ctx.sink.state, player, price);
+        let cast = crate::effects::cast::cast_new(crate::effects::cast::CastNewArgs {
+            def: crate::effects::cast::CastNewDef::Def(crate::effects::cast::CastDef {
+                def_id: play.def_id.clone(),
+                radiant: Some(play.radiant),
+            }),
+            radiant: None,
+            how: Default::default(),
+        });
+        (cast.apply)(ctx);
+    })
+}

@@ -249,10 +249,10 @@ anything not listed (CLAUDE.md rule 3).
   alone, and its text runs, then every option in the order printed. Mighty is being Embiggened, so
   Mountaintop Garden's stamp (R5109000) plays a Heroic card Mighty at its normal price, as it does any
   embiggen card. A premium other than mana (Overload, a card given to the opponent) is the Mighty version's
-  own text, paid as it resolves, at a dearer price equal to the normal one. v5 adds premiums and conditions
-  the Heroic part builds (VG3): a Tribute (#44), discarding your hand (#54), and a Mighty that turns on by
-  itself while the card waits in hand (#38 after its holder has been Unlucky N times, #69 after a card whose
-  name holds M, O, U, S and E is played). A cast is never Mighty: one option, its caster's pick, or at random for a random
+  own text, paid as it resolves, at a dearer price equal to the normal one; a Tribute (#44) or whole-hand (#54)
+  premium is a Mighty term paid at §10.5 step 2 (R5865400). A Mighty may instead open in hand, after Unlucky
+  outcomes (#38, R5865402) or a play spelling its letters (#69, R5865401), at the normal price; the options a
+  card resolved with are kept as its own text, each cued by its key (R5865403). A cast is never Mighty: one option, its caster's pick, or at random for a random
   cast (R452).
 
 - **Activate Attack** (v5, Engine A). An Activate whose use stands in for one of the Unit's attacks: it is
@@ -280,7 +280,7 @@ where v5 did not change the card; Capacitor Plate's are #92's.
 | 5 | The hero's max health and health go up by 10 (Radiant 20) while it acts; when it stops, max health goes down by 10 and health is lowered only as far as the new max (Hearthstone's aura rule). |
 | 6 | A Trap. A **damaging Spell** is one the catalog marks `dealsDamage` (R1748001, the existing mark R1859005's pools read). The Trap reveals as an opponent's damaging Spell is cast, before it resolves; its controller's Units and hero gain Armor 5 until the end of that turn (Radiant: Armor 10 until the end of its controller's next turn). The base face's "casts a spell" is the same damaging Spell that revealed it. |
 | 7 | Armor 2 (Radiant 4) to its controller's hero and Units while it acts (an Armor aura). The hero takes 15% (Radiant 30%) less from each hit, the cut rounded down, after Armor (§4.4 step 3, beside the hero divisors). |
-| 8 | Its controller's Units and hero are Immune to Spells while it acts. Radiant: the first Spell the opponent plays each turn is Countered (§6.3) as it is played. |
+| 8 | Its controller's Units and hero are Immune to Spells while it acts. Radiant: the first Spell the opponent plays each turn is countered (§6.3) as it is played. |
 | 9 | A hit cap (§4.4 step 3): no hit takes more than 60% (Radiant 40%) of the target's max health, rounded down, from its controller's Units or hero. The braces' "60%" on the Radiant face repeats the base's and is read as 40%. |
 | 10 | At the end of its controller's turn it heals each of their Units and their hero that has taken no damage since the start of the opponent's last turn: 40% of its missing health, rounded down (Radiant: 50% of its max health). |
 | 11 | #10's end of turn, and an Activate with an extra turn cooldown (R1841000): heal every Unit of yours and your hero 40% of missing health (Radiant 50% of max), rounded down. |
@@ -404,6 +404,12 @@ helpers; it may not rename these. "Exists" points at code on `main` today. Every
   when Mighty, else the declared one), in reach through the prelude.
 - No new play field: the Mighty play is the embiggen play (`embiggen: true`), so `legal_actions`, the
   refusal, the AI's enumeration, the view's `embiggenCost` and the client's embiggen choice all serve it.
+- R5865400 to R5865403 (the v5 Heroic cards): `StaticFlags.mighty` (`heroic::MightyTerms`: `tribute`,
+  `discardHand`, `unlucky`, `letters`, `eitherPlayer`), `CardInstance.heroic` (`HeroicMemory`: hand
+  progress, then the options kept), `PlayerState.unlucky` and `unlucky.rs` (`unlucky_count`), the cues
+  `heroicOption` and `unlucky`, `CardView.heroic` and `UnitView.heroic` (`HeroicView`), and for scripts
+  `heroic_option_effects`, `option_cue`, `has_option`, `granted_by`, `keywords_by_option`, `mighty_open`,
+  `spells`, in the prelude.
 - Owed by the cards: the card-text lint (`tests/cross/card_text.rs`) names "Embiggened (+N):" for an
   embiggen card's dearer version, so the first Heroic card teaches it "Mighty (+N):" for a card declaring
   `MIGHTY`; the client's labels for the options (`modeText.ts`); the "Heroic" glossary term (§6.3), which takes
@@ -425,7 +431,7 @@ them now. A card that needs none of them is built from what exists (the list aft
 | A3 | "Damaged on turn" trackers for Units and the hero (took no damage since your last turn) | #10, #11 |
 | A4 | Attackable only by a rarity (an attacker's catalog rarity) | #4.1 |
 | A5 | A hero max-health aura (Hearthstone's aura rule when it ends) | #5 |
-| A6 | A hero Immune to Spells aura, and "the first Spell your opponent plays each turn is Countered" | #8 |
+| A6 | A hero Immune to Spells aura, and "the first Spell your opponent plays each turn is countered" | #8 |
 | A7 | A percent heal multiplier beside `heal_multiplier_of`, and a heal watcher (a Unit healed; Lifesteal healed in all) | #29, #92 |
 | A8 | A Trap that reveals on an opponent's damaging Spell; the catalog's `dealsDamage` (R1748001) classifies, and R1859005's pool filter already reads it | #6 |
 | A9 | **Activate Attack** (VG2): an Activate that spends an attack | #35 (#36 summons it), #63 |
@@ -514,7 +520,7 @@ both ids. Built in its own worktree now.
 
 **Part C: set plumbing and every entry** (the foundation). `SetName::Vainglorious` held, the tags, the census,
 the §8.16 note, §7's held table, every entry that has text with its catalog entry, fixture row, radiant-audit
-row, text, sound and FX placeholders, and a `STUB (#5865):` script per entry that the card slices replace.
+row, text, sound and FX placeholders, and a `STUB (#5865)` script per entry that the card slices replace.
 
 **Engine A, Engine B and Heroic** (VG3 E4) are built in parallel with part C; the AI's Crit weight and the
 client's visuals (the Crit "!", the Heroic labels, the glossary terms, the set mark) likewise.

@@ -98,3 +98,76 @@ pub fn summon_played_copies(args: SummonPlayedCopiesArgs) -> Effect {
         }
     })
 }
+
+/// `summonFromDeaths`'s argument.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct SummonFromDeathsArgs {
+    /// The strongest first (printed Attack plus Health, then cost) instead of at random.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub strongest: Option<bool>,
+    /// Given each one summoned (#81.5 Radiant's +2/+2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub buff: Option<AttackHealth>,
+}
+
+/// R5865310: a death's printed Attack plus Health on the face it died with, then its cost.
+fn strength_of(state: &crate::state::GameState, death: &crate::recursion_log::DeathRecord) -> (i32, i32) {
+    let def = crate::catalog::def_of(Some(state), &death.def_id);
+    let face = if death.radiant { &def.radiant } else { &def.base };
+    let cost = match def.cost {
+        crate::wire::CardCost::Fixed(cost) => cost,
+        crate::wire::CardCost::Embiggen { base, .. } => base,
+        crate::wire::CardCost::X => 0,
+    };
+    (face.attack.unwrap_or(0) + face.health.unwrap_or(0), cost)
+}
+
+/// R5865310 (VG #81.5 Mimicked Bloodreaver): "Fill your board (front spaces only) with random friendly Units
+/// that died this game": one death of the controller's (the recursion log's, R4589000) per open unit zone, left
+/// to right, each death used once, on the face it died with; `strongest` takes them strongest first. Tokens
+/// come back as any death does; no deaths or no room: nothing (R129).
+pub fn summon_from_deaths(args: SummonFromDeathsArgs) -> Effect {
+    Effect::new("summonFromDeaths", move |ctx| {
+        let player = ctx.controller;
+        let mut pool: Vec<crate::recursion_log::DeathRecord> =
+            crate::recursion_log::deaths_this_game(ctx.state, player)
+                .into_iter()
+                .filter(|death| {
+                    find_def(Some(ctx.state), &death.def_id).is_some_and(|def| def.type_ == CardType::Unit)
+                })
+                .collect();
+        if args.strongest == Some(true) {
+            // A stable sort: among equals, the earlier death first.
+            let state: &crate::state::GameState = ctx.state;
+            pool.sort_by_key(|death| std::cmp::Reverse(strength_of(state, death)));
+        }
+        for slot in fill_board_zones(ctx.state, player) {
+            if pool.is_empty() {
+                return;
+            }
+            let index = if args.strongest == Some(true) {
+                0
+            } else {
+                let indices: Vec<usize> = (0..pool.len()).collect();
+                ctx.rng.pick(&indices).copied().unwrap_or(0)
+            };
+            let death = pool.remove(index);
+            let at = SummonPlacement {
+                lane: Some(slot.lane),
+                radiant: death.radiant.then_some(true),
+                ..Default::default()
+            };
+            let Some(summoned) = summon_fresh(ctx, &death.def_id, player, &at) else {
+                continue;
+            };
+            if let Some(buff) = args.buff
+                && let Some(live) = crate::state::find_instance_mut(ctx.state, &summoned.id)
+            {
+                live.buffs.attack += buff.attack;
+                live.buffs.health += buff.health;
+            }
+        }
+    })
+}

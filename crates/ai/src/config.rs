@@ -117,6 +117,14 @@ pub const AI_FINALIST_RESERVE_DIVISOR: usize = 2;
 /// (400 games): inconclusive, edge 0.01 (−0.004 to 0.024), 2 decided; the scene tests settle it (R4319000).
 pub const AI_LOST_EXTRA_WORLDS: usize = 9;
 
+/// R5865501: the reseeded copies of each world a lethal line must also win on when a chance crit could roll
+/// on its way (`lethal::wins_on`): a line that leans on a crit of odds p passes about p^(worlds × (1 + this)),
+/// at `AI_BUDGET`'s 3 worlds p^15, so a sure crit's lethal is taken and a coin flip's is not. Unscreened.
+pub const AI_CRIT_LETHAL_RESEEDS: usize = 4;
+
+/// R5865501: what a reseeded copy's seed adds to its world's before the copy's number.
+pub const AI_CRIT_RESEED_MARK: &str = ":crit-reseed-";
+
 /// R2102000: the stream the practice AI's lethal hint (`lethal::lethal_hint`, SPEC §9.9) draws its
 /// worlds from: its own, never the match's nor the AI's, so asking it moves no other stream.
 pub const LETHAL_HINT_SEED: &str = "ai:lethal-hint";
@@ -354,7 +362,7 @@ pub struct AiSearch {
     pub expensive_def_ids: &'static [&'static str],
     /// Nodes a Play of an `expensive_def_ids` card pays beyond the one every `simulate` takes.
     pub expensive_def_nodes: i32,
-    /// R5679000: cards whose Start of turn ranks every shipped card (S #147.2 Wardrum Blob): a step that
+    /// R5679000: cards whose Start of turn ranks every shipped card (S #147.2 Wardrum Blob, VG #83): a step that
     /// starts a turn pays `expensive_def_nodes` for each its player's field holds.
     /// Test-pinned: a Start of turn on each face; and every catalog card with one on each face is listed or
     /// waived with its reason in `TURN_SCORER_WAIVED` (#6880).
@@ -469,7 +477,7 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     fat_budget_nodes: 600,
     expensive_def_ids: &["core-097", "classicplus-027"],
     expensive_def_nodes: 100,
-    turn_scorer_def_ids: &["stinkyscape-147-2"],
+    turn_scorer_def_ids: &["stinkyscape-147-2", "vainglorious-083"],
     memo_steps: 8,
     ai_turn_trap_ids: &["core-096"],
     ai_turn_trap_nodes: 40,
@@ -488,6 +496,9 @@ const CLEARED_2026_11_13: &str = "Hard plays it: no Hard flag in pass 1 of sweep
 const CLEARED_2026_11_29: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-11-29.md";
 /// Absent from `SHADOW_WATCH`: Hard played it in pass 1 of `training/history/sweep-2026-12-08.md`, unflagged.
 const CLEARED_2026_12_08: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-12-08.md";
+
+/// #5865: a held Vainglorious card's Activate, built after every sweep of record.
+const VG_UNJUDGED: &str = "unjudged: its Activate came in #5865 (2026-12-14), a held set's card no sweep has dealt yet, so no sweep flag lists it";
 
 /// #6880: the reason each `TURN_SCORER_WAIVED` card is not listed.
 const NO_RANKING: &str = "its Start of turn resolves without ranking every shipped card";
@@ -582,6 +593,7 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("traininggrounds-019", NO_RANKING),
     ("traininggrounds-020", NO_RANKING),
     ("traininggrounds-060", NO_RANKING),
+    ("vainglorious-030", NO_RANKING),
 ];
 
 /// #6770: the cards with an Activate on both faces that `AI_SEARCH.activation_line_def_ids` leaves out, each
@@ -942,8 +954,22 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplusplus-022", CLEARED_2026_12_08),
     ("vainglorious-012", VG_B_ACTIVATE),
     ("vainglorious-015", VG_B_ACTIVATE),
+    ("vainglorious-018", VG_UNJUDGED),
+    ("vainglorious-019", VG_UNJUDGED),
+    ("vainglorious-021", VG_UNJUDGED),
+    ("vainglorious-025", VG_UNJUDGED),
+    ("vainglorious-035", VG_UNJUDGED),
+    ("vainglorious-040", VG_UNJUDGED),
+    ("vainglorious-041", VG_UNJUDGED),
     ("vainglorious-056", VG_B_ACTIVATE),
+    ("vainglorious-063", VG_UNJUDGED),
     ("vainglorious-064", VG_B_ACTIVATE),
+    ("vainglorious-070", VG_UNJUDGED),
+    ("vainglorious-072", VG_UNJUDGED),
+    ("vainglorious-073", VG_UNJUDGED),
+    ("vainglorious-076", VG_UNJUDGED),
+    ("vainglorious-084", VG_UNJUDGED),
+    ("vainglorious-089", VG_UNJUDGED),
 ];
 
 /// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer
@@ -1054,6 +1080,10 @@ pub struct KeywordWeights {
     /// worst of the extra rolls. Counted as `lucky` is, once for each entry whatever its n.
     #[serde(rename = "Unlucky")]
     pub unlucky: f64,
+    /// R5865500: no flat worth: the share of a crit's expected extra damage (`crits::crit_odds`, doubling's
+    /// extra half) priced at `attack`'s weight, by the live odds on the field and the printed Crit in hand.
+    #[serde(rename = "Crit")]
+    pub crit: f64,
 }
 
 impl KeywordWeights {
@@ -1085,6 +1115,7 @@ impl KeywordWeights {
             KeywordKind::Evasive => Some(self.evasive),
             KeywordKind::Fragile => Some(self.fragile),
             KeywordKind::Unlucky => Some(self.unlucky),
+            KeywordKind::Crit => Some(self.crit),
             _ => None,
         }
     }
@@ -1544,6 +1575,8 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
         // R5223001: by reasoning, unscreened: `lucky` negated, since net luck is Lucky less Unlucky
         // (R5236020) and Lucky 1 with Unlucky 1 rolls as no luck.
         unlucky: -0.2,
+        // R5865500: by reasoning, unscreened (#5865): a crit's expected extra damage counts as Attack does.
+        crit: 1.0,
     },
     spell_damage: 0.5,
     brittle_discount: 0.5,
@@ -2038,16 +2071,23 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("traininggrounds-010", CLEAR_UNLISTED),
     ("traininggrounds-039", CLEAR_UNLISTED),
     ("vainglorious-001", VG_B_CLEAR),
+    ("vainglorious-031", CLEAR_NO_REMOVAL),
 ];
 
 /// #7155: the cards of the test module's `perfect` shape that `AI_SEARCH.expensive_def_ids` leaves out. The
 /// AI never reads it.
 /// Test-pinned: sorted, reasoned, unlisted, of that shape; and every such card is listed or here.
-pub const EXPENSIVE_WAIVED: &[(&str, &str)] = &[(
-    "felinorsvshumans-112",
-    "its \"perfect\" names the Perfect Module it may Discover; its Cry offers Modules by cost, from the four \
-     dearest, and never calls the §10.7 scorer",
-)];
+pub const EXPENSIVE_WAIVED: &[(&str, &str)] = &[
+    (
+        "felinorsvshumans-112",
+        "its \"perfect\" names the Perfect Module it may Discover; its Cry offers Modules by cost, from the four \
+         dearest, and never calls the §10.7 scorer",
+    ),
+    (
+        "vainglorious-083",
+        "its Play ranks nothing: its Start of turn ranks every shipped card, which turn_scorer_def_ids lists",
+    ),
+];
 
 /// #7155: an answer that plays out no turn.
 const ANSWER_IN_STEP: &str = "its answer resolves inside the attack's step and plays out no turn, which is what \
@@ -2356,6 +2396,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
         evasive: 0.0,
         fragile: 0.0,
         unlucky: 0.0,
+        crit: 0.0,
     },
     spell_damage: 0.0,
     brittle_discount: 0.0,
@@ -3177,6 +3218,7 @@ mod tests {
             evasive,
             fragile,
             unlucky,
+            crit,
         } = keyword;
         assert_eq!(taunt, 1.5, "taunt");
         assert_eq!(divine_shield, 2.0, "divine_shield");
@@ -3203,6 +3245,7 @@ mod tests {
         assert_eq!(evasive, 0.0, "evasive");
         assert_eq!(fragile, 0.0, "fragile");
         assert_eq!(unlucky, 0.0, "unlucky");
+        assert_eq!(crit, 0.0, "crit");
 
         let AiMulligan { keep_max_cost } = GREEDY_MULLIGAN;
         assert_eq!(keep_max_cost, 3, "GREEDY_MULLIGAN.keep_max_cost");

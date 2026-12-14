@@ -2629,7 +2629,11 @@ fn hidden_from(state: &GameState, viewer: PlayerId) -> HiddenSet {
         };
     let rival = opponent_of(viewer);
     if state.result.is_none() && !crate::revealed_hand::hand_revealed_to(state, rival, viewer) {
+        // R5865300: but a card revealed one at a time.
         for card in &state.players[rival].hand {
+            if crate::revealed_hand::hand_card_revealed_to(state, card, viewer) {
+                continue;
+            }
             hide(&mut ids, &card.id, &card.def_id, format!("{rival}'s hand"), true);
         }
     }
@@ -4370,7 +4374,9 @@ fn plain_combat(
             | GameEvent::Redirected { .. }
             | GameEvent::TurnEnded { .. }
             | GameEvent::TurnAutoEnded { .. }
-            | GameEvent::TurnCutShort { .. } => return false,
+            | GameEvent::TurnCutShort { .. }
+            // R5865607: the forecast rolls no crit (R5865550).
+            | GameEvent::Damage { crit: Some(true), .. } => return false,
             _ => {}
         }
     }

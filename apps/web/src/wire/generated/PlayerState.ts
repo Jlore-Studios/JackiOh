@@ -211,4 +211,8 @@ tipsy?: WoozyCounter,
  * R3560000: the once-a-game firsts this player has used, by key (S+ #120, #121); absent until the first,
  * so a game without one hashes as before.
  */
-onceAGame?: Array<string>, };
+onceAGame?: Array<string>, 
+/**
+ * R5865402: this player's Unlucky outcomes.
+ */
+unlucky?: number, };
