@@ -406,15 +406,17 @@ mod r290_the_tutorial_tier_by_play {
     }
 
     /// R290, R7130000 on seeds 1–8 the same greedy wins against AI_TUTORIAL at least the margin over Easy the
-    /// gate rule asks
+    /// gate rule asks. The name, older than R7130000, still says "by at least 1": `.github/ci/daily-times.toml`
+    /// keys this test's runner time by it, and the bot selftest fails on a key no daily test bears, so the
+    /// name changes only with that key.
     #[test]
     #[ignore = "daily: the tier's 21 games; r290_tier_game_seats_…, r7130000_the_comparison_with_easy_… and the engine's R290 tests hold the rule per pull request"]
     #[expect(
         clippy::disallowed_methods,
         reason = "std::io::stdout: the daily result line goes past the test harness's capture, as the gates' do"
     )]
-    fn r290_r7130000_on_seeds_1_8_the_same_greedy_wins_against_ai_tutorial_the_margin_over_easy_the_gate_rule_asks()
-     {
+    fn r290_on_seeds_1_8_the_same_greedy_wins_more_games_against_ai_tutorial_than_against_easy_by_at_least_1()
+    {
         let easy_games = run(Tier::Easy);
         assert_eq!(easy_games.len() as i32, TUTORIAL_TIER.easy_games);
         let tutorial = wins_of(run(Tier::Tutorial), Some(TUTORIAL_TIER.easy_games));
