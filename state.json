@@ -44949,7 +44949,7 @@
       "verdict_rounds": 0
     },
     "7224": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-14T12:18:39Z",
@@ -44987,25 +44987,24 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7224/crates/tools/src/golden.rs\", \"limit\": 420}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7224/crates/tools/tests/golden.rs\", \"offset\": 200, \"limit\": 150}\n- Bash: {\"command\": \"wc -c crates/tools/tests/fixtures/duos-golden.json && cat crates/tools/tests/fixtures/duos-golden.json | head -c 3000; git show --stat fa05afb07 | head -30; grep -rn \\\"record.ts\\\" crates\u2026\n- Bash: {\"command\": \"tail -c 50 crates/tools/tests/fixtures/duos-golden.json | xxd | tail -3; grep -n \\\"fn run_record\\\" -A60 crates/tools/src/golden.rs | head -120; grep -n \\\"golden\\\" crates/tools/README.md;\u2026\n- Bash: {\"command\": \"grep -rn \\\"pub struct DuosReplayInput\\\" -B3 -A25 crates/engine/src | head -80; grep -rn \\\"pub fn duos_fold\\\" -A40 crates/engine/src | head -80\"}\n- Bash: {\"command\": \"grep -rn \\\"pub struct DuosCreateOptions\\\" -B4 -A40 crates/engine/src | head -90; grep -rn \\\"pub struct DuosAction\\\\b\\\" -B4 -A12 crates/engine/src; grep -rn \\\"pub enum DuosActionBody\\\" -B\u2026\n- Bash: {\"command\": \"grep -n \\\"duos-golden\\\\|golden record\\\\|golden check\\\" spec/*.md spec/pending/* docs/v0.3.0/SURFACE.md 2>/dev/null | cut -c1-300; grep -n \\\"pub struct DuosDecks\\\" -B3 -A10 crates/engine/\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7224/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The recorder writes the fixture from constants, never from `DUOS_FIXTURE`.** `golden.rs` `include_\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the five hard lines hold: the change stays inside crates/tools (a --duos record path, one test, help and docs), with no engine rules, AI, cross-crate design, migration or ~40 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-7",
-      "owner_since": "2026-12-14T12:12:27Z",
-      "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-3",
+      "owner_since": "2026-12-14T14:27:46Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-14T12:18:43Z",
       "planned_by": "`claude-7` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-7",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-7",
+      "provider": "claude-3",
       "queued_at": "2026-12-14T12:08:18Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49283406226",
+      "run_id": "pending:2df049a0-1797258384",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T12:12:27Z",
+      "started_at": "2026-12-14T14:27:46Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -46767,9 +46766,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T14:26:07Z",
+    "at": "2026-12-14T14:27:46Z",
     "url": "",
-    "what": "build #7207 on claude-4"
+    "what": "build #7224 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-14T13:55:46Z",
