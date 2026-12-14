@@ -41450,7 +41450,8 @@
     "7137": {
       "owner": "muse-4",
       "owner_since": "2026-12-14T00:46:22Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -67939,13 +67940,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-12T00:35:28Z",
-        "number": 6658,
-        "title": "Patch: a private-lobby read that loses the block-drop race reads again instead of answering that the lobby changed",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T01:03:20Z",
         "number": 6659,
         "title": "Patch: the three daily fork-screen tests play the random policy instead of the AI, so they stop costing 48 minutes a day",
@@ -69345,6 +69339,13 @@
         "at": "2026-12-14T00:38:01Z",
         "number": 7136,
         "title": "Patch: the gather lane's sample-size math names today's number",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T00:46:30Z",
+        "number": 7137,
+        "title": "Patch: quest replace honors Idempotency-Key like every other spend",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
