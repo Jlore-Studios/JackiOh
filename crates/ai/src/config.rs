@@ -958,6 +958,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-040", VG_UNJUDGED),
     ("vainglorious-041", VG_UNJUDGED),
     ("vainglorious-053", VG_UNJUDGED),
+    ("vainglorious-054", VG_UNJUDGED),
     ("vainglorious-055", VG_UNJUDGED),
     ("vainglorious-057", VG_UNJUDGED),
     ("vainglorious-058", VG_UNJUDGED),

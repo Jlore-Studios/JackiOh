@@ -136,6 +136,7 @@ pub mod unstoppable_lethal;
 pub mod vainglorious_a;
 pub mod vainglorious_drakes_potions;
 pub mod vg_hand_luck;
+pub mod vg_heroes;
 pub mod vg_mechanics;
 pub mod vg_slice_c;
 pub mod wide_lethal;

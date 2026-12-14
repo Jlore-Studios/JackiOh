@@ -780,11 +780,13 @@ pub static DC_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
                     cap: None,
                     divisor: Some(2),
                     guards_self: None,
+                    self_only: None,
                 }),
                 hero_guard(HeroGuard {
                     cap: None,
                     divisor: Some(4),
                     guards_self: None,
+                    self_only: None,
                 }),
             ),
         ),
@@ -794,6 +796,7 @@ pub static DC_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
                 cap: None,
                 divisor: Some(2),
                 guards_self: None,
+                self_only: None,
             })),
         ),
         (
@@ -802,6 +805,7 @@ pub static DC_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
                 cap: Some(1),
                 divisor: None,
                 guards_self: None,
+                self_only: None,
             })),
         ),
         (
@@ -810,6 +814,7 @@ pub static DC_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
                 cap: Some(1),
                 divisor: None,
                 guards_self: Some(true),
+                self_only: None,
             })),
         ),
         (

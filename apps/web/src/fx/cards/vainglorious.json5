@@ -54,13 +54,13 @@
   "vainglorious-035": { activate: { motif: "conjure" } }, // Grumpjaw
   "vainglorious-036": { cry: { motif: "hex" } }, // Tanyay
   "vainglorious-037": { cry: { motif: "conjure" } }, // Ardan
-  "vainglorious-038": "none: keywords and passives only", // Miho
+  "vainglorious-038": { cry: { motif: "hex" } }, // Miho
   "vainglorious-039": { cry: { motif: "conjure" } }, // Coldlight Joracle
   "vainglorious-040": { activate: { motif: "bolt" }, death: { motif: "rise" } }, // Alpha
   "vainglorious-041": { cast: { motif: "conjure" }, aura: { look: "drift", scope: "zone" }, activate: { motif: "bolt" } }, // Flare Gun
   "vainglorious-042": { cast: { motif: "conjure" }, aura: { look: "drift", scope: "zone" } }, // Storm Crown
   "vainglorious-043": { cast: { motif: "hex" }, aura: { look: "drift", scope: "zone" } }, // Shiversteel
-  "vainglorious-044": "none: keywords and passives only", // Catherine
+  "vainglorious-044": { cry: { motif: "seal" }, trigger: { motif: "bolt" } }, // Catherine
   "vainglorious-045": { cry: { motif: "mend" } }, // Twilight Drake
   "vainglorious-046": { cry: { motif: "conjure" } }, // Midnight Drake
   "vainglorious-047": { cry: { motif: "mend" } }, // Sunrise Drake
@@ -70,9 +70,9 @@
   "vainglorious-051": { cry: { motif: "conjure" } }, // GIGA Drake
   "vainglorious-052": { cry: { motif: "conjure" } }, // Koshka
   "vainglorious-053": { cast: { motif: "bolt" }, aura: { look: "arcane", scope: "zone" } }, // Crystal Bit
-  "vainglorious-054": { cry: { motif: "conjure" } }, // Viola
+  "vainglorious-054": { cry: { motif: "conjure" }, trigger: { motif: "tally" }, activate: { motif: "send" } }, // Viola
   "vainglorious-054-1": { cast: { motif: "mend" } }, // Harmony Note
-  "vainglorious-054-2": { cast: { motif: "wipe" } }, // Discord Note
+  "vainglorious-054-2": { cast: { motif: "volley" } }, // Discord Note
   "vainglorious-055": { cast: { motif: "bolt" }, aura: { look: "arcane", scope: "zone" } }, // Shatterglass
   "vainglorious-056": { cast: { motif: "mend" }, aura: { look: "bloom", scope: "zone" } }, // Healing Flask
   "vainglorious-057": { cast: { motif: "bolt" }, aura: { look: "arcane", scope: "zone" } }, // Eclipse Prism
