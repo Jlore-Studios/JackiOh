@@ -1,18 +1,21 @@
-//! SPEC §8.13 IA #183 Shadow Library (R4577000, R4592000, R4592002).
+//! SPEC §8.13 IA #183 Shadow Library (R4577000, R4592000, R4592002, R7239000).
 
 use jackioh_engine::effects::{AddPlayCopiesArgs, add_play_copies};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-183";
 
+const COPIES: i32 = 1;
+const RADIANT_COPIES: i32 = 2;
+
 fn shadow_library(radiant: bool) -> Script {
     Script {
-        start_of_turn: Some(hook(move |_ctx| {
+        start_of_turn: Some(hook(move |ctx| {
             vec![add_play_copies(AddPlayCopiesArgs {
                 of: PlayerSpec::Enemy,
                 last: None,
                 last_turn: Some(true),
-                copies: Some(if radiant { 2 } else { 1 }),
+                copies: Some(param_or(&*ctx, "copies", if radiant { RADIANT_COPIES } else { COPIES })),
                 cost_mod: None,
             })]
         })),
@@ -79,5 +82,14 @@ mod tests {
             assert_eq!(hand[0].def_id, SPELL);
             assert_eq!(hand[1].def_id, SPELL);
         }
+    }
+
+    #[test]
+    fn r7239000_a_buffed_radiant_library_adds_three_copies() {
+        let mut s = board(true);
+        step_param(s.card_mut(ID), "copies", 1);
+        s.play(SPELL, json!({}));
+        s.end_turn();
+        assert_eq!(s.hand(P1).len(), 3);
     }
 }

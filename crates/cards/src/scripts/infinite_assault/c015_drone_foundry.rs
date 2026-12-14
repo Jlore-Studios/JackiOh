@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #15 Drone Foundry (R4577000).
+//! SPEC §8.13 IA #15 Drone Foundry (R4577000, R7239000).
 //! The summons of IA #4.1, then C+ #20's `forEachCard`, its list read once they have landed: its
 //! controller's Drones on the field, IA #4.1 alone (R4577004), all of them at `drones` or more, else none.
 //! R68: its start-of-turn trigger is its controller's.
@@ -11,8 +11,8 @@ pub const ID: &str = "infiniteassault-015";
 /// IA #4.1 Drone.
 const DRONE: &str = "infiniteassault-004-1";
 
-const SUMMONS: usize = 1;
-const RADIANT_SUMMONS: usize = 2;
+const SUMMONS: i32 = 1;
+const RADIANT_SUMMONS: i32 = 2;
 
 fn drones_of(ctx: &EffectContext<'_>) -> Vec<String> {
     active_units_of(ctx.state, ctx.controller)
@@ -22,11 +22,11 @@ fn drones_of(ctx: &EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-fn foundry(summons: usize) -> Script {
+fn foundry(printed: i32) -> Script {
     Script {
         start_of_turn: Some(hook(move |ctx| {
             let (threshold, amount) = (param(&*ctx, "drones"), param(&*ctx, "buff"));
-            let mut effects: Vec<Effect> = (0..summons)
+            let mut effects: Vec<Effect> = (0..param_or(&*ctx, "summons", printed))
                 .map(|_| summon(json_as(json!({ "defId": DRONE, "player": "self" }))))
                 .collect();
             effects.push(for_each_card(ForEachCardArgs {
@@ -140,5 +140,19 @@ mod tests {
             let s = turn_starts(true, json!([DRONE]));
             assert_eq!(drone_stats(&s), [(1, 1); 3]);
         }
+    }
+
+    #[test]
+    fn r7239000_a_buffed_radiant_foundry_summons_three_drones() {
+        let mut s = scenario(json!({
+            "p1": {
+                "backrow": [{ "def": ID, "radiant": true, "faceUp": true, "lane": 1 }],
+                "library": crate::filler(2),
+            },
+            "p2": { "library": crate::filler(2) },
+        }));
+        step_param(s.card_mut(ID), "summons", 1);
+        s.start_turn();
+        assert_eq!(drone_stats(&s).len(), 3);
     }
 }

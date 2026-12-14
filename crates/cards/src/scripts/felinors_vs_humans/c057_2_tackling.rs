@@ -1,10 +1,10 @@
-//! FvH #57.2 Tackling (SPEC §8.14 row 57.2; §2.4, R4586005, R5238007, R3951001, R5255002).
+//! FvH #57.2 Tackling (SPEC §8.14 row 57.2; §2.4, R4586005, R5238007, R3951001, R5255002, R7239000).
 //! A `choosePick` over the top three of its caster's library in library order, to the caster alone, no rng
 //! (R4586005); the cards looked at ride the prompt's data so the answer reads the same three. The pick
 //! moves by `addToHand` of its instance (identity kept, no steal, no draw, R5255002), made Radiant first on
 //! the Radiant face (R74); a full hand burns it (§2.4). The others go by `discardLibrary` with their ids
-//! (R5238007), no discard from a hand (R3951001). "Three" and "one" are the card's words, not declared
-//! numbers.
+//! (R5238007), no discard from a hand (R3951001). The look is the declared `look`, never below 2 so "the
+//! others" stay; "one" is the card's word.
 
 use jackioh_engine::prelude::*;
 
@@ -36,14 +36,15 @@ fn picked_ids(ctx: &EffectContext<'_>) -> Vec<String> {
 fn tackling(radiant: bool) -> Script {
     Script {
         cry: Some(hook(|ctx| {
+            let look = param_or(&*ctx, "look", LOOK);
             let looked: Vec<String> = zone_cards(ctx.state, ctx.controller, OffFieldZone::Library)
                 .into_iter()
-                .take(LOOK as usize)
+                .take(usize::try_from(look).unwrap_or(0))
                 .map(|card| card.id)
                 .collect();
             let mut args = json!({
                 "step": TACKLE,
-                "from": [{ "zone": "library", "player": "self", "top": LOOK }],
+                "from": [{ "zone": "library", "player": "self", "top": look }],
                 "min": KEEP,
                 "max": KEEP,
                 "prompt": "Tackling: add one to your hand, the others to the graveyard",
@@ -149,6 +150,20 @@ mod tests {
 
     mod base {
         use super::*;
+
+        #[test]
+        fn r7239000_a_buffed_tackling_looks_at_the_top_four() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [{ "def": ID }, FILLER], "library": [TOP_A, TOP_B, TOP_C, REST_D, REST_E] },
+                "p2": { "hand": [FILLER] },
+            }));
+            step_param(s.card_mut(ID), "look", 1);
+            s.play(ID, json!({}));
+            let looked = looked_at(&s);
+            assert_eq!(defs_of(&s, &looked), [TOP_A, TOP_B, TOP_C, REST_D]);
+            s.answer(pick::id(&looked[0]));
+            assert_eq!(discarded_from_the_deck(&s), [TOP_B, TOP_C, REST_D]);
+        }
 
         #[test]
         fn r4586005_the_top_three_are_offered_in_library_order() {

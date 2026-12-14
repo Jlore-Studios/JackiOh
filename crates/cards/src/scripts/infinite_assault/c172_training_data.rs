@@ -1,16 +1,19 @@
-//! SPEC §8.13 IA #172 Training Data (R4577000, R4592000).
+//! SPEC §8.13 IA #172 Training Data (R4577000, R4592000, R7239000).
 
 use jackioh_engine::effects::{AddPlayCopiesArgs, add_play_copies};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-172";
 
+const LAST: i32 = 2;
+const RADIANT_LAST: i32 = 3;
+
 fn training_data(radiant: bool) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
+        cry: Some(hook(move |ctx| {
             vec![add_play_copies(AddPlayCopiesArgs {
                 of: PlayerSpec::Enemy,
-                last: Some(if radiant { 3 } else { 2 }),
+                last: Some(param_or(&*ctx, "last", if radiant { RADIANT_LAST } else { LAST })),
                 last_turn: None,
                 copies: None,
                 cost_mod: None,
@@ -100,6 +103,21 @@ mod tests {
             assert!(hand.iter().any(|c| c.def_id == SPELL1));
             assert!(hand.iter().any(|c| c.def_id == SPELL2));
             assert!(hand.iter().any(|c| c.def_id == SPELL3));
+        }
+    }
+
+    #[test]
+    fn r7239000_a_buffed_training_data_copies_the_last_three() {
+        let mut s = board(false);
+        step_param(s.card_mut(ID), "last", 1);
+        s.play(SPELL1, json!({}));
+        s.play(SPELL2, json!({}));
+        s.play(SPELL3, json!({}));
+        s.end_turn();
+        s.play(ID, json!({}));
+        let hand = s.hand(P1);
+        for spell in [SPELL1, SPELL2, SPELL3] {
+            assert!(hand.iter().any(|c| c.def_id == spell), "{spell}");
         }
     }
 }

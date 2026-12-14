@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #21 Endless Production Line (R4577000).
+//! SPEC §8.13 IA #21 Endless Production Line (R4577000, R7239000).
 //! M #16's end-of-turn `summonRandom` over the set-named pool of Units printed at (2) or less (R65,
 //! R1846001; this card and the tokens left out, R387, §5.1), one draw per summon; a full board takes
 //! fewer (§3.2). The (2) is a price the pool's filter names (R1748003).
@@ -11,13 +11,13 @@ const SET: &str = "Infinite Assault";
 
 const MAX_COST: i32 = 2;
 
-const SUMMONS: usize = 1;
-const RADIANT_SUMMONS: usize = 2;
+const SUMMONS: i32 = 1;
+const RADIANT_SUMMONS: i32 = 2;
 
-fn production_line(summons: usize) -> Script {
+fn production_line(printed: i32) -> Script {
     Script {
-        end_of_turn: Some(hook(move |_ctx| {
-            (0..summons)
+        end_of_turn: Some(hook(move |ctx| {
+            (0..param_or(&*ctx, "summons", printed))
                 .map(|_| {
                     summon_random(json_as(json!({
                         "query": { "set": SET, "type": "Unit", "costRange": { "max": MAX_COST } },
@@ -88,5 +88,20 @@ mod tests {
         fn end_of_turn_summons_two() {
             expect_cheap_infinite_assault_units(true, 2);
         }
+    }
+
+    #[test]
+    fn r7239000_a_buffed_radiant_line_summons_three() {
+        let mut s = scenario(json!({
+            "seed": "production-line",
+            "p1": {
+                "backrow": [{ "def": ID, "radiant": true, "faceUp": true, "lane": 1 }],
+                "library": crate::filler(2),
+            },
+            "p2": { "library": crate::filler(2) },
+        }));
+        step_param(s.card_mut(ID), "summons", 1);
+        s.end_turn();
+        assert_eq!(jackioh_engine::zones::units_on_field_of(s.state(), P1).len(), 3);
     }
 }

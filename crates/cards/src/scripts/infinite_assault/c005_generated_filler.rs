@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #5 Generated Filler (R4577000).
+//! SPEC §8.13 IA #5 Generated Filler (R4577000, R7239000).
 //! C+ #54's adds over a set-named pool of (1) Cost Units (R1846001; R387 and §5.1 leave this card and the
 //! tokens out), Temporary (R637). The (1) is the printed price the filter names (R1748003); the Radiant
 //! face's price is its `setCost` (R386).
@@ -19,7 +19,7 @@ fn filler(radiant: bool) -> Script {
         cry: Some(hook(move |ctx| {
             let mut args = json!({
                 "query": { "set": SET, "type": "Unit", "cost": PRICE },
-                "count": UNITS,
+                "count": param_or(&*ctx, "units", UNITS),
                 "temporary": true,
             });
             if radiant {
@@ -94,5 +94,13 @@ mod tests {
         fn adds_two_temporary_one_cost_units_that_cost_0() {
             holds_two_temporary_one_cost_units(true);
         }
+    }
+
+    #[test]
+    fn r7239000_a_buffed_generated_filler_adds_three() {
+        let mut s = scenario(json!({ "seed": "generated-filler", "p1": { "hand": [{ "def": ID }] } }));
+        step_param(s.card_mut(ID), "units", 1);
+        s.play(ID, json!({}));
+        assert_eq!(s.hand(P1).len(), 3);
     }
 }

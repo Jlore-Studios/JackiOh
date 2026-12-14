@@ -1,4 +1,4 @@
-//! IA #39 Shell Game (SPEC §8.13 row 39) (R4577000).
+//! IA #39 Shell Game (SPEC §8.13 row 39) (R4577000, R7239000).
 //! Its own Figment lands first, so the count reads it too (R4586001): any face-down card of its
 //! controller's, one its Cloaked set included, a Revealed one not. One draw per face-down card, up to the
 //! face's cap; with none, none (R61).
@@ -14,7 +14,8 @@ const RADIANT_CAP: i32 = 5;
 
 fn shell(cap: i32) -> Script {
     Script {
-        cry: Some(hook(move |_| {
+        cry: Some(hook(move |ctx| {
+            let cap = param_or(&*ctx, "cap", cap);
             let mut effects = set_figments(1, false);
             effects.push(for_each_card(ForEachCardArgs {
                 cards: Arc::new(move |c: &mut EffectContext<'_>| {
@@ -95,5 +96,22 @@ mod tests {
             );
             assert_eq!(s.hand(P1).len(), before + 4, "played one, drew five");
         }
+    }
+
+    #[test]
+    fn r7239000_a_buffed_cap_draws_four() {
+        let mut s = scenario(json!({
+            "seed": "shell-buffed",
+            "p1": {
+                "hand": [{ "def": ID }, STOCKPILE],
+                "backrow": [FIGMENT, FIGMENT, FIGMENT, FIGMENT],
+                "library": crate::filler(8),
+            },
+            "p2": { "hand": [STOCKPILE], "library": crate::filler(8) },
+        }));
+        step_param(s.card_mut(ID), "cap", 1);
+        let before = s.hand(P1).len();
+        s.play(ID, json!({}));
+        assert_eq!(s.hand(P1).len(), before + 3, "played one, drew four of five");
     }
 }

@@ -1,12 +1,15 @@
-//! SPEC §8.13 IA #186 Identity Theft (R4577000, R4592000, R4592002).
+//! SPEC §8.13 IA #186 Identity Theft (R4577000, R4592000, R4592002, R7239000).
 
 use jackioh_engine::effects::{draw, shuffle_into};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-186";
 
+const DRAW: i32 = 2;
+const RADIANT_DRAW: i32 = 3;
+
 fn identity_theft(radiant: bool) -> Script {
-    let draw_count = if radiant { 3 } else { 2 };
+    let printed = if radiant { RADIANT_DRAW } else { DRAW };
     Script {
         cry: Some(hook(move |ctx| {
             let opp = opponent_of(ctx.controller);
@@ -24,7 +27,7 @@ fn identity_theft(radiant: bool) -> Script {
                     "unseen": true,
                 }))));
             }
-            effects.push(draw(json_as(json!({ "count": draw_count }))));
+            effects.push(draw(json_as(json!({ "count": param_or(&*ctx, "draw", printed) }))));
             effects
         })),
         ..Script::default()
@@ -76,5 +79,13 @@ mod tests {
             s.play(ID, json!({}));
             assert_eq!(s.hand(P1).len(), 3);
         }
+    }
+
+    #[test]
+    fn r7239000_a_buffed_identity_theft_draws_three() {
+        let mut s = board(false);
+        step_param(s.card_mut(ID), "draw", 1);
+        s.play(ID, json!({}));
+        assert_eq!(s.hand(P1).len(), 3);
     }
 }
