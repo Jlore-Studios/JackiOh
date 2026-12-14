@@ -41383,9 +41383,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T01:06:03Z",
+    "at": "2026-12-14T01:07:04Z",
     "url": "",
-    "what": "build #7135 on claude-6"
+    "what": "suggestions (rules) on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-14T00:43:44Z",
@@ -70569,13 +70569,22 @@
         "why": "rejected by the judge"
       }
     ],
-    "idle_since": "2026-12-14T00:56:48Z",
-    "last_area": "tests",
-    "last_run": "2026-12-14T00:56:48Z",
+    "idle_since": "2026-12-14T01:07:04Z",
+    "last_area": "rules",
+    "last_run": "2026-12-14T01:07:04Z",
     "provider": null,
     "requested": false,
     "run_id": null,
     "running": {
+      "1": {
+        "area": "rules",
+        "count": 4,
+        "last_run": "2026-12-14T01:07:04Z",
+        "provider": "muse-2",
+        "rejudge": [],
+        "run_id": "pending:d6f7bcdf-1797210377",
+        "taken_asks": []
+      },
       "2": {
         "area": "ui",
         "count": 4,
@@ -70595,7 +70604,7 @@
         "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T00:56:48Z",
+    "survey_on_at": "2026-12-14T01:07:04Z",
     "taken_asks": []
   },
   "usage": null,
