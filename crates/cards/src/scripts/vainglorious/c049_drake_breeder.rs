@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #49 Drake Breeder (R5865100, R5865751, R77, R1183001, R4).
+//! SPEC §8.16 VG #49 Drake Breeder (R5865100, R5865751, R77, R1183001, R5560000, R4).
 //! Its controller's start of turn: `fuse_generated` (Classic+ #43's, R77) of two different Drakes of VG #45
 //! to #48 (R5865751), named by id in the set, into its controller's hand at `costOverride` 3; a full hand
 //! burns it (R4). The Radiant face's picks are Radiant.
@@ -21,6 +21,8 @@ fn breeder(radiant: bool) -> Script {
                 "count": PICKS,
                 "query": { "defId": DRAKES, "set": "Vainglorious" },
                 "distinct": true,
+                // R5560000: the pool is the four Drakes the text names, so none is narrowed away.
+                "simplest": false,
                 "radiant": radiant,
                 "costOverride": FUSED_COST,
             })))]

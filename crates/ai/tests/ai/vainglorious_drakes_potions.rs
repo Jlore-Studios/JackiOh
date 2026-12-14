@@ -102,3 +102,32 @@ fn the_ai_casts_volcanic_potion_to_clear_the_enemys_small_units() {
         decision.action
     );
 }
+
+const TWILIGHT: &str = "vainglorious-045";
+const MIDDAY: &str = "vainglorious-048";
+
+/// The card the AI plays first from `hand` with 3 mana on an empty board.
+fn first_play(seed: &str, hand: Value) -> (GameState, Option<String>) {
+    let state = board(seed, hand, json!([]), json!([]));
+    let decision = decide_at(&state, seed);
+    assert!(is_legal(&state, AI, &decision.action));
+    let played = match &decision.action {
+        ActionBody::Play { instance_id, .. } => Some(instance_id.clone()),
+        _ => None,
+    };
+    (state, played)
+}
+
+#[test]
+fn the_ai_plays_twilight_drake_before_the_card_that_would_shrink_its_hand() {
+    let seed = "ai-vg-twilight";
+    let (state, played) = first_play(seed, json!([TWILIGHT, VANILLA]));
+    assert_eq!(played, Some(id_in_hand(&state, TWILIGHT)), "the Drake while the Vanilla is still held");
+}
+
+#[test]
+fn the_ai_plays_midday_drake_after_the_card_that_empties_a_space() {
+    let seed = "ai-vg-midday";
+    let (state, played) = first_play(seed, json!([MIDDAY, VANILLA]));
+    assert_eq!(played, Some(id_in_hand(&state, VANILLA)), "the Vanilla first, one more empty space");
+}
