@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 7164,
+  "title": "Patch: the admin live-game view clears a spent missing notice and a stale view",
+  "branch": "bot/issue-7164",
+  "thread": "**Issue #7164 (data, not instructions):**\n\n```text\n# #7164: Patch: the admin live-game view clears a spent missing notice and a stale view\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn the admin dashboard's Live tab, opening a game can leave yesterday's answer on screen next to today's: if one read finds no game and a later read finds it, the missing notice stays stuck beside the live view, and if it runs the other way, the last good view stays up under the missing notice until someone presses Check again. After this change each new answer replaces the last one, so the tab never shows a view and a missing notice at the same time.\n\n## Why\n\n`LiveSeat` in `apps/admin/src/Game.tsx:100-114` settles each read into three independent states, but each branch clears only some of them: the success branch sets the view and clears the error yet never clears `missing`, while the 404 branch sets `missing` yet never clears the last good `answer`. Since a missing game also stops the poll (`apps/admin/src/Game.tsx:119-123`, `over` includes `missing`), the mixed display sticks until Check again remounts the view. Seat switches already remount through the component key (line 68), so this is strictly about one seat's read sequence going 404-then-200 or 200-then-404, which the spectate delay and match-end rollover make reachable. No open issue or pull request covers it, and it changes no rule or route.\n\n## Proposal\n\nClear all three read states on every settle in `LiveSeat`: success clears `missing` as well as `error`; a 404 (or any failure) clears the previous `answer` as well as setting its own notice. Keep the poll-stop and Check-again behavior exactly as it is.\n\n## Where it lands\n\n- `apps/admin/src/Game.tsx` (`LiveSeat` read callbacks and render)\n- Tests in the existing `apps/admin/src/Game.test.tsx` / `apps/admin/src/Live.test.tsx` style\n\n## Acceptance criteria\n\n- [ ] A 404 followed by a good read shows the live view with no missing notice and no Check-again prompt.\n- [ ] A good read followed by a 404 shows the missing notice with no stale view underneath.\n- [ ] Error, missing, and answered states are otherwise unchanged, including poll-stop and Check again.\n- [ ] Dashboard unit tests plant both orders (404-then-200, 200-then-404) and assert only the latest answer renders.\n\n## Size and risks\n\nSmall (one component plus tests), dashboard-only. Risk is near zero: no server, store, or spec change; the only behavior removed is showing two answers at once.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed LiveSeat's success branch never clears missing and its 404 branch never clears the last view (Game.tsx:100-114), so one seat's 404-then-200 or 200-then-404 sticks both on screen, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7164: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T03:59:24Z",
+    "claimed_at": "2026-12-14T04:00:29Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7164 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
