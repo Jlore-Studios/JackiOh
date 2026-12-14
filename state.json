@@ -41971,12 +41971,15 @@
         ],
         "building": [],
         "ends": "2026-12-14T05:29:40Z",
+        "lifted": true,
+        "lifted_at": "2026-12-14T05:05:53Z",
         "paths": [
           "apps/web/src/routes/cardText.tsx",
           "apps/web/src/stats/PlainText.tsx",
           "spec/rulings/R6984000.md"
         ],
-        "since": "2026-12-14T03:29:40Z"
+        "since": "2026-12-14T03:29:40Z",
+        "why": "#7165, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
