@@ -499,6 +499,7 @@ function staleRows(rows: readonly { key: string }[], keys: ReadonlySet<string>):
 /** The flagged keys whose number is never 1, each with a line saying why; where the noun agrees with another number (`1 of 30 cards`), the reason names it. */
 const NEVER_ONE: readonly { key: string; reason: string }[] = [
   { key: "A move every {min} to {max} days", reason: "the range's longest time per move is 14 days" },
+  { key: "A trio is {count} decks with no card in common, for Conquest.", reason: "a Conquest trio holds 3 decks" },
   { key: "At least {floor} of your {size} cards come from {set}.", reason: "the floor is 15 cards of a 30-card deck" },
   { key: "Deck: {count} cards", reason: "a level's generated deck fills its 25+ rarity slots" },
   {
@@ -506,7 +507,17 @@ const NEVER_ONE: readonly { key: string; reason: string }[] = [
     reason: "the disconnect grace is 60 seconds",
   },
   { key: "Remove {count} cards", reason: "the campfire always removes 2 cards" },
+  { key: "The {count} decks side by side", reason: "a Conquest trio holds 3 decks" },
+  {
+    key: "Trio code copied. Paste it anywhere to share this trio and its {count} decks.",
+    reason: "a Conquest trio holds 3 decks",
+  },
   { key: "What you watch runs {seconds} seconds behind the game.", reason: "the spectate delay is 5 seconds" },
+  { key: "Win a game with each of your {count} decks.", reason: "a Conquest trio holds 3 decks" },
+  {
+    key: "Win a game with each of your {count} decks. A deck that wins is locked.",
+    reason: "a Conquest trio holds 3 decks",
+  },
   { key: "Win with all {count} decks · game {game} of at most {max}", reason: "a series needs 3 deck wins" },
   {
     key: "You have {count} decks, the most you can keep. Delete one to duplicate this.",
