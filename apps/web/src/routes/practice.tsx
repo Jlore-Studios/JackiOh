@@ -912,12 +912,8 @@ function PracticeScreen({
       clearTimeout(timer);
     };
   }, [finished, game, boardAnimating, boardRoot]);
-  /** The game whose end was claimed, so each game is claimed once. */
-  const claimedFor = useRef<PracticeStartConfig | null>(null);
-  useEffect(() => {
-    if (!finished || game === null || game.earning !== true || controller === null || claimedFor.current === game) return;
-    claimedFor.current = game;
-    const claimed = game;
+  /** R1303000: sends the game's claim and settles the dialog's earning line to what the server answers. */
+  const sendClaim = useCallback((claimed: PracticeStartConfig, claiming: PracticeController, retried: boolean): void => {
     const settleTo = (next: PracticeEarning): void => {
       setEarning((current) => (current?.game === claimed ? { game: claimed, earning: next } : current));
     };
@@ -929,13 +925,13 @@ function PracticeScreen({
       return;
     }
     // Any failure is "unreachable": the dialog stays whole either way.
-    controller
+    claiming
       .claim()
       .then((claim) => api.claim(token, claim))
       .then(
         (answer) => {
           if (!answer.paid) {
-            settleTo({ kind: "refused", reason: answer.reason });
+            settleTo({ kind: "refused", reason: answer.reason, ...(retried ? { retried: true as const } : {}) });
             return;
           }
           // #1664: the game's Jlore is in the wallet now, and its tracks and quests are for the dialog to play.
@@ -953,7 +949,18 @@ function PracticeScreen({
           settleTo({ kind: "unreachable" });
         },
       );
-  }, [finished, game, controller]);
+  }, []);
+  /** The game whose end was claimed, so each game is claimed once. */
+  const claimedFor = useRef<PracticeStartConfig | null>(null);
+  useEffect(() => {
+    if (!finished || game === null || game.earning !== true || controller === null || claimedFor.current === game) return;
+    claimedFor.current = game;
+    sendClaim(game, controller, false);
+  }, [finished, game, controller, sendClaim]);
+  /** R1303000: the player's own Try again after an unreachable claim; the automatic claim above stays once per game. */
+  const onRetryEarning = useCallback((): void => {
+    if (game !== null && controller !== null) sendClaim(game, controller, true);
+  }, [game, controller, sendClaim]);
   const onViewBoard = useCallback(() => {
     setResultClosedFor(game);
   }, [game]);
@@ -1321,6 +1328,7 @@ function PracticeScreen({
           onViewBoard={onViewBoard}
           {...(replaySource === null ? {} : { onWatchReplay, onShareLastTurn })}
           {...(earning === null || earning.game !== game ? {} : { earning: earning.earning })}
+          onRetryEarning={onRetryEarning}
         />
       )}
     </Shell>

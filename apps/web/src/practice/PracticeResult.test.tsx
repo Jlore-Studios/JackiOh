@@ -4,13 +4,19 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+
 import { dialogTestid } from "../game/Dialog.tsx";
 import { pressBack } from "../test/history.ts";
 import { at } from "../test/stubServer.ts";
+import type { PracticeEarning } from "./earning.ts";
 import { PracticeResult } from "./PracticeResult.tsx";
 import { practiceTestid } from "./testids.ts";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetLocaleForTests();
+});
 
 function renderResult() {
   const handlers = { onPlayAgain: vi.fn(), onChangeSetup: vi.fn(), onMenu: vi.fn(), onViewBoard: vi.fn() };
@@ -76,5 +82,59 @@ describe("R4742000 the practice result offers Main menu", () => {
     expect(onPlayAgain).not.toHaveBeenCalled();
     expect(onChangeSetup).not.toHaveBeenCalled();
     expect(onViewBoard).not.toHaveBeenCalled();
+  });
+});
+
+describe("R1303000 the practice result offers Try again beside a claim that never reached the server", () => {
+  function renderEarning(earning: PracticeEarning, onRetryEarning?: () => void): void {
+    render(
+      <PracticeResult
+        result={{ winner: "p2", reason: "concede" }}
+        viewer="p1"
+        difficulty="easy"
+        onPlayAgain={vi.fn()}
+        onChangeSetup={vi.fn()}
+        onMenu={vi.fn()}
+        onViewBoard={vi.fn()}
+        earning={earning}
+        {...(onRetryEarning === undefined ? {} : { onRetryEarning })}
+      />,
+    );
+  }
+
+  it("R1303000 the unreachable line has a Try again that calls the handler", () => {
+    const onRetry = vi.fn();
+    renderEarning({ kind: "unreachable" }, onRetry);
+    expect(screen.getByTestId(practiceTestid.resultEarning)).toHaveTextContent(/^The server could not check this game\.$/);
+    const button = screen.getByTestId(practiceTestid.resultEarningRetry);
+    expect(button).toHaveTextContent("Try again");
+    fireEvent.click(button);
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("R1303000 no other earning kind, and no handler, shows it", () => {
+    const onRetry = vi.fn();
+    const others: PracticeEarning[] = [
+      { kind: "pending" },
+      { kind: "paid", jlore: 1, xp: 2, jloreCapped: false },
+      { kind: "refused", reason: "expired" },
+      { kind: "unearned", reason: null },
+    ];
+    for (const earning of others) {
+      renderEarning(earning, onRetry);
+      expect(screen.queryByTestId(practiceTestid.resultEarningRetry), earning.kind).toBeNull();
+      cleanup();
+    }
+    renderEarning({ kind: "unreachable" });
+    expect(screen.queryByTestId(practiceTestid.resultEarningRetry)).toBeNull();
+  });
+
+  it("R1303000 the already-counted sentence and the button render in Chinese", async () => {
+    await setLocale("zh-CN");
+    renderEarning({ kind: "refused", reason: "already_claimed", retried: true });
+    expect(screen.getByTestId(practiceTestid.resultEarning)).toHaveTextContent("本局已计入。");
+    cleanup();
+    renderEarning({ kind: "unreachable" }, vi.fn());
+    expect(screen.getByTestId(practiceTestid.resultEarningRetry)).toHaveTextContent("重试");
   });
 });
