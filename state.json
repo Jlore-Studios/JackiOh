@@ -44266,7 +44266,9 @@
       },
       "source": "ci",
       "started_at": "2026-12-15T02:56:20Z",
-      "stop_requested": false,
+      "stop_requested": true,
+      "stopped_at": "2026-12-15T05:08:37Z",
+      "stopped_by": "jgoetzmann",
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
