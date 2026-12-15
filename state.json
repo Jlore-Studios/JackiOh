@@ -49724,7 +49724,8 @@
     "7483": {
       "owner": "muse-1",
       "owner_since": "2026-12-15T10:39:06Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7484": {
       "owner": "muse-1",
@@ -76189,13 +76190,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-02T06:04:35Z",
-        "number": 5665,
-        "title": "Patch: Whimsy!, Joy!, Scandalous Top Hat, Adorable Infestation and Phase Fabric are declared as helping their target, so Solarius Prime and a stolen cast land them on the caster's side",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-02T02:58:40Z",
         "number": 5654,
         "title": "Patch: every card that buffs, debuffs or grants keywords or abilities is played at Immutable cards on both faces, as every text-rewriting card already is",
@@ -77588,6 +77582,13 @@
         "title": "Patch: a static check that every game-playing e2e spec sets its seed",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T10:39:18Z",
+        "number": 7483,
+        "title": "Patch: the golden and replay-check tests share one table of pinned fixture hashes",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
