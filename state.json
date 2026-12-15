@@ -79084,18 +79084,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7555": {
-        "at": "2026-12-15T19:10:46Z",
-        "why": "Confirmed on main that hashes.rs:1-11 claims a single copy while replay.rs:27-28 and golden.rs:269-272 keep duplicate test-side hashes matching src/golden.rs:72-84, so unifying them removes a three-place refresh."
-      },
-      "7556": {
-        "at": "2026-12-15T19:10:52Z",
-        "why": "Confirmed on main that acceptance.rs:6883 skips only scripts/mutants.sh and shellcheck reports exactly the cited SC2045 at mutants.sh:257, two SC2125 at :599 and SC1090 at :600, so the gate fix is real and last."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-14T19:02:09Z",
       "2026-12-14T19:12:01Z",
       "2026-12-14T19:12:01Z",
       "2026-12-14T19:12:01Z",
@@ -79173,7 +79163,9 @@
       "2026-12-15T18:23:45Z",
       "2026-12-15T18:54:24Z",
       "2026-12-15T18:54:24Z",
-      "2026-12-15T18:55:35Z"
+      "2026-12-15T18:55:35Z",
+      "2026-12-15T19:10:55Z",
+      "2026-12-15T19:10:55Z"
     ],
     "decided": [
       {
