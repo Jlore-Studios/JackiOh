@@ -166,7 +166,9 @@ mod tests {
         fn r5865961_playing_a_card_refreshes_the_activate() {
             let mut s = board(false, "vg-081-3-refresh", json!([]), json!([]));
             s.play(ID, json!({}));
-            assert_eq!(uses(&s), 0, "its own play refreshes nothing it had not spent");
+            // Not its own play: the refresh writes the uses record, so none is there after it lands.
+            assert_eq!(s.card(ID).memory.get(ACTIVATIONS_MEMORY_KEY), None);
+            assert_eq!(uses(&s), 0);
             s.activate(ID, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
             assert_eq!(uses(&s), 1);
             s.play(MR_TOKEN, json!({}));
