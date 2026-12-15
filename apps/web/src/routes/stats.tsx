@@ -45,6 +45,7 @@ import { FullArtShown, OwnCopy, fullArtSource } from "../cards/fullArt.ts";
 import { RefsInteractive } from "../cards/refContext.tsx";
 import { useCardSettings } from "../cards/settings.ts";
 import { EmptyState } from "../empty/EmptyState.tsx";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { Dialog } from "../game/Dialog.tsx";
 import { currentCatalog } from "../game/currentCatalog.ts";
 import { faceModelIn, useFaceModel } from "../game/faces.ts";
@@ -76,7 +77,7 @@ import {
   type PublicStatsCardsResponse,
   type PublicStatsVersionsResponse,
 } from "../net/api.ts";
-import { useAccount } from "../net/gate.ts";
+import { readFailureOf, useAccount, type ReadFailure } from "../net/gate.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { cachedRead } from "../net/readCache.ts";
 import { readSession } from "../net/session.ts";
@@ -261,6 +262,24 @@ const PATCH_DEV_ONLY = "patch_dev_only";
 /** R4677000: the signed-in token the statistics reads carry, so the server can tell a dev account; none signed out. */
 function statsToken(): string | null {
   return readSession()?.accessToken ?? null;
+}
+
+type StatsRead = "cards" | "players" | "sets" | "versions" | "major" | "hall" | "details";
+
+/** R7364000. */
+function FilteredEmpty({ filtered, onClear }: { filtered: boolean; onClear: () => void }): ReactElement {
+  return filtered ? (
+    <EmptyState
+      text={t("No cards match the selected filters.")}
+      action={{ label: t("Clear filters"), onPress: onClear, testId: statsTestid.clearFilters }}
+    />
+  ) : (
+    <EmptyState text={t("No card has games on this patch yet.")} />
+  );
+}
+
+function withFailure(read: StatsRead, cause: unknown): (before: Partial<Record<StatsRead, ReadFailure>>) => Partial<Record<StatsRead, ReadFailure>> {
+  return (before) => ({ ...before, [read]: readFailureOf(cause) });
 }
 
 /** R1966000: a set's win rate, or its change, to `SET_STATS_DIGITS` places: sets differ by tenths of a point. */
@@ -988,6 +1007,8 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   // account that read it (R4677000).
   // Bumped by Retry: the effect asks again, so its cleanup cancels a retry like any other request.
   const [cardStatsAttempt, setCardStatsAttempt] = useState(0);
+  // R7364000: why each read last failed.
+  const [failures, setFailures] = useState<Partial<Record<StatsRead, ReadFailure>>>({});
   const cardStatsOptions = useMemo(
     () => cardStatsOptionsOf(patch, setFilter, rarityFilter, costFilter, mode, face),
     [patch, setFilter, rarityFilter, costFilter, mode, face],
@@ -1075,6 +1096,16 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const [advancedChosen, setAdvancedOpen] = useState<boolean | null>(null);
   const advancedOpen = dev && (advancedChosen ?? advancedOpensSet);
   const advancedId = useId();
+  const filtered =
+    search.trim() !== "" || setFilter !== "" || rarityFilter !== "" || costFilter !== "" || keywordAsked !== "" || traitsAsked.length > 0;
+  const clearFilters = (): void => {
+    setSearch("");
+    setSetFilter("");
+    setRarityFilter("");
+    setCostFilter("");
+    setKeywordFilter("");
+    setTraitFilter(NO_TRAITS);
+  };
   const resetAdvanced = (): void => {
     setKeywordFilter("");
     setMode(DEFAULT_MODE);
@@ -1212,6 +1243,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
               return;
             }
             setCardStatsSettled({ key, failed: true });
+            setFailures(withFailure("cards", cause));
             cardLoadCarry.current = null;
           });
         });
@@ -1250,9 +1282,10 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
         const hasMore = res.nextBefore === undefined ? res.players.length >= res.limit : nextBefore !== null;
         setPlayers({ key, list: res.players, hasMore, nextBefore, error: false });
       })
-      .catch(() => {
+      .catch((cause: unknown) => {
         if (controller.signal.aborted) return;
         setPlayers({ key, list: [], hasMore: false, nextBefore: null, error: true });
+        setFailures(withFailure("players", cause));
       });
     return () => controller.abort();
   }, [tab, playerQuery, playerPage, playerBefore, playersKey]);
@@ -1329,8 +1362,12 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
         // loads the statistics asks again rather than saying they didn't load.
         void askAgain(cause).then((again) => {
           if (controller.signal.aborted) return;
-          if (again) setSetsAttempt((n) => n + 1);
-          else setSetsFailed(key);
+          if (again) {
+            setSetsAttempt((n) => n + 1);
+            return;
+          }
+          setSetsFailed(key);
+          setFailures(withFailure("sets", cause));
         });
       });
     return () => controller.abort();
@@ -1355,8 +1392,12 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
         // R5449000: every read of the kept snapshot follows R5186000 while the server loads it.
         void askAgain(cause).then((again) => {
           if (controller.signal.aborted) return;
-          if (again) setVersionsAttempt((n) => n + 1);
-          else setVersions({ key, data: null, error: true });
+          if (again) {
+            setVersionsAttempt((n) => n + 1);
+            return;
+          }
+          setVersions({ key, data: null, error: true });
+          setFailures(withFailure("versions", cause));
         });
       });
     return () => controller.abort();
@@ -1377,8 +1418,12 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
         // R5449000: every read of the kept snapshot follows R5186000 while the server loads it.
         void askAgain(cause).then((again) => {
           if (controller.signal.aborted) return;
-          if (again) setVersionsAttempt((n) => n + 1);
-          else setMajor({ key, data: null, error: true });
+          if (again) {
+            setVersionsAttempt((n) => n + 1);
+            return;
+          }
+          setMajor({ key, data: null, error: true });
+          setFailures(withFailure("major", cause));
         });
       });
     return () => controller.abort();
@@ -1400,8 +1445,12 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
         // R5449000: every read of the kept snapshot follows R5186000 while the server loads it.
         void askAgain(cause).then((again) => {
           if (controller.signal.aborted) return;
-          if (again) setHallAttempt((n) => n + 1);
-          else setHall({ key, data: null, error: true });
+          if (again) {
+            setHallAttempt((n) => n + 1);
+            return;
+          }
+          setHall({ key, data: null, error: true });
+          setFailures(withFailure("hall", cause));
         });
       });
     return () => controller.abort();
@@ -1442,6 +1491,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
             return;
           }
           setDrillDown({ key, data: null, error: true });
+          setFailures(withFailure("details", cause));
         });
       });
 
@@ -2234,14 +2284,14 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                 <Skeleton variant={view === "grid" ? "grid" : "table"} label={t("Loading card statistics…")} />
               </>
             ) : cardStatsError ? (
-              <div className="stats-error">
-                <p>{t("The card statistics didn't load.")}</p>
-                <button type="button" className="stats-retry-btn" onClick={() => setCardStatsAttempt((n) => n + 1)}>
-                  {t("Retry")}
-                </button>
-              </div>
+              <LoadFailed
+                what={t("The card statistics didn't load.")}
+                failure={failures.cards}
+                testId={statsTestid.cardsFailed}
+                onRetry={() => setCardStatsAttempt((n) => n + 1)}
+              />
             ) : filteredCards.length === 0 ? (
-              <EmptyState text={t("No cards match the selected filters.")} />
+              <FilteredEmpty filtered={filtered} onClear={clearFilters} />
             ) : view === "grid" ? (
               <ul className={`stats-grid${plain.shown ? " stats-grid--plain" : ""}`} data-testid={statsTestid.cardsGrid}>
                 {filteredCards.map((card) => {
@@ -2559,14 +2609,21 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
             {cardStatsLoading ? (
               <Skeleton variant={view === "grid" ? "grid" : "table"} label={t("Loading card statistics…")} />
             ) : cardStatsError ? (
-              <div className="stats-error">
-                <p>{t("The card statistics didn't load.")}</p>
-                <button type="button" className="stats-retry-btn" onClick={() => setCardStatsAttempt((n) => n + 1)}>
-                  {t("Retry")}
-                </button>
-              </div>
+              <LoadFailed
+                what={t("The card statistics didn't load.")}
+                failure={failures.cards}
+                testId={statsTestid.cardsFailed}
+                onRetry={() => setCardStatsAttempt((n) => n + 1)}
+              />
             ) : tokenCards.length === 0 && otherCreatedCards.length === 0 ? (
-              <EmptyState text={t("No tokens or created cards match the selected filters.")} />
+              filtered ? (
+                <EmptyState
+                  text={t("No tokens or created cards match the selected filters.")}
+                  action={{ label: t("Clear filters"), onPress: clearFilters, testId: statsTestid.clearFilters }}
+                />
+              ) : (
+                <EmptyState text={t("No token or created card has games on this patch yet.")} />
+              )
             ) : (
               <>
                 {(
@@ -2609,17 +2666,13 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
         ) : (
           <>
             {setsError ? (
-              <div className="stats-error">
-                <p>{t("The set statistics didn't load.")}</p>
-                <button
-                  type="button"
-                  className="stats-retry-btn"
-                  data-testid={statsTestid.setsRetry}
-                  onClick={() => setSetsAttempt((attempt) => attempt + 1)}
-                >
-                  {t("Retry")}
-                </button>
-              </div>
+              <LoadFailed
+                what={t("The set statistics didn't load.")}
+                failure={failures.sets}
+                testId={statsTestid.setsFailed}
+                retryTestId={statsTestid.setsRetry}
+                onRetry={() => setSetsAttempt((attempt) => attempt + 1)}
+              />
             ) : setsData === null ? (
               <Skeleton variant="table" label={t("Loading set statistics…")} />
             ) : sets.length === 0 ? (
@@ -2794,14 +2847,22 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
             {playersLoading ? (
               <Skeleton variant="table" label={t("Loading players…")} />
             ) : playersError ? (
-              <div className="stats-error">
-                <p>{t("The player stats didn't load.")}</p>
-                <button type="button" className="stats-retry-btn" onClick={() => setPlayersAttempt((n) => n + 1)}>
-                  {t("Retry")}
-                </button>
-              </div>
+              <LoadFailed
+                what={t("The player stats didn't load.")}
+                failure={failures.players}
+                testId={statsTestid.playersFailed}
+                onRetry={() => setPlayersAttempt((n) => n + 1)}
+              />
             ) : playersList.length === 0 ? (
-              <EmptyState text={t("No players found.")} />
+              // R7364000
+              playerSearch.trim() === "" ? (
+                <EmptyState text={t("No player has games yet.")} />
+              ) : (
+                <EmptyState
+                  text={t("No player matches that username.")}
+                  action={{ label: t("Clear search"), onPress: () => setPlayerSearch(""), testId: statsTestid.clearPlayerSearch }}
+                />
+              )
             ) : (
               <TableScroll labeledBy="stats-tab-players">
                 <table className="stats-table" data-testid={statsTestid.playersTable}>
@@ -2915,20 +2976,16 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                 {/* R4681001: the Hall of Fame's four lists, which read no filter and open the before version. */}
                 {experimentalView === "hall" ? (
                   hallError || versionsError || cardStatsError ? (
-                    <div className="stats-error">
-                      <p>{t("The card statistics didn't load.")}</p>
-                      <button
-                        type="button"
-                        className="stats-retry-btn"
-                        onClick={() => {
-                          if (hallError) setHallAttempt((n) => n + 1);
-                          if (versionsError) setVersionsAttempt((n) => n + 1);
-                          if (cardStatsError) setCardStatsAttempt((n) => n + 1);
-                        }}
-                      >
-                        {t("Retry")}
-                      </button>
-                    </div>
+                    <LoadFailed
+                      what={t("The card statistics didn't load.")}
+                      failure={hallError ? failures.hall : versionsError ? failures.versions : failures.cards}
+                      testId={statsTestid.experimentalFailed}
+                      onRetry={() => {
+                        if (hallError) setHallAttempt((n) => n + 1);
+                        if (versionsError) setVersionsAttempt((n) => n + 1);
+                        if (cardStatsError) setCardStatsAttempt((n) => n + 1);
+                      }}
+                    />
                   ) : hallData === null || versionsData === null || cardStatsLoading ? (
                     <>
                       <StatsLoadProgress />
@@ -2948,26 +3005,22 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                     />
                   )
                 ) : experimentalError || cardStatsError ? (
-                  <div className="stats-error">
-                    <p>{t("The card statistics didn't load.")}</p>
-                    <button
-                      type="button"
-                      className="stats-retry-btn"
-                      onClick={() => {
-                        if (experimentalError) setVersionsAttempt((n) => n + 1);
-                        if (cardStatsError) setCardStatsAttempt((n) => n + 1);
-                      }}
-                    >
-                      {t("Retry")}
-                    </button>
-                  </div>
+                  <LoadFailed
+                    what={t("The card statistics didn't load.")}
+                    failure={experimentalError ? (majorRunning ? failures.major : failures.versions) : failures.cards}
+                    testId={statsTestid.experimentalFailed}
+                    onRetry={() => {
+                      if (experimentalError) setVersionsAttempt((n) => n + 1);
+                      if (cardStatsError) setCardStatsAttempt((n) => n + 1);
+                    }}
+                  />
                 ) : experimentalData === null || cardStatsLoading ? (
                   <>
                     <StatsLoadProgress />
                     <Skeleton variant={view === "grid" ? "grid" : "table"} label={t("Loading card statistics…")} />
                   </>
                 ) : (experimentalView === "versions" ? versionsShown : running).length === 0 ? (
-                  <EmptyState text={t("No cards match the selected filters.")} />
+                  <FilteredEmpty filtered={filtered} onClear={clearFilters} />
                 ) : experimentalView === "versions" ? (
                   <RunningPanel
                     kind="versions"
@@ -3045,12 +3098,13 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
               {versionsData === null && !versionsError ? (
                 <Skeleton variant="rows" label={t("Loading this card's details…")} />
               ) : (
-                <div className="stats-error">
-                  <p>{t("Details unavailable.")}</p>
-                  <button type="button" className="stats-retry-btn" onClick={() => setVersionsAttempt((n) => n + 1)}>
-                    {t("Retry")}
-                  </button>
-                </div>
+                <LoadFailed
+                  compact
+                  alert
+                  what={t("This card's details didn't load.")}
+                  failure={failures.versions}
+                  onRetry={() => setVersionsAttempt((n) => n + 1)}
+                />
               )}
             </div>
           </Dialog>
@@ -3204,12 +3258,13 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                   {drillDownLoading ? (
                     <Skeleton variant="rows" label={t("Loading this card's details…")} />
                   ) : drillDownError ? (
-                    <div className="stats-error">
-                      <p>{t("Details unavailable.")}</p>
-                      <button type="button" className="stats-retry-btn" onClick={() => setDrillDownAttempt((n) => n + 1)}>
-                        {t("Retry")}
-                      </button>
-                    </div>
+                    <LoadFailed
+                      compact
+                      alert
+                      what={t("This card's details didn't load.")}
+                      failure={failures.details}
+                      onRetry={() => setDrillDownAttempt((n) => n + 1)}
+                    />
                   ) : drillDownData && extended !== null ? (
                     <div className="stats-extended" data-testid={statsTestid.extendedPanel}>
                       <h3 className="stats-extended-title">{t("Extended stats")}</h3>

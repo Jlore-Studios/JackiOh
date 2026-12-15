@@ -8,6 +8,7 @@ import { useEffect, useState, type ReactElement } from "react";
 
 import { announceWallet } from "../economy/wallet.ts";
 import "../economy/spend.css";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import {
   getPacks,
@@ -19,7 +20,7 @@ import {
 } from "../net/api.ts";
 import { cachedRead } from "../net/readCache.ts";
 import { useSpendOut } from "../net/spending.ts";
-import { messageOf } from "../net/errors.ts";
+import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import PackObject from "../packs/PackObject.tsx";
 import { packName } from "../packs/packs.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
@@ -54,7 +55,7 @@ export default function FeaturedHero({
   const [wallet, setWallet] = useState<WalletResponse | null>(
     () => cachedRead<WalletResponse>(token, keptPaths.wallet) ?? null,
   );
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<ReadFailure | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [reading, setReading] = useState(true);
   const [detail, setDetail] = useState(false);
@@ -78,7 +79,7 @@ export default function FeaturedHero({
           const keptInfo = cachedRead<PacksResponse>(token, keptPaths.packs);
           const keptWallet = cachedRead<WalletResponse>(token, keptPaths.wallet);
           if (keptInfo === undefined || keptWallet === undefined) {
-            setLoadError(messageOf(cause));
+            setLoadError(readFailureOf(cause));
           } else {
             setInfo(keptInfo);
             setWallet(keptWallet);
@@ -117,25 +118,18 @@ export default function FeaturedHero({
         {loadError === null ? (
           <Skeleton variant="rows" label={t("Loading the featured pack…")} />
         ) : (
-          <>
-            <p className="notice" role="alert" data-testid={featuredHeroTestid.loadError}>
-              {t(loadError)}
-            </p>
-            <div className="account-actions">
-              <button
-                type="button"
-                data-testid={featuredHeroTestid.retry}
-                disabled={reading}
-                onClick={() => {
-                  // Mark the read before asking for it, not in its effect: it starts at once.
-                  setReading(true);
-                  setAttempt((before) => before + 1);
-                }}
-              >
-                {t("Try again")}
-              </button>
-            </div>
-          </>
+          <LoadFailed
+            what={t("The featured pack didn't load.")}
+            failure={loadError}
+            busy={reading}
+            testId={featuredHeroTestid.loadError}
+            retryTestId={featuredHeroTestid.retry}
+            onRetry={() => {
+              // Mark the read before asking for it, not in its effect: it starts at once.
+              setReading(true);
+              setAttempt((before) => before + 1);
+            }}
+          />
         )}
       </section>
     );

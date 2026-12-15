@@ -343,8 +343,9 @@ describe("#1774 /purchases offers Try again", () => {
     render(<PurchasesRoute />);
 
     const error = await screen.findByTestId(purchasesTestid.loadError("card-packs"), undefined, SLOW);
-    expect(error).toHaveTextContent("slow down");
+    expect(error).toHaveTextContent("Too many requests at once.");
     expect(error).toHaveTextContent(/You can try again in \d+ s\./);
+    expect(error).toHaveTextContent("Error 429");
     for (const place of ["duplicates", "pity"] as const) {
       expect(screen.getByTestId(purchasesTestid.loadError(place)), place).toHaveTextContent(
         /You can try again in \d+ s\./,

@@ -68,7 +68,7 @@ export function BackLink({
       {back ? (
         <button
           type="button"
-          className="link-button top-bar-button top-bar-button--text"
+          className="link-button top-bar-button top-bar-button--compact top-bar-button--text"
           data-testid={testId}
           data-route={to}
           onClick={() => {
@@ -81,7 +81,8 @@ export function BackLink({
           }}
         >
           <ArrowIcon direction="back" />
-          {label === undefined ? t("Back") : t(label)}
+          {/* R7362000: under 360 px the arrow stands alone and the word is the button's hidden name. */}
+          <span className="top-bar-button__word">{label === undefined ? t("Back") : t(label)}</span>
         </button>
       ) : null}
       {title === undefined && children === undefined ? null : (

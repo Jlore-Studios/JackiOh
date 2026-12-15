@@ -117,8 +117,8 @@ const KEEP: Record<string, string[]> = {
   "routes/landing.css": ["(max-height: 800px)", "(max-height: 800px)"],
   // #3958: the Play hub's cards tighten as the landing's hero does.
   "routes/play-hub.css": ["(max-height: 800px)"],
-  // A row stacks up to 412 px; 430 keeps it.
-  "routes/replays.css": ["(max-width: 420px)"],
+  // R7362000: Back and Account as glyphs under 360 px.
+  "routes/top-bar.css": ["(max-width: 359px)"],
   // The coach's lines, measured at phones' heights: 2 up to 679 px (390x664), 1 up to 655 (360x640).
   "tutorial/tutorial.css": ["(max-height: 679px)", "(max-height: 655px)"],
 };

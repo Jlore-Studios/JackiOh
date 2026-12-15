@@ -160,13 +160,13 @@ describe("R1994000 the Games panel", () => {
 
     render(<GamesPanel patch="" mode="" />);
 
-    await screen.findByText("Game figures unavailable", undefined, SLOW);
+    await screen.findByText("The game figures didn't load.", undefined, SLOW);
     const retry = screen.getByTestId(statsTestid.gamesRetry);
     expect(retry).toHaveTextContent("Try again");
     fireEvent.click(retry);
 
     expect(await screen.findByText("First player wins 51% of decided games (±5)", undefined, SLOW)).toBeInTheDocument();
-    expect(screen.queryByText("Game figures unavailable")).toBeNull();
+    expect(screen.queryByText("The game figures didn't load.")).toBeNull();
     expect(screen.queryByTestId(statsTestid.gamesRetry)).toBeNull();
     expect(calls.games).toBe(2);
   });
@@ -178,7 +178,7 @@ describe("R1994000 the Games panel", () => {
     render(<GamesPanel patch="" mode="" />);
 
     expect(await screen.findByText("First player wins 51% of decided games (±5)", undefined, SLOW)).toBeInTheDocument();
-    expect(screen.queryByText("Game figures unavailable")).toBeNull();
+    expect(screen.queryByText("The game figures didn't load.")).toBeNull();
     expect(calls).toEqual({ games: 2, loading: 1 });
   });
 
@@ -247,16 +247,16 @@ describe("GamesPanel states 6533", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const { rerender } = render(<GamesPanel patch="" mode="" />);
-    await screen.findByText("Game figures unavailable", undefined, SLOW);
+    await screen.findByText("The game figures didn't load.", undefined, SLOW);
 
     rerender(<GamesPanel patch="" mode="bo1" />);
     await vi.waitFor(() => expect(calls.games).toBe(2), SLOW);
     expectSkeleton(screen.getByText("Loading game figures…"), "rows");
-    expect(screen.queryByText("Game figures unavailable")).toBeNull();
+    expect(screen.queryByText("The game figures didn't load.")).toBeNull();
 
     rerender(<GamesPanel patch="" mode="" />);
     await vi.waitFor(() => expect(calls.games).toBe(3), SLOW);
-    expect(screen.getByText("Game figures unavailable")).toBeInTheDocument();
+    expect(screen.getByText("The game figures didn't load.")).toBeInTheDocument();
     expect(screen.queryByText("Loading game figures…")).toBeNull();
 
     await act(async () => {
@@ -264,6 +264,6 @@ describe("GamesPanel states 6533", () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     expect(await screen.findByText("First player wins 51% of decided games (±5)", undefined, SLOW)).toBeInTheDocument();
-    expect(screen.queryByText("Game figures unavailable")).toBeNull();
+    expect(screen.queryByText("The game figures didn't load.")).toBeNull();
   });
 });

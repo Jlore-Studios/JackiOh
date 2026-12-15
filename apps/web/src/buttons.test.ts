@@ -114,7 +114,7 @@ const UNROLED: Record<string, number> = {
   // The landing's quests and news panels' wood.
   "routes/landing.css": 2,
   // The stats page's retry and its pager.
-  "routes/stats.css": 5,
+  "routes/stats.css": 3,
   // The top bar's buttons (#3189), which draw themselves.
   "routes/top-bar.css": 4,
   // A lesson's unlocked edge and the field guide's clear button.

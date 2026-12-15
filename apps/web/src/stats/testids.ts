@@ -3,6 +3,13 @@
 export const statsTestid = {
   screen: "stats-screen",
   tabCards: "stats-tab-cards",
+  /** R7364000. */
+  cardsFailed: "stats-cards-failed",
+  setsFailed: "stats-sets-failed",
+  playersFailed: "stats-players-failed",
+  experimentalFailed: "stats-experimental-failed",
+  clearFilters: "stats-clear-filters",
+  clearPlayerSearch: "stats-clear-player-search",
   tabPlayers: "stats-tab-players",
   /** R1966000: the Sets tab. */
   tabSets: "stats-tab-sets",

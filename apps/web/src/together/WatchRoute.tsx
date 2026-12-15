@@ -438,6 +438,8 @@ export function WatchRoute({
             view={view}
             legal={NOTHING_LEGAL}
             onAction={IGNORE}
+            // R7363001
+            heading={t("Watching")}
             replay
             drainWhenHidden
             resultForm="chip"

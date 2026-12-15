@@ -13,6 +13,7 @@ import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode }
 
 import { SHIPPED_SETS, type SetName } from "@jackioh/shared";
 import { announceWallet } from "../economy/wallet.ts";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { t } from "../i18n/i18n.ts";
 import { Icon } from "../icons/Icon.tsx";
 import {
@@ -31,6 +32,7 @@ import {
   type QuestView,
 } from "../net/api.ts";
 import { attempt, messageOf } from "../net/errors.ts";
+import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { clearReadCache } from "../net/readCache.ts";
 
 /** R7327000: the panel's sections, in order. */
@@ -52,6 +54,7 @@ export const devToolsTestid = {
   giveQuest: "dev-tools-give-quest",
   quest: "dev-tools-quest",
   completeQuest: "dev-tools-complete-quest",
+  questsFailed: "dev-tools-quests-failed",
   /** R5274000's request. */
   fetchLive: "dev-tools-fetch-live",
   clearQuestion: "dev-tools-clear-question",
@@ -189,6 +192,9 @@ export default function DevTools({ token }: { token: string }): ReactElement {
   const xpReady = xp.trim() !== "";
   const jloreReady = jlore.trim() !== "";
   const [held, setHeld] = useState<QuestView[]>([]);
+  // R7364000: never "None held" over a failed read.
+  const [heldFailure, setHeldFailure] = useState<ReadFailure | null>(null);
+  const [heldAttempt, setHeldAttempt] = useState(0);
   const [questId, setQuestId] = useState("");
   const chosen = held.some((quest) => quest.questId === questId) ? questId : (held[0]?.questId ?? "");
   // The clear asking, and the clear that takes the focus back once answered.
@@ -203,13 +209,17 @@ export default function DevTools({ token }: { token: string }): ReactElement {
     let canceled = false;
     getQuests(token)
       .then((answer) => {
-        if (!canceled) setHeld(answer.quests);
+        if (canceled) return;
+        setHeld(answer.quests);
+        setHeldFailure(null);
       })
-      .catch(() => undefined);
+      .catch((cause: unknown) => {
+        if (!canceled) setHeldFailure(readFailureOf(cause));
+      });
     return () => {
       canceled = true;
     };
-  }, [token, working]);
+  }, [token, working, heldAttempt]);
 
   // R3221000: the question focuses its safe choice; answered, the focus goes back to its clear once enabled.
   useEffect(() => {
@@ -393,7 +403,7 @@ export default function DevTools({ token }: { token: string }): ReactElement {
                   setQuestId(event.target.value);
                 }}
               >
-                {held.length === 0 ? <option value="">{t("None held")}</option> : null}
+                {held.length === 0 ? <option value="">{heldFailure === null ? t("None held") : t("Not loaded")}</option> : null}
                 {held.map((quest) => (
                   <option key={quest.questId} value={quest.questId}>
                     {t(quest.title)}
@@ -412,6 +422,18 @@ export default function DevTools({ token }: { token: string }): ReactElement {
               {t("Complete quest")}
             </button>
           </div>
+          {heldFailure === null ? null : (
+            <LoadFailed
+              compact
+              alert
+              what={t("Your held quests didn't load.")}
+              failure={heldFailure}
+              testId={devToolsTestid.questsFailed}
+              onRetry={() => {
+                setHeldAttempt((before) => before + 1);
+              }}
+            />
+          )}
         </Section>
 
         <Section section="stats" title={t("Statistics")} status={status}>

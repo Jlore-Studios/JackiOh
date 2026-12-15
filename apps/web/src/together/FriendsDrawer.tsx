@@ -9,9 +9,9 @@
 
 import { useEffect, useState, type ReactElement } from "react";
 
-import { AccountError } from "../auth/AccountError.tsx";
 import Username from "../auth/Username.tsx";
 import { Dialog } from "../game/Dialog.tsx";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { getMe, type MeResponse } from "../net/api.ts";
 import { keptAccount, withSession } from "../net/gate.ts";
@@ -134,9 +134,10 @@ function FriendsPanel({
 
       {friends.kind === "loading" ? <Skeleton variant="rows" label={t("Loading your friends…")} /> : null}
       {friends.kind === "failed" ? (
-        <AccountError
-          message={friends.message}
-          retryAfterMs={friends.retryAfterMs}
+        <LoadFailed
+          compact
+          what={t("Your friends didn't load.")}
+          failure={friends}
           onRetry={reloadFriends}
           testId={friendsTestid.listError}
           retryTestId={friendsTestid.listRetry}
