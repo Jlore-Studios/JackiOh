@@ -48139,9 +48139,11 @@
         "by": "`claude` (strong)",
         "sha": "f563775edc290b744dc4f7bf5b724ef75d127cd4"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T05:15:02Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-15T05:53:23Z",
         "family": "claude",
@@ -48151,6 +48153,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7420/crates/tools/tests/fuzz_json.rs\"}\n- Bash: {\"command\": \"head -c 1500 .bot-notes.md\"}\n- Bash: {\"command\": \"sed -n 125,140p crates/tools/src/duos_fuzz.rs; sed -n 1370,1420p crates/tools/src/duos_fuzz.rs\"}\n- said: Rotation confirmed. Now the edit.\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/tools/tests/fuzz_json.rs'\\ns=open(p).read()\\ns=s.replace(\\\"one seed per wave `scripts/fuzz-slice.sh` plays.\\\",\\\"the plain and handicap waves play one seed each\u2026\n- Bash: {\"command\": \"cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -3; cargo jackioh spec check 2>&1 | tail -3; cargo jackioh comments check 2>&1 | tail -3; cargo test -p jackioh-too\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --lib -- the_setup_rotates_by_seed r3731002 2>&1 | tail -5\", \"timeout\": 900000}\n- Bash: {\"command\": \"cargo test -p jackioh-tools --bin jackioh -- the_setup_rotates_by_seed r3731002 2>&1 | tail -6\", \"timeout\": 900000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Duos fuzz JSON test plays every team-B setup\"} --> The Duos fuzz JSON test now plays seeds 1 to 4 instead of seed 1 alone. All four ran and passed through the shipped binary on a green tree, so every team-B setup now runs on a pull request. ## What \u2026"
       },
+      "interruptions": 0,
       "issue": 7420,
       "kind": "review",
       "live": "reviewing",
