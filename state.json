@@ -51443,11 +51443,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-15T14:29:01Z",
+        "at": "2026-12-15T14:51:15Z",
         "difficulty": "hard",
-        "provider": "muse-4",
-        "tier": "medium",
-        "why": "Rule 2 (The AI: its decisions or its search) decides it: the change edits submitted/pass selection in crates/ai/src/decide.rs and duos.rs."
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "Rule 2 (The AI: its decisions or its search): the change rewires submitted's true-state trial in crates/ai/src/decide.rs and the pass computation in crates/ai/src/duos.rs"
       },
       "failures": 0,
       "forced": false,
