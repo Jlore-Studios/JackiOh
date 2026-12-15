@@ -208,9 +208,7 @@ async fn r4039000_the_social_read_counts_unread() {
     assert_eq!(social["notificationsUnread"], 0, "{social}");
 }
 
-/// #7281: a page of lobby invites reads every invite's lobby in one call, and keeps R4039000's answers
-/// row for row: an open lobby's invites list (both of two invites to one lobby), a started, expired or
-/// missing one's are deleted as they are read, and a page with no invite reads no lobby at all.
+/// #7281: one lobby read per page; R4039000's rows and deletions as before; no invite, no read.
 #[tokio::test]
 async fn r4039000_a_page_of_lobby_invites_reads_the_lobbies_once() {
     use jackioh_server::lobby::store::Lobby;

@@ -9448,8 +9448,7 @@ mod lobbies {
         assert_eq!(q!(harness, lobbies_get("LOBBAB")), None);
     }
 
-    /// R3730000 (#7281): many lobbies read by code in one call: present codes only, each once, whatever
-    /// the request repeats or misses; an empty request reads nothing.
+    /// R3730000 (#7281): many lobbies by code in one call, each present one once.
     async fn r3730000_reads_many_lobbies_by_code_in_one_call(harness: &StoreHarness) {
         let [host, guest] = active_profiles(harness).await;
         let now = harness.now();
