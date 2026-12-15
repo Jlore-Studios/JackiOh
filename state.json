@@ -52460,6 +52460,7 @@
       "planned_at": "2026-12-15T19:03:05Z",
       "planned_by": "`claude-4` (claude, `opus`, strong)",
       "planned_by_id": "claude-4",
+      "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-4",
       "queued_at": "2026-12-15T18:23:50Z",
