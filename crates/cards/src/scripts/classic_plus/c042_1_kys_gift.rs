@@ -63,7 +63,7 @@ mod tests {
     fn gift(radiant: bool, p1: Value, p2: Value) -> Scenario {
         scenario(json!({
             "p1": merged(
-                json!({ "backrow": [{ "def": GIFT, "radiant": radiant }], "library": [FILLER, FILLER], "hand": [FILLER] }),
+                json!({ "backrow": [card_spec(GIFT, radiant)], "library": [FILLER, FILLER], "hand": [FILLER] }),
                 p1,
             ),
             "p2": merged(json!({ "hand": [MENACE, TIMMY], "library": [FILLER, FILLER] }), p2),
@@ -148,7 +148,7 @@ mod tests {
             let before = mana(&s);
             open(&mut s);
             assert_eq!(mana(&s), before + 1);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.hand(P2).len(), 1);
             assert_eq!(s.pile(P2, "graveyard").len(), 1);
             s.expect_health(P1, HERO_HEALTH + 5);
@@ -189,7 +189,7 @@ mod tests {
         fn r16_an_empty_opponent_hand_asks_nothing_and_the_rest_still_happens() {
             let mut s = gift(false, json!({}), json!({ "hand": [], "library": [FILLER] }));
             open(&mut s);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.expect_health(P1, HERO_HEALTH + 5);
             expect_the_four(&added(&s), false);
         }
@@ -210,7 +210,7 @@ mod tests {
             let mut s = gift(false, json!({ "library": [FILLER, FILLER, FILLER] }), json!({}));
             s.end_turn().end_turn();
             assert_eq!(s.state().active, P1);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.expect_health(P1, HERO_HEALTH);
             assert!(added(&s).is_empty());
             assert!(s.pile(P2, "graveyard").is_empty());
@@ -220,7 +220,7 @@ mod tests {
         fn r177_r682_no_prompt_opens_the_opponents_remaining_hand_stays_hidden_the_discard_is_public_the_four_cards_hidden_r97() {
             let mut s = gift(false, json!({}), json!({}));
             open(&mut s);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert!(view(&s, P1)["pending"].is_null());
             let mine = serde_json::to_string(&s.view(P1)).expect("a view is JSON");
             for card in s.hand(P2) {
@@ -277,7 +277,7 @@ mod tests {
             let before = mana(&s);
             open(&mut s);
             assert_eq!(mana(&s), before + 2);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.pile(P2, "graveyard").len(), 2);
             assert_eq!(s.hand(P2).len(), 0);
             s.expect_health(P1, HERO_HEALTH + 6);
@@ -293,7 +293,7 @@ mod tests {
             let before = mana(&s);
             open(&mut s);
             assert_eq!(mana(&s), before + 2);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.hand(P2).len(), 0);
             assert_eq!(s.pile(P2, "graveyard").len(), 2);
             s.expect_health(P1, HERO_HEALTH + 10);
@@ -304,7 +304,7 @@ mod tests {
         fn r682_fewer_cards_than_asked_the_opponent_discards_all_they_have() {
             let mut s = gift(true, json!({}), json!({ "hand": [TIMMY], "library": [FILLER] }));
             open(&mut s);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.hand(P2).len(), 0);
             let grave = def_ids(&s.pile(P2, "graveyard"));
             assert_eq!(grave, vec![TIMMY]);

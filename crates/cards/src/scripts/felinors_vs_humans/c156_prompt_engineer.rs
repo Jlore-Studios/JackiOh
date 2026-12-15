@@ -125,14 +125,14 @@ mod tests {
 
         #[test]
         fn r4577003_the_same_floored_discount() {
-            let s = board(json!([{ "def": ID, "radiant": true }]));
+            let s = board(json!([card_spec(ID, true)]));
             assert_eq!(prices(&s, P1), [2, 1, 1, 0, 3]);
         }
 
         #[test]
         fn your_created_units_have_1_1_and_no_other_unit() {
             let mut s = scenario(json!({
-                "p1": { "field": [{ "def": ID, "radiant": true }, { "def": UNIT, "created": true }, UNIT] },
+                "p1": { "field": [card_spec(ID, true), { "def": UNIT, "created": true }, UNIT] },
                 "p2": { "field": [{ "def": UNIT, "created": true }] },
             }));
             let (made, dealt, enemy) = (s.unit_at(P1, 2), s.unit_at(P1, 3), s.unit_at(P2, 1));

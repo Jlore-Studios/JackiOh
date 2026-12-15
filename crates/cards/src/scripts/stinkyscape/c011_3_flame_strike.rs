@@ -86,7 +86,7 @@ mod tests {
         #[test]
         fn deals_10_to_each_enemy_unit() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": STRIKE, "radiant": true }, FILLER], "field": [MENACE] },
+                "p1": { "hand": [card_spec(STRIKE, true), FILLER], "field": [MENACE] },
                 "p2": { "hand": [FILLER], "field": [MENACE, MENACE] },
             }));
             let first = s.unit_at(P2, 1);

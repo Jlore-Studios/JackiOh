@@ -364,7 +364,7 @@ mod tests {
                     "p1": { "library": [HINDER, FILLER, FILLER, FILLER] },
                 }));
                 // Hinder's discard is random (R682): no prompt, the follow-up runs straight through.
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 s.expect_health(PlayerId::P1, 14);
 
                 let thawed: GameState =
@@ -410,7 +410,7 @@ mod tests {
             #[test]
             fn r33_it_is_set_face_down_like_the_base_face() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": GAMBIT, "radiant": true }, FILLER] },
+                    "p1": { "hand": [card_spec(GAMBIT, true), FILLER] },
                     "p2": { "hand": [FILLER] },
                 }));
                 s.play(GAMBIT, json!({}));
@@ -420,7 +420,7 @@ mod tests {
             #[test]
             fn r1704001_canceled_then_heal_20() {
                 crate::register_all();
-                let mut s = lethal_attack(json!({ "attacker": VANILLA, "health": 4, "gambit": { "def": GAMBIT, "radiant": true } }));
+                let mut s = lethal_attack(json!({ "attacker": VANILLA, "health": 4, "gambit": card_spec(GAMBIT, true) }));
                 assert_eq!(fired(&s).len(), 1);
                 assert!(s.events().iter().map(js).all(|event| event["type"] != "damage"));
                 s.expect_health(PlayerId::P2, 30);
@@ -434,7 +434,7 @@ mod tests {
                 let mut s = lethal_attack(json!({
                     "attacker": VANILLA,
                     "health": 4,
-                    "gambit": { "def": GAMBIT, "radiant": true },
+                    "gambit": card_spec(GAMBIT, true),
                     "p1": { "hand": [FILLER, FILLER], "library": library },
                 }));
                 assert_eq!(s.pile(PlayerId::P1, "library").len(), 0);
@@ -450,7 +450,7 @@ mod tests {
                 let mut s = lethal_attack(json!({
                     "attacker": VANILLA,
                     "health": 4,
-                    "gambit": { "def": GAMBIT, "radiant": true },
+                    "gambit": card_spec(GAMBIT, true),
                     "p1": { "library": [] },
                 }));
                 assert!(hero_hits(&s, PlayerId::P1).is_empty());
@@ -463,7 +463,7 @@ mod tests {
                 let mut s = lethal_attack(json!({
                     "attacker": MENACE,
                     "health": 5,
-                    "gambit": { "def": GAMBIT, "radiant": true },
+                    "gambit": card_spec(GAMBIT, true),
                     "p1Backrow": [ANTI_ONESHOT],
                 }));
                 assert!(fired(&s).is_empty());
@@ -641,7 +641,7 @@ mod tests {
             fn radiant_re_aims_a_lethal_hit_at_the_enemy_hero_then_heals_20() {
                 kept(|| {
                     crate::register_all();
-                    let mut s = lethal_attack(json!({ "attacker": VANILLA, "health": 4, "gambit": { "def": GAMBIT, "radiant": true } }));
+                    let mut s = lethal_attack(json!({ "attacker": VANILLA, "health": 4, "gambit": card_spec(GAMBIT, true) }));
                     assert_eq!(fired(&s).len(), 1);
                     s.expect_health(PlayerId::P2, 26);
                     s.expect_health(PlayerId::P1, 24);

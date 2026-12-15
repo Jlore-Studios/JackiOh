@@ -233,7 +233,7 @@ mod tests {
             let s = scenario(json!({
                 "seed": "my-pawn-cap-3",
                 "active": "p2",
-                "p1": { "health": 4, "backrow": [MY_PAWN, { "def": ANTI_ONESHOT, "radiant": true }] },
+                "p1": { "health": 4, "backrow": [MY_PAWN, card_spec(ANTI_ONESHOT, true)] },
                 "p2": { "field": [ATTACKER] },
             }));
             assert!(!arms(&s, &attack_declared(&id_of(&s, ATTACKER), "hero-p1", false)));
@@ -241,7 +241,7 @@ mod tests {
             let exact = scenario(json!({
                 "seed": "my-pawn-cap-3",
                 "active": "p2",
-                "p1": { "health": 3, "backrow": [MY_PAWN, { "def": ANTI_ONESHOT, "radiant": true }] },
+                "p1": { "health": 3, "backrow": [MY_PAWN, card_spec(ANTI_ONESHOT, true)] },
                 "p2": { "field": [ATTACKER] },
             }));
             assert!(arms(&exact, &attack_declared(&id_of(&exact, ATTACKER), "hero-p1", false)));
@@ -389,7 +389,7 @@ mod tests {
         #[test]
         fn r283_the_destroy_is_ordinary_a_reborn_attacker_comes_back_before_the_ai_takes_the_turn() {
             crate::register_all();
-            let (mut s, attacker) = pawn_game(json!({ "def": JILLIAX, "radiant": true }), 6, "radiant");
+            let (mut s, attacker) = pawn_game(json!(card_spec(JILLIAX, true)), 6, "radiant");
 
             s.expect_health(P2, 6);
             // §4.5 step 4: Reborn returns it to its reserved zone (R64) at 1 health, ahead of the AI turn.
@@ -432,7 +432,7 @@ mod tests {
                 .collect();
             assert!(printed.contains(&json!("Divine Shield")));
             assert!(!printed.contains(&json!("Reborn")));
-            let (mut s, attacker) = pawn_game(json!({ "def": POINTMASTER, "radiant": true }), 12, "radiant");
+            let (mut s, attacker) = pawn_game(json!(card_spec(POINTMASTER, true)), 12, "radiant");
 
             s.expect_health(P2, 12);
             assert!(!any_event(&s, "damage"));

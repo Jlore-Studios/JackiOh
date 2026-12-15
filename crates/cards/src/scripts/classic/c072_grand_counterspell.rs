@@ -71,7 +71,7 @@ mod tests {
         hand.push(FILLER);
         let p1_hand = p1_hand.unwrap_or_else(|| vec![FILLER]);
         scenario(json!({
-            "p1": { "hand": p1_hand, "backrow": [{ "def": GRAND, "radiant": radiant }] },
+            "p1": { "hand": p1_hand, "backrow": [card_spec(GRAND, radiant)] },
             "p2": { "hand": hand, "library": p2_library },
             "active": "p2",
         }))

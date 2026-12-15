@@ -37,7 +37,7 @@ mod tests {
     fn cast(radiant: bool, seed: &str) -> (Scenario, usize) {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, STOCKPILE], "library": crate::filler(6) },
+            "p1": { "hand": [card_spec(ID, radiant), STOCKPILE], "library": crate::filler(6) },
             "p2": { "hand": [STOCKPILE], "library": crate::filler(6) },
         }));
         let before = s.hand(P1).len();
@@ -80,7 +80,7 @@ mod tests {
     fn r7239000_a_buffed_radiant_cast_sets_four_figments_and_draws_three() {
         let mut s = scenario(json!({
             "seed": "mirrors-buffed",
-            "p1": { "hand": [{ "def": ID, "radiant": true }, STOCKPILE], "library": crate::filler(6) },
+            "p1": { "hand": [card_spec(ID, true), STOCKPILE], "library": crate::filler(6) },
             "p2": { "hand": [STOCKPILE], "library": crate::filler(6) },
         }));
         step_param(s.card_mut(ID), "figments", 1);

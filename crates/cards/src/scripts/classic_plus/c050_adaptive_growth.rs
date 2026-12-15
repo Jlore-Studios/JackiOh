@@ -77,14 +77,14 @@ mod tests {
         scenario(json!({
             "active": "p2",
             "turn": 10,
-            "p1": { "field": mine, "hand": [FILLER], "library": [{ "def": GROWTH, "radiant": radiant }, FILLER, FILLER] },
+            "p1": { "field": mine, "hand": [FILLER], "library": [card_spec(GROWTH, radiant), FILLER, FILLER] },
             "p2": { "field": theirs, "hand": [FILLER], "library": [FILLER] },
         }))
     }
 
     fn held(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         scenario(json!({
-            "p1": { "field": mine, "hand": [{ "def": GROWTH, "radiant": radiant }, FILLER] },
+            "p1": { "field": mine, "hand": [card_spec(GROWTH, radiant), FILLER] },
             "p2": { "field": theirs, "hand": [FILLER] },
         }))
     }

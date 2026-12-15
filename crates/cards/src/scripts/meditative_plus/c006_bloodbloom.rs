@@ -183,7 +183,7 @@ mod tests {
 
     #[test]
     fn r1180004_a_second_bloodbloom_replaces_the_first() {
-        let mut s = game("m+006-twice", json!({ "hand": [ID, { "def": ID, "radiant": true }, injection()] }));
+        let mut s = game("m+006-twice", json!({ "hand": [ID, card_spec(ID, true), injection()] }));
         s.play(s.hand(P1)[0].clone(), json!({}));
         s.play(s.hand(P1)[0].clone(), json!({}));
         assert_eq!(health(&s, P1), 30);
@@ -220,7 +220,7 @@ mod tests {
 
     #[test]
     fn radiant_the_spell_it_prices_resolves_twice() {
-        let mut s = game("m+006-radiant", json!({ "hand": [{ "def": ID, "radiant": true }, injection()] }));
+        let mut s = game("m+006-radiant", json!({ "hand": [card_spec(ID, true), injection()] }));
         s.play(ID, json!({}));
         s.play(INJECTION, json!({}));
         assert_eq!(health(&s, P1), 24);

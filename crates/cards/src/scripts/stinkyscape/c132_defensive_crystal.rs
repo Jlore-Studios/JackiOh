@@ -76,7 +76,7 @@ mod tests {
                 "p1": {
                     "hand": [HIT_JOB, ANCHOR],
                     "mana": 10,
-                    "field": [{ "def": CRYSTAL, "radiant": true }],
+                    "field": [card_spec(CRYSTAL, true)],
                     "library": filler(4),
                 },
                 "p2": { "hand": [ANCHOR], "library": filler(4) },

@@ -67,7 +67,7 @@ mod tests {
 
     fn holding(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(12) },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(12) },
             "p2": { "hand": [FILLER], "library": filler(12) },
         }))
     }
@@ -147,7 +147,7 @@ mod tests {
         // Core #21 Hinder discards a random card of its controller's hand: the Cheese, alone in it.
         let mut s = scenario(json!({
             "p1": { "hand": [HINDER, ID], "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         let id = s
             .hand(P1)

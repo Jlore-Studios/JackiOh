@@ -36,8 +36,8 @@ mod tests {
     fn standing(radiant: bool, seed: &str, hand: Value, library: Value) -> Scenario {
         scenario(json!({
             "seed": seed,
-            "p1": { "backrow": [{ "def": ID, "radiant": radiant }], "hand": hand, "library": library },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p1": { "backrow": [card_spec(ID, radiant)], "hand": hand, "library": library },
+            "p2": idle(),
         }))
     }
 

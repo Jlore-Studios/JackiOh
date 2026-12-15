@@ -77,7 +77,7 @@ mod tests {
 
     fn board(radiant: bool, armor: i32) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "field": [BODY] },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "field": [BODY] },
             "p2": { "hand": [FILLER], "field": [BODY, BODY, BODY], "armor": armor },
         }))
     }
@@ -188,7 +188,7 @@ mod tests {
         #[test]
         fn r346_its_pierce_skips_the_enemy_heros_armor_and_a_units_on_the_splash() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": ID, "radiant": true }, FILLER] },
+                "p1": { "hand": [card_spec(ID, true), FILLER] },
                 "p2": { "hand": [FILLER], "field": [BODY, ARMORED], "armor": 5 },
             }));
             let (chosen, armored) = (s.unit_at(P2, 1), s.unit_at(P2, 2));

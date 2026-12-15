@@ -116,7 +116,7 @@ mod tests {
 
             #[test]
             fn s8_7_adds_a_radiant_execute_a_radiant_brawl_and_a_radiant_blade_storm() {
-                let mut s = scenario(json!({ "p1": { "hand": [{ "def": REMOVAL, "radiant": true }, FILLER] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [card_spec(REMOVAL, true), FILLER] } }));
                 s.play(REMOVAL, json!({}));
                 let fresh: Vec<CardInstance> = s.hand(P1).into_iter().filter(|card| card.def_id != FILLER).collect();
                 let ids: Vec<String> = fresh.iter().map(|card| card.def_id.clone()).collect();

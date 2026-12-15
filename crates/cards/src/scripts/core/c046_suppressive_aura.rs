@@ -73,7 +73,7 @@ mod tests {
 
     const AURA: &str = "core-046";
     fn radiant_aura() -> Value {
-        json!({ "def": AURA, "radiant": true })
+        json!(card_spec(AURA, true))
     }
     const SEVEN_SEVEN: &str = "core-025";
     const POINTMASTER: &str = "core-020";
@@ -275,7 +275,7 @@ mod tests {
         fn r386_an_upgrade_makes_the_base_price_2_2_and_a_radiant_degrade_1_1() {
             for (radiant, upgrade, debuff) in [(false, true, 2), (true, false, 1)] {
                 let mut g = scenario(json!({
-                    "p1": { "hand": [{ "def": AURA, "radiant": radiant }] },
+                    "p1": { "hand": [card_spec(AURA, radiant)] },
                     "p2": { "field": [{ "def": SEVEN_SEVEN, "lane": 1 }] },
                 }));
                 let moved = if upgrade {

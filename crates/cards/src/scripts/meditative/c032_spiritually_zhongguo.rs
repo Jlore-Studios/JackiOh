@@ -154,7 +154,7 @@ mod tests {
                 "hand": [{ "def": SPIRITUALLY, "radiant": radiant_face }, FILLER, FILLER],
                 "library": filler(4),
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -277,7 +277,7 @@ mod tests {
                         ],
                         "library": filler(4),
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 full.play(SPIRITUALLY, json!({}));
                 assert_eq!(units_of(&full).len(), 5, "three stood and two arrive");

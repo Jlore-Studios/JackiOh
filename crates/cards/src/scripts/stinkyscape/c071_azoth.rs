@@ -67,7 +67,7 @@ mod tests {
     fn holding(seed: &str, radiant: bool, graveyard: Value, field: Value) -> Scenario {
         crate::scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "graveyard": graveyard, "field": field },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "graveyard": graveyard, "field": field },
             "p2": { "hand": [FILLER], "field": [VANILLA] },
         }))
     }
@@ -90,7 +90,7 @@ mod tests {
         fn r1869001_summons_each_cry_unit_and_triggers_each_cry_once() {
             let mut s = holding("azoth", false, json!([MR_TOKEN, VANILLA, FELINORS]), json!([]));
             s.play(ID, json!({ "zone": 1 }));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             let board: Vec<Option<String>> = (1..=5).map(|lane| s.unit(P1, lane).map(|card| card.def_id)).collect();
             let some = |id: &str| Some(id.to_string());
             assert_eq!(board, vec![some(ID), some(MR_TOKEN), some(FELINORS), some(RUSH_TOKEN), some(FELINORS)]);
@@ -127,7 +127,7 @@ mod tests {
         fn a_summoned_azoth_triggers_only_what_its_own_cry_summoned() {
             let mut s = holding("azoth-twice", false, json!([ID, MR_TOKEN]), json!([]));
             s.play(ID, json!({ "zone": 1 }));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(summoned(&s, ID), 2, "the one played and the second, once");
             assert_eq!(summoned(&s, RUSH_TOKEN), 1);
         }

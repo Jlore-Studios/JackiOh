@@ -69,7 +69,7 @@ mod tests {
     fn rerun(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "p1": {
-                "hand": [BOLT, BOLT, BOLT, BOLT, { "def": ID, "radiant": radiant }],
+                "hand": [BOLT, BOLT, BOLT, BOLT, card_spec(ID, radiant)],
                 "library": ["infiniteassault-097", FILLER, FILLER, FILLER],
                 "mana": 10,
             },

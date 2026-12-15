@@ -40,12 +40,12 @@ mod tests {
     const HEALTH: [i32; 2] = [6, 12];
 
     fn on_field(radiant: bool, enemies: Value) -> Scenario {
-        crate::weapon_board("s133-3", json!({ "field": [{ "def": ID, "radiant": radiant }] }), json!({ "field": enemies }))
+        crate::weapon_board("s133-3", json!({ "field": [card_spec(ID, radiant)] }), json!({ "field": enemies }))
     }
 
     /// The card in hand, p2 holding a wall.
     fn in_hand(radiant: bool) -> Scenario {
-        crate::weapon_board("s133-3", json!({ "hand": [{ "def": ID, "radiant": radiant }] }), json!({ "field": [WALL] }))
+        crate::weapon_board("s133-3", json!({ "hand": [card_spec(ID, radiant)] }), json!({ "field": [WALL] }))
     }
 
     fn burn_of(s: &Scenario, id: &str) -> i32 {

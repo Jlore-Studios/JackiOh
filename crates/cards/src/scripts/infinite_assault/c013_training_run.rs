@@ -74,7 +74,7 @@ mod tests {
     use crate::testing::*;
 
     fn board(radiant: bool) -> Scenario {
-        scenario(json!({ "seed": "training-run", "p1": { "hand": [{ "def": ID, "radiant": radiant }] } }))
+        scenario(json!({ "seed": "training-run", "p1": { "hand": [card_spec(ID, radiant)] } }))
     }
 
     /// Checks first that every option is an Infinite Assault card and no token.
@@ -120,7 +120,7 @@ mod tests {
             s.play(ID, json!({}));
             let first = pick_first(&mut s);
             let second = pick_first(&mut s);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.hand(P1).len(), 2);
             expect_discounted(&s, &first);
             expect_discounted(&s, &second);
@@ -132,7 +132,7 @@ mod tests {
             step_param(s.card_mut(ID), "discovers", 1);
             s.play(ID, json!({}));
             let picks: Vec<String> = (0..3).map(|_| pick_first(&mut s)).collect();
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.hand(P1).len(), 3);
             for picked in &picks {
                 expect_discounted(&s, picked);

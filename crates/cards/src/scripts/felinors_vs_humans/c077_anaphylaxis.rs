@@ -58,7 +58,7 @@ mod tests {
     fn board(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         scenario(json!({
             "seed": "anaphylaxis",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "field": mine, "library": filler(4), "mana": 10 },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "field": mine, "library": filler(4), "mana": 10 },
             "p2": { "hand": [FILLER], "field": theirs, "library": filler(4) },
         }))
     }
@@ -121,7 +121,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "anaphylaxis-twice",
                 "p1": { "hand": [ID, ID, FILLER], "field": [FELINOR], "library": filler(4), "mana": 10 },
-                "p2": { "hand": [FILLER], "library": filler(4) },
+                "p2": idle(),
             }));
             let copies: Vec<CardInstance> = s.hand(P1).into_iter().filter(|card| card.def_id == ID).collect();
             assert_eq!(copies.len(), 2);

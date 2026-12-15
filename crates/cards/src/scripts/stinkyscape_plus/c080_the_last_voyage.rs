@@ -563,7 +563,7 @@ mod tests {
     /// Dormant vanilla; turns never end by themselves.
     fn voyaging(radiant: bool) -> (Scenario, String, String, Vec<String>, String, String, String) {
         let hand = if radiant {
-            json!([{ "def": VOYAGE, "radiant": true }, FILLER])
+            json!([card_spec(VOYAGE, true), FILLER])
         } else {
             json!([VOYAGE, FILLER])
         };
@@ -809,7 +809,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = scenario(json!({
                 "p1": {
-                    "hand": [{ "def": VOYAGE, "radiant": radiant }, FILLER],
+                    "hand": [card_spec(VOYAGE, radiant), FILLER],
                     "library": crate::filler(4),
                     "mana": 10,
                 },
@@ -830,7 +830,7 @@ mod tests {
     fn graves_after_a_cast(radiant: bool) -> (Vec<String>, Vec<String>, String, String) {
         let mut s = scenario(json!({
             "p1": {
-                "hand": [{ "def": VOYAGE, "radiant": radiant }, FILLER],
+                "hand": [card_spec(VOYAGE, radiant), FILLER],
                 "graveyard": [VANILLA],
                 "library": crate::filler(4),
                 "mana": 10,

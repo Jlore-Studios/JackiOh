@@ -6,9 +6,9 @@
 //! `duos_passes` only the teammate's own side, so no opponent's hidden card reaches a decision.
 //!
 //! The gate (B32, `duos_gate_game`, `duos_gate_report`): the Easy AI team against a `DuosOpponent`
-//! (#1760); a refused action, a fallback (#1385) or a caught panic (#1429), in a search or in the pool-loss
-//! count, fails it. Pure and seeded (CLAUDE.md rule 4): budgets count `reduce` calls, streams are seeded by
-//! game and seat. Each game keeps a row per AI-team decision, its reason, action and search stats
+//! (#1760); a refused action, a fallback (#1385) or a caught panic (#1429), in a search, the pool-loss or
+//! the pass count, fails it. Pure and seeded (CLAUDE.md rule 4): budgets count `reduce` calls, streams are
+//! seeded by game and seat. Each game keeps a row per AI-team decision, its reason, action and search stats
 //! (`DuosDecisionRow`, R6382000), which decide nothing.
 
 use std::cmp::Ordering;
@@ -77,6 +77,8 @@ pub struct DuosDecision {
     /// The message of a panic caught while counting the pool loss (`duos_pool_loss`, R4188000), which then
     /// counted 0; None when it ran calm, or for a stand-in decider's own move. Any fails the gate (§13.7).
     pub pool_panic: Option<String>,
+    /// Likewise a panic caught while counting the passes (`duos_passes`, B28), which then named none.
+    pub pass_panic: Option<String>,
     /// What `decide_with_pool_loss` answered (R6382000), kept when the wrapper sent something else (a `Pass`
     /// before its `endTurn`, or its own fallback when decide's kind was not offered); None when it answered
     /// nothing, or for a stand-in decider's own move.
@@ -102,19 +104,20 @@ pub fn duos_decision(state: &DuosState, seat: DuosSeat, options: &mut AiOptions)
     let first_sim_panic = decided
         .as_ref()
         .and_then(|decision| decision.first_sim_panic.clone());
+    let mut pass_panic = None;
     let chosen = match decided
         .as_ref()
         .map(|decision| (&decision.action, decision.reason))
     {
         Some((ActionBody::EndTurn, reason)) if offers(&legal, ActionType::EndTurn) => Some((
-            pass_or_end(state, seat, &legal),
+            pass_or_end(state, seat, &legal, &mut pass_panic),
             reason == DecisionReason::Fallback,
         )),
         Some((action, reason)) if offers(&legal, action.action_type()) => Some((
             DuosActionBody::Duel { body: action.clone() },
             reason == DecisionReason::Fallback,
         )),
-        _ => fallback(state, seat, &legal).map(|body| (body, true)),
+        _ => fallback(state, seat, &legal, &mut pass_panic).map(|body| (body, true)),
     };
     chosen.map(|(body, fell_back)| DuosDecision {
         body,
@@ -122,6 +125,7 @@ pub fn duos_decision(state: &DuosState, seat: DuosSeat, options: &mut AiOptions)
         sim_panics,
         first_sim_panic,
         pool_panic,
+        pass_panic,
         decision: decided,
     })
 }
@@ -173,9 +177,17 @@ fn offers(legal: &[DuosActionBody], kind: ActionType) -> bool {
         .any(|body| matches!(body, DuosActionBody::Duel { body: inner } if inner.action_type() == kind))
 }
 
-/// B27: the first of `duos_passes`' cards the wrapper offers a `Pass` for, else the turn's end.
-fn pass_or_end(state: &DuosState, seat: DuosSeat, legal: &[DuosActionBody]) -> DuosActionBody {
-    duos_passes(state, seat)
+/// B27: the first of `duos_passes`' cards the wrapper offers a `Pass` for, else the turn's end; a panic
+/// their count caught goes in `panicked` (B32).
+fn pass_or_end(
+    state: &DuosState,
+    seat: DuosSeat,
+    legal: &[DuosActionBody],
+    panicked: &mut Option<String>,
+) -> DuosActionBody {
+    let (passes, panic) = passes_checked(state, seat);
+    *panicked = panic;
+    passes
         .into_iter()
         .find(|id| {
             legal
@@ -190,9 +202,14 @@ fn pass_or_end(state: &DuosState, seat: DuosSeat, legal: &[DuosActionBody]) -> D
 
 /// When `decide` answered nothing offered: `duel_fallback`, passes before the turn's end; None (only
 /// passes and the concede left) while it waits on another seat's prompt.
-fn fallback(state: &DuosState, seat: DuosSeat, legal: &[DuosActionBody]) -> Option<DuosActionBody> {
+fn fallback(
+    state: &DuosState,
+    seat: DuosSeat,
+    legal: &[DuosActionBody],
+    panicked: &mut Option<String>,
+) -> Option<DuosActionBody> {
     if offers(legal, ActionType::EndTurn) {
-        return Some(pass_or_end(state, seat, legal));
+        return Some(pass_or_end(state, seat, legal, panicked));
     }
     duel_fallback(legal)
 }
@@ -231,8 +248,21 @@ fn duel_fallback(legal: &[DuosActionBody]) -> Option<DuosActionBody> {
 /// turn (`can_pay`, R3548004), ranked by its best follow-up (R1127000) and worth passing (R1723000,
 /// R2827000), then, at `pass_cost` 0, those it can afford next turn and the seat cannot.
 pub fn duos_passes(state: &DuosState, seat: DuosSeat) -> Vec<String> {
-    // `redact` and `determinize` run on the true duel, as in `decide`; a failure is no pass.
-    catch_unwind(AssertUnwindSafe(|| passes_of(state, seat))).unwrap_or_default()
+    passes_checked(state, seat).0
+}
+
+/// `duos_passes` and the message of the panic its count caught, if any (then it names none).
+fn passes_checked(state: &DuosState, seat: DuosSeat) -> (Vec<String>, Option<String>) {
+    // `redact` and `determinize` run on the true duel, as in `decide`.
+    caught_passes(|| passes_of(state, seat))
+}
+
+/// `compute`'s answer and None, or no pass and the message of the panic it raised (B32, #1429).
+fn caught_passes(compute: impl FnOnce() -> Vec<String>) -> (Vec<String>, Option<String>) {
+    match catch_unwind(AssertUnwindSafe(compute)) {
+        Ok(passes) => (passes, None),
+        Err(payload) => (Vec::new(), Some(crate::simulate::panic_message(payload.as_ref()))),
+    }
 }
 
 fn passes_of(state: &DuosState, seat: DuosSeat) -> Vec<String> {
@@ -723,7 +753,7 @@ impl std::fmt::Display for DuosOpponent {
 }
 
 /// Gate: the Easy AI team against one opponent team (B32). `draws` counts for nothing; any `rejected`,
-/// `fallbacks`, `sim_panics`, `pool_panics` or `replay_errors` fails the gate.
+/// `fallbacks`, `sim_panics`, `pool_panics`, `pass_panics` or `replay_errors` fails the gate.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct DuosGateReport {
@@ -741,6 +771,9 @@ pub struct DuosGateReport {
     /// `DuosGateGame::pool_panics`, summed.
     #[serde(default)]
     pub pool_panics: usize,
+    /// `DuosGateGame::pass_panics`, summed.
+    #[serde(default)]
+    pub pass_panics: usize,
     /// `DuosGateGame::replay_errors`, summed.
     pub replay_errors: usize,
 }
@@ -756,22 +789,23 @@ impl DuosGateReport {
 
     /// B32: at least one game, the opponent's `win_floor` won, and no action refused on either team (an AI
     /// bug or a gap between `duos_legal_actions` and `duos_reduce`), fallen back (#1385) or panicked
-    /// (#1429), in a search or in the pool-loss count, as in the 1v1 gates (B31), and every game folding from
-    /// its own action log to its live end state (`DuosGateGame::replay_errors`, as the 1v1 gate's
-    /// `replay_errors`).
+    /// (#1429), in a search, the pool-loss or the pass count, as in the 1v1 gates (B31), and every game
+    /// folding from its own action log to its live end state (`DuosGateGame::replay_errors`, as the 1v1
+    /// gate's `replay_errors`).
     pub fn passes(&self) -> bool {
         self.games > 0
             && self.rejected == 0
             && self.fallbacks == 0
             && self.sim_panics == 0
             && self.pool_panics == 0
+            && self.pass_panics == 0
             && self.replay_errors == 0
             && self.wins as f64 >= self.opponent.win_floor() * self.games as f64
     }
 }
 
 /// The first panic an AI seat caught in a gate game (#1429), in its search (`DuosGateGame::first_sim_panic`)
-/// or in its pool-loss count (`DuosGateGame::first_pool_panic`).
+/// its pool-loss count (`DuosGateGame::first_pool_panic`) or its pass count (`first_pass_panic`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DuosSimPanic {
@@ -802,6 +836,9 @@ pub struct DuosDecisionRow {
     /// before the field reads false.
     #[serde(default)]
     pub pool_panic: bool,
+    /// Likewise whether its pass count panicked (`DuosDecision::pass_panic`).
+    #[serde(default)]
+    pub pass_panic: bool,
 }
 
 /// One gate game, as `duos_gate_game` played it.
@@ -836,10 +873,17 @@ pub struct DuosGateGame {
     /// The first of them, by seat; None when there is none.
     #[serde(default)]
     pub first_pool_panic: Option<DuosSimPanic>,
+    /// Panics the AI team's pass counts caught (`DuosDecision::pass_panic`), each passing none; any fails
+    /// the gate (#1429).
+    #[serde(default)]
+    pub pass_panics: usize,
+    /// The first of them, by seat; None when there is none.
+    #[serde(default)]
+    pub first_pass_panic: Option<DuosSimPanic>,
     /// R6382000: the AI team's decisions in order, the first `DUOS_GATE_MAX_DECISION_ROWS` and after them
-    /// only those with a fallback or a panic (in the search or in the pool-loss count), so the rows'
-    /// `fallback`s, `sim_panics` and `pool_panic`s sum to `fallbacks`, `sim_panics` and `pool_panics`; read
-    /// by no count or verdict.
+    /// only those with a fallback or a panic (in the search, the pool-loss or the pass count), so the rows'
+    /// `fallback`s, `sim_panics`, `pool_panic`s and `pass_panic`s sum to the game's counts; read by no count
+    /// or verdict.
     #[serde(default)]
     pub decisions: Vec<DuosDecisionRow>,
     /// The AI team's decisions past the cap that `decisions` left out.
@@ -873,6 +917,7 @@ pub fn duos_gate_report(opponent: DuosOpponent, played: &[DuosGateGame]) -> Duos
         fallbacks: played.iter().map(|game| game.fallbacks).sum(),
         sim_panics: played.iter().map(|game| game.sim_panics).sum(),
         pool_panics: played.iter().map(|game| game.pool_panics).sum(),
+        pass_panics: played.iter().map(|game| game.pass_panics).sum(),
         replay_errors: played.iter().map(|game| game.replay_errors).sum(),
     }
 }
@@ -957,6 +1002,8 @@ fn duos_gate_game_capped(
     let mut first_sim_panic: Option<DuosSimPanic> = None;
     let mut pool_panics = 0usize;
     let mut first_pool_panic: Option<DuosSimPanic> = None;
+    let mut pass_panics = 0usize;
+    let mut first_pass_panic: Option<DuosSimPanic> = None;
     let mut decisions: Vec<DuosDecisionRow> = Vec::new();
     let mut decisions_cut = 0usize;
     while state.result.is_none() && actions < DUOS_GATE_MAX_ACTIONS {
@@ -985,6 +1032,15 @@ fn duos_gate_game_capped(
                         pool_panics += 1;
                         if first_pool_panic.is_none() {
                             first_pool_panic = Some(DuosSimPanic {
+                                seat,
+                                message: message.clone(),
+                            });
+                        }
+                    }
+                    if let Some(message) = &decision.pass_panic {
+                        pass_panics += 1;
+                        if first_pass_panic.is_none() {
+                            first_pass_panic = Some(DuosSimPanic {
                                 seat,
                                 message: message.clone(),
                             });
@@ -1067,6 +1123,8 @@ fn duos_gate_game_capped(
         first_sim_panic,
         pool_panics,
         first_pool_panic,
+        pass_panics,
+        first_pass_panic,
         decisions,
         decisions_cut,
         replay_hash: replayed.hash,
@@ -1087,13 +1145,14 @@ fn decision_row(at: usize, seat: DuosSeat, decision: &DuosDecision) -> DuosDecis
         fallback: decision.fallback,
         sim_panics: decision.sim_panics,
         pool_panic: decision.pool_panic.is_some(),
+        pass_panic: decision.pass_panic.is_some(),
     }
 }
 
 /// R6382000: keeps `row` while fewer than `cap` are kept, and past them only a fallback's or a panic's (a
-/// search's or a pool-loss count's); each other row past them is counted in `cut`.
+/// search's, a pool-loss or a pass count's); each other row past them is counted in `cut`.
 fn keep_row(rows: &mut Vec<DuosDecisionRow>, cut: &mut usize, row: DuosDecisionRow, cap: usize) {
-    let survives_past_cap = row.fallback || row.sim_panics > 0 || row.pool_panic;
+    let survives_past_cap = row.fallback || row.sim_panics > 0 || row.pool_panic || row.pass_panic;
     keep_row_past_cap(rows, cut, row, cap, survives_past_cap);
 }
 
@@ -1167,6 +1226,7 @@ mod tests {
             fallback,
             sim_panics,
             pool_panic: false,
+            pass_panic: false,
         }
     }
 
@@ -1178,6 +1238,17 @@ mod tests {
         assert_eq!(panicked, (0, Some("pool loss broke".to_string())));
         let formatted = caught_pool_loss(|| panic!("broke at {}", 7));
         assert_eq!(formatted, (0, Some("broke at 7".to_string())));
+    }
+
+    #[test]
+    fn b32_a_pass_count_that_panics_answers_no_pass_with_its_message_and_a_calm_one_none() {
+        let named = || vec!["c3".to_string(), "c5".to_string()];
+        assert_eq!(caught_passes(named), (named(), None));
+        assert_eq!(caught_passes(Vec::new), (Vec::new(), None));
+        let panicked = caught_passes(|| panic!("passes broke"));
+        assert_eq!(panicked, (Vec::new(), Some("passes broke".to_string())));
+        let formatted = caught_passes(|| panic!("broke at {}", 7));
+        assert_eq!(formatted, (Vec::new(), Some("broke at 7".to_string())));
     }
 
     #[test]
@@ -1229,6 +1300,30 @@ mod tests {
         assert_eq!(pools(&rows), pools(&played));
     }
 
+    #[test]
+    fn r6382000_keep_row_keeps_a_pass_panicked_row_past_the_cap() {
+        let passed = |at: usize| DuosDecisionRow {
+            pass_panic: true,
+            ..row(at, false, 0)
+        };
+        let played = [
+            row(0, false, 0),
+            passed(1),
+            row(2, false, 0),
+            passed(3),
+            row(4, false, 0),
+        ];
+        let (mut rows, mut cut) = (Vec::new(), 0);
+        for each in played.iter().cloned() {
+            keep_row(&mut rows, &mut cut, each, 1);
+        }
+        let kept: Vec<usize> = rows.iter().map(|row| row.at).collect();
+        assert_eq!(kept, [0, 1, 3]);
+        assert_eq!(cut, 2);
+        let passes = |rows: &[DuosDecisionRow]| rows.iter().filter(|row| row.pass_panic).count();
+        assert_eq!(passes(&rows), passes(&played));
+    }
+
     /// A cheap stand-in AI team for a whole game: the greedy baseline, never off a fallback path, so its
     /// rows past the cap are cut.
     fn greedy_team(state: &DuosState, seat: DuosSeat, options: &mut AiOptions<'_>) -> Option<DuosDecision> {
@@ -1238,6 +1333,7 @@ mod tests {
             sim_panics: 0,
             first_sim_panic: None,
             pool_panic: None,
+            pass_panic: None,
             decision: None,
         })
     }

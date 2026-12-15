@@ -108,7 +108,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [{ "def": TRANQUILITY, "radiant": radiant }, FILLER],
+                "hand": [card_spec(TRANQUILITY, radiant), FILLER],
                 "library": [FILLER, FILLER, FILLER, FILLER],
                 // 4 mana: 2 left after the cast, so the turn never auto-ends (§2.5, R82); only its `end_turn` can.
                 "mana": 4,

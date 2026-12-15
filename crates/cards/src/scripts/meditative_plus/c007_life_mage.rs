@@ -217,7 +217,7 @@ mod tests {
     fn radiant_divine_shield_takes_the_first_hit() {
         let mut s = game(
             "m+007-radiant-shield",
-            json!({ "field": [{ "def": ID, "radiant": true }] }),
+            json!({ "field": [card_spec(ID, true)] }),
             json!({ "hand": [TRUE_STRIKE, FILLER] }),
         );
         s.end_turn();
@@ -232,7 +232,7 @@ mod tests {
         let mut s = game(
             "m+007-radiant-trap",
             json!({
-                "field": [{ "def": ID, "radiant": true }],
+                "field": [card_spec(ID, true)],
                 "backrow": [{ "def": TRAP, "faceUp": true }],
                 "health": 20,
             }),
@@ -247,7 +247,7 @@ mod tests {
     fn r1180003_radiant_doubles_a_heal_of_your_hero() {
         let mut s = game(
             "m+007-radiant-hero",
-            json!({ "field": [{ "def": ID, "radiant": true }], "hand": [STOCKPILE], "health": 20 }),
+            json!({ "field": [card_spec(ID, true)], "hand": [STOCKPILE], "health": 20 }),
             json!({}),
         );
         s.play(STOCKPILE, json!({}));
@@ -259,7 +259,7 @@ mod tests {
         let mut s = game(
             "m+007-radiant-unit",
             json!({
-                "field": [{ "def": ID, "radiant": true }, { "def": BIG, "radiant": true, "damage": 13 }],
+                "field": [card_spec(ID, true), { "def": BIG, "radiant": true, "damage": 13 }],
                 "hand": [BOOK_OF_HEAL],
             }),
             json!({}),
@@ -273,7 +273,7 @@ mod tests {
     fn r1180003_radiant_doubles_the_lifesteal_heal() {
         let mut s = game(
             "m+007-radiant-lifesteal",
-            json!({ "field": [{ "def": ID, "radiant": true }], "hand": [TRUE_STRIKE], "health": 20 }),
+            json!({ "field": [card_spec(ID, true)], "hand": [TRUE_STRIKE], "health": 20 }),
             json!({}),
         );
         s.play(TRUE_STRIKE, json!({ "targets": pick::hero(P2) }));
@@ -285,7 +285,7 @@ mod tests {
         let mut s = game(
             "m+007-radiant-two",
             json!({
-                "field": [{ "def": ID, "radiant": true }, { "def": ID, "radiant": true }],
+                "field": [card_spec(ID, true), card_spec(ID, true)],
                 "hand": [STOCKPILE],
                 "health": 20,
             }),
@@ -299,7 +299,7 @@ mod tests {
     fn r1180003_the_opponents_heals_are_untouched() {
         let mut s = game(
             "m+007-radiant-theirs",
-            json!({ "field": [{ "def": ID, "radiant": true }] }),
+            json!({ "field": [card_spec(ID, true)] }),
             json!({ "hand": [STOCKPILE, FILLER], "health": 20 }),
         );
         s.end_turn();

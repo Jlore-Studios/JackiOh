@@ -30,7 +30,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = weapon_board(
                 &format!("s67-embiggened-{radiant}"),
-                json!({ "hand": [{ "def": ID, "radiant": radiant }], "mana": 10 }),
+                json!({ "hand": [card_spec(ID, radiant)], "mana": 10 }),
                 json!({}),
             );
             s.play(ID, json!({ "zone": 1, "embiggen": true }));
@@ -45,7 +45,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = weapon_board(
                 &format!("s67-normal-{radiant}"),
-                json!({ "hand": [{ "def": ID, "radiant": radiant }], "mana": 10 }),
+                json!({ "hand": [card_spec(ID, radiant)], "mana": 10 }),
                 json!({}),
             );
             s.play(ID, json!({ "zone": 1 }));
@@ -60,7 +60,7 @@ mod tests {
         for radiant in [false, true] {
             let s = weapon_board(
                 "s67",
-                json!({ "field": [{ "def": ID, "radiant": radiant }], "hand": ["stand-in (0) Spell"] }),
+                json!({ "field": [card_spec(ID, radiant)], "hand": ["stand-in (0) Spell"] }),
                 json!({}),
             );
             let card = s.unit_at(P1, 1);
@@ -95,7 +95,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = weapon_board(
                 &format!("s67-cant-{radiant}"),
-                json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+                json!({ "field": [card_spec(ID, radiant)] }),
                 json!({ "field": [VANILLA] }),
             );
             let wall = s.unit_at(P2, 1).id;

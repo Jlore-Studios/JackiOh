@@ -19,6 +19,7 @@ use crate::state::{
 };
 use crate::wire::{
     ActionBody, GameEvent, HookKind, Phase, PlayerId, PromptKind, Row, Selection, TargetAim, ZoneName,
+    is_player_id,
 };
 use crate::work::{
     PausedStep, RUN_MARKS_KEY, RunMarks, WorkPlan, begin_work_cascade, card_data, drain_work, park_work,
@@ -88,11 +89,7 @@ pub const ANSWER_KEY: &str = "__answerKey";
 
 /// The controller an answered prompt's step runs as (`PROMPT_OWNER_KEY`), else the player asked.
 pub fn prompt_owner_of(pending: &PendingChoice) -> PlayerId {
-    match pending.resume.data.get(PROMPT_OWNER_KEY).and_then(Value::as_str) {
-        Some("p1") => PlayerId::P1,
-        Some("p2") => PlayerId::P2,
-        _ => pending.player_id,
-    }
+    is_player_id(pending.resume.data.get(PROMPT_OWNER_KEY)).unwrap_or(pending.player_id)
 }
 
 /// R465: the correct option an `answer` prompt's data holds; `None` in the AI's redacted copy (R185).

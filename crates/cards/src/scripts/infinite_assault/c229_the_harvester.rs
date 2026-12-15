@@ -48,7 +48,7 @@ mod tests {
             "seed": seed,
             "active": "p1",
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, STOCKPILE],
+                "hand": [card_spec(ID, radiant), STOCKPILE],
                 "library": crate::filler(4),
             },
             "p2": { "hand": [PLAYED, STOCKPILE], "library": [STOCKPILE, STOCKPILE, STOCKPILE] },

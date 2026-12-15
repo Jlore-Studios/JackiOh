@@ -20,7 +20,7 @@ mod tests {
 
     fn survives(radiant: bool) {
         let mut s = scenario(json!({
-            "p1": { "hand": ["core-005"], "field": [{ "def": ID, "radiant": radiant }] },
+            "p1": { "hand": ["core-005"], "field": [card_spec(ID, radiant)] },
             "p2": { "hand": ["core-005"], "field": [CRUSHER] },
         }));
         let module = s.unit_at(P1, 1);

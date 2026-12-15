@@ -145,7 +145,7 @@ mod tests {
     #[test]
     fn radiant_each_drawn_unit_is_radiant() {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": SMALL, "radiant": true }], "library": ["core-008", "core-011", "core-003"] },
+            "p1": { "hand": [card_spec(SMALL, true)], "library": ["core-008", "core-011", "core-003"] },
             "p2": { "hand": [FILLER] },
         }));
         s.play(SMALL, json!({}));
@@ -157,7 +157,7 @@ mod tests {
     #[test]
     fn radiant_one_the_hand_cap_burns_stays_base() {
         crate::register_all();
-        let mut hand = vec![json!({ "def": SMALL, "radiant": true })];
+        let mut hand = vec![json!(card_spec(SMALL, true))];
         hand.extend((0..9).map(|_| json!(FILLER)));
         let mut s = scenario(json!({
             "p1": { "hand": hand, "library": ["core-008", "core-011", "core-003"] },

@@ -131,7 +131,7 @@ mod tests {
         fn r4594014_the_radiant_cry_steals_up_to_3() {
             let mut s = scenario(json!({
                 "seed": "zero-day-radiant",
-                "p1": { "hand": [{ "def": ID, "radiant": true }, STOCKPILE], "library": crate::filler(4) },
+                "p1": { "hand": [card_spec(ID, true), STOCKPILE], "library": crate::filler(4) },
                 "p2": { "field": [CHEAP, MID, DEAR], "hand": [STOCKPILE], "library": crate::filler(4) },
             }));
             s.play(ID, json!({ "zone": 1 }));

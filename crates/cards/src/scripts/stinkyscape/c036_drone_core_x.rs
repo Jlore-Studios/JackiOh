@@ -58,12 +58,12 @@ mod tests {
     const SHIELD: &str = "stinkyscape-t-shield-layer";
 
     fn setup(radiant: bool, hand: Value, field: Value) -> Scenario {
-        let mut cards = vec![json!({ "def": CORE, "radiant": radiant })];
+        let mut cards = vec![json!(card_spec(CORE, radiant))];
         cards.extend(hand.as_array().cloned().unwrap_or_default());
         cards.push(json!(FILLER));
         scenario(json!({
             "p1": { "hand": cards, "field": field, "library": filler(4), "mana": 40 },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 

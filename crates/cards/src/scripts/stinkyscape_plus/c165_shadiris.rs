@@ -68,7 +68,7 @@ mod tests {
     fn board(radiant: bool, library: Value) -> Scenario {
         scenario(json!({
             "seed": "shadiris",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": library, "mana": 10 },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": library, "mana": 10 },
             "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
         }))
     }
@@ -119,7 +119,7 @@ mod tests {
             "the pick stays in the deck, so the second Discover offers it again"
         );
         s.answer(json!(second[1]));
-        assert!(s.state().pending.is_none());
+        assert_no_prompt(&s);
         assert_eq!(copies(&s).len(), 2, "two casts, two copies");
         assert_eq!(visions_casts(&s), 2);
         // The originals stay in the deck (R57).
@@ -155,7 +155,7 @@ mod tests {
         s.answer(json!(first[0]));
         let second = offered(&s);
         s.answer(json!(second[0]));
-        assert!(s.state().pending.is_none());
+        assert_no_prompt(&s);
         // Radiant Visions: each copy is Radiant and costs (1) less.
         let made = copies(&s);
         assert_eq!(made.len(), 2);
@@ -171,7 +171,7 @@ mod tests {
         let mut s = board(false, json!([UNIT, UNIT, UNIT]));
         s.play(ID, json!({}));
         // R129: nothing to discover, so no prompt opens and the Cry goes on to the Resources.
-        assert!(s.state().pending.is_none());
+        assert_no_prompt(&s);
         assert!(copies(&s).is_empty());
         assert_eq!(resources_in_hand(&s, P1).len(), 2);
     }
@@ -181,7 +181,7 @@ mod tests {
         crate::register_all();
         let mut s = board(true, json!([UNIT, UNIT, UNIT]));
         s.play(ID, json!({}));
-        assert!(s.state().pending.is_none());
+        assert_no_prompt(&s);
         let resources = resources_in_hand(&s, P1);
         assert_eq!(resources.len(), 2);
         assert!(resources.iter().all(|card| card.radiant));

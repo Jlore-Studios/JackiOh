@@ -21,7 +21,7 @@ mod tests {
     fn played(seed: &str, radiant: bool) -> Scenario {
         let mut s = crate::scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "mana": 2 },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "mana": 2 },
             "p2": { "hand": [FILLER] },
         }));
         s.play(ID, json!({}));

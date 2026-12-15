@@ -44,7 +44,7 @@ mod tests {
     fn camp(seed: &str, radiant: bool, p1: Value, p2_hand: Value) -> Scenario {
         crate::register_all();
         let mut p1 = p1;
-        let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(ID, radiant))];
         hand.extend(p1["hand"].as_array().cloned().unwrap_or_default());
         p1["hand"] = json!(hand);
         if p1.get("library").is_none() {

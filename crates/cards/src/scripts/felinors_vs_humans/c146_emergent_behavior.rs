@@ -56,11 +56,11 @@ mod tests {
             "active": "p1",
             "p1": {
                 "field": [VANILLA],
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "library": crate::filler(4),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            "p2": idle(),
         }));
         assert_eq!(turns_started_of(s.state(), P1), 3);
         let unit = s.unit_at(P1, 1);

@@ -77,7 +77,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, STOCKPILE],
+                "hand": [card_spec(ID, radiant), STOCKPILE],
                 "library": crate::filler(4),
             },
             "p2": { "field": [VANILLA], "hand": [STOCKPILE], "library": crate::filler(4) },
@@ -123,10 +123,10 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "lancer-no-target",
                 "p1": {
-                    "hand": [{ "def": ID, "radiant": false }, STOCKPILE],
+                    "hand": [card_spec(ID, false), STOCKPILE],
                     "library": crate::filler(4),
                 },
-                "p2": { "hand": [STOCKPILE], "library": crate::filler(4) },
+                "p2": idle(),
             }));
             let set = crate::set_cloaked(&mut s, P1, ID, 1);
             s.activate(&set, json!({ "ability": jackioh_engine::alt_play::CLOAKED_REVEAL }));

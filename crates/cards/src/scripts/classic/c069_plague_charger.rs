@@ -142,7 +142,7 @@ mod tests {
         #[test]
         fn both_follow_the_tokens_as_they_go_c_n78_mutate_spells_removals_take_the_bonus_then_first_strike() {
             let mut s = scenario(json!({
-                "p1": { "hand": [FILLER], "field": [{ "def": CHARGER, "counters": { "plague": 2 } }], "backrow": [{ "def": MUTATE, "radiant": true }] },
+                "p1": { "hand": [FILLER], "field": [{ "def": CHARGER, "counters": { "plague": 2 } }], "backrow": [card_spec(MUTATE, true)] },
                 "p2": { "hand": [FILLER], "health": 30 },
             }));
             let charger = s.card(CHARGER).clone();
@@ -223,7 +223,7 @@ mod tests {
 
         #[test]
         fn is_an_8_4_with_charge_with_no_token_neither_first_strike_nor_a_bonus() {
-            let mut s = scenario(json!({ "p1": { "field": [{ "def": CHARGER, "radiant": true }], "hand": [FILLER] } }));
+            let mut s = scenario(json!({ "p1": { "field": [card_spec(CHARGER, true)], "hand": [FILLER] } }));
 
             s.expect_stats(CHARGER, json!({ "attack": 8, "health": 4 }));
             assert_eq!(kinds(&s, CHARGER), vec!["Charge"]);

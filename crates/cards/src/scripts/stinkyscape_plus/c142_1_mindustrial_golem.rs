@@ -43,7 +43,7 @@ mod tests {
     fn board(radiant: bool, defender: &str) -> Scenario {
         crate::scenario(json!({
             "seed": SEED,
-            "p1": { "hand": [FILLER], "field": [{ "def": ID, "radiant": radiant }], "library": crate::filler(4) },
+            "p1": { "hand": [FILLER], "field": [card_spec(ID, radiant)], "library": crate::filler(4) },
             "p2": { "hand": [FILLER], "field": [defender], "library": crate::filler(4) },
         }))
     }
@@ -134,7 +134,7 @@ mod tests {
                     "seed": format!("{SEED}-zone-{n}"),
                     "p1": {
                         "hand": [FILLER],
-                        "field": [{ "def": ID, "radiant": radiant }],
+                        "field": [card_spec(ID, radiant)],
                         "library": crate::filler(4),
                     },
                     "p2": { "hand": [FILLER], "field": [WALL], "library": crate::filler(4) },

@@ -82,7 +82,7 @@ mod tests {
         #[test]
         fn r5255000_adds_a_radiant_wild_growth_swipe_and_savage_roar_not_57s_list() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": ID, "radiant": true }, FILLER] },
+                "p1": { "hand": [card_spec(ID, true), FILLER] },
                 "p2": { "hand": [FILLER] },
             }));
 

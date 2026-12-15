@@ -133,7 +133,7 @@ mod tests {
             #[test]
             fn s2_4_a_burn_at_the_hand_cap_adds_no_card_and_ends_it() {
                 crate::register_all();
-                let mut hand = vec![json!({ "def": FAVOR, "radiant": true })];
+                let mut hand = vec![json!(card_spec(FAVOR, true))];
                 hand.extend(many(9, FILLER).into_iter().map(Value::from));
                 let mut s = scenario(json!({
                     "p1": { "hand": hand, "library": many(5, MENACE) },
@@ -169,7 +169,7 @@ mod tests {
                 }));
                 s.play(FAVOR, json!({}));
                 // Hinder's discard is random (R682): no prompt opens, and the one card held goes.
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 let round: GameState =
                     serde_json::from_str(&serde_json::to_string(s.state()).expect("the state serializes"))
                         .expect("the state parses back");
@@ -235,7 +235,7 @@ mod tests {
             #[test]
             fn draws_until_you_hold_twice_as_many_cards_as_the_opponent() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": FAVOR, "radiant": true }, FILLER], "library": many(8, MENACE) },
+                    "p1": { "hand": [card_spec(FAVOR, true), FILLER], "library": many(8, MENACE) },
                     "p2": { "hand": many(3, STOCKPILE) },
                 }));
                 s.play(FAVOR, json!({}));
@@ -246,7 +246,7 @@ mod tests {
             #[test]
             fn at_twice_as_many_already_no_draw() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": FAVOR, "radiant": true }, FILLER, FILLER], "library": many(3, MENACE) },
+                    "p1": { "hand": [card_spec(FAVOR, true), FILLER, FILLER], "library": many(3, MENACE) },
                     "p2": { "hand": many(1, STOCKPILE) },
                 }));
                 s.play(FAVOR, json!({}));
@@ -256,7 +256,7 @@ mod tests {
             #[test]
             fn r386_its_multiplier_steps_from_2_a_degrades_step_makes_it_1() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": FAVOR, "radiant": true }], "library": many(8, MENACE) },
+                    "p1": { "hand": [card_spec(FAVOR, true)], "library": many(8, MENACE) },
                     "p2": { "hand": many(3, STOCKPILE) },
                 }));
                 assert!(applicable_changes(s.state(), s.card(FAVOR), TuneDirection::Degrade).contains(&TuneRow::Number));
@@ -268,7 +268,7 @@ mod tests {
             #[test]
             fn s2_4_a_fatigue_hit_ends_it_on_the_radiant_face_too() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": FAVOR, "radiant": true }], "library": [] },
+                    "p1": { "hand": [card_spec(FAVOR, true)], "library": [] },
                     "p2": { "hand": many(3, STOCKPILE) },
                 }));
                 s.play(FAVOR, json!({}));

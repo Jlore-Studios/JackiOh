@@ -243,7 +243,7 @@ mod tests {
     #[test]
     fn r4154209_your_hero_gains_2_armor_and_4_on_the_radiant_face() {
         for (radiant, armor) in [(false, 2), (true, 4)] {
-            let mut s = board(json!([{ "def": EXPEDITION, "radiant": radiant }]));
+            let mut s = board(json!([card_spec(EXPEDITION, radiant)]));
             s.play(EXPEDITION, json!({}));
             assert_eq!(s.state().players.p1.hero.armor, armor, "radiant {radiant}");
             next_turn(&mut s);
@@ -263,7 +263,7 @@ mod tests {
     fn r767000_the_script_kept_for_v0_6_6h_gives_no_armor() {
         crate::under_kept(EXPEDITION, script_v0_6_6h(), || {
             for radiant in [false, true] {
-                let mut s = board(json!([{ "def": EXPEDITION, "radiant": radiant }]));
+                let mut s = board(json!([card_spec(EXPEDITION, radiant)]));
                 s.play(EXPEDITION, json!({}));
                 assert_eq!(s.state().players.p1.hero.armor, 0);
                 assert_eq!(rifts(&s).len(), 1);
@@ -277,7 +277,7 @@ mod tests {
         #[test]
         fn radiant_adds_a_radiant_rift_and_loses_the_same() {
             crate::register_all();
-            let mut s = board(json!([{ "def": EXPEDITION, "radiant": true }]));
+            let mut s = board(json!([card_spec(EXPEDITION, true)]));
             s.play(EXPEDITION, json!({}));
             let added = rifts(&s);
             assert_eq!(added.len(), 1);
@@ -315,7 +315,7 @@ mod tests {
                         }
                     },
                     || {
-                        let mut s = board(json!([{ "def": EXPEDITION, "radiant": radiant }]));
+                        let mut s = board(json!([card_spec(EXPEDITION, radiant)]));
                         s.play(EXPEDITION, json!({}));
                         let added = rifts(&s);
                         assert_eq!(added.len(), 1);

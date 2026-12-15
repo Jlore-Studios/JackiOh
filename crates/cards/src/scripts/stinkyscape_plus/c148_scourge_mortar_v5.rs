@@ -70,7 +70,7 @@ mod tests {
     fn mortar_on(radiant: bool, p2: Value) -> Scenario {
         weapon_board(
             "s148",
-            json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+            json!({ "field": [card_spec(ID, radiant)] }),
             p2,
         )
     }

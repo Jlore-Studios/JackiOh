@@ -42,8 +42,8 @@ mod tests {
     fn beam(seed: &str, radiant: bool) -> Scenario {
         scenario(json!({
             "seed": seed,
-            "p1": { "hand": [FILLER], "library": filler(4), "field": [{ "def": ID, "radiant": radiant }] },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p1": { "hand": [FILLER], "library": filler(4), "field": [card_spec(ID, radiant)] },
+            "p2": idle(),
         }))
     }
 
@@ -69,7 +69,7 @@ mod tests {
             "seed": "beam-full",
             "active": "p2",
             "p1": { "hand": vec![FILLER; HAND_CAP as usize], "field": [ID] },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.end_turn();
         assert_eq!(s.hand(P1).len(), HAND_CAP as usize);
@@ -99,7 +99,7 @@ mod tests {
     fn r1086_equipped_the_host_gains_and_is_no_piece() {
         let mut s = scenario(json!({
             "p1": { "hand": [ID, FILLER], "library": filler(4), "field": [BODY] },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         let host = s.unit_at(P1, 1);
         crate::give_equip(&mut s, ID);
@@ -120,7 +120,7 @@ mod tests {
     fn r1852000_its_death_builds_a_ship() {
         let mut s = scenario(json!({
             "p1": { "hand": [NETHER, FILLER], "library": filler(4), "field": [ID] },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         assert!(!building_a_ship(s.state(), P1));
         s.play(NETHER, json!({}));

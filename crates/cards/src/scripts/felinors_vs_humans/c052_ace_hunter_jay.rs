@@ -61,7 +61,7 @@ mod tests {
     /// Jay (lane 1) beside an ally (lane 2), facing `enemies`.
     fn hunt(radiant: bool, enemies: Value) -> Scenario {
         scenario(json!({
-            "p1": { "field": [{ "def": ID, "radiant": radiant }, ALLY], "hand": [FILLER] },
+            "p1": { "field": [card_spec(ID, radiant), ALLY], "hand": [FILLER] },
             "p2": { "field": enemies, "hand": [FILLER] },
         }))
     }
@@ -236,7 +236,7 @@ mod tests {
         #[test]
         fn a_unit_played_later_has_rush_and_ranged() {
             let mut s = scenario(json!({
-                "p1": { "field": [{ "def": ID, "radiant": true }], "hand": [ALLY, FILLER] },
+                "p1": { "field": [card_spec(ID, true)], "hand": [ALLY, FILLER] },
                 "p2": { "field": [FELINOR_UNIT], "hand": [FILLER] },
             }));
             s.play(ALLY, json!({}));

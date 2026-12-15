@@ -78,7 +78,7 @@ mod tests {
         scenario(json!({
             "p1": merged(
                 json!({
-                    "hand": [{ "def": WASTES, "radiant": radiant }, MAGIC_JAMMED, STOCKPILE],
+                    "hand": [card_spec(WASTES, radiant), MAGIC_JAMMED, STOCKPILE],
                     "field": [MENACE],
                     "library": deck(6),
                     "mana": 8,

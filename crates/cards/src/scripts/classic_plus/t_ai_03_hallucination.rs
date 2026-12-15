@@ -45,7 +45,7 @@ mod tests {
     fn cast(p2: Value, radiant: bool, seed: Option<&str>) -> Scenario {
         crate::register_all();
         let mut opts = json!({
-            "p1": { "hand": [{ "def": HALLUCINATION, "radiant": radiant }, FILLER] },
+            "p1": { "hand": [card_spec(HALLUCINATION, radiant), FILLER] },
             "p2": merged(json!({ "hand": [FILLER] }), p2),
         });
         if let Some(seed) = seed {
@@ -81,7 +81,7 @@ mod tests {
             #[test]
             fn r57_adds_a_copy_of_a_card_of_the_opponents_deck_a_new_card_you_own_with_its_radiant_flag_stats_override_and_tuning_the_original_stays()
              {
-                let mut s = cast(json!({ "library": [{ "def": UNIT, "radiant": true }] }), false, None);
+                let mut s = cast(json!({ "library": [card_spec(UNIT, true)] }), false, None);
                 let original_id = s.pile(P2, "library").first().expect("the original").id.clone();
                 {
                     let original = find_instance_mut(s.state_mut(), &original_id).expect("the original in the state");
@@ -193,7 +193,7 @@ mod tests {
             #[test]
             fn r586_s2_4_with_room_for_one_the_second_copy_is_burned_to_your_graveyard_and_takes_no_brittle() {
                 crate::register_all();
-                let mut hand = vec![json!({ "def": HALLUCINATION, "radiant": true })];
+                let mut hand = vec![json!(card_spec(HALLUCINATION, true))];
                 hand.extend((0..HAND_CAP - 1).map(|_| json!(FILLER)));
                 let mut s = scenario(json!({ "p1": { "hand": hand }, "p2": { "hand": [FILLER], "library": OTHERS } }));
                 let before = ids(&s.hand(P1));

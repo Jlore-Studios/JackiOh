@@ -69,7 +69,7 @@ mod tests {
         weapon_board(
             seed,
             json!({
-                "hand": [{ "def": ID, "radiant": radiant }, SMALL, SMALL],
+                "hand": [card_spec(ID, radiant), SMALL, SMALL],
                 "field": [VANILLA, { "def": VANILLA, "damage": 2 }],
             }),
             json!({ "field": [VANILLA], "hand": [SMALL, FILLER] }),
@@ -133,7 +133,7 @@ mod tests {
         fn r5237000_several_mandates_each_set_in_the_order_cast() {
             let mut s = weapon_board(
                 "fvh004-two",
-                json!({ "hand": [ID, { "def": ID, "radiant": true }, SMALL], "mana": 10 }),
+                json!({ "hand": [ID, card_spec(ID, true), SMALL], "mana": 10 }),
                 json!({ "hand": [FILLER] }),
             );
             s.play(ID, json!({}));

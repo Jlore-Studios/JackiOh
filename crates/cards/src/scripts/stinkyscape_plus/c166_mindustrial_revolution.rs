@@ -71,7 +71,7 @@ mod tests {
     use crate::testing::*;
 
     fn holding(radiant: bool, seed: &str, copies: usize, fillers: usize) -> Scenario {
-        let mut hand: Vec<Value> = (0..copies).map(|_| json!({ "def": ID, "radiant": radiant })).collect();
+        let mut hand: Vec<Value> = (0..copies).map(|_| json!(card_spec(ID, radiant))).collect();
         hand.extend((0..fillers).map(|_| json!(FILLER)));
         weapon_board(
             seed,

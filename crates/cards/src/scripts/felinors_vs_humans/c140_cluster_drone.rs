@@ -28,7 +28,7 @@ mod tests {
 
     fn after_its_death(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
-            "p1": { "hand": [HIT_JOB], "field": [{ "def": ID, "radiant": radiant }, WALL], "mana": 10 },
+            "p1": { "hand": [HIT_JOB], "field": [card_spec(ID, radiant), WALL], "mana": 10 },
             "p2": { "field": [WALL, WALL] },
         }));
         let drone = s.unit_at(P1, 1);

@@ -43,7 +43,7 @@ mod tests {
             json!({
                 "hand": vec![FILLER; hand],
                 "library": filler(6),
-                "field": [{ "def": ID, "radiant": radiant }],
+                "field": [card_spec(ID, radiant)],
             }),
             json!({ "hand": [FILLER], "library": filler(6) }),
         )

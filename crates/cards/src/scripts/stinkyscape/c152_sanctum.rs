@@ -50,7 +50,7 @@ mod tests {
         crate::scenario(json!({
             "p1": {
                 "hand": [FILLER],
-                "backrow": [{ "def": ID, "radiant": radiant }],
+                "backrow": [card_spec(ID, radiant)],
                 "graveyard": graveyard,
                 "library": crate::filler(4),
             },
@@ -143,7 +143,7 @@ mod tests {
                     "graveyard": [VANILLA],
                     "library": crate::filler(4),
                 },
-                "p2": { "hand": [FILLER], "library": crate::filler(4) },
+                "p2": idle(),
             }));
             let vanilla = s.pile(P1, "graveyard")[0].clone();
             assert!(flashback(&s, &vanilla));
@@ -185,8 +185,8 @@ mod tests {
         fn cry_gains_4_mana_through_param() {
             let holding = |radiant: bool| {
                 crate::scenario(json!({
-                    "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": crate::filler(4) },
-                    "p2": { "hand": [FILLER], "library": crate::filler(4) },
+                    "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": crate::filler(4) },
+                    "p2": idle(),
                 }))
             };
             let mut s = holding(true);

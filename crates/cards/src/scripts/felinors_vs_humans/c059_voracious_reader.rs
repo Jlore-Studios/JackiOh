@@ -51,7 +51,7 @@ mod tests {
     fn reading(radiant: bool, hand: usize, library: Value) -> Scenario {
         weapon_board(
             "fvh059",
-            json!({ "field": [{ "def": ID, "radiant": radiant }], "hand": spares(hand), "library": library }),
+            json!({ "field": [card_spec(ID, radiant)], "hand": spares(hand), "library": library }),
             json!({ "hand": [SPARE] }),
         )
     }

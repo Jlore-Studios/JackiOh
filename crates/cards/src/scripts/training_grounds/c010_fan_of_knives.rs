@@ -49,7 +49,7 @@ mod tests {
     /// p1 holds the Fan (Radiant when `radiant`) with `mine` on its field; p2's field holds `theirs`.
     fn fan_board(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": FAN, "radiant": radiant }], "field": mine, "mana": 10, "library": filler(6) },
+            "p1": { "hand": [card_spec(FAN, radiant)], "field": mine, "mana": 10, "library": filler(6) },
             "p2": { "hand": filler(1), "field": theirs, "library": filler(6) },
         }))
     }

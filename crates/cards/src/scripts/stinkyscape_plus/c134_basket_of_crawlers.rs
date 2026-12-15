@@ -36,12 +36,12 @@ mod tests {
     const CRAWLERS: usize = 2;
 
     fn basketing(radiant: bool, others: usize) -> Scenario {
-        let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(ID, radiant))];
         hand.extend((0..others).map(|_| json!(FILLER)));
         scenario(json!({
             "seed": "s134",
             "p1": { "hand": hand, "library": filler(4), "mana": 10 },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 

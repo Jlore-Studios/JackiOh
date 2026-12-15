@@ -358,7 +358,7 @@ mod tests {
                         "backrow": [{ "def": HONEYPOT, "lane": 1, "faceUp": false, "radiant": true }],
                         "library": DECK,
                     },
-                    "p2": { "hand": [{ "def": TOP, "radiant": true }, FILLER], "library": DECK },
+                    "p2": { "hand": [card_spec(TOP, true), FILLER], "library": DECK },
                 }));
                 s.play(TOP, json!({ "zone": 3 }));
                 let tokens: Vec<String> = summoned_for(&s, P1).into_iter().map(|(id, _)| id).collect();

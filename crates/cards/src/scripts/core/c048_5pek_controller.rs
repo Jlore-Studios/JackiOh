@@ -49,7 +49,7 @@ mod tests {
     const CONTROLLER: &str = "core-048";
     /// The radiant face in hand, so the modal text is the one that resolves (§5.2).
     fn radiant_controller() -> Value {
-        json!({ "def": CONTROLLER, "radiant": true })
+        json!(card_spec(CONTROLLER, true))
     }
     const SEVEN_SEVEN: &str = "core-025";
     const POINTMASTER: &str = "core-020";

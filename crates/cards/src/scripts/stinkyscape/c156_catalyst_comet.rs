@@ -60,7 +60,7 @@ mod tests {
     fn added_card(seed: &str, radiant: bool) -> CardInstance {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": COMET, "radiant": radiant }, FILLER] },
+            "p1": { "hand": [card_spec(COMET, radiant), FILLER] },
             "p2": { "hand": [FILLER] },
         }));
         s.play(COMET, json!({}));
@@ -154,7 +154,7 @@ mod tests {
         fn r1867010_the_card_is_radiant_and_the_comet_goes_back_radiant() {
             let mut s = scenario(json!({
                 "seed": "comet-radiant",
-                "p1": { "hand": [{ "def": COMET, "radiant": true }, FILLER], "library": [FILLER] },
+                "p1": { "hand": [card_spec(COMET, true), FILLER], "library": [FILLER] },
                 "p2": { "hand": [FILLER] },
             }));
             let id = s.card(COMET).id.clone();

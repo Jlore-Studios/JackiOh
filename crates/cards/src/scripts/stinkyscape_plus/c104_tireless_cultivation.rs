@@ -78,7 +78,7 @@ mod tests {
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "seed": "tireless",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "field": ["core-008"], "library": filler(4), "mana": 10 },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "field": ["core-008"], "library": filler(4), "mana": 10 },
             "p2": { "hand": [FILLER], "field": ["core-008"], "library": filler(4) },
         }))
     }
@@ -120,7 +120,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "tireless-backrow",
                     "p1": {
-                        "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                        "hand": [card_spec(ID, radiant), FILLER],
                         "field": ["core-008"],
                         "backrow": [MANA_WELL],
                         "library": filler(4),
@@ -189,7 +189,7 @@ mod tests {
     fn r4_r78_radiant_burned_by_a_full_hand_on_its_return_keeps_no_temporary_in_the_graveyard() {
         crate::register_all();
         // With it played, the hand left is full.
-        let mut hand = vec![json!({ "def": ID, "radiant": true })];
+        let mut hand = vec![json!(card_spec(ID, true))];
         hand.extend((0..jackioh_engine::config::HAND_CAP).map(|_| json!(FILLER)));
         let mut s = scenario(json!({
             "seed": "tireless",

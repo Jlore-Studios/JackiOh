@@ -79,7 +79,7 @@ mod tests {
             "seed": "blackhole-route",
             "active": "p2",
             "p1": {
-                "backrow": [{ "def": BLACKHOLE, "radiant": radiant }],
+                "backrow": [card_spec(BLACKHOLE, radiant)],
                 "field": [VANILLA],
                 "hand": filler(1),
                 "library": filler(6),

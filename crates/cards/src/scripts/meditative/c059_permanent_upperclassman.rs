@@ -79,7 +79,7 @@ mod tests {
                 "library": filler(4),
                 "mana": 5,
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 

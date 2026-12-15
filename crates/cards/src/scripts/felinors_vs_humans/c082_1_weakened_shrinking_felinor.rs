@@ -21,8 +21,8 @@ mod tests {
     /// A Weakened Shrinking Felinor of p1's destroyed: the Shrinking Felinor its Death summoned.
     fn felled(radiant: bool) -> CardInstance {
         let mut s = scenario(json!({
-            "p1": { "hand": [HIT_JOB], "mana": 10, "field": [{ "def": ID, "radiant": radiant }], "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p1": { "hand": [HIT_JOB], "mana": 10, "field": [card_spec(ID, radiant)], "library": filler(4) },
+            "p2": idle(),
         }));
         let me = s.card(ID).clone();
         s.play(HIT_JOB, json!({ "targets": pick::instance(&me) }));

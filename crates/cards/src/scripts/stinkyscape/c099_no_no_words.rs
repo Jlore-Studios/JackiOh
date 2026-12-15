@@ -68,7 +68,7 @@ mod tests {
 
     fn nono_board(radiant: bool, theirs: Value) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": NONO, "radiant": radiant }, FILLER] },
+            "p1": { "hand": [card_spec(NONO, radiant), FILLER] },
             "p2": { "hand": [FILLER], "field": theirs },
         }))
     }

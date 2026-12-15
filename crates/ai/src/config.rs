@@ -1792,7 +1792,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     evolve: 0.5,
     evolve_event_share: 0.25,
     // R5247000: an untuned start, as R2688000's: half of what one of each event a unit's text answers
-    // gives. #5247's screen at 0.5 was inconclusive (R4319000); its scenes hold 0.5.
+    // gives. #5247's screen at 0.5 was inconclusive (R4319000); its scenes hold 0.5. R7471000's backrow
+    // probe at 0.5: 400 games vs 758a93038, 201-199, edge +0.005 (-0.005 to +0.015), 1 decided (1-0), 4
+    // diverged: inconclusive; its scenes hold it.
     trigger: 0.5,
     // R7322000: an untuned start, as R5247000's. Unscreened; the r7322000_ scenes hold it.
     trap_reveal: 0.5,
@@ -2468,7 +2470,7 @@ pub const AI_EVOLVE_PROBE_NODES: usize = 16;
 /// R5247000: the most nodes a decision's trigger probes (`evaluate::trigger_prices`) spend: two (the
 /// unit's and its hookless twin's) per staged summon, play or hit its text answers, three per staged death
 /// (the victim's spawn, then two destroys), and a spawn more per own hand Unit: about three engines, on
-/// either field or in the seat's hand.
+/// either field or in the seat's hand. R7471000: backrow cards and hand Field Spells spend what is left.
 pub const AI_TRIGGER_PROBE_NODES: usize = 24;
 
 /// R5247000: the Unit the trigger probes summon, play and destroy, Core #8 Mr. Vanilla, a (1) 4/4 with no

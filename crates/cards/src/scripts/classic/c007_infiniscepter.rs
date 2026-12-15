@@ -182,7 +182,7 @@ mod tests {
                 crate::register_all();
                 for radiant in [false, true] {
                     let mut s = setup(
-                        json!({ "hand": [{ "def": SCEPTER, "radiant": radiant }, { "def": STOCKPILE, "radiant": true }, FILLER] }),
+                        json!({ "hand": [card_spec(SCEPTER, radiant), card_spec(STOCKPILE, true), FILLER] }),
                         false,
                         json!({}),
                     );
@@ -199,7 +199,7 @@ mod tests {
             #[test]
             fn r57_remembers_the_spell_s_radiant_flag() {
                 crate::register_all();
-                let mut s = setup(json!({ "hand": [SCEPTER, { "def": STOCKPILE, "radiant": true }, FILLER] }), false, json!({}));
+                let mut s = setup(json!({ "hand": [SCEPTER, card_spec(STOCKPILE, true), FILLER] }), false, json!({}));
 
                 let targets = pick::instance(s.card(STOCKPILE));
                 s.play(SCEPTER, json!({ "zone": 1, "targets": targets }));
@@ -307,7 +307,7 @@ mod tests {
             #[test]
             fn r57_a_radiant_spell_s_copy_is_cast_on_its_radiant_face() {
                 crate::register_all();
-                let mut s = setup(json!({ "hand": [SCEPTER, { "def": FLAME, "radiant": true }, FILLER] }), false, json!({}));
+                let mut s = setup(json!({ "hand": [SCEPTER, card_spec(FLAME, true), FILLER] }), false, json!({}));
                 let targets = pick::instance(s.card(FLAME));
                 s.play(SCEPTER, json!({ "zone": 1, "targets": targets }));
 
@@ -427,7 +427,7 @@ mod tests {
             fn r386_its_limit_is_2_a_2_cost_spell_may_be_exiled_and_cast() {
                 crate::register_all();
                 let mut s = setup(
-                    json!({ "hand": [{ "def": SCEPTER, "radiant": true }, CALL, FILLER], "library": [TIMMY, TIMMY, VANILLA] }),
+                    json!({ "hand": [card_spec(SCEPTER, true), CALL, FILLER], "library": [TIMMY, TIMMY, VANILLA] }),
                     true,
                     json!({}),
                 );
@@ -443,7 +443,7 @@ mod tests {
             #[test]
             fn a_3_cost_spell_is_still_no_pick_for_it() {
                 crate::register_all();
-                let mut s = setup(json!({ "hand": [{ "def": SCEPTER, "radiant": true }, HIT_JOB, FILLER] }), true, json!({}));
+                let mut s = setup(json!({ "hand": [card_spec(SCEPTER, true), HIT_JOB, FILLER] }), true, json!({}));
 
                 s.expect_refused(|s| {
                     let targets = pick::instance(s.card(HIT_JOB));
@@ -454,7 +454,7 @@ mod tests {
             #[test]
             fn r386_a_degrade_of_the_radiant_limit_to_1_refuses_a_2_cost_spell() {
                 crate::register_all();
-                let mut s = setup(json!({ "hand": [{ "def": SCEPTER, "radiant": true }, CALL, FILLER] }), true, json!({}));
+                let mut s = setup(json!({ "hand": [card_spec(SCEPTER, true), CALL, FILLER] }), true, json!({}));
                 step_param(s.card_mut(SCEPTER), "costLimit", -1);
 
                 s.expect_refused(|s| {
@@ -470,7 +470,7 @@ mod tests {
             fn the_radiant_face_still_picks_from_your_hand_only() {
                 crate::register_all();
                 let mut s = setup(
-                    json!({ "hand": [{ "def": SCEPTER, "radiant": true }, FILLER], "graveyard": [STOCKPILE] }),
+                    json!({ "hand": [card_spec(SCEPTER, true), FILLER], "graveyard": [STOCKPILE] }),
                     true,
                     json!({}),
                 );

@@ -81,7 +81,7 @@ mod tests {
             "active": "p2",
             "p1": {
                 "hand": [FILLER],
-                "field": [{ "def": ID, "radiant": radiant }, VANILLA],
+                "field": [card_spec(ID, radiant), VANILLA],
                 "library": filler(6),
             },
             "p2": { "hand": p2_hand, "field": p2_field, "library": filler(6), "mana": 10 },
@@ -129,7 +129,7 @@ mod tests {
     fn r1876004_your_own_plays_are_never_allured() {
         let mut s = scenario(json!({
             "p1": { "hand": [VANILLA, FILLER], "field": [ID], "library": filler(4), "mana": 10 },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.play(VANILLA, json!({ "zone": 2 }));
         assert!(!allured(&s, &s.unit_at(P1, 2)));

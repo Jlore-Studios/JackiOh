@@ -56,7 +56,7 @@ mod tests {
     #[test]
     fn radiant_pierce_ignores_armor() {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": PARAGON, "radiant": true }, ANCHOR], "mana": 10, "library": filler(4) },
+            "p1": { "hand": [card_spec(PARAGON, true), ANCHOR], "mana": 10, "library": filler(4) },
             "p2": { "hand": [ANCHOR], "field": [ARMORED], "library": filler(4) },
         }));
         s.play(PARAGON, json!({ "zone": 1 }));

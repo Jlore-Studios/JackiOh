@@ -45,7 +45,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = weapon_board(
                 "s-t-ai-05",
-                json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+                json!({ "field": [card_spec(ID, radiant)] }),
                 json!({}),
             );
             let (attack, health, gain) = if radiant {

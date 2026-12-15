@@ -4,11 +4,16 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { GATE_SLOW_NOTICE_SECONDS } from "@jackioh/server-config";
+import { shellTestid } from "../auth/testids.ts";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { forgetInvites, noteInvite, useInvites } from "../inbox/invites.ts";
 import { API_UNREACHABLE_MESSAGE } from "../net/api.ts";
+import { navTestid } from "../routes/nav.tsx";
 import { fakeSockets } from "../test/fakeSocket.ts";
 import { settle } from "../test/settle.ts";
+import { SKELETON_DELAY_MS } from "../skeleton/Skeleton.tsx";
+import { expectSkeleton } from "../test/skeleton.ts";
 import { at, must, refusal, signIn, stubServer, type Call, type Handler, type Reply, type StubServer } from "../test/stubServer.ts";
 import { setSocialSocketFactory } from "../together/socialSocket.ts";
 import type { LobbyRead, LobbySeat, LobbyView } from "./api.ts";
@@ -673,6 +678,58 @@ describe("the lobby screen", () => {
     const seats = await screen.findAllByTestId(lobbyTestid.seat, undefined, SLOW);
     expect(seats[0]).toHaveTextContent("在线");
     expect(seats[1]).toHaveTextContent("对局中");
+  });
+});
+
+describe("R2108000 the lobby's wait", () => {
+  /** A server whose lobby read hangs until the test answers it. */
+  function hangLobbyRead(): { answer: (reply: Reply) => void } {
+    const box: { answer: (reply: Reply) => void } = { answer: () => undefined };
+    serve([], (call) => {
+      if (call.method !== "GET" || call.path !== `/api/lobbies/${CODE}`) return undefined;
+      return new Promise<Reply>((resolve) => {
+        box.answer = resolve;
+      });
+    });
+    return box;
+  }
+
+  it("R2108000 the lobby wait draws a skeleton panel while the read is pending, and the lobby card once ready", async () => {
+    vi.useFakeTimers();
+    const hanging = hangLobbyRead();
+    show();
+    await settle({ advance: 0 });
+    // Before the delay the panel reserves its shape, hidden; no lobby card yet.
+    expect(screen.getByTestId(shellTestid.loading).closest(".shell-panel")).toHaveAttribute("data-shown", "false");
+    expect(screen.queryByTestId(lobbyTestid.leave)).toBeNull();
+    await settle({ advance: SKELETON_DELAY_MS });
+    const status = screen.getByTestId(shellTestid.loading);
+    expect(status).toHaveTextContent("Loading the lobby…");
+    expectSkeleton(status, "panel");
+    expect(screen.getByTestId(shellTestid.loading).closest(".shell-panel")).toHaveAttribute("data-shown", "true");
+    expect(screen.queryByTestId(lobbyTestid.leave)).toBeNull();
+    // The read answers: the lobby card replaces the wait.
+    hanging.answer({ status: 200, body: lobby() });
+    await settle({ advance: 0 });
+    expect(screen.getByTestId(lobbyTestid.leave)).toBeInTheDocument();
+    expect(screen.getByTestId(lobbyTestid.code)).toHaveTextContent(CODE);
+    expect(screen.queryByTestId(shellTestid.loading)).toBeNull();
+  });
+
+  it("R2108000 the lobby's slow wait explains the cold server and offers a way home", async () => {
+    vi.useFakeTimers();
+    hangLobbyRead();
+    show();
+    await settle({ advance: 0 });
+    // A way home from the first paint, above the wait; no slow notice yet.
+    expect(screen.getByTestId(navTestid.back)).toBeInTheDocument();
+    expect(screen.queryByTestId(shellTestid.slow)).toBeNull();
+    await settle({ advance: GATE_SLOW_NOTICE_SECONDS * 1000 });
+    const slow = screen.getByTestId(shellTestid.slow);
+    expect(slow.textContent).toMatch(/waking up/);
+    expect(slow.textContent).toMatch(/up to a minute/);
+    expect(screen.getByTestId(shellTestid.home)).toBeInTheDocument();
+    expect(screen.getByTestId(shellTestid.loading)).toHaveTextContent("Loading the lobby…");
   });
 });
 

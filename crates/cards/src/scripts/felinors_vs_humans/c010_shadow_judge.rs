@@ -68,7 +68,7 @@ mod tests {
         scenario(json!({
             "seed": "shadow-judge",
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "field": [{ "def": BODY, "lane": 1 }, { "def": BODY, "lane": 2 }],
                 "library": filler(6),
                 "mana": 10,

@@ -116,7 +116,7 @@ mod tests {
             "active": "p1",
             "p1": {
                 "field": [DEAR, MID],
-                "hand": [{ "def": ID, "radiant": radiant }, { "def": ID, "radiant": radiant }, CHEAP],
+                "hand": [card_spec(ID, radiant), card_spec(ID, radiant), CHEAP],
                 "library": [HINDER, STOCKPILE, STOCKPILE, STOCKPILE],
             },
             "p2": { "field": [ENEMY], "hand": [WASTES, STOCKPILE], "library": crate::filler(4) },
@@ -138,7 +138,7 @@ mod tests {
             "active": "p2",
             "p1": {
                 "field": [CHEAP, DEAR, CHEAPEST, MID],
-                "hand": [{ "def": ID, "radiant": radiant }, STOCKPILE],
+                "hand": [card_spec(ID, radiant), STOCKPILE],
                 "library": [STOCKPILE, STOCKPILE, STOCKPILE],
             },
             "p2": { "hand": [WASTES, STOCKPILE], "library": crate::filler(4) },
@@ -183,7 +183,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "rollback-empty",
                 "p1": { "hand": [ID, STOCKPILE], "library": crate::filler(4) },
-                "p2": { "hand": [STOCKPILE], "library": crate::filler(4) },
+                "p2": idle(),
             }));
             let before = s.state().rng_cursor;
             s.play(ID, json!({}));

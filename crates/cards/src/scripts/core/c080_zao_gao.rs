@@ -267,7 +267,7 @@ mod tests {
 
             s.play(ZAO_GAO, json!({}));
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert!(!s.events().iter().any(|event| event.event_type() == GameEventType::PromptOpened));
             // Two different cards of the three, and Zao Gao itself (§10.5 step 7).
             let discarded: Vec<CardInstance> =
@@ -326,7 +326,7 @@ mod tests {
 
             s.play(ZAO_GAO, json!({}));
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(graveyard(&s), vec![ZAO_GAO.to_string()]);
             assert_eq!(occupied_lanes(&s), vec![1, 2]);
         }
@@ -351,7 +351,7 @@ mod tests {
 
             s.play(ZAO_GAO, json!({}));
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(
                 s.pile(P1, "graveyard").iter().filter(|card| card.def_id != ZAO_GAO).count(),
                 2
@@ -410,7 +410,7 @@ mod tests {
 
             s.play(ZAO_GAO, json!({}));
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(occupied_lanes(&s), vec![1, 2]);
             assert_eq!(s.unit(P1, 1).map(|unit| unit.radiant), Some(true));
             assert_eq!(s.unit(P1, 2).map(|unit| unit.radiant), Some(true));

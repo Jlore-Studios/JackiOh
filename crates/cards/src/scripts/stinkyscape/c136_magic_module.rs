@@ -103,13 +103,13 @@ mod tests {
         for (radiant, spell_damage) in [(false, 2), (true, 4)] {
             let mut s = scenario(json!({
                 "p1": {
-                    "hand": [{ "def": ID, "radiant": radiant }, LUNAR],
+                    "hand": [card_spec(ID, radiant), LUNAR],
                     // R77: the fused card wears its host's face, so a Radiant Module goes into a Radiant host.
-                    "field": [{ "def": VANILLA, "radiant": radiant }],
+                    "field": [card_spec(VANILLA, radiant)],
                     "mana": 10,
                     "library": filler(4),
                 },
-                "p2": { "hand": [FILLER], "library": filler(4) },
+                "p2": idle(),
             }));
             crate::give_equip(&mut s, ID);
             s.play(ID, json!({ "zone": 1, "equip": true }));

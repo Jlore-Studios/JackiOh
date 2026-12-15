@@ -51,7 +51,7 @@ mod tests {
                 "library": [{ "def": CURSE, "radiant": radiant_face }, FILLER, FILLER, FILLER],
                 "armor": armor,
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -110,7 +110,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "curse-played",
                     "p1": { "hand": [CURSE, FILLER], "library": filler(3) },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
 
                 s.play(CURSE, json!({}));
@@ -129,7 +129,7 @@ mod tests {
                         "hand": [FILLER],
                         "library": [CURSE, FILLER, FILLER, FILLER],
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 set_param(s.card_mut(CURSE), "damage", 3);
 

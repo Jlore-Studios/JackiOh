@@ -222,7 +222,7 @@ mod tests {
                 assert_eq!(offered, vec![VANILLA]);
 
                 let mut r = scenario(json!({
-                    "p1": { "hand": [{ "def": BACK, "radiant": true }, FILLER], "graveyard": [VANILLA] },
+                    "p1": { "hand": [card_spec(BACK, true), FILLER], "graveyard": [VANILLA] },
                     "p2": { "hand": [FILLER], "graveyard": [MENACE, SEVEN] },
                 }));
                 r.play(BACK, json!({}));
@@ -235,7 +235,7 @@ mod tests {
                 crate::register_all();
                 let mut s = back(false, json!([FILLER]), &[]);
                 s.play(BACK, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(units_on_board(&s), json!([null, null, null, null, null]));
             }
 
@@ -326,7 +326,7 @@ mod tests {
                 crate::register_all();
                 let mut s = back(true, json!([SEVEN, FILLER, MENACE, VANILLA]), &[]);
                 s.play(BACK, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(units_on_board(&s), json!([SEVEN, MENACE, VANILLA, null, null]));
                 assert_eq!(def_ids(&s.pile(P1, "graveyard")), vec![FILLER]);
             }

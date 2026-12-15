@@ -51,7 +51,7 @@ mod tests {
     use crate::testing::*;
 
     fn board(radiant: bool, others: usize) -> Scenario {
-        let mut field = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut field = vec![json!(card_spec(ID, radiant))];
         field.extend((0..others).map(|_| json!(VANILLA)));
         scenario(json!({
             "p1": { "hand": [VANILLA], "field": field, "library": crate::filler(4) },
@@ -147,7 +147,7 @@ mod tests {
             assert_eq!(s.card(&drifter).evolved, Some(true));
             s.expect_stats(&drifter, json!({ "attack": 12, "health": 12 }));
             assert_eq!(evolved_events(&s), 1);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
         }
 
         #[test]

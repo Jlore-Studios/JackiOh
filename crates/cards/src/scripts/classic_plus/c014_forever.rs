@@ -41,7 +41,7 @@ mod tests {
     const FILLER: &str = "core-008";
 
     fn forever(radiant: bool, hand: &[&str], p1: Value, p2: Value) -> Scenario {
-        let mut cards = vec![json!({ "def": FOREVER, "radiant": radiant })];
+        let mut cards = vec![json!(card_spec(FOREVER, radiant))];
         cards.extend(hand.iter().map(|card| json!(card)));
         let mut s = scenario(json!({
             "p1": merged(json!({ "hand": cards, "library": [STOCKPILE, STOCKPILE, STOCKPILE, STOCKPILE, STOCKPILE, STOCKPILE], "mana": 10 }), p1),
@@ -166,7 +166,7 @@ mod tests {
             s.play(&id, json!({ "targets": pick::hero("p2") })); // stamped: back in hand
             assert_eq!(s.card(&id).zone.z(), ZoneName::Hand);
             s.play(RAPID_DRAW, json!({})); // draws 2, then discards all 3 at random (R682)
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.card(&id).zone.z(), ZoneName::Graveyard);
             s.end_turn().end_turn();
             assert_eq!(s.card(&id).zone.z(), ZoneName::Graveyard);
@@ -241,7 +241,7 @@ mod tests {
         #[test]
         fn r386_the_floor_reads_through_param_a_degrade_raises_the_radiant_floor_to_2() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": FOREVER, "radiant": true }, LUNAR, FILLER], "mana": 10 },
+                "p1": { "hand": [card_spec(FOREVER, true), LUNAR, FILLER], "mana": 10 },
                 "p2": { "hand": [STOCKPILE] },
             }));
             step_param(s.card_mut(FOREVER), "floor", 1);

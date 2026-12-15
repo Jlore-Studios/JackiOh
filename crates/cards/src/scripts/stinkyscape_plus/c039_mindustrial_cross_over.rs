@@ -99,12 +99,12 @@ mod tests {
     use crate::testing::*;
 
     fn crossing(radiant: bool, seed: &str, fillers: usize) -> Scenario {
-        let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(ID, radiant))];
         hand.extend((0..fillers).map(|_| json!(FILLER)));
         scenario(json!({
             "seed": seed,
             "p1": { "hand": hand, "library": filler(4), "mana": 10 },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -287,7 +287,7 @@ mod tests {
             let asked = s.state().pending.as_ref().map(|pending| pending.id.clone());
             s.act(ActionBody::Timeout, P1, "the caster's clock runs out");
             assert_ne!(s.state().pending.as_ref().map(|pending| pending.id.clone()), asked);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert!(s.hand(P1).iter().any(|card| card.granted_keywords.contains(&Keyword::StarshipPiece)));
         }
     }
@@ -359,7 +359,7 @@ mod tests {
             let mut s = crossing(true, "s39-rtimeout", 0);
             s.play(ID, json!({}));
             s.act(ActionBody::Timeout, P1, "the caster's clock runs out");
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             let card = s.hand(P1).into_iter().find(|card| card.granted_keywords.contains(&Keyword::StarshipPiece));
             assert!(card.is_some_and(|card| card.radiant && card.cost_mod == -DISCOUNT));
         }

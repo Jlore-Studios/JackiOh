@@ -142,7 +142,7 @@ mod tests {
         let mut s = weapon_board(
             "fvh087",
             json!({
-                "hand": [{ "def": ID, "radiant": radiant }, TWO, THREE, X_COST],
+                "hand": [card_spec(ID, radiant), TWO, THREE, X_COST],
                 "library": [THREE, ONE, FOUR, ONE, X_COST, ZERO],
                 "graveyard": [FOUR, THREE, ONE],
                 "mana": MANA,

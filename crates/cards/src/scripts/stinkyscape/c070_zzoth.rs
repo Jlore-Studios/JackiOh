@@ -95,7 +95,7 @@ mod tests {
 
     fn holding(radiant: bool, graveyard: Value, field: Value) -> Scenario {
         crate::scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "graveyard": graveyard, "field": field },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "graveyard": graveyard, "field": field },
             "p2": { "hand": [FILLER], "graveyard": [SAINTESS] },
         }))
     }

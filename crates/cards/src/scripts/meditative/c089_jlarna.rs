@@ -72,7 +72,7 @@ mod tests {
         crate::scenario(json!({
             "seed": seed,
             "p1": {
-                "backrow": [{ "def": ID, "radiant": radiant }],
+                "backrow": [card_spec(ID, radiant)],
                 "hand": [VANILLA, VANILLA, VANILLA, VANILLA, FILLER],
                 "library": [FILLER, FILLER],
                 "mana": 0,

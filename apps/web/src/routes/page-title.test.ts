@@ -43,13 +43,14 @@ describe("R3223000 one PageTitle per menu", () => {
       const found = code(file, JSX_COMMENT).match(/<h1[\s>]/g)?.length ?? 0;
       if (found > 0) counts[file] = found;
     }
-    // PageTitle's own; then what is not a menu: the shell's logo, the landing's wordmark, the boards' hidden
+    // PageTitle's own; then what is not a menu: the shell's logo (shell/Loading.tsx's ShellPanel, which
+    // main.tsx re-exports so no component spec reaches the entry), the landing's wordmark, the boards' hidden
     // headings (R7363001: `Game`'s, for a board route that names none of its own), and the developer pages. The
     // settings dialog's title is its Dialog's h2 (R3221000).
     expect(counts).toEqual({
       "routes/PageTitle.tsx": 1,
       "game/Game.tsx": 1,
-      "main.tsx": 1,
+      "shell/Loading.tsx": 1,
       "routes/landing.tsx": 1,
       "routes/practice.tsx": 1,
       "dungeon/fight/FightScreen.tsx": 1,

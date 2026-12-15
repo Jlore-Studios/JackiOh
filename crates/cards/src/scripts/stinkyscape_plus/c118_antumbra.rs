@@ -38,14 +38,14 @@ mod tests {
     const HEALTH: [i32; 2] = [13, 26];
 
     fn on_field(radiant: bool, enemies: Value) -> Scenario {
-        crate::weapon_board("s118", json!({ "field": [{ "def": ID, "radiant": radiant }] }), json!({ "field": enemies }))
+        crate::weapon_board("s118", json!({ "field": [card_spec(ID, radiant)] }), json!({ "field": enemies }))
     }
 
     /// In hand, with `fodder` units to pay its Tribute.
     fn in_hand(radiant: bool, fodder: usize) -> Scenario {
         crate::weapon_board(
             "s118",
-            json!({ "hand": [{ "def": ID, "radiant": radiant }], "field": vec![FODDER; fodder] }),
+            json!({ "hand": [card_spec(ID, radiant)], "field": vec![FODDER; fodder] }),
             json!({ "field": [WALL] }),
         )
     }

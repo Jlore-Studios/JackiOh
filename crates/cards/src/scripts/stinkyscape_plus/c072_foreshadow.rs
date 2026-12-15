@@ -79,7 +79,7 @@ mod tests {
     fn standing(radiant: bool, seed: &str, hand: Value) -> Scenario {
         weapon_board(
             seed,
-            json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+            json!({ "field": [card_spec(ID, radiant)] }),
             json!({ "hand": hand }),
         )
     }
@@ -89,7 +89,7 @@ mod tests {
         weapon_board(
             seed,
             json!({
-                "hand": [{ "def": ID, "radiant": radiant }],
+                "hand": [card_spec(ID, radiant)],
                 "field": vec![FODDER; fodder],
                 "mana": 10,
             }),
@@ -170,7 +170,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = weapon_board(
                 &format!("s72-only-{radiant}"),
-                json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+                json!({ "field": [card_spec(ID, radiant)] }),
                 json!({ "field": [WALL], "hand": [VICTIM] }),
             );
             let hunter = s.unit_at(P1, 1).id;
@@ -272,7 +272,7 @@ mod tests {
         fn it_may_declare_an_attack() {
             let mut s = weapon_board(
                 "s72-may",
-                json!({ "field": [{ "def": ID, "radiant": true }] }),
+                json!({ "field": [card_spec(ID, true)] }),
                 json!({ "field": ["stand-in (0) 1/90"] }),
             );
             s.end_turn();

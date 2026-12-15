@@ -94,7 +94,7 @@ mod tests {
             "seed": seed,
             "p1": {
                 "hand": [SPELL],
-                "field": [{ "def": ID, "radiant": radiant }],
+                "field": [card_spec(ID, radiant)],
                 "mana": 3,
                 "library": filler(6),
             },

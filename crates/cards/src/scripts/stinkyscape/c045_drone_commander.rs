@@ -79,12 +79,12 @@ mod tests {
     }
 
     fn setup(radiant: bool, hand: usize) -> Scenario {
-        let mut cards = vec![json!({ "def": COMMANDER, "radiant": radiant })];
+        let mut cards = vec![json!(card_spec(COMMANDER, radiant))];
         cards.extend((0..hand).map(|_| json!(FILLER)));
         scenario(json!({
             "seed": "drone-commander",
             "p1": { "hand": cards, "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 

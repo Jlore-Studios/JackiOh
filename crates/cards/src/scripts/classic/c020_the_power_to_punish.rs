@@ -267,7 +267,7 @@ mod tests {
 
                 activate_punish(&mut s, DISCARD, None);
 
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(s.hand(P2).len(), 2);
                 let grave = def_ids(&s.pile(P2, "graveyard"));
                 assert_eq!(grave.len(), 1);
@@ -311,7 +311,7 @@ mod tests {
 
                 activate_punish(&mut s, DISCARD, None);
 
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(s.pile(P2, "graveyard").len(), 0);
             }
 
@@ -402,7 +402,7 @@ mod tests {
             #[test]
             fn r174_it_fizzles_when_the_unit_has_left_the_field_even_though_it_came_back_reborn() {
                 crate::register_all();
-                let mut s = setup(json!({ "hand": [CUBE, FILLER], "field": [{ "def": BIG, "radiant": true }] }), json!({}), false);
+                let mut s = setup(json!({ "hand": [CUBE, FILLER], "field": [card_spec(BIG, true)] }), json!({}), false);
                 let big = s.card(BIG).clone();
 
                 activate_punish(&mut s, DOOM, Some(pick::instance(&big)));
@@ -517,7 +517,7 @@ mod tests {
                 let mut s = setup(json!({}), json!({ "hand": [VANILLA, TIMMY, MENACE] }), true);
 
                 activate_punish(&mut s, DISCARD, None);
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(s.hand(P2).len(), 1);
                 assert_eq!(s.pile(P2, "graveyard").len(), 2);
             }
@@ -528,7 +528,7 @@ mod tests {
                 let mut s = setup(json!({}), json!({ "hand": [TIMMY], "field": [VANILLA] }), true);
 
                 activate_punish(&mut s, DISCARD, None);
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(s.hand(P2).len(), 0);
                 assert_eq!(def_ids(&s.pile(P2, "graveyard")), vec![TIMMY]);
             }

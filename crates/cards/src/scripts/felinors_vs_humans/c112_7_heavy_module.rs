@@ -18,7 +18,7 @@ mod tests {
 
     fn hits_for(radiant: bool, attack: i32) {
         let mut s = scenario(json!({
-            "p1": { "hand": ["core-005"], "field": [{ "def": ID, "radiant": radiant }] },
+            "p1": { "hand": ["core-005"], "field": [card_spec(ID, radiant)] },
             "p2": { "hand": ["core-005"] },
         }));
         let heavy = s.unit_at(P1, 1);

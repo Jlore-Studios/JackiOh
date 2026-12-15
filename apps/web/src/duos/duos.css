@@ -317,7 +317,7 @@
 
 .duos-card-actions {
   position: absolute;
-  z-index: 70;
+  z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
   align-items: center;

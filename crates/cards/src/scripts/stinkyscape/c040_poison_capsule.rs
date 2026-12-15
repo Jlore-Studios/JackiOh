@@ -81,7 +81,7 @@ mod tests {
 
             s.answer(json!(menace.id));
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.card(&menace).counters.plague, Some(2));
             assert_eq!(s.card(CAPSULE).counters.plague, None);
         }
@@ -182,7 +182,7 @@ mod tests {
         fn r1860001_radiant_cry_places_4_counters() {
             let mut s = scenario(json!({
                 "p1": {
-                    "hand": [{ "def": CAPSULE, "radiant": true }, ANCHOR],
+                    "hand": [card_spec(CAPSULE, true), ANCHOR],
                     "mana": 10,
                     "library": filler(4),
                 },

@@ -90,7 +90,7 @@ mod tests {
             "seed": seed,
             "active": "p2",
             "p1": {
-                "backrow": [{ "def": ID, "radiant": radiant }],
+                "backrow": [card_spec(ID, radiant)],
                 "field": [VANILLA],
                 "hand": [STOCKPILE],
                 "library": crate::filler(4),

@@ -140,7 +140,7 @@ mod tests {
 
     fn board(radiant: bool, laws: usize) -> Scenario {
         let backrow: Vec<Value> = (0..laws)
-            .map(|_| json!({ "def": ID, "radiant": radiant }))
+            .map(|_| json!(card_spec(ID, radiant)))
             .collect();
         scenario(json!({
             "p1": { "hand": [FILLER], "field": [UNIT], "backrow": backrow, "library": filler(12) },

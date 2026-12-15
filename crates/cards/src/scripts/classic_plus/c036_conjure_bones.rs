@@ -58,7 +58,7 @@ mod tests {
     fn cast(radiant: bool, embiggen: bool, library: Option<i32>) -> Scenario {
         let library: Vec<&str> = (0..library.unwrap_or(10)).map(|_| FILLER).collect();
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": BONES, "radiant": radiant }, FILLER], "library": library, "mana": 4 },
+            "p1": { "hand": [card_spec(BONES, radiant), FILLER], "library": library, "mana": 4 },
             "p2": { "hand": [FILLER] },
         }));
         s.play(BONES, if embiggen { json!({ "embiggen": true }) } else { json!({}) });

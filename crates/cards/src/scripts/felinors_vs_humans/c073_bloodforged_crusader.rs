@@ -85,7 +85,7 @@ mod tests {
     fn crusade_game(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, OTHER, HUMAN, SPELL, KILL, FILLER],
+                "hand": [card_spec(ID, radiant), OTHER, HUMAN, SPELL, KILL, FILLER],
                 "field": [OTHER, HUMAN],
                 "library": [OTHER, HUMAN],
                 "graveyard": [OTHER],

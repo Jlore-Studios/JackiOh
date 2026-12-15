@@ -148,7 +148,7 @@ mod tests {
                 let mut s = waiting(json!({ "p1Hand": [FILLER, VANILLA], "p2Library": [VANILLA, MENACE, HINDER] }));
                 s.end_turn();
                 // R682: the cast's discard is random: no prompt, the turn just finishes.
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 let round: GameState = serde_json::from_str(&serde_json::to_string(s.state()).expect("the state serializes"))
                     .expect("the state parses back");
                 assert_eq!(&round, s.state());
@@ -180,7 +180,7 @@ mod tests {
                     p1.hand.iter().map(|card| json!(card.def_id)).collect::<Vec<Value>>(),
                     vec![json!(survivor), json!(STOCKPILE), json!(STOCKPILE)],
                 );
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
             }
 
             #[test]
@@ -208,7 +208,7 @@ mod tests {
             #[test]
             fn s2_4_your_draw_limit_under_the_opponents_radiant_anti_greed_machine_it_is_your_one_draw_and_your_turns_own_draw_is_stopped() {
                 crate::register_all();
-                let mut s = waiting(json!({ "p2Field": [{ "def": MACHINE, "radiant": true }] }));
+                let mut s = waiting(json!({ "p2Field": [card_spec(MACHINE, true)] }));
                 s.end_turn();
                 assert_eq!(
                     drawn_by(s.last_events(), PlayerId::P1).iter().map(|event| event["defId"].clone()).collect::<Vec<Value>>(),

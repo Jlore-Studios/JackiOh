@@ -97,11 +97,11 @@ mod tests {
     const TURTINATOR: &str = "classic-021"; // Turtinator: Tribute another Unit; deal damage equal to its attack.
 
     fn landed(radiant: bool, p1: Value) -> Scenario {
-        let mut side = json!({ "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(4) });
+        let mut side = json!({ "hand": [card_spec(ID, radiant), FILLER], "library": filler(4) });
         if let (Some(into), Value::Object(extra)) = (side.as_object_mut(), p1) {
             into.extend(extra);
         }
-        let mut s = scenario(json!({ "p1": side, "p2": { "hand": [FILLER], "library": filler(4) } }));
+        let mut s = scenario(json!({ "p1": side, "p2": idle() }));
         s.play(ID, json!({ "zone": 2 }));
         s
     }
@@ -184,7 +184,7 @@ mod tests {
     fn true_strike_cannot_target_it() {
         let mut s = scenario(json!({
             "active": "p2",
-            "p1": { "hand": [FILLER], "library": filler(4) },
+            "p1": idle(),
             "p2": { "hand": [TRUE_STRIKE, FILLER], "library": filler(4) },
         }));
         run_as(&mut s, summon(json_as(json!({ "defId": ID }))), P1);

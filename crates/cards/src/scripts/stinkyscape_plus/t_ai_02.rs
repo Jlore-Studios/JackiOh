@@ -47,7 +47,7 @@ mod tests {
     const TOUGH: &str = "stand-in (1) 2/30";
 
     fn plum(radiant: bool) -> Value {
-        json!({ "hand": [{ "def": ID, "radiant": radiant }], "mana": 10 })
+        json!({ "hand": [card_spec(ID, radiant)], "mana": 10 })
     }
 
     fn amount(radiant: bool) -> i32 {
@@ -76,7 +76,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = weapon_board(
                 "s-t-ai-02-offers",
-                json!({ "hand": [{ "def": ID, "radiant": radiant }], "field": [TOUGH], "mana": 10 }),
+                json!({ "hand": [card_spec(ID, radiant)], "field": [TOUGH], "mana": 10 }),
                 json!({ "field": [TOUGH, TOUGH] }),
             );
             let offers = s.plays_of(ID).len();

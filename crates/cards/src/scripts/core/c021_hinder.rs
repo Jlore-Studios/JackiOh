@@ -107,7 +107,7 @@ mod tests {
                 let mut s = draw_hinder(hinder_on_top("hinder-asks", false, None, &[P1_FILLER]));
 
                 // No question stops the draw.
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert!(s.view(P2).pending.is_none());
                 s.expect_in_zone(P1_FILLER, "graveyard");
                 assert_eq!(def_ids(&s.hand(P1)), vec![CONTROL.to_string()]);
@@ -132,7 +132,7 @@ mod tests {
                 crate::register_all();
                 let s = draw_hinder(hinder_on_top("hinder-choice", false, None, &[P1_FILLER, P1_SECOND]));
 
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 // The survivor and the next card.
                 assert_eq!(s.hand(P1).len(), 2);
                 assert!(def_ids(&s.hand(P1)).contains(&CONTROL.to_string()));
@@ -159,7 +159,7 @@ mod tests {
                 }));
                 s.start_turn(); // p1's draw, with nothing in hand.
 
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert!(!s.events().iter().any(|event| matches!(event, GameEvent::Discarded { .. })));
                 assert_eq!(s.state().players.p2.mana.next_turn_mod, -1);
                 assert_eq!(def_ids(&s.hand(P1)), vec![CONTROL.to_string()]);
@@ -217,7 +217,7 @@ mod tests {
                 crate::register_all();
                 let mut s = draw_hinder(hinder_on_top("hinder-radiant-cast", true, None, &[P1_FILLER]));
 
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert!(!s.events().iter().any(|event| matches!(event, GameEvent::Discarded { .. })));
                 s.expect_in_zone(P1_FILLER, "hand");
                 assert!(!def_ids(&s.hand(P1)).contains(&HINDER.to_string()));

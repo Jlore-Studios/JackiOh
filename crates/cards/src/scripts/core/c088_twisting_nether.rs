@@ -198,7 +198,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": SEED,
                 "p1": {
-                    "hand": [{ "def": NETHER, "radiant": true }, FILLER],
+                    "hand": [card_spec(NETHER, true), FILLER],
                     "field": [{ "def": GARY, "lane": 1 }],
                     "backrow": [{ "def": MANA_WELL, "lane": 1 }],
                 },
@@ -226,7 +226,7 @@ mod tests {
         fn all_the_radiant_face_can_still_sweep_both_sides() {
             let mut s = scenario(json!({
                 "seed": SEED,
-                "p1": { "hand": [{ "def": NETHER, "radiant": true }, FILLER], "field": [{ "def": GARY, "lane": 1 }] },
+                "p1": { "hand": [card_spec(NETHER, true), FILLER], "field": [{ "def": GARY, "lane": 1 }] },
                 "p2": { "hand": [FILLER], "field": [{ "def": RENO, "lane": 1 }] },
             }));
             let mine = s.card(GARY).clone();
@@ -241,7 +241,7 @@ mod tests {
         fn r46_indestructibles_survive_the_enemy_only_mode_too() {
             let mut s = scenario(json!({
                 "seed": SEED,
-                "p1": { "hand": [{ "def": NETHER, "radiant": true }, FILLER] },
+                "p1": { "hand": [card_spec(NETHER, true), FILLER] },
                 "p2": { "hand": [FILLER], "field": [{ "def": ROCK, "lane": 1 }, { "def": GARY, "lane": 2 }] },
             }));
             let rock = s.card(ROCK).clone();

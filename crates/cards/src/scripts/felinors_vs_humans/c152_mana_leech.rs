@@ -47,7 +47,7 @@ mod tests {
     fn leeched(radiant: bool, turns: i32) -> Scenario {
         let mut s = scenario(json!({
             "seed": "mana-leech",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "mana": 10 },
+            "p1": { "hand": [card_spec(ID, radiant)], "mana": 10 },
             "p2": { "hand": ["core-005"], "mana": 10 },
         }));
         s.state_mut().players.p2.turns_started = turns;

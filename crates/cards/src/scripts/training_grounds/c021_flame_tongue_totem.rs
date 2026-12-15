@@ -118,7 +118,7 @@ mod tests {
                     "library": crate::filler(4),
                     "mana": 10,
                 },
-                "p2": { "hand": [FILLER], "library": crate::filler(4) },
+                "p2": idle(),
             }));
             let top = s.unit_at(P1, 2).id;
             assert_eq!(s.card(top.as_str()).def_id, FIENDER);

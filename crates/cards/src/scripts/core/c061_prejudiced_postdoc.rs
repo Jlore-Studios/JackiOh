@@ -134,7 +134,7 @@ mod tests {
         fn r23_an_immutable_target_is_legal_and_the_copy_is_the_one_that_is_made_vanilla() {
             let mut s = scenario(json!({
                 "p1": { "hand": [POSTDOC], "mana": 4 },
-                "p2": { "field": [{ "def": ROCK, "radiant": true }] },
+                "p2": { "field": [card_spec(ROCK, true)] },
             }));
             let immutable = s.card(ROCK).clone();
 
@@ -153,7 +153,7 @@ mod tests {
         fn r74_the_copy_keeps_the_target_s_radiant_flag() {
             let mut s = scenario(json!({
                 "p1": { "hand": [POSTDOC], "mana": 4 },
-                "p2": { "field": [{ "def": TIMMY, "radiant": true }] },
+                "p2": { "field": [card_spec(TIMMY, true)] },
             }));
             let timmy = s.card(TIMMY).clone();
             s.expect_stats(&timmy, json!({ "attack": 6, "maxHealth": 6 }));
@@ -169,7 +169,7 @@ mod tests {
         fn radiant_prejudiced_postdoc_copies_a_unit_with_no_human_tag() {
             // §5.2's in-hand swap: Radiant before it is played.
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": POSTDOC, "radiant": true }], "mana": 4 },
+                "p1": { "hand": [card_spec(POSTDOC, true)], "mana": 4 },
                 "p2": { "field": [SHREDDER] },
             }));
             let shredder = s.card(SHREDDER).clone();

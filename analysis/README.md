@@ -134,17 +134,21 @@ history's line for a generation wins over `generation.json`'s, which holds the n
 its `[gate duos] ` prefix or without, into two tables. `duos.games` is one row per game (`seed`, `opponent`,
 `subject` (the AI team), `won`, `drawn`, `reason` ("" unfinished), `actions`, `rejected`, `ai_rejected`, `fallbacks`,
 `sim_panics`, `decisions_cut`, the AI team's decisions past the cap the line leaves out, and `first_panic_seat` and
-`first_panic_message`, the game's first caught search panic as the line writes it, "" for both when there is none;
-`pool_panics` and `replay_errors`, the other two counts the gate's verdict fails on, 0 on a line that predates them;
+`first_panic_message`, the game's first caught search panic as the line writes it, "" for both when there is none,
+and likewise `first_pool_panic_seat` and `first_pool_panic_message` for its pool-loss count and
+`first_pass_panic_seat` and `first_pass_panic_message` for its pass computation (`duos_passes`, §13.5);
+`pool_panics`, `pass_panics` and `replay_errors`, the other counts the gate's verdict fails on, 0 on a line that
+predates them;
 and `slowest_decision_ms`, `slowest_decision_at` and `slowest_decision_ordinal`, the game's slowest AI-team decision
 as R6654000's timing writes it, NaN and NA on a game with no timed decision and on a line that predates it; the
 panic and timing columns are display only, no gate verdict reads them). `duos.decisions` is one
 row per AI-team decision the line keeps, joined to the game by `seed`: `at` (the game's action number), `seat`,
 `sent` (the duel action's `type`, else `pass` or `concede`), `pass_card` (the passed card, else ""), `decided` and
-`reason` (the 1v1 decision's action `type` and reason, "" when it answered nothing), `fallback`, `sim_panics`, the
-search's `nodes`, `determinizations`, `lines`, `sim_errors`, `replied`, `worlds_scored` and `replays_cut` (NA
-likewise), `stopped_by` ("" likewise), `score` (NaN likewise), and `body` and `action` as written. Its fallback rows
-and `sim_panics` sum to the game's counts. It skips report lines and refuses a seed it has already read.
+`reason` (the 1v1 decision's action `type` and reason, "" when it answered nothing), `fallback`, `sim_panics`,
+`pool_panic` and `pass_panic` (false on a line that predates them), the search's `nodes`, `determinizations`,
+`lines`, `sim_errors`, `replied`, `worlds_scored` and `replays_cut` (NA likewise), `stopped_by` ("" likewise),
+`score` (NaN likewise), and `body` and `action` as written. Its fallback rows, `sim_panics`, `pool_panic` and
+`pass_panic` sum to the game's counts. It skips report lines and refuses a seed it has already read.
 `duos_win_floors()` returns the gate's two win floors by opponent (`random`, `greedy`), read off
 `crates/ai/src/config.rs`; a matchup passes when its wins (a draw counts for nothing) reach the floor's share of the
 games in the file.

@@ -29,11 +29,11 @@ mod tests {
         scenario(json!({
             "p1": {
                 "hand": [HIT_JOB, HIT_JOB, FILLER],
-                "field": [{ "def": ID, "radiant": radiant }],
+                "field": [card_spec(ID, radiant)],
                 "mana": 10,
                 "library": crate::filler(4),
             },
-            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -114,14 +114,14 @@ mod tests {
         #[test]
         fn flashback_lets_it_be_played_from_the_graveyard() {
             let s = scenario(json!({
-                "p1": { "graveyard": [{ "def": ID, "radiant": true }], "hand": [FILLER], "library": crate::filler(4) },
-                "p2": { "hand": [FILLER], "library": crate::filler(4) },
+                "p1": { "graveyard": [card_spec(ID, true)], "hand": [FILLER], "library": crate::filler(4) },
+                "p2": idle(),
             }));
             let dead = must(s.pile(P1, "graveyard").into_iter().find(|card| card.def_id == ID), "the 𓃠 in the graveyard");
             assert!(s.can_play(&dead), "the Radiant face's Flashback plays it from the graveyard");
             let plain = scenario(json!({
                 "p1": { "graveyard": [ID], "hand": [FILLER], "library": crate::filler(4) },
-                "p2": { "hand": [FILLER], "library": crate::filler(4) },
+                "p2": idle(),
             }));
             let dead = must(plain.pile(P1, "graveyard").into_iter().find(|card| card.def_id == ID), "the 𓃠");
             assert!(!plain.can_play(&dead), "the base face has no Flashback");

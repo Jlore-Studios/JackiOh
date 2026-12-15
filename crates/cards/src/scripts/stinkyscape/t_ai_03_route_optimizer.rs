@@ -56,8 +56,8 @@ mod tests {
     fn cast(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": OPTIMIZER, "radiant": radiant }, FILLER], "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p1": { "hand": [card_spec(OPTIMIZER, radiant), FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.play(OPTIMIZER, json!({}));
         s
@@ -112,7 +112,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": "optimizer-full",
             "p1": { "hand": hand, "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.play(OPTIMIZER, json!({}));
         assert_eq!(s.hand(P1).len(), HAND_CAP as usize);

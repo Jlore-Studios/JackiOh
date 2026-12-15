@@ -62,7 +62,7 @@ mod tests {
         crate::scenario(json!({
             "p1": {
                 "field": mine,
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "library": [VANILLA, VANILLA],
                 "mana": 8,
             },
@@ -137,7 +137,7 @@ mod tests {
             // The Radiant Rock prints Immutable; the base Rock prints Indestructible alone, Immutable
             // innately (R4353000).
             for radiant in [true, false] {
-                let mut s = board(false, json!([]), json!([{ "def": ROCK, "radiant": radiant }]));
+                let mut s = board(false, json!([]), json!([card_spec(ROCK, radiant)]));
                 let rock = s.card(ROCK).clone();
                 // Immutable bars no aim (R4353001), and it still refuses the Transform (R23).
                 s.play(ID, pick::targets(pick::instance(&rock)));
@@ -188,8 +188,8 @@ mod tests {
 
         #[test]
         fn r4353001_r23_an_immutable_unit_is_reached_as_a_neighbour_or_as_its_target_and_its_text_leaves_it_as_it_is() {
-            let theirs = json!([{ "def": ROCK, "radiant": true }, VANILLA, VANILLA]);
-            let polymorph = json!({ "def": ID, "radiant": true });
+            let theirs = json!([card_spec(ROCK, true), VANILLA, VANILLA]);
+            let polymorph = json!(card_spec(ID, true));
             let mut s = crate::scenario(json!({
                 "p1": { "hand": [polymorph.clone(), polymorph, FILLER], "library": [VANILLA, VANILLA], "mana": 8 },
                 "p2": { "field": theirs, "hand": [FILLER], "library": [VANILLA, VANILLA] },

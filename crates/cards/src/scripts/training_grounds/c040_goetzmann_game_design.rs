@@ -58,7 +58,7 @@ mod tests {
     fn board(seed: &str, radiant: bool) -> Scenario {
         scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": DESIGN, "radiant": radiant }], "library": filler(4) },
+            "p1": { "hand": [card_spec(DESIGN, radiant)], "library": filler(4) },
             "p2": { "hand": filler(1), "library": filler(4) },
         }))
     }

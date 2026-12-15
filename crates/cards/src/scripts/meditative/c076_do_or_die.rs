@@ -90,7 +90,7 @@ mod tests {
     fn casting(seed: &str, radiant: bool, theirs: Value) -> Scenario {
         crate::scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": library() },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": library() },
             "p2": { "hand": theirs, "library": library() },
         }))
     }

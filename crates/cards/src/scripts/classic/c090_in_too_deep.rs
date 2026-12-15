@@ -661,7 +661,7 @@ mod tests {
 
             #[test]
             fn s2_1_quickdraw_both_faces_carry_the_flag_that_starts_it_in_the_opening_hand() {
-                let s = scenario(json!({ "p1": { "library": [ITD, { "def": ITD, "radiant": true }] } }));
+                let s = scenario(json!({ "p1": { "library": [ITD, card_spec(ITD, true)] } }));
                 let library = s.pile(P1, "library");
                 let plain = must(library.first().cloned(), "base");
                 let shiny = must(library.get(1).cloned(), "radiant");
@@ -1208,7 +1208,7 @@ mod tests {
                 any_action(&mut s);
                 s.answer(json!("G"));
                 // No opponent-held prompt opens while its holder is not active (R1279000).
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 s.end_turn();
                 let pending = must(s.state().pending.clone(), "the discard prompt");
                 assert_eq!(pending.kind, PromptKind::Hand);
@@ -1234,7 +1234,7 @@ mod tests {
                 on_quest(&mut s, "4", 1, json!({}));
                 any_action(&mut s);
                 s.answer(json!("G"));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 s.end_turn();
                 let pending = s.state().pending.clone();
                 assert_eq!(
@@ -1258,9 +1258,9 @@ mod tests {
                 on_quest(&mut s, "4", 1, json!({}));
                 any_action(&mut s);
                 s.answer(json!("G"));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 s.end_turn();
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 let left = def_ids(&s.hand(P2));
                 assert_eq!(left, vec![VANILLA]);
                 expect_line_matches(&s, json!({ "active": ["8"], "done": ["4"] }));
@@ -1299,7 +1299,7 @@ mod tests {
                 on_quest(&mut s, "5", QUESTS.damage, json!({}));
                 any_action(&mut s);
                 s.answer(json!("G"));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 s.end_turn();
                 let pending = must(s.state().pending.clone(), "the discard prompt");
                 assert_eq!(pending.kind, PromptKind::Hand);
@@ -1372,7 +1372,7 @@ mod tests {
                 on_quest(&mut s, "5", QUESTS.damage, json!({}));
                 any_action(&mut s);
                 s.answer(json!("G"));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 on_quest(&mut s, "4", 1, json!({}));
                 s.play(STOCKPILE, json!({}));
                 s.answer(json!("F"));
@@ -2037,7 +2037,7 @@ mod tests {
             use super::*;
 
             fn radiant_itd() -> Value {
-                json!({ "def": ITD, "radiant": true })
+                json!(card_spec(ITD, true))
             }
 
             #[test]
@@ -2101,7 +2101,7 @@ mod tests {
                 on_quest(&mut s, "5", QUESTS.damage, json!({ "done": ["1", "2"] }));
                 any_action(&mut s);
                 // R1279000: G waits, while H's draw landed and its quest opened at once.
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 expect_line_matches(&s, json!({ "active": ["9"], "done": ["1", "2", "5"] }));
                 s.end_turn();
                 let pending = must(s.state().pending.clone(), "G's discard");

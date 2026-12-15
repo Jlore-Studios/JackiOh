@@ -97,6 +97,22 @@ fn assert_the_gate_passes(opponent: DuosOpponent) {
         "pool loss failed: {}",
         pool_panicked.join(", ")
     );
+    let pass_panicked: Vec<String> = played
+        .iter()
+        .filter(|game| game.pass_panics > 0)
+        .map(|game| {
+            format!(
+                "{} ({} pass-count panics, the first {:?})",
+                game.seed, game.pass_panics, game.first_pass_panic
+            )
+        })
+        .collect();
+    assert_eq!(
+        report.pass_panics,
+        0,
+        "pass count failed: {}",
+        pass_panicked.join(", ")
+    );
     let diverged: Vec<String> = played
         .iter()
         .filter(|game| game.replay_errors > 0)
@@ -127,6 +143,7 @@ fn passes_its_first_card_first(
             sim_panics: 0,
             first_sim_panic: None,
             pool_panic: None,
+            pass_panic: None,
             decision: None,
         }),
         None => duos_decision(state, seat, options),
@@ -160,9 +177,10 @@ fn b32_a_seat_that_passes_its_first_card_first_fails_the_greedy_floor() {
             report.fallbacks,
             report.sim_panics,
             report.pool_panics,
+            report.pass_panics,
             report.replay_errors
         ),
-        (0, 0, 0, 0, 0),
+        (0, 0, 0, 0, 0, 0),
         "it fails on wins alone: {report:?}"
     );
     assert!(!report.passes(), "{report:?}");
@@ -186,6 +204,8 @@ fn every_game_won(opponent: DuosOpponent) -> Vec<DuosGateGame> {
             first_sim_panic: None,
             pool_panics: 0,
             first_pool_panic: None,
+            pass_panics: 0,
+            first_pass_panic: None,
             decisions: Vec::new(),
             decisions_cut: 0,
             replay_hash: "00000000".to_string(),
@@ -266,6 +286,33 @@ fn b32_a_pool_loss_panic_fails_the_duos_gate_report() {
     assert!(!report.passes(), "{report:?}");
 
     panicked[1].pool_panics = 0;
+    assert!(duos_gate_report(DuosOpponent::Random, &panicked).passes());
+}
+
+#[test]
+fn b32_a_pass_count_panic_fails_the_duos_gate_report() {
+    let clean = every_game_won(DuosOpponent::Random);
+    assert_eq!(duos_gate_report(DuosOpponent::Random, &clean).pass_panics, 0);
+    assert!(duos_gate_report(DuosOpponent::Random, &clean).passes());
+
+    let mut panicked = clean.clone();
+    panicked[2].pass_panics = 1;
+    let report = duos_gate_report(DuosOpponent::Random, &panicked);
+    assert_eq!(report.wins, DUOS_GATE_GAMES_SMOKE);
+    assert_eq!(
+        (
+            report.rejected,
+            report.fallbacks,
+            report.sim_panics,
+            report.pool_panics,
+            report.replay_errors
+        ),
+        (0, 0, 0, 0, 0)
+    );
+    assert_eq!(report.pass_panics, 1);
+    assert!(!report.passes(), "{report:?}");
+
+    panicked[2].pass_panics = 0;
     assert!(duos_gate_report(DuosOpponent::Random, &panicked).passes());
 }
 
@@ -512,6 +559,88 @@ fn b32_a_gate_game_counts_each_pool_loss_panic_and_names_the_first_seat_and_mess
     assert!(!report.passes(), "{report:?}");
 }
 
+/// A stand-in whose pass count reports a caught panic on every decision.
+fn pass_panics_every_decision(
+    state: &DuosState,
+    seat: DuosSeat,
+    options: &mut AiOptions<'_>,
+) -> Option<DuosDecision> {
+    let mut decided = duos_decision(state, seat, options)?;
+    decided.pass_panic = Some(format!("passes at round {} by {seat}", state.round));
+    Some(decided)
+}
+
+#[test]
+fn b32_a_gate_game_counts_each_pass_count_panic_and_names_the_first_seat_and_message() {
+    register_cards();
+    let calm = duos_gate_game_with(1, "gate", DuosOpponent::Random, STARVED, duos_decision);
+    assert_eq!((calm.pass_panics, &calm.first_pass_panic), (0, &None), "{calm:?}");
+
+    let game = duos_gate_game_with(
+        1,
+        "gate",
+        DuosOpponent::Random,
+        STARVED,
+        pass_panics_every_decision,
+    );
+    assert!(game.pass_panics > 0, "{game:?}");
+    // One per AI-team decision: each is a row or counted cut.
+    assert_eq!(
+        game.pass_panics,
+        game.decisions.len() + game.decisions_cut,
+        "{game:?}"
+    );
+    // Every row's pass flag is kept, so they sum to the game's count (R6382000).
+    assert_eq!(
+        game.decisions.iter().filter(|row| row.pass_panic).count(),
+        game.pass_panics,
+        "{game:?}"
+    );
+    // The stand-in touches only the pass flag: the other counts are the calm game's.
+    assert_eq!(
+        (game.sim_panics, game.pool_panics),
+        (calm.sim_panics, calm.pool_panics),
+        "{game:?}"
+    );
+    let first = game
+        .first_pass_panic
+        .as_ref()
+        .expect("the game names its first pass-count panic");
+    let row = game.decisions.first().expect("a decision row");
+    assert_eq!(first.seat, row.seat, "{game:?}");
+    assert!(first.message.starts_with("passes at round "), "{first:?}");
+    assert!(first.message.ends_with(&format!(" by {}", row.seat)), "{first:?}");
+    let report = duos_gate_report(DuosOpponent::Random, std::slice::from_ref(&game));
+    assert_eq!(report.pass_panics, game.pass_panics);
+    assert!(!report.passes(), "{report:?}");
+}
+
+#[test]
+fn b32_a_gate_game_line_without_pass_panic_fields_reads_back_as_none() {
+    let mut game = every_game_won(DuosOpponent::Random).remove(0);
+    game.pass_panics = 3;
+    game.first_pass_panic = Some(jackioh_ai::DuosSimPanic {
+        seat: DuosSeat::B1,
+        message: "passes broke".to_string(),
+    });
+    let mut value = serde_json::to_value(&game).expect("serializes");
+    assert_eq!(value["passPanics"], 3);
+    assert_eq!(value["firstPassPanic"]["seat"], "b1");
+    assert_eq!(value["firstPassPanic"]["message"], "passes broke");
+    let fields = value.as_object_mut().expect("an object");
+    fields.remove("passPanics");
+    fields.remove("firstPassPanic");
+    let back: DuosGateGame = serde_json::from_value(value).expect("reads back");
+    assert_eq!((back.pass_panics, back.first_pass_panic), (0, None));
+
+    let report = duos_gate_report(DuosOpponent::Random, std::slice::from_ref(&game));
+    let mut value = serde_json::to_value(report).expect("serializes");
+    assert_eq!(value["passPanics"], 3);
+    value.as_object_mut().expect("an object").remove("passPanics");
+    let back: DuosGateReport = serde_json::from_value(value).expect("reads back");
+    assert_eq!(back.pass_panics, 0);
+}
+
 #[test]
 fn b32_a_gate_game_line_without_pool_panic_fields_reads_back_as_none() {
     let mut game = every_game_won(DuosOpponent::Random).remove(0);
@@ -552,12 +681,36 @@ fn r6382000_a_decision_row_line_without_pool_panic_reads_back_as_false() {
         fallback: false,
         sim_panics: 0,
         pool_panic: true,
+        pass_panic: false,
     };
     let mut value = serde_json::to_value(&row).expect("serializes");
     assert_eq!(value["poolPanic"], true);
     value.as_object_mut().expect("an object").remove("poolPanic");
     let back: DuosDecisionRow = serde_json::from_value(value).expect("reads back");
     assert!(!back.pool_panic);
+}
+
+#[test]
+fn r6382000_a_decision_row_line_without_pass_panic_reads_back_as_false() {
+    let row = DuosDecisionRow {
+        at: 2,
+        seat: DuosSeat::B2,
+        body: DuosActionBody::Duel {
+            body: ActionBody::EndTurn,
+        },
+        action: None,
+        reason: None,
+        stats: None,
+        fallback: false,
+        sim_panics: 0,
+        pool_panic: false,
+        pass_panic: true,
+    };
+    let mut value = serde_json::to_value(&row).expect("serializes");
+    assert_eq!(value["passPanic"], true);
+    value.as_object_mut().expect("an object").remove("passPanic");
+    let back: DuosDecisionRow = serde_json::from_value(value).expect("reads back");
+    assert!(!back.pass_panic);
 }
 
 #[test]
@@ -574,6 +727,7 @@ fn r6382000_the_report_and_verdict_read_no_row() {
         fallback: true,
         sim_panics: 3,
         pool_panic: false,
+        pass_panic: false,
     };
     let clean = every_game_won(DuosOpponent::Random);
     let mut marked = clean.clone();
@@ -608,6 +762,7 @@ fn r6382000_a_decision_row_serializes_the_fields_the_analysis_loader_reads() {
         fallback: false,
         sim_panics: 0,
         pool_panic: true,
+        pass_panic: true,
     };
     let value = serde_json::to_value(&row).expect("serializes");
     let want: BTreeSet<String> = [
@@ -620,11 +775,13 @@ fn r6382000_a_decision_row_serializes_the_fields_the_analysis_loader_reads() {
         "fallback",
         "simPanics",
         "poolPanic",
+        "passPanic",
     ]
     .map(String::from)
     .into();
     assert_eq!(keys(&value), want);
     assert_eq!(value["poolPanic"], true);
+    assert_eq!(value["passPanic"], true);
     assert_eq!(value["body"]["kind"], "pass");
     assert_eq!(value["body"]["instanceId"], "c12");
     assert_eq!(value["action"]["type"], "endTurn");

@@ -35,6 +35,15 @@
 //! - I20: each field card's `damage` against the `damage` and `healed` events (§4.4, §10.3, R78). I22:
 //!   every random `target` draw, listed declaration and open prompt against what its source may aim at
 //!   (R450, R452, R1200, R1839000, R4353002); played path and each Duos duel.
+//! - I24 (played path, I14's branches, each Duos duel): an option captioned as a lane or zone has a place
+//!   (R5718000).
+//! - I25, I27: no listed play names a zone in an open Black Hole's lane (I25, R3554000) or in the slashed
+//!   void lane (I27, R3554002).
+//! - I26, I28 ride I17's state check: a settled board holds no live card in an open Black Hole's lane (I26,
+//!   R3554000, R4524000) and no card at all in the slashed void lane (I28, R3554002).
+//! - I29: a card lying on a unit zone, no Unit, is no attacker or target, takes no combat damage and
+//!   switches no position (R4665000, §3.2).
+//! - I30 rides I17's state check: no settled card's keywords carry both Lucky and Unlucky (R6554000).
 //!
 //! After every action, GROWTH (#1254): each action is weighed by the events `reduce` returned, the
 //! largest number on any card instance and the instances in play; a seed fails in the "growth" stage

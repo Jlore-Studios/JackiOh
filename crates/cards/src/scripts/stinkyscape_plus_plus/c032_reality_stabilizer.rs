@@ -25,12 +25,12 @@ mod tests {
         scenario(json!({
             "seed": "reality-stabilizer",
             "p1": {
-                "field": [{ "def": ID, "radiant": radiant }, BODY],
+                "field": [card_spec(ID, radiant), BODY],
                 "hand": hand,
                 "library": filler(4),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 

@@ -51,7 +51,7 @@ mod tests {
         scenario(json!({
             "p1": {
                 "hand": [HIT_JOB, HIT_JOB],
-                "field": [{ "def": ID, "radiant": radiant }],
+                "field": [card_spec(ID, radiant)],
                 "mana": 10,
             },
             "p2": { "hand": [FILLER], "library": crate::filler(4) },

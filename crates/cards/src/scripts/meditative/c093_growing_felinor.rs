@@ -137,7 +137,7 @@ mod tests {
 
             #[test]
             fn s4_1_the_radiant_face_cannot_switch_to_defense_either() {
-                let mut s = game(json!([{ "def": ID, "radiant": true }]), 0);
+                let mut s = game(json!([card_spec(ID, true)]), 0);
                 let card = s.unit_at(P1, 1);
                 s.expect_stats(&card, json!({ "attack": 2, "maxHealth": 2 }));
                 s.expect_refused_with(|s| s.switch_position(&card), "Defense Position");
@@ -187,7 +187,7 @@ mod tests {
 
             #[test]
             fn r1180_the_radiant_chain_stays_radiant_up_to_super_senior() {
-                let mut s = game(json!([{ "def": ID, "radiant": true }]), 4);
+                let mut s = game(json!([card_spec(ID, true)]), 4);
                 // Only Super Senior, the chain's end, prints Divine Shield.
                 for (def, size, keywords) in [
                     ("meditative-093-1", 4, vec![Keyword::Rush, Keyword::CantDefend]),

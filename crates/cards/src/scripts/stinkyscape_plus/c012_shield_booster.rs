@@ -35,7 +35,7 @@ mod tests {
     fn played(radiant: bool) -> Scenario {
         let mut s = weapon_board(
             "s012",
-            json!({ "hand": [{ "def": ID, "radiant": radiant }], "mana": 10 }),
+            json!({ "hand": [card_spec(ID, radiant)], "mana": 10 }),
             json!({}),
         );
         s.play(ID, json!({ "zone": 1 }));
@@ -101,7 +101,7 @@ mod tests {
         fn r1086_an_equipped_host_gains_the_divine_shield() {
             let mut s = weapon_board(
                 "s012-equip-radiant",
-                json!({ "hand": [{ "def": ID, "radiant": true }], "field": [HOST], "mana": 10 }),
+                json!({ "hand": [card_spec(ID, true)], "field": [HOST], "mana": 10 }),
                 json!({}),
             );
             let host = s.unit_at(P1, 1).id;

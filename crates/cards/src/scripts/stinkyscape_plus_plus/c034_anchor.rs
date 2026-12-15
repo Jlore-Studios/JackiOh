@@ -24,7 +24,7 @@ mod tests {
         scenario(json!({
             "seed": "anchor",
             "p1": {
-                "field": [{ "def": ID, "radiant": radiant }],
+                "field": [card_spec(ID, radiant)],
                 "hand": [HIT_JOB, FILLER],
                 "library": filler(4),
                 "mana": 10,
@@ -94,7 +94,7 @@ mod tests {
                 "active": "p2",
                 "turn": 10,
                 "p1": {
-                    "field": [{ "def": ID, "radiant": radiant }],
+                    "field": [card_spec(ID, radiant)],
                     "hand": [FILLER],
                     "library": filler(4),
                 },
@@ -112,7 +112,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": "anchor-crater",
             "p1": { "hand": [ID, HIT_JOB, BODY, FILLER], "library": filler(4), "mana": 10 },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         assert!(!unit_zone_2_locked(&s));
         s.play(ID, json!({ "zone": 2 }));

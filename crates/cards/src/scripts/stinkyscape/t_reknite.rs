@@ -59,7 +59,7 @@ mod tests {
 
     fn in_hand(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": [FILLER, FILLER] },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": [FILLER, FILLER] },
             "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
         }))
     }

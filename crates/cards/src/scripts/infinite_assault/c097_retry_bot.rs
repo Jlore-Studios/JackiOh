@@ -21,7 +21,7 @@ mod tests {
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, HIT_JOB],
+                "hand": [card_spec(ID, radiant), HIT_JOB],
                 "field": [],
                 "mana": 10,
             },

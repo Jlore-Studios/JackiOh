@@ -300,7 +300,7 @@ mod tests {
             #[test]
             fn an_enemy_it_brings_to_0_max_health_dies() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": TOXINS, "radiant": true }, STOCKPILE] },
+                    "p1": { "hand": [card_spec(TOXINS, true), STOCKPILE] },
                     "p2": { "hand": [STOCKPILE], "field": [{ "def": VANILLA, "counters": { "plague": 2 } }] },
                 }));
                 let vanilla = s.card(VANILLA).id.clone();

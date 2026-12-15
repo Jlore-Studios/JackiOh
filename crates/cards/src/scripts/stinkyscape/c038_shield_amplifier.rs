@@ -200,7 +200,7 @@ mod tests {
         #[test]
         fn r1860000_radiant_survives_an_attack_it_made_gains_4_4() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": AMPLIFIER, "radiant": true }, ANCHOR], "library": filler(4) },
+                "p1": { "hand": [card_spec(AMPLIFIER, true), ANCHOR], "library": filler(4) },
                 "p2": { "hand": [ANCHOR], "library": filler(4) },
             }));
             s.play(AMPLIFIER, json!({ "zone": 1 }));
@@ -215,7 +215,7 @@ mod tests {
         #[test]
         fn r1860000_radiant_dies_in_the_combat_nothing() {
             let mut s = scenario(json!({
-                "p1": { "hand": [ANCHOR], "field": [{ "def": AMPLIFIER, "radiant": true }], "library": filler(4) },
+                "p1": { "hand": [ANCHOR], "field": [card_spec(AMPLIFIER, true)], "library": filler(4) },
                 "p2": {
                     "hand": [ANCHOR],
                     "field": [{ "def": MENACE, "lane": 1 }, { "def": MENACE, "lane": 2 }],

@@ -69,7 +69,7 @@ mod tests {
         field.extend(above.iter().map(|def| json!({ "def": def, "radiant": radiant, "stack": true })));
         scenario(json!({
             "p1": { "hand": [FILLER], "field": field, "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 

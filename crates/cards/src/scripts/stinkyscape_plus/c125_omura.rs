@@ -85,7 +85,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = weapon_board(
                 "s125-tribute",
-                json!({ "hand": [{ "def": ID, "radiant": radiant }], "field": vec![FODDER; TRIBUTE as usize] }),
+                json!({ "hand": [card_spec(ID, radiant)], "field": vec![FODDER; TRIBUTE as usize] }),
                 json!({}),
             );
             assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE, "radiant {radiant}");
@@ -113,7 +113,7 @@ mod tests {
     fn omura_radiant_on(p2: Value) -> Scenario {
         weapon_board(
             "s125-radiant",
-            json!({ "field": [{ "def": ID, "radiant": true }] }),
+            json!({ "field": [card_spec(ID, true)] }),
             p2,
         )
     }
@@ -189,7 +189,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = weapon_board(
                 "s125-friendly",
-                json!({ "field": [{ "def": ID, "radiant": radiant }, BODY] }),
+                json!({ "field": [card_spec(ID, radiant), BODY] }),
                 json!({ "field": [BODY] }),
             );
             let own = [s.unit_at(P1, 1).id, s.unit_at(P1, 2).id];

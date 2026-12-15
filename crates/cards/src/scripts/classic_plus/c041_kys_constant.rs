@@ -337,7 +337,7 @@ mod tests {
         fn with_no_such_hand_card_it_fizzles_asking_nothing() {
             let mut s = constant(&[HIT_JOB], true, None);
             s.play(CONSTANT, json!({}));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.expect_in_zone(CONSTANT, "graveyard");
         }
     }

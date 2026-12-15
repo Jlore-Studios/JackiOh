@@ -46,7 +46,7 @@ mod tests {
     const FLORA: &str = "stinkyscapeplus-087"; // Frontier Flora: evolves on either launch.
 
     fn accelerationist(radiant: bool) -> Value {
-        json!({ "def": ID, "radiant": radiant })
+        json!(card_spec(ID, radiant))
     }
 
     /// p1 holds an Evolutionary, with an EX-plorer and an Accelerationist on the field.

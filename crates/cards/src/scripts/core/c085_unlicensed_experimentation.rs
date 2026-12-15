@@ -197,7 +197,7 @@ mod tests {
     #[test]
     fn issue_3136_costs_3_refused_with_2_mana_on_both_faces() {
         for radiant in [false, true] {
-            let mut s = scenario(json!({ "p1": { "hand": [{ "def": TRAP, "radiant": radiant }, "core-005"] }, "p2": { "hand": ["core-005"] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [card_spec(TRAP, radiant), "core-005"] }, "p2": { "hand": ["core-005"] } }));
             crate::expect_costs(&mut s, TRAP, 3, json!({}));
         }
     }
@@ -738,7 +738,7 @@ mod tests {
                 "active": "p2",
                 "p1": {
                     "backrow": [{ "def": "core-085", "radiant": radiant }],
-                    "field": [{ "def": MENACE, "radiant": true }],
+                    "field": [card_spec(MENACE, true)],
                 },
                 "p2": { "hand": [VANILLA, "core-010"] },
             }));

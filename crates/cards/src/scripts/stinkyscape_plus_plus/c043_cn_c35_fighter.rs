@@ -27,7 +27,7 @@ mod tests {
 
     fn played(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "library": filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant)], "library": filler(4) },
             "p2": { "field": [UNIT], "library": filler(4) },
         }));
         for player in [P1, P2] {

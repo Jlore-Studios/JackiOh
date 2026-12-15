@@ -79,7 +79,7 @@ mod tests {
         fn s4_4_divine_shield_negates_the_hit_back_and_lifesteal_heals_the_8_it_dealt() {
             let mut s = scenario(json!({
                 "p1": { "field": [GOLEM], "hand": [ANCHOR], "health": 15 },
-                "p2": { "field": [{ "def": FAUCI, "radiant": true }] },
+                "p2": { "field": [card_spec(FAUCI, true)] },
             }));
             let golem = golem_of(&s);
             let fauci = enemy_of(&s);
@@ -99,7 +99,7 @@ mod tests {
         #[test]
         fn r275_a_16_16_with_charge_in_rush_s_place() {
             let mut s = scenario(json!({
-                "p1": { "field": [{ "def": GOLEM, "radiant": true }], "hand": [ANCHOR] },
+                "p1": { "field": [card_spec(GOLEM, true)], "hand": [ANCHOR] },
             }));
             let golem = golem_of(&s);
 
@@ -113,7 +113,7 @@ mod tests {
         #[test]
         fn r275_charge_on_the_turn_it_arrives_it_may_hit_the_hero_and_lifesteal_heals_the_16() {
             let mut s = scenario(json!({
-                "p1": { "field": [{ "def": GOLEM, "radiant": true }], "hand": [ANCHOR], "health": 5 },
+                "p1": { "field": [card_spec(GOLEM, true)], "hand": [ANCHOR], "health": 5 },
             }));
             let golem = golem_of(&s);
             arrived_this_turn(&mut s, &golem);
