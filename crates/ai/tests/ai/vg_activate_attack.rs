@@ -1,7 +1,5 @@
-//! Activate Attack (VG2, R5865208) in the AI: VG #35 Grumpjaw and VG #63 Kestrel, whose Activates stand in
-//! for an attack, are listed by `legal_actions` and weighed by the search like any Activate. These scenes show
-//! the AI uses each when it wins value: Grumpjaw Stacks an enemy it cannot kill by attacking, and Kestrel's
-//! sweep down its path wins past a Taunt that would bind an attack (R5865210).
+//! Activate Attack (R5865208) in the AI: it Stacks with VG #35 Grumpjaw an enemy it cannot kill, and
+//! sweeps VG #63 Kestrel's path past a Taunt that binds an attack (R5865210).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;

@@ -1,13 +1,11 @@
 //! SPEC §8.16 VG #69 Yates (R5865100, R5865020, R5865209, R5865401, R5865403, R5865990, R5865991,
 //! R5865992, R5865993; §6.3).
-//! Heroic (R5865020): one of four options, or every one, in printed order, when Mighty. Mighty costs no mana:
-//! it opens once its holder plays a card whose name holds M, O, U, S and E while Yates is in their hand
-//! (Radiant: either player's play, R5865401). The options are kept as his text (R5865403): Devastation Flail
-//! is `rampAttacks` of 3 attacks a turn, each 15% of his Attack more (R5865209); Wolf's Maw is a once-a-turn
-//! Activate moving a declared enemy Unit into the zone facing him (R5865990), in Defense Position with
-//! Attack 0 this turn (R5865993); Overwhelm Freezes every enemy Unit, then deals 2 damage to each, 5 to the one
-//! facing him; Iron Mandate stacks him onto a declared Unit of his controller's (R5865991), the pile's cards
-//! then holding "Activate: Rotate this pile and gain Charge" (R5865992).
+//! Heroic, in printed order when Mighty, which costs no mana but opens once its holder plays a card whose name
+//! holds M, O, U, S and E with Yates in hand (Radiant: either player's play, R5865401). Options (R5865403):
+//! Devastation Flail, 3 attacks a turn, each 15% of his Attack more (R5865209); Wolf's Maw moves an enemy Unit
+//! to face him (R5865990), in Defense with Attack 0 this turn (R5865993); Overwhelm Freezes every enemy Unit,
+//! then deals 2 to each, 5 to the one facing him; Iron Mandate stacks him on a friendly Unit (R5865991), its
+//! pile able to "Rotate this pile and gain Charge" (R5865992).
 
 use jackioh_engine::items::ramp_attacks;
 use jackioh_engine::prelude::*;

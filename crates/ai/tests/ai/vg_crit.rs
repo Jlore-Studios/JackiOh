@@ -1,9 +1,5 @@
-//! The AI's Crit reads past R5865500. R5865608: a side's unspent first-attack crit rider (VG #28 Tension
-//! Bow's "your first attack each turn crits") makes its next attack's hit a sure crit in the static trader.
-//! R5865609: a chance crit's attack is priced at the odds-weighted mean of its crit and plain outcomes, so a
-//! Crit 50 Cleave attack whose crit splash kills a neighbour ranks above an equal kill without one.
-//!
-//! The cards: Mr. Vanilla 4/4 (Core #8), Zoomerbin Oomen 1/2 (Core #67) under a stats override, VG #28.
+//! The AI's Crit reads past R5865500: VG #28's unspent first-attack rider makes the next hit a sure crit
+//! (R5865608); a chance crit's attack is priced at the odds-weighted mean of its outcomes (R5865609).
 
 use jackioh_ai::*;
 use jackioh_engine::items::FIRST_ATTACK_RIDDEN_KEY;
@@ -50,8 +46,7 @@ fn attack_at(state: &GameState, target: &str) -> usize {
 mod r5865608_the_first_attack_rider {
     use super::*;
 
-    /// The AI's Vanilla 4/4 into an enemy 1/8, with a Tension Bow: the rider makes the hit 8, a kill the
-    /// Vanilla survives, so it ranks ahead of the hand's play.
+    /// A 4/4 into a 1/8 with Tension Bow: the rider's 8 kills, so the attack ranks ahead of the play.
     fn bow_board(bow: bool) -> GameState {
         let backrow = if bow {
             json!([{ "def": TENSION_BOW, "faceUp": true, "lane": 1 }])
@@ -102,9 +97,7 @@ mod r5865608_the_first_attack_rider {
 mod r5865609_a_chance_crit_at_its_mean {
     use super::*;
 
-    /// The AI's Vanilla 4/4 with Cleave, Crit `crit`: lane 1 holds an enemy 1/4 alone, lane 3 an enemy 1/4
-    /// beside a 1/7 in lane 4. Either attack kills its 1/4 and survives; only a crit's splash of 8 kills the
-    /// 1/7.
+    /// A Cleave 4/4 with Crit `crit` against a lone 1/4 and a 1/4 beside a 1/7: only a crit's splash kills the 1/7.
     fn cleave_board(crit: i32) -> (GameState, String, String) {
         register_cards();
         let s = scenario(json!({
