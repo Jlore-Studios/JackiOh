@@ -53984,7 +53984,8 @@
     "7586": {
       "owner": "muse-3",
       "owner_since": "2026-12-15T21:48:44Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -80480,13 +80481,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T08:46:11Z",
-        "number": 5753,
-        "title": "Patch: every luck roll reads a card's luck through one engine helper and calls the Lucky roll even at no luck, so a change to how luck works lands in one place",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-07T03:52:44Z",
         "number": 5738,
         "title": "Patch: the AI prices a Field Spell's turn text over the turns it keeps firing, so Hard casts Tetrative and Exponential Reconstructor",
@@ -81878,6 +81872,13 @@
         "at": "2026-12-15T21:48:50Z",
         "number": 7585,
         "title": "Patch: the AI's fallback candidate rankers count the panics they skip",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T21:48:57Z",
+        "number": 7586,
+        "title": "Patch: screen the AI's per-reply node reserve on the improve-dev set",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
