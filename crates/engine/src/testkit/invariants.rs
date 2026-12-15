@@ -2780,9 +2780,12 @@ fn hidden_from(state: &GameState, viewer: PlayerId) -> HiddenSet {
                 defs.shift_remove(from);
             }
         }
-        // R1852005: a Starship's memory names its pieces, each dead face-up (R1852000).
+        // R1852005, R5865314: a Starship's pieces (R1852000) and a card's tracked plays, each face-up.
         for piece in crate::starship::starship_pieces_of(card) {
             defs.shift_remove(&piece.def_id);
+        }
+        for play in card.tracked_plays.iter().flatten() {
+            defs.shift_remove(&play.def_id);
         }
         // R3291000, R468: a fused card's abilities name their ingredients (`ActivationView.printedOn`).
         for source in &crate::scripts::script_of(state, card).activation_sources {

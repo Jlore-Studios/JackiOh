@@ -145,4 +145,19 @@ mod r5865314_plays_a_card_tracks_on_itself {
         run_by(&mut s, &viola, effects::clear_tracked_plays());
         assert!(s.card(&viola.id).tracked_plays.is_none());
     }
+
+    /// I6: a tracked play's definition is public, though a copy of it lies in a library (the fuzz's seed 1808).
+    #[test]
+    fn r5865314_a_tracked_play_names_a_public_definition_beside_a_hidden_copy() {
+        let mut s = board("vg-notes-public");
+        let viola = viola_on_field(&s);
+        run_by(&mut s, &viola, track(PAWN));
+        // p2's own Pawns would make the definition readable by themselves: only p1's library holds one.
+        s.state_mut().players[P2].hand.clear();
+        s.state_mut().players[P2].library.clear();
+        let state = s.state().clone();
+        let view = s.view(P2);
+        let violations = hidden_information_violations(&state, P2, &view, &legal_actions(&state, P2));
+        assert!(violations.is_empty(), "violations: {violations:?}");
+    }
 }
