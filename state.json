@@ -1513,15 +1513,8 @@
       "stop_requested": false
     },
     "5324": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49650730700",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-15T21:33:22Z",
-        "until": "2026-12-15T22:03:22Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -1533,10 +1526,9 @@
         "reason": "planned on opus",
         "trail": "ngs/R4402000.md | head -80\", \"description\": \"Show a before/after rewrite example\"}\n- Bash: {\"command\": \"cat > /tmp/sizes.py <<'EOF'\\nimport re,sys,os\\nlisted={}\\nfor l in open('crates/tools/ruling-notes-unrewritten.txt'):\\n l=l.strip()\\n if not l: continue\\n n,b=l.split(); listed[n]=int(b)\u2026\n- Bash: {\"command\": \"grep -n -i \\\"pull request's body\\\\|pr body\\\\|description\\\\b\\\\|its body\\\\|report becomes\\\\|the report's\\\\|summary\\\" bot/README.md | head -30\", \"description\": \"Find how builder report beco\u2026\n- Bash: {\"command\": \"git show 0431fbe0f --stat | grep -v \\\"spec/rulings\\\\|crates/server/tests\\\\|crates/ai/tests\\\" | tail -15; ls patches/pending 2>/dev/null | head; grep -rn \\\"spec/rulings\\\" scripts/ci-scope\u2026\n- Bash: {\"command\": \"sed -n 1266,1276p bot/README.md; grep -n \\\"spec\\\" scripts/ci-scope.sh | head -20\", \"description\": \"Read PR description rules and ci-scope spec mapping\"}\n- Bash: {\"command\": \"grep -n -i \\\"builder's report\\\\|the report\\\\b\\\\|report's header\\\\|\\\\\\\"summary\\\\\\\"\\\\|decisions\\\" bot/README.md | head -20; sed -n 1068,1080p bot/README.md\", \"description\": \"Find builder r\u2026\n- Bash: {\"command\": \"ls -la target/release/jackioh 2>/dev/null; grep -n \\\"fn .*template\\\\|fn r5324000\\\\|fn .*unrewritten\\\" crates/tools/src/spec.rs | head; grep -rn \\\"spec/\\\" crates/tools/src/comments.rs 2>/\u2026\n- Bash: {\"command\": \"sed -n 1,40p crates/tools/src/comments.rs | grep -n \\\"//!\\\" | head -30\", \"description\": \"Read comments check header\"}\n- Bash: {\"command\": \"grep -n \\\"spec/\\\\|rulings\\\" crates/tools/src/classify.rs | head -20; grep -n \\\"spec/\\\\|rulings\\\\|docs\\\" crates/tools/src/claims.rs | head -20\", \"description\": \"Check classify handling of\u2026\n- Bash: {\"command\": \"grep -n \\\"fn kind\\\\|Kind::\\\\|\\\\\\\"docs\\\\\\\"\\\\|Docs\\\\|Spec\\\" crates/tools/src/classify.rs | head -30\", \"description\": \"Find change kinds in classify\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5324/crates/tools/src/classify.rs\", \"offset\": 715, \"limit\": 32}\n- said: Confirmed: notes-only changes classify as `internal`, so no patch fragment is needed. Next I'm checking whether anything besides `spec check` reads the ruling bodies.\n- Grep: {\"pattern\": \"spec/rulings|\\\"rulings\\\"\", \"path\": \"/home/runner/work/_temp/work/item-5324\", \"glob\": \"{crates,apps,e2e,scripts}/**/*.{rs,ts,tsx,mjs,sh,py}\", \"output_mode\": \"content\", \"head_limit\": 40}\n- Bash: {\"command\": \"grep -rn --include=*.rs --include=*.ts --include=*.tsx -E \\\"include_str!\\\\([^)]*rulings|rulings/R[0-9]+\\\\.md\\\\\\\"\\\\)|join\\\\(\\\\\\\"rulings\\\\\\\"\\\\)\\\" crates apps e2e 2>/dev/null | grep -v \\\"cr\u2026\n- Bash: {\"command\": \"cat > /tmp/scan.py <<'EOF'\\nimport re,collections\\nbatch=[l.split()[0] for l in open('/tmp/batch.txt') if l.strip()]\\nlabels=collections.Counter(); fences=0; tables=0; amended=0; rejecte\u2026\n- Bash: {\"command\": \"cat > /tmp/conv.py <<'EOF'\\nimport re,os,collections\\nlisted={l.split()[0] for l in open('crates/tools/ruling-notes-unrewritten.txt') if l.strip()}\\nc=collections.Counter(); am=collectio\u2026\n- Bash: {\"command\": \"sed -n 1,40p spec/rulings/R5691021.md | cut -c1-400\", \"description\": \"Read the largest batch note\"}\n- Bash: {\"command\": \"grep -rn \\\"2842\\\\|2,842\\\\|2864\\\" --include=*.md --include=*.rs --include=*.ts --include=*.txt . 2>/dev/null | grep -v \\\"^./target\\\\|node_modules\\\\|spec/history\\\\|ruling-notes-unrewritten\u2026\n- Bash: {\"command\": \"wc -c .bot-journal.md; grep -n \\\"^#\\\" .bot-journal.md | head -30\", \"description\": \"Check the bot journal for prior runs\"}\n- Bash: {\"command\": \"cargo build -p jackioh-tools 2>&1 | tail -3 && ./target/debug/jackioh spec check 2>&1 | tail -15\", \"description\": \"Build tools and run spec check at base\", \"timeout\": 1200000, \"run_in_ba\u2026\n- Bash: {\"command\": \"LC_ALL=C sort -c crates/tools/ruling-notes-unrewritten.txt && echo sorted-C; python3 -I -c \\\"\\nimport re\\nb=[l.split() for l in open('/tmp/batch.txt') if l.strip()]\\nnum=lambda n:int(re.\u2026\n- Bash: {\"command\": \"grep -rn \\\"person merges\\\" bot/go --include=*.go | grep -v _test | head -10\", \"description\": \"Check how person merges label is applied\"}\n- Bash: {\"command\": \"sed -n 328,345p bot/go/internal/deliver/rule.go\", \"description\": \"Read how issue labels carry to the PR\"}\n- Bash: {\"command\": \"sed -n 192,212p crates/tools/src/spec.rs; sed -n 2695,2700p crates/tools/src/spec.rs\", \"description\": \"Read template constants and test name\"}\n- Bash: {\"command\": \"sed -n 1,40p spec/rulings/R5324000.md | cut -c1-600\", \"description\": \"Read R5324000 note\"}\n- said: I have what I need for the plan's decisions. Writing it now, while the base `spec check` build runs in the background.\n- Bash: {\"command\": \"python3 -I - <<'EOF' > /tmp/rows.md\\nimport re\\nb=[l.split() for l in open('/tmp/batch.txt') if l.strip()]\\nnum=lambda n:int(re.match(r'R(\\\\d+)',n).group(1))\\nb.sort(key=lambda r:num(r[0\u2026\n- Bash: {\"command\": \"grep -rn \\\"Files to touch\\\" bot/go/internal --include=*.go | grep -v _test | head -5\", \"description\": \"Find the Files to touch table parser\"}\n- Bash: {\"command\": \"grep -rn \\\"func FilesToTouch\\\" -A 40 bot/go/internal/issueplan/*.go | grep -v _test | head -50\", \"description\": \"Read FilesToTouch parsing\"}\n- Bash: {\"command\": \"cat > /tmp/head.md <<'EOF'\\n## Goal\\n\\nThe template, its text in `spec/README.md` (Note format, Adding a ruling), the 4 KB cap and the allowlist all landed in #5837, and #7251 rewrote 22\u2026\n- Bash: {\"command\": \"tail -8 /tmp/claude-1001/-home-runner-work--temp-work-item-5324/20ca49b2-ff38-4ef5-aa79-5254d34db86a/tasks/b8eb73v50.output\", \"description\": \"Read base spec check result\"}\n- Bash: {\"command\": \"ls target/debug/ | grep -i jack | head; \", \"description\": \"Find the built tools binary\"}\n- Bash: {\"command\": \"d=$(cargo metadata --format-version 1 --no-deps 2>/dev/null | python3 -I -c \\\"import json,sys;print(json.load(sys.stdin)['target_directory'])\\\"); echo $d; \\\"$d/debug/jackioh\\\" spec check\u2026\n- said: Base `spec check` passes (3,378 rulings, ok). Checking the end of the plan file.\n- Bash: {\"command\": \"tail -16 .bot-plan.md; wc -c .bot-plan.md\", \"description\": \"Check the plan's end and size\"}\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-15T21:22:57Z",
       "owner_why": "it plans it",
@@ -1549,9 +1541,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-14T16:44:42Z",
       "requested_by": "jgoetzmann",
-      "run_id": "49650730700",
+      "run_id": "pending:d7149519-1797370440",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T21:22:57Z",
+      "started_at": "2026-12-15T21:34:33Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -53766,9 +53758,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T21:31:10Z",
+    "at": "2026-12-15T21:34:33Z",
     "url": "",
-    "what": "plan #7579 on claude-8"
+    "what": "build #5324 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-15T21:26:24Z",
