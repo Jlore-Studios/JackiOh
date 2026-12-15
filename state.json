@@ -50098,6 +50098,13 @@
     "7478": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T09:54:20Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "Rule lines 1-5 don't hold: the change is confined to apps/web (practice route, result dialog, earning text, zh-CN and tests), about 8 files, with no engine, AI, migration or cross-crate change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
