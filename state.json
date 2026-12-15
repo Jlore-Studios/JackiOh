@@ -51986,7 +51986,16 @@
       "failures": 0,
       "feedback_since": "2026-12-15T16:38:18Z",
       "issue": 7526,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "05cf1d3ded85af61c1342ffa7d17c3bbb531a417",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
