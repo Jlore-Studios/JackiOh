@@ -406,7 +406,7 @@ pub fn lose_keyword(args: LoseKeywordArgs) -> Effect {
             return;
         }
         remove_kind(ctx.state, &card.id, args.kind);
-        // R6554000: what a lost Lucky or Unlucky cancelled stays gone.
+        // R6554000.
         crate::luck::settle(ctx.state, &card.id);
     })
 }
@@ -926,7 +926,7 @@ fn tune_once_with(
     } else {
         let row = pick_one(ctx, &menu);
         let change = apply_row(ctx, &card.id, direction, row);
-        // R6554000: a Nerf's Unlucky cancels Lucky at once; a removed one leaves less to cancel.
+        // R6554000.
         crate::luck::settle(ctx.state, &card.id);
         change
     };
@@ -1130,7 +1130,7 @@ fn write_number(ctx: &mut EffectContext<'_>, card_id: &str, number: &NumberRef, 
                 }
                 return;
             }
-            // R6554000: Lucky and Unlucky are set as shown, so what cancelled off them stays off.
+            // R6554000: set as shown.
             let (off_lucky, off_unlucky) = crate::luck::face_offsets(&card);
             let off = if key == KeywordKind::Lucky.as_str() {
                 off_lucky
@@ -1193,7 +1193,7 @@ pub fn set_number(args: SetNumberArgs) -> Effect {
         }
         let hidden_from = unreadable_by(ctx.state, &card);
         write_number(ctx, &card.id, &number, value);
-        // R6554000: a number set cancels as any other Lucky or Unlucky does.
+        // R6554000.
         crate::luck::settle(ctx.state, &card.id);
         let card = find_instance(ctx.state, &card.id).cloned().unwrap_or(card);
         let came_to = number_on(ctx.state, &card, &number).unwrap_or(value);
@@ -1382,7 +1382,7 @@ pub fn gain_keyword_for_good(args: GainKeywordForGoodArgs) -> Effect {
         let mut added = tuning.add_keywords.clone().unwrap_or_default();
         added.push(args.keyword.clone());
         tuning.add_keywords = Some(added);
-        // R6554000: a kept Lucky cancels Unlucky at once, as tuning, in every zone.
+        // R6554000.
         crate::luck::settle(ctx.state, &card_id);
         ctx.events.push(GameEvent::KeywordGranted {
             instance_id: card_id,

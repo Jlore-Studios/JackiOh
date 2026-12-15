@@ -9,11 +9,9 @@ use crate::state::{CardInstance, GameState, every_instance, find_instance, find_
 use crate::tuning::numbered_sum;
 use crate::wire::{Keyword, KeywordKind};
 
-/// The two kinds that cancel.
 const LUCKY: KeywordKind = KeywordKind::Lucky;
 const UNLUCKY: KeywordKind = KeywordKind::Unlucky;
 
-/// An amount off each of Lucky and Unlucky.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct Pair {
     lucky: i32,
@@ -35,7 +33,7 @@ impl Pair {
         }
     }
 
-    /// As stored: absent when nothing came off, each kind only when above 0 (§9.3: hashes as never set).
+    /// Absent when nothing came off (§9.3).
     fn record(self) -> Option<IndexMap<String, i32>> {
         let mut map: IndexMap<String, i32> = IndexMap::new();
         if self.lucky > 0 {
@@ -92,7 +90,7 @@ pub(crate) fn shown_face(keywords: Vec<Keyword>, card: &CardInstance) -> Vec<Key
     out
 }
 
-/// `kind`'s entries as one carrying `n`, at the first one's place, or none at all when `n` is 0 or less.
+/// `kind`'s entries as one of `n` at the first's place, none at 0.
 fn with_kind_at(keywords: Vec<Keyword>, kind: KeywordKind, n: i32) -> Vec<Keyword> {
     let first = keywords.iter().position(|keyword| keyword.kind() == kind);
     let mut out: Vec<Keyword> = keywords
@@ -148,7 +146,7 @@ pub fn settle_instance(state: &GameState, card: &mut CardInstance) {
     given.lucky = given.lucky.min(face_lucky - tuned.lucky);
     given.unlucky = given.unlucky.min(face_unlucky - tuned.unlucky);
 
-    // 2. The face against itself, whatever a given keyword took off it.
+    // 2. The face against itself.
     let both = (face_lucky - tuned.lucky)
         .min(face_unlucky - tuned.unlucky)
         .max(0);
@@ -162,7 +160,7 @@ pub fn settle_instance(state: &GameState, card: &mut CardInstance) {
     given.unlucky -= back_lucky;
     given_lucky += back_lucky;
 
-    // 3. The given keywords against each other, then against the face.
+    // 3. Given against given, then the face.
     let both = given_lucky.min(given_unlucky);
     given_lucky -= both;
     given_unlucky -= both;

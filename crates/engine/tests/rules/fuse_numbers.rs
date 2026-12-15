@@ -25,9 +25,7 @@ const DURABLE: &str = "fuse-num-durable";
 const ARMORED: &str = "fuse-num-armored";
 /// A (0) 1/5 Unit with Lucky 1, Armor 1 and Durability 1.
 const MIXED: &str = "fuse-num-mixed";
-/// A (0) 1/5 Unit with Lucky 2.
 const LUCKY_TWO: &str = "fuse-num-lucky-2";
-/// A (0) 1/5 Unit with Unlucky 1.
 const UNLUCKY: &str = "fuse-num-unlucky";
 /// A (0) 3/3 Unit with Tribute 1.
 const TRIBUTE_ONE: &str = "fuse-num-tribute-1";

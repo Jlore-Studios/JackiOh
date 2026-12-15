@@ -796,7 +796,6 @@ mod r5236020_net_luck_and_the_worst_of_roll {
 mod r5236021_unlucky_under_a_nerf_and_a_buff {
     use super::*;
 
-    /// On COIN, whose luck roll is a coin flip: a Lucky card's Unlucky 1 cancels its Lucky (R6554000).
     #[test]
     fn r5236021_a_nerf_adds_unlucky_1_to_a_card_with_a_luck_roll() {
         let s = board("r5236021-adds", json!({ "field": [COIN] }), json!({}));
@@ -813,7 +812,6 @@ mod r5236021_unlucky_under_a_nerf_and_a_buff {
         );
     }
 
-    /// On DOOMED, printing Unlucky alone: JINXED's Lucky 1 and Unlucky 1 cancel (R6554000).
     #[test]
     fn r5236021_a_nerf_raises_unlucky() {
         let s = board("r5236021-raises", json!({ "field": [DOOMED] }), json!({}));
@@ -824,7 +822,6 @@ mod r5236021_unlucky_under_a_nerf_and_a_buff {
         assert!(after.iter().all(|n| *n <= before + 1), "{after:?}");
     }
 
-    /// On DOOMED, printing Unlucky alone: CURSED's Lucky 1 cancels one of its Unlucky 2 (R6554000).
     #[test]
     fn r5236021_a_buff_lowers_unlucky() {
         let s = board("r5236021-lowers", json!({ "field": [DOOMED] }), json!({}));

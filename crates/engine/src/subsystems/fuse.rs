@@ -2079,7 +2079,7 @@ fn keep_instance(
         live.def_id = def.id.clone();
         live.buffs = AttackHealth { attack, health };
         live.granted_keywords = granted;
-        // R6554000: what the ingredients' given Lucky and Unlucky cancelled sums beside them.
+        // R6554000.
         live.given_luck_cancelled = ingredients
             .iter()
             .flat_map(|card| card.given_luck_cancelled.iter().flatten())

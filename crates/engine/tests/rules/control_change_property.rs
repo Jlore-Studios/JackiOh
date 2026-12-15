@@ -576,8 +576,7 @@ mod r171_over_random_boards_and_random_control_changes_fast_check {
                     })
                     .count();
                 assert_eq!(forced, 1, "run {case}: {id} forced");
-                // R7167000: one that outlived the strike back spent its attack, whatever it had left, and its
-                // switch stays as it was (one that died left its exertion behind, R78).
+                // R7167000: a survivor spent its attack.
                 if let Some(card) = find_instance(&probe, id).filter(|card| is_active_on_field(&probe, card))
                 {
                     assert_eq!(
