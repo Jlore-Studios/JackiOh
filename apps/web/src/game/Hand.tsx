@@ -18,6 +18,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactEle
 
 import type { CardView, PlayerId, PlayerView } from "@jackioh/shared";
 
+import { BadgeBubble } from "./badgeBubble.tsx";
 import Card, { isSelected } from "./Card.tsx";
 import { useSetHoveredHandCard } from "./hoveredHandCard.tsx";
 import HandHints from "./HandHints.tsx";
@@ -218,14 +219,32 @@ export default function Hand(props: HandProps): ReactElement {
           {formatNumber(count)}
         </span>
         {cap === undefined ? null : (
-          <span className="pile-cap" data-testid={`hand-cap-${side}`}>
+          // R1143: the pill keeps its text and testid; a tap opens the same hand-size words
+          // in a bubble (#6988), so a touch player reads what the number means.
+          <BadgeBubble
+            note={t("Hand size {cap} for the rest of the game", { cap: formatNumber(cap) })}
+            className="pile-cap"
+            data-testid={`hand-cap-${side}`}
+            title={t("Hand size {cap} for the rest of the game", { cap: formatNumber(cap) })}
+          >
             /{formatNumber(cap)}
-          </span>
+          </BadgeBubble>
         )}
         {marked === undefined ? null : (
-          <span className="pile-marked" data-testid={`hand-marked-${side}`}>
+          // R1141: the pill keeps its text and testid; a tap opens the same marked-count words
+          // in a bubble (#6988). Only the count is public to this seat, never which cards.
+          <BadgeBubble
+            note={t("{count} marked: at the start of the caster's next turn, steal each marked card still in the hand", {
+              count: formatNumber(marked),
+            })}
+            className="pile-marked"
+            data-testid={`hand-marked-${side}`}
+            title={t("{count} marked: at the start of the caster's next turn, steal each marked card still in the hand", {
+              count: formatNumber(marked),
+            })}
+          >
             {t("{count} marked", { count: formatNumber(marked) })}
-          </span>
+          </BadgeBubble>
         )}
       </span>
       <div className="hand-cards" style={{ "--n": count } as CSSProperties}>

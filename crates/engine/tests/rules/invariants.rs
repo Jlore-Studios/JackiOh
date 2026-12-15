@@ -8477,3 +8477,295 @@ mod i29_lying_cards {
         );
     }
 }
+
+/// I14 on a Duos listing (R7358000): every action `duos_legal_actions` lists for a seat, `duos_reduce`
+/// accepts, each branch held per duel it changes.
+mod duos_i14 {
+    use super::*;
+    use crate::rules::fixtures::catalog::vanilla_catalog;
+
+    fn decks() -> DuosDecks {
+        DuosDecks {
+            a1: vanilla_deck(DECK_SIZE, 1),
+            a2: vanilla_deck(DECK_SIZE, 2 * DECK_SIZE + 1),
+            b1: vanilla_deck(DECK_SIZE, DECK_SIZE + 1),
+            b2: vanilla_deck(DECK_SIZE, 3 * DECK_SIZE + 1),
+        }
+    }
+
+    fn register() {
+        register_catalog(vanilla_catalog(4 * DECK_SIZE, 1));
+        register_scripts(IndexMap::new());
+    }
+
+    /// The four mulligans open.
+    fn mulligans(seed: &str) -> DuosState {
+        register();
+        duos_begin(&duos_create(&DuosCreateOptions {
+            seed: seed.to_string(),
+            decks: decks(),
+            ..DuosCreateOptions::default()
+        }))
+        .state
+    }
+
+    /// Round 1 open, team A on `a`.
+    fn round_one(seed: &str, a: DuosTeamRules) -> DuosState {
+        register();
+        duos_scenario(
+            seed,
+            decks(),
+            Some(PerTeam {
+                a,
+                b: DUOS_HUMAN_TEAM,
+            }),
+        )
+    }
+
+    fn refusal(state: &DuosState) -> DuosReduceResult {
+        DuosReduceResult {
+            state: state.clone(),
+            events: Vec::new(),
+            error: Some(EngineError::new("planted refusal")),
+        }
+    }
+
+    fn refuses_probed_pass(state: &DuosState, action: &DuosAction) -> DuosReduceResult {
+        if action.nonce == I14_NONCE && matches!(action.body, DuosActionBody::Pass { .. }) {
+            return refusal(state);
+        }
+        duos_reduce(state, action)
+    }
+
+    fn refuses_probed_concede(state: &DuosState, action: &DuosAction) -> DuosReduceResult {
+        if action.nonce == I14_NONCE && action.body == DuosActionBody::Concede {
+            return refusal(state);
+        }
+        duos_reduce(state, action)
+    }
+
+    const CONCEDE: &str = r#"{"kind":"concede"}"#;
+
+    #[test]
+    fn r7358000_a_duos_listing_duos_reduce_accepts_is_clean() {
+        for state in [
+            mulligans("r7358000-clean"),
+            round_one("r7358000-clean", DUOS_HUMAN_TEAM),
+        ] {
+            for seat in DUOS_SEATS {
+                let legal = duos_legal_actions(&state, seat);
+                assert!(legal.contains(&DuosActionBody::Concede), "{seat}: {legal:?}");
+                assert_eq!(
+                    duos_listed_refused(&state, seat, &legal, duos_reduce),
+                    Vec::<String>::new(),
+                    "{seat} in round {}",
+                    state.round
+                );
+            }
+            assert_eq!(
+                create_duos_invariant_monitor(&state).listed(&state, duos_reduce),
+                Vec::<String>::new(),
+                "round {}",
+                state.round
+            );
+        }
+        // A game over lists nothing, so nothing is held.
+        let mut over = round_one("r7358000-over", DUOS_HUMAN_TEAM);
+        over = duos_reduce(
+            &over,
+            &DuosAction {
+                seat: DuosSeat::A1,
+                nonce: "r7358000-a1".to_string(),
+                body: DuosActionBody::Concede,
+            },
+        )
+        .state;
+        over = duos_reduce(
+            &over,
+            &DuosAction {
+                seat: DuosSeat::A2,
+                nonce: "r7358000-a2".to_string(),
+                body: DuosActionBody::Concede,
+            },
+        )
+        .state;
+        assert!(over.result.is_some());
+        assert_eq!(
+            create_duos_invariant_monitor(&over).listed(&over, refuses_probed_concede),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn r7358000_a_refused_listed_pass_is_found_naming_seat_and_action() {
+        let state = round_one(
+            "r7358000-pass",
+            DuosTeamRules {
+                pass_cost: 0,
+                ..DUOS_HUMAN_TEAM
+            },
+        );
+        let (seat, legal) = DUOS_SEATS
+            .into_iter()
+            .map(|seat| (seat, duos_legal_actions(&state, seat)))
+            .find(|(_, legal)| {
+                legal
+                    .iter()
+                    .any(|body| matches!(body, DuosActionBody::Pass { .. }))
+            })
+            .expect("a team A round seat lists a free pass");
+        assert!(
+            legal.len() <= I14_ACTION_CAP,
+            "every listed action is sampled: {legal:?}"
+        );
+        let passes: Vec<&str> = legal
+            .iter()
+            .filter_map(|body| match body {
+                DuosActionBody::Pass { instance_id } => Some(instance_id.as_str()),
+                _ => None,
+            })
+            .collect();
+        let found = duos_listed_refused(&state, seat, &legal, refuses_probed_pass);
+        assert_eq!(found.len(), passes.len(), "{found:?}");
+        for (finding, instance_id) in found.iter().zip(&passes) {
+            assert!(
+                finding.starts_with(&format!(
+                    "duel {}: I14 listed action refused: {seat} sent ",
+                    seat.duel()
+                )),
+                "{finding}"
+            );
+            assert!(
+                finding.contains(&format!(r#"{{"kind":"pass","instanceId":"{instance_id}"}}"#)),
+                "{finding}"
+            );
+            assert!(finding.contains("planted refusal"), "{finding}");
+            assert!(finding.contains("round 1"), "{finding}");
+        }
+        // The monitor finds the same among every seat's, each a listed pass's refusal and nothing else.
+        let listed = create_duos_invariant_monitor(&state).listed(&state, refuses_probed_pass);
+        assert!(found.iter().all(|finding| listed.contains(finding)), "{listed:?}");
+        assert!(
+            listed
+                .iter()
+                .all(|finding| finding.contains(r#": I14 listed action refused: a"#)
+                    && finding.contains(r#"sent {"kind":"pass","instanceId":"#)),
+            "{listed:?}"
+        );
+        assert_eq!(
+            duos_listed_refused(&state, seat, &legal, duos_reduce),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn r7358000_a_refused_listed_concede_is_found_for_every_seat() {
+        let state = round_one("r7358000-concede", DUOS_HUMAN_TEAM);
+        let found = create_duos_invariant_monitor(&state).listed(&state, refuses_probed_concede);
+        assert_eq!(found.len(), DUOS_SEATS.len(), "{found:?}");
+        for (finding, seat) in found.iter().zip(DUOS_SEATS) {
+            assert!(
+                finding.starts_with(&format!(
+                    "duel {}: I14 listed action refused: {seat} sent {CONCEDE}",
+                    seat.duel()
+                )),
+                "{finding}"
+            );
+        }
+    }
+
+    #[test]
+    fn r7358000_a_panicking_reducer_is_a_finding_not_a_panic() {
+        let state = round_one("r7358000-panic", DUOS_HUMAN_TEAM);
+        let throws = |state: &DuosState, action: &DuosAction| -> DuosReduceResult {
+            if action.body == DuosActionBody::Concede {
+                panic!("planted panic");
+            }
+            duos_reduce(state, action)
+        };
+        let found = duos_listed_refused(&state, DuosSeat::B2, &[DuosActionBody::Concede], throws);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].starts_with(&format!("duel 1: I14 listed action panicked: b2 sent {CONCEDE}")),
+            "{}",
+            found[0]
+        );
+        assert!(found[0].contains("planted panic"), "{}", found[0]);
+    }
+
+    #[test]
+    fn r7358000_a_branch_is_held_to_the_stateless_invariants_in_the_duel_it_changes() {
+        let state = round_one("r7358000-branch", DUOS_HUMAN_TEAM);
+        // Accepted, but leaves duel 1, which a duel-0 seat's concede never touches, with negative mana.
+        let leaky = |state: &DuosState, action: &DuosAction| -> DuosReduceResult {
+            let mut result = duos_reduce(state, action);
+            result.state.duels[1].players[P1].mana.current = -1;
+            result
+        };
+        let found = duos_listed_refused(&state, DuosSeat::A1, &[DuosActionBody::Concede], leaky);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].starts_with(&format!(
+                "duel 1: I14 branch: after a1 sent {CONCEDE} (listed, not played)"
+            )),
+            "{}",
+            found[0]
+        );
+        assert!(found[0].contains("I17 negative mana"), "{}", found[0]);
+        // The pools too (§13.4), in the sender's duel.
+        let drained = |state: &DuosState, action: &DuosAction| -> DuosReduceResult {
+            let mut result = duos_reduce(state, action);
+            result.state.teams[Team::B].pool = 0;
+            result
+        };
+        let found = duos_listed_refused(&state, DuosSeat::A1, &[DuosActionBody::Concede], drained);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].starts_with("duel 0: I14 branch: after a1 sent"),
+            "{}",
+            found[0]
+        );
+        assert!(
+            found[0].contains("pool bound: live game has team b pool 0"),
+            "{}",
+            found[0]
+        );
+    }
+
+    #[test]
+    fn r7358000_i19_runs_on_a_duos_branch() {
+        let mut state = round_one("r7358000-i19", DUOS_HUMAN_TEAM);
+        let id = put_at(&mut state.duels[1], "fx-1", unit_slot(P2, 1)).id;
+        find_instance_mut(&mut state.duels[1], &id)
+            .expect("the unit")
+            .slumber = Some(Slumber { turns: Some(2) });
+        let hit = damage_event(&id, 1);
+        let branch = |state: &DuosState, action: &DuosAction| -> DuosReduceResult {
+            let mut result = duos_reduce(state, action);
+            result.events.push(DuosEvent::Duel {
+                duel: 1,
+                event: hit.clone(),
+            });
+            result
+        };
+        let found: Vec<String> =
+            duos_listed_refused(&state, DuosSeat::A1, &[DuosActionBody::Concede], branch)
+                .into_iter()
+                .filter(|finding| finding.contains("I19"))
+                .collect();
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].starts_with("duel 1: I14 branch: after a1 sent"),
+            "{}",
+            found[0]
+        );
+        assert!(found[0].contains("I19 reached Dormant"), "{}", found[0]);
+        assert!(found[0].contains(&id), "{}", found[0]);
+        let clean: Vec<String> = create_duos_invariant_monitor(&state)
+            .listed(&state, duos_reduce)
+            .into_iter()
+            .filter(|finding| finding.contains("I19"))
+            .collect();
+        assert_eq!(clean, Vec::<String>::new());
+    }
+}

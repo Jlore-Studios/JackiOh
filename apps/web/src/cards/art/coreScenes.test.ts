@@ -144,13 +144,18 @@ describe("R3392000 Core's scenes", () => {
   });
 
   it("R3392000 each Mythic's scene holds a part no other scene uses", () => {
-    const partsOf = (id: string): Set<string> => new Set(composeScene(recipe(id), id).map((shape) => shape.part));
-    const all = Object.keys(SCENE_RECIPES);
+    // Each scene is composed once, and each part counts the scenes that draw it: a part only one scene draws is
+    // that scene's own. Composing every other scene again for each Mythic took 5 s on a slow CI runner.
     const mythics = CORE.filter((card) => card.rarity === "Mythic");
     expect(mythics.length).toBeGreaterThan(0);
+    const ids = new Set([...Object.keys(SCENE_RECIPES), ...mythics.map((card) => card.id)]);
+    const partsOf = new Map(
+      [...ids].map((id) => [id, new Set(composeScene(recipe(id), id).map((shape) => shape.part))]),
+    );
+    const scenesDrawing = new Map<string, number>();
+    for (const parts of partsOf.values()) for (const part of parts) scenesDrawing.set(part, (scenesDrawing.get(part) ?? 0) + 1);
     for (const card of mythics) {
-      const others = new Set(all.filter((id) => id !== card.id).flatMap((id) => [...partsOf(id)]));
-      const own = [...partsOf(card.id)].filter((part) => !others.has(part));
+      const own = [...(partsOf.get(card.id) ?? new Set<string>())].filter((part) => scenesDrawing.get(part) === 1);
       expect(own.length, `${card.id} draws only parts another scene draws`).toBeGreaterThan(0);
     }
   });

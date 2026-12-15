@@ -25,6 +25,7 @@ use jackioh_server::config::{
 };
 use jackioh_server::db::store::{Db, Profile};
 
+use crate::support::common::api_expect;
 use crate::support::deps::{call, test_app};
 use crate::support::store::q;
 
@@ -1886,8 +1887,7 @@ mod an_expired_token_is_refused {
 
         assert!(h.auth.verify(&expired).await.is_err());
         assert_eq!((h.gotrue.total(), h.gotrue.user_calls(), h.gotrue.jwks_calls()), (0, 0, 0));
-        let (status, _, body) = call(h.app().await, "GET", "/api/auth/me", Some(&expired), Value::Null).await;
-        assert_eq!(status, 401, "{body}");
+        let body = api_expect(401, h.app().await, "GET", "/api/auth/me", &expired, Value::Null).await;
         assert_eq!(body["error"]["code"], "unauthorized");
 
         // PREMISE: the same claims, unexpired, verify.

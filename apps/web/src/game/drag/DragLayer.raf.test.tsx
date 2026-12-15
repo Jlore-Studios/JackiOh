@@ -148,9 +148,30 @@ describe("#7125 the pointer rides the frame tick, not a render per move", () => 
     expect(frames.size).toBe(0);
 
     // The tick wrote the latest pointer straight to the ghost, with no render between.
-    expect(el("drag-ghost").style.left).toBe("200px");
-    expect(el("drag-ghost").style.top).toBe("362px");
+    expect(el("drag-ghost").style.translate).toBe("200px 362px");
     expect(commits).toBe(0);
+  });
+
+  it("#7502 a flight's frames write translate and never left/top", () => {
+    render(<Harness view={dragView()} onCommit={() => undefined} />);
+    over(el("hand-card-h1"));
+    press(el("hand-card-h1"));
+    over(el("board"));
+    move(200, 392);
+    flushFrames();
+    expect(el("drag-ghost").style.translate).toBe("200px 392px");
+    move(200, 300);
+    flushFrames();
+    expect(el("drag-ghost").style.translate).toBe("200px 300px");
+    expect(el("drag-ghost").style.left).toBe("");
+    expect(el("drag-ghost").style.top).toBe("");
+    // A render (a new spot) draws the ghost anew: still translate, still no left/top.
+    over(el("zone-you-units-4"));
+    move(420, 180);
+    flushFrames();
+    expect(el("drag-ghost").style.translate).toBe("420px 180px");
+    expect(el("drag-ghost").style.left).toBe("");
+    expect(el("drag-ghost").style.top).toBe("");
   });
 
   it("a spot or validity change still re-renders", () => {
@@ -254,7 +275,7 @@ describe("#7125 the pointer rides the frame tick, not a render per move", () => 
         vi.advanceTimersByTime(DRAG_TILT_SETTLE_MS + 50);
       });
       expect(el("drag-ghost").style.getPropertyValue("--drag-tilt")).toBe("0deg");
-      expect(el("drag-ghost").style.left).toBe("260px");
+      expect(el("drag-ghost").style.translate).toBe("260px 392px");
     } finally {
       nowSpy.mockRestore();
       vi.useRealTimers();
@@ -283,7 +304,7 @@ describe("#7125 the pointer rides the frame tick, not a render per move", () => 
       commits = 0;
 
       for (let step = 1; step <= 10; step += 1) move(200, 392 - step);
-      expect(el("drag-ghost").style.top).toBe("382px");
+      expect(el("drag-ghost").style.translate).toBe("200px 382px");
       expect(commits).toBe(0);
     } finally {
       Object.defineProperty(window, "requestAnimationFrame", { value: frame, configurable: true, writable: true });
@@ -360,8 +381,7 @@ describe("#7125 the frame tick and the renders take turns", () => {
       move(420, 180);
       expect(frames.size).toBe(0);
       flushFrames();
-      expect(el("drag-ghost").style.left).toBe("420px");
-      expect(el("drag-ghost").style.top).toBe("180px");
+      expect(el("drag-ghost").style.translate).toBe("420px 180px");
     } finally {
       nowSpy.mockRestore();
     }
@@ -394,7 +414,7 @@ describe("#7125 the frame tick and the renders take turns", () => {
       over(el("zone-you-units-4"));
       move(420, 180);
       expect(el("drag-reticle")).toHaveAttribute("data-target", "zone-you-units-4");
-      expect(el("drag-ghost").style.left).toBe("420px");
+      expect(el("drag-ghost").style.translate).toBe("420px 180px");
     } finally {
       Object.defineProperty(window, "requestAnimationFrame", { value: frame, configurable: true, writable: true });
       Object.defineProperty(window, "cancelAnimationFrame", { value: cancel, configurable: true, writable: true });
@@ -568,8 +588,7 @@ describe("layer states 7207: a pending frame write", () => {
       expect(window.cancelAnimationFrame).toHaveBeenCalledTimes(1);
       expect(frames.size).toBe(0);
       expect(el("drag-reticle")).toHaveAttribute("data-target", "zone-you-units-4");
-      expect(el("drag-ghost").style.left).toBe("420px");
-      expect(el("drag-ghost").style.top).toBe("180px");
+      expect(el("drag-ghost").style.translate).toBe("420px 180px");
     } finally {
       nowSpy.mockRestore();
     }

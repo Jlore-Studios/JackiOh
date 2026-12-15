@@ -202,7 +202,8 @@ mod b48_a_challenge_to_an_online_idle_friend {
         let p = pair().await;
         for _ in 0..CHALLENGES_PER_HOUR {
             let (challenge_id, _) = p.challenged().await;
-            let (status, body) = api(
+            api_expect(
+                204,
                 &p.app,
                 "DELETE",
                 &format!("/api/challenges/{challenge_id}"),
@@ -210,7 +211,6 @@ mod b48_a_challenge_to_an_online_idle_friend {
                 Value::Null,
             )
             .await;
-            assert_eq!(status, 204, "{body}");
         }
 
         let (status, body) = challenge(&p.app, &p.challenger, with_friend(random_room(), &p.friend)).await;
@@ -272,7 +272,8 @@ mod b49_accept_decline_cancel_and_expiry {
         let p = pair().await;
         let (challenge_id, room_code) = p.challenged().await;
 
-        let (status, body) = api(
+        api_expect(
+            204,
             &p.app,
             "POST",
             &format!("/api/challenges/{challenge_id}/decline"),
@@ -280,8 +281,6 @@ mod b49_accept_decline_cancel_and_expiry {
             Value::Null,
         )
         .await;
-
-        assert_eq!(status, 204, "{body}");
         assert!(p.none_listed().await);
         let (status, body) = join_room(&p.app, &p.friend, &room_code, random_room()).await;
         assert_eq!(status, 404, "the declined challenge's room is gone: {body}");
@@ -292,7 +291,8 @@ mod b49_accept_decline_cancel_and_expiry {
         let p = pair().await;
         let (challenge_id, room_code) = p.challenged().await;
 
-        let (status, body) = api(
+        api_expect(
+            204,
             &p.app,
             "DELETE",
             &format!("/api/challenges/{challenge_id}"),
@@ -300,8 +300,6 @@ mod b49_accept_decline_cancel_and_expiry {
             Value::Null,
         )
         .await;
-
-        assert_eq!(status, 204, "{body}");
         assert!(p.none_listed().await);
         let (status, body) = join_room(&p.app, &p.friend, &room_code, random_room()).await;
         assert_eq!(status, 404, "the canceled challenge's room is gone: {body}");
@@ -367,7 +365,8 @@ mod b49_accept_decline_cancel_and_expiry {
     async fn b49_after_a_decline_the_challenger_may_challenge_the_same_friend_again() {
         let p = pair().await;
         let (challenge_id, _) = p.challenged().await;
-        let (status, body) = api(
+        api_expect(
+            204,
             &p.app,
             "POST",
             &format!("/api/challenges/{challenge_id}/decline"),
@@ -375,7 +374,6 @@ mod b49_accept_decline_cancel_and_expiry {
             Value::Null,
         )
         .await;
-        assert_eq!(status, 204, "{body}");
 
         let (_, again) = p.challenged().await;
 

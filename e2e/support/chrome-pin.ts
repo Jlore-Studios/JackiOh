@@ -4,11 +4,13 @@
 // Cypress 16 intercepts every request over the DevTools protocol (`Fetch.enable`). Chrome 155 made a reused request
 // id fatal (Chromium CL 8359730), now and then killing the network service, fixed in 156 (CL 8411428,
 // crbug.com/559770861). Chrome 158, on the runner image from 2026-11-25, fails every spec at its start under Cypress
-// 16.1.0 with "* is not a valid URL" (#4952: runs 45682322780, 45698691753, 45694220631, 45691516527). So on CI (or
+// 16.1.0 with "* is not a valid URL" (#4952: runs 45682322780, 45698691753, 45694220631, 45691516527), and so does
+// Chrome 159, which the private copy's runner box-ci-1 got when its image was rebuilt (JackiOh-Official runs
+// 49260842448, 49383712873 and 49427522259: every e2e shard on box-ci-1 failed, every one on pc-ci-1 passed). So on CI (or
 // with E2E_CHROME_PIN=1) such an entry is replaced, keeping its name, by Chrome for Testing PINNED_CHROME_MILESTONE
 // cached in .cache/, each fetch tried CFT_ATTEMPTS times; a pin that cannot be set up stops the run (#5178). Remove
-// 155 from BROKEN_CHROME_MAJORS now the image ships 156 and later, and 158 once e2e/package.json's Cypress runs the
-// smoke specs on it; the file goes with the last.
+// 155 from BROKEN_CHROME_MAJORS now the image ships 156 and later, and 158 and 159 once e2e/package.json's Cypress
+// runs the smoke specs on them; the file goes with the last.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -16,9 +18,9 @@ import { join } from "node:path";
 
 /**
  * Google Chrome majors that break under Cypress: 155's network service dies under its DevTools interception, and 158
- * refuses one of its DevTools calls at every spec's start ("* is not a valid URL").
+ * and 159 refuse one of its DevTools calls at every spec's start ("* is not a valid URL").
  */
-const BROKEN_CHROME_MAJORS: readonly number[] = [155, 158];
+export const BROKEN_CHROME_MAJORS: readonly number[] = [155, 158, 159];
 
 /** The Chrome for Testing milestone launched in their place: the last major this suite passed on. */
 export const PINNED_CHROME_MILESTONE = "154";
