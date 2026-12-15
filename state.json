@@ -43231,7 +43231,11 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
-      "merge_owner": "claude-7",
+      "merge_owner_gave_up": {
+        "at": "2026-12-15T00:42:40Z",
+        "provider": "claude-7",
+        "sha": "8786936491482d26c8038dcc907b7bc5948f64e3"
+      },
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
