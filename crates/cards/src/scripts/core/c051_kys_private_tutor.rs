@@ -384,7 +384,7 @@ mod tests {
     }
 
     fn expect_chain_finished(s: &mut Scenario) {
-        assert_no_prompt(&s);
+        assert_no_prompt(s);
         assert!(s.state().work.is_empty());
         s.expect_in_zone(TUTOR, "graveyard");
     }

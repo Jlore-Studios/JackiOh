@@ -97,7 +97,7 @@ mod tests {
         for &(x, y) in cells {
             pick(s, x, y);
         }
-        assert_no_prompt(&s);
+        assert_no_prompt(s);
     }
 
     fn pile_ids(s: &Scenario, pile: &str) -> Vec<String> {

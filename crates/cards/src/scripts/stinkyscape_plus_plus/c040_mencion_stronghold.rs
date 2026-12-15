@@ -194,7 +194,7 @@ mod tests {
                 s.answer(json!(option));
             }
         }
-        assert_no_prompt(&s);
+        assert_no_prompt(s);
     }
 
     fn turn_start_choice(s: &Scenario) -> Vec<String> {

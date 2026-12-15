@@ -88,7 +88,7 @@ mod tests {
             assert_eq!(s.stats(host).health, before + gained, "{}", offer[0]);
             held.push(offer[0].clone());
         }
-        assert_no_prompt(&s);
+        assert_no_prompt(s);
         held
     }
 
