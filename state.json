@@ -47486,6 +47486,13 @@
     "7433": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T04:31:13Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "No line of the rule holds: the change touches only apps/web/src/duos (one component, its CSS, one test file), with no engine, AI, migration or cross-crate work, and well under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
