@@ -15,7 +15,7 @@ caller passes in. The clock arrives only as a callback (`AiOptions::should_stop`
 `SweepOptions`'s `now`); a decision the sweep's clock found slow goes out the same way, to `SweepOptions`'s `retime`
 (R977000), which `cargo jackioh sweep` answers against the perf gate's yardstick. A node counter keeps its tallies in `Cell`, which the lint allows.
 The Death, the turn-hook, the activation, the attack-hook and the awakening prices of a decision (R2424000,
-R2477000, R2564000, R2688000, R3064000), the evolution prices (R4648000), the trigger prices (R5247000), and each side's crystals an infinite-mana card frees it (R5413000), travel with it as one value, `evaluate::Prices`, passed by reference from `decide`
+R2477000, R2564000, R2688000, R3064000), the evolution prices (R4648000), the trigger prices (R5247000), the Trap reveal prices (R7322000), each side's crystals an infinite-mana card frees it (R5413000), and the turns its root expects the game to run on (R7319000), travel with it as one value, `evaluate::Prices`, passed by reference from `decide`
 through the search to the scorers that read them. `decide` takes them from `decision_prices` on its `probe_world`.
 Any call outside a decision passes
 `Prices::NONE` (plain `evaluate`, the probes, the baselines) and prices nothing (R5413000's term then reads the state it scores). The crate holds no thread-local.
@@ -275,6 +275,10 @@ for each controller (R4024000); the first two count once for each
 time its controller's turn runs them (`multipliers::extra_runs`, Joint Filing's extra runs, R821), read on
 the state evaluated, and the third once; `material` adds `AI_EVAL.turn_hook` of it for a readable
 backrow card, and `unit_worth` for a unit, so an enemy engine is worth more to answer and an own one more to keep.
+A hook of a card that prints a `chance` (`rolled_odds`) fires twice instead, a node each, its `chance` tuned
+to its floor and to certain (`odds_firing_price`), and prices `(1 − p)·miss + p·hit` at the chance as it
+reads now, a hit that ends the game in its controller's loss at `-AI_EVAL.lethal_threat` (R7388000): one
+firing priced a roll as it came out, so S+ #55 Thorium Reactor's 12% blow-up for 30 never showed.
 A unit holding an End of turn another card granted it (FvH #79's, R5237006) is priced the same, as the
 engine runs it as the unit's own, its price kept apart from a bare copy's of the same card (R5436000).
 A unit's Activate counts by one use (R2564000), and so does a face-up backrow card's, a Field Spell's
@@ -284,8 +288,14 @@ then its face-up backrow cards' (`activate_sources`), as the reply does (`visibl
 prices the best as the controller's evaluation after less before, each crystal at `next_turn_mana`;
 `unit_worth` adds `AI_EVAL.activation` of it for both sides' units, and `material` for each readable
 backrow card, inside its Brittle share, while it has a use left: a Unit whose Durability is spent prices none,
-whatever its root priced its key at (R5223001, R5236001). Durability is no keyword weight, since one use is all
-the evaluation counts. `activate_sources` lists each Dormant card acting for its
+whatever its root priced its key at (R5223001, R5236001). Durability is no keyword weight: the evaluation
+counts uses. A backrow card that stays, a Field Spell or a Field Trap, counts its turn hooks' firing and its
+Activate's use once for each turn its decision's root expects the game to run on (R7319000): `decision_prices`
+reads `expected_turns_left` once on its probe world into `Prices::stay_turns` (the fewer of the turns each hero
+lasts at the other board's `face_threat` and of the turns each player has before the turn cap), and
+`stay_firings` counts each turn past the next at `AI_EVAL.stay_turn_share` of the one before, never past its
+Brittle count or its Durability left; a unit, a Trap and any call outside a decision count one.
+`activate_sources` lists each Dormant card acting for its
 awakening alone too (R3575404, R1839002: a Dormant Starship's launch, and the `wakesBy` ability a hull's
 text names, R3539000), and for that use alone the card need not be the instance left standing, since a
 shipyard's launch exiles the hull and stands a fresh Starship in its place. `slumber_worth` counts
@@ -314,7 +324,13 @@ shipyard past its width at each depth, as R5858000's clears, since its fuses and
 reply (R5868000). With `AI_EVAL.cleave_board_read` it keeps `AI_SEARCH.cleave_grant_lines` (1) line whose
 last step gave an own Unit Cleave it lacked on the field, when that Unit has a legal attack this turn on an
 enemy Unit whose splash meets a neighbour, the Unit's best such attack by `trade_value` first, then the
-score (`cleave_granted`, R6714001): a grant reads as a card spent one step in.
+score (`cleave_granted`, R6714001): a grant reads as a card spent one step in. It keeps too
+`AI_SEARCH.discount_lines` (1) line one of whose steps played a listed discount card (`AI_SEARCH.discount_def_ids`)
+and left a held card at a lower `play_cost` (`discount_played`, R4595002); listed among them, Core #78 /fullsend and
+FvH #3 KY's Pocket Galaxy, whose casts give mana back too, read a step in as a card spent (R7320000).
+It keeps `AI_SEARCH.tribute_lines` (1) line one of whose steps played a card for a Tribute set of
+`AI_SEARCH.tribute_line_units` (2) Units or more, best first (`tribute_paid`, R7318000): one step in, the
+play reads as the Units it sacrificed.
 A unit's "when this attacks" and "after this attacks" hooks count by one attack (R2688000; Frenzy is
 none, since the twin below holds it too, R4799002):
 `attack_hook_prices` walks the same two turns, within `AI_ATTACK_HOOK_PROBE_NODES`; at the start of each
@@ -352,6 +368,17 @@ the other, each crystal gained at `next_turn_mana`, summed over the events; `uni
 `AI_EVAL.trigger` of it for both sides' units, inside the Brittle share. A trigger on any other event, a card
 that can still evolve (R4648000), a hit that would kill the unit and the enemy's hand are never probed, and
 `GREEDY_EVAL` keeps 0.
+A face-down Trap of the seat's own counts by what one reveal gives it (R7322000): `trap_prices` takes each
+of its set Traps and Field Traps whose triggers answer an event it can stage, and each such card in its hand
+it could set now, set first (R923001), and on a sandbox copy within `AI_TRAP_PROBE_NODES` stages each one:
+an attack by a Mr. Vanilla of the opponent's, a Mr. Vanilla and a Vanilla Rapid Replenish cast by the
+opponent, one of its own destroyed, the Trap's `chance` tuned to certain and the prompts its reveal opens
+answered by their first answer (at most `AI_TRAP_PROBE_ANSWERS`), each beside the same event with the Trap as
+its hookless twin; its price is the mean over the events that revealed it. `material` adds
+`AI_EVAL.trap_reveal` of that price, never below 0, times `reveal_chance` (R1849009: certain without a printed
+chance, else one roll for each Unit the opponent could attack with, rolled again for luck), inside the Brittle
+share. The reply fires a set Trap on the attacks it plays, never on a hidden card's play, which is why the
+price is static. An enemy face-down card is never probed, and `GREEDY_EVAL` keeps 0.
 A passed line's Float counts toward the seat's own "Float reduces cost" cards (R3695000): the engine's
 `float_cuts_in_hand` reads what the Float took off each of them, and `float_credit` pays
 `AI_EVAL.float_discount` for each crystal that went toward one still above the seat's crystals (its
@@ -372,11 +399,15 @@ side's `mana.max`, the seat's own card by card without the infinite-mana cards i
 Dormant turns left, `slumber_waiting_share` with no countdown (R2380000's shares). A decision reads the freed
 crystals once on its probe world (`Prices::infinite_freed`), so no line's own plays move them and keeping a card in
 hand earns nothing; outside a decision the term reads the state it scores. `GREEDY_EVAL` keeps 0.
-A Radiant mark or a `costMod` a line writes on a card of the seat's own library (core #42 Selective Breeding's
-rolls, core #28's picks, FvH #114 Kethspiracy's Radiant discount) counts for it in `material`
-(`library_marks_worth`, R5455000): each library card that has a `knownAs` record and differs from it by a Radiant
-face the record does not show or a nonzero `costMod` adds `hand_card_value` of the card less `hand_card_value` of
-the same card on the record's face with no `costMod`, times `library_marks` in `AI_EVAL` (0.5), since a deck card
+An own hand card under a `costOverride` (R65) reads `hand_cost_delta` a crystal its own price (`own_cost`) stands
+from its printed one, each within `hand_cost_cap` (`price_shift`, R7320001), as a `costMod` does; with none, the
+`costMod` alone (`cost_shift`).
+A Radiant mark, a `costMod` or a `costOverride` a line writes on a card of the seat's own library (core #42
+Selective Breeding's rolls, core #28's picks, FvH #114 Kethspiracy's Radiant discount, FvH #3 KY's Pocket Galaxy's
+"now costs (2)", R7320001) counts for it in `material` (`library_marks_worth`, R5455000): each library card that
+has a `knownAs` record and differs from it by a Radiant face the record does not show, a nonzero `costMod` or a
+`costOverride` adds `hand_card_value` of the card less `hand_card_value` of the same card on the record's face
+with neither, times `library_marks` in `AI_EVAL` (0.5), since a deck card
 may never be drawn. Only the seat's own recorded cards are read, never the enemy's library, and a decision's root
 reads 0, since `redact` rebuilds each own library card from its record (R2691000): only a searched line's own
 plays write a mark. `GREEDY_EVAL` keeps 0.
@@ -441,8 +472,8 @@ read (`reply.rs`'s `trade_value`, #1779), these three ranked together by that mo
 first, ties in that order (#2825): a kill by `trade_value`, a hit on the hero by `face_value`
 (`reply_face_value` of what it deals through the hero's Armor, plus the Armor of its own it wears, R5310000, plus a Lifesteal attacker's heal of it
 unless the hit is lethal, #3858), and every hit on the hero first while
-the seat's ready attacks reach the face together (`ready_gap`); then the Trades of dead Tradable cards (R4154400), the plays round-robin, answers, the
-other Trades of Tradable hand cards (R1838003: on a determinized copy, so the card one would draw never steers it), the
+the seat's ready attacks reach the face together (`ready_gap`); then the Trades of dead Tradable cards (R4154400), the plays round-robin, answers,
+then a held card's Trade (any other Tradable card is kept for its play, R7403000), the
 buys at the Marketplace (R1853004), the other attacks, position switches and End Turn; the root expands its first `root_branching` and each deeper step
 its first `branching`, End Turn always among them. Inside one card's plays, each way of being played (its
 X, Embiggen, Equip, face-down set, Tribute set) gets its first variant before any way gets a second lane or
@@ -519,7 +550,7 @@ left pay for it; every finalist is then ranked by its share of worlds not lost, 
 (`pick_out`). The test takes no node and no draw, so a seat not lost decides as before. Each extra world
 counts in `determinizations`, each finished one in `worldsScored`.
 
-## The lethal hint (R2102000, R2291000)
+## The lethal hint (R2102000, R2291000, R7233000)
 
 ```rust
 pub fn lethal_hint(state: &GameState, seat: PlayerId, should_stop: Option<&dyn Fn() -> bool>) -> bool;
@@ -532,8 +563,11 @@ Whether `seat` has a sure win this turn by what it can see, for the lethal hint 
 practice worker plays against the AI (§9.9): the practice worker asks it for the human's seat. Like `decide` it reads the true state only
 through `redact`, so two states that differ only in what the seat cannot see give one answer. It
 fills the redaction in as `LETHAL_HINT_DETERMINIZATIONS` worlds drawn from `LETHAL_HINT_SEED`'s
-stream, a stream of its own (never the match's or a caller's), and answers whether `find_lethal`
-proves a line that wins on every one of them within `LETHAL_HINT_NODES` nodes. It is false outside
+stream, a stream of its own (never the match's or a caller's), and answers whether `find_lethal`'s
+walk proves a line that wins on every one of them within `LETHAL_HINT_NODES` nodes. R7233000: that walk
+takes only sure steps (`unstoppable.rs`'s `sure_step`, for `seat`, on every world): a step that draws a
+random number, moves `seat`'s library or rolls the board back is a dead end, so a win that needs a roll or
+a draw to fall well keeps it dark. `find_lethal` itself, and so `decide`, walks every step. It is false outside
 `seat`'s own main phase with no prompt open, once the game is over, when the search panics, and
 when `should_stop` (the browser's clock, as the AI's) stops the search before it proves a line.
 `decide` never calls it, so it changes no decision and no game. Its moves are the solver's, so a Created
@@ -599,6 +633,10 @@ out (`worked_step`, #2929), tries at most
 there are no more, and otherwise that many drawn from the whole set on a stream of the world's seed
 and the prompt's id (`AI_SEARCH.auto_answer_seed`; #1382), so neither a late place in the list nor
 its order keeps an answer from being tried.
+A beam child whose step, its own prompts answered (`own_prompt_answered`), handed the seat a card it did
+not hold below its printed cost (`added_below_printed`) ranks at the better of holding that card and playing it
+at once (`added_play_score`, one more node from the same counter), whatever card made it, so Core #99 Craft a
+Card's fused (0) card is played on rather than cut a step in (R7321001, `AI_SEARCH.added_card_play_read`).
 Every simulated step goes through `reduce_unpiloted`, which leaves a turn the autopilot owes
 (Cognitive Offloading, R1183002) owed instead of playing it by §10.7's scorer inside the step: a line
 that hands a turn over is scored where that turn begins (#1337).
@@ -624,6 +662,10 @@ the replies. A beam its slice never refused decides node for node as before (`AI
 `SearchStats.replied` and `worldsScored` say how far they got, and
 `Decision::fell_short` names a decision that left its finalists unscored on a sampled world. With no
 clock, or a wrap-up that never fires, a decision is node for node what it was.
+
+R7318001: the width that scales a decision's budget down (`fat_width`, R2575000) counts a Play's Tribute
+sets as one candidate in each placement (`tribute_free_width`): which Units a play sacrifices makes no
+step dearer.
 
 R4788000: on a decision whose budget was scaled down (a width past `AI_SEARCH.fat_reference`, R2575000),
 the lethal solver has a reach, the caller's own `lethal_nodes` (at most its `nodes`, R4802000): its walks

@@ -244,7 +244,7 @@ fn golden_check_with_no_file_folds_the_hotseat_duos_and_handicap_fixtures_alone_
         out.contains(&format!("hotseat fixture: folds to {HOTSEAT_HASH}")),
         "{out}"
     );
-    assert!(out.contains("duos fixture: folds to a6017df9"), "{out}");
+    assert!(out.contains("duos fixture: folds to 899b90bf"), "{out}");
     assert!(
         out.contains(&format!("handicap fixture: folds to {HANDICAP_HASH}")),
         "{out}"

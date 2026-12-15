@@ -483,8 +483,7 @@ through the night.
   loaded the page before it checks `/version.json` when it wakes and loads the new build in place
   of its next menu-to-menu move, never over a board; a screen that still fails on a stale chunk
   reloads once by itself. So "a while" is bounded by the player's next move between menus, and a change to the API or the match
-  protocol must keep accepting the previous client only that long, plus for in-flight sockets
-  (as `ws_server.rs` keeps the previous client's `?token=` upgrade, R1379000).
+  protocol must keep accepting the previous client only that long, plus for in-flight sockets.
 - **One container is one point of failure** (`docs/architecture.md` §4.1), and no old instance is
   kept until the new one is healthy.
 - **Cold starts.** The first request after five idle minutes (`SLEEP_AFTER`) waits for the container and the

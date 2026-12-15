@@ -49,7 +49,7 @@
 //!    `jackioh-shared` with the `ts` feature, so ci.yml's V20 step holds their generated types;
 //!  - No network (R4159000): `crates/ai` compiles no trained weights, learned evaluation or policy
 //!    prior, and the WebAssembly modules export no `learned_parity`;
-//!  - Comments (#5312): each crate's and app's comment density, as `cargo jackioh comments report`
+//!  - Comments (#5312): `cargo jackioh comments check`, the bots' gate: each crate's and app's comment density, as `comments report`
 //!    counts it, is at or under its ceiling in `crates/tools/comment-density.json`;
 //!  - Layout (R5289000): `cargo jackioh format-json --check` passes on the tree;
 //!  - Random fuses (R5560000): every card script whose code calls `fuse_random_into(` or
@@ -3486,6 +3486,237 @@ fn giga_fit_the_check_refuses_a_planted_card_gate() {
     );
 }
 
+/// R783005 (#7249): the name `let name = ... def_of(` binds on `line`, if any: a later
+/// `name.type_` read is the same definition read through a binding.
+fn def_of_binding(line: &str) -> Option<String> {
+    let code = line.split("//").next().unwrap_or("");
+    let (head, _) = code.split_once("def_of(")?;
+    let bound = head.trim_end().strip_suffix('=')?.trim();
+    let name = bound
+        .strip_prefix("let mut ")
+        .or_else(|| bound.strip_prefix("let "))?;
+    let name = name.trim();
+    if !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+        Some(name.to_string())
+    } else {
+        None
+    }
+}
+
+/// R783005 (#7249): whether `line` reads `.type_` off the `def_of(`-bound `name`, between
+/// identifier edges.
+fn bound_type_read(line: &str, name: &str) -> bool {
+    let code = line.split("//").next().unwrap_or("");
+    let needle = format!("{name}.type_");
+    code.match_indices(&needle).any(|(at, _)| {
+        let before = code[..at].chars().next_back();
+        let after = code[at + needle.len()..].chars().next();
+        !before.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+            && !after.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+    })
+}
+
+/// R783005 (#7249): whether `line` carries a `//` comment citing a ruling (`R<n>`), the waiver
+/// a deliberate definition read names.
+fn cites_ruling(line: &str) -> bool {
+    let mut rest = line.split("//").nth(1).unwrap_or("");
+    loop {
+        let Some(at) = rest.find('R') else {
+            return false;
+        };
+        rest = &rest[at + 1..];
+        if rest.chars().next().is_some_and(|c| c.is_ascii_digit()) {
+            return true;
+        }
+    }
+}
+
+/// R783005 (#7249): whether the definition read on `lines[index]` is waived: its line or the
+/// line above cites the ruling that makes it right.
+fn played_type_read_waived(lines: &[&str], index: usize) -> bool {
+    cites_ruling(lines[index]) || (index > 0 && cites_ruling(lines[index - 1]))
+}
+
+/// R783005 (#7249): one card script's definition-typed plays as `path:line`: a `def_of(` read of
+/// `.type_` on that call, a `card_type_of_face(` read, or a `.type_` read off a name bound to
+/// `def_of(`, in a file whose live code answers `GameEventType::CardPlayed` or
+/// `GameEventType::CardResolved`. A card that answers a play types it with `played_type_of`, so
+/// a Cloaked set counts as the Trap it was set as; a deliberate definition read stays only with
+/// a waiver comment citing its ruling. Kept (`script_kept_*`), versioned (`script_v*`) and
+/// `#[cfg(test)]` lines never count, their lines blanked so line numbers hold.
+fn live_played_type_off_definition_sites(path: &str, text: &str) -> Vec<String> {
+    let live = without_test_items(text);
+    let lines: Vec<&str> = live.lines().collect();
+    let is_live = |index: usize| {
+        let func = enclosing_fn_name(&live, index + 1);
+        !func.starts_with("script_kept_") && !func.starts_with("script_v")
+    };
+    if !lines.iter().enumerate().any(|(index, line)| {
+        is_live(index)
+            && (line.contains("GameEventType::CardPlayed") || line.contains("GameEventType::CardResolved"))
+    }) {
+        return Vec::new();
+    }
+    let mut bound: Vec<String> = Vec::new();
+    for (index, line) in lines.iter().enumerate() {
+        if is_live(index)
+            && let Some(name) = def_of_binding(line)
+        {
+            bound.push(name);
+        }
+    }
+    let mut sites = Vec::new();
+    for (index, line) in lines.iter().enumerate() {
+        if !is_live(index) {
+            continue;
+        }
+        let reads = line.contains("card_type_of_face(")
+            || line.contains("def_of(") && line.contains(".type_")
+            || bound.iter().any(|name| bound_type_read(line, name));
+        if !reads || played_type_read_waived(&lines, index) {
+            continue;
+        }
+        sites.push(format!("{path}:{}", index + 1));
+    }
+    sites
+}
+
+/// R783005 (#7249): each live definition-typed play in the card scripts under `root`, as
+/// `path:line` (`history.rs` never counts).
+fn played_type_off_definition_sites(root: &Path) -> Vec<String> {
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    let mut sites = Vec::new();
+    for file in &files {
+        let text = fs::read_to_string(file).unwrap_or_default();
+        let path = file.strip_prefix(root).unwrap_or(file).display().to_string();
+        if path == "crates/cards/src/history.rs" {
+            continue;
+        }
+        sites.extend(live_played_type_off_definition_sites(&path, &text));
+    }
+    sites.sort();
+    sites
+}
+
+#[test]
+fn r783005_no_live_card_script_types_a_play_off_its_definition() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    assert!(
+        files.len() > CARD_SCRIPT_FILES,
+        "only {} files found under {CARD_SCRIPTS}",
+        files.len()
+    );
+    let found = played_type_off_definition_sites(&root);
+    assert!(
+        found.is_empty(),
+        "a card script types a play off its printed definition instead of `played_type_of`, so a Cloaked set counts as what it is, not the Trap it was set as (R783005): type the play, or waive a deliberate read with a comment citing its ruling: {found:?}"
+    );
+}
+
+#[test]
+fn r783005_the_scan_tells_a_waived_read_from_a_live_one() {
+    let live = "fn when(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {\n    let GameEvent::CardPlayed { player, def_id, .. } = event else { return false; };\n    GameEventType::CardPlayed;\n    def_of(Some(&*ctx.state), def_id).type_ == CardType::Spell\n}\n";
+    assert_eq!(
+        live_played_type_off_definition_sites("crates/cards/src/scripts/set/c999.rs", live),
+        ["crates/cards/src/scripts/set/c999.rs:4"]
+    );
+    let waived_same = "fn when(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {\n    let GameEvent::CardPlayed { player, def_id, .. } = event else { return false; };\n    GameEventType::CardPlayed;\n    def_of(Some(&*ctx.state), def_id).type_ == CardType::Spell // R783005: the play as it counts\n}\n";
+    assert!(
+        live_played_type_off_definition_sites("crates/cards/src/scripts/set/c999.rs", waived_same).is_empty(),
+        "a waiver comment on the read's line counts"
+    );
+    let waived_above = "fn when(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {\n    let GameEvent::CardPlayed { player, def_id, .. } = event else { return false; };\n    GameEventType::CardPlayed;\n    // R783005: the play as it counts.\n    def_of(Some(&*ctx.state), def_id).type_ == CardType::Spell\n}\n";
+    assert!(
+        live_played_type_off_definition_sites("crates/cards/src/scripts/set/c999.rs", waived_above)
+            .is_empty(),
+        "a waiver comment on the line above counts"
+    );
+    let bound = "fn when(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {\n    let GameEvent::CardPlayed { player, def_id, .. } = event else { return false; };\n    GameEventType::CardPlayed;\n    let def = def_of(Some(&*ctx.state), def_id);\n    def.type_ != CardType::Trap\n}\n";
+    assert_eq!(
+        live_played_type_off_definition_sites("crates/cards/src/scripts/set/c999.rs", bound),
+        ["crates/cards/src/scripts/set/c999.rs:5"]
+    );
+    let bare_comment = "fn when(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {\n    let GameEvent::CardPlayed { player, def_id, .. } = event else { return false; };\n    GameEventType::CardPlayed;\n    // deliberate.\n    def_of(Some(&*ctx.state), def_id).type_ == CardType::Spell\n}\n";
+    assert_eq!(
+        live_played_type_off_definition_sites("crates/cards/src/scripts/set/c999.rs", bare_comment),
+        ["crates/cards/src/scripts/set/c999.rs:5"],
+        "a comment naming no ruling waives nothing"
+    );
+    let kept = "fn when(ctx: &EffectContext<'_>) -> bool {\n    GameEventType::CardPlayed;\n    true\n}\n\npub fn script_kept_5380() -> CardScripts {\n    CardScripts {\n        base: on_play(|ctx, event| def_of(Some(&*ctx.state), def_id).type_ == CardType::Spell),\n    }\n}\n";
+    assert!(
+        live_played_type_off_definition_sites("crates/cards/src/scripts/set/c999.rs", kept).is_empty(),
+        "a kept script's read pins a replay, not a live play"
+    );
+    let versioned = "fn when(ctx: &EffectContext<'_>) -> bool {\n    GameEventType::CardPlayed;\n    true\n}\n\npub fn script_v0_4_0f() -> CardScripts {\n    scripts(|ctx, event| def_of(Some(&*ctx.state), def_id).type_ == CardType::Spell)\n}\n";
+    assert!(
+        live_played_type_off_definition_sites("crates/cards/src/scripts/set/c999.rs", versioned).is_empty(),
+        "a versioned script's read pins a replay, not a live play"
+    );
+    let tested = "fn when(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {\n    GameEventType::CardPlayed;\n    true\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n    #[test]\n    fn pinned() {\n        assert!(def_of(Some(s.state()), &id).type_ == CardType::Unit);\n    }\n}\n";
+    assert!(
+        live_played_type_off_definition_sites("crates/cards/src/scripts/set/c999.rs", tested).is_empty(),
+        "a test module's read is no live play"
+    );
+    let deaf = "fn cry(ctx: &EffectContext<'_>) -> Vec<Effect> {\n    def_of(Some(&*ctx.state), def_id).type_ == CardType::Spell;\n    vec![]\n}\n";
+    assert!(
+        live_played_type_off_definition_sites("crates/cards/src/scripts/set/c999.rs", deaf).is_empty(),
+        "a file that answers no play types none"
+    );
+}
+
+#[test]
+fn r783005_the_check_refuses_a_planted_played_type_read() {
+    let scratch = Scratch(std::env::temp_dir().join(format!(
+        "jackioh-played-type-{}-{}",
+        std::process::id(),
+        SCRATCH.fetch_add(1, Ordering::Relaxed)
+    )));
+    let root = scratch.0.as_path();
+    let _ = fs::remove_dir_all(root);
+    let dir = root.join(CARD_SCRIPTS);
+    fs::create_dir_all(dir.join("set")).expect("the planted directory");
+    fs::write(
+        dir.join("set/c999.rs"),
+        "fn when(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {\n    GameEventType::CardPlayed;\n    def_of(Some(&*ctx.state), def_id).type_ == CardType::Spell\n}\n",
+    )
+    .expect("the planted file");
+    fs::write(
+        dir.join("set/c998.rs"),
+        "fn when(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {\n    GameEventType::CardPlayed;\n    let def = def_of(Some(&*ctx.state), def_id);\n    def.type_ != CardType::Trap && def.type_ != CardType::FieldTrap\n}\n",
+    )
+    .expect("a bound planted file");
+    fs::write(
+        dir.join("set/c997.rs"),
+        "fn when(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {\n    GameEventType::CardPlayed;\n    // R783005: the play as it counts.\n    def_of(Some(&*ctx.state), def_id).type_ == CardType::Spell\n}\n",
+    )
+    .expect("a waived file");
+    fs::write(
+        dir.join("set/c996.rs"),
+        "fn when(ctx: &EffectContext<'_>) -> bool {\n    GameEventType::CardPlayed;\n    true\n}\n\npub fn script_kept_5380() -> CardScripts {\n    scripts(|ctx, event| def_of(Some(&*ctx.state), def_id).type_ == CardType::Spell)\n}\n",
+    )
+    .expect("a kept file");
+    fs::write(
+        dir.join("set/c995.rs"),
+        "fn when(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {\n    GameEventType::CardPlayed;\n    true\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n    #[test]\n    fn pinned() {\n        assert!(def_of(Some(s.state()), &id).type_ == CardType::Unit);\n    }\n}\n",
+    )
+    .expect("a test file");
+    fs::write(
+        dir.join("set/c994.rs"),
+        "fn cry(ctx: &EffectContext<'_>) -> Vec<Effect> {\n    def_of(Some(&*ctx.state), def_id).type_ == CardType::Spell;\n    vec![]\n}\n",
+    )
+    .expect("a file that answers no play");
+    assert_eq!(
+        played_type_off_definition_sites(root),
+        [
+            format!("{CARD_SCRIPTS}/set/c998.rs:4"),
+            format!("{CARD_SCRIPTS}/set/c999.rs:3"),
+        ]
+    );
+}
+
 const RANDOM_FUSE_CALLS: [&str; 2] = ["fuse_random_into(", "fuse_generated("];
 
 /// R5560000: whether a card script's code calls a random fuse and never names `simplest`, the flag
@@ -6264,86 +6495,20 @@ fn r5289000_format_json_check_passes_on_the_tree_and_fails_on_a_two_space_copy()
     assert_eq!(named, expected, "{stdout}");
 }
 
-/// Where the comment densities `report` counts break the ceilings: a unit above its ceiling, a unit
-/// with none and a ceiling of a unit that is gone.
-fn density_excesses(report: &BTreeMap<String, (u64, u64)>, ceilings: &BTreeMap<String, u64>) -> Vec<String> {
-    let mut out = Vec::new();
-    for (unit, (comment, total)) in report {
-        match ceilings.get(unit) {
-            None => out.push(format!(
-                "{unit} has no ceiling: run `cargo jackioh comments report --lower-ceilings`"
-            )),
-            Some(ceiling) if u128::from(*comment) * 1_000_000 > u128::from(*ceiling) * u128::from(*total) => {
-                out.push(format!(
-                    "{unit}: {comment} comment bytes of {total} are above the ceiling of {ceiling} ppm; remove comments, never raise the ceiling"
-                ));
-            }
-            Some(_) => {}
-        }
-    }
-    for unit in ceilings.keys().filter(|unit| !report.contains_key(*unit)) {
-        out.push(format!(
-            "{unit} has a ceiling but no sources: run `cargo jackioh comments report --lower-ceilings`"
-        ));
-    }
-    out
-}
-
+/// The ratchet (#5312) is `comments check`, the bots' gate before they push: one rule, held here on the tree
+/// and in `comments.rs`'s tests on its cases.
 #[test]
 fn comments_density_stays_under_each_ceiling() {
     let out = Command::new(BIN)
-        .args(["comments", "report", "--json"])
+        .args(["comments", "check"])
         .output()
         .expect("jackioh runs");
     assert!(
         out.status.success(),
-        "comments report failed: {}",
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
     );
-    let report: Value = serde_json::from_slice(&out.stdout).expect("report JSON");
-    let units: BTreeMap<String, (u64, u64)> = report["units"]
-        .as_object()
-        .expect("units")
-        .iter()
-        .map(|(unit, row)| {
-            (
-                unit.clone(),
-                (
-                    row["comment"].as_u64().expect("comment"),
-                    row["total"].as_u64().expect("total"),
-                ),
-            )
-        })
-        .collect();
-    assert!(units.len() > 10, "the report found only {:?}", units.keys());
-    let ceilings: BTreeMap<String, u64> = serde_json::from_str(
-        &fs::read_to_string(repo().join("crates/tools/comment-density.json"))
-            .expect("crates/tools/comment-density.json"),
-    )
-    .expect("the ceilings' JSON");
-    let excesses = density_excesses(&units, &ceilings);
-    assert!(excesses.is_empty(), "comment density (#5312): {excesses:#?}");
-}
-
-#[test]
-fn comments_the_ratchet_fails_when_a_density_rises() {
-    let ceilings: BTreeMap<String, u64> = [("crates/a".to_string(), 100_000)].into();
-    let report = |counts: (u64, u64)| BTreeMap::from([("crates/a".to_string(), counts)]);
-    assert!(density_excesses(&report((100, 1000)), &ceilings).is_empty());
-    assert!(density_excesses(&report((99, 1000)), &ceilings).is_empty());
-    let above = density_excesses(&report((101, 1000)), &ceilings);
-    assert_eq!(above.len(), 1, "{above:?}");
-    assert!(above[0].contains("crates/a"), "{above:?}");
-    let both = BTreeMap::from([
-        ("crates/a".to_string(), (1, 1000)),
-        ("crates/b".to_string(), (0, 5)),
-    ]);
-    assert_eq!(density_excesses(&both, &ceilings).len(), 1);
-    assert_eq!(density_excesses(&BTreeMap::new(), &ceilings).len(), 1);
-    let empty = BTreeMap::from([("crates/a".to_string(), (0, 0))]);
-    assert!(density_excesses(&empty, &ceilings).is_empty());
-    let huge = BTreeMap::from([("crates/a".to_string(), (u64::MAX / 10, u64::MAX))]);
-    assert!(density_excesses(&huge, &BTreeMap::from([("crates/a".to_string(), 100_000)])).is_empty());
 }
 
 const PASSWORD_SCAN_ROOT: &str = "crates/server/src";
@@ -6593,23 +6758,103 @@ fn shellcheck_command() -> Command {
     command
 }
 
+/// The tree's files as `git ls-files` lists them, those whose name ends in `suffix` (every one for
+/// ""), relative to the repository's root. In a copy of the tree without `.git`, where git answers
+/// that there is no repository, they are the files on disk outside a `target/` and `node_modules/`:
+/// cargo-mutants copies only what git does not ignore, and its copy is where a mutants run tests
+/// this crate (#7162: the tools area measured nothing in week 2971 since both callers failed there).
+fn tracked_files(suffix: &str) -> Vec<String> {
+    let root = repo();
+    let mut command = Command::new("git");
+    command.arg("ls-files");
+    if !suffix.is_empty() {
+        command.arg(format!("*{suffix}"));
+    }
+    let listed = command.current_dir(&root).output().expect("git runs");
+    let stderr = String::from_utf8_lossy(&listed.stderr);
+    if listed.status.success() {
+        return String::from_utf8_lossy(&listed.stdout)
+            .lines()
+            .map(str::to_string)
+            .collect();
+    }
+    assert!(stderr.contains("not a git repository"), "git ls-files: {stderr}");
+    let mut files = Vec::new();
+    files_on_disk(&root, "", &mut files);
+    files.retain(|path| path.ends_with(suffix));
+    files.sort();
+    files
+}
+
+fn files_on_disk(dir: &Path, prefix: &str, out: &mut Vec<String>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        let path = format!("{prefix}{name}");
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
+        if kind.is_dir() {
+            if !matches!(name.as_str(), ".git" | "target" | "node_modules") {
+                files_on_disk(&entry.path(), &format!("{path}/"), out);
+            }
+        } else if kind.is_file() {
+            out.push(path);
+        }
+    }
+}
+
+#[test]
+fn tracked_files_lists_the_trees_files_by_their_suffix() {
+    let scripts = tracked_files(".sh");
+    assert!(scripts.iter().any(|path| path == "scripts/mutants.sh"));
+    assert!(scripts.iter().all(|path| path.ends_with(".sh")));
+    let every = tracked_files("");
+    assert!(every.iter().any(|path| path == "Cargo.toml"));
+    assert!(
+        every
+            .iter()
+            .any(|path| path == "crates/tools/tests/acceptance.rs")
+    );
+    assert!(
+        !every
+            .iter()
+            .any(|path| path.starts_with("target/") || path.starts_with(".git/"))
+    );
+    assert!(scripts.len() < every.len());
+}
+
+#[test]
+fn files_on_disk_skips_build_output_and_dependencies() {
+    let root = std::env::temp_dir().join(format!("jackioh-files-on-disk-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    for path in [
+        "a.sh",
+        "b/c.rs",
+        "target/d.rs",
+        "b/node_modules/e.js",
+        ".git/f",
+        "b/target/g.rs",
+    ] {
+        let file = root.join(path);
+        fs::create_dir_all(file.parent().expect("a parent")).expect("a directory");
+        fs::write(&file, "x").expect("a file");
+    }
+    let mut found = Vec::new();
+    files_on_disk(&root, "", &mut found);
+    found.sort();
+    fs::remove_dir_all(&root).expect("the scratch tree goes");
+    assert_eq!(found, ["a.sh", "b/c.rs"]);
+}
+
 #[test]
 fn shell_scripts_pass_shellcheck() {
-    let listed = Command::new("git")
-        .args(["ls-files", "*.sh"])
-        .current_dir(repo())
-        .output()
-        .expect("git runs");
-    assert!(
-        listed.status.success(),
-        "git ls-files: {}",
-        String::from_utf8_lossy(&listed.stderr)
-    );
-    let scripts: Vec<String> = String::from_utf8_lossy(&listed.stdout)
-        .lines()
+    let scripts: Vec<String> = tracked_files(".sh")
+        .into_iter()
         .filter(|path| !SHELLCHECK_SKIPPED_DIRS.iter().any(|dir| path.starts_with(dir)))
-        .filter(|path| !SHELLCHECK_SKIPPED.contains(path))
-        .map(str::to_string)
+        .filter(|path| !SHELLCHECK_SKIPPED.contains(&path.as_str()))
         .collect();
     assert!(
         scripts.iter().any(|path| path == "scripts/fuzz-slice.sh"),
@@ -6816,19 +7061,9 @@ fn invariant_scan_path_filter_skips_skip_listed_paths() {
 #[test]
 fn no_tracked_file_names_an_invariant_range() {
     let root = repo();
-    let listed = Command::new("git")
-        .args(["ls-files"])
-        .current_dir(&root)
-        .output()
-        .expect("git runs");
-    assert!(
-        listed.status.success(),
-        "git ls-files: {}",
-        String::from_utf8_lossy(&listed.stderr)
-    );
-    let stdout = String::from_utf8_lossy(&listed.stdout).into_owned();
-    let paths: Vec<&str> = stdout.lines().collect();
-    let skip_listed = ci_scope_skip_listed(&paths);
+    let paths = tracked_files("");
+    let listed: Vec<&str> = paths.iter().map(String::as_str).collect();
+    let skip_listed = ci_scope_skip_listed(&listed);
     let mut offenders = Vec::new();
     for path in &paths {
         if !invariant_scan_reads(path, |candidate| {
@@ -6840,7 +7075,7 @@ fn no_tracked_file_names_an_invariant_range() {
             continue;
         };
         if names_invariant_range(&text) {
-            offenders.push(path.to_string());
+            offenders.push(path);
         }
     }
     assert!(

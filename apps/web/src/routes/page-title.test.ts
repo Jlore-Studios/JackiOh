@@ -37,16 +37,18 @@ function block(css: string, selector: string): string {
 }
 
 describe("R3223000 one PageTitle per menu", () => {
-  it("R3223000 only PageTitle draws a menu's h1", () => {
+  it("R3223000 R7363001 only PageTitle draws a menu's h1", () => {
     const counts: Record<string, number> = {};
     for (const file of walk(SRC, ".tsx").filter((name) => !name.includes(".test."))) {
       const found = code(file, JSX_COMMENT).match(/<h1[\s>]/g)?.length ?? 0;
       if (found > 0) counts[file] = found;
     }
     // PageTitle's own; then what is not a menu: the shell's logo, the landing's wordmark, the boards' hidden
-    // headings, and the developer pages. The settings dialog's title is its Dialog's h2 (R3221000).
+    // headings (R7363001: `Game`'s, for a board route that names none of its own), and the developer pages. The
+    // settings dialog's title is its Dialog's h2 (R3221000).
     expect(counts).toEqual({
       "routes/PageTitle.tsx": 1,
+      "game/Game.tsx": 1,
       "main.tsx": 1,
       "routes/landing.tsx": 1,
       "routes/practice.tsx": 1,

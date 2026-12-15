@@ -13,11 +13,13 @@ import { QUEST_MAX_HELD } from "@jackioh/server-config";
 import { countdownWords, useSecondsUntil } from "../auth/cooldown.ts";
 import "./entry-card.css";
 import { EmptyState } from "../empty/EmptyState.tsx";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { getQuests, keptPaths, replaceQuest, type QuestsResponse } from "../net/api.ts";
 import { cachedRead, expireRead } from "../net/readCache.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { messageOf } from "../net/errors.ts";
+import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 
 export const questsTestid = {
   panel: "quests-panel",
@@ -27,7 +29,7 @@ export const questsTestid = {
   error: "quests-error",
   /** #1568: the loading line shown while the quests are on their way. */
   loading: "quests-loading",
-  /** #1568: a failed read offers Try again beside the alert. */
+  /** #1568: a failed read offers Try again. */
   retry: "quests-retry",
   /** R2210000: a held quest's Replace, and its confirm's two buttons. */
   replace: "quests-replace",
@@ -175,14 +177,14 @@ export function QuestsList({
  */
 export function useQuests(token: string): {
   quests: QuestsResponse | null;
-  error: string | null;
+  error: ReadFailure | null;
   reread: () => void;
   replace: (questId: string) => Promise<string | null>;
 } {
   const [quests, setQuests] = useState<QuestsResponse | null>(
     () => cachedRead<QuestsResponse>(token, keptPaths.quests) ?? null,
   );
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ReadFailure | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -194,7 +196,7 @@ export function useQuests(token: string): {
       .catch((cause: unknown) => {
         if (canceled) return;
         const kept = cachedRead<QuestsResponse>(token, keptPaths.quests);
-        if (kept === undefined) setError(messageOf(cause));
+        if (kept === undefined) setError(readFailureOf(cause));
         else setQuests(kept);
       });
     return () => {
@@ -240,7 +242,7 @@ export function QuestsView({
   onReplace,
 }: {
   quests: QuestsResponse | null;
-  error: string | null;
+  error: ReadFailure | null;
   onRetry: () => void;
   onArrived?: () => void;
   onReplace?: (questId: string) => Promise<string | null>;
@@ -249,14 +251,13 @@ export function QuestsView({
     return (
       <div className="account-quests" data-testid={questsTestid.panel}>
         <h2 className="account-heading">{t("Quests")}</h2>
-        <p className="notice" role="alert" data-testid={questsTestid.error}>
-          {t(error)}
-        </p>
-        <div className="row">
-          <button type="button" data-testid={questsTestid.retry} onClick={onRetry}>
-            {t("Try again")}
-          </button>
-        </div>
+        <LoadFailed
+          what={t("Your quests didn't load.")}
+          failure={error}
+          onRetry={onRetry}
+          testId={questsTestid.error}
+          retryTestId={questsTestid.retry}
+        />
       </div>
     );
   }

@@ -211,3 +211,63 @@ mod e8_convert_healing {
         assert_eq!(events_of_type(&sink.events, GameEventType::Redirected).len(), 1);
     }
 }
+
+/// R7346000: a heal a Spell's effect list makes, which a face-down Blood Moon fires on and turns into
+/// Pierce damage, is the Trap's hit in the fuzz monitor's run record, not the Spell's, so I21 (§6.1, R4453000)
+/// lets it reach a Unit Immune to Spells.
+mod r7346000 {
+    use super::*;
+    use crate::rules::fixtures::damage_combat::pile_on;
+    use jackioh_engine::testkit::seams::{
+        SpanBy, close_stream, open_stream, start_run_record, take_run_record,
+    };
+
+    #[test]
+    fn r7346000_a_heal_a_trap_turns_into_damage_in_a_spell_s_run_is_the_trap_s_hit() {
+        let mut state = playing("r7346000");
+        let moon = put_at(&mut state, &blood_moon.id, slot(P2, Row::Backrow, 2));
+        let body = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+        let spell = put_at(&mut state, &pile_on.id, slot(P1, Row::Backrow, 1));
+        let mut bench = Bench::new(&state);
+        let seed = state.seed.clone();
+        start_run_record();
+        let depth = open_stream(&seed, &raw const bench.events);
+        {
+            let mut sink = bench.sink(&mut state);
+            let options = HookOptions {
+                controller: Some(P1),
+                ..Default::default()
+            };
+            let mut ctx = make_context(&mut sink, Some(&spell), options);
+            apply_effects(
+                &[heal(json_as(
+                    json!({ "target": { "of": "instance", "instanceId": body.id }, "amount": 3 }),
+                ))],
+                &mut ctx,
+            );
+        }
+        close_stream(depth, &bench.events, true);
+        let events = bench.events.clone();
+        assert!(
+            events.iter().any(
+                |event| matches!(event, GameEvent::TrapFired { instance_id, .. } if *instance_id == moon.id)
+            ),
+            "the Blood Moon fired: {events:?}"
+        );
+        let record = take_run_record().expect("the record opened above");
+        let log = record.log_for(&seed, &events);
+        let hit = events
+            .iter()
+            .position(|event| {
+                matches!(event, GameEvent::Damage { target_id, source_id: Some(source), .. }
+                    if *target_id == body.id && *source == moon.id)
+            })
+            .expect("the converted heal's hit");
+        let by = log.span_at(hit).map(|span| &log.spans[span].by);
+        assert!(
+            matches!(by, Some(SpanBy::Card(card))
+                if card.instance_id.as_deref() == Some(moon.id.as_str()) && card.def_id == blood_moon.id),
+            "{by:?}"
+        );
+    }
+}

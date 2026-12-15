@@ -27,7 +27,6 @@ import {
   syncDecks,
   type DecksResponse,
 } from "../net/api.ts";
-import { GATE_RATE_LIMITED_MESSAGE } from "../net/gate.ts";
 import { deckPath } from "../net/navigate.ts";
 import { rememberRead } from "../net/readCache.ts";
 import { E2E_SESSION_STORAGE_KEY } from "../net/session.ts";
@@ -261,8 +260,9 @@ describe("the gate (§9.4)", () => {
       new ApiRequestError(429, { code: "rate_limited", message: "slow down", details: { retryAfterMs: 60_000 } }),
     );
     render(<DecksRoute />);
+    // R7364000
     await waitFor(() => {
-      expect(screen.getByTestId("deckbuilder-error")).toHaveTextContent(GATE_RATE_LIMITED_MESSAGE);
+      expect(screen.getByTestId("deckbuilder-error")).toHaveTextContent("Too many requests at once.");
     });
     expect(screen.getByTestId("deckbuilder-error")).toHaveTextContent(/You can try again in \d+ s\./);
     const retry = screen.getByTestId(DECKBUILDER_RETRY);

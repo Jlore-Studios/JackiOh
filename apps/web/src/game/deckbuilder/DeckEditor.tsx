@@ -15,10 +15,13 @@ import type { StatusLine } from "../../statusLine.ts";
 import { readerName } from "../../cards/chinese.ts";
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { navigate } from "../../net/navigate.ts";
-import { deckChanges, type NewestChanges } from "../../patches/deckChanges.ts";
+import type { Loaded } from "../../patches/context.tsx";
+import type { NewestChanges } from "../../patches/deckChanges.ts";
+import { TOAST_ECHO_MS } from "../../toast/stack.ts";
+import { Toast } from "../../toast/Toast.tsx";
 import CardBrowser, { type BrowserDetail } from "./CardBrowser.tsx";
 import { encodeDeckCode } from "./deckCode.ts";
-import DeckPatchBadge from "./DeckPatchBadge.tsx";
+import { DeckPatchSlot } from "./DeckPatchBadge.tsx";
 import DeckDrag from "./DeckDrag.tsx";
 import DeckSidebar from "./DeckSidebar.tsx";
 import { DECK_SIZE } from "./deckSize.ts";
@@ -62,8 +65,8 @@ import {
   type Holder,
 } from "./workshop.ts";
 
-/** How long the status line shows what the last add, removal or refusal did. */
-export const DECK_STATUS_MS = 2600;
+/** How long the status line shows what the last add, removal or refusal did (R7325000). */
+export const DECK_STATUS_MS = TOAST_ECHO_MS;
 
 /** What the status line says once a deck reaches `DECK_SIZE` and the server has it (R256). */
 export const DECK_COMPLETE_SAVED = "Deck complete and saved";
@@ -80,8 +83,8 @@ export type DeckEditorProps = {
   refusal: string | null;
   /** #1991: where "Practice with this deck" goes (`practiceDeckPath`), or null to offer none. */
   practicePath: string | null;
-  /** R2097000: the newest patch's changes while it is the catalog shown, else null. */
-  patch: NewestChanges | null;
+  /** R2097000: the newest patch's changes while it is the catalog shown, else ready with null; loading or failed with its retry. */
+  patch: Loaded<NewestChanges | null>;
   filter: PoolFilter;
   onFilter: (next: PoolFilter) => void;
   sort: PoolSort;
@@ -352,7 +355,7 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
           head={
             <>
               {head}
-              {patch === null ? null : <DeckPatchBadge deckId={deck.id} cards={deckChanges(deck, patch)} version={patch.version} />}
+              <DeckPatchSlot deck={deck} patch={patch} />
             </>
           }
           onRemove={remove}
@@ -514,12 +517,6 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
             refusedCardId,
             onAdd: add,
           }}
-          status={
-            // A non-blocking, polite toast keeps pool-side changes audible on phones (deckbuilder.css).
-            <p className="db-deck-status" data-testid={DECK_STATUS} role="status" aria-live="polite">
-              {shown ?? ""}
-            </p>
-          }
           onInspect={openDetail}
           detail={detail}
           showStats
@@ -530,6 +527,8 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
           virtual
         />
       </div>
+      {/* R7325000: a card of the one stack that takes no pointer */}
+      {shown === null ? null : <Toast kind="status" testid={DECK_STATUS} title={shown} />}
     </section>
   );
 }

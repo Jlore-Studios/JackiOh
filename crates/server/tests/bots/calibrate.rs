@@ -45,6 +45,19 @@ fn r748000_one_pair_fits_to_its_score() {
     assert!(fit[0].error > 0.0);
 }
 
+/// R748000: the error is the fit's information over every game played, the draws and the prior drawn game
+/// among them, unfinished ones left out: with two strengths the offset alone is the score ratio, whatever
+/// the count.
+#[test]
+fn r748000_one_pairs_error_counts_its_draws_and_the_prior_game() {
+    let tally = PairTally { a: 0, b: 1, a_wins: 12, b_wins: 26, draws: 2, unfinished: 3 };
+    let fit = fit_offsets(&[tally], 2, 1);
+    let (played, points) = (41.0_f64, 13.5_f64);
+    let p = points / played;
+    let error = GLICKO_SCALE / (played * p * (1.0 - p)).sqrt();
+    assert!((fit[0].error - error).abs() < 1e-9, "{:?} against {error}", fit[0]);
+}
+
 #[test]
 fn r748000_the_fit_recovers_known_offsets() {
     let truth = [-400.0, -200.0, 0.0];

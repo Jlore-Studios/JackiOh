@@ -38,22 +38,52 @@ function covers(win: AxeWindow, exception: AxeException, node: NodeResult): bool
 }
 
 /**
- * Run axe on the page as it stands and fail on a serious or critical violation `route` does not
- * except, or on an exception for `route` that no longer fires.
+ * R7363000, R7363001 (#7363): axe's rules for a screen's landmarks and its one heading. axe rates them moderate, so
+ * `expectNoBlockingViolations` passes them; spec 62 holds them on its own.
  */
-export function expectNoBlockingViolations(route: string): void {
+export const AXE_STRUCTURE_RULES = [
+  "landmark-one-main",
+  "landmark-no-duplicate-main",
+  "landmark-main-is-top-level",
+  "page-has-heading-one",
+] as const;
+
+/** Run axe on the page as it stands with `options`, then hand its results and the page's window to `check`. */
+function runAxe(options: unknown, check: (win: AxeWindow, results: AxeResults) => void): void {
   cy.readFile(AXE_SOURCE, { log: false }).then((source: string) => {
     cy.window({ log: false }).then((win: AxeWindow) => {
       if (win.axe === undefined) win.eval(source);
       const axe = win.axe;
       if (axe === undefined) throw new Error("axe-core did not load into the page");
-      const run = axe.run(win.document, {
-        runOnly: { type: "tag", values: [...AXE_WCAG_TAGS] },
-        resultTypes: ["violations"],
-      });
+      const run = axe.run(win.document, options);
       cy.wrap<Promise<AxeResults>, AxeResults>(run, { timeout: timeouts.axe, log: false }).then((results) => {
-        checkResults(win, route, results);
+        check(win, results);
       });
+    });
+  });
+}
+
+/**
+ * Run axe on the page as it stands and fail on a serious or critical violation `route` does not
+ * except, or on an exception for `route` that no longer fires.
+ */
+export function expectNoBlockingViolations(route: string): void {
+  runAxe({ runOnly: { type: "tag", values: [...AXE_WCAG_TAGS] }, resultTypes: ["violations"] }, (win, results) => {
+    checkResults(win, route, results);
+  });
+}
+
+/** Run only axe's `rules` on the page as it stands and fail on any violation of them, whatever its impact. */
+export function expectNoViolationsOf(route: string, rules: readonly string[]): void {
+  runAxe({ runOnly: { type: "rule", values: [...rules] }, resultTypes: ["violations"] }, (_win, results) => {
+    if (results.violations.length > 0) {
+      cy.task("log", [`[axe] ${route}:`, ...results.violations.map(describeViolation)].join("\n"), { log: false });
+    }
+    cy.then(() => {
+      expect(
+        results.violations.map((violation) => violation.id),
+        `${route}: axe violations of ${rules.join(", ")} (the terminal lists their nodes)`,
+      ).to.deep.equal([]);
     });
   });
 }
