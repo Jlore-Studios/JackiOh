@@ -7,6 +7,7 @@
 
 use std::sync::Arc;
 
+use jackioh_engine::echo::{aura_echo, printed_echo};
 use jackioh_engine::effects::{TrackPlayArgs, clear_tracked_plays, remember, track_play, tracked_plays_of};
 use jackioh_engine::prelude::*;
 
@@ -23,7 +24,7 @@ const OPTIONS: [&str; 4] = [MELODIOUS, HARMONY, DISCORD, BALLAD];
 
 /// Power Ballad's Notes, and the most she tracks.
 const BALLAD_NOTES: i32 = 3;
-/// A Radiant Note's Echo 2: three resolutions (#54.1, #54.2).
+/// A Radiant Note's Echo 2: three resolutions (#54.1, #54.2), read when the Note is no longer found.
 const RADIANT_NOTE_RESOLUTIONS: i32 = 3;
 const IMMUNE_TURNS: i32 = 1;
 /// R5865454: the per-hit cap of an Immune Unit.
@@ -101,6 +102,18 @@ fn own_resolution<'e>(ctx: &EffectContext<'_>, event: &'e GameEvent) -> Option<(
     }
 }
 
+/// R5865455: how many times the Note resolved: once and its live Echo, printed (tuned) and from auras.
+fn resolutions(ctx: &EffectContext<'_>, event: &GameEvent, radiant: bool) -> i32 {
+    let GameEvent::CardResolved { instance_id, .. } = event else {
+        return 1;
+    };
+    match find_instance(ctx.state, instance_id) {
+        Some(note) => 1 + printed_echo(note, ctx.state) + aura_echo(ctx.state, ctx.controller, note),
+        None if radiant => RADIANT_NOTE_RESOLUTIONS,
+        None => 1,
+    }
+}
+
 /// R5865455: each Note her controller resolves (a Radiant one's Echo 2: three), and Melodious Tune's Spells.
 fn listens(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let Some((def_id, _)) = own_resolution(ctx, event) else {
@@ -118,8 +131,7 @@ fn on_resolution(ctx: &mut EffectContext<'_>, event: &GameEvent) -> Vec<Effect> 
     };
     let mut effects = Vec::new();
     if def_id == HARMONY_NOTE || def_id == DISCORD_NOTE {
-        let times = if radiant { RADIANT_NOTE_RESOLUTIONS } else { 1 };
-        for _ in 0..times {
+        for _ in 0..resolutions(ctx, event, radiant).min(BALLAD_NOTES) {
             effects.push(track_play(TrackPlayArgs {
                 def_id: def_id.to_string(),
                 radiant,
@@ -353,6 +365,65 @@ mod tests {
         s.activate(&me, json!({ "ability": HARMONY }));
         s.expect_health(P1, 23);
         assert_eq!(tracked_plays_of(&viola(&s)).len(), 1);
+    }
+
+    /// R453, B-12: the Discord option's Activate casts a Discord Note at every enemy, once a turn, and she
+    /// tracks it.
+    #[test]
+    fn discord_casts_a_discord_note_she_tracks() {
+        let mut s = board(false, vec![], json!([BRUISER]));
+        s.play(ID, json!({ "modes": [DISCORD] }));
+        let me = viola(&s);
+        assert!(abilities(&s, &me).iter().all(|ability| ability != HARMONY && ability != BALLAD));
+        s.activate(&me, json!({ "ability": DISCORD }));
+        s.expect_health(P2, HERO_HEALTH - 2);
+        assert_eq!(s.card(s.unit_at(P2, 1)).damage, 2);
+        let tracked = tracked_plays_of(&viola(&s));
+        assert_eq!(tracked.len(), 1);
+        assert_eq!(tracked[0].def_id, DISCORD_NOTE);
+        assert!(!abilities(&s, &me).iter().any(|ability| ability == DISCORD), "once a turn");
+    }
+
+    /// R5865455, B-12: a Radiant Note's Echo 2 resolves it three times, three Notes she tracks, enough for
+    /// a song.
+    #[test]
+    fn r5865455_a_radiant_note_is_tracked_as_three() {
+        let mut s = board(false, vec![json!({ "def": HARMONY_NOTE, "radiant": true })], json!([]));
+        let note = held(&s, HARMONY_NOTE);
+        s.play(ID, json!({ "modes": [BALLAD] }));
+        s.play(note[0].as_str(), json!({}));
+        let tracked = tracked_plays_of(&viola(&s));
+        assert_eq!(tracked.len(), 3);
+        assert!(tracked.iter().all(|play| play.def_id == HARMONY_NOTE));
+        let me = viola(&s);
+        s.activate(&me, json!({ "ability": BALLAD }));
+        assert!(s.stats(&viola(&s)).keywords.contains(&Keyword::Indestructible), "Fleeting Song");
+    }
+
+    /// S+ #63 Overdrive Dome: awake, its controller's Spells resolve two more times (R3556001).
+    const DOME: &str = "stinkyscapeplus-063";
+
+    /// R5865455, B-16: she counts a Note's live Echo, not its face: a base Note under an Echo aura resolves
+    /// three times and is tracked three times.
+    #[test]
+    fn r5865455_a_base_note_under_an_echo_aura_is_tracked_per_resolution() {
+        let mut s = scenario(json!({
+            "seed": "viola",
+            "p1": {
+                "hand": [ID, HARMONY_NOTE],
+                "backrow": [{ "def": DOME, "faceUp": true }],
+                "mana": 10,
+                "library": filler(6),
+            },
+            "p2": { "hand": filler(1), "mana": 10, "library": filler(6) },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        let note = held(&s, HARMONY_NOTE);
+        s.play(ID, json!({ "modes": [BALLAD] }));
+        s.play(note[0].as_str(), json!({}));
+        assert_eq!(tracked_plays_of(&viola(&s)).len(), 3);
     }
 
     fn ballad_after(notes: [&str; 3]) -> Scenario {
