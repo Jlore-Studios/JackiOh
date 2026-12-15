@@ -7,17 +7,35 @@ import { useId, useState, type ReactElement } from "react";
 import { readerName } from "../../cards/chinese.ts";
 import { formatNumber, t } from "../../i18n/i18n.ts";
 import { ChangeList } from "../../patches/ChangeList.tsx";
-import { useLoaded, usePatchSource } from "../../patches/context.tsx";
-import { loadNewestChanges, type ChangedCard, type NewestChanges } from "../../patches/deckChanges.ts";
-import { DECK_PATCH_BADGE, DECK_PATCH_CARDS, deckPatchCardId } from "./testids.ts";
+import { useLoaded, usePatchSource, type Loaded } from "../../patches/context.tsx";
+import { deckChanges, loadNewestChanges, type ChangedCard, type DeckRef, type NewestChanges } from "../../patches/deckChanges.ts";
+import { DECK_PATCH_BADGE, DECK_PATCH_CARDS, DECK_PATCH_ERROR, DECK_PATCH_RETRY, deckPatchCardId } from "./testids.ts";
 
 import "../../patches/patches.css";
 
-/** The newest patch's changes while it is the catalog the builder shows; null while loading or failed. */
-export function useNewestChanges(catalogVersion: string): NewestChanges | null {
+/** The newest patch's changes while it is the catalog the builder shows: ready with null when it is not, loading, or failed with its retry. */
+export function useNewestChanges(catalogVersion: string): Loaded<NewestChanges | null> {
   const source = usePatchSource();
-  const read = useLoaded(`newest-changes:${catalogVersion}`, () => loadNewestChanges(source, catalogVersion));
-  return read.status === "ready" ? read.value : null;
+  return useLoaded(`newest-changes:${catalogVersion}`, () => loadNewestChanges(source, catalogVersion));
+}
+
+/** A deck's badge from the patch-history read: nothing while it loads, the notice with Try again when it failed. */
+export function DeckPatchSlot({ deck, patch }: { deck: DeckRef & { id: string }; patch: Loaded<NewestChanges | null> }): ReactElement | null {
+  if (patch.status === "loading") return null;
+  if (patch.status === "error") {
+    return (
+      <div className="patch-status">
+        <p role="alert" data-testid={DECK_PATCH_ERROR} data-deck={deck.id}>
+          {t("The newest patch's changes didn't load.")}
+        </p>
+        <button type="button" className="patch-retry" data-testid={DECK_PATCH_RETRY} data-deck={deck.id} onClick={patch.retry}>
+          {t("Try again")}
+        </button>
+      </div>
+    );
+  }
+  if (patch.value === null) return null;
+  return <DeckPatchBadge deckId={deck.id} cards={deckChanges(deck, patch.value)} version={patch.value.version} />;
 }
 
 export default function DeckPatchBadge({

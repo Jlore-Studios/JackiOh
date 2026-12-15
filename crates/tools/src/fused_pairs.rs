@@ -491,16 +491,18 @@ fn pair_reproduce(pairs: &[(String, String)], at: u32) -> String {
 fn play_pairs_watched(pairs: &[(String, String)]) -> Vec<Result<usize, PairFailure>> {
     register_all();
     let ran = u32::try_from(pairs.len()).expect("more changed pairs than a u32 counts");
+    let owned = pairs.to_vec();
     crate::seed_watch::watched(
         "fused pairs changed",
         0,
         ran,
         |at| pair_reproduce(pairs, at),
-        |at| {
-            let (body, text) = &pairs[at as usize];
+        move |at| {
+            let (body, text) = &owned[at as usize];
             play_pair(body, text)
         },
     )
+    .into_complete_or_exit()
 }
 
 /// Tallies played pairs: the failures in `pairs`' order and the actions taken.

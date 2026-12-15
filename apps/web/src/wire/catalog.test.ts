@@ -2,7 +2,7 @@
 // newest one, the lean picks, and the pure text helpers. One `it` per rule, reading the
 // engine's own set table through `./engineConfig.ts` (CLAUDE.md rule 9).
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { SHIPPED_SETS } from "./engineConfig.ts";
 import {
@@ -18,6 +18,46 @@ import {
   paramPlaceholders,
   setShips,
 } from "./catalog.ts";
+
+type CatalogModule = typeof import("./catalog.ts");
+
+/**
+ * The module as a page load builds it, inside the test that reads it (`vi.resetModules()`): Stryker runs a
+ * mutant of a value built at load (the "newest" pick's word, the placeholder pattern) only against the tests
+ * that load its module (#3518), which the file's own import is not (`settings/accountSync.test.tsx`).
+ */
+async function freshCatalog(): Promise<CatalogModule> {
+  vi.resetModules();
+  return import("./catalog.ts");
+}
+
+describe("what the module builds as it loads", () => {
+  it("R924000 the pick newest is written newest, the word the server and the practice worker read", async () => {
+    const catalog = await freshCatalog();
+
+    expect(catalog.LEAN_NEWEST).toBe("newest");
+    expect(catalog.isLeanPick("newest")).toBe(true);
+  });
+
+  it("R482 a placeholder is a key that starts with a letter, written alone or with both its wordings", async () => {
+    const { fillParams, paramPlaceholders } = await freshCatalog();
+
+    expect(paramPlaceholders("Deal {damage} damage. Draw {draw|card|cards}. Gain {x2|point|points}.")).toStrictEqual([
+      { key: "damage" },
+      { key: "draw", one: "card", many: "cards" },
+      { key: "x2", one: "point", many: "points" },
+    ]);
+    // Not placeholders: a key that starts with a digit, and a single wording.
+    expect(paramPlaceholders("{2x} {draw|card}")).toStrictEqual([]);
+    const def = {
+      params: [{ key: "draw", base: 2, radiant: 1, better: "up" as const }],
+      base: { keywords: [], text: "Draw {draw|card|cards}." },
+      radiant: { keywords: [], text: "Draw {draw|card|cards}." },
+    };
+    expect(fillParams(def, "base")).toBe("Draw 2 cards.");
+    expect(fillParams(def, "radiant")).toBe("Draw 1 card.");
+  });
+});
 
 describe("opponentOf", () => {
   it("flips the seat", () => {
@@ -74,7 +114,8 @@ describe("keywords", () => {
 
 describe("params", () => {
   it("lists every placeholder in order", () => {
-    expect(paramPlaceholders("Deal {damage} damage. Draw {draw|card|cards}.")).toEqual([
+    // Strict: a plain placeholder carries no wording keys at all, not undefined ones.
+    expect(paramPlaceholders("Deal {damage} damage. Draw {draw|card|cards}.")).toStrictEqual([
       { key: "damage" },
       { key: "draw", one: "card", many: "cards" },
     ]);
@@ -101,6 +142,13 @@ describe("params", () => {
       radiant: { keywords: [], text: "Deal 3 damage." },
     };
     expect(fillParams(plain, "base")).toBe("Deal 3 damage.");
+    // A card with no params leaves every placeholder its text writes as written.
+    const unparamed = {
+      base: { keywords: [], text: "Deal {damage} damage. Draw {draw|card|cards}." },
+      radiant: { keywords: [], text: "Deal {damage} damage." },
+    };
+    expect(fillParams(unparamed, "base")).toBe("Deal {damage} damage. Draw {draw|card|cards}.");
+    expect(fillParams({ ...unparamed, params: [] }, "radiant", { damage: 2 })).toBe("Deal {damage} damage.");
     const def = {
       params: [{ key: "damage", base: 3, radiant: 5, better: "up" as const }],
       base: { keywords: [], text: "Deal {unknown} damage." },

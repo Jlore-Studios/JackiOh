@@ -2169,6 +2169,8 @@
   "Removed": "移除",
   "Loading this patch's cards…": "正在加载本次更新的卡牌…",
   "This patch's cards didn't load.": "本次更新的卡牌未能加载。",
+  "The newest patch's changes didn't load.": "最新更新的改动未能加载。",
+  "The card details didn't load.": "卡牌详情未能加载。",
   "Loading this card…": "正在加载这张牌…",
   "This card didn't load.": "这张牌未能加载。",
   "Find a card in {version}": "在{version}中查找卡牌",

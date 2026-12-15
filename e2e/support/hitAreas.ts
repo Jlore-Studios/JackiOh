@@ -24,7 +24,7 @@ export const HIT_AREA_MEDIA = `${COARSE_POINTER_QUERY}, ${upTo("phone")}`;
 const TOUCH_POINTS = 5;
 
 type Box = { left: number; top: number; right: number; bottom: number };
-type Control = { el: Element; name: string; own: Box; shown: Box; hit: Box; exempt: boolean };
+type Control = { el: Element; name: string; own: Box; shown: Box; hit: Box; taps: Box; exempt: boolean };
 
 const boxOf = (el: Element): Box => {
   const { left, top, right, bottom } = el.getBoundingClientRect();
@@ -58,16 +58,22 @@ function hitBox(win: Window, el: Element): Box {
   return labelsOf(el).reduce((sum, label) => union(sum, hitBox(win, label)), hit);
 }
 
-/** The part of `el` the window and its clipping ancestors show; null when none is (scrolled out of its region). */
-function shownBox(win: Window, el: Element): Box | null {
-  let shown = { ...boxOf(el) };
-  shown = { left: Math.max(shown.left, 0), top: Math.max(shown.top, 0), right: Math.min(shown.right, win.innerWidth), bottom: Math.min(shown.bottom, win.innerHeight) };
+/** The part of `box` that `el`'s clipping ancestors leave: what they clip takes no tap and shows nothing. */
+function clipped(win: Window, el: Element, box: Box): Box {
+  let left = box;
   for (let up = el.parentElement; up !== null; up = up.parentElement) {
     const style = win.getComputedStyle(up);
     const clip = boxOf(up);
-    if (style.overflowX !== "visible") shown = { ...shown, left: Math.max(shown.left, clip.left), right: Math.min(shown.right, clip.right) };
-    if (style.overflowY !== "visible") shown = { ...shown, top: Math.max(shown.top, clip.top), bottom: Math.min(shown.bottom, clip.bottom) };
+    if (style.overflowX !== "visible") left = { ...left, left: Math.max(left.left, clip.left), right: Math.min(left.right, clip.right) };
+    if (style.overflowY !== "visible") left = { ...left, top: Math.max(left.top, clip.top), bottom: Math.min(left.bottom, clip.bottom) };
   }
+  return left;
+}
+
+/** The part of `el` the window and its clipping ancestors show; null when none is (scrolled out of its region). */
+function shownBox(win: Window, el: Element): Box | null {
+  const own = boxOf(el);
+  const shown = clipped(win, el, { left: Math.max(own.left, 0), top: Math.max(own.top, 0), right: Math.min(own.right, win.innerWidth), bottom: Math.min(own.bottom, win.innerHeight) });
   return shown.right - shown.left > SLACK_PX && shown.bottom - shown.top > SLACK_PX ? shown : null;
 }
 
@@ -88,7 +94,8 @@ function controlsOf(win: Window): Control[] {
     const shown = shownBox(win, el);
     if ((modal !== undefined && !modal.contains(el)) || style.visibility === "hidden" || style.pointerEvents === "none" || shown === null) continue;
     const own = labelsOf(el).reduce((sum, label) => union(sum, boxOf(label)), boxOf(el));
-    controls.push({ el, name: nameOf(el), own, shown, hit: hitBox(win, el), exempt: el.matches(EXEMPT) });
+    const hit = hitBox(win, el);
+    controls.push({ el, name: nameOf(el), own, shown, hit, taps: clipped(win, el, hit), exempt: el.matches(EXEMPT) });
   }
   return controls;
 }
@@ -114,7 +121,8 @@ export function hitAreaProblems(win: Window): string[] {
       if (o.y > 0 && n.own.left >= c.own.right - SLACK_PX) reach.right = Math.min(reach.right, (n.own.left + c.own.right) / 2);
       if (o.x > 0 && n.own.bottom <= c.own.top + SLACK_PX) reach.top = Math.max(reach.top, (n.own.bottom + c.own.top) / 2);
       if (o.x > 0 && n.own.top >= c.own.bottom - SLACK_PX) reach.bottom = Math.min(reach.bottom, (n.own.top + c.own.bottom) / 2);
-      const covered = overlap(c.hit, n.shown);
+      // A band a scrolling region clips at its edge (a link at the foot of /login's, over a phone's tab bar) takes no tap there.
+      const covered = overlap(c.taps, n.shown);
       if (covered.x > SLACK_PX && covered.y > SLACK_PX) problems.push(`${c.name}: its hit area covers ${n.name}`);
     }
     const size = `${(c.hit.right - c.hit.left).toFixed(PX_DIGITS)}x${(c.hit.bottom - c.hit.top).toFixed(PX_DIGITS)} px`;

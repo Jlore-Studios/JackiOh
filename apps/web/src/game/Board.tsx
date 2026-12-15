@@ -54,6 +54,7 @@ import AudioToggle from "../audio/AudioToggle.tsx";
 import { getAudioEngine } from "../audio/engine.ts";
 import { FriendsButton } from "../together/FriendsButton.tsx";
 import { formatNumber, formatSeconds, t } from "../i18n/i18n.ts";
+import { BadgeBubble } from "./badgeBubble.tsx";
 import { EventTag } from "./EventTag.tsx";
 import { FOCUS_HOME } from "./focusKeeper.ts";
 import { ActingProvider } from "./spent.ts";
@@ -61,6 +62,7 @@ import { KeywordLossProvider, keywordLossesFrom } from "./keywordLoss.ts";
 import { AwakeningProvider, awakeningsFrom } from "./awakening.ts";
 import { WearerProvider, seatDeckCosmetics, useSeatDeckCosmetics, type Wear } from "./wearer.ts";
 import Backdrop from "./Backdrop.tsx";
+import { listSeparator } from "../cards/chinese.ts";
 import { DEFAULT_CARD_COSMETICS, useCosmetics, useLoopMotion, useOwnsAccountCosmetic } from "../cards/cosmetics.ts";
 import { REST_LOOP_RANK } from "../cards/motionSlots.ts";
 import { hinderedCrystals } from "../fx/manaMarks.ts";
@@ -364,6 +366,15 @@ function Pile({
   // R1639000: an empty deck that has dealt fatigue says how much in its label as well as its badge.
   const fatigued = restingFatigue(count, fatigue);
   const named = fatigued === null ? label : t("{label}, Fatigue {count}", { label, count: formatNumber(fatigued) });
+  // #7414: the tap bubble's words for a pile no tap can open: its name, its count and its Fatigue
+  // line, from the keys the list titles and the badge already use (no new i18n key, so zh-CN.json
+  // needs no entry), joined as a phrase list in the reader's language. Every number is in the
+  // reader's digits (#6937). `title` is the pile's name: the browse title where the view lists one,
+  // else the label (CLAUDE.md rule 7: the opponent's deck is a count, so no browse is read for it).
+  const counted = count === 1
+    ? t("{title}: {count} card", { title, count: formatNumber(count) })
+    : t("{title}: {count} cards", { title, count: formatNumber(count) });
+  const note = fatigued === null ? counted : `${counted}${listSeparator()}${t("Fatigue {count}", { count: formatNumber(fatigued) })}`;
   const inspect = useInspectTrigger(
     listing === undefined
       ? null
@@ -383,6 +394,48 @@ function Pile({
   const open = (event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>): void => {
     inspect.openSheet(event.currentTarget);
   };
+
+  const pileInner = (
+    <>
+      {/* WCAG 2.5.3 (#757): the shown words read "Deck 17", not "Deck17", so the name holds them;
+          a flex box draws no space between its items, so the layout is unchanged. */}
+      <span className="pile-label">{label}</span>{" "}
+      <span className="pile-n" data-testid={testId}>
+        {formatNumber(count)}
+      </span>
+      {riffle ? (
+        <span className="pile-riffle" aria-hidden="true">
+          {Array.from({ length: RIFFLE_LEAVES }, (_unused, k) => (
+            <i key={k} className="pile-riffle-leaf" style={{ "--k": k } as CSSProperties} />
+          ))}
+        </span>
+      ) : null}
+      {children}
+      <EventTag host={regionId} animating={animating?.get(regionId)} />
+    </>
+  );
+
+  // #7414: a pile no tap can open (the opponent's deck, an empty pile) keeps its words in a tap
+  // bubble (BadgeBubble, #6988): the same name, count and Fatigue line the hover title holds, and
+  // no entry is listed or revealed. A browsable pile keeps its button, its key handler and its
+  // sheet, with no tab stop or dialog promise added here.
+  if (!browsable) {
+    return (
+      <BadgeBubble
+        note={note}
+        className="pile"
+        data-card-back={back}
+        // The preview replaces the native tooltip; with previews off, the label comes back.
+        title={named}
+        data-testid={regionId}
+        data-fatigue={fatigue}
+        data-animating={animating?.get(regionId)}
+        data-glow={plays === undefined ? glow : glowAttr(plays.highlight, regionId)}
+      >
+        {pileInner}
+      </BadgeBubble>
+    );
+  }
 
   return (
     <>
@@ -412,21 +465,7 @@ function Pile({
             : undefined
         }
       >
-        {/* WCAG 2.5.3 (#757): the shown words read "Deck 17", not "Deck17", so the name holds them;
-            a flex box draws no space between its items, so the layout is unchanged. */}
-        <span className="pile-label">{label}</span>{" "}
-        <span className="pile-n" data-testid={testId}>
-          {formatNumber(count)}
-        </span>
-        {riffle ? (
-          <span className="pile-riffle" aria-hidden="true">
-            {Array.from({ length: RIFFLE_LEAVES }, (_unused, k) => (
-              <i key={k} className="pile-riffle-leaf" style={{ "--k": k } as CSSProperties} />
-            ))}
-          </span>
-        ) : null}
-        {children}
-        <EventTag host={regionId} animating={animating?.get(regionId)} />
+        {pileInner}
       </span>
       {inspect.overlay}
     </>
