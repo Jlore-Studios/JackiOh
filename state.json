@@ -80210,6 +80210,10 @@
       "7582": {
         "at": "2026-12-15T21:40:01Z",
         "why": "Confirmed the duplicated trim-and-strip-slash normalization in crates/server/src/api/cors.rs:41 and :49 with existing tests in crates/server/tests/api/cors.rs and no overlap or ruling, so the one-helper refactor is sound and behavior-neutral under R162."
+      },
+      "7583": {
+        "at": "2026-12-15T21:40:44Z",
+        "why": "Confirmed on main: concealed_copy_findings at invariants.rs:3070 has no caller in crates/tools, while monitor.hidden at invariants.rs:6102 already samples fuzz states at fuzz.rs:2001-2002 for 1v1 and Duos."
       }
     },
     "auto_approved": [
