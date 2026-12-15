@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { useLayoutEffect, useState, type ReactElement } from "react";
+
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -634,6 +636,56 @@ describe("R3207002 one rematch poll per match id", () => {
     await settle({ advance: PERIOD });
     expect(reads()).toBe(3);
     expect(vi.mocked(navigate)).toHaveBeenCalledTimes(1);
+  });
+
+  it("R672 an answer that lands after the commit that removed the buttons and the watcher navigates nowhere", async () => {
+    // A series game's answer unmounts both in an update React commits outside `act`, which leaves the poll in
+    // a passive effect a task later; the agreed answer is released in that gap, from the commit itself.
+    const release: Array<(answer: RematchStatusResponse) => void> = [];
+    vi.mocked(rematchStatus).mockImplementation(
+      () =>
+        new Promise<RematchStatusResponse>((resolve) => {
+          release.push(resolve);
+        }),
+    );
+    const agreed = statusOf({ youOffered: 1, opponentOffer: 1, matchId: "match-9" });
+    function ReleaseOnCommit({ shown }: { shown: boolean }): null {
+      useLayoutEffect(() => {
+        if (!shown) for (const answer of release) answer(agreed);
+      }, [shown]);
+      return null;
+    }
+    let hide = (): void => undefined;
+    function Host(): ReactElement {
+      const [shown, setShown] = useState(true);
+      hide = () => {
+        setShown(false);
+      };
+      return (
+        <>
+          {shown ? <RematchButtons token={TOKEN} matchId={MATCH_ID} connection="open" ranked /> : null}
+          {shown ? <RematchWatcher token={TOKEN} matchId={MATCH_ID} /> : null}
+          <ReleaseOnCommit shown={shown} />
+        </>
+      );
+    }
+    render(<Host />);
+    await settle();
+    expect(release).toHaveLength(1);
+
+    const actEnvironment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    const before = actEnvironment.IS_REACT_ACT_ENVIRONMENT;
+    actEnvironment.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      hide();
+      await waitFor(() => {
+        expect(screen.queryByTestId(rematchTestid.offer)).toBeNull();
+      });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    } finally {
+      actEnvironment.IS_REACT_ACT_ENVIRONMENT = before;
+    }
+    expect(vi.mocked(navigate)).not.toHaveBeenCalled();
   });
 
   it("R3207002 each match id has its own poll", async () => {
