@@ -47986,6 +47986,7 @@
         "by": "`claude` (strong)",
         "sha": "7579989306c7c9a01c07f9183aa030e1ac9751c9"
       },
+      "closed_at": "2026-12-15T16:12:56Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -48006,6 +48007,7 @@
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-1",
+      "merged": true,
       "own_review": {
         "claimed": true,
         "claimed_at": "2026-12-15T15:56:35Z",
