@@ -205,7 +205,7 @@ mod tests {
             }
 
             #[test]
-            fn r831001_r3139000_c_4_palantirs_base_face_steals_this_at_2_with_no_prompt_and_casts_it_at_your_hero() {
+            fn r831001_r7203003_c_4_palantirs_base_face_steals_this_at_1_with_no_prompt_and_casts_it_at_your_hero() {
                 // The (1) Cost Wildfire is the Cost Palantir answers (R7203003).
                 let mut s = scenario(json!({ "p1": { "hand": [WILDFIRE, FILLER] }, "p2": { "backrow": [PALANTIR], "hand": [FILLER] } }));
                 let wildfire = s.card(WILDFIRE).clone();

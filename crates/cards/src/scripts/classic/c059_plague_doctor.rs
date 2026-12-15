@@ -93,6 +93,7 @@ mod tests {
     const VANILLA: &str = "core-008";
     const PAWN: &str = "core-096"; // My Pawn: answers only an attack that would be lethal
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5).
+    const REWIND: &str = "classic-054";
 
     fn hits(s: &Scenario, target_id: &str) -> Vec<Value> {
         s.events()
@@ -371,5 +372,44 @@ mod tests {
                 s.expect_health(PlayerId::P2, 11);
             }
         }
+    }
+
+    /// C #54 Rewind runs a graveyard Doctor's Cry: its placement finds nothing, so N is the field's alone.
+    #[test]
+    fn rewound_from_the_graveyard_its_placement_finds_nothing_and_adds_nothing_to_n() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [REWIND, ANCHOR],
+                    "graveyard": [{ "def": DOCTOR, "radiant": radiant }],
+                    "field": [{ "def": VANILLA, "counters": { "plague": 2 } }],
+                },
+                "p2": { "hand": [ANCHOR], "field": [MENACE] },
+            }));
+            let doctor = s.card(DOCTOR).id.clone();
+            let menace = s.card(MENACE).id.clone();
+
+            s.play(REWIND, json!({ "targets": pick::id(&doctor) }));
+            s.answer(json!(menace));
+
+            s.expect_in_zone(&doctor, "graveyard");
+            assert_eq!(hits(&s, &menace), vec![json!(2)], "radiant {radiant}");
+        }
+    }
+
+    /// With no Plague Counter on the field, a rewound graveyard Doctor deals no hit (R63).
+    #[test]
+    fn r63_rewound_from_the_graveyard_with_no_counter_on_the_field_it_deals_no_hit() {
+        let mut s = scenario(json!({
+            "p1": { "hand": [REWIND, ANCHOR], "graveyard": [DOCTOR] },
+            "p2": { "hand": [ANCHOR], "field": [MENACE] },
+        }));
+        let doctor = s.card(DOCTOR).id.clone();
+        let menace = s.card(MENACE).id.clone();
+
+        s.play(REWIND, json!({ "targets": pick::id(&doctor) }));
+        s.answer(json!(menace));
+
+        assert_eq!(all_hits(&s), 0);
     }
 }
