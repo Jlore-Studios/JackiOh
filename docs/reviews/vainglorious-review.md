@@ -1,4 +1,83 @@
-# JackiOh review — 2026-12-15 — `vainglorious` at 153fccc6 (pull request #7381)
+# JackiOh review — Vainglorious (pull request #7381)
+
+Two passes. The second pass, at the pull request's new head, is the one that binds. The first pass, at 153fccc6, is kept below it as the record its fixes answer.
+
+---
+
+# Second pass — 2026-12-15 — `vainglorious` at 9dd7b346
+Scope: the same as the first pass (Part A A1.3, A1.4 and A2 as they touch the set; Part B B3, B4 and B8; Vainglorious only), re-run over the 103 commits since 153fccc6 (208 files). Every first-pass finding was re-checked against the code.
+Verdict: **FAIL**
+
+BLOCKER ids: C-1.
+
+The set stays Held. Shipping it needs the owner's own yes.
+
+## Second-pass findings
+
+| ID | Severity | Location (file:line or SPEC §) | Expected (SPEC §) | Observed | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| C-1 | BLOCKER | `cargo jackioh fuzz --seeds 200` (B8); `crates/cards/src/scripts/vainglorious/c080_4_mechanic_break_v2.rs:36-39, 106` | B8: the fuzz is green. A3.6: a self-growing effect has a terminator. | The plain fuzz exits 1: "the changed cards' Radiant rotation: 1 of 6 seeds failed". Seed 4, with #80 forced Radiant into both decks, fails at step 201 (endTurn): "left a largest number of 3036 on stinkyscapeplus-127, past GROWTH_NUMBER_BOUND (2000): runaway growth inside one action". The hook that runs is an `endOfTurn` on S+ #127 Corvus, which prints none: `buffed … attack 366, health 1528`, a doubling. The forced #80's line (#80 → #80.1 → #80.4 Mechanic Break mk2) grants exactly that, "End of turn: Double this one's Attack and Health" (`GRANT_KEY = "doubleAtEndOfTurn"`). That grant doubles every turn without bound. The trace was not followed past the hook. | `cargo jackioh fuzz --from 4 --seeds 1 --cards vainglorious-080 --radiant`: "0 panic(s) … 1 past a growth bound" |
+| C-2 | MAJOR | Required checks on 9dd7b346 (CLAUDE.md rule 12) | Each of `rust`, `web`, `e2e smoke`, `db`, `bot selftest` green on the head | Only `bot selftest` has completed (success). `rust`, `web`, `db` and `e2e smoke` have not reported: their run waits behind the runner gate. 3 runs have succeeded, 14 were skipped and 1 is waiting. This is the first pass's B-14, still open. | `gh api repos/…/commits/9dd7b346…/check-runs` |
+| C-3 | MINOR (designer review owed) | §8.16 #91.1–#91.4; R5865453; #7316 | VG4.4: "the Heroic part designs them … the designer reviews them" | Coronation's four assistants are built and tested. R5865453 and §8.16 now agree that the build designs them (the first pass's B-10). The designer has not reviewed them on #7316. #91.1 Black Cat Charm's Radiant face is weaker in its draws (Unlucky 1, more tails) by design: tails feed Miho's Mighty, R5236020. The designer should confirm that this meets §5.2. Its card tests prove the coins and draws, but not that a tails is counted as Miho's Unlucky outcome; the engine's R5865402 tests cover that count in general. | `c091_1_black_cat_charm.rs:87-90` |
+| C-4 | MINOR | `spec/08-catalog/8.16-vainglorious.md:3` (A2.2) | The intro's counts match the census | The intro still says "26 tokens". The census now counts 30: `catalog check` prints "Vainglorious (not shipped yet, R1420): 92 cards + 30 tokens". VG1 says 30. | §8.16 line 3 |
+| C-5 | MINOR | §8.16 #69 cells; catalog text (the first pass's A-8, open) | R5865209 and VG2 #69: additive (7, 8, 9 / 14, 16, 18) | The row still reads "each attack dealing 15% more than the last", which reads as compounding. The code and test are additive: `devastation_flail_attacks_three_times_each_harder` asserts 7/8/9 and 14/16/18. | §8.16 row 69 |
+| C-6 | MINOR | `crates/cards/src/scripts/vainglorious/c023_bonesaw.rs` tests | B3.3: each clause tested | Bonesaw's Equip choice ("Equipped, the host carries both and counts its own", per its header) has no test of its own. It shares Sorrow Blade's `choose_one`, which #22 tests. The three tests cover the gain, the third-attack Ignores Taunt and the Radiant gain with Frenzy. | `c023_bonesaw.rs` mod tests |
+| C-7 | MINOR (owed by designer) | #7316 (the first pass's A-1 to A-4) | — | Still open: #4 and #4.2–#4.5 text, Book of Healing, the names-only list of 18, the VG4.5 confirmations, and Cast on Discard for shipped cards. The brief lets the set ship without them. | #7316 |
+
+## First-pass findings, re-checked at 9dd7b346
+
+| First pass | Status | Evidence |
+| --- | --- | --- |
+| B-1 #23 Bonesaw stub | fixed | Built (R5865906): the gain, the third attack's Ignores Taunt mark, and choose one through #22's `choose_one`. 3 tests; see C-6. |
+| B-2 #69 Yates stub | fixed | Built (R5865990–R5865993, R5865938–R5865941): 10 tests cover each option, Mighty and the Flail's 7/8/9 and 14/16/18. The M/O/U/S/E opening is in the engine's `r5865401_*` (`vg_heroic_terms.rs:463, 488`). |
+| B-3 #80.4 first effect | fixed | `BUILT = [0, 1, 2, 3]`; `r5865965_effect_0_makes_the_unit_an_animated_field_spell` and `r5865965_the_chosen_unit_becomes_an_animated_field_spell`. The card is now named Mechanic Break mk2 (R5519000's marks). |
+| B-4, B-5 Mighty terms not tuned | fixed | `heroic.rs` `mighty_unlucky_needed` and `mighty_tribute` read `declared_or` (R5865754); `r5865754_mighty_waits_for_the_tuned_unlucky_count` and `r5865754_mighty_pays_the_tuned_tribute`. |
+| B-6 Vox strike back | fixed | `combat.rs:941` chains the strike back (R5865857); `r5865857_radiant_its_strike_back_chains_too` and the engine's `r5865857_voxs_strike_back_jumps_through_the_attackers_adjacent_group`. |
+| B-7 Viola lullaby test | passes now | It failed reproducibly at 153fccc6 (left 1, right 2). At 9dd7b346 it is among the 509 that pass. |
+| B-8 thirteen cross tests | fixed | `cargo test -p jackioh-cards --test cards`: 1398 passed, 0 failed. The test edits were read for rule 12: each new entry in `aura_label.rs`, `card_text.rs`, `catalog.rs` and `references.rs` is an allowlist line with its reason, or a landed id. The `params.rs` change exempts an Immutable card's numbers, as `numbers_on` already does (`crates/engine/src/numbers.rs:326-335`, "Immutable: none (B3.4 rule 2)"), so it weakens no assertion. |
+| B-9 handicap seed 89 | fixed | `fuzz --seeds 200 --handicap`: 200 passed, 0 failed; `--from 89 --seeds 1 --handicap`: passed (R5865937). |
+| B-10 Coronation assistants | fixed (designer review owed, C-3) | #91.1–#91.4 built and tested; R5865453 rewritten; §7 has the four rows. |
+| B-11 Lance Crystal-Item | fixed | The tests play VG #55 (`CRYSTAL_ITEM`, `c016_lance.rs:45, 118-120`). |
+| B-12 Viola Discord and Radiant tracking | fixed | `discord_casts_a_discord_note_she_tracks`, `r5865455_a_radiant_note_is_tracked_as_three`, `r5865455_a_base_note_under_an_echo_aura_is_tracked_per_resolution`, `r5865455_a_note_spending_a_one_shot_echo_grant_is_tracked_per_resolution`. |
+| B-13 Make-a-Wish ranking | fixed | `adds_the_top_of_the_ranking` asserts the arrival equals `ranked.first()` (`c083:85-106`). |
+| B-14 CI not run | open | See C-2. |
+| B-15 debug print | fixed | No `eprintln!` in `scripts/vainglorious/`; the integrator reports a scan in `acceptance.rs`. |
+| B-16 Viola Echo count | fixed | It now counts granted repeats (`c054_viola.rs:169`, `RADIANT_NOTE_RESOLUTIONS + granted`), tested as above. |
+| B-17 #3's vacuous tests | changed | `c003_3_mans_truther.rs` reworked (29 lines). Not re-read clause by clause. |
+| B-18 clause-level gaps | addressed | 50 of the set's scripts gained tests. Spot-checked: #72's Burn amount is asserted (`c072:197-199`); #73 and #76 have `r5865701_a_potion_that_cannot_aim_there_is_not_cast_and_the_use_is_spent`; #13 has `r5865907_destroyed_as_it_attacks…` and `r64_a_blade_with_no_open_unit_zone_takes_the_backrow`; #92 has `the_granted_keywords_end_with_the_turn`. The other items were not re-verified one by one. |
+| A-5 VG2 #18 | fixed | VG2 #18 now puts the Star "on the enemy's side (R5865707)". |
+| A-6 VG2 #81.5 | fixed | VG2 now reads "rank by printed Attack plus Health, then cost (R5865310)". |
+| A-7 #78.3 "a target" | fixed | VG2 #78.3: "heals one target its caster picks, a hero or a Unit (R19)". |
+| A-8 #69 wording | open | C-5. |
+| A-9 rarity sentence | fixed | §8.16 now states "26 Common, 31 Rare, 21 Epic, 9 Legendary and 5 Mythic, the tokens apart". |
+| A-10 Viola's songs | unchanged | Still in VG2 and R5865456 only. MINOR, not repeated above. |
+| A-1 to A-4 | open, the designer's | C-7. |
+
+## Second-pass coverage of checks
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| B3.1, B3.2 | pass | `jackioh-cards` builds; 117 scripts for 117 entries (92 cards less held #4, plus 26 tokens); no stub left (`grep STUB` finds none). |
+| B3.3 tests run | pass | `cargo test -p jackioh-cards vainglorious`: 509 passed, 0 failed. `cargo test -p jackioh-cards --test cards`: 1398 passed, 0 failed. |
+| B3.3 conformance | pass but MINOR C-6 | Re-read for every first-pass BLOCKER and MAJOR and for the new #91.1–#91.4 (each implements its §8.16 row on both faces). |
+| A1.3 / A1.4 | pass but MINOR C-4, C-5 | The new tokens #91.1–#91.4 are the build's design (VG4.4), with no source text to diff. §7 holds their four rows ("VG #91, with #38 Miho", etc.); `r279` passes. |
+| A2.2 | MINOR C-4 | `catalog check`: 92 cards + 30 tokens, 26/31/21/9/5, outside the totals. |
+| B4 | pass | `cargo jackioh spec check`: "3466 rulings, 7926 proofs, 92477 citations in 5882 files, 39053 links: ok". |
+| B8 | **FAIL** (plain) | `fuzz --seeds 200`: exit 1 (C-1); its Duos pass ("0 failed") and fused-pair pass ("0 failed") are green. `fuzz --seeds 200 --handicap`: exit 0, "200 passed, 0 failed, 0 panic(s) … 0 invariant violation(s)". |
+| Other gates | pass | `catalog check` OK; `patches check` ok. |
+
+## Second-pass not verified
+
+The same limits as the first pass apply:
+- No workspace tests, clippy, fmt, web, e2e, db or bot suites.
+- The engine's `vg_*` rule tests were read, not run.
+- Fuzz at 200 seeds, not 1,000.
+- B-17 and most of B-18 were not re-read item by item.
+- C-1 was not traced past the hook it names.
+
+---
+
+# First pass — 2026-12-15 — `vainglorious` at 153fccc6 (pull request #7381)
 Scope: Part A (A1.3, A1.4, and A2 as it touches the set) and Part B (B3, B4, B8) for the held Vainglorious set only (tracker #5865; brief `docs/vainglorious-set.md`; source `JackiOh_Vainglorious_Cards.md`, v5 of 2026-12-14; `spec/08-catalog/8.16-vainglorious.md`; `crates/cards/src/scripts/vainglorious/`; R5865000–R5865999)
 Verdict: **FAIL**
 
