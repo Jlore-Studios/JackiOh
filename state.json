@@ -46936,9 +46936,11 @@
         "by": "`claude` (strong)",
         "sha": "9b2ce23a54052dc52df92b7cc939b2d792a20e6b"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T01:59:24Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-15T03:17:21Z",
         "family": "claude",
@@ -46948,6 +46950,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"git diff 7cd72f8946a6d32ec624119aa2f4a609a72f9948...HEAD; cat .bot-notes.md 2>/dev/null | head -30\"}\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -5; grep -rn \\\"ppm\\\\|ceiling\\\" crates/tools/README.md | head\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7408/crates/server/src/actor/rooms.rs\", \"old_string\": \"/// Frees each of `codes` in the caller's transaction through `release_ro\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo ok; git diff --stat\"}\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7408/*/tasks/bp659jql9.output | tail\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-7408/*/tasks/bp659jql9.output tail. To wait for a condition, use Monitor with an until-loop (e.g\u2026\n- Monitor: {\"command\": \"until grep -q . /tmp/claude-1001/-home-runner-work--temp-work-item-7408/*/tasks/bp659jql9.output; do sleep 3; done; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7408/*/tasks/bp\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"timeout 110 bash -c 'until grep -q . /tmp/claude-1001/-home-runner-work--temp-work-item-7408/*/tasks/bp659jql9.output; do sleep 3; done'; tail -5 /tmp/claude-1001/-home-runner-work--temp\u2026\n- Bash: {\"command\": \"timeout 115 bash -c 'until grep -q . /tmp/claude-1001/-home-runner-work--temp-work-item-7408/*/tasks/bp659jql9.output; do sleep 3; done'; tail -5 /tmp/claude-1001/-home-runner-work--temp\u2026\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -4; echo rc=${PIPESTATUS[0]}\", \"timeout\": 400000}\n- Bash: {\"command\": \"cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -3\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: account teardown, unfriend and block share one challenge-room release\"} --> ## What changed Account deletion, unfriend and block each carried their own copy of the loop that frees an open challenge's room. They now share one helper, `release_rooms`, and\u2026"
       },
+      "interruptions": 0,
       "issue": 7408,
       "kind": "review",
       "live": "reviewing",
