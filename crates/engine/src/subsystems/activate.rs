@@ -191,8 +191,9 @@ fn sourced_abilities_of(
         None
     };
     let script = crate::scripts::script_of(state, card);
-    // The i-th ability is the i-th source's.
+    // The i-th ability is the i-th source's; R5865992's pile rotor after them.
     let sources = &script.activation_sources;
+    let rotor = crate::effects::rotate_pile_decl(state, card).filter(|_| wakes_by.is_none());
     activation_decls(&script)
         .into_iter()
         .enumerate()
@@ -207,6 +208,7 @@ fn sourced_abilities_of(
                 })
             })
         })
+        .chain(rotor.map(|decl| (decl, None)))
         .collect()
 }
 

@@ -96,3 +96,50 @@ pub fn switch_all_positions(args: SwitchAllPositionsArgs) -> Effect {
         }
     })
 }
+
+/// `moveToLane`'s argument.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct MoveToLaneArgs {
+    pub target: TargetSpec,
+    pub lane: i32,
+}
+
+/// R5865990 (VG #69 Wolf's Maw): a top Unit's pile steps whole to `lane` of its own row if that zone takes a
+/// move; a GIGA, wide, carried or Dormant Unit stays.
+pub fn move_to_lane(args: MoveToLaneArgs) -> Effect {
+    Effect::new("moveToLane", move |ctx| {
+        let Some(DamageTarget::Unit { instance }) = resolve_target(ctx, &args.target) else {
+            return;
+        };
+        let Some(from) = crate::zones::slot_of(ctx.state, &instance) else {
+            return;
+        };
+        let to = crate::zones::ZoneSlot {
+            lane: args.lane,
+            ..from
+        };
+        let on_top = crate::zones::card_at(ctx.state, from).is_some_and(|top| top.id == instance.id);
+        let stays = from.lane == args.lane
+            || !(1..=crate::config::UNIT_ZONES).contains(&args.lane)
+            || !on_top
+            || crate::giga::is_giga(&instance)
+            || crate::giga::is_wide(&instance)
+            || crate::zones::is_carried(ctx.state, &instance)
+            || crate::slumber::is_slumbering(&instance)
+            || !crate::zones::takes_move(ctx.state, to)
+            || crate::geometry::is_void(ctx.state, to)
+            || crate::giga::covering(ctx.state, to).is_some();
+        if stays || !crate::geometry::move_pile(ctx.state, from, &to) {
+            return;
+        }
+        ctx.events.push(crate::wire::GameEvent::UnitMoved {
+            instance_id: instance.id.clone(),
+            player: from.player,
+            row: from.row,
+            from_lane: from.lane,
+            to_lane: args.lane,
+        });
+    })
+}
