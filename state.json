@@ -51983,7 +51983,8 @@
     "7535": {
       "owner": "muse-2",
       "owner_since": "2026-12-15T17:10:54Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -78451,13 +78452,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-30T13:09:54Z",
-        "number": 2483,
-        "title": "Patch: the tab title says when a Conquest series is waiting for your deck pick",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-30T01:54:25Z",
         "number": 2423,
         "title": "Patch: the deck builder counts the deck's Units, Spells and Traps",
@@ -79849,6 +79843,13 @@
         "at": "2026-12-15T17:11:14Z",
         "number": 7534,
         "title": "Patch: the dashboard names the Traffic tab unconfirmed zone tag in its own type",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T17:11:24Z",
+        "number": 7535,
+        "title": "Patch: the series pick reads its numbers through the shared whole-number helper",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
