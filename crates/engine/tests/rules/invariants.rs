@@ -787,7 +787,6 @@ fn i9_a_game_over_that_is_not_the_result_is_flagged() {
     }
 }
 
-/// R7053001: I9 holds `wonBy` to the result: none on a concession, a card on a held win.
 #[test]
 fn r7053001_i9_holds_won_by_to_the_ending() {
     let start = playing("i9-won-by");
@@ -809,7 +808,6 @@ fn r7053001_i9_holds_won_by_to_the_ending() {
     assert_eq!(stray.len(), 1, "{stray:?}");
     assert!(stray[0].starts_with("I9 stray wonBy"), "{}", stray[0]);
 
-    // A held win's ending must name its card, and a card that is one.
     let mut won = result.state.clone();
     won.result = Some(GameResult {
         winner: Winner::P2,

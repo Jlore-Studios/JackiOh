@@ -22,8 +22,7 @@ pub struct WinGameArgs {
 /// cast (R70, §10.5 step 4); that instance only, gone with its memory (R215).
 pub const WIN_ON_PLAY_KEY: &str = "winOnPlay";
 
-/// R7053001: the card whose script `ctx` runs: a granter (R5696000), the resumed script (R127), else the
-/// running card's text (R1850000).
+/// R7053001: the card whose script `ctx` runs (R5696000, R127, R1850000).
 fn winning_card(ctx: &EffectContext<'_>) -> Option<String> {
     crate::grants::granter_of(ctx)
         .map(|(card, _)| card)
@@ -35,7 +34,7 @@ fn winning_card(ctx: &EffectContext<'_>) -> Option<String> {
         })
 }
 
-/// R850: win at the closing state check (R59); a hero at 0 loses first. R7053001: records its card.
+/// R850: win at the closing state check (R59); a hero at 0 loses first.
 pub fn win_game(args: WinGameArgs) -> Effect {
     Effect::new("winGame", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -59,7 +58,7 @@ pub struct AltWinArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// R848: an alternative win for the game (R458); several stack. R7053001: records its card.
+/// R848: an alternative win for the game (R458); several stack.
 pub fn alt_win(args: AltWinArgs) -> Effect {
     Effect::new("altWin", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -117,7 +116,7 @@ pub struct FleeArgs {
 }
 
 /// R1843002: escape and win, the other drawing or losing (`opponent`), at the closing state check (R59,
-/// R850). R7053001: records its card.
+/// R850).
 pub fn flee(args: FleeArgs) -> Effect {
     Effect::new("flee", move |ctx| {
         if ctx.sink.state.result.is_some() {

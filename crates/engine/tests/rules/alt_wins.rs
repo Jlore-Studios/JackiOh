@@ -159,10 +159,8 @@ mod r7053001_the_winning_card {
     use jackioh_engine::script::Effect;
     use jackioh_engine::testkit::golden::{events_text, hashed_state_text, view_texts};
 
-    /// One hook run: its `self_`, its resumed script, its controller and its effects.
     type Run<'a> = (Option<&'a CardInstance>, Option<&'a str>, PlayerId, Vec<Effect>);
 
-    /// Every run in order, then one settle and game-end check. Its events.
     fn runs(state: &mut GameState, runs: &[Run<'_>]) -> Vec<GameEvent> {
         let (mut events, mut rng) = events_and_rng(state);
         {
@@ -185,7 +183,6 @@ mod r7053001_the_winning_card {
         events
     }
 
-    /// The last `gameOver`'s `wonBy`.
     fn won_by(events: &[GameEvent]) -> Option<String> {
         events.iter().rev().find_map(|event| match event {
             GameEvent::GameOver { won_by, .. } => Some(won_by.clone()),
@@ -215,7 +212,6 @@ mod r7053001_the_winning_card {
         );
         assert_eq!(won_by(&events).as_deref(), Some("fx-1"));
 
-        // "Its controller loses": the card is named though the other seat wins.
         let mut state = new_game("r7053001-lose-game", None);
         let card = put_at(&mut state, "fx-2", slot(P1, Row::Units, 1));
         let lose = vec![win_game(json_as(json!({ "player": "enemy" })))];
@@ -226,7 +222,7 @@ mod r7053001_the_winning_card {
 
     #[test]
     fn r7053001_alt_win_names_its_modifiers_card() {
-        // fx-1's need is unmet, fx-2's met: the met modifier's card wins, not the first held.
+        // The met modifier's card wins, not the first held.
         let mut state = new_game("r7053001-alt-win", None);
         let unmet = put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
         let met = put_at(&mut state, "fx-2", slot(P1, Row::Units, 2));
@@ -256,12 +252,11 @@ mod r7053001_the_winning_card {
 
     #[test]
     fn r7053001_a_resumed_win_names_its_script() {
-        // No instance left (a delayed step, a death watch): the resumed script (R127).
+        // No instance left: the resumed script (R127).
         let mut state = new_game("r7053001-resumed", None);
         let events = runs(&mut state, &[(None, Some("fx-4"), P1, win())]);
         assert_eq!(won_by(&events).as_deref(), Some("fx-4"));
 
-        // A watched card as `self_`: still the script that ran, not the card it watches.
         let mut state = new_game("r7053001-watched", None);
         let watched = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
         let events = runs(&mut state, &[(Some(&watched), Some("fx-4"), P1, win())]);

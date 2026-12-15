@@ -78,7 +78,7 @@ fn own_claim_of(state: &GameState, player: PlayerId) -> Option<Claim> {
     side.fled.map(Claim::Fled)
 }
 
-/// R7053001: a held win's claim (effect, `AltWin` modifier id, flight), keying `GameState::win_cards`.
+/// R7053001: a held win's claim, keying `GameState::win_cards`.
 pub enum ClaimKey {
     WonByEffect(PlayerId),
     AltWin(String),
@@ -95,7 +95,7 @@ impl ClaimKey {
     }
 }
 
-/// R7053001: `card` holds the claim `key`; callers record a claim only as it is taken, keeping its first card.
+/// R7053001: `card` holds the claim `key`, recorded as it is taken.
 pub fn record_win_card(state: &mut GameState, key: ClaimKey, card: Option<String>) {
     if let Some(card) = card {
         state.win_cards.insert(key.text(), card);

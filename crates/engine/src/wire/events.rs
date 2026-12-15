@@ -1827,8 +1827,6 @@ mod tests {
         assert_eq!(GAME_EVENT_TYPES.len(), 99);
     }
 
-    /// R7053001: `wonBy` is on the wire only when a card's held win ended the game, so every other
-    /// ending reads as before.
     #[test]
     fn r7053001_won_by_rides_game_over_only_when_a_card_won() {
         let won = GameEvent::GameOver {
