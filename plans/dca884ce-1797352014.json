@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 7528,
+  "title": "Patch: one helper reads the JSON-backed counts the engine trusts",
+  "branch": "bot/issue-7528",
+  "thread": "**Issue #7528 (data, not instructions):**\n\n```text\n# #7528: Patch: one helper reads the JSON-backed counts the engine trusts\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSeveral game counts (a chaos chain link, a Twice Forward tally, an owed draw chain) are stored as JSON numbers and read back defensively: garbage becomes zero instead of a crash. Today that defensive read is spelled out by hand in three places with two spellings. After this change one named helper does it, so the next count gets the same safe behaviour for free and a fix to the edge cases lands once, not three times.\n\n## Why\n\n- `crates/engine/src/subsystems/call_to_chaos.rs:41-46` (`chaos_chain_of`, R28) and `crates/engine/src/subsystems/twice_forward.rs:44-49` (`twice_forward_plays`, R425) are the identical match: finite and above zero becomes a truncated `i32`, everything else is 0.\n- `crates/engine/src/draw.rs:577-582` (`count_of`, used by `owed_draw_chain_of`) is the same outcome in a second spelling: finite becomes `trunc().max(0.0) as i32`, everything else 0. Truncation of a positive float is never negative and non-positive inputs yield 0 either way, so all three agree on every input.\n- The repo already accepts this shape of cleanup (#7476 one staged-trigger predicate, #7492 one lane-guard helper); this is the same, covering every remaining copy of this idiom (the other `is_finite` uses in `choose.rs:509`, `catalog.rs:1271`, `replay.rs:74` and the card scripts parse or validate different things and stay as they are).\n\n## Proposal\n\n- Add one pure helper (e.g. in `crates/engine/src/state.rs` or beside the memory helpers) taking `Option<&Value>` and returning the guarded `i32`.\n- Use it in `chaos_chain_of`, `twice_forward_plays` and draw's `count_of`, keeping each call site's key and fallback.\n- No behaviour change on any input, finite or not.\n\n## Where it lands\n\n- `crates/engine/src/subsystems/call_to_chaos.rs`, `crates/engine/src/subsystems/twice_forward.rs`, `crates/engine/src/draw.rs`, plus the helper's new home.\n- SPEC \u00a710.1 (counts ride JSON `memory`/resume data), R28, R425; no spec or ruling text changes.\n\n## Acceptance criteria\n\n- [ ] The three call sites share the helper; no hand-rolled finite-and-truncate match remains in the three functions.\n- [ ] `cargo test -p jackioh-engine --features testkit` passes, including the chaos, Twice Forward and draw-chain tests.\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-engine --all-targets -- -D warnings` pass.\n- [ ] `cargo jackioh classify --base origin/main` reports no card playing differently.\n\n## Size and risks\n\nSmall: one helper plus three two-line call sites. Alternative rejected: folding draw's `count_of` in was weighed because its spelling differs, but the outcomes match on every input, so leaving it out would keep the very duplication the patch removes; the differing `fract`/integer-string checks elsewhere are genuinely different and stay.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the three JSON-count reads at call_to_chaos.rs:44, twice_forward.rs:46 and draw.rs:579 agree on every input, while choose.rs:509, catalog.rs:1271 and replay.rs:74 parse different things; one helper ends the triplication with no behavior change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7528: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model",
+    "#7528: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `muse-3` owns it from this run"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T16:22:47Z",
+    "claimed_at": "2026-12-15T16:27:43Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5321, #5322 to close first"
+  ]
+}
