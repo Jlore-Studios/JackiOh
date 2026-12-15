@@ -49499,7 +49499,7 @@
       "question": "Merge #7485 (the pull request that blends the trap, activation and trigger probes at their odds) into main. Then re-queue #7486 with `bot:build` so the guard test is built on that base.",
       "queued_at": "2026-12-15T21:32:25Z",
       "requested_by": "jgoetzmann",
-      "run_id": "pending:9207b4bb-1797370528",
+      "run_id": "49653303585",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-15T21:35:54Z",
       "stop_requested": false,
