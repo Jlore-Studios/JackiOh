@@ -329,7 +329,9 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
         patch({ error: null, errorCode: null });
         return;
       case "error":
-        unanswered = null;
+        // R6914000: as an ack does, an error naming an older send leaves the newer one pending; one
+        // with no nonce (no send to answer) or the pending send's clears it. The message shows either way.
+        if (frame.nonce === undefined || frame.nonce === unanswered) unanswered = null;
         patch({ error: frame.message, errorCode: frame.code });
         return;
       case "clock":
