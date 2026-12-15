@@ -47630,7 +47630,8 @@
     "7436": {
       "owner": "muse-4",
       "owner_since": "2026-12-15T04:33:45Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -74091,13 +74092,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-30T03:10:33Z",
-        "number": 5448,
-        "title": "Patch: the merge queue's fuzz slice replays a failed game's own decks on main's build, not its seed number, so a pull request that adds cards is judged on the game that failed",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-30T03:10:36Z",
         "number": 5416,
         "title": "Patch: no pack, deck or collection count holds the Dormant Starship, the hull only a Starship Piece's death makes",
@@ -75487,6 +75481,13 @@
         "at": "2026-12-15T04:33:52Z",
         "number": 7435,
         "title": "Patch: pin the sweep report's Run line to the workflow's readers",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T04:33:59Z",
+        "number": 7436,
+        "title": "Patch: the sweep due check runs its with-base call through the built binary",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
