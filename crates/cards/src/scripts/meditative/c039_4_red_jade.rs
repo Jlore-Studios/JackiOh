@@ -53,7 +53,7 @@ mod tests {
     #[test]
     fn r962_radiant_from_0_summons_then_makes_it_radiant_in_that_order() {
         let mut s = scenario(json!({
-            "p1": { "hand": [card_spec(ID, true), FILLER] },
+            "p1": { "hand": [{ "def": ID, "radiant": true }, FILLER] },
             "p2": { "hand": [FILLER] },
         }));
 

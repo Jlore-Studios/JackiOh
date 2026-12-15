@@ -111,7 +111,7 @@ mod tests {
 
     /// The random card Fusion Lab (`radiant` its face) fuses into Midrange Menace on `seed`.
     fn fused_in(seed: &str, radiant: bool) -> String {
-        let mut s = scenario(json!({ "seed": seed, "p1": { "hand": [card_spec(LAB, radiant), MENACE] } }));
+        let mut s = scenario(json!({ "seed": seed, "p1": { "hand": [{ "def": LAB, "radiant": radiant }, MENACE] } }));
         let kept = id_of(&s, MENACE);
         s.play(LAB, json!({}));
         s.activate(LAB, json!({ "targets": pick::id(&kept) }));
@@ -200,7 +200,7 @@ mod tests {
                 s.play(LAB, json!({}));
                 let menace = id_of(&s, MENACE);
                 s.end_turn();
-                assert_no_prompt(&s);
+                assert!(s.state().pending.is_none());
                 assert!(!any_fused(&s));
                 assert_eq!(s.card(&menace).def_id, MENACE);
                 assert_eq!(s.state().active, P2);
@@ -244,7 +244,7 @@ mod tests {
                 crate::register_all();
                 // A Radiant Midrange Menace prints Immutable.
                 let mut s = scenario(json!({
-                    "p1": { "hand": [LAB, card_spec(MENACE, true), STOCKPILE] },
+                    "p1": { "hand": [LAB, { "def": MENACE, "radiant": true }, STOCKPILE] },
                     "p2": { "hand": [STOCKPILE] },
                 }));
                 let menace = id_of(&s, MENACE);
@@ -259,7 +259,7 @@ mod tests {
             #[test]
             fn r23_with_only_an_immutable_card_in_hand_the_activation_has_no_pick() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [LAB, card_spec(MENACE, true)] },
+                    "p1": { "hand": [LAB, { "def": MENACE, "radiant": true }] },
                     "p2": { "hand": [STOCKPILE] },
                 }));
                 let menace = id_of(&s, MENACE);
@@ -267,7 +267,7 @@ mod tests {
                 s.expect_refused_with(|s| s.activate(LAB, json!({ "targets": pick::id(&menace) })), "not a legal target");
                 s.end_turn();
                 assert!(!any_fused(&s));
-                assert_no_prompt(&s);
+                assert!(s.state().pending.is_none());
                 assert!(
                     s.events()
                         .iter()
@@ -282,7 +282,7 @@ mod tests {
                 s.activate(LAB, json!({}));
                 assert!(!any_fused(&s));
                 s.end_turn();
-                assert_no_prompt(&s);
+                assert!(s.state().pending.is_none());
                 assert!(!any_fused(&s));
             }
 
@@ -321,7 +321,7 @@ mod tests {
 
             #[test]
             fn r561_the_random_card_goes_in_on_its_radiant_face_lent_to_both_forms_a_base_hand_card_shows_its_radiant_text() {
-                let mut s = scenario(json!({ "p1": { "hand": [card_spec(LAB, true), MENACE] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [{ "def": LAB, "radiant": true }, MENACE] } }));
                 let menace = id_of(&s, MENACE);
                 s.play(LAB, json!({}));
                 s.activate(LAB, json!({ "targets": pick::id(&menace) }));
@@ -341,7 +341,7 @@ mod tests {
             #[test]
             fn r561_a_radiant_hand_card_shows_the_same_radiant_ingredient() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(LAB, true), card_spec(STOCKPILE, true)] },
+                    "p1": { "hand": [{ "def": LAB, "radiant": true }, { "def": STOCKPILE, "radiant": true }] },
                 }));
                 let stockpile = id_of(&s, STOCKPILE);
                 s.play(LAB, json!({}));
@@ -365,7 +365,7 @@ mod tests {
             #[test]
             fn r77_its_activate_fuses_a_radiant_card_too_keeping_the_cost() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(LAB, true), MENACE, STOCKPILE] },
+                    "p1": { "hand": [{ "def": LAB, "radiant": true }, MENACE, STOCKPILE] },
                     "p2": { "hand": [STOCKPILE] },
                 }));
                 let stockpile = hand_id_of(&s, STOCKPILE);

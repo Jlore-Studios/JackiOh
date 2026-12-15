@@ -175,7 +175,7 @@ mod tests {
             fn is_4_4_and_gives_each_neighbour_4_4() {
                 let mut s = scenario(json!({
                     "p1": {
-                        "hand": [card_spec(MUSHROOM, true), FILLER],
+                        "hand": [{ "def": MUSHROOM, "radiant": true }, FILLER],
                         "field": [{ "def": SMALL, "lane": 2 }, { "def": BODY, "lane": 4 }],
                     },
                     "p2": { "hand": [FILLER] },

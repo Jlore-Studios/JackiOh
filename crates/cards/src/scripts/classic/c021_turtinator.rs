@@ -327,14 +327,14 @@ mod tests {
             #[test]
             fn r275_the_radiant_face_is_a_10_8() {
                 crate::register_all();
-                let mut s = setup(json!({ "field": [card_spec(TURTLE, true)] }), json!({}));
+                let mut s = setup(json!({ "field": [{ "def": TURTLE, "radiant": true }] }), json!({}));
                 s.expect_stats(TURTLE, json!({ "attack": 10, "health": 8, "maxHealth": 8 }));
             }
 
             #[test]
             fn deals_twice_the_tributed_unit_s_attack() {
                 crate::register_all();
-                let mut s = setup(json!({ "field": [card_spec(TURTLE, true), SEVEN_SEVEN] }), json!({}));
+                let mut s = setup(json!({ "field": [{ "def": TURTLE, "radiant": true }, SEVEN_SEVEN] }), json!({}));
 
                 eat(&mut s, SEVEN_SEVEN, pick::hero("p2"), TURTLE);
 
@@ -344,7 +344,7 @@ mod tests {
             #[test]
             fn r683_the_radiant_face_cannot_tribute_itself_either() {
                 crate::register_all();
-                let mut s = setup(json!({ "field": [card_spec(TURTLE, true)] }), json!({ "health": 30 }));
+                let mut s = setup(json!({ "field": [{ "def": TURTLE, "radiant": true }] }), json!({ "health": 30 }));
                 let turtle = s.card(TURTLE).clone();
 
                 assert_eq!(s.activations_of(&turtle).len(), 0);
@@ -357,7 +357,7 @@ mod tests {
             #[test]
             fn r386_an_upgrade_takes_the_radiant_multiplier_to_3() {
                 crate::register_all();
-                let mut s = setup(json!({ "field": [card_spec(TURTLE, true), TIMMY] }), json!({}));
+                let mut s = setup(json!({ "field": [{ "def": TURTLE, "radiant": true }, TIMMY] }), json!({}));
                 step_param(s.card_mut(TURTLE), "multiplier", 1);
 
                 eat(&mut s, TIMMY, pick::hero("p2"), TURTLE);

@@ -55,7 +55,7 @@ mod tests {
     fn swept(radiant: bool, zone: i32) -> Scenario {
         let mut s = scenario(json!({
             "p1": {
-                "hand": [card_spec(EASTERNER, radiant), FILLER],
+                "hand": [{ "def": EASTERNER, "radiant": radiant }, FILLER],
                 "field": [{ "def": BODY, "lane": 4 }, { "def": BODY, "lane": LANE }],
                 "backrow": [{ "def": FIELD_SPELL, "lane": 4 }, { "def": TRAP, "lane": LANE, "faceUp": false }],
             },
@@ -147,7 +147,7 @@ mod tests {
         #[test]
         fn r2196003_played_into_lane_1_it_spares_itself() {
             let mut s = scenario(json!({
-                "p1": { "hand": [card_spec(EASTERNER, true), FILLER] },
+                "p1": { "hand": [{ "def": EASTERNER, "radiant": true }, FILLER] },
                 "p2": { "hand": [FILLER], "field": [{ "def": BODY, "lane": LANE }] },
             }));
             s.play(EASTERNER, json!({ "zone": LANE }));

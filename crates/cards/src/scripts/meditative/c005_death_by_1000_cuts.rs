@@ -100,7 +100,7 @@ mod tests {
     fn cut(seed: &str, radiant: bool, mana: i32) -> (Scenario, String) {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "health": 10, "hand": [card_spec(CUTS, radiant), FILLER], "mana": mana, "field": [MENACE] },
+            "p1": { "health": 10, "hand": [{ "def": CUTS, "radiant": radiant }, FILLER], "mana": mana, "field": [MENACE] },
             "p2": { "hand": [FILLER], "field": [MENACE, MENACE] },
         }));
         let ids = p2_units(&s);
@@ -116,7 +116,7 @@ mod tests {
         fn r3048001_cast_with_exactly_1_mana_it_cuts_once() {
             let (s, first) = cut("meditative-005-one-mana", false, 1);
 
-            assert_no_prompt(&s);
+            assert!(s.state().pending.is_none());
             assert_eq!(damage_amounts(&s), vec![1]);
             assert_eq!(damage_targets(s.events()), vec![first]);
         }
@@ -126,7 +126,7 @@ mod tests {
             let (mut s, first) = cut("meditative-005-three-mana", false, 3);
 
             // Paying (1) leaves 2: X = 4, five hits on the first pick, no prompt (R3048002).
-            assert_no_prompt(&s);
+            assert!(s.state().pending.is_none());
             assert_eq!(damage_amounts(&s), vec![1; 5]);
             assert_eq!(damage_targets(s.events()), vec![first; 5]);
             s.expect_mana(P1, 2);
@@ -143,7 +143,7 @@ mod tests {
             let first = pick::id(&p2_units(&s)[0]);
             s.play(CUTS, json!({ "targets": first }));
 
-            assert_no_prompt(&s);
+            assert!(s.state().pending.is_none());
             assert_eq!(damage_amounts(&s), vec![1; 3]);
         }
 
@@ -179,7 +179,7 @@ mod tests {
             let targets = damage_targets(&events);
             assert_eq!(targets.len(), 5);
             assert!(targets.iter().all(|target| *target == targets[0]));
-            assert_no_prompt(&s);
+            assert!(s.state().pending.is_none());
         }
 
         #[test]
@@ -196,7 +196,7 @@ mod tests {
             s.play(CUTS, json!({ "targets": pick::id(&first) }));
 
             // 2 left: X = 2 × 2 = 4, plus the grant's 1: the play and 5 repeats, all on the first pick.
-            assert_no_prompt(&s);
+            assert!(s.state().pending.is_none());
             assert_eq!(damage_amounts(&s), vec![1; 6]);
             assert_eq!(damage_targets(s.events()), vec![first; 6]);
         }
@@ -213,7 +213,7 @@ mod tests {
             s.play(CUTS, json!({ "targets": pick::id(&fodder) }));
 
             // The first hit kills the 1/1; the repeats find it gone and ask nothing.
-            assert_no_prompt(&s);
+            assert!(s.state().pending.is_none());
             assert_eq!(damage_amounts(&s), vec![1]);
             s.expect_in_zone(FODDER, "graveyard");
             assert_eq!(s.stats(&menace).health, 9);
@@ -232,7 +232,7 @@ mod tests {
             s.play(CUTS, json!({ "targets": pick::id(&vanilla) }));
 
             // X = 4 repeats of 2: the 4/4 dies on the first, the rest fizzle unprompted; the 9/9 is never hit.
-            assert_no_prompt(&s);
+            assert!(s.state().pending.is_none());
             assert_eq!(damage_amounts(&s), vec![2, 2]);
             assert_eq!(damage_targets(s.events()), vec![vanilla.clone(); 2]);
             s.expect_in_zone(VANILLA, "graveyard");
@@ -254,7 +254,7 @@ mod tests {
 
             // Echo's own (1) is paid first, 2 left: X = 4, five hits on the one Unit it picks.
             s.play(ECHO, json!({ "targets": pick::id(&ids[1]) }));
-            assert_no_prompt(&s);
+            assert!(s.state().pending.is_none());
             assert_eq!(damage_targets(s.events())[3..].to_vec(), vec![ids[1].clone(); 5]);
         }
 
@@ -271,7 +271,7 @@ mod tests {
             s.play(CUTS, json!({ "targets": pick::id(&first) }));
 
             // Echo 3 × 1 mana left: the play and 3 repeats of 2, all on the first pick.
-            assert_no_prompt(&s);
+            assert!(s.state().pending.is_none());
             assert_eq!(damage_amounts(&s), vec![2; 4]);
             assert_eq!(damage_targets(s.events()), vec![first; 4]);
         }
@@ -283,7 +283,7 @@ mod tests {
             fn r3048001_cast_with_exactly_1_mana_it_cuts_once_and_heals_once() {
                 let (mut s, first) = cut("meditative-005-radiant-one-mana", true, 1);
 
-                assert_no_prompt(&s);
+                assert!(s.state().pending.is_none());
                 assert_eq!(damage_amounts(&s), vec![1]);
                 assert_eq!(damage_targets(s.events()), vec![first]);
                 s.expect_health(P1, 11);
@@ -294,7 +294,7 @@ mod tests {
                 let (mut s, first) = cut("meditative-005-radiant-three-mana", true, 3);
 
                 // X = 8: nine hits kill the 9/9; Lifesteal healed once per hit (§4.4 step 8).
-                assert_no_prompt(&s);
+                assert!(s.state().pending.is_none());
                 assert_eq!(damage_amounts(&s), vec![1; 9]);
                 assert_eq!(damage_targets(s.events()), vec![first; 9]);
                 s.expect_health(P1, 19);

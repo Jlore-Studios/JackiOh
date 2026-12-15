@@ -99,7 +99,7 @@ mod tests {
 
     fn table(radiant: bool, hand: Value) -> Scenario {
         scenario(json!({
-            "p1": { "hand": hand, "backrow": [card_spec(BALTHASAR, radiant)], "library": filler(4) },
+            "p1": { "hand": hand, "backrow": [{ "def": BALTHASAR, "radiant": radiant }], "library": filler(4) },
             "p2": { "hand": [FILLER], "library": filler(4) },
         }))
     }

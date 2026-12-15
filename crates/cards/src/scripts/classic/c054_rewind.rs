@@ -254,7 +254,7 @@ mod tests {
             #[test]
             fn reaches_an_enemy_unit_on_the_field_its_cry_runs_under_your_control_the_rush_tokens_are_yours_twice() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(REWIND, true), FILLER] },
+                    "p1": { "hand": [{ "def": REWIND, "radiant": true }, FILLER] },
                     "p2": { "hand": [FILLER], "field": [MR_TOKEN] },
                 }));
                 let mr_token = s.card(MR_TOKEN).id.clone();
@@ -266,7 +266,7 @@ mod tests {
             #[test]
             fn reaches_either_graveyard() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(REWIND, true), FILLER], "graveyard": [GARY] },
+                    "p1": { "hand": [{ "def": REWIND, "radiant": true }, FILLER], "graveyard": [GARY] },
                     "p2": { "hand": [FILLER], "graveyard": [MR_TOKEN] },
                 }));
                 assert_eq!(
@@ -281,7 +281,7 @@ mod tests {
             #[test]
             fn runs_the_cry_twice_each_run_with_its_own_choices_asked_of_you_one_after_the_other() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(REWIND, true), FILLER], "field": [SORCERER] },
+                    "p1": { "hand": [{ "def": REWIND, "radiant": true }, FILLER], "field": [SORCERER] },
                     "p2": { "hand": [FILLER], "field": [MENACE] },
                 }));
                 let sorcerer = s.card(SORCERER).id.clone();
@@ -291,14 +291,14 @@ mod tests {
                 s.answer(json!(menace));
                 assert_eq!(js(&s.state().pending)["playerId"], "p1");
                 s.answer(json!("hero:p2"));
-                assert_no_prompt(&s);
+                assert!(s.state().pending.is_none());
                 s.expect_stats(MENACE, json!({ "health": 5 })).expect_health(P2, 26);
             }
 
             #[test]
             fn a_pause_between_the_two_runs_survives_a_round_trip() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(REWIND, true), FILLER], "field": [SORCERER] },
+                    "p1": { "hand": [{ "def": REWIND, "radiant": true }, FILLER], "field": [SORCERER] },
                     "p2": { "hand": [FILLER], "field": [MENACE] },
                 }));
                 let sorcerer = s.card(SORCERER).id.clone();
@@ -325,7 +325,7 @@ mod tests {
             #[test]
             fn a_unit_with_no_cry_is_never_offered() {
                 let s = scenario(json!({
-                    "p1": { "hand": [card_spec(REWIND, true), FILLER], "field": [VANILLA] },
+                    "p1": { "hand": [{ "def": REWIND, "radiant": true }, FILLER], "field": [VANILLA] },
                     "p2": { "hand": [FILLER], "field": [VANILLA] },
                 }));
                 assert_eq!(offered(&s, P1), Vec::<String>::new());
@@ -334,7 +334,7 @@ mod tests {
             #[test]
             fn r386_a_degrade_triggers_the_cry_once() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(REWIND, true), FILLER], "graveyard": [MR_TOKEN] },
+                    "p1": { "hand": [{ "def": REWIND, "radiant": true }, FILLER], "graveyard": [MR_TOKEN] },
                     "p2": { "hand": [FILLER] },
                 }));
                 assert!(changes(&s, REWIND, TuneDirection::Degrade).contains(&json!("number")));

@@ -84,7 +84,7 @@ mod tests {
 
             s.play(FODDER, pick::targets(pick::hero("p2")));
 
-            assert_no_prompt(&s);
+            assert!(s.state().pending.is_none());
             assert_eq!(damage_on(&s, "hero-p2"), vec![2]);
             s.expect_health(P2, 28).expect_health(P1, 22);
             s.expect_in_zone(&fodder, "graveyard");
@@ -98,7 +98,7 @@ mod tests {
         #[test]
         fn r275_only_the_number_changes_so_4_damage_kills_the_2_4_and_lifesteal_heals_4() {
             let mut s = scenario(json!({
-                "p1": { "hand": [card_spec(FODDER, true), ANCHOR], "health": 20 },
+                "p1": { "hand": [{ "def": FODDER, "radiant": true }, ANCHOR], "health": 20 },
                 "p2": { "field": [POSTDOC] },
             }));
             let postdoc = postdoc_of(&s);
@@ -116,7 +116,7 @@ mod tests {
         #[test]
         fn r275_the_radiant_face_reaches_a_hero_too_and_still_goes_to_the_graveyard() {
             let mut s = scenario(json!({
-                "p1": { "hand": [card_spec(FODDER, true), ANCHOR], "health": 20 },
+                "p1": { "hand": [{ "def": FODDER, "radiant": true }, ANCHOR], "health": 20 },
             }));
             let fodder = s.card(FODDER).clone();
 

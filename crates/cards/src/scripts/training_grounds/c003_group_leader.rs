@@ -44,7 +44,7 @@ mod tests {
     /// p1 holds the leader in lane 1 and a Mr. Vanilla in lane 2; p2 a Mr. Vanilla in lane 1.
     fn leading(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [LATE, FILLER], "field": [card_spec(LEADER, radiant), BODY] },
+            "p1": { "hand": [LATE, FILLER], "field": [{ "def": LEADER, "radiant": radiant }, BODY] },
             "p2": { "hand": [FILLER], "field": [BODY] },
         }))
     }

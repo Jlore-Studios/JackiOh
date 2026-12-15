@@ -129,7 +129,7 @@ mod tests {
         let mut s = scenario(json!({
             "p1": {
                 "hand": [FILLER],
-                "field": [card_spec(MAGE, true)],
+                "field": [{ "def": MAGE, "radiant": true }],
                 "backrow": [{ "def": TRAP, "faceUp": true }],
             },
             "p2": { "hand": [FILLER] },
@@ -142,7 +142,7 @@ mod tests {
     #[test]
     fn radiant_your_spell_deals_6_more_per_hit() {
         let mut s = scenario(json!({
-            "p1": { "hand": [LUNAR_ECLIPSE, FILLER], "field": [card_spec(MAGE, true)] },
+            "p1": { "hand": [LUNAR_ECLIPSE, FILLER], "field": [{ "def": MAGE, "radiant": true }] },
             "p2": { "hand": [FILLER] },
         }));
         s.play(LUNAR_ECLIPSE, pick::targets(pick::hero("p2")));

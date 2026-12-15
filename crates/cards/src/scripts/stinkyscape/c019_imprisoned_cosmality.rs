@@ -43,7 +43,7 @@ mod tests {
     fn played(radiant: bool, p2: Value, seed: &str) -> Scenario {
         let mut s = crate::scenario(json!({
             "seed": seed,
-            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": crate::filler(4) },
+            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": crate::filler(4) },
             "p2": merged(json!({ "hand": [FILLER], "library": crate::filler(4) }), p2),
         }));
         s.play(ID, json!({ "zone": 1 }));
@@ -84,7 +84,7 @@ mod tests {
             "seed": "cosmality-beside",
             "p1": {
                 "field": [{ "def": ID, "lane": 1, "radiant": radiant }],
-                "hand": [card_spec(ID, radiant), FILLER],
+                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
                 "library": crate::filler(4),
             },
             "p2": { "hand": [FILLER], "library": crate::filler(4) },

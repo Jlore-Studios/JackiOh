@@ -59,7 +59,7 @@ mod tests {
     const LOBBYING: &str = "stinkyscape-126";
 
     fn lobbied(radiant: bool, fillers: usize) -> Scenario {
-        let mut hand = vec![json!(card_spec(LOBBYING, radiant))];
+        let mut hand = vec![json!({ "def": LOBBYING, "radiant": radiant })];
         hand.extend((0..fillers).map(|_| json!(FILLER)));
         let mut s = scenario(json!({
             "seed": "lobbying",
@@ -173,7 +173,7 @@ mod tests {
     fn radiant_r824000_the_discount_reads_through_param() {
         let mut s = scenario(json!({
             "seed": "lobbying-discount",
-            "p1": { "hand": [card_spec(LOBBYING, true), FILLER], "library": filler(8), "mana": 10 },
+            "p1": { "hand": [{ "def": LOBBYING, "radiant": true }, FILLER], "library": filler(8), "mana": 10 },
             "p2": { "hand": [FILLER], "library": filler(8) },
         }));
         step_param(s.card_mut(LOBBYING), "discount", 1);

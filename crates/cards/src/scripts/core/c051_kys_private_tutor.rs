@@ -357,7 +357,7 @@ mod tests {
 
     fn tutor(opts: TutorOpts) -> Scenario {
         let card = if opts.radiant {
-            json!(card_spec(TUTOR, true))
+            json!({ "def": TUTOR, "radiant": true })
         } else {
             json!(TUTOR)
         };
@@ -384,7 +384,7 @@ mod tests {
     }
 
     fn expect_chain_finished(s: &mut Scenario) {
-        assert_no_prompt(s);
+        assert!(s.state().pending.is_none());
         assert!(s.state().work.is_empty());
         s.expect_in_zone(TUTOR, "graveyard");
     }
@@ -600,7 +600,7 @@ mod tests {
             s.play(TUTOR, json!({}));
 
             // No type matches exactly when the library is empty.
-            assert_no_prompt(&s);
+            assert!(s.state().pending.is_none());
             assert!(def_ids(&s.hand(P1)).contains(&NOTEBOOK.to_string()));
             expect_chain_finished(&mut s);
             s.expect_events(json!(["cardPlayed", "addedToHand", "cardResolved"]));
@@ -716,7 +716,7 @@ mod tests {
 
             s.play(TUTOR, json!({}));
 
-            assert_no_prompt(&s);
+            assert!(s.state().pending.is_none());
             assert_eq!(def_ids(&s.hand(P1)).iter().filter(|def_id| *def_id == NOTEBOOK).count(), 2);
             expect_chain_finished(&mut s);
         }

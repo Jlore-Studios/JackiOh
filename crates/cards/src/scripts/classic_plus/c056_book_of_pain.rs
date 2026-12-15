@@ -31,7 +31,7 @@ mod tests {
     fn pain(radiant: bool, theirs: Option<&[&str]>) -> Scenario {
         let theirs: Vec<&str> = theirs.map_or_else(|| vec![A, B, C], |cards| cards.to_vec());
         scenario(json!({
-            "p1": { "hand": [card_spec(BOOK, radiant), FILLER] },
+            "p1": { "hand": [{ "def": BOOK, "radiant": radiant }, FILLER] },
             "p2": { "hand": theirs },
         }))
     }
@@ -44,7 +44,7 @@ mod tests {
             let mut s = pain(false, None);
             s.play(BOOK, json!({}));
             assert_eq!(s.state().active, PlayerId::P1);
-            assert_no_prompt(&s);
+            assert!(s.state().pending.is_none());
             assert_eq!(s.hand(PlayerId::P2).len(), 1);
             let grave = def_ids(&s.pile(PlayerId::P2, "graveyard"));
             assert_eq!(grave.len(), 2);
@@ -93,7 +93,7 @@ mod tests {
         fn fewer_cards_than_asked_they_discard_all_they_have() {
             let mut s = pain(false, Some(&[A]));
             s.play(BOOK, json!({}));
-            assert_no_prompt(&s);
+            assert!(s.state().pending.is_none());
             assert_eq!(s.hand(PlayerId::P2), Vec::<CardInstance>::new());
             assert_eq!(def_ids(&s.pile(PlayerId::P2, "graveyard")), vec![A.to_string()]);
         }
@@ -102,7 +102,7 @@ mod tests {
         fn an_empty_hand_opens_no_prompt_and_the_spell_still_resolves() {
             let mut s = pain(false, Some(&[]));
             s.play(BOOK, json!({}));
-            assert_no_prompt(&s);
+            assert!(s.state().pending.is_none());
             assert!(!s.last_events().iter().any(|event| matches!(event, GameEvent::PromptOpened { .. })));
             s.expect_in_zone(BOOK, "graveyard");
         }
@@ -117,7 +117,7 @@ mod tests {
                 .map(|card| card.id)
                 .unwrap_or_default();
             s.play(BOOK, json!({}));
-            assert_no_prompt(&s);
+            assert!(s.state().pending.is_none());
             s.expect_in_zone(&token, "gone");
             assert_eq!(s.hand(PlayerId::P2), Vec::<CardInstance>::new());
         }
@@ -126,7 +126,7 @@ mod tests {
         fn r113_nothing_pauses_on_the_opponent_no_prompt_no_work_owed() {
             let mut s = pain(false, None);
             s.play(BOOK, json!({}));
-            assert_no_prompt(&s);
+            assert!(s.state().pending.is_none());
             assert!(s.state().work.is_empty());
         }
 
@@ -155,7 +155,7 @@ mod tests {
         fn r682_the_opponent_discards_4_at_random() {
             let mut s = pain(true, Some(&[A, B, C, A, B]));
             s.play(BOOK, json!({}));
-            assert_no_prompt(&s);
+            assert!(s.state().pending.is_none());
             assert_eq!(s.hand(PlayerId::P2).len(), 1);
             assert_eq!(s.pile(PlayerId::P2, "graveyard").len(), 4);
         }
@@ -164,7 +164,7 @@ mod tests {
         fn with_3_cards_they_discard_all_3() {
             let mut s = pain(true, None);
             s.play(BOOK, json!({}));
-            assert_no_prompt(&s);
+            assert!(s.state().pending.is_none());
             assert_eq!(s.hand(PlayerId::P2), Vec::<CardInstance>::new());
             assert_eq!(s.pile(PlayerId::P2, "graveyard").len(), 3);
         }

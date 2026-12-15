@@ -282,14 +282,14 @@ mod tests {
 
         #[test]
         fn r275_the_radiant_face_is_a_6_2() {
-            let mut s = setup(json!({ "hand": [FILLER], "field": [card_spec(NOSE, true)] }), json!({}));
+            let mut s = setup(json!({ "hand": [FILLER], "field": [{ "def": NOSE, "radiant": true }] }), json!({}));
             s.expect_stats(NOSE, json!({ "attack": 6, "health": 2, "maxHealth": 2 }));
         }
 
         #[test]
         fn r392_also_exiles_a_random_card_from_the_opponent_s_hand_public_once_in_exile() {
             let mut s = setup(
-                json!({ "hand": [FILLER], "field": [card_spec(NOSE, true)] }),
+                json!({ "hand": [FILLER], "field": [{ "def": NOSE, "radiant": true }] }),
                 json!({ "hand": [MENACE] }),
             );
             let menace = s.card(MENACE).clone();
@@ -309,7 +309,7 @@ mod tests {
         #[test]
         fn r60_the_hand_card_is_picked_at_random_from_their_hand_one_card_only() {
             let mut s = setup(
-                json!({ "hand": [FILLER], "field": [card_spec(NOSE, true)] }),
+                json!({ "hand": [FILLER], "field": [{ "def": NOSE, "radiant": true }] }),
                 json!({ "hand": [MENACE, VANILLA, TIMMY] }),
             );
 
@@ -321,7 +321,7 @@ mod tests {
 
         #[test]
         fn an_empty_opponent_s_hand_only_the_deck_s_bottom_card_is_exiled() {
-            let mut s = setup(json!({ "hand": [FILLER], "field": [card_spec(NOSE, true)] }), json!({ "hand": [] }));
+            let mut s = setup(json!({ "hand": [FILLER], "field": [{ "def": NOSE, "radiant": true }] }), json!({ "hand": [] }));
 
             s.activate(NOSE, json!({}));
 
@@ -331,7 +331,7 @@ mod tests {
         #[test]
         fn r392_the_radiant_face_still_costs_a_random_discard_an_empty_hand_can_t_activate_it() {
             let mut s = setup(
-                json!({ "hand": [], "field": [VANILLA, card_spec(NOSE, true)] }),
+                json!({ "hand": [], "field": [VANILLA, { "def": NOSE, "radiant": true }] }),
                 json!({ "hand": [MENACE] }),
             );
             let nose = s.card(NOSE).clone();
@@ -344,7 +344,7 @@ mod tests {
         #[test]
         fn r386_an_upgrade_moves_the_deck_exile_to_2_and_leaves_the_hand_exile_at_one_card() {
             let mut s = setup(
-                json!({ "hand": [FILLER], "field": [card_spec(NOSE, true)] }),
+                json!({ "hand": [FILLER], "field": [{ "def": NOSE, "radiant": true }] }),
                 json!({ "hand": [MENACE, VANILLA] }),
             );
             step_param(s.card_mut(NOSE), "exile", 1);

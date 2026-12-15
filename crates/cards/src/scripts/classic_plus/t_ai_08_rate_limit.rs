@@ -157,7 +157,7 @@ mod tests {
             fn r2179002_a_cast_on_draw_card_their_2nd_play_draws_is_no_play_their_next_card_is_their_3rd() {
                 let mut s = setup(
                     json!({}),
-                    json!({ "library": [card_spec(HINDER, true), VANILLA, VANILLA, VANILLA] }),
+                    json!({ "library": [{ "def": HINDER, "radiant": true }, VANILLA, VANILLA, VANILLA] }),
                     false,
                 );
                 s.play(VANILLA, json!({ "zone": 1 })).play(STOCKPILE, json!({}));

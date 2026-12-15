@@ -208,7 +208,7 @@ mod tests {
             #[test]
             fn the_five_are_radiant_and_cost_0() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(PACK, true), MENACE] },
+                    "p1": { "hand": [{ "def": PACK, "radiant": true }, MENACE] },
                     "p2": { "hand": [MENACE] },
                 }));
                 s.play(PACK, json!({}));
@@ -226,7 +226,7 @@ mod tests {
             #[test]
             fn r58_a_drawn_radiant_pack_casts_itself_the_same_way() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [STOCKPILE, MENACE], "library": [card_spec(PACK, true), FILLER] },
+                    "p1": { "hand": [STOCKPILE, MENACE], "library": [{ "def": PACK, "radiant": true }, FILLER] },
                     "p2": { "hand": [MENACE] },
                 }));
                 s.play(STOCKPILE, json!({}));
@@ -242,7 +242,7 @@ mod tests {
             #[test]
             fn s2_4_a_burned_card_keeps_no_price() {
                 crate::register_all();
-                let mut hand = vec![json!(card_spec(PACK, true))];
+                let mut hand = vec![json!({ "def": PACK, "radiant": true })];
                 hand.extend(menaces(9));
                 let mut s = scenario(json!({ "p1": { "hand": hand }, "p2": { "hand": [MENACE] } }));
                 s.play(PACK, json!({}));
@@ -258,7 +258,7 @@ mod tests {
 
         #[test]
         fn r386_a_degrade_makes_the_radiant_cards_cost_1_and_an_upgrade_finds_the_cost_at_its_floor_of_0() {
-            let mut s = scenario(json!({ "p1": { "hand": [card_spec(PACK, true), STOCKPILE] }, "p2": { "hand": [MENACE] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [{ "def": PACK, "radiant": true }, STOCKPILE] }, "p2": { "hand": [MENACE] } }));
             assert!(!crate::can_upgrade_number(&s, PACK, "setCost"));
             assert_eq!(crate::degrade_number(&mut s, PACK, "setCost"), 1);
             s.play(PACK, json!({}));

@@ -85,7 +85,7 @@ mod tests {
     }
 
     fn radiant_golden() -> Value {
-        json!(card_spec(GOLDEN, true))
+        json!({ "def": GOLDEN, "radiant": true })
     }
 
     mod base {
@@ -152,7 +152,7 @@ mod tests {
 
         #[test]
         fn s6_3_a_card_that_is_already_radiant_is_left_as_it_is() {
-            let mut s = scenario(json!({ "p1": { "hand": [GOLDEN], "field": [card_spec(TIMMY, true)] }, "p2": { "hand": [FILLER] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [GOLDEN], "field": [{ "def": TIMMY, "radiant": true }] }, "p2": { "hand": [FILLER] } }));
             let targets = pick::card(&s, TIMMY);
             s.play(GOLDEN, json!({ "targets": targets }));
             assert!(s.card(TIMMY).radiant);
@@ -167,7 +167,7 @@ mod tests {
             assert_eq!(radiant_sets(&fresh, P2), vec![json!({ "instanceId": "hidden" })]);
             assert_eq!(radiant_sets(&fresh, P1), vec![json!({ "instanceId": fresh.card(TIMMY).id })]);
 
-            let mut already = scenario(json!({ "p1": { "hand": [GOLDEN, card_spec(TIMMY, true)] }, "p2": { "hand": [FILLER] } }));
+            let mut already = scenario(json!({ "p1": { "hand": [GOLDEN, { "def": TIMMY, "radiant": true }] }, "p2": { "hand": [FILLER] } }));
             let targets = pick::card(&already, TIMMY);
             already.play(GOLDEN, json!({ "targets": targets }));
             assert_eq!(radiant_sets(&already, P2), vec![json!({ "instanceId": "hidden" })]);
@@ -176,7 +176,7 @@ mod tests {
         #[test]
         fn r177_r33_a_face_down_card_s_change_reaches_the_opponent_redacted() {
             let mut s = scenario(json!({
-                "p1": { "hand": [GOLDEN, FILLER], "backrow": [card_spec(SHEEPISH, true)] },
+                "p1": { "hand": [GOLDEN, FILLER], "backrow": [{ "def": SHEEPISH, "radiant": true }] },
                 "p2": { "hand": [FILLER] }
             }));
             let targets = pick::card(&s, SHEEPISH);

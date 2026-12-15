@@ -218,7 +218,7 @@ mod tests {
     const VANILLA: &str = "core-008";
 
     fn radiant_kpop() -> Value {
-        json!(card_spec(KPOP, true))
+        json!({ "def": KPOP, "radiant": true })
     }
 
     const SAINTESS: &str = "core-081";
@@ -404,7 +404,7 @@ mod tests {
         #[test]
         fn radiant_prints_no_divine_shield_since_issue_4292_and_the_delayed_steal_lands_with_its_rider_r282() {
             let mut g = scenario(json!({
-                "p1": { "hand": [card_spec(KPOP, true), FILLER], "library": LIBRARY },
+                "p1": { "hand": [{ "def": KPOP, "radiant": true }, FILLER], "library": LIBRARY },
                 "p2": { "hand": [FILLER], "field": [{ "def": DUELIST, "lane": 3 }], "library": LIBRARY },
             }));
             let prey = g.unit_at(P2, 3);
@@ -429,7 +429,7 @@ mod tests {
             crate::register_all();
             // No Divine Shield on the radiant 2/2, so the Duelist's one hit kills it before the steal (R76).
             let mut g = scenario(json!({
-                "p1": { "hand": [card_spec(KPOP, true), FILLER], "library": LIBRARY },
+                "p1": { "hand": [{ "def": KPOP, "radiant": true }, FILLER], "library": LIBRARY },
                 "p2": {
                     "hand": [FILLER],
                     "field": [

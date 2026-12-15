@@ -207,7 +207,7 @@ mod tests {
         scenario(json!({
             "p1": {
                 "hand": [FILLER],
-                "backrow": [card_spec(CASPER, radiant)],
+                "backrow": [{ "def": CASPER, "radiant": radiant }],
                 "field": [VANILLA],
                 "library": filler(4),
             },
@@ -256,7 +256,7 @@ mod tests {
         fn r2476000_it_previews_the_float_it_saw_your_last_turn_end_with() {
             for radiant in [false, true] {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "backrow": [card_spec(CASPER, radiant)], "mana": 2, "library": filler(4) },
+                    "p1": { "hand": [FILLER], "backrow": [{ "def": CASPER, "radiant": radiant }], "mana": 2, "library": filler(4) },
                     "p2": { "hand": [FILLER], "library": filler(4) },
                 }));
                 let casper = s.card(CASPER).id.clone();
@@ -467,7 +467,7 @@ mod tests {
             let mut s = scenario(json!({
                 "p1": {
                     "hand": [FILLER],
-                    "backrow": [card_spec(CASPER, true)],
+                    "backrow": [{ "def": CASPER, "radiant": true }],
                     "mana": 2,
                     "library": filler(4),
                 },

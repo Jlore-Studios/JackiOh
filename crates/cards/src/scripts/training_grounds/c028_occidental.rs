@@ -59,7 +59,7 @@ mod tests {
     fn swept(radiant: bool, zone: i32) -> Scenario {
         let mut s = scenario(json!({
             "p1": {
-                "hand": [card_spec(OCCIDENTAL, radiant), FILLER],
+                "hand": [{ "def": OCCIDENTAL, "radiant": radiant }, FILLER],
                 "field": [{ "def": BODY, "lane": 2 }, { "def": BODY, "lane": LANE }],
                 "backrow": [{ "def": FIELD_SPELL, "lane": 2 }, { "def": TRAP, "lane": LANE, "faceUp": false }],
             },
@@ -176,7 +176,7 @@ mod tests {
         fn r3546001_destroys_only_the_enemy_giga_in_lanes_4_and_5() {
             let mut s = scenario(json!({
                 "p1": {
-                    "hand": [card_spec(OCCIDENTAL, true), FILLER],
+                    "hand": [{ "def": OCCIDENTAL, "radiant": true }, FILLER],
                     "field": [{ "def": GIGA_BODY, "lane": LANE - 1 }],
                 },
                 "p2": { "hand": [FILLER], "field": [{ "def": GIGA_BODY, "lane": LANE - 1 }] },
@@ -199,7 +199,7 @@ mod tests {
         #[test]
         fn r2196003_played_into_lane_5_it_spares_itself() {
             let mut s = scenario(json!({
-                "p1": { "hand": [card_spec(OCCIDENTAL, true), FILLER] },
+                "p1": { "hand": [{ "def": OCCIDENTAL, "radiant": true }, FILLER] },
                 "p2": { "hand": [FILLER], "field": [{ "def": BODY, "lane": LANE }] },
             }));
             s.play(OCCIDENTAL, json!({ "zone": LANE }));

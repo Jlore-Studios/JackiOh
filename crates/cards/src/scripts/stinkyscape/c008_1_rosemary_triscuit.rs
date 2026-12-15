@@ -73,7 +73,7 @@ mod tests {
         #[test]
         fn refreshes_4_mana() {
             let mut s = scenario(json!({
-                "p1": { "hand": [card_spec(TRISCUIT, true), FILLER], "mana": 0 },
+                "p1": { "hand": [{ "def": TRISCUIT, "radiant": true }, FILLER], "mana": 0 },
                 "p2": { "hand": [FILLER] },
             }));
 

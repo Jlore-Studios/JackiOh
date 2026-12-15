@@ -75,7 +75,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [card_spec(ID, radiant), BODY],
+                "hand": [{ "def": ID, "radiant": radiant }, BODY],
                 "field": p1_field,
                 "library": filler(6),
                 "mana": 10,
@@ -189,7 +189,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [card_spec(ID, radiant), spell],
+                "hand": [{ "def": ID, "radiant": radiant }, spell],
                 "field": [lane(1)],
                 "library": filler(6),
                 "mana": 10,
@@ -321,7 +321,7 @@ mod tests {
             let mut s = board(true, "c078-timeout", vec![], vec![]);
             s.play(ID, json!({}));
             s.act(ActionBody::Timeout, P1, "the caster's clock runs out");
-            assert_no_prompt(&s);
+            assert!(s.state().pending.is_none());
             assert!(SLASH_LANES.contains(&s.state().slashed_lane.unwrap_or(0)));
         }
     }

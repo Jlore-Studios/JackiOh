@@ -47,7 +47,7 @@ mod tests {
     const FIG: &str = "traininggrounds-059";
     /// The radiant face in hand (§5.2).
     fn radiant_fig() -> Value {
-        json!(card_spec(FIG, true))
+        json!({ "def": FIG, "radiant": true })
     }
     const SEVEN_SEVEN: &str = "core-025";
     /// #45 Deft Duelist, 4/3

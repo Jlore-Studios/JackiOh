@@ -156,7 +156,7 @@ mod tests {
             // The Radiant defender stands on the attacker's side, where its Taunt binds nobody.
             let mut s = setup(
                 json!({ "field": [TOKEN] }),
-                json!({ "field": [TIMMY, card_spec(DEFENDER, true)] }),
+                json!({ "field": [TIMMY, { "def": DEFENDER, "radiant": true }] }),
                 false,
             );
             let defender = s.card(DEFENDER).clone();

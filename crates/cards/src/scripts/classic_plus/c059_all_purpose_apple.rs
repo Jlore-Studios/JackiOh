@@ -49,7 +49,7 @@ mod tests {
     }
 
     fn apple(radiant: bool, field: Value, health: Option<i32>) -> Scenario {
-        let mut p1 = json!({ "hand": [card_spec(APPLE, radiant), FILLER], "field": field });
+        let mut p1 = json!({ "hand": [{ "def": APPLE, "radiant": radiant }, FILLER], "field": field });
         if let Some(health) = health {
             p1["health"] = json!(health);
         }

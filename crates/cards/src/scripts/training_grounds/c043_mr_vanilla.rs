@@ -99,7 +99,7 @@ mod tests {
                 "seed": "core-008-radiant-flip",
                 // Radiant #29 costs 7: mana seeded above the refresh (§2.3).
                 "p1": {
-                    "hand": [card_spec(GIGA, true), FILLER],
+                    "hand": [{ "def": GIGA, "radiant": true }, FILLER],
                     "field": [{ "def": "traininggrounds-043", "damage": 3 }],
                     "mana": 7,
                     "library": [FILLER]

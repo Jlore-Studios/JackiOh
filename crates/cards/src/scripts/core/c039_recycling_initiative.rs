@@ -207,7 +207,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = scn(json!({
                 "p1": {
-                    "hand": [TIMMY, card_spec(RECYCLING, radiant), STOCKPILE],
+                    "hand": [TIMMY, { "def": RECYCLING, "radiant": radiant }, STOCKPILE],
                     "library": [MENACE, POSTDOC],
                     "mana": 10,
                 },
@@ -357,7 +357,7 @@ mod tests {
         fn r57_the_base_face_keeps_the_played_cards_flag_a_radiant_cards_copy_is_radiant() {
             let mut s = scn(json!({
                 "p1": {
-                    "hand": [card_spec(TIMMY, true), RECYCLING, STOCKPILE],
+                    "hand": [{ "def": TIMMY, "radiant": true }, RECYCLING, STOCKPILE],
                     "library": [MENACE, POSTDOC],
                 },
                 "p2": spare(),
@@ -415,7 +415,7 @@ mod tests {
         #[test]
         fn sec8_conventions_the_radiant_cell_restates_only_the_price_so_it_is_still_exiled_on_play() {
             let mut s = scn(json!({
-                "p1": { "hand": [card_spec(RECYCLING, true), TIMMY], "library": [MENACE, POSTDOC] },
+                "p1": { "hand": [{ "def": RECYCLING, "radiant": true }, TIMMY], "library": [MENACE, POSTDOC] },
                 "p2": spare(),
             }));
             let spell = s.hand("p1").into_iter().next().expect("p1 holds the spell");
@@ -430,7 +430,7 @@ mod tests {
         fn sec8_conventions_it_still_copies_every_other_card_played_this_turn() {
             let mut s = scn(json!({
                 "p1": {
-                    "hand": [TIMMY, card_spec(RECYCLING, true), MR_TOKEN, STOCKPILE],
+                    "hand": [TIMMY, { "def": RECYCLING, "radiant": true }, MR_TOKEN, STOCKPILE],
                     "library": [MENACE, POSTDOC],
                 },
                 "p2": spare(),
@@ -450,7 +450,7 @@ mod tests {
         fn r275_the_copy_of_a_non_radiant_card_is_radiant_and_one_cheaper() {
             let mut s = scn(json!({
                 "p1": {
-                    "hand": [TIMMY, card_spec(RECYCLING, true), MR_TOKEN, STOCKPILE],
+                    "hand": [TIMMY, { "def": RECYCLING, "radiant": true }, MR_TOKEN, STOCKPILE],
                     "library": [MENACE, POSTDOC],
                 },
                 "p2": spare(),
@@ -474,7 +474,7 @@ mod tests {
         fn r386_an_upgrade_makes_the_copies_cost_2_less_kept_in_exile_and_a_degrade_finds_the_discount_at_its_floor() {
             let mut s = scn(json!({
                 "p1": {
-                    "hand": [BIG_D, card_spec(RECYCLING, true), STOCKPILE],
+                    "hand": [BIG_D, { "def": RECYCLING, "radiant": true }, STOCKPILE],
                     "library": [MENACE, POSTDOC],
                 },
                 "p2": spare(),
@@ -495,7 +495,7 @@ mod tests {
         fn r275_the_radiant_copy_plays_as_its_radiant_face() {
             let mut s = scn(json!({
                 "p1": {
-                    "hand": [TIMMY, card_spec(RECYCLING, true), STOCKPILE],
+                    "hand": [TIMMY, { "def": RECYCLING, "radiant": true }, STOCKPILE],
                     "library": [MENACE, POSTDOC],
                 },
                 "p2": spare(),
@@ -517,7 +517,7 @@ mod tests {
         fn r65_the_copies_cost_1_less_is_a_cost_mod_so_the_copy_is_offered_at_one_less_than_its_price() {
             let mut s = scn(json!({
                 "p1": {
-                    "hand": [BIG_D, card_spec(RECYCLING, true), STOCKPILE],
+                    "hand": [BIG_D, { "def": RECYCLING, "radiant": true }, STOCKPILE],
                     "library": [MENACE, POSTDOC],
                 },
                 "p2": spare(),
@@ -536,7 +536,7 @@ mod tests {
         fn r65_the_discount_is_what_the_player_actually_pays_on_a_later_turn() {
             let mut s = scn(json!({
                 "p1": {
-                    "hand": [BIG_D, card_spec(RECYCLING, true), STOCKPILE],
+                    "hand": [BIG_D, { "def": RECYCLING, "radiant": true }, STOCKPILE],
                     "library": [MENACE, POSTDOC],
                 },
                 "p2": spare(),
@@ -557,7 +557,7 @@ mod tests {
         fn r57_the_copy_of_a_radiant_card_is_radiant_too_and_the_flag_is_all_it_carries() {
             let mut s = scn(json!({
                 "p1": {
-                    "hand": [card_spec(BIG_D, true), card_spec(RECYCLING, true), STOCKPILE],
+                    "hand": [{ "def": BIG_D, "radiant": true }, { "def": RECYCLING, "radiant": true }, STOCKPILE],
                     "library": [MENACE, POSTDOC],
                 },
                 "p2": spare(),

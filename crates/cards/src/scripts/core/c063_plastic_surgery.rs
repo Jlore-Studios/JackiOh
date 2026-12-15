@@ -136,7 +136,7 @@ mod tests {
 
         #[test]
         fn r21_radiant_gives_6_6_and_two_distinct_keywords() {
-            let mut s = scenario(json!({ "p1": { "hand": [card_spec(SURGERY, true)], "field": [FELINOR], "mana": 4 } }));
+            let mut s = scenario(json!({ "p1": { "hand": [{ "def": SURGERY, "radiant": true }], "field": [FELINOR], "mana": 4 } }));
             let felinor = s.card(FELINOR).clone();
 
             s.play(SURGERY, json!({ "targets": [sel(&felinor)] }));
@@ -152,7 +152,7 @@ mod tests {
 
         #[test]
         fn r21_radiant_s_two_keywords_avoid_the_ones_the_unit_already_has() {
-            let mut s = scenario(json!({ "p1": { "hand": [card_spec(SURGERY, true)], "field": [TIMMY], "mana": 4 } }));
+            let mut s = scenario(json!({ "p1": { "hand": [{ "def": SURGERY, "radiant": true }], "field": [TIMMY], "mana": 4 } }));
             let timmy = s.card(TIMMY).clone();
 
             s.play(SURGERY, json!({ "targets": [sel(&timmy)] }));
@@ -167,7 +167,7 @@ mod tests {
         fn r703_is_not_playable_with_no_unit_on_the_board_on_either_face_never_offered_and_refused() {
             crate::register_all();
             for radiant in [false, true] {
-                let mut s = scenario(json!({ "p1": { "hand": [card_spec(SURGERY, radiant)], "mana": 4 }, "p2": {} }));
+                let mut s = scenario(json!({ "p1": { "hand": [{ "def": SURGERY, "radiant": radiant }], "mana": 4 }, "p2": {} }));
                 let surgery = s.card(SURGERY).clone();
 
                 assert!(offered(s.state(), &surgery).is_empty());
@@ -183,7 +183,7 @@ mod tests {
             crate::register_all();
             for radiant in [false, true] {
                 let s = scenario(json!({
-                    "p1": { "hand": [card_spec(SURGERY, radiant)], "field": [FELINOR], "mana": 4 },
+                    "p1": { "hand": [{ "def": SURGERY, "radiant": radiant }], "field": [FELINOR], "mana": 4 },
                     "p2": { "field": [MENACE] },
                 }));
 
@@ -198,7 +198,7 @@ mod tests {
         fn r703_a_cast_with_no_unit_on_the_board_is_never_refused_r70_it_fizzles_and_still_counts_as_played() {
             crate::register_all();
             for radiant in [false, true] {
-                let mut s = scenario(json!({ "p1": { "hand": [card_spec(SURGERY, radiant)], "mana": 4 }, "p2": {} }));
+                let mut s = scenario(json!({ "p1": { "hand": [{ "def": SURGERY, "radiant": radiant }], "mana": 4 }, "p2": {} }));
                 let mut events: Vec<GameEvent> = Vec::new();
                 let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
                 let surgery = s.card(SURGERY).clone();
@@ -208,7 +208,7 @@ mod tests {
                     cast_card(&mut sink, &surgery, Default::default());
                 }
 
-                assert_no_prompt(&s);
+                assert!(s.state().pending.is_none());
                 s.expect_in_zone(SURGERY, "graveyard");
                 assert!(events.iter().any(|event| event.event_type() == GameEventType::CardPlayed));
             }

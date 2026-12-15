@@ -49,7 +49,7 @@ mod tests {
             "p1": {
                 "hand": hand,
                 "field": field,
-                "library": [card_spec(ID, radiant), VOID, VOID, VOID, VOID],
+                "library": [{ "def": ID, "radiant": radiant }, VOID, VOID, VOID, VOID],
             },
             "p2": { "hand": [TIMMY], "library": [FILLER, FILLER, FILLER, FILLER] },
         }))
@@ -133,7 +133,7 @@ mod tests {
                 let first = s.state().pending.as_ref().expect("open").options[0].key.clone();
                 s.answer(json!(first));
             }
-            assert_no_prompt(&s);
+            assert!(s.state().pending.is_none());
             assert_eq!(s.state().active, P2);
         }
 

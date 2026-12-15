@@ -82,7 +82,7 @@ mod tests {
     #[test]
     fn r386_an_upgrade_recruits_a_2_cost_unit_and_a_radiant_degrade_stops_at_1() {
         for (radiant, upgrade, recruited) in [(false, true, POINTMASTER), (true, false, TIMMY)] {
-            let mut s = board(json!({ "p1": { "hand": [card_spec(CALL, radiant)], "library": [POINTMASTER, TIMMY] } }));
+            let mut s = board(json!({ "p1": { "hand": [{ "def": CALL, "radiant": radiant }], "library": [POINTMASTER, TIMMY] } }));
             let moved = if upgrade {
                 crate::upgrade_number(&mut s, CALL, "costLimit")
             } else {
@@ -216,7 +216,7 @@ mod tests {
         fn s8_3_the_radiant_face_recruits_cost_2_units_as_well_still_three_of_them_still_top_down() {
             let mut s = board(json!({
                 "p1": {
-                    "hand": [card_spec(CALL, true)],
+                    "hand": [{ "def": CALL, "radiant": true }],
                     "library": [MENACE, POINTMASTER, SPELL, TIMMY, MENACE, POINTMASTER],
                 },
             }));
@@ -231,7 +231,7 @@ mod tests {
 
         #[test]
         fn s8_3_the_radiant_face_still_refuses_a_3_cost_unit() {
-            let mut s = board(json!({ "p1": { "hand": [card_spec(CALL, true)], "library": [MENACE, MENACE] } }));
+            let mut s = board(json!({ "p1": { "hand": [{ "def": CALL, "radiant": true }], "library": [MENACE, MENACE] } }));
             s.play(CALL, json!({}));
 
             assert_eq!(unit_ids(&s), row([None, None, None, None, None]));

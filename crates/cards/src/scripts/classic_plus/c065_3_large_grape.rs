@@ -42,7 +42,7 @@ mod tests {
     const BILLY: &str = "classicplus-069";
 
     fn radiant_grape() -> Value {
-        json!(card_spec(GRAPE, true))
+        json!({ "def": GRAPE, "radiant": true })
     }
 
     fn fillers(n: usize) -> Vec<Value> {
@@ -132,7 +132,7 @@ mod tests {
             assert!(!has_event(fatigue.last_events(), "costChanged"));
 
             let mut cast = scenario(json!({
-                "p1": { "hand": [GRAPE, FILLER], "library": [card_spec(HINDER, true), DECK_B] },
+                "p1": { "hand": [GRAPE, FILLER], "library": [{ "def": HINDER, "radiant": true }, DECK_B] },
                 "p2": { "hand": [FILLER] }
             }));
             cast.play(GRAPE, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
@@ -201,7 +201,7 @@ mod tests {
             }));
             s.play(GRAPE, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
             // Base Hinder's discard is random (R682): no prompt opens mid-list.
-            assert_no_prompt(&s);
+            assert!(s.state().pending.is_none());
             let revived: GameState = serde_json::from_value(js(s.state())).expect("the state round-trips");
             assert_eq!(&revived, s.state());
             assert_eq!(hash_state(&revived), hash_state(s.state()));

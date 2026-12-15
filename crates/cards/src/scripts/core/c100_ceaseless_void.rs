@@ -205,7 +205,7 @@ mod tests {
         fn s10_4_r275_the_base_face_reads_10_10_and_the_radiant_face_20_20_through_the_layers() {
             let mut s = scenario(json!({
                 "p1": { "field": [VOID], "hand": [SPARE] },
-                "p2": { "field": [card_spec(VOID, true)] },
+                "p2": { "field": [{ "def": VOID, "radiant": true }] },
             }));
             let base_void = must(s.unit(P1, 1), "the base Void");
             s.expect_stats(&base_void, json!({ "attack": 10, "health": 10, "maxHealth": 10 }));
@@ -329,7 +329,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "void-cast",
                 // The Radiant face discards nothing (R431), so the cast asks no question.
-                "p1": { "hand": [VOID, SPARE], "library": [card_spec(HINDER, true), SPARE, SPARE], "mana": 4 },
+                "p1": { "hand": [VOID, SPARE], "library": [{ "def": HINDER, "radiant": true }, SPARE, SPARE], "mana": 4 },
                 "p2": { "hand": [SPARE] },
             }));
             let played = s.state().counters.played;
@@ -380,7 +380,7 @@ mod tests {
             let mut s = void_scenario(json!({
                 "radiantFace": radiant_face,
                 "p1": { "field": [TIMMY, RUSH_TOKEN], "backrow": [FARM], "mana": 4 },
-                "p2": { "field": [card_spec(ROCKY, true)], "backrow": [HEROIC] },
+                "p2": { "field": [{ "def": ROCKY, "radiant": true }], "backrow": [HEROIC] },
             }));
             set_counters(&mut s, json!({ "drawn": 100 })); // free, so the play itself is never the thing under test
             s

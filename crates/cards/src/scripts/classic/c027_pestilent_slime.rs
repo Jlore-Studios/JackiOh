@@ -268,7 +268,7 @@ mod tests {
             fn a_placement_of_n_puts_2n_a_radiant_outbreak_s_2_put_4_on_top_of_what_it_had() {
                 let mut s = scenario(json!({
                     "p1": {
-                        "hand": [card_spec(OUTBREAK, true), ANCHOR],
+                        "hand": [{ "def": OUTBREAK, "radiant": true }, ANCHOR],
                         "field": [{ "def": SLIME, "counters": { "plague": 1 } }],
                         "library": [X, X, X, X, X, X],
                     },
@@ -312,7 +312,7 @@ mod tests {
                 s.play(BOOK_OF_PLAGUE, json!({ "modes": ["counters"] }));
                 s.answer(json!([{ "pick": "instance", "instanceId": slime.id }]));
 
-                assert_no_prompt(&s);
+                assert!(s.state().pending.is_none());
                 assert_eq!(plague_of(&s, &slime.id), Some(10));
                 let placed: Vec<Option<i32>> = placements(&s, &slime.id).iter().map(placed_of).collect();
                 assert_eq!(placed, vec![Some(2), Some(2), Some(2), Some(2), Some(2)]);
@@ -322,7 +322,7 @@ mod tests {
             #[test]
             fn s6_3_vanilla_a_vanilla_copy_has_no_text_so_a_placement_of_1_on_it_puts_1() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(POSTDOC, true), OUTBREAK, ANCHOR], "field": [SLIME], "library": [X, X, X], "mana": 10 },
+                    "p1": { "hand": [{ "def": POSTDOC, "radiant": true }, OUTBREAK, ANCHOR], "field": [SLIME], "library": [X, X, X], "mana": 10 },
                     "p2": { "hand": [ANCHOR] },
                 }));
                 let slime = s.card(SLIME).id.clone();
@@ -414,7 +414,7 @@ mod tests {
             #[test]
             fn is_a_2_2_and_a_placement_of_1_on_it_puts_3() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [OUTBREAK, ANCHOR], "field": [card_spec(SLIME, true)], "library": [X, X, X, X] },
+                    "p1": { "hand": [OUTBREAK, ANCHOR], "field": [{ "def": SLIME, "radiant": true }], "library": [X, X, X, X] },
                     "p2": { "hand": [ANCHOR] },
                 }));
                 let slime = s.card(SLIME).clone();
@@ -430,7 +430,7 @@ mod tests {
             #[test]
             fn r386_an_upgrade_on_the_radiant_face_steps_3_to_4() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [OUTBREAK, ANCHOR], "field": [card_spec(SLIME, true)], "library": [X, X, X, X, X] },
+                    "p1": { "hand": [OUTBREAK, ANCHOR], "field": [{ "def": SLIME, "radiant": true }], "library": [X, X, X, X, X] },
                     "p2": { "hand": [ANCHOR] },
                 }));
                 step_param(s.card_mut(SLIME), "multiplier", 1);

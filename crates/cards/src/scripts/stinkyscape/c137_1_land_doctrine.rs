@@ -95,7 +95,7 @@ mod tests {
             seed,
             json!([{ "def": CRYSTAL, "lane": 1 }]),
             json!({
-                "hand": [card_spec(ID, radiant), VANILLA],
+                "hand": [{ "def": ID, "radiant": radiant }, VANILLA],
                 "field": [{ "def": VANILLA, "lane": 3 }],
             }),
             json!({ "field": enemies }),
@@ -181,7 +181,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = crate::scenario(json!({
                 "p1": {
-                    "hand": [card_spec(ID, radiant), VANILLA],
+                    "hand": [{ "def": ID, "radiant": radiant }, VANILLA],
                     "field": [{ "def": "stand-in (1) 4/4 Immune to Spells", "lane": 1 }],
                 },
                 "p2": { "field": [{ "def": VANILLA, "lane": 1 }] },

@@ -205,7 +205,7 @@ mod tests {
         fn radiant_zero_at_a_vanilla(mode: &str) -> (Scenario, CardInstance) {
             let mut s = scenario(json!({
                 "p1": {
-                    "hand": [card_spec(ZERO, true), HIT_JOB, METEOR, FILLER],
+                    "hand": [{ "def": ZERO, "radiant": true }, HIT_JOB, METEOR, FILLER],
                     "mana": 10,
                 },
                 "p2": { "hand": [FILLER], "field": [VANILLA] },

@@ -93,10 +93,10 @@ mod tests {
             let mut s = crate::scenario(json!({
                 "p1": {
                     "hand": [FILLER],
-                    "field": [card_spec(ID, radiant), VANILLA],
+                    "field": [{ "def": ID, "radiant": radiant }, VANILLA],
                     "library": crate::filler(4),
                 },
-                "p2": idle(),
+                "p2": { "hand": [FILLER], "library": crate::filler(4) },
             }));
             let sack = s.unit_at(P1, 1).id;
             let plain = s.unit_at(P1, 2).id;
@@ -263,7 +263,7 @@ mod tests {
             let board = |radiant: bool| {
                 crate::scenario(json!({
                     "seed": "sack",
-                    "p1": { "hand": [GRAPE, FILLER], "field": [card_spec(ID, radiant)],
+                    "p1": { "hand": [GRAPE, FILLER], "field": [{ "def": ID, "radiant": radiant }],
                             "library": crate::filler(5), "mana": 10 },
                     "p2": { "hand": [FILLER], "library": crate::filler(5) },
                 }))

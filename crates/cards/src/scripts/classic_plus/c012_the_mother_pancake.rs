@@ -44,7 +44,7 @@ mod tests {
     fn at_end_of_turn(radiant: bool, seed: Option<String>, hand: Option<Vec<&str>>) -> (Scenario, Vec<String>) {
         let hand = hand.unwrap_or_else(|| vec![FILLER]);
         let mut opts = json!({
-            "p1": { "hand": hand, "field": [card_spec(MOTHER, radiant)], "library": [FILLER, FILLER] },
+            "p1": { "hand": hand, "field": [{ "def": MOTHER, "radiant": radiant }], "library": [FILLER, FILLER] },
             "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
         });
         if let Some(seed) = seed {
@@ -66,7 +66,7 @@ mod tests {
     fn issue_3138_it_enters_as_a_5_5_radiant_a_10_10_for_3_mana() {
         for (radiant, attack, health) in [(false, 5, 5), (true, 10, 10)] {
             let mut s = scenario(json!({
-                "p1": { "hand": [card_spec(MOTHER, radiant), FILLER], "library": [FILLER, FILLER] },
+                "p1": { "hand": [{ "def": MOTHER, "radiant": radiant }, FILLER], "library": [FILLER, FILLER] },
                 "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
             }));
             crate::expect_costs(&mut s, MOTHER, 3, json!({}));

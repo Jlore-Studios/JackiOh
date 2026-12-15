@@ -58,7 +58,7 @@ mod tests {
     use KeywordKind::{Cleave, DivineShield, FirstStrike, Indestructible, Lifesteal, Rush};
 
     fn kenny(x: i32, radiant: bool, hand: &[&str], enemies: &[&str]) -> Scenario {
-        let mut cards = vec![json!(card_spec(COMPETITION, radiant))];
+        let mut cards = vec![json!({ "def": COMPETITION, "radiant": radiant })];
         cards.extend(hand.iter().map(|id| json!(id)));
         let mut s = crate::scenario(json!({
             "seed": format!("lil-kenny-{x}-{radiant}"),

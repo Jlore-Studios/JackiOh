@@ -202,7 +202,7 @@ mod tests {
             #[test]
             fn a_4_4_with_plus_2_plus_2_for_each_6_6_as_the_games_first_8_8_after_one_more() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(SCALING, true), HALLUCINATION, FILLER] },
+                    "p1": { "hand": [{ "def": SCALING, "radiant": true }, HALLUCINATION, FILLER] },
                     "p2": { "hand": [FILLER] },
                 }));
                 s.play(SCALING, json!({ "zone": 1 }));

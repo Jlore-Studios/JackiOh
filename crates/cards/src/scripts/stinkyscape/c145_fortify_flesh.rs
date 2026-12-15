@@ -70,7 +70,7 @@ mod tests {
     fn cast_with_unlucky(seed: &str, radiant: bool, unlucky: i32) -> (i32, u32, Vec<i32>) {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [card_spec(FORTIFY, radiant), FILLER] },
+            "p1": { "hand": [{ "def": FORTIFY, "radiant": radiant }, FILLER] },
             "p2": { "hand": [FILLER] },
         }));
         if unlucky > 0 {
@@ -186,7 +186,7 @@ mod tests {
         use super::*;
 
         fn radiant_gained(seed: &str) -> (i32, u32) {
-            gained(seed, json!([card_spec(FORTIFY, true), FILLER]))
+            gained(seed, json!([{ "def": FORTIFY, "radiant": true }, FILLER]))
         }
 
         #[test]

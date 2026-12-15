@@ -344,7 +344,7 @@ mod tests {
             fn r70_a_cast_counts_the_opponent_s_wardrum_s_copy_of_their_field_spell_is_locked_too() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [{ "def": LEAK }, FILLER], "library": [FILLER, FILLER], "mana": 4 },
-                    "p2": { "hand": [MANA_WELL, FILLER], "field": [card_spec(WARDRUM, true)], "library": [FILLER, FILLER] },
+                    "p2": { "hand": [MANA_WELL, FILLER], "field": [{ "def": WARDRUM, "radiant": true }], "library": [FILLER, FILLER] },
                 }));
                 s.play(LEAK, json!({ "modes": ["afterPlay"] }));
                 s.end_turn();
@@ -391,7 +391,7 @@ mod tests {
             #[test]
             fn issue_4285_the_radiant_face_has_no_crater_either() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(LEAK, true), FILLER], "library": [FILLER, FILLER], "mana": 4 },
+                    "p1": { "hand": [{ "def": LEAK, "radiant": true }, FILLER], "library": [FILLER, FILLER], "mana": 4 },
                     "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
                 }));
                 s.play(LEAK, json!({ "zone": 4 }));

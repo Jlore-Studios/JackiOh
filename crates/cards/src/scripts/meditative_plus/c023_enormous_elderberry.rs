@@ -53,7 +53,7 @@ mod tests {
     const FILLER: &str = "core-008";
 
     fn game(seed: &str, radiant: bool, fillers: usize) -> Scenario {
-        let mut hand = vec![json!(card_spec(ID, radiant))];
+        let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
         hand.extend(std::iter::repeat_n(json!(FILLER), fillers));
         crate::scenario(json!({
             "seed": seed,

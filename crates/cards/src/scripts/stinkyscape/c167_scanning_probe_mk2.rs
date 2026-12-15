@@ -50,7 +50,7 @@ mod tests {
     }
 
     fn scan(seed: &str, radiant: bool, misses: Option<i32>) -> (Option<bool>, Option<i32>) {
-        let mut s = setup(seed, json!([card_spec(PROBE, radiant)]), misses);
+        let mut s = setup(seed, json!([{ "def": PROBE, "radiant": radiant }]), misses);
         s.play(PROBE, json!({}));
         let found = finds(&s);
         assert!(found.len() <= 1, "one roll finds at most one");
@@ -141,7 +141,7 @@ mod tests {
     #[test]
     fn r2476000_in_hand_it_previews_the_chances_its_misses_have_grown_to() {
         for radiant in [false, true] {
-            let mut s = setup("probe-167-preview", json!([card_spec(PROBE, radiant), FILLER]), None);
+            let mut s = setup("probe-167-preview", json!([{ "def": PROBE, "radiant": radiant }, FILLER]), None);
             let probe = s.card(PROBE).id.clone();
             let chances = |radiant: i32, plain: i32| {
                 vec![("5% chance".to_string(), radiant, None), ("20% chance".to_string(), plain, None)]

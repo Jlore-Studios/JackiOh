@@ -49,7 +49,7 @@ mod tests {
     fn it_costs_4_on_both_faces() {
         for radiant in [false, true] {
             let s = scenario(json!({
-                "p1": { "hand": [card_spec(NIGHTMARE, radiant)] },
+                "p1": { "hand": [{ "def": NIGHTMARE, "radiant": radiant }] },
                 "p2": { "hand": [FILLER] },
             }));
             assert_eq!(effective_cost(s.state(), s.card(NIGHTMARE), Default::default()), 4, "radiant {radiant}");
@@ -90,7 +90,7 @@ mod tests {
         #[test]
         fn adds_all_three_radiant_and_no_execute_brawl_or_blade_storm() {
             let mut s = scenario(json!({
-                "p1": { "hand": [card_spec(NIGHTMARE, true), FILLER] },
+                "p1": { "hand": [{ "def": NIGHTMARE, "radiant": true }, FILLER] },
                 "p2": { "hand": [FILLER] },
             }));
 

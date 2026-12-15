@@ -292,7 +292,7 @@ mod tests {
     fn r1180005_radiant_answered_it_deals_4() {
         let mut s = game(
             "m+017-radiant",
-            json!({ "hand": [TRUE_STRIKE, card_spec(ID, true)] }),
+            json!({ "hand": [TRUE_STRIKE, { "def": ID, "radiant": true }] }),
             json!({}),
         );
         s.play(TRUE_STRIKE, json!({ "targets": pick::hero(P2) }));
@@ -303,7 +303,7 @@ mod tests {
     fn r1180005_radiant_answered_from_your_deck_it_deals_4() {
         let mut s = game(
             "m+017-radiant-deck",
-            json!({ "hand": [TRUE_STRIKE], "library": [card_spec(ID, true), FILLER, FILLER] }),
+            json!({ "hand": [TRUE_STRIKE], "library": [{ "def": ID, "radiant": true }, FILLER, FILLER] }),
             json!({}),
         );
         s.play(TRUE_STRIKE, json!({ "targets": pick::hero(P2) }));
@@ -314,7 +314,7 @@ mod tests {
 
     #[test]
     fn r1180005_radiant_played_it_deals_4() {
-        let radiant = json!({ "hand": [card_spec(ID, true)] });
+        let radiant = json!({ "hand": [{ "def": ID, "radiant": true }] });
         let mut s = game("m+017-radiant-played", radiant, json!({}));
         s.play(ID, json!({ "targets": pick::hero(P2) }));
         assert_eq!(health(&s, P2), 26);
@@ -324,7 +324,7 @@ mod tests {
     fn r1180005_radiant_played_it_deals_4_to_a_declared_enemy_unit() {
         let mut s = game(
             "m+017-radiant-unit",
-            json!({ "hand": [card_spec(ID, true)] }),
+            json!({ "hand": [{ "def": ID, "radiant": true }] }),
             json!({ "field": [MENACE] }),
         );
         let menace = s.unit(P2, 1).expect("the menace");

@@ -131,7 +131,7 @@ mod tests {
         #[test]
         fn deals_8_in_one_hit() {
             let mut s = scenario(json!({
-                "p1": { "hand": [card_spec(BOOK, true), FILLER] },
+                "p1": { "hand": [{ "def": BOOK, "radiant": true }, FILLER] },
                 "p2": { "hand": [FILLER], "field": [MENACE] },
             }));
 
@@ -144,7 +144,7 @@ mod tests {
 
         #[test]
         fn deals_8_to_a_hero() {
-            let mut s = scenario(json!({ "p1": { "hand": [card_spec(BOOK, true), FILLER] }, "p2": { "hand": [FILLER] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [{ "def": BOOK, "radiant": true }, FILLER] }, "p2": { "hand": [FILLER] } }));
 
             s.play(BOOK, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
 
@@ -153,7 +153,7 @@ mod tests {
 
         #[test]
         fn r386_an_upgrade_steps_the_radiant_8_to_9() {
-            let mut s = scenario(json!({ "p1": { "hand": [card_spec(BOOK, true), FILLER] }, "p2": { "hand": [FILLER] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [{ "def": BOOK, "radiant": true }, FILLER] }, "p2": { "hand": [FILLER] } }));
             step_param(s.card_mut(BOOK), "damage", 1);
 
             s.play(BOOK, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));

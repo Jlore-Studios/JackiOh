@@ -96,7 +96,7 @@ mod tests {
     fn r1838000_both_faces_trade_into_the_deck_for_a_draw_at_no_mana_and_discard_nothing() {
         for radiant in [false, true] {
             let mut s = scenario(json!({
-                "p1": { "hand": [card_spec(PACT, radiant), VANILLA, STOCKPILE], "library": [FILLER, FILLER] },
+                "p1": { "hand": [{ "def": PACT, "radiant": radiant }, VANILLA, STOCKPILE], "library": [FILLER, FILLER] },
                 "p2": { "hand": [FILLER], "library": [FILLER] },
             }));
             let pact = s.card(PACT).clone();
@@ -145,7 +145,7 @@ mod tests {
     }
 
     fn radiant_pact_and_eight() -> Value {
-        let mut hand = vec![json!(card_spec(PACT, true))];
+        let mut hand = vec![json!({ "def": PACT, "radiant": true })];
         hand.extend(EIGHT.iter().map(|id| json!(id)));
         Value::Array(hand)
     }
@@ -183,7 +183,7 @@ mod tests {
                 s.play(PACT, json!({ "zone": 1 }));
 
                 assert_eq!(s.hand(P1).len(), 0);
-                assert_no_prompt(&s);
+                assert!(s.state().pending.is_none());
                 assert_eq!(count(s.last_events(), GameEventType::Discarded), 3);
             }
 
@@ -298,7 +298,7 @@ mod tests {
                     json!({
                         "hand": [FILLER],
                         "field": [PANTHER],
-                        "library": [card_spec(HINDER, true), TIMMY, TIMMY],
+                        "library": [{ "def": HINDER, "radiant": true }, TIMMY, TIMMY],
                     }),
                     false,
                     json!({ "field": [TIMMY] }),
@@ -429,7 +429,7 @@ mod tests {
                 s.play(VANILLA, json!({ "zone": 2 }));
 
                 assert_eq!(s.unit(P1, 2).map(|card| card.def_id), Some(VANILLA.to_string()));
-                assert_no_prompt(&s);
+                assert!(s.state().pending.is_none());
             }
 
             #[test]
@@ -512,7 +512,7 @@ mod tests {
 
                 s.play(PACT, json!({ "zone": 1 }));
 
-                assert_no_prompt(&s);
+                assert!(s.state().pending.is_none());
                 assert_eq!(s.hand(P1).len(), 2);
                 assert_eq!(count(s.last_events(), GameEventType::Discarded), 6);
             }
@@ -533,13 +533,13 @@ mod tests {
             #[test]
             fn r682_with_6_or_fewer_in_hand_it_discards_all_of_them_asking_nothing() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(PACT, true), VANILLA, TIMMY] },
+                    "p1": { "hand": [{ "def": PACT, "radiant": true }, VANILLA, TIMMY] },
                     "p2": { "hand": [FILLER] },
                 }));
 
                 s.play(PACT, json!({ "zone": 1 }));
 
-                assert_no_prompt(&s);
+                assert!(s.state().pending.is_none());
                 assert_eq!(s.hand(P1).len(), 0);
             }
 
@@ -577,7 +577,7 @@ mod tests {
 
                 s.play(PACT, json!({ "zone": 1 }));
 
-                assert_no_prompt(&s);
+                assert!(s.state().pending.is_none());
                 assert_eq!(count(s.last_events(), GameEventType::Discarded), 1);
                 assert_eq!(s.hand(P1).len(), 7);
             }

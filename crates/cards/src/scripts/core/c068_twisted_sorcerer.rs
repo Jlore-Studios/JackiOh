@@ -152,7 +152,7 @@ mod tests {
         #[test]
         fn r275_the_radiant_face_is_10_10_and_deals_8_with_the_hero_at_full_health() {
             let mut s = board(json!({
-                "p1": { "hand": [card_spec(SOURCERER, true)] },
+                "p1": { "hand": [{ "def": SOURCERER, "radiant": true }] },
                 "p2": { "field": [SPONGE] }
             }));
             let targets = pick::unit_at(&s, P2, 1);
@@ -164,8 +164,8 @@ mod tests {
         #[test]
         fn r275_the_radiant_face_deals_16_when_the_controllers_hero_is_below_10() {
             let mut s = board(json!({
-                "p1": { "hand": [card_spec(SOURCERER, true)], "health": 9 },
-                "p2": { "field": [card_spec(SPONGE, true)] },
+                "p1": { "hand": [{ "def": SOURCERER, "radiant": true }], "health": 9 },
+                "p2": { "field": [{ "def": SPONGE, "radiant": true }] },
             }));
             let targets = pick::unit_at(&s, P2, 1);
             s.play(SOURCERER, json!({ "targets": targets }));
@@ -175,8 +175,8 @@ mod tests {
         #[test]
         fn s8_3_the_radiant_threshold_is_the_same_strict_below_10_at_10_it_deals_8() {
             let mut s = board(json!({
-                "p1": { "hand": [card_spec(SOURCERER, true)], "health": 10 },
-                "p2": { "field": [card_spec(SPONGE, true)] },
+                "p1": { "hand": [{ "def": SOURCERER, "radiant": true }], "health": 10 },
+                "p2": { "field": [{ "def": SPONGE, "radiant": true }] },
             }));
             let targets = pick::unit_at(&s, P2, 1);
             s.play(SOURCERER, json!({ "targets": targets }));
@@ -186,8 +186,8 @@ mod tests {
         #[test]
         fn s8_3_the_radiant_threshold_reads_the_controllers_hero_not_the_opponents() {
             let mut s = board(json!({
-                "p1": { "hand": [card_spec(SOURCERER, true)], "health": 30 },
-                "p2": { "field": [card_spec(SPONGE, true)], "health": 3 },
+                "p1": { "hand": [{ "def": SOURCERER, "radiant": true }], "health": 30 },
+                "p2": { "field": [{ "def": SPONGE, "radiant": true }], "health": 3 },
             }));
             let targets = pick::unit_at(&s, P2, 1);
             s.play(SOURCERER, json!({ "targets": targets }));
@@ -196,11 +196,11 @@ mod tests {
 
         #[test]
         fn r275_the_radiant_face_still_hits_a_hero_for_8_and_for_16() {
-            let mut high = board(json!({ "p1": { "hand": [card_spec(SOURCERER, true)] } }));
+            let mut high = board(json!({ "p1": { "hand": [{ "def": SOURCERER, "radiant": true }] } }));
             high.play(SOURCERER, json!({ "targets": pick::hero("p2") }));
             high.expect_health(P2, 22);
 
-            let mut low = board(json!({ "p1": { "hand": [card_spec(SOURCERER, true)], "health": 1 } }));
+            let mut low = board(json!({ "p1": { "hand": [{ "def": SOURCERER, "radiant": true }], "health": 1 } }));
             low.play(SOURCERER, json!({ "targets": pick::hero("p2") }));
             low.expect_health(P2, 14);
         }
@@ -208,7 +208,7 @@ mod tests {
         #[test]
         fn s4_4_the_radiant_8_is_one_instance_too_armor_7_lets_1_through() {
             let mut s = board(json!({
-                "p1": { "hand": [card_spec(SOURCERER, true)] },
+                "p1": { "hand": [{ "def": SOURCERER, "radiant": true }] },
                 "p2": { "field": ["core-025"] }
             }));
             let targets = pick::unit_at(&s, P2, 1);

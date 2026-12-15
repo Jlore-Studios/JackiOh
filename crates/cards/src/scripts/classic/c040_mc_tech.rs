@@ -342,7 +342,7 @@ mod tests {
             #[test]
             fn is_a_6_6_that_with_5_enemy_permanents_asks_which_one_to_steal_and_steals_that_one() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(TECH, true), ANCHOR] },
+                    "p1": { "hand": [{ "def": TECH, "radiant": true }, ANCHOR] },
                     "p2": { "hand": [ANCHOR], "field": [VANILLA, MENACE, TEMPO, VANILLA], "backrow": [FIELD_SPELL] },
                 }));
 
@@ -362,7 +362,7 @@ mod tests {
             #[test]
             fn r13_the_prompt_offers_the_top_of_a_stack_pile_and_never_the_card_beneath_it() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(TECH, true), ANCHOR] },
+                    "p1": { "hand": [{ "def": TECH, "radiant": true }, ANCHOR] },
                     "p2": {
                         "hand": [ANCHOR],
                         "field": [VANILLA, { "def": FIENDER, "stack": true }, MENACE, TEMPO],
@@ -386,7 +386,7 @@ mod tests {
             #[test]
             fn r15_r4205000_with_your_unit_row_full_the_prompt_still_opens_and_the_unit_you_pick_is_destroyed() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(TECH, true), ANCHOR], "field": [MENACE, MENACE, MENACE, MENACE] },
+                    "p1": { "hand": [{ "def": TECH, "radiant": true }, ANCHOR], "field": [MENACE, MENACE, MENACE, MENACE] },
                     "p2": { "hand": [ANCHOR], "field": [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA] },
                 }));
                 s.play(TECH, json!({ "zone": 5 }));
@@ -405,33 +405,33 @@ mod tests {
             #[test]
             fn c4_or_fewer_no_prompt_opens_and_nothing_is_stolen() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(TECH, true), ANCHOR] },
+                    "p1": { "hand": [{ "def": TECH, "radiant": true }, ANCHOR] },
                     "p2": { "hand": [ANCHOR], "field": [VANILLA, MENACE, TEMPO], "backrow": [FIELD_SPELL] },
                 }));
 
                 s.play(TECH, json!({ "zone": 5 }));
 
-                assert_no_prompt(&s);
+                assert!(s.state().pending.is_none());
                 assert!(stolen_ids(&s).is_empty());
             }
 
             #[test]
             fn r4322000_a_dormant_field_spell_counts_for_nothing_so_no_prompt_opens() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(TECH, true), ANCHOR] },
+                    "p1": { "hand": [{ "def": TECH, "radiant": true }, ANCHOR] },
                     "p2": { "hand": [ANCHOR], "field": [VANILLA, MENACE, TEMPO, VANILLA], "backrow": [dormant_dome()] },
                 }));
 
                 s.play(TECH, json!({ "zone": 5 }));
 
-                assert_no_prompt(&s);
+                assert!(s.state().pending.is_none());
                 assert!(stolen_ids(&s).is_empty());
             }
 
             #[test]
             fn r177_a_face_down_option_carries_only_its_id_your_view_of_the_prompt_never_names_it() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(TECH, true), ANCHOR] },
+                    "p1": { "hand": [{ "def": TECH, "radiant": true }, ANCHOR] },
                     "p2": { "hand": [ANCHOR], "backrow": face_down_traps() },
                 }));
 
@@ -447,7 +447,7 @@ mod tests {
             #[test]
             fn r33_the_trap_you_pick_is_read_by_you_once_it_is_yours() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(TECH, true), ANCHOR] },
+                    "p1": { "hand": [{ "def": TECH, "radiant": true }, ANCHOR] },
                     "p2": { "hand": [ANCHOR], "backrow": face_down_traps() },
                 }));
                 s.play(TECH, json!({ "zone": 5 }));
@@ -462,7 +462,7 @@ mod tests {
             #[test]
             fn r113_the_paused_pick_survives_a_json_round_trip_and_resumes_through_reduce() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(TECH, true), ANCHOR] },
+                    "p1": { "hand": [{ "def": TECH, "radiant": true }, ANCHOR] },
                     "p2": { "hand": [ANCHOR], "field": [VANILLA, MENACE, TEMPO, VANILLA], "backrow": [FIELD_SPELL] },
                 }));
                 s.play(TECH, json!({ "zone": 5 }));
@@ -494,14 +494,14 @@ mod tests {
             #[test]
             fn r386_a_degrade_of_the_threshold_to_6_stops_5_permanents_asking() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(TECH, true), ANCHOR] },
+                    "p1": { "hand": [{ "def": TECH, "radiant": true }, ANCHOR] },
                     "p2": { "hand": [ANCHOR], "field": [VANILLA, MENACE, TEMPO, VANILLA], "backrow": [FIELD_SPELL] },
                 }));
                 step_param(s.card_mut(TECH), "threshold", 1);
 
                 s.play(TECH, json!({ "zone": 5 }));
 
-                assert_no_prompt(&s);
+                assert!(s.state().pending.is_none());
             }
         }
     }

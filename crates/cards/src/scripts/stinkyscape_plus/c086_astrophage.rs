@@ -106,7 +106,7 @@ mod tests {
     const SPELL: &str = "stand-in (0) Spell";
 
     fn board(radiant: bool, mine: Vec<Value>, theirs: Vec<Value>, hand: &[&str]) -> Scenario {
-        let mut field = vec![json!(card_spec(ID, radiant))];
+        let mut field = vec![json!({ "def": ID, "radiant": radiant })];
         field.extend(mine);
         scenario(json!({
             "p1": { "hand": [VANILLA], "field": field, "library": crate::filler(4) },
@@ -254,7 +254,7 @@ mod tests {
                 assert_eq!(plague_on(&s, victim), 1);
             }
             assert_eq!(plague_on(&s, &astrophage), 0);
-            assert_no_prompt(&s);
+            assert!(s.state().pending.is_none());
         }
     }
 }

@@ -29,7 +29,7 @@ mod tests {
 
     fn felinors(radiant: bool, field: Value) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [card_spec(FELINORS, radiant), FILLER], "field": field },
+            "p1": { "hand": [{ "def": FELINORS, "radiant": radiant }, FILLER], "field": field },
             "p2": { "hand": [FILLER] },
         }))
     }

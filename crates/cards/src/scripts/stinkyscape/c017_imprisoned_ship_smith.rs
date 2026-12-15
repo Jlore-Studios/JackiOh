@@ -51,7 +51,7 @@ mod tests {
     fn played(radiant: bool, p1_backrow: Value) -> Scenario {
         let mut s = crate::scenario(json!({
             "p1": {
-                "hand": [card_spec(ID, radiant), FILLER],
+                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
                 "backrow": p1_backrow,
                 "library": crate::filler(4),
             },
@@ -92,7 +92,7 @@ mod tests {
         let mut s = crate::scenario(json!({
             "p1": {
                 "field": [{ "def": ID, "lane": 1, "radiant": radiant }],
-                "hand": [card_spec(ID, radiant), FILLER],
+                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
                 "library": crate::filler(4),
             },
             "p2": { "hand": [FILLER], "library": crate::filler(4) },

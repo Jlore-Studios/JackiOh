@@ -92,7 +92,7 @@ mod tests {
     }
 
     fn greed_board(seed: &str, radiant: bool) -> Scenario {
-        let greed = if radiant { json!(card_spec(GREED, true)) } else { json!(GREED) };
+        let greed = if radiant { json!({ "def": GREED, "radiant": true }) } else { json!(GREED) };
         scenario(json!({
             "seed": seed,
             "p1": {
@@ -131,7 +131,7 @@ mod tests {
             for (radiant, upgrade, mana) in [(false, true, 3), (true, false, 5)] {
                 let mut s = scenario(json!({
                     "seed": "core-094-mana-tuned",
-                    "p1": { "hand": [card_spec(GREED, radiant), "core-005"], "library": [FILLER_SPELL] },
+                    "p1": { "hand": [{ "def": GREED, "radiant": radiant }, "core-005"], "library": [FILLER_SPELL] },
                     "p2": { "hand": ["core-005"] },
                 }));
                 let moved = if upgrade {
@@ -196,7 +196,7 @@ mod tests {
         fn s8_gain_6_only_the_number_changes_and_6_takes_current_mana_past_max_mana() {
             let mut s = scenario(json!({
                 "seed": "core-094-mana-radiant",
-                "p1": { "hand": [card_spec(GREED, true), "core-005"], "library": [FILLER_SPELL] },
+                "p1": { "hand": [{ "def": GREED, "radiant": true }, "core-005"], "library": [FILLER_SPELL] },
                 "p2": { "hand": ["core-005"] },
             }));
 
@@ -210,7 +210,7 @@ mod tests {
         fn radiant_keeps_the_same_cost_of_4_s8_conventions_only_the_gain_moved() {
             let mut s = scenario(json!({
                 "seed": "core-094-radiant-cost",
-                "p1": { "hand": [card_spec(GREED, true), "core-005"], "library": [FILLER_SPELL], "mana": 3 },
+                "p1": { "hand": [{ "def": GREED, "radiant": true }, "core-005"], "library": [FILLER_SPELL], "mana": 3 },
                 "p2": { "hand": ["core-005"] },
             }));
 

@@ -259,7 +259,7 @@ mod tests {
             #[test]
             fn is_a_12_12_whose_cry_draws_2_and_heals_6() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(TITAN, true), ANCHOR], "field": [VANILLA], "library": [A, B, C], "health": 20 },
+                    "p1": { "hand": [{ "def": TITAN, "radiant": true }, ANCHOR], "field": [VANILLA], "library": [A, B, C], "health": 20 },
                     "p2": { "hand": [ANCHOR] },
                 }));
 
@@ -273,7 +273,7 @@ mod tests {
             #[test]
             fn whenever_it_attacks_it_draws_2_and_heals_6() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [ANCHOR], "field": [card_spec(TITAN, true)], "library": [A, B, C], "health": 20 },
+                    "p1": { "hand": [ANCHOR], "field": [{ "def": TITAN, "radiant": true }], "library": [A, B, C], "health": 20 },
                     "p2": { "hand": [ANCHOR] },
                 }));
 
@@ -286,7 +286,7 @@ mod tests {
             #[test]
             fn r101_still_needs_its_tribute_1() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(TITAN, true), ANCHOR], "library": [A] },
+                    "p1": { "hand": [{ "def": TITAN, "radiant": true }, ANCHOR], "library": [A] },
                     "p2": { "hand": [ANCHOR] },
                 }));
 
@@ -296,7 +296,7 @@ mod tests {
             #[test]
             fn r386_an_upgrade_of_heal_on_the_radiant_face_steps_6_to_7() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [ANCHOR], "field": [card_spec(TITAN, true)], "library": [A, B, C], "health": 20 },
+                    "p1": { "hand": [ANCHOR], "field": [{ "def": TITAN, "radiant": true }], "library": [A, B, C], "health": 20 },
                     "p2": { "hand": [ANCHOR] },
                 }));
                 step_param(s.card_mut(TITAN), "heal", 1);

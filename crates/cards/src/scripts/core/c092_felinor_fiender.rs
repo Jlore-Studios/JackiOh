@@ -330,7 +330,7 @@ mod tests {
         fn s8_radiant_prints_10_14_and_with_no_felinors_is_exactly_that_r39() {
             let mut s = scenario(json!({
                 "seed": "core-092-radiant-alone",
-                "p1": { "field": [card_spec(FIENDER, true)], "hand": ["core-005"] },
+                "p1": { "field": [{ "def": FIENDER, "radiant": true }], "hand": ["core-005"] },
                 "p2": { "hand": ["core-005"] },
             }));
 
@@ -342,7 +342,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "core-092-radiant-sum",
                 "p1": {
-                    "field": [card_spec(FIENDER, true), BIG_FELINOR, FELINOR_TOKEN],
+                    "field": [{ "def": FIENDER, "radiant": true }, BIG_FELINOR, FELINOR_TOKEN],
                     "hand": ["core-005"],
                 },
                 "p2": { "hand": ["core-005"] },
@@ -355,7 +355,7 @@ mod tests {
         fn patch_v0_1_1_the_radiant_keyword_list_is_stack_alone_so_a_played_radiant_fiender_cannot_attack_that_turn() {
             let mut s = scenario(json!({
                 "seed": "core-092-radiant-keywords",
-                "p1": { "field": [BIG_FELINOR], "hand": [card_spec(FIENDER, true), "core-005"] },
+                "p1": { "field": [BIG_FELINOR], "hand": [{ "def": FIENDER, "radiant": true }, "core-005"] },
                 "p2": { "hand": ["core-005"] },
             }));
 
@@ -369,7 +369,7 @@ mod tests {
         fn radiant_keeps_the_enemy_felinor_exclusion_too() {
             let mut s = scenario(json!({
                 "seed": "core-092-radiant-enemy",
-                "p1": { "field": [card_spec(FIENDER, true)], "hand": ["core-005"] },
+                "p1": { "field": [{ "def": FIENDER, "radiant": true }], "hand": ["core-005"] },
                 "p2": { "field": [BIG_FELINOR], "hand": ["core-005"] },
             }));
 
@@ -380,7 +380,7 @@ mod tests {
         fn r13_r362_radiant_counts_dormant_felinors_twice_as_well() {
             let mut s = scenario(json!({
                 "seed": "core-092-radiant-stack",
-                "p1": { "field": [BIG_FELINOR], "hand": [card_spec(FIENDER, true), "core-005"] },
+                "p1": { "field": [BIG_FELINOR], "hand": [{ "def": FIENDER, "radiant": true }, "core-005"] },
                 "p2": { "hand": ["core-005"] },
             }));
 

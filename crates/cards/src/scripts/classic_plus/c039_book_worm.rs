@@ -61,7 +61,7 @@ mod tests {
 
     fn on_field(radiant: bool, hand: &[&str]) -> Scenario {
         scenario(json!({
-            "p1": { "hand": hand, "field": [card_spec(WORM, radiant)], "library": [FILLER, FILLER, FILLER, FILLER] },
+            "p1": { "hand": hand, "field": [{ "def": WORM, "radiant": radiant }], "library": [FILLER, FILLER, FILLER, FILLER] },
             "p2": { "hand": [FILLER], "field": [MENACE], "library": [FILLER, FILLER, FILLER, FILLER] },
         }))
     }

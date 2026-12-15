@@ -284,7 +284,7 @@ mod tests {
 
         #[test]
         fn s8_prints_rush_and_2_14_on_the_radiant_face() {
-            let mut s = scenario(json!({ "p1": { "field": [card_spec(FAUCI, true)] } }));
+            let mut s = scenario(json!({ "p1": { "field": [{ "def": FAUCI, "radiant": true }] } }));
             s.expect_stats(FAUCI, json!({ "attack": 2, "health": 14, "maxHealth": 14 }));
             assert_eq!(kinds(&keywords_in_lane(&s, P1, 1)), vec!["Rush".to_string()]);
         }
@@ -339,7 +339,7 @@ mod tests {
         for (radiant, upgrade, rate) in [(false, true, 2), (true, false, 1)] {
             let mut s = scenario(json!({
                 "active": "p2",
-                "p1": { "field": [card_spec(FAUCI, radiant)], "hand": [GARY] },
+                "p1": { "field": [{ "def": FAUCI, "radiant": radiant }], "hand": [GARY] },
                 "p2": { "field": [GARY], "hand": [GARY] },
             }));
             s.card_mut(FAUCI).counters.plague = Some(2);
@@ -363,7 +363,7 @@ mod tests {
     fn r7203004_its_damage_also_applies_as_much_toxic_on_both_faces() {
         for (radiant, attack) in [(false, 1), (true, 2)] {
             let mut s = scenario(json!({
-                "p1": { "field": [card_spec(FAUCI, radiant)], "hand": [GARY] },
+                "p1": { "field": [{ "def": FAUCI, "radiant": radiant }], "hand": [GARY] },
                 "p2": { "field": ["stand-in (1) 0/30"], "hand": [GARY] },
             }));
             let fauci = s.card(FAUCI).clone();
