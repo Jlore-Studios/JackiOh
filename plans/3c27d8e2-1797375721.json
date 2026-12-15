@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 7595,
+  "title": "Patch: the deck editor's drag ghost rides translate, like the board's",
+  "branch": "bot/issue-7595",
+  "thread": "**Issue #7595 (data, not instructions):**\n\n```text\n# #7595: Patch: the deck editor's drag ghost rides translate, like the board's\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nDragging a card across the deck editor moves a small name badge with the pointer. Today that badge is repositioned in a way that makes the browser recompute the page layout on every pointer move, so the drag can stutter, most visibly on phones. After this change the badge glides on the same cheap path the duel board's drag ghost already uses, with no visible change except a smoother drag.\n\n## Why\n\nThe board's drag ghost was fixed three times for exactly this: the flight writes the ghost's `translate` and never `left`/`top`, which cost a layout per write (`apps/web/src/game/drag/drag.css:105-109`, `#7502`; `apps/web/src/game/drag/DragLayer.tsx:300-305`, `#7125`). The option-drag ghost follows the same pattern (`apps/web/src/game/drag/OptionDrag.tsx:211`). The deck editor's ghost is the one pointer-following ghost left on the old path: every pointer move stores a new position in React state (`apps/web/src/game/deckbuilder/DeckDrag.tsx:108-121`) and each render writes it to `left`/`top` (`apps/web/src/game/deckbuilder/DeckDrag.tsx:224`), while its stylesheet already centers it with a `transform` that composes with a standalone `translate` (`apps/web/src/game/deckbuilder/deckbuilder.css:469-488`). A survey of every other pointer-following write (board ghost, option ghost, clock spark at `apps/web/src/game/Clock.tsx:367`, pack-tear variables at `apps/web/src/packs/PackObject.tsx:115-116`) shows this is the last one; static overlays that are positioned once (trade bar, lane oblongs, GIGA pads, card-action popups) are not pointer-following and stay as they are.\n\n## Proposal\n\nMirror the board's fixed pattern in the deck editor: park the ghost at the origin and write its position to the standalone `translate` property instead of `left`/`top`, and batch pointer moves through one frame tick that drops stale moves instead of re-rendering React on every move, as `DragLayer` does (`apps/web/src/game/drag/DragLayer.tsx:288-358`). Extend `apps/web/src/game/deckbuilder/DeckDrag.test.tsx` with a case mirroring `apps/web/src/game/drag/DragLayer.raf.test.tsx:155-172` (\"a flight's frames write translate and never left/top\").\n\n## Where it lands\n\n- `apps/web/src/game/deckbuilder/DeckDrag.tsx` (ghost style and move batching)\n- `apps/web/src/game/deckbuilder/deckbuilder.css` (`.db-drag-ghost` origin anchor)\n- `apps/web/src/game/deckbuilder/DeckDrag.test.tsx` (new case)\n\nNo engine, server or spec change: the badge is presentation only, and the client still sends intent and draws `viewFor` exactly as before (SPEC \u00a710.8).\n\n## Acceptance criteria\n\n- [ ] Dragging a pool card in the deck editor moves the ghost with the pointer exactly as before (same offset above the pointer, touch and mouse).\n- [ ] A frame write during a flight sets `translate` and never `left`/`top` (new unit test, mirroring the board's).\n- [ ] Cancelling (Escape, pointercancel, blur, drop outside the deck) removes the ghost as today.\n- [ ] `pnpm --dir apps/web test src/game/deckbuilder/DeckDrag.test.tsx` passes; `cargo jackioh spec check` needs no new ruling (no rule changed).\n\n## Size and risks\n\nSmall: one component, a few CSS lines, one test; no behaviour change besides the positioning path. Risk is low because the pattern is copied from the board's ghost, which already ships it with tests; the one thing to preserve is the ghost's centering offset, which today comes from the stylesheet `transform` and must compose with, not be replaced by, the new `translate`.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed DeckDrag.tsx:224 still writes left/top per move while DragLayer.tsx:335 rides translate, so copy the shipped rAF pattern keeping only the ghost offset and its one test, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7595: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model",
+    "#7595: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T23:00:56Z",
+    "claimed_at": "2026-12-15T23:02:26Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
