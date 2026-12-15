@@ -49324,6 +49324,13 @@
     "7468": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T08:38:04Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "None of the five hard lines hold: this is a one-constant dedup in a single card script (crates/cards), with no engine, AI, cross-crate, migration or size impact."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
