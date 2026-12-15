@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 7599,
+  "title": "Patch: cards seen in the opponent's hand stay face-up there",
+  "branch": "bot/issue-7599",
+  "thread": "**Issue #7599 (data, not instructions):**\n\n```text\n# #7599: Patch: cards seen in the opponent's hand stay face-up there\nOpened by @MaxGoetzmann.\n\n### What it does\n\nWhen a player sees cards in their opponent's hand, those cards **stay face-up in the opponent's hand on that player's screen** after the prompt or effect that showed them is gone, until each card leaves that hand. This issue is to build that and land the ruling below, which the designer has made (it will matter for cards to come).\n\n**Today it is not the case** (checked against `main` at 7dbbcbe2):\n\n- Classic #11 Mind Melt, IA #121 Packet Sniffer and FvH #130 Plagiarized: Packet Sniffer show the hand only as the options of their `hand` / `choose_from_hand` prompt ([[\u00a710.8]] \"Prompts that show cards\", R4590006). Once the prompt answers, the opponent's hand goes back to `HandView::Count`.\n- S+ #31 Soul Read: the cards seen are, per R3550008 and its \u00a78.12 row, \"in no view and no event\", kept only in the Trap's instance memory.\n- IA #191 / FvH #147 Ground Truth reveal the hand only while they stand (R4592003, R5909000). When Ground Truth leaves, every card turns back into a card back.\n\n### The ruling (R7599000, this issue's block)\n\nWrite it as `spec/rulings/R7599000.md` on the template in `spec/README.md` (Note format), its \u00a711 paragraph in `spec/pending/7599.md`, with front matter `cards: \"\u00a710.8, \u00a710.6, R97, R434, R3550008, R4592003, R5909000, R2739000, R185, R7235000; C #11, S+ #31, IA #121, IA #191, FvH #130, FvH #147\"`:\n\n> **Decision.** A card in the opponent's hand that a player has seen stays revealed to that player, face-up where it sits in that hand, until it leaves that hand. A card is seen when a prompt shows it to its chooser as an option, or a hand reveal (`reveals_opponents_hand`) shows it to them. It reads as it stands now, so a later buff, cost change or transformation shows too. Leaving the hand by any route (played, discarded, exiled, stolen, shuffled into the deck, the game's end) ends it. A card that comes back to that hand later is unseen until it is seen again.\n> **Why.** The designer's call: a player who has looked at a hand remembers it, and the client should not make them memorise it. It keeps that memory in the engine's view, where cards to come can read it, rather than in the player's head.\n> **Covers.**\n> - Every prompt whose options are cards in the other seat's hand marks each card it shows, when it opens: Mind Melt's `hand` prompt; its Radiant `mode` prompt, each card the cost groups show; Packet Sniffer's and Plagiarized: Packet Sniffer's look (`choose_from_hand`, min 0, max 0); Soul Read's secret pick. This amends [[R3550008]]: the cards Soul Read saw now stay revealed on its owner's own view. The pick itself still reaches no view or event, and the opponent still learns nothing.\n> - A hand reveal (Ground Truth, [[R4592003]]) marks every card that is in that hand while it acts, cards drawn during it included. When the reveal ends, those cards stay revealed.\n> - The view: the opponent's hand shows a seen card in full and every other card as a card back, in hand order. Events naming a seen card read to its viewer as [[R5909000]] has them read under a hand reveal, while the card stays seen.\n> - Hidden information follows the view: testkit's `hidden_instance_ids` / `hidden_from` treats a seen card as known to its viewer. The AI's observation leaves it unredacted ([[R185]], [[R4592003]]), and the opponent's simulated reply plays it as a known card ([[R7235000]]). An AI seat that looked at a hand remembers it exactly as a person does.\n> - It is per seat: only the seat that saw the card has it revealed, and that holds in Duos too ([[\u00a713]]).\n> **Leaves alone.** The hand's owner's own view and events: they are not told which of their cards the other seat has seen, so a Soul Read stays secret. It also leaves alone [[R2739000]]'s picker counts (a `hand` prompt still shows the other seat no count), the open hands at the game's end ([[R434]]) and libraries. A card reaching the opponent's hand from a zone its viewer could read (bounced from the field, handed over) is not seen by this ruling; a later issue may decide that.\n\n### Build notes (a guess; the planner decides)\n\n- State: a per-seat record of the hand cards the other seat has seen, by instance id, in an ordered collection (rule 4: no hash order). It is cleared for a card as it leaves the hand. Make it `serde(default, skip_serializing_if = empty)` so states and replays that never see a hand keep their hashes.\n- `crates/engine/src/revealed_hand.rs` already holds `hand_revealed_to`, which `view_for.rs`, `testkit/invariants.rs`, `subsystems/scorer.rs`, `crates/ai/src/observe.rs` and `crates/ai/src/reply.rs` call. A per-card form (is this hand card revealed to this viewer) is the natural seam for all of them.\n- Wire: `HandView` is either `Cards` (all) or `Count`. A partly seen hand needs a shape that mixes full cards and backs in order. That changes the generated types in `apps/web/src/wire/generated/` and the web's opponent-hand rendering (`apps/web/src/game/Hand.tsx` and its tests). Update [[\u00a710.8]]'s \"A revealed hand\" and \"Prompts that show cards\" paragraphs, and Soul Read's row in `spec/08-catalog/8.12-stinkyscape-plus.md`, in the same PR.\n- Ground Truth's tests (R4592003, R5909000) must still pass, and the `handMarked` count (R1141) should not double-count against seen cards.\n\n### Acceptance\n\n- [ ] `spec/rulings/R7599000.md` and `spec/pending/7599.md` are written, and `cargo jackioh spec check` passes.\n- [ ] Engine tests named `r7599000_\u2026` (in `crates/engine/tests/rules/`): after Mind Melt's prompt answers, the cards it showed and that stayed in the hand are in the caster's view in full, at their positions, with the rest as backs. They are not in the opponent's view as seen.\n- [ ] Ditto for Packet Sniffer's look and both faces of Mind Melt (Radiant: the cards its cost groups showed).\n- [ ] Soul Read: after the pick, the cards seen stay revealed on its owner's view. Its owner's opponent's view and events are unchanged, and the pick is in none. R3550008's existing tests still pass.\n- [ ] Ground Truth: cards in the hand while it acted stay revealed after it leaves the field, and cards drawn after it leaves do not.\n- [ ] A seen card that is played, discarded, shuffled into the deck or stolen stops being revealed. If it returns to that hand, it is a card back.\n- [ ] A seen card that is buffed or cost-changed in the hand shows its new values to the viewer. Events naming it read to the viewer while it is seen.\n- [ ] The AI's observation keeps a seen card unredacted (`crates/ai/tests/ai/observe.rs`), and testkit's hidden-information invariant treats it as known to that viewer only. Fuzz (`cargo jackioh fuzz --seeds 200`) stays green.\n- [ ] Web: the opponent's hand draws seen cards face-up among the backs (`it(\"R7599000 \u2026\")` in the hand's tests).\n- [ ] [[\u00a710.8]], R3550008's citation of this ruling, and Soul Read's \u00a78.12 row are updated to match.\n\n### Difficulty\n\nhard: engine rules, the view's wire shape, the AI's observation and the client.\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7599: needs a plan; `claude-6` (claude, `opus`, strong) writes it in a lane of `claude-6`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T23:21:45Z",
+    "claimed_at": "2026-12-15T23:24:44Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7600 needs a plan"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": []
+}
