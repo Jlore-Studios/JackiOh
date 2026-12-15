@@ -47345,13 +47345,6 @@
     "7430": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49461842815",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-15T04:33:00Z",
-        "until": "2026-12-15T05:03:00Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T04:32:49Z",
         "difficulty": "medium",
@@ -47360,6 +47353,20 @@
         "why": "Web-only: two call-site fixes plus an extension of one existing scan test in apps/web, so none of the hard lines (engine, AI, cross-crate design, migration, about 40 files) holds."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7427,
+          7411
+        ],
+        "building": [
+          7411
+        ],
+        "ends": "2026-12-15T06:38:40Z",
+        "paths": [
+          "apps/web/src/i18n/i18n.test.ts"
+        ],
+        "since": "2026-12-15T04:38:40Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-15T04:21:18Z",
