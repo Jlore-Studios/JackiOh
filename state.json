@@ -53529,7 +53529,16 @@
       "failures": 0,
       "feedback_since": "2026-12-15T20:17:36Z",
       "issue": 7562,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "f478043410451417e2bd8ffa8b41247c31fb71f2",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
