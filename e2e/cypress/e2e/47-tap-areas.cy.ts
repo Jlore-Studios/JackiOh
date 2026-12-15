@@ -22,8 +22,9 @@ import { patchTestid } from "../../../apps/web/src/patches/testids.ts";
 import { practiceTestid } from "../../../apps/web/src/practice/testids.ts";
 import { SERIES_MAX_GAMES, SERIES_PICK_SECONDS, SERIES_WINS_NEEDED } from "../../../apps/web/src/wire/serverConfig.ts";
 import { allCardIds, cardId } from "../../support/cards.ts";
-import { MENU_SIZES, accounts, constants, routes, seedFor, timeouts, viewports } from "../../support/config.ts";
+import { MENU_SIZES, accounts, constants, routes, seedFor, timeouts, viewports, type MenuSize } from "../../support/config.ts";
 import { HIT_MIN_PX, PX_DIGITS, emulateTouch, expectHitAreas, hitAreaProblems } from "../../support/hitAreas.ts";
+import { expectNoRefusal, watchRefusals } from "../../support/refusals.ts";
 import { visitStatsFigures } from "../../support/stats.ts";
 import {
   COLLECTION_DECKS,
@@ -57,15 +58,21 @@ const MS_PER_SECOND = 1000;
 const SEED = seedFor("47-tap-areas");
 /** The series the intercept answers, as spec 46's: a v4 UUID's shape, nothing the server holds. */
 const SERIES_ID = "00000000-0000-4000-8000-000000002122";
-/** p2. 46 signs in as all four players (#7306), so a shard that plays 46 and 47 on one server has both specs' menus as p2 and p4 in one minute, which passes R109's allowance for one account; as two of the three heaviest specs, scripts/shard-specs.mjs gives each a shard of its own. */
-const SIGNED_IN = accounts.p2;
 /**
- * The signed-in screens that draw nothing of `SIGNED_IN`'s own sign in as p4, as 46's Collection tabs and spec 55
- * do, which nothing here writes to. R109 refuses an account past 300 requests a minute, and every
- * signed-in screen also makes the inbox's reads (#3902): fifteen screens a size as p2 spent its minute before
- * the last of them drew, and the invite screens met a 429. Split, each opens under ten.
+ * R109 refuses an account past 300 requests a minute, and every signed-in screen also makes the shell's and the
+ * inbox's reads and opens the social socket, so a size's nineteen signed-in screens are spread over the four players
+ * (each owns every card, A6), as 46's are. A size comes about every 21 s on CI, so one account's minute holds three
+ * sizes of its screens: ten a size as p2 and nine as p4 spent p2's minute, and `/account` drew nothing at
+ * 1180x820 and the next size's `freeAccount` met a 429 (#7376). `DECKS` (p2) opens the deck builder and the
+ * Collection's Decks tab, whose tiles include the deck its test saved, so this spec writes to p2 alone, as before;
+ * `MENUS` (p1), `SOCIAL` (p3) and `SHOP` (p4) open the rest, five each, and only read. Measured over two runs with
+ * a size every 30 s, no account took over 148 requests in any 60 s (at most 60 a size), so three sizes in a minute
+ * at CI's pace come to about 180, against 300.
  */
-const SPARE = accounts.p4;
+const DECKS = accounts.p2;
+const MENUS = accounts.p1;
+const SOCIAL = accounts.p3;
+const SHOP = accounts.p4;
 /**
  * `GET /api/daily` as the inbox reads it (`DailyList`, apps/web/src/net/daily.ts): one game on the player's
  * move (a Play link) and one incoming challenge (an Open link), the two rows whose answers are links (#3958).
@@ -160,6 +167,12 @@ const HISTORY_REPLAYS = {
 const PROBE_PX = 14;
 const PROBE_TESTID = "tap-probe";
 
+/** A signed-in screen's taps, and no request of the test refused (R109). */
+function expectTaps(size: MenuSize): void {
+  expectHitAreas(size);
+  expectNoRefusal();
+}
+
 /** A series picking among three decks, the clock running: its tallest screen (`SeriesView`, apps/web/src/net/api.ts); `now` stands for the server's clock (R333). */
 function seriesPicking(now: number): Record<string, unknown> {
   return {
@@ -251,6 +264,7 @@ describe(`47 — every control under a finger takes a tap across ${String(HIT_MI
       beforeEach(() => {
         emulateTouch(size.width > BREAKPOINT_PX.phone);
         cy.viewport(size.width, size.height);
+        watchRefusals();
       });
 
       describe("signed out", () => {
@@ -352,26 +366,25 @@ describe(`47 — every control under a finger takes a tap across ${String(HIT_MI
 
       describe("signed in", () => {
         before(() => {
-          cy.freeAccount(SIGNED_IN());
-          cy.freeAccount(SPARE());
+          for (const account of [DECKS, MENUS, SOCIAL, SHOP]) cy.freeAccount(account());
         });
 
         it("R2122000 /play", () => {
-          cy.visitAs(SIGNED_IN(), routes.play());
+          cy.visitAs(DECKS(), routes.play());
           cy.get(ts(PLAY_HUB), { timeout: timeouts.view }).should("be.visible");
-          expectHitAreas(size);
+          expectTaps(size);
         });
 
         it("R2122000 R2035000 R2875002 /, the news' bookmark", () => {
           cy.intercept("GET", "**/api/news", { body: NEWS_LIST });
-          cy.visitAs(SIGNED_IN(), "/");
+          cy.visitAs(MENUS(), "/");
           cy.get(ts(landingTestid.newsBookmark), { timeout: timeouts.view }).should("be.visible");
-          expectHitAreas(size);
+          expectTaps(size);
         });
 
         it("R2122000 R3729002 the inbox, a daily move and a daily challenge", () => {
           cy.intercept("GET", "**/api/daily", { body: DAILY_LIST });
-          cy.visitAs(SPARE(), routes.collection());
+          cy.visitAs(SOCIAL(), routes.collection());
           cy.get(ts(inboxTestid.bell), { timeout: timeouts.view }).should("be.visible").click();
           cy.get(ts(inboxTestid.play), { timeout: timeouts.view }).should("be.visible");
           cy.get(ts(inboxTestid.open)).should("be.visible");
@@ -387,120 +400,120 @@ describe(`47 — every control under a finger takes a tap across ${String(HIT_MI
               expect(parseFloat(style.borderTopLeftRadius), `${id}'s radius`).to.be.greaterThan(0);
             });
           }
-          expectHitAreas(size);
+          expectTaps(size);
         });
 
         it("R2122000 /decks", () => {
-          cy.visitAs(SIGNED_IN(), routes.deckbuilder());
+          cy.visitAs(DECKS(), routes.deckbuilder());
           cy.get(ts(WORKSHOP), { timeout: timeouts.view }).should("be.visible");
-          expectHitAreas(size);
+          expectTaps(size);
         });
 
         it("R2122000 /decks, a deck open", () => {
           // One full deck, whatever earlier specs saved: the open deck's pool is this menu's big list.
-          cy.clearDecks(SIGNED_IN());
-          cy.saveDeck(SIGNED_IN(), { name: "Taps", cards: allCardIds().slice(0, constants.DECK_SIZE) }).then((deckId) => {
-            cy.visitAs(SIGNED_IN(), routes.deckbuilder());
+          cy.clearDecks(DECKS());
+          cy.saveDeck(DECKS(), { name: "Taps", cards: allCardIds().slice(0, constants.DECK_SIZE) }).then((deckId) => {
+            cy.visitAs(DECKS(), routes.deckbuilder());
             cy.get(ts(WORKSHOP), { timeout: timeouts.view }).should("be.visible");
             // A window narrower than the workshop's split shows the list alone until a deck is opened (a wider
             // one opens it already).
             cy.get(ts(deckRowId(deckId))).click();
             cy.get(ts(CARD_POOL), { timeout: CARD_POOL_TIMEOUT }).should("be.visible");
-            expectHitAreas(size);
+            expectTaps(size);
           });
         });
 
         it("R2122000 /account", () => {
-          cy.visitAs(SIGNED_IN(), "/account");
+          cy.visitAs(MENUS(), "/account");
           cy.get(ts(SCREEN.accountRank), { timeout: timeouts.view }).should("be.visible");
-          expectHitAreas(size);
+          expectTaps(size);
         });
 
         // R3957000: "All replays" is a 44 px button under the last row's "Watch replay", so no band covers it. The history is
-        // faked, as SIGNED_IN (p2) is near R109's per-minute allowance.
+        // faked, three rows whatever games the account has played.
         it("R2122000 R3957000 /account, Match history", () => {
           cy.intercept({ method: "GET", pathname: "/api/replays" }, { statusCode: 200, body: HISTORY_REPLAYS });
-          cy.visitAs(SPARE(), "/account?section=history");
+          cy.visitAs(SOCIAL(), "/account?section=history");
           cy.get(ts(SCREEN.accountHistoryAll), { timeout: timeouts.view }).should("be.visible");
-          expectHitAreas(size);
+          expectTaps(size);
         });
 
         it("R2122000 /leaderboard", () => {
-          cy.visitAs(SPARE(), "/leaderboard");
+          cy.visitAs(SOCIAL(), "/leaderboard");
           cy.get(ts(SCREEN.leaderboardSeason), { timeout: timeouts.view }).should("be.visible");
-          expectHitAreas(size);
+          expectTaps(size);
         });
 
         it("R2122000 /replays", () => {
-          cy.visitAs(SIGNED_IN(), routes.replays());
+          cy.visitAs(MENUS(), routes.replays());
           cy.get(ts(REPLAYS_ROOT), { timeout: timeouts.view }).find('[role="status"]').should("not.exist");
-          expectHitAreas(size);
+          expectTaps(size);
         });
 
         it("R2122000 /together", () => {
-          cy.visitAs(SPARE(), "/together");
+          cy.visitAs(SOCIAL(), "/together");
           cy.get(ts(togetherTestid.root), { timeout: timeouts.view }).should("be.visible");
-          expectHitAreas(size);
+          expectTaps(size);
         });
 
         // R3734000: each of the Collection's four tabs, the chips, the search, the sort and the tabs among the controls.
         it("R2122000 R3734000 /collection, Cards", () => {
-          cy.visitAs(SIGNED_IN(), routes.collection());
+          cy.visitAs(MENUS(), routes.collection());
           cy.get(ts(COLLECTION_GRID), { timeout: timeouts.view }).should("be.visible");
-          expectHitAreas(size);
+          expectTaps(size);
         });
 
         it("R2122000 R3734000 /collection, Decks", () => {
-          cy.visitAs(SIGNED_IN(), routes.collectionTab("decks"));
+          cy.visitAs(DECKS(), routes.collectionTab("decks"));
           cy.get(ts(COLLECTION_DECKS), { timeout: timeouts.view }).should("be.visible");
-          expectHitAreas(size);
+          expectTaps(size);
         });
 
         it("R2122000 R3734000 /collection, Cosmetics", () => {
-          cy.visitAs(SIGNED_IN(), routes.collectionTab("cosmetics"));
+          cy.visitAs(SOCIAL(), routes.collectionTab("cosmetics"));
           cy.get(ts(COLLECTION_SCREEN), { timeout: timeouts.view }).should("be.visible");
-          expectHitAreas(size);
+          expectTaps(size);
         });
 
         it("R2122000 R3734000 /collection, Progress", () => {
-          cy.visitAs(SIGNED_IN(), routes.collectionProgress());
+          cy.visitAs(MENUS(), routes.collectionProgress());
           cy.get(ts(COLLECTION_JLORE), { timeout: timeouts.view }).should("be.visible");
-          expectHitAreas(size);
+          expectTaps(size);
         });
 
         it("R2122000 /shop", () => {
-          cy.visitAs(SPARE(), routes.shop());
+          cy.visitAs(SHOP(), routes.shop());
           cy.get(ts(SHOP_STOREFRONT), { timeout: timeouts.view }).should("be.visible");
           cy.get(ts(SHOP_CATEGORY_FEATURED)).should("be.visible");
-          expectHitAreas(size);
+          expectTaps(size);
         });
 
         it("R2122000 /shop, Card Packs", () => {
-          cy.visitAs(SPARE(), routes.shopCategory("packs"));
+          cy.visitAs(SHOP(), routes.shopCategory("packs"));
           cy.get(ts(SHOP_PANEL), { timeout: timeouts.view }).should("be.visible");
           cy.get(ts(SHOP_CATEGORY_PACKS)).should("be.visible");
-          expectHitAreas(size);
+          expectTaps(size);
         });
 
         it("R2122000 /series, choosing a deck", () => {
           cy.intercept("GET", `**/api/series/${SERIES_ID}`, { statusCode: 200, body: seriesPicking(Date.now()) });
-          cy.visitAs(SPARE(), routes.series(SERIES_ID));
+          cy.visitAs(SHOP(), routes.series(SERIES_ID));
           cy.get(ts(SERIES_SCORE), { timeout: timeouts.view }).should("be.visible");
-          expectHitAreas(size);
+          expectTaps(size);
         });
 
         it("R2122000 /invite, the code screen", () => {
           asPending();
-          cy.visitAs(SPARE(), routes.invite());
+          cy.visitAs(SHOP(), routes.invite());
           cy.get(ts(inviteTestid.input), { timeout: timeouts.view }).should("be.visible");
-          expectHitAreas(size);
+          expectTaps(size);
         });
 
         it("R2122000 /invite, the consent screen", () => {
           asPending({ ageCheckOwed: true, termsOwed: true });
-          cy.visitAs(SPARE(), routes.invite());
+          cy.visitAs(SHOP(), routes.invite());
           cy.get(ts(consentTestid.birthMonth), { timeout: timeouts.view }).should("be.visible");
-          expectHitAreas(size);
+          expectTaps(size);
         });
       });
     });

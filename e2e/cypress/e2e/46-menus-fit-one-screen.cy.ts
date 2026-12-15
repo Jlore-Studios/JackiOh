@@ -18,7 +18,8 @@ import { menuShellTestid } from "../../../apps/web/src/shell/testids.ts";
 import { statsTestid } from "../../../apps/web/src/stats/testids.ts";
 import { SERIES_MAX_GAMES, SERIES_PICK_SECONDS, SERIES_WINS_NEEDED } from "../../../apps/web/src/wire/serverConfig.ts";
 import { allCardIds, cardId } from "../../support/cards.ts";
-import { MENU_SIZES, accounts, apiUrl, constants, routes, timeouts, type E2EAccount, type MenuSize } from "../../support/config.ts";
+import { MENU_SIZES, accounts, constants, routes, timeouts, type E2EAccount, type MenuSize } from "../../support/config.ts";
+import { expectNoRefusal, watchRefusals } from "../../support/refusals.ts";
 import { visitStatsFigures } from "../../support/stats.ts";
 import {
   COLLECTION_DECKS,
@@ -68,9 +69,6 @@ const PAST_EDGE_MIN_PX = 0.5;
 const SELECT_ARROW_PX = 20;
 
 const MS_PER_SECOND = 1000;
-
-/** R109's refusal (R192's `rate_limited`). */
-const HTTP_TOO_MANY_REQUESTS = 429;
 
 /** R3218000: at this width and under the bar's title sits under Back, and the editor is one column (R3956000). */
 const PHONE_MAX_WIDTH_PX = 600;
@@ -216,43 +214,6 @@ function saveOnlyDecks(account: E2EAccount, names: readonly [string, ...string[]
       return cy.wrap(firstId, { log: false });
     }),
   );
-}
-
-/**
- * R109: the API's refusals (429) in the running test, as "METHOD path", which the spy only watches. A test that met
- * one fails naming it (#7306): through `expectNoRefusal` when its screen drew anyway, and in front of the timeout
- * when the refused read drew an error in the screen's place, which once read only as a selector never found. A
- * socket upgrade or a `cy.request` counts against the minute too, but `cy.intercept` sees neither, nor a request a
- * test's own handler answers first (`asPending`, the series).
- */
-let refused: string[] = [];
-
-/** How every refusal message starts, so the `fail` handler does not name the refusals twice. */
-const REFUSED = "R109 refused";
-
-/** Start watching the API's answers for the test about to run. */
-function watchRefusals(): void {
-  refused = [];
-  cy.intercept({ url: apiUrl("/api/**") }, (req) => {
-    req.on("response", (res) => {
-      if (res.statusCode === HTTP_TOO_MANY_REQUESTS) refused.push(`${req.method} ${new URL(req.url).pathname}`);
-    });
-  });
-  cy.on("fail", (error) => {
-    if (refused.length > 0 && !error.message.startsWith(REFUSED)) error.message = `${refusalMessage()}\n\n${error.message}`;
-    throw error;
-  });
-}
-
-function refusalMessage(): string {
-  return `${REFUSED} ${refused.join(", ")} with 429: the account's 300 requests a minute were spent, so spread this spec's screens over more accounts`;
-}
-
-/** Fail the test if the API refused any of its requests. */
-function expectNoRefusal(): void {
-  cy.then(() => {
-    expect(refused, refusalMessage()).to.deep.equal([]);
-  });
 }
 
 /**
