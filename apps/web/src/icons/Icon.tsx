@@ -17,7 +17,9 @@ export type IconName =
   | "bell"
   | "undo"
   | "info"
-  | "alert";
+  | "alert"
+  // R7362000: Home's Account under 360 px, its glyph alone (routes/landing.tsx).
+  | "account";
 
 export type IconSize = "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl";
 
@@ -60,6 +62,8 @@ function IconPath({ name }: { name: IconName }): ReactElement {
       return <path d="M8 1.75a6.25 6.25 0 1 1 0 12.5a6.25 6.25 0 1 1 0-12.5zM8 7.25v4M8 4.75v.01" />;
     case "alert":
       return <path d="M8 2l6.25 11.25H1.75zM8 6.5v3M8 11.25v.01" />;
+    case "account":
+      return <path d="M8 2.25a2.75 2.75 0 1 1 0 5.5a2.75 2.75 0 1 1 0-5.5zM2.75 13.75c.6-2.6 2.75-4 5.25-4s4.65 1.4 5.25 4" />;
   }
 }
 

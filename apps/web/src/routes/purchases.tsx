@@ -8,7 +8,7 @@
 import { COSMETIC_PACK_FLOOR_RARITY, COSMETIC_PACK_SLOTS, PACK_FLOOR_RARITY } from "@jackioh/server-config";
 import { useEffect, useState, type ReactElement } from "react";
 
-import { AccountError } from "../auth/AccountError.tsx";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import {
   getCosmeticPacks,
@@ -112,9 +112,9 @@ function Answered<T>({
       return <Skeleton variant={skeleton} label={loading} testId={purchasesTestid.loading(place)} />;
     case "failed":
       return (
-        <AccountError
-          message={read.message}
-          retryAfterMs={read.retryAfterMs}
+        <LoadFailed
+          what={place === "cosmetic-packs" ? t("The cosmetic pack odds didn't load.") : t("The card pack odds didn't load.")}
+          failure={read}
           onRetry={read.retry}
           testId={purchasesTestid.loadError(place)}
           retryTestId={purchasesTestid.retry(place)}

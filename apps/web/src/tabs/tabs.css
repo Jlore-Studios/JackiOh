@@ -41,6 +41,13 @@
   cursor: var(--cursor-glove-point, pointer);
 }
 
+/* R7362002: four tabs fit 320 px; names the shell to outweigh `.app-shell button` (index.css). */
+@media (max-width: 600px) {
+  .app-shell .tabs__tab {
+    padding-inline: var(--space-3);
+  }
+}
+
 .tabs__tab:hover:not(:disabled) {
   color: var(--text);
 }

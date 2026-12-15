@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { INSPECT_CLOSE, INSPECT_DETAIL } from "../cards/inspect/testids.ts";
 import { closeInspect } from "../cards/inspect/store.ts";
+import { expectLoadFailed } from "../test/failed.ts";
 import { expectEmptyState } from "../test/empty.ts";
 import { stubPatchLegendPhone } from "../test/phoneBar.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
@@ -339,9 +340,9 @@ describe("R388 the Patch notes page", () => {
     renderPage({ ...source, index: () => (failures-- > 0 ? Promise.reject(new Error("offline")) : index()) });
     await screen.findByTestId(patchTestid.cards);
     fireEvent.click(within(byCard(patchTestid.changedCard, "core-002")).getByTestId(patchTestid.openCard));
+    // R7364000
     const error = await screen.findByTestId(patchTestid.openingError);
-    expect(error).toHaveTextContent("This card didn't load.");
-    expect(error).toHaveAttribute("role", "alert");
+    expect(expectLoadFailed(error, "This card didn't load.")).toHaveAttribute("role", "alert");
     expect(screen.queryByTestId(INSPECT_DETAIL)).toBeNull();
     fireEvent.click(screen.getByTestId(patchTestid.openingRetry));
     const detail = await screen.findByTestId(INSPECT_DETAIL);

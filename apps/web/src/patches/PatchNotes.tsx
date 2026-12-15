@@ -12,6 +12,7 @@ import type { CardDef, CardDefs } from "@jackioh/shared";
 
 import { listSeparator, readerName } from "../cards/chinese.ts";
 import { EmptyState } from "../empty/EmptyState.tsx";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { CardDetail } from "../cards/inspect/CardDetail.tsx";
 import { CardDefsProvider } from "../cards/refContext.tsx";
 import { Dialog } from "../game/Dialog.tsx";
@@ -203,14 +204,14 @@ function PatchCardsPanel({ basis, onOpen }: { basis: CardsBasis; onOpen: OpenCar
   }
   if (read.status === "error") {
     return (
-      <div className="patch-status">
-        <p role="alert" data-testid={patchTestid.cardsError}>
-          {t("This patch's cards didn't load.")}
-        </p>
-        <button type="button" className="patch-retry" data-testid={patchTestid.cardsRetry} onClick={read.retry}>
-          {t("Try again")}
-        </button>
-      </div>
+      <LoadFailed
+        compact
+        what={t("This patch's cards didn't load.")}
+        failure={read.failure}
+        testId={patchTestid.cardsError}
+        retryTestId={patchTestid.cardsRetry}
+        onRetry={read.retry}
+      />
     );
   }
   return (
@@ -462,14 +463,15 @@ function OpeningCard({ read, onClose }: { read: Exclude<Loaded<CardDef | null>, 
           {t("Loading this card…")}
         </p>
       ) : (
-        <div className="patch-status">
-          <p role="alert" data-testid={patchTestid.openingError}>
-            {t("This card didn't load.")}
-          </p>
-          <button type="button" className="patch-retry" data-testid={patchTestid.openingRetry} onClick={read.retry}>
-            {t("Try again")}
-          </button>
-        </div>
+        <LoadFailed
+          compact
+          alert
+          what={t("This card didn't load.")}
+          failure={read.failure}
+          testId={patchTestid.openingError}
+          retryTestId={patchTestid.openingRetry}
+          onRetry={read.retry}
+        />
       )}
     </Dialog>,
     document.body,
@@ -774,14 +776,13 @@ export function PatchNotes({ releases = RELEASES }: { releases?: readonly Releas
   }
   if (read.status === "error") {
     return (
-      <div className="patch-status">
-        <p role="alert" data-testid={patchTestid.error}>
-          {t("The patch notes didn't load. Check your connection and try again.")}
-        </p>
-        <button type="button" className="patch-retry" data-testid={patchTestid.retry} onClick={read.retry}>
-          {t("Try again")}
-        </button>
-      </div>
+      <LoadFailed
+        what={t("The patch notes didn't load.")}
+        failure={read.failure}
+        testId={patchTestid.error}
+        retryTestId={patchTestid.retry}
+        onRetry={read.retry}
+      />
     );
   }
   if (read.value.length === 0) {

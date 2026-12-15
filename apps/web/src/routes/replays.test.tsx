@@ -40,6 +40,7 @@ import { replayTestid } from "../replay/ReplayPlayer.tsx";
 import { REPLAY_JSON_MAX_BYTES, REPLAY_JSON_MAX_STEPS } from "../replay/config.ts";
 import { REPLAY_JSON_FORMAT, REPLAY_JSON_VERSION, practiceGame, replayJsonFile } from "../replay/download.ts";
 import type { ReplayJson } from "../replay/download.ts";
+import { expectLoadFailed } from "../test/failed.ts";
 import { expectEmptyState } from "../test/empty.ts";
 import { duosView } from "../test/fixtures.ts";
 import { pressBack } from "../test/history.ts";
@@ -392,9 +393,10 @@ describe("R768000 /replays", () => {
     signIn();
     vi.mocked(getReplays).mockRejectedValue(new ApiUnreachableError(new TypeError("Failed to fetch")));
     renderRoute(memorySaveStore());
-    await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent("无法连接 JackiOh。请检查网络连接后重试。");
-    });
+    // R7364000
+    const failed = await screen.findByTestId(replaysTestid.onlineError);
+    expect(failed).toHaveTextContent("你的在线对局未能加载。");
+    expect(failed).toHaveTextContent("无法连接 JackiOh。请检查网络连接后重试。");
   });
 
   it("R768000 says why a game cannot be shown and keeps its Watch button off", async () => {
@@ -411,9 +413,10 @@ describe("R768000 /replays", () => {
     signIn();
     vi.mocked(getReplays).mockRejectedValue(new ApiRequestError(429, { code: "rate_limited", message: "Too many requests" }));
     renderRoute(memorySaveStore());
-    await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent("Too many requests");
-    });
+    // R7364000
+    const failed = await screen.findByTestId(replaysTestid.onlineError);
+    expect(failed).toHaveTextContent("Too many requests from this account or network.");
+    expect(failed).toHaveTextContent("Error 429");
   });
 
   it("R2108000 the device's games wait behind a skeleton, and none kept offers Play vs AI", async () => {
@@ -544,6 +547,54 @@ describe("R768000 a route a production build keeps", () => {
     const share = readFileSync(join(SRC, "replay/ShareGif.tsx"), "utf8");
     expect(share).toMatch(/import type \* as Gif from "\.\/gif\/export\.ts";/u);
     expect(share).toContain('await import("./gif/export.ts")');
+  });
+});
+
+describe("R7362001 /replays is one of the menus", () => {
+  const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
+  const css = readFileSync(join(SRC, "routes/replays.css"), "utf8").replace(/\/\*[\s\S]*?\*\//gu, " ");
+
+  it("R7362001 the tavern's one-screen page, Open replay JSON a button in its page header that opens the file picker", async () => {
+    const click = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => undefined);
+    renderRoute(memorySaveStore());
+    await screen.findByTestId(replaysTestid.noPractice);
+    const root = screen.getByTestId(replaysTestid.root);
+    expect(root).toHaveClass("app-shell", "tavern", "one-screen");
+    const open = screen.getByTestId(replaysTestid.openButton);
+    expect(open.tagName).toBe("BUTTON");
+    expect(open).toHaveClass("button-secondary");
+    expect(open).toHaveTextContent("Open replay JSON");
+    expect(open.closest('[data-testid="page-header"]')).not.toBeNull();
+    // The browser's own file input is never drawn: the button opens it.
+    const input = screen.getByTestId<HTMLInputElement>(replaysTestid.openFile);
+    expect(input).toHaveAttribute("hidden");
+    await waitFor(() => expect(open).toBeEnabled());
+    fireEvent.click(open);
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(click.mock.contexts[0]).toBe(input);
+    click.mockRestore();
+  });
+
+  it("R7362001 signed out, the way to sign in is the empty state's button to the sign-in page, not a link in a sentence", async () => {
+    renderRoute(memorySaveStore());
+    const empty = expectEmptyState(await screen.findByTestId(replaysTestid.signIn));
+    const action = within(empty).getByTestId(replaysTestid.signInAction);
+    expect(action).toHaveClass("button-secondary");
+    expect(action).toHaveTextContent(/^Sign in$/u);
+    expect(action).toHaveAttribute("href", paths.login);
+    expect(empty.querySelectorAll("a")).toHaveLength(1);
+  });
+
+  it("R7362001 the sheet keeps no column of its own and no breakpoint: a row's words and buttons wrap at any width", () => {
+    expect(css).not.toMatch(/max-width:\s*\d+px|@media/u);
+    for (const rule of css.split("}")) {
+      if (!rule.includes("{")) continue;
+      expect(rule.slice(0, rule.indexOf("{")), "every rule is the tavern's /replays").toContain(".tavern.app-shell.replays");
+    }
+    const row = css.slice(css.indexOf(".replays__row {"));
+    expect(row.slice(0, row.indexOf("}"))).toContain("flex-wrap: wrap;");
+    const actions = css.slice(css.indexOf(".replays__actions {"));
+    expect(actions.slice(0, actions.indexOf("}"))).toContain("flex-wrap: wrap;");
   });
 });
 
@@ -923,14 +974,15 @@ describe("#1568 Try again on /replays", () => {
       />,
     );
 
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("the practice worker failed");
+    // R7364000
+    const failed = expectLoadFailed(await screen.findByTestId(replaysTestid.practiceError), "The games on this device didn't load.");
+    expect(failed).toHaveTextContent("the practice worker failed");
     expect(screen.getByTestId(replaysTestid.practiceRetry)).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId(replaysTestid.practiceRetry));
     expect(await screen.findByTestId(replaysTestid.practice(1))).toBeInTheDocument();
     expect(made).toBe(2);
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByTestId(replaysTestid.practiceError)).toBeNull();
     expect(screen.queryByTestId(replaysTestid.practiceRetry)).toBeNull();
   });
 
@@ -941,14 +993,14 @@ describe("#1568 Try again on /replays", () => {
       .mockResolvedValueOnce({ replays: [listing()], nextBefore: null });
     renderRoute(memorySaveStore());
 
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(API_UNREACHABLE_MESSAGE);
+    const failed = expectLoadFailed(await screen.findByTestId(replaysTestid.onlineError), "Your online games didn't load.");
+    expect(failed).toHaveTextContent(API_UNREACHABLE_MESSAGE);
     expect(screen.getByTestId(replaysTestid.onlineRetry)).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId(replaysTestid.onlineRetry));
     expect(await screen.findByTestId(replaysTestid.online("m-1"))).toBeInTheDocument();
     expect(getReplays).toHaveBeenCalledTimes(2);
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByTestId(replaysTestid.onlineError)).toBeNull();
     expect(screen.queryByTestId(replaysTestid.onlineRetry)).toBeNull();
   });
 });

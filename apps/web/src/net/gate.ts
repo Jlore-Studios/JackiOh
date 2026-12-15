@@ -9,7 +9,16 @@ import {
   AUTH_SESSION_RENEWAL_FLOOR_SECONDS,
 } from "@jackioh/server-config";
 import { sessionIdFromToken, subjectFromToken } from "../auth/redirect.ts";
-import { ApiRequestError, apiRequest, getMe, retryAfterMsOf, type MeResponse, type RequestOptions } from "./api.ts";
+import {
+  ApiRequestError,
+  ApiUnreachableError,
+  apiRequest,
+  bodylessMessage,
+  getMe,
+  retryAfterMsOf,
+  type MeResponse,
+  type RequestOptions,
+} from "./api.ts";
 import { AuthError, authConfig, refreshSession, revokeSession, sessionNearExpiry } from "./auth.ts";
 import { cachedRead, forgetRead, freshRead, keepRead } from "./readCache.ts";
 import {
@@ -27,7 +36,7 @@ export type Account =
   /** No session, or the server refused the token; `expired`: a refused renewal cleared it (R194). */
   | { kind: "anonymous"; reason?: "expired" }
   /** Unreachable or unexpected. `retryAfterMs` is a rate limit's wait (R192), counted down before `retry`. */
-  | { kind: "error"; message: string; retry?: () => void; retryAfterMs?: number }
+  | ({ kind: "error"; retry?: () => void } & ReadFailure)
   | {
       kind: "ready";
       token: string;
@@ -55,25 +64,53 @@ export const GATE_RATE_LIMITED_MESSAGE = "Too many requests from this account or
 
 /** The error's own sentence; a rate limit gets ours and its wait (R192). */
 function errorAccount(cause: unknown, retry: () => void): Account {
-  if (cause instanceof ApiRequestError && (cause.status === 429 || cause.code === "rate_limited")) {
-    const wait = retryAfterMsOf(cause);
-    return {
-      kind: "error",
-      message: GATE_RATE_LIMITED_MESSAGE,
-      retry,
-      ...(wait === null ? {} : { retryAfterMs: wait }),
-    };
-  }
-  return { kind: "error", message: messageOf(cause), retry };
+  const failure = readFailureOf(cause);
+  if (failure.reason === "busy") return { kind: "error", ...failure, message: GATE_RATE_LIMITED_MESSAGE, retry };
+  return { kind: "error", ...failure, retry };
 }
 
-/** A screen's own failed read (R192). */
-export type ReadFailure = { message: string; retryAfterMs?: number };
+/** R7364000. */
+export type FailureReason = "offline" | "busy" | "signedOut" | "server";
+
+/** A screen's own failed read (R192, R7364000). */
+export type ReadFailure = {
+  message: string;
+  retryAfterMs?: number;
+  reason?: FailureReason;
+  status?: number;
+  detail?: string;
+};
+
+/** A request or lazy chunk that never arrived. */
+const TRANSPORT_WORDS = /fetch|network|load failed|import/iu;
+
+export function failureReasonOf(cause: unknown): FailureReason {
+  if (cause instanceof ApiUnreachableError) return "offline";
+  if (cause instanceof ApiRequestError) {
+    if (cause.status === 429 || cause.code === "rate_limited") return "busy";
+    if (cause.status === 401) return "signedOut";
+    return "server";
+  }
+  if (cause instanceof TypeError && TRANSPORT_WORDS.test(cause.message)) return "offline";
+  return "server";
+}
+
+function detailOf(cause: unknown, reason: FailureReason): string | undefined {
+  if (reason === "offline" || reason === "busy") return undefined;
+  if (cause instanceof ApiRequestError) return cause.message === bodylessMessage(cause.status) ? undefined : cause.message;
+  const message = messageOf(cause).trim();
+  return message === "" ? undefined : message;
+}
 
 export function readFailureOf(cause: unknown): ReadFailure {
   const wait = retryAfterMsOf(cause);
+  const reason = failureReasonOf(cause);
+  const detail = detailOf(cause, reason);
   return {
     message: messageOf(cause),
+    reason,
+    ...(cause instanceof ApiRequestError ? { status: cause.status } : {}),
+    ...(detail === undefined ? {} : { detail }),
     ...(wait === null ? {} : { retryAfterMs: wait }),
   };
 }

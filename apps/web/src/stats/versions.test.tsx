@@ -444,6 +444,6 @@ describe("R4680001 a play version's drill-down", () => {
     at(`/stats?card=${CARD}&version=v9.9.9`);
     renderStats();
     const none = await screen.findByTestId(statsTestid.drillDownModal, undefined, SLOW);
-    expect(await within(none).findByText("Details unavailable.", undefined, SLOW)).toBeInTheDocument();
+    expect(await within(none).findByText("This card's details didn't load.", undefined, SLOW)).toBeInTheDocument();
   });
 });

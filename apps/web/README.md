@@ -106,6 +106,9 @@ and the top bar no longer draws it inside the shell. The shell hands the screens
 (`shell/context.ts`'s `useMenuShell`): the live game to go back to, else this tab's queue search with Cancel,
 on `/play` too (R3729001), which BackLink draws as its last slot and Home under its corner. e2e spec `51` clicks through the
 five destinations and closes the drawer each way at every size, and spec `38` runs axe over the shell.
+The shell's column is the page's one `main` landmark, beside its `nav`; `main.tsx` draws a `main` around every
+screen outside the shell, and no screen draws one of its own (R7363000, `src/a11y.test.ts`). A screen whose body
+its title names (the Almanac, the patch notes) makes it a `section` labelled by `PAGE_TITLE_ID`.
 
 On a phone every control takes a tap across `--hit-min` (44 px) each way (R2122000). Under
 `(pointer: coarse), (max-width: 600px)`, `index.css` gives each button, link, `role="button"` and
@@ -193,7 +196,7 @@ rightmost; inside the shell a fifth slot, the status row, takes a row of its own
 menu screen's one page header (R7326000, `data-testid="page-header"`): a screen the shell's navigation holds (Home, Play,
 Collection, Shop, Play together, `SHELL_DESTINATIONS`) draws no Back, so its title starts the bar, and inside the shell every
 screen's bar starts `--space-6` down its column (`menu-shell.css`). On a phone (600 px, the touch
-rule's) the line takes a row under Back and the end group; with no Back it keeps the first row (R7326000). Only `routes/top-bar.css` places those controls:
+rule's) the line takes a row under Back and the end group; with no Back it keeps the first row where its whole title fits and otherwise wraps whole under the end group, the end group's gaps close to `--space-4`, and under 360 px Back and Home's Account are their glyph alone in a `--hit-min` circle, the word their hidden name (R7326000, R7362000). Only `routes/top-bar.css` places those controls:
 a screen passes its title and extras to BackLink and never wraps the bar in a flex header or sets a margin on
 a bar control, and the replay player's Back is BackLink's too (`onPress`, `testId`). e2e spec `46` measures it.
 
@@ -202,7 +205,15 @@ A menu names itself with one `PageTitle` (#3223, R3223000): its only `h1`, in `-
 title slot, and never draws an `h1` of its own (`routes/page-title.test.ts` counts them); the two prompts that
 replace a menu and have no bar (the username's and the consent's) draw a `PageTitle` in their panel. The brand is
 `Wordmark` (`routes/Wordmark.tsx`), not a heading. A section inside a screen is an `h2` of class `section-heading`
-from the same sheet. No other sheet sets a font-size on an `h1`.
+from the same sheet. No other sheet sets a font-size on an `h1`. A board names itself with one hidden `h1`, `Game`'s
+`heading` (R7363001), unless its route draws its own (practice, the fights).
+
+Every screen works by keyboard and screen reader (#7363). A sheet that takes the outline off a focused control
+draws a ring of its own (R7363004, `src/a11y.test.ts`). On a board, `game/focusKeeper.ts` (R7363002) keeps a
+keyboard player's focus off the page: when the control it is on leaves, it goes back into the place it passed
+through (`data-focus-home`: the hand), else to End turn's housing, a group named by whose turn it is; a pointer's
+focus is left alone. The mulligan, and a play begun from the keyboard, take the focus as they open (R7363003).
+e2e spec `62` holds all of this with no server.
 
 The dungeon map's node icons are drawn SVGs (`dungeon/map/NodeIcon.tsx`): single color in `currentColor` on a
 24-unit grid, colored by `data-kind` in `dungeon/map/run.css` from the palette. No system emoji appears
@@ -244,6 +255,15 @@ refusal, the 404) is headed by the stacked logo, the `h1` whose name is the site
 wood (`auth/tavern.css`); both are drawn only once the panel shows, so a short wait flashes no wood. An empty menu panel draws
 `empty/EmptyState.tsx`: the tankard, the words with the old testid, and an optional `action` (`to`
 for a link, `onPress` for a button). The ruling lists what stays text.
+A menu panel whose read failed draws `failed/LoadFailed.tsx` (R7364000): a spilled tankard, a headline
+that names what didn't load in a player's words (`what`), a line saying why by `failure.reason` (`readFailureOf`
+in `net/gate.ts` sorts a cause into `offline`, `busy`, `signedOut` or `server`), a quieter line with the status
+and the server's words, and Try again, which counts a 429's wait and, on a 401, asks the gate to read the account
+again first. Its edge is solid lacquer where the empty state's is dashed brass. `testId` sits on the words and
+`retryTestId` on Try again, so a screen keeps the testids its failure line had; `compact` fits a panel inside a
+panel, `alert` marks a failure after the player's own act, and `children` add a screen's own actions. The client
+never shows its own "the server answered N" (`net/api.ts`' `bodylessMessage`): the status alone goes on the quiet
+line. `test/failed.ts`' `expectLoadFailed` holds a screen's test to the shape.
 
 The 404 is a small game (R3119000, #3119). `main.tsx`'s `NotFound` keeps its words, its `not-found` and
 `not-found-home` testids and its shell panel, and adds `notfound/NotFoundPlay.tsx`, a lazy chunk off the first load (#6061): `GlitchPath`
@@ -681,7 +701,7 @@ board up through `window.__jackioh`, waiting for animations, the viewports and t
 for work on what a player sees, and nothing else.
 
 Replays (SPEC §9.3, §9.9, R768, R768000) open from three places: `/replays` (`routes/replays.tsx`) lists
-the practice games kept on the device and, signed in, the account's online games a page at a time (an account
+the practice games kept on the device and, signed in, the account's online games a page at a time, a tavern menu like the others with Open replay JSON a button in its page header and each game a card whose answers wrap under its words (R7362001; an account
 that owes the age check or the terms meets the consent screen there first, R970000); the
 practice result dialog and an online match's result panel offer "Watch the replay" (step 0) and "Share the
 last turn" (the last step, its turn's GIF already being made). A practice result reads the kept game from
@@ -1530,7 +1550,8 @@ passes `VOICE_BUDGET_BYTES` (37 MiB since R5222002, 32 MiB since R5188001, 24 Mi
 `--force` renders everything this machine can again, and `--masters <dir>` also writes each Kokoro line
 it renders as a 16-bit 24 kHz WAV in that directory, which is never committed. Commit the manifest
 together with `public/audio/voice/`. With no synthesizer at hand, push a commit whose message holds
-`[gen:voice]` (or run the `voice` workflow by hand): GitHub's macOS runner renders any `say` lines,
+`[gen:voice]` with the lines' changed files (a push that changes none of the workflow's `paths:` starts
+nothing, #7262), or run the `voice` workflow by hand: GitHub's macOS runner renders any `say` lines,
 its Windows runner any SAPI ones and a Linux runner the Kokoro ones, each committing what it rendered
 back to the branch, and a Linux job runs `--check` on the result (`.github/workflows/voice.yml`,
 R1448, R5526000).
