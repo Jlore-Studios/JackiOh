@@ -53125,16 +53125,14 @@
     "what": "build #7565 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-15T19:59:23Z",
+    "at": "2026-12-15T20:14:40Z",
     "notes": [
-      "delivered suggest on muse-2 (run 49632987329): suggested",
-      "delivered suggest on muse-1 (run 49632122384): suggested",
-      "started plan #7565 on muse-2 (run 49636069416)",
-      "started suggest on muse-1 (run 49636290329)",
+      "delivered plan #7565 on muse-2 (run 49636069416): planned",
+      "delivered plan #7562 on muse-4 (run 49635267398): planned",
+      "started build #7562 on muse-4 (run 49637680172)",
+      "started build #7565 on muse-2 (run 49637826475)",
       "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7550 behind #7558 (`crates/tools/tests/acceptance.rs`), until 15:05 at most; #7556 behind #7558 (`crates/tools/tests/acceptance.rs`), until 15:33 at most",
-      "#7565: typed it Bug",
-      "#7563: typed it Task",
-      "#7562: typed it Bug"
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -53840,7 +53838,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-15T19:59:23Z",
+  "loop_tick": "2026-12-15T20:14:40Z",
   "machine_disk": {
     "issue": null,
     "reading": {
