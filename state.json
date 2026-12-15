@@ -51854,6 +51854,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "7520": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-15T15:09:27Z",
+      "issue": 7517,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
