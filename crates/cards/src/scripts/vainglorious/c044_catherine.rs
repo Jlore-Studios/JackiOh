@@ -1,4 +1,5 @@
-//! SPEC §8.16 VG #44 Catherine (R5865100, R5865020, R5865400, R5865403, R5865451, R5865452; §6.3, R2396000).
+//! SPEC §8.16 VG #44 Catherine (R5865100, R5865020, R5865400, R5865403, R5865451, R5865452, R5865754; §6.3,
+//! R2396000).
 //! Heroic (R5865020): one of four options, or every one when Mighty; Mighty's premium is Tribute 3 (Radiant 1,
 //! R5865400). "When this attacks" (`whenAttacks`, R2396000) Vanillas, then Freezes, a Unit it attacks (a
 //! Vanilla thaws, R1174000).
@@ -246,6 +247,18 @@ mod tests {
         for keyword in [Keyword::Rush, Keyword::Windfury, Keyword::FirstStrike, Keyword::ImmuneToSpells] {
             assert!(has(&s, &me, &keyword), "{keyword:?}");
         }
+    }
+
+    /// R5865754: a Buff of `tribute` lowers the Mighty Tribute to 2, so two Units pay it.
+    #[test]
+    fn r5865754_mighty_pays_the_tuned_tribute() {
+        let fodder = json!(["stand-in (0) 1/1", "stand-in (0) 1/1", "stand-in (0) 1/1"]);
+        let mut s = board(false, fodder, json!([VANILLA]));
+        jackioh_engine::params::step_param(s.card_mut(ID), "tribute", -1);
+        let tributes: Vec<String> = (1..=2).map(|lane| s.unit_at(P1, lane).id).collect();
+        s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY], "tributes": tributes }));
+        assert!(s.unit(P1, 3).is_some(), "the third Unit was not asked for");
+        assert!(s.card(&s.unit_at(P2, 1)).vanilla, "Mighty ran");
     }
 
     /// R5865400: the Radiant face's Mighty asks Tribute 1.

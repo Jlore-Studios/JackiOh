@@ -1,5 +1,5 @@
-//! SPEC §8.16 VG #38 Miho (R5865100, R5865020, R5865313, R5865401, R5865402, R5865403, R5865457; §6.3, R437,
-//! R963, R1140, R5238008).
+//! SPEC §8.16 VG #38 Miho (R5865100, R5865020, R5865313, R5865401, R5865402, R5865403, R5865457, R5865754; §6.3,
+//! R437, R963, R1140, R5238008).
 //! Heroic (R5865020): one of four options, or every one, in printed order, when Mighty. Mighty costs no mana:
 //! it opens once its holder has been Unlucky 5 times (Radiant once) while Miho was in their hand (R5865401,
 //! R5865402). The options are kept as her text (R5865403): Reizan gives Charge and Divine Shield; Shingetsu
@@ -219,6 +219,25 @@ mod tests {
         assert!(!offers(&s));
         unlucky_in_hand(&mut s, UNLUCKY);
         assert!(offers(&s));
+    }
+
+    /// R5865754: a tuned `unlucky` moves the count Mighty waits for, down and up.
+    #[test]
+    fn r5865754_mighty_waits_for_the_tuned_unlucky_count() {
+        for (steps, need) in [(-2, UNLUCKY - 2), (1, UNLUCKY + 1)] {
+            let mut s = board(false, json!([]), json!(filler(1)));
+            let id = miho(&s).id;
+            jackioh_engine::params::step_param(s.card_mut(ID), "unlucky", steps);
+            let offers = |s: &Scenario| {
+                plays_in(s.state(), P1, &id)
+                    .into_iter()
+                    .any(|action| matches!(action, ActionBody::Play { embiggen: Some(true), .. }))
+            };
+            unlucky_in_hand(&mut s, need - 1);
+            assert!(!offers(&s), "steps {steps}: closed at {}", need - 1);
+            unlucky_in_hand(&mut s, need);
+            assert!(offers(&s), "steps {steps}: open at {need}");
+        }
     }
 
     /// R5865457: Mighty runs Unguarded last, so Shingetsu's steal and Tsukuyomi's Allure happen now.
