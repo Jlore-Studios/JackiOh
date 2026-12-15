@@ -48528,11 +48528,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-15T07:02:41Z",
+        "at": "2026-12-15T07:25:32Z",
         "difficulty": "hard",
-        "provider": "muse-2",
-        "tier": "medium",
-        "why": "Big: 255+233+46 cards across three sets with hundreds of expected header/test/row edits exceeds the about-40-files threshold"
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "Big: the audit reads 534 scripts and three \u00a78 notes (286 KB); 16 files are already known to change and the reading adds more, likely past the about-40-files line; the bot's own hard rating can't be lowered anyway"
       },
       "failures": 0,
       "forced": false,
