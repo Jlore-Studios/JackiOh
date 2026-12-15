@@ -49460,6 +49460,7 @@
         "tier": "medium",
         "why": "Hard needs engine rules, AI decisions/search in crates/ai/src, cross-crate design, migration, or ~40 files; this adds one guard test in crates/ai/tests/ai with read-only refs."
       },
+      "failures": 0,
       "forced": false,
       "handoff": {
         "at": "2026-12-15T12:15:11Z",
@@ -49471,6 +49472,7 @@
         "trail": "- Bash: {\"command\": \"git log --oneline -8 && git log --oneline --grep='7485' | head; grep -n \\\"rolled_odds\\\\|odds_firing_price\\\\|CHANCE_KEY\\\" crates/ai/src/evaluate.rs | head -30; head -40 .bot-notes.md\"}\n- Bash: {\"command\": \"git log --oneline origin/main -3 2>&1 | head; git branch -a | head\"}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## Log (run 3, sonnet)\\n\\n- @jgoetzmann answered option 1: keep the split, #7485 lands first. Rechecked base 7a1e5a317 (= origin/main here): still only th\u2026\n- said: <!-- bot: {\"status\": \"blocked\", \"human_required\": true, \"question\": \"Merge #7485 (the pull request that blends the trap, activation and trigger probes at their odds) into main. Then re-queue #7486 with `bot:build` so the guard test is built on that base.\"} --> I changed no code on this run. The bra\u2026"
       },
       "interruptions": 0,
+      "kind": "build",
       "last_findings": [],
       "live": "building",
       "owner": "",
@@ -49482,9 +49484,12 @@
       "planned_tier": "medium",
       "provider": "claude-4",
       "question": "Merge #7485 (the pull request that blends the trap, activation and trigger probes at their odds) into main. Then re-queue #7486 with `bot:build` so the guard test is built on that base.",
+      "queued_at": "2026-12-15T21:32:25Z",
+      "requested_by": "jgoetzmann",
       "run_id": "49537187056",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-15T12:12:28Z",
+      "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
     },
