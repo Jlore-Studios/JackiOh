@@ -75027,15 +75027,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7458": {
-        "at": "2026-12-15T07:23:51Z",
-        "why": "Confirmed CardArt.tsx:234 renders every delivered art file with loading=lazy while TakeoverStill.tsx:75 stays eager, so in-play faces pop late; plan measures before/after and keeps grids lazy."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-14T07:01:49Z",
-      "2026-12-14T07:15:24Z",
       "2026-12-14T07:27:36Z",
       "2026-12-14T07:37:24Z",
       "2026-12-14T07:44:56Z",
@@ -75099,7 +75092,8 @@
       "2026-12-15T04:33:50Z",
       "2026-12-15T04:33:50Z",
       "2026-12-15T06:41:42Z",
-      "2026-12-15T06:47:31Z"
+      "2026-12-15T06:47:31Z",
+      "2026-12-15T07:23:53Z"
     ],
     "decided": [
       {
