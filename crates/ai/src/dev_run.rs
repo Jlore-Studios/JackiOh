@@ -67,9 +67,9 @@ pub fn ai_generation() -> Option<i32> {
 
 /// One seat's dealt deck of game `seed`. R258: All Random's deal, `build_ai_deck` with only `banned` banned,
 /// as `crates/server` deals it, less the AI's soft gate (R1390): neither deck holds a gated set's card.
-fn dev_deck(seed: &str, seat: &str, banned: &[String]) -> Vec<String> {
+fn dev_deck(seed: &str, seat: PlayerId, banned: &[String]) -> Vec<String> {
     build_ai_deck(
-        &mut Rng::new(&format!("{seed}:{seat}-deck"), 0),
+        &mut Rng::new(&format!("{seed}:{}-deck", seat.as_str()), 0),
         DECK_SIZE,
         &AiDeckOptions {
             banned: Some(banned.to_vec()),
@@ -101,7 +101,10 @@ fn dev_match(seed: String, decks: (Vec<String>, Vec<String>), budget: Option<Sea
 
 pub fn dev_game_config(n: i32, series: &str, budget: Option<SearchBudget>) -> MatchConfig {
     let seed = format!("{series}:{n}");
-    let decks = (dev_deck(&seed, "p1", &[]), dev_deck(&seed, "p2", &[]));
+    let decks = (
+        dev_deck(&seed, PlayerId::P1, &[]),
+        dev_deck(&seed, PlayerId::P2, &[]),
+    );
     dev_match(seed, decks, budget)
 }
 
@@ -111,7 +114,10 @@ pub fn dev_game_config(n: i32, series: &str, budget: Option<SearchBudget>) -> Ma
 pub fn forced_dev_game_config(n: i32, series: &str, budget: Option<SearchBudget>, card: &str) -> MatchConfig {
     let seed = format!("{series}:{n}");
     let banned = [card.to_string()];
-    let mut decks = (dev_deck(&seed, "p1", &banned), dev_deck(&seed, "p2", &banned));
+    let mut decks = (
+        dev_deck(&seed, PlayerId::P1, &banned),
+        dev_deck(&seed, PlayerId::P2, &banned),
+    );
     // R1284000: p1 holds the forced card in an odd game, p2 in an even one.
     let held = match subject_seat_of(n) {
         PlayerId::P1 => &mut decks.0,
