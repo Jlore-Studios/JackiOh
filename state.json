@@ -74349,42 +74349,6 @@
     "checks": [
       {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-11-23T20:51:13Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 4632,
-        "head": "5325fc7123aa5e19e53e810df0764ad8b6df290b",
-        "issue": 4606,
-        "merged_at": "2026-11-23T20:38:39Z",
-        "n": 480,
-        "pr": 4625,
-        "queued_at": "2026-11-23T20:38:39Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/45262298713",
-        "sha": "d6a44a6e78916ace38fd67b56560887c58df620b",
-        "started_at": "2026-11-23T20:43:20Z",
-        "status": "done",
-        "title": "Patch: stepping back in a replay or flipping the co-op portal keeps the match's music, instead of starting the next track as if a new match began",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "opus",
           "provider": "claude-8",
@@ -77862,7 +77826,9 @@
           "provider": "claude-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-15T14:12:33Z",
         "every": 5,
+        "findings": 0,
         "head": "a2740377830ca289f17313734e89912d9ecd789e",
         "issue": 7478,
         "merged_at": "2026-12-15T14:07:40Z",
@@ -77875,12 +77841,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:2d432363-1797343626",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49558994446",
         "sha": "ad439da8009623c44d0a83e7f7c9e38e5e74b5de",
         "started_at": "2026-12-15T14:07:50Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a practice game's lost earning check offers Try again",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 980
