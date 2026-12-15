@@ -115,4 +115,13 @@ mod tests {
         s.expect_health(P1, HERO_HEALTH - HURT + HERO_HEALTH * 50 / 100);
         s.expect_stats(&unit, json!({ "health": 20 }));
     }
+
+    /// The Radiant end of turn heals half of max health, still passing over a Unit hurt this turn.
+    #[test]
+    fn radiant_the_end_of_turn_heals_half_of_max_and_passes_over_a_unit_hurt_this_turn() {
+        let (mut s, unit) = fountain(true);
+        s.end_turn();
+        s.expect_health(P1, HERO_HEALTH - HURT + HERO_HEALTH * 50 / 100);
+        s.expect_stats(&unit, json!({ "health": 20 - HURT }));
+    }
 }

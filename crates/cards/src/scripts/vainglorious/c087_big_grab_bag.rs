@@ -89,4 +89,26 @@ mod tests {
         }
         assert_eq!(added.iter().filter(|card| card.def_id == REFORGER).count(), 1);
     }
+
+    #[test]
+    fn r3563000_its_three_items_are_three_different_cards() {
+        let _open = preview_sets(&[SetName::Vainglorious]);
+        for seed in ["grab-a", "grab-b", "grab-c", "grab-d"] {
+            let mut s = scenario(json!({
+                "seed": seed,
+                "p1": { "hand": [ID, SPELL], "library": filler(6) },
+                "p2": { "hand": [SPELL], "library": filler(6) },
+            }));
+            s.play(ID, json!({}));
+            let items: Vec<String> = s
+                .hand(P1)
+                .into_iter()
+                .filter(|card| card.def_id != SPELL && card.def_id != REFORGER)
+                .map(|card| card.def_id)
+                .collect();
+            assert_eq!(items.len(), 3, "{seed}: {items:?}");
+            let distinct: std::collections::BTreeSet<&String> = items.iter().collect();
+            assert_eq!(distinct.len(), 3, "{seed}: unique until the pool runs out: {items:?}");
+        }
+    }
 }

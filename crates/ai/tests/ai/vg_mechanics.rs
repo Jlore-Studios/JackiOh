@@ -226,13 +226,15 @@ mod heroic {
         );
     }
 
-    /// At 8 health before an enemy board that swings for 8, five mana and nothing else in hand: Mend alone
-    /// leaves three mana idle, Mighty heals as much and strikes and draws too, so it pays the premium.
+    /// At 8 health before an enemy board that swings for 8, five mana and nothing else in hand, a library of
+    /// (9) Spells it cannot cast this turn: Mend alone leaves three mana idle, Mighty heals as much and strikes
+    /// and draws too, so it pays the premium. (With cheap Units to draw, Draw and two blockers is the better
+    /// use of the mana, and the AI plays that.)
     #[test]
     fn heroic_the_ai_plays_mighty_when_its_mana_has_no_better_use() {
         let state = board(
             "ai-vg-heroic-mighty",
-            json!({ "health": 8, "hand": [HEROIC], "mana": MIGHTY_PRICE, "library": LIBRARY }),
+            json!({ "health": 8, "hand": [HEROIC], "mana": MIGHTY_PRICE, "library": [DUD, DUD, DUD, DUD, DUD, DUD] }),
             json!({ "field": [VANILLA, VANILLA], "library": LIBRARY }),
         );
         let decision = decided(&state, "ai-vg-heroic-mighty");

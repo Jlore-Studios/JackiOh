@@ -90,4 +90,27 @@ mod tests {
         assert_eq!(held.len(), zones);
         assert!(held.iter().all(|card| card.def_id == "stand-in (1) Trap"));
     }
+
+    #[test]
+    fn r5865704_an_item_that_is_a_trap_is_set_face_down() {
+        use jackioh_engine::face_down::face_down_cards;
+        let _held = preview_sets(&[SetName::Vainglorious]);
+        let mut traps = 0;
+        for seed in 0..120 {
+            let mut s = scenario(json!({
+                "seed": format!("armed-{seed}"),
+                "p1": { "hand": [ID, FILLER] },
+                "p2": { "hand": [FILLER] },
+            }));
+            s.play(ID, json!({}));
+            let hidden = face_down_cards(s.state(), P1);
+            for item in backrow_of(&s) {
+                if matches!(card_def(&item.def_id).type_, CardType::Trap | CardType::FieldTrap) {
+                    traps += 1;
+                    assert!(hidden.iter().any(|card| card.id == item.id), "seed {seed}: {} face-up", item.def_id);
+                }
+            }
+        }
+        assert!(traps > 0, "no seed summoned a Trap Item");
+    }
 }

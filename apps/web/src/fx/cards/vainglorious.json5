@@ -88,7 +88,7 @@
   "vainglorious-066": "none: keywords and passives only", // Baron
   "vainglorious-067": "none: keywords and passives only", // Vox
   "vainglorious-068": "none: keywords and passives only", // Angry Alex
-  "vainglorious-069": "none: keywords and passives only", // Yates
+  "vainglorious-069": { cry: { motif: "barrage" }, activate: { motif: "tether" } }, // Yates
   "vainglorious-070": { cast: { motif: "rise" }, aura: { look: "orbit", scope: "zone" }, activate: { motif: "conjure" } }, // Windmill
   "vainglorious-071": "none: keywords and passives only", // Mr. Wide
   "vainglorious-072": "none: keywords and passives only", // Ringo
@@ -127,5 +127,9 @@
   "vainglorious-089": { cast: { motif: "conjure" }, aura: { look: "orbit", scope: "zone" }, activate: { motif: "conjure" } }, // Eternal Forge
   "vainglorious-090": { cast: { motif: "rise" } }, // Armed and Dangerous
   "vainglorious-091": { cast: { motif: "conjure" } }, // Coronation
+  "vainglorious-091-1": { cast: { motif: "deal" } }, // Black Cat Charm
+  "vainglorious-091-2": { cast: { motif: "rise" } }, // Muster the Flock
+  "vainglorious-091-3": { cast: { motif: "deal" } }, // Encore
+  "vainglorious-091-4": { cast: { motif: "bind" } }, // Mousetrap
   "vainglorious-092": { cast: { motif: "mend" }, aura: { look: "holy", scope: "zone" } }, // Capacitor Plate
 }

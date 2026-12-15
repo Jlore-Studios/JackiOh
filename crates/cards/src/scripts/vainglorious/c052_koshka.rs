@@ -82,9 +82,35 @@ mod tests {
     }
 
     #[test]
+    fn r5865752_a_stolen_crystal_item_is_its_controllers() {
+        use jackioh_engine::effects::steal;
+        for radiant in [false, true] {
+            let mut s = koshka_beside(radiant, false);
+            let battery = s.card(BATTERY).id.clone();
+            run_as(&mut s, steal(json_as(json!({ "instanceId": battery }))), P1);
+            assert_eq!(s.card(battery.as_str()).controller, P1, "stolen");
+            assert_eq!(s.card(battery.as_str()).owner, P2);
+            assert!(poisonous(&s), "radiant {radiant}: the stolen Crystal-Item is its controller's");
+        }
+    }
+
+    #[test]
     fn r5865752_has_poisonous_only_while_its_controller_has_a_crystal_item() {
         poisonous_with_a_battery(false);
         poisonous_with_a_battery(true);
+    }
+
+    /// R5865752: a Crystal-Item counts for the side that controls it, not for its owner.
+    #[test]
+    fn r5865752_a_stolen_crystal_item_counts_for_its_thief() {
+        let mut stolen = koshka_beside(false, true);
+        let battery = must(stolen.backrow(P1, 1), "the battery").id;
+        stolen.card_mut(&battery).owner = P2;
+        assert!(poisonous(&stolen), "p1 controls p2's battery");
+        let mut lent = koshka_beside(false, false);
+        let battery = must(lent.backrow(P2, 1), "the battery").id;
+        lent.card_mut(&battery).owner = P1;
+        assert!(!poisonous(&lent), "p2 controls p1's battery");
     }
 
     mod base {

@@ -161,14 +161,14 @@ fn push_moves(
 /// `AI_CRIT_LETHAL_RESEEDS` copies of each of `reseed` whose rolls are drawn afresh.
 fn wins_on(
     worlds: &[GameState],
-    reseed: &[GameState],
-    mut luck: bool,
+    rolls: Rolls<'_>,
     seat: PlayerId,
     line: &[ActionBody],
     counter: &dyn NodeCounter,
     prices: &Prices,
     steps: Steps,
 ) -> Option<Verdict> {
+    let Rolls { reseed, mut luck } = rolls;
     let verdict = replays_on(worlds, seat, line, counter, prices, steps, &mut luck)?;
     luck |= reseed.iter().any(chance_crits_in_play);
     if verdict != Verdict::Lethal || !luck {
@@ -178,6 +178,13 @@ fn wins_on(
         .flat_map(|draw| reseed.iter().map(move |world| reseeded(world, draw)))
         .collect();
     replays_on(&copies, seat, line, counter, prices, steps, &mut luck)
+}
+
+/// R5865501: the worlds whose rolls `wins_on` draws afresh, and whether a chance crit could already roll.
+#[derive(Clone, Copy)]
+struct Rolls<'a> {
+    reseed: &'a [GameState],
+    luck: bool,
 }
 
 /// R5865501: `world` with its rolls drawn from a stream of its own, the `draw`th.
@@ -362,8 +369,7 @@ fn judge(
         let luck = chance_crits_in_play(next);
         return wins_on(
             dets.get(1..).unwrap_or_default(),
-            dets,
-            luck,
+            Rolls { reseed: dets, luck },
             seat,
             line,
             counter,
@@ -708,8 +714,10 @@ pub fn trim_lethal(
     for start in (1..line.len()).rev() {
         if wins_on(
             dets,
-            dets,
-            false,
+            Rolls {
+                reseed: dets,
+                luck: false,
+            },
             seat,
             &line[start..],
             counter,
@@ -725,7 +733,18 @@ pub fn trim_lethal(
     while at < line.len() {
         let mut without = line.clone();
         without.remove(at);
-        match wins_on(dets, dets, false, seat, &without, counter, prices, Steps::Any) {
+        match wins_on(
+            dets,
+            Rolls {
+                reseed: dets,
+                luck: false,
+            },
+            seat,
+            &without,
+            counter,
+            prices,
+            Steps::Any,
+        ) {
             None => break,
             Some(Verdict::Lethal) => {
                 line = without;
@@ -845,8 +864,10 @@ mod tests {
         assert_eq!(
             wins_on(
                 &worlds[1..],
-                &worlds,
-                false,
+                Rolls {
+                    reseed: &worlds,
+                    luck: false
+                },
                 P1,
                 &line,
                 &quick(),
@@ -859,8 +880,10 @@ mod tests {
         assert_eq!(
             wins_on(
                 &worlds[1..],
-                &worlds,
-                false,
+                Rolls {
+                    reseed: &worlds,
+                    luck: false
+                },
                 P1,
                 &line,
                 &roomy,

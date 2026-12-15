@@ -99,6 +99,41 @@ mod tests {
         assert_eq!(s.unit_at(P1, 2).damage, 0);
     }
 
+    fn through_the_backrow(radiant: bool, attack: i32) {
+        const BACK: &str = "stand-in (1) 0/30 Flying";
+        let mut s = board(
+            radiant,
+            json!([
+                { "def": WALL, "position": "ATK", "lane": 2 },
+                { "def": BACK, "row": "backrow", "lane": 2 },
+                { "def": BACK, "row": "backrow", "lane": 3 },
+            ]),
+            json!([]),
+        );
+        let kestrel = s.unit_at(P1, 2).id;
+        let hero = s.state().players[P2].hero.health;
+        s.activate(kestrel.as_str(), json!({}));
+        assert_eq!(s.unit_at(P2, 2).damage, attack, "the Unit across");
+        let behind = s.backrow(P2, 2).expect("the backrow Unit in its lane");
+        assert_eq!(
+            behind.damage, attack,
+            "the backrow Unit in its lane is on the path"
+        );
+        let beside = s.backrow(P2, 3).expect("the backrow Unit in the next lane");
+        assert_eq!(beside.damage, 0, "the next lane's backrow is not");
+        assert_eq!(s.state().players[P2].hero.health, hero - attack);
+    }
+
+    #[test]
+    fn base_its_path_runs_through_the_backrow_unit_in_its_lane() {
+        through_the_backrow(false, 5);
+    }
+
+    #[test]
+    fn radiant_its_path_runs_through_the_backrow_unit_in_its_lane() {
+        through_the_backrow(true, 10);
+    }
+
     #[test]
     fn base_activate_attack_hits_the_unit_across_then_the_hero() {
         check(false, 5);

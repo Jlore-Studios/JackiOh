@@ -272,6 +272,20 @@ mod r5865214_an_attacks_damage_chains_to_adjacent_units {
     }
 }
 
+mod r5865857_a_strike_back_chains_too {
+    use super::*;
+
+    #[test]
+    fn r5865857_voxs_strike_back_jumps_through_the_attackers_adjacent_group() {
+        let vox = json!({ "def": VOX, "position": "ATK", "lane": 2 });
+        let mut s = board("r5865857", json!([WALL, STRIKER, WALL]), json!([]), json!([vox]));
+        let striker = s.unit_at(P1, 2).id;
+        let vox = s.unit_at(P2, 2).id;
+        s.attack(striker.as_str(), vox.as_str());
+        assert_eq!(damages(&s, P1, &[1, 2, 3]), vec![ATTACK, ATTACK, ATTACK]);
+    }
+}
+
 mod r5865217_the_first_attack_each_turn_takes_the_rider {
     use super::*;
 

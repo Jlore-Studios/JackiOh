@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #13 Ishtar (R5865705, R53, R2396000, R64).
+//! SPEC §8.16 VG #13 Ishtar (R5865705, R53, R2396000, R64, R5865907).
 //! Cry: `BLADES` Living Blades (#13.1) into R64's zones, a Flexible Blade taking the backrow when the unit row
 //! is full. After it attacks, even gone (R2396000), each friendly Living Blade attacks its target in lane
 //! order (R53), stopping once the target has left (R5865705).
@@ -156,5 +156,38 @@ mod tests {
             2,
             "one Blade finishes it, the other stays: {attacks:?}"
         );
+    }
+
+    #[test]
+    fn r5865907_destroyed_as_it_attacks_its_attack_is_called_off_and_no_blade_follows() {
+        // Ranged, it takes no strike back, so only a reveal kills it in its attack: IA #68 Short Circuit.
+        let mut s = scenario(json!({
+            "p1": { "hand": [FILLER], "field": [ID, BLADE, BLADE] },
+            "p2": { "hand": [FILLER], "field": [WALL], "backrow": [{ "def": "infiniteassault-068", "faceUp": false }] },
+        }));
+        let wall = s.unit_at(P2, 1);
+        let ishtar = s.unit_at(P1, 1);
+        s.attack(&ishtar, &wall);
+        s.expect_in_zone(&ishtar, "graveyard");
+        s.expect_stats(&wall, json!({ "health": WALL_HEALTH }));
+        let attacks =
+            collect_events!(s.events(), GameEvent::AttackDeclared { attacker_id, .. } => attacker_id.clone());
+        assert_eq!(attacks, vec![ishtar.id.clone()], "no Blade follows a called-off attack");
+    }
+
+    #[test]
+    fn r64_a_blade_with_no_open_unit_zone_takes_the_backrow() {
+        let filler_unit = "stand-in (1) 1/1";
+        let mut s = scenario(json!({
+            "p1": { "hand": [ID, FILLER], "field": [filler_unit, filler_unit, filler_unit] },
+            "p2": { "hand": [FILLER] },
+        }));
+        s.play(ID, json!({ "zone": 4 }));
+        let in_units =
+            s.state().players[P1].units.iter().flatten().flatten().filter(|card| card.def_id == BLADE).count() as i32;
+        let in_backrow =
+            s.state().players[P1].backrow.iter().flatten().filter(|card| card.def_id == BLADE).count() as i32;
+        assert_eq!(in_units, 1, "one open unit zone");
+        assert_eq!(in_backrow, super::BLADES - 1, "the rest stand in the backrow");
     }
 }

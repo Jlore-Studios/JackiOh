@@ -23,7 +23,9 @@ fn lose_ranged_and_windfury() -> Vec<Effect> {
 }
 
 fn grant_self(kind: &str) -> Effect {
-    grant_keyword(json_as(json!({ "target": { "of": "self" }, "keyword": { "kind": kind } })))
+    grant_keyword(json_as(
+        json!({ "target": { "of": "self" }, "keyword": { "kind": kind } }),
+    ))
 }
 
 fn face(radiant: bool) -> Script {
@@ -117,7 +119,84 @@ mod tests {
         s.activate(ID, json!({}));
         assert!(swapped(&s));
         s.end_turn();
-        assert!(has(&s, KeywordKind::Ranged) && has(&s, KeywordKind::Windfury), "back at end of turn");
-        assert!(!has(&s, KeywordKind::Rush) && !has(&s, KeywordKind::Pierce), "this turn's only");
+        assert!(
+            has(&s, KeywordKind::Ranged) && has(&s, KeywordKind::Windfury),
+            "back at end of turn"
+        );
+        assert!(
+            !has(&s, KeywordKind::Rush) && !has(&s, KeywordKind::Pierce),
+            "this turn's only"
+        );
+    }
+
+    const WALL: &str = "stand-in (1) 0/40";
+
+    fn facing_a_wall(radiant: bool) -> Scenario {
+        let mut s = scenario(json!({
+            "p1": { "field": [{ "def": ID, "radiant": radiant, "lane": 1 }], "hand": [FILLER], "library": filler(6) },
+            "p2": { "field": [{ "def": WALL, "lane": 1 }], "hand": [FILLER], "library": filler(6) },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        s
+    }
+
+    /// The ids SAW may attack now.
+    fn targets(s: &Scenario) -> Vec<String> {
+        s.attacks_of(ID)
+            .into_iter()
+            .filter_map(|action| match action {
+                ActionBody::Attack { target_id, .. } => Some(target_id),
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn one_attack_then_no_second(radiant: bool) {
+        let mut s = facing_a_wall(radiant);
+        let wall = s.unit_at(P2, 1).id;
+        s.attack(ID, wall.as_str());
+        assert!(!targets(&s).is_empty(), "Windfury leaves a second attack");
+        s.activate(ID, json!({}));
+        assert!(
+            targets(&s).is_empty(),
+            "without Windfury the one attack spent is its last this turn"
+        );
+    }
+
+    #[test]
+    fn r5865606_base_losing_windfury_after_one_attack_leaves_no_second() {
+        one_attack_then_no_second(false);
+    }
+
+    #[test]
+    fn r5865606_radiant_losing_windfury_after_one_attack_leaves_no_second() {
+        one_attack_then_no_second(true);
+    }
+
+    fn rush_on_arrival(radiant: bool) {
+        let mut s = facing_a_wall(radiant);
+        let wall = s.unit_at(P2, 1).id;
+        let turn = s.state().turn;
+        let saw = s.unit_at(P1, 1).id;
+        s.card_mut(saw.as_str()).summoned_turn = Some(turn);
+        assert!(targets(&s).is_empty(), "summoning sick with no Rush");
+        s.activate(ID, json!({}));
+        assert_eq!(
+            targets(&s),
+            vec![wall],
+            "Rush: Units, not the hero, the turn it arrives"
+        );
+    }
+
+    #[test]
+    fn r5865606_base_rush_lets_it_attack_units_the_turn_it_arrives() {
+        rush_on_arrival(false);
+    }
+
+    #[test]
+    fn r5865606_radiant_rush_lets_it_attack_units_the_turn_it_arrives() {
+        rush_on_arrival(true);
     }
 }

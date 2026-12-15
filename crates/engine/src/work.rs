@@ -538,6 +538,10 @@ pub fn script_step_for(script: &Script, resume: &Resume) -> Option<Hook> {
     if resume.hook == crate::subsystems::CHAOS_ETERNAL_HOOK {
         return Some(crate::subsystems::eternal_step());
     }
+    // R5865992: the pile rotor's Activate, likewise.
+    if resume.hook == crate::script::activation_hook(crate::effects::ROTATE_PILE_ABILITY) {
+        return Some(crate::effects::rotate_pile_step());
+    }
     // R2200002: Training Grounds #39's every-second-turn add, likewise.
     if resume.hook == crate::subsystems::CHAOS_TG_ALTERNATE_HOOK {
         return Some(crate::subsystems::alternate_step());

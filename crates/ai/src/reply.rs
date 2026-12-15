@@ -27,6 +27,7 @@ use crate::candidates::{
     wall_switches,
 };
 use crate::config::{AI_EVAL, AI_GUESS_SEED, AI_REPLY, EvalWeights};
+use crate::crits::{chance_crit_odds, pending_rider, sure_crit};
 use crate::evaluate::{
     NextSwing, Prices, coming_mana, evaluate_priced, float_credit, heal_converted, heal_worth,
     hero_ticks_added, hero_ticks_added_by, kill_worth, unit_worth,
@@ -37,6 +38,7 @@ use crate::simulate::{
     ranks_every_card, simulate, surcharge_nodes,
 };
 use crate::types::NodeCounter;
+use jackioh_engine::crit::crit_amount;
 
 /// `trade_value`'s answer: the attack's static worth and what it kills.
 pub(crate) struct Trade {
@@ -74,10 +76,23 @@ pub(crate) struct Fight {
 /// §4.3 for `attacker` hitting the Unit `target`, each blow by `blow` (R2179005), First Strike first and
 /// no strike back on a Ranged attacker unless the target is Ranged too (R783000).
 pub(crate) fn fight(state: &GameState, attacker: &CardInstance, target: &CardInstance) -> Fight {
-    let a = side_of(state, attacker);
+    fight_as(state, attacker, target, false)
+}
+
+/// `fight`, with `critted` the attacker's strike doubled with Pierce as a crit lands (R5865609), and a
+/// pending crit rider's always (R5865608).
+fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, critted: bool) -> Fight {
+    let mut a = side_of(state, attacker);
     let t = side_of(state, target);
     // R1120, R1283: the bonus and the lane multiplier included.
-    let combat = exchange(state, attacker, &a.view, target, &t.view);
+    let mut combat = exchange(state, attacker, &a.view, target, &t.view);
+    if pending_rider(state, attacker).0 {
+        a.pierce = true;
+    } else if critted && !sure_crit(state, attacker) {
+        combat.hit = crit_amount(combat.hit);
+        combat.splash = crit_amount(combat.splash);
+        a.pierce = true;
+    }
     let mut out = blow(&a, combat.hit, combat.poisonous, &t);
     let mut back = if takes_strike_back(state, attacker, target) {
         blow(&t, combat.strike_back, t.poisonous, &a)
@@ -165,6 +180,26 @@ pub(crate) fn trade_value(
     target_id: &str,
     prices: &Prices,
 ) -> Trade {
+    let plain = trade_value_as(state, attacker, target_id, prices, false);
+    // R5865609: a chance crit's attack is worth the mean of its two outcomes; what it kills is the plain one's.
+    let odds = chance_crit_odds(state, attacker);
+    if odds <= 0.0 || !plain.value.is_finite() {
+        return plain;
+    }
+    let critted = trade_value_as(state, attacker, target_id, prices, true);
+    Trade {
+        value: (1.0 - odds) * plain.value + odds * critted.value,
+        ..plain
+    }
+}
+
+fn trade_value_as(
+    state: &GameState,
+    attacker: &CardInstance,
+    target_id: &str,
+    prices: &Prices,
+    critted: bool,
+) -> Trade {
     let Some(target) = find_instance(state, target_id) else {
         return Trade {
             value: f64::NEG_INFINITY,
@@ -181,7 +216,7 @@ pub(crate) fn trade_value(
         kills,
         dies,
         lands,
-    } = fight(state, attacker, target);
+    } = fight_as(state, attacker, target, critted);
     // §4.4 step 5: a Trample hit counts on a unit only up to its health; the rest is step 9's on the hero.
     let trample = has_keyword(&a.view.keywords, KeywordKind::Trample);
     let on_unit = |dealt: i32, to: &Side| {

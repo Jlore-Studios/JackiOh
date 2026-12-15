@@ -166,6 +166,32 @@ mod tests {
         assert_eq!(wall_armor(&s), 0);
     }
 
+    /// Its own controller's damaging Spell leaves it set: only the opponent's announcement reveals it.
+    #[test]
+    fn its_controllers_own_damaging_spell_leaves_it_set() {
+        for radiant in [false, true] {
+            let mut s = crate::scenario(json!({
+                "p1": {
+                    "hand": [LUNAR, FILLER],
+                    "mana": 10,
+                    "field": [WALL],
+                    "backrow": [{ "def": ID, "radiant": radiant, "faceUp": false }],
+                    "library": filler(8),
+                },
+                "p2": { "hand": [FILLER], "field": [WALL], "library": filler(8) },
+            }));
+            let block = must(s.backrow(P1, 1), "the trap").id;
+            let target = s.unit_at(P2, 1);
+            s.play(LUNAR, json!({ "targets": [{ "pick": "instance", "instanceId": target.id }] }));
+            assert!(s.count("damage") > 0, "radiant {radiant}: the Spell dealt damage");
+            let trap = s.card(&block);
+            assert_eq!(trap.zone.z(), ZoneName::Field, "radiant {radiant}: still set");
+            assert_ne!(trap.face_up, Some(true), "radiant {radiant}: still face-down");
+            assert_eq!(hero_armor_of(s.state(), P1), 0);
+            assert_eq!(wall_armor(&s), 0);
+        }
+    }
+
     #[test]
     fn base_armor_five_until_the_end_of_the_turn() {
         let mut s = set(false);

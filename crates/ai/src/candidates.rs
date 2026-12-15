@@ -5,6 +5,7 @@
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::afflictions::{Affliction, Riders};
 use jackioh_engine::config::RANDOM_ATTACK_TARGET;
+use jackioh_engine::crit::crit_amount;
 use jackioh_engine::effects::PLAGUE_PLACEMENT_HOOK;
 use jackioh_engine::{
     ActionBody, ActionType, AttackTarget, CardInstance, CardType, ConditionZone, CostOptions,
@@ -24,7 +25,7 @@ use crate::config::{
     AI_LAST_RESORT_DIRE_LIFE, AI_LAST_RESORT_REFILLED, AI_PLAYS_PER_TURN, AI_SAME_CARD_PLAYS_PER_TURN,
     AI_SEARCH, AI_TRADED_UNFREED,
 };
-use crate::crits::{crit_strike, strike_pierces};
+use crate::crits::{crit_strike, pending_rider, strike_pierces};
 use crate::evaluate::{
     Prices, afflicted_before_swing, can_swing, crumbles_before_swing, dead_in_hand, deft_in_defense,
     exiles_what_it_damages, face_threat, feng_shui_acts, feng_shui_verdict, kept_sick_bars,
@@ -184,11 +185,17 @@ pub(crate) fn exchange(
     t: &UnitView,
 ) -> Exchange {
     let bonus = attack_mod_for(state, attacker, defender);
-    // R5865500: each strike a sure crit doubles; a chance crit counts none.
-    let hit = (a.attack + bonus.attack) * lane_multiplier_for(state, attacker, defender);
+    // R5865500: each strike a sure crit doubles; a chance crit counts none. R5865608: a pending rider adds
+    // its damage, then doubles the hit when it crits.
+    let (rider_crit, rider_damage) = pending_rider(state, attacker);
+    let hit = (a.attack + bonus.attack) * lane_multiplier_for(state, attacker, defender) + rider_damage;
     let strike_back = t.attack * strike_back_multiplier_for(state, defender, attacker);
     Exchange {
-        hit: crit_strike(state, attacker, hit),
+        hit: if rider_crit && hit > 0 {
+            crit_amount(hit)
+        } else {
+            crit_strike(state, attacker, hit)
+        },
         poisonous: bonus.poisonous || has_keyword(&a.keywords, KeywordKind::Poisonous),
         strike_back: crit_strike(state, defender, strike_back),
         splash: crit_strike(state, attacker, a.attack + bonus.attack),

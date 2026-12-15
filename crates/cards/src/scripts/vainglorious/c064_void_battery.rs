@@ -123,8 +123,11 @@ mod tests {
             for n in 0..4 {
                 let mut s = battery(&format!("void-battery-zero-{n}"), false, 0);
                 s.activate(super::super::ID, json!({ "ability": "discover" }));
-                for option in s.prompt_modes() {
-                    assert_eq!(printed(&option), 0, "{option}");
+                let options = s.prompt_modes();
+                assert!(!options.is_empty(), "seed {n}: (0) damaging Spells exist, C+ #21 Whirlwind among them");
+                for option in &options {
+                    assert_eq!(printed(option), 0, "{option}");
+                    assert_eq!(card_def(option).deals_damage, Some(true), "{option}");
                 }
             }
         }
