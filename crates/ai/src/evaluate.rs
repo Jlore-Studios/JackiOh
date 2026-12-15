@@ -27,25 +27,25 @@ use jackioh_engine::{
     ActionBody, AltWinCondition, AttackHealth, AttackTarget, CardDef, CardInstance, CardType, CastOptions,
     CostOptions, DamageArgs, DamageTarget, EngineSink, FengShuiOutcome, GameEvent, GameEventType, GameState,
     Grant, HasHook, HookArgs, HookName, Keyword, KeywordKind, ModifierExpiry, ModifierKind, NumberedKey,
-    PERCENT, PLAYER_IDS, ParamBetter, Phase, PlayerId, PlayerState, Position, Rng, Row, SandboxOp,
-    SeatOutcome, SettleOptions, Slumber, SpawnZone, Tag, TriggerHolder, TriggerZone, Tuning, UnitView, Zone,
-    ZoneName, acting_with_flag, active_brittle_count, active_units_of, acts_to_awaken, animated_with_stats,
-    apply_sandbox, armor_of, attack_restriction, attack_targets, attacks_per_turn, awaken_card,
-    backrow_is_public, board_totals, brittle_due_by, burn_on, can_attack, cannot_attack, card_at,
-    card_keywords, card_type_of_face, cast_card, converts_to, credit_lapsing, damage_pool_of, deal_damage,
-    death_hook_of, declare_attack, declared_or, effective_cost, effective_life, exit_mark, face_of, find_def,
-    find_instance, find_instance_mut, first_entry_zone, flags_of, freed_by_tribute, frozen_next_turn,
-    gauntlet_acts, giga, has_keyword, heal_multiplier_of, hero_armor_of, hero_burn_of, hero_toxic_of,
-    hull_def_of, in_hole, is_asleep, is_dormant_starship, is_extra_turn_card, is_giga, is_locked, is_open,
-    is_sick, is_slumbering, is_standing_unit, is_starship_piece, is_temporary_card, is_tradable,
-    is_trap_type, lasting_text_dormant, left_field_after, legal_actions, lost_refreshes_left, luck_of,
-    lucky_on, modifier_is_live, new_instance, outcome_for, override_of, owed_mana_of, own_cost, params_of,
-    pays_credits_like_a_resource, pierces, pile_at, plague_on, playable_from_graveyard, printed_cost,
-    query_cost, queue_hook, reborn_body_of, reset_instance, script_of, settle, slots_of, starship_pieces_of,
-    start_slumber_on_field, stats_with_buffs, stays_sick, stolen_mana_crystals_of, subsystems,
-    sync_fused_scripts, takes_move, takes_strike_back, toxic_on, tribute_cost_of, trigger_holders_with_hook,
-    unit_damage_cap, unit_has, unit_view, units_on_field_of, why_sandbox_refused, with_pool_hold,
-    yard_at_turn_start,
+    PERCENT, PLAYER_IDS, ParamBetter, ParamValueOptions, Phase, PlayerId, PlayerState, Position, Rng, Row,
+    SandboxOp, SeatOutcome, SettleOptions, Slumber, SpawnZone, Tag, TriggerHolder, TriggerZone, Tuning,
+    UnitView, Zone, ZoneName, acting_with_flag, active_brittle_count, active_units_of, acts_to_awaken,
+    animated_with_stats, apply_sandbox, armor_of, attack_restriction, attack_targets, attacks_per_turn,
+    awaken_card, backrow_is_public, board_totals, brittle_due_by, burn_on, can_attack, cannot_attack,
+    card_at, card_keywords, card_type_of_face, cast_card, converts_to, credit_lapsing, damage_pool_of,
+    deal_damage, death_hook_of, declare_attack, declared_or, effective_cost, effective_life, exit_mark,
+    face_of, find_def, find_instance, find_instance_mut, first_entry_zone, flags_of, freed_by_tribute,
+    frozen_next_turn, gauntlet_acts, giga, has_keyword, heal_multiplier_of, hero_armor_of, hero_burn_of,
+    hero_toxic_of, hull_def_of, in_hole, is_asleep, is_dormant_starship, is_extra_turn_card, is_giga,
+    is_locked, is_open, is_sick, is_slumbering, is_standing_unit, is_starship_piece, is_temporary_card,
+    is_tradable, is_trap_type, lasting_text_dormant, left_field_after, legal_actions, lost_refreshes_left,
+    luck_of, lucky_on, modifier_is_live, new_instance, outcome_for, override_of, owed_mana_of, own_cost,
+    param_value, params_of, pays_credits_like_a_resource, pierces, pile_at, plague_on,
+    playable_from_graveyard, printed_cost, query_cost, queue_hook, reborn_body_of, reset_instance, script_of,
+    settle, slots_of, starship_pieces_of, start_slumber_on_field, stats_with_buffs, stays_sick,
+    stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move, takes_strike_back, toxic_on,
+    tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of,
+    why_sandbox_refused, with_pool_hold, yard_at_turn_start,
 };
 use serde::{Deserialize, Serialize};
 
@@ -3557,19 +3557,73 @@ fn gain_over(after: &GameState, before: &GameState, owner: PlayerId) -> f64 {
 }
 
 /// R2477000: one firing of `holder`'s `hook` on `before` (`gain_over`), queued as its controller's turn
-/// queues it (`queue_hook`, R68); one node, as in `settled_once`.
+/// queues it (`queue_hook`, R68); one node, as in `settled_once`. R7388000: a chance card's at its odds.
 fn hook_firing_price(
     before: &GameState,
     holder: &TriggerHolder,
     hook: HookName,
     counter: &dyn NodeCounter,
 ) -> Option<Option<f64>> {
+    if let Some(odds) = rolled_odds(before, &holder.card) {
+        let Some(miss) = odds_firing_price(before, holder, hook, counter, 0)? else {
+            return Some(None);
+        };
+        let Some(hit) = odds_firing_price(before, holder, hook, counter, PERCENT)? else {
+            return Some(None);
+        };
+        return Some(Some((1.0 - odds) * miss + odds * hit));
+    }
     let Some(after) = settled_once(before, counter, |sink| {
         queue_hook(sink, holder, hook);
     })?
     else {
         return Some(None);
     };
+    Some(Some(gain_over(&after, before, holder.controller)))
+}
+
+/// R7388000: `card`'s `chance` as it reads now, in [0, 1]; `None` when it prints none.
+fn rolled_odds(state: &GameState, card: &CardInstance) -> Option<f64> {
+    if !params_of(state, &card.def_id)
+        .iter()
+        .any(|param| param.key == CHANCE_KEY)
+    {
+        return None;
+    }
+    let percent = param_value(state, Some(card), CHANCE_KEY, ParamValueOptions::default()).clamp(0, PERCENT);
+    Some(f64::from(percent) / f64::from(PERCENT))
+}
+
+/// R7388000: one firing with the card's `chance` set to `percent`; a loss costs `lethal_threat`.
+fn odds_firing_price(
+    before: &GameState,
+    holder: &TriggerHolder,
+    hook: HookName,
+    counter: &dyn NodeCounter,
+    percent: i32,
+) -> Option<Option<f64>> {
+    let mut tuned = before.clone();
+    if let Some(card) = find_instance_mut(&mut tuned, &holder.card.id) {
+        card.tuning
+            .get_or_insert_with(Tuning::default)
+            .set
+            .get_or_insert_with(IndexMap::new)
+            .insert(CHANCE_KEY.to_string(), percent);
+    }
+    let Some(after) = settled_raw(&tuned, counter, false, |sink| {
+        queue_hook(sink, holder, hook);
+    })?
+    else {
+        return Some(None);
+    };
+    if after.pending.is_some() {
+        return Some(None);
+    }
+    if let Some(result) = &after.result {
+        return Some(
+            (outcome_for(result, holder.controller) == SeatOutcome::Loss).then_some(-AI_EVAL.lethal_threat),
+        );
+    }
     Some(Some(gain_over(&after, before, holder.controller)))
 }
 
@@ -4695,8 +4749,11 @@ pub fn trigger_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCount
 /// R7322000: one reveal's worth of an own face-down Trap (`trap_prices`), keyed as `ActivationPrice`.
 pub type TrapPrice = ActivationPrice;
 
-/// R7322000: the key a chance Trap's `revealChance` reads its number under (R1849009, R386).
-const REVEAL_CHANCE_KEY: &str = "chance";
+/// R7322000, R7388000: the key a card's chance roll reads (R386).
+const CHANCE_KEY: &str = "chance";
+
+/// R7322000: a chance Trap's `revealChance` key.
+const REVEAL_CHANCE_KEY: &str = CHANCE_KEY;
 
 /// R7322000: the events the root stages for a Trap of the seat's, its opponent's or on its own side.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
