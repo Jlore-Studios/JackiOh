@@ -52715,6 +52715,8 @@
       "suggestion": true
     },
     "7557": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-15T18:28:23Z",
@@ -52728,8 +52730,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; grep -n \\\"r1367000_card_stats_by_window\\\\|fn x_and_micro\\\\|fn live\\\\|fn dev\\\\|fn cards\\\\|core-001\\\\|mod \\\\|fn r1973001\\\\|fn r3526000\\\\|fn r1367000\\\" crates/\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7546/crates/server/tests/api/stats.rs\", \"offset\": 1960, \"limit\": 185}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7546/crates/server/tests/api/stats.rs\", \"offset\": 1, \"limit\": 140}\n- Bash: {\"command\": \"ls crates/engine/src/wire/stats/; grep -n \\\"pub fn card_window\\\\|pub struct PatchStep\\\\|pub fn card_family\\\\|pub fn opens\\\" -A 25 crates/engine/src/wire/stats/*.rs | head -150; grep -rn \u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7546/crates/engine/src/wire/stats/window.rs\", \"offset\": 1, \"limit\": 182}\n- Bash: {\"command\": \"grep -n \\\"pub fn patch_history\\\" -A6 crates/cards/src/*.rs; sed -n 1460,1480p crates/engine/src/wire/catalog_types.rs; sed -n 100,125p crates/cards/src/lib.rs; ls crates/cards/patches/ |\u2026\n- said: Notes read; the plan matches the code. Next I'll set up the promotion's tree so I can watch the test fail there before the fix.\n- Bash: {\"command\": \"echo \\\"CTD=$CARGO_TARGET_DIR\\\"; git cat-file -t 092ccad0b; git fetch origin refs/pull/7523/head 2>&1 | tail -2; cat >> .bot-notes.md <<'EOF'\\n\\n## State\\n\\n- Run 2 (builder): verifying t\u2026\n- Bash: {\"command\": \"git rev-parse FETCH_HEAD; git log --oneline -3 FETCH_HEAD\"}\n- Bash: {\"command\": \"git worktree add --detach ../promo-7523 092ccad0b 2>&1 | tail -1 && cd ../promo-7523 && timeout 1500 cargo test -p jackioh-server --test server r1367000_card_stats_by_window 2>&1 | tail \u2026\n- Bash: {\"command\": \"head -20 spec/rulings/R1367000.md; grep -n \\\"pub type CardDefs\\\\|type CardDefs\\\" -r crates/engine/src crates/cards/src | head -3\"}\n- said: Now the edit. First, lift the default p2 deck to a named constant so the pick and the record share it:\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7546/crates/server/tests/api/stats.rs\", \"old_string\": \" let p2_deck = options.p2_deck.unwrap_or_else(|| vec![\\\"core-003\\\", \\\"cor\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7546/crates/server/tests/api/stats.rs\", \"old_string\": \"fn make_game_record(id: &str, options: RecordOptions) -> Value {\", \"new_s\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7546/crates/server/tests/api/stats.rs\", \"old_string\": \" use jackioh_engine::wire::stats::{PatchTier, WindowRequest, card_window}\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7546/crates/server/tests/api/stats.rs\", \"old_string\": \" let x = history.iter().rposition(|step| step.tier != PatchTier::Micro).e\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7546/crates/server/tests/api/stats.rs\", \"offset\": 2116, \"limit\": 70}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/tests/api/stats.rs'\\ns=open(p).read()\\nreps=[\\n(\\\" let (data, card, x, _) = cards(PUBLIC_STATS_MIN_LIVE_GAMES, PUBLIC_STATS_MIN_LIVE_GAMES - 1).await;\u2026\n- tool error: Exit code 2 crates/engine/src/wire/mod.rs:8:pub mod catalog_types; crates/engine/src/wire/mod.rs:20:pub use catalog_types::*;\n- Bash: {\"command\": \"sed -i 's/jackioh_engine::wire::catalog_types::CardDefs/jackioh_engine::wire::CardDefs/g' crates/server/tests/api/stats.rs && cargo fmt && git diff --stat && cat /tmp/claude-1001/-home-r\u2026\n- said: The fix is in place, formatted. Waiting for the pre-fix run on the promotion's tree.\n- Bash: {\"command\": \"echo \\\"- run 2: fix written in stats.rs (x_and_micro_in + steady_card, DEFAULT_P2_DECK, synthetic test); waiting for the pre-fix run on promo.\\\" >> .bot-notes.md; git diff\"}\n- Bash: {\"command\": \"ls spec/rulings/R0646.md && grep -n \\\"promotion leaves\\\" spec/rulings/R0646.md | head -2\"}\n- Bash: {\"command\": \"until grep -q \\\"test result\\\\|error\\\\[\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7546/a7baa07d-4a75-478e-9f1b-e538a989964b/tasks/b9pu6rf3m.output; do sleep 20; done; tail -30 \u2026\n- said: The failure reproduces exactly on the promotion's tree (line 2042, `v0.8.5k` vs `v0.8.5`). Now applying the fix there:\n- Bash: {\"command\": \"echo \\\"- run 2: pre-fix on promo: FAILED at stats.rs:2042 (v0.8.5k vs v0.8.5), 3 others ok. Applying fix there.\\\" >> .bot-notes.md; git diff -- crates/server/tests/api/stats.rs | git -C \u2026\n- said: Green on the promotion's tree with the fix. Now a quick mutation check there: hard-code the companion back to `core-001` and confirm the new synthetic test catches it.\n- Bash: {\"command\": \"cd ../promo-7523 && sed -i 's/card, steady_card(history, x, micro, card));/card, \\\"core-001\\\");/' crates/server/tests/api/stats.rs && git diff --stat && timeout 1500 cargo test -p jackio\u2026\n- said: The mutation is caught. Removing the promotion worktree, then running the module and lints on this branch (main's history).\n- Bash: {\"command\": \"git worktree remove --force ../promo-7523 && git worktree list | grep -c promo; echo \\\"- run 2: fixed on promo: 6/6 r1367000_ pass; mutant (steady hard-coded core-001) fails the new test\u2026\n- Bash: {\"command\": \"timeout 1500 cargo test -p jackioh-server --test server api::stats:: 2>&1 | grep -E \\\"test result|FAILED|panicked\\\" | head; cargo fmt --check && echo FMT_OK; cargo clippy -p jackioh-serv\u2026\n- Bash: {\"command\": \"timeout 1500 cargo jackioh spec check 2>&1 | tail -3; timeout 600 cargo jackioh comments check 2>&1 | tail -3; git status --porcelain\", \"timeout\": 1800000}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"## State\\n\\n- Run 2 (builder): verifying the failure on 092ccad0b, then editing crates/server/tests/api/stats.rs\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: a patches promotion or log is stuck\"} --> The card-patch promotion #7523 was stuck on one test that named a card, `core-001`, in its code. I fixed the test so it picks that card from the patch history instead. The server is unchanged, and this is no catalo\u2026"
       },
       "issue": 7546,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T19:13:56Z",
         "from_run": "49615284091",
         "gates": [
           {
@@ -52853,7 +52858,11 @@
         "source": "build",
         "until": "2026-12-15T19:42:16Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-15T19:12:16Z",
+      "run_id": "pending:0a6a2ce5-1797361989",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16919156919,
@@ -52871,6 +52880,9 @@
         "provider": "claude-1",
         "run": "49615284091"
       },
+      "started_at": "2026-12-15T19:13:56Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -52884,9 +52896,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T19:06:06Z",
+    "at": "2026-12-15T19:13:56Z",
     "url": "",
-    "what": "build #7554 on claude-4"
+    "what": "review #7557 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-15T18:41:17Z",
