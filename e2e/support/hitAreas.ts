@@ -24,13 +24,16 @@ export const HIT_AREA_MEDIA = `${COARSE_POINTER_QUERY}, ${upTo("phone")}`;
 const TOUCH_POINTS = 5;
 
 type Box = { left: number; top: number; right: number; bottom: number };
-type Control = { el: Element; name: string; own: Box; shown: Box; hit: Box; exempt: boolean };
+/** `hit` is the hit area whole, which the sizes are held to; `hitShown` is what of it the clip leaves, which alone covers a neighbour. */
+type Control = { el: Element; name: string; own: Box; shown: Box; hit: Box; hitShown: Box; exempt: boolean };
 
 const boxOf = (el: Element): Box => {
   const { left, top, right, bottom } = el.getBoundingClientRect();
   return { left, top, right, bottom };
 };
 const union = (a: Box, b: Box): Box => ({ left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) });
+/** The part of `a` inside `b`; it has no width or no height (right before left, bottom above top) when they do not meet. */
+const within = (a: Box, b: Box): Box => ({ left: Math.max(a.left, b.left), top: Math.max(a.top, b.top), right: Math.min(a.right, b.right), bottom: Math.min(a.bottom, b.bottom) });
 /** How far two boxes overlap across and down (negative: the gap between them). */
 const overlap = (a: Box, b: Box) => ({ x: Math.min(a.right, b.right) - Math.max(a.left, b.left), y: Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) });
 
@@ -58,18 +61,24 @@ function hitBox(win: Window, el: Element): Box {
   return labelsOf(el).reduce((sum, label) => union(sum, hitBox(win, label)), hit);
 }
 
-/** The part of `el` the window and its clipping ancestors show; null when none is (scrolled out of its region). */
-function shownBox(win: Window, el: Element): Box | null {
-  let shown = { ...boxOf(el) };
-  shown = { left: Math.max(shown.left, 0), top: Math.max(shown.top, 0), right: Math.min(shown.right, win.innerWidth), bottom: Math.min(shown.bottom, win.innerHeight) };
+/**
+ * The box the window and `el`'s clipping ancestors (each whose overflow along an axis is not `visible`) leave
+ * on screen for `el` and its bands. It walks the parents, not the containing blocks, so it clips a fixed
+ * control by a region that does not clip it in the browser (R7439000 leaves that alone).
+ */
+function clipOf(win: Window, el: Element): Box {
+  let clip: Box = { left: 0, top: 0, right: win.innerWidth, bottom: win.innerHeight };
   for (let up = el.parentElement; up !== null; up = up.parentElement) {
     const style = win.getComputedStyle(up);
-    const clip = boxOf(up);
-    if (style.overflowX !== "visible") shown = { ...shown, left: Math.max(shown.left, clip.left), right: Math.min(shown.right, clip.right) };
-    if (style.overflowY !== "visible") shown = { ...shown, top: Math.max(shown.top, clip.top), bottom: Math.min(shown.bottom, clip.bottom) };
+    const box = boxOf(up);
+    if (style.overflowX !== "visible") clip = { ...clip, left: Math.max(clip.left, box.left), right: Math.min(clip.right, box.right) };
+    if (style.overflowY !== "visible") clip = { ...clip, top: Math.max(clip.top, box.top), bottom: Math.min(clip.bottom, box.bottom) };
   }
-  return shown.right - shown.left > SLACK_PX && shown.bottom - shown.top > SLACK_PX ? shown : null;
+  return clip;
 }
+
+/** `box` when it has a width and a height; null when it has none (scrolled out of its region). */
+const someOf = (box: Box): Box | null => (box.right - box.left > SLACK_PX && box.bottom - box.top > SLACK_PX ? box : null);
 
 function nameOf(el: Element): string {
   const own = el.getAttribute("data-testid");
@@ -85,17 +94,22 @@ function controlsOf(win: Window): Control[] {
   const controls: Control[] = [];
   for (const el of win.document.querySelectorAll(CONTROLS)) {
     const style = win.getComputedStyle(el);
-    const shown = shownBox(win, el);
+    const clip = clipOf(win, el);
+    const shown = someOf(within(boxOf(el), clip));
     if ((modal !== undefined && !modal.contains(el)) || style.visibility === "hidden" || style.pointerEvents === "none" || shown === null) continue;
     const own = labelsOf(el).reduce((sum, label) => union(sum, boxOf(label)), boxOf(el));
-    controls.push({ el, name: nameOf(el), own, shown, hit: hitBox(win, el), exempt: el.matches(EXEMPT) });
+    const hit = hitBox(win, el);
+    // R7439000: a band past its region's edge is clipped there as the control is, so a tap beyond the edge reaches
+    // what is beyond it; only what the clip leaves covers a neighbour.
+    controls.push({ el, name: nameOf(el), own, shown, hit, hitShown: within(hit, clip), exempt: el.matches(EXEMPT) });
   }
   return controls;
 }
 
 /**
  * R2122000: a hit area reaches `HIT_MIN_PX / 2` past its center each way, or halfway to a nearer
- * neighbour (another control, neither holding the other, not overlapping it), and covers no neighbour.
+ * neighbour (another control, neither holding the other, not overlapping it), and covers no neighbour
+ * with what its clipping regions show of it (R7439000).
  */
 export function hitAreaProblems(win: Window): string[] {
   const controls = controlsOf(win);
@@ -114,7 +128,7 @@ export function hitAreaProblems(win: Window): string[] {
       if (o.y > 0 && n.own.left >= c.own.right - SLACK_PX) reach.right = Math.min(reach.right, (n.own.left + c.own.right) / 2);
       if (o.x > 0 && n.own.bottom <= c.own.top + SLACK_PX) reach.top = Math.max(reach.top, (n.own.bottom + c.own.top) / 2);
       if (o.x > 0 && n.own.top >= c.own.bottom - SLACK_PX) reach.bottom = Math.min(reach.bottom, (n.own.top + c.own.bottom) / 2);
-      const covered = overlap(c.hit, n.shown);
+      const covered = overlap(c.hitShown, n.shown);
       if (covered.x > SLACK_PX && covered.y > SLACK_PX) problems.push(`${c.name}: its hit area covers ${n.name}`);
     }
     const size = `${(c.hit.right - c.hit.left).toFixed(PX_DIGITS)}x${(c.hit.bottom - c.hit.top).toFixed(PX_DIGITS)} px`;

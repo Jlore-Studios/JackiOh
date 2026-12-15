@@ -3,8 +3,9 @@
 // and every menu at each of issue #3728's sizes (`MENU_SIZES`, support/config.ts, R3728000), the menus'
 // shell's navigation among the controls measured. R2122000's bands are drawn on a phone or under a coarse
 // pointer (`(pointer: coarse), (max-width: 600px)`), so over 600 px the browser emulates touch, as an iPad
-// is held (CDP's `Emulation.setTouchEmulationEnabled`, Chrome only). Two tests check the measure itself
-// (index.css's `--hit-min` is `HIT_MIN_PX`, and a probe narrower than the minimum fails).
+// is held (CDP's `Emulation.setTouchEmulationEnabled`, Chrome only). Three tests check the measure itself
+// (index.css's `--hit-min` is `HIT_MIN_PX`, a probe narrower than the minimum fails, and a band clipped by its
+// scrolling region covers nothing past the region's edge, R7439000).
 // Daily only (issue #4092): SMOKE in scripts/shard-specs.mjs does not hold 47, which took a smoke shard to
 // itself (6 minutes); super.yml plays it. Networked as 46.
 
@@ -169,6 +170,14 @@ const HISTORY_REPLAYS = {
 /** The measure's own probe: this much narrower than the minimum and taller, its ::before no height and this far past each side. */
 const PROBE_PX = 14;
 const PROBE_TESTID = "tap-probe";
+/**
+ * R7439000's probe, in px: a scrolling region at `top`/`left`, `width` by `height`, holding a link `link` tall
+ * and `width / 2` wide that straddles its bottom edge, whose ::before reaches `PROBE_PX` past it each way down
+ * and `bandSide` across (site-footer.css's band), and a button `HIT_MIN_PX` square under the link, outside
+ * the region and inside the band's reach.
+ */
+const CLIP_PROBE = { top: 100, left: 40, width: 240, height: 120, link: 20, bandSide: 6 };
+const CLIP_PROBE_TESTID = { region: "tap-probe-region", link: "tap-probe-link", button: "tap-probe-button" };
 
 /** A menu's check: `expectHitAreas` at `size`, then that the API refused none of the test's requests (R109, support/refusals.ts). */
 function expectMenuHitAreas(size: MenuSize): void {
@@ -244,6 +253,41 @@ describe(`47 — every control under a finger takes a tap across ${String(HIT_MI
       });
       const size = `${(HIT_MIN_PX - PROBE_PX).toFixed(PX_DIGITS)}x${(HIT_MIN_PX + PROBE_PX).toFixed(PX_DIGITS)} px`;
       cy.window().should((win) => expect(hitAreaProblems(win), "what the measure says of the probe").to.include(`${PROBE_TESTID}: its hit area is ${size}, short of ${String(HIT_MIN_PX)} px across`));
+    });
+
+    // The scrolling region clips the link's band at its edge in the browser, so a tap on the button below reaches
+    // the button: the measure clips the band there too, and fails it once the region clips nothing.
+    it("R7439000 a band past its scrolling region's edge covers nothing outside it, and the same band unclipped does", () => {
+      const px = (n: number) => `${String(n)}px`;
+      cy.visit("/no-such-menu");
+      cy.get(ts(shellTestid.notFound), { timeout: timeouts.view }).should("be.visible");
+      cy.document().then((doc) => {
+        const band = doc.createElement("style");
+        band.textContent = `[data-testid="${CLIP_PROBE_TESTID.link}"]::before { content: ""; position: absolute; inset: -${px(PROBE_PX)} -${px(CLIP_PROBE.bandSide)}; }`;
+        const region = doc.createElement("div");
+        region.dataset.testid = CLIP_PROBE_TESTID.region;
+        Object.assign(region.style, { position: "fixed", top: px(CLIP_PROBE.top), left: px(CLIP_PROBE.left), width: px(CLIP_PROBE.width), height: px(CLIP_PROBE.height), overflowY: "auto" });
+        const link = doc.createElement("a");
+        link.href = "#";
+        link.dataset.testid = CLIP_PROBE_TESTID.link;
+        Object.assign(link.style, { position: "absolute", left: "0", top: px(CLIP_PROBE.height - CLIP_PROBE.link / 2), width: px(CLIP_PROBE.width / 2), height: px(CLIP_PROBE.link) });
+        const spacer = doc.createElement("div");
+        spacer.style.height = px(CLIP_PROBE.height * 2);
+        region.append(link, spacer);
+        const button = doc.createElement("button");
+        button.dataset.testid = CLIP_PROBE_TESTID.button;
+        Object.assign(button.style, { position: "fixed", top: px(CLIP_PROBE.top + CLIP_PROBE.height + CLIP_PROBE.link / 2), left: px(CLIP_PROBE.left), padding: "0", width: px(HIT_MIN_PX), height: px(HIT_MIN_PX) });
+        doc.head.append(band);
+        doc.body.append(region, button);
+      });
+      const covers = `${CLIP_PROBE_TESTID.link}: its hit area covers ${CLIP_PROBE_TESTID.button}`;
+      cy.window().should((win) => {
+        const region = win.document.querySelector(ts(CLIP_PROBE_TESTID.region));
+        expect(region?.scrollHeight ?? 0, "the region scrolls").to.be.above(CLIP_PROBE.height);
+        expect(hitAreaProblems(win), "what the measure says of the clipped band").to.not.include(covers);
+      });
+      cy.get(ts(CLIP_PROBE_TESTID.region)).invoke("css", "overflow", "visible");
+      cy.window().should((win) => expect(hitAreaProblems(win), "what the measure says of the band unclipped").to.include(covers));
     });
 
     it("R2122000 the board, a practice game: the mulligan, then the first turn", () => {
