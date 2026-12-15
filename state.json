@@ -54251,9 +54251,11 @@
         "by": "`claude` (strong)",
         "sha": "7185c26a2fe9e9684bcadb7572bd88ed13380d40"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T21:35:12Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-15T22:09:01Z",
         "family": "claude",
@@ -54263,6 +54265,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; grep -n \\\"card_areas\\\" -A12 scripts/mutants.sh | head -50; sed -n 590,605p scripts/mutants.sh; sed -n 6870,6890p crates/tools/tests/acceptance.rs; which she\u2026\n- tool error: Exit code 1 ## Decisions - **Re-enable globbing inside `card_areas` only.** `scripts/mutants.sh` line 45 sets `set -euf`, and `-f` (noglob) is load-bearing: the header comment says globs below must r\u2026\n- Bash: {\"command\": \"sed -n 6883,6895p crates/tools/tests/acceptance.rs; grep -n \\\"SHELLCHECK_SKIPPED\\\\b\\\" crates/tools/tests/acceptance.rs; sh scripts/mutants.sh areas 2>&1 | head -5; which cargo-mutants\"}\n- tool error: Exit code 1 /// The bots' and the workflows' own. const SHELLCHECK_SKIPPED_DIRS: &[&str] = &[\"bot/\", \".github/\", \".harness/\", \".squishy/\"]; /// The scripts shellcheck still flags, so `shell_scripts_p\u2026\n- Bash: {\"command\": \"cat > /tmp/old.sh <<'EOF'\\nset -euf\\ncard_areas() {\\n for dir in $(ls crates/cards/src/scripts); do\\n [ -d \\\"crates/cards/src/scripts/$dir\\\" ] && echo \\\"cards-$dir\\\"\\n done\\n echo cards-\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7556/scripts/mutants.sh\", \"old_string\": \" for dir in $(ls crates/cards/src/scripts); do\\n [ -d \\\"crates/cards/src/scripts/$dir\\\"\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7556/scripts/mutants.sh\", \"old_string\": \" shard=? mutants=? excluded=\\n [ -f\", \"new_string\": \" shard='?' mutants='?' excluded=\\n\u2026\n- Bash: {\"command\": \"(echo 'set -euf'; sed -n '/^card_areas() {/,/^}/p' scripts/mutants.sh; echo card_areas) > /tmp/new.sh; sh /tmp/new.sh > /tmp/new.out; diff /tmp/old.out /tmp/new.out && echo same; shellch\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7556/crates/tools/tests/acceptance.rs\", \"old_string\": \"/// The scripts shellcheck still flags, so `shell_scripts_pass_shellcheck\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test acceptance shellcheck 2>&1 | tail -15; cargo fmt --check && echo fmtok\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -5; git status --short\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: shellcheck holds scripts/mutants.sh too\"} --> `scripts/mutants.sh` now passes the shellcheck gate, and I removed its entry from the skip list. `shellcheck --severity=warning --format=gcc scripts/mutants.sh` prints nothing. ## What changed - **`card_area\u2026"
       },
+      "interruptions": 0,
       "issue": 7556,
       "kind": "review",
       "live": "reviewing",
