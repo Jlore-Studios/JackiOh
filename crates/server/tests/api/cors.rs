@@ -9,7 +9,7 @@ use axum::http::{HeaderMap, Request, header};
 use indexmap::IndexMap;
 use tower::ServiceExt;
 
-use jackioh_server::api::cors::{CorsOptions, VITE_DEV_ORIGINS, is_origin_allowed, with_cors};
+use jackioh_server::api::cors::{CorsOptions, VITE_DEV_ORIGINS, is_origin_allowed, same_origin, with_cors};
 use jackioh_server::app::{ROUTES, browser_origins};
 use jackioh_server::env::{Env, load_env};
 
@@ -359,6 +359,49 @@ mod r162_the_cors_contract_for_the_rest_surface_section_9_1_section_9_2_section_
 
         // A hand-written PUBLIC_ORIGINS may carry a trailing slash; a browser never sends one.
         assert!(is_origin_allowed(&[format!("{OTHER}/")], Some(OTHER)));
+    }
+
+    #[tokio::test]
+    async fn origin_normalization_has_one_home_and_both_doors_agree() {
+        // One origin in four spellings: surrounding whitespace, mixed case, trailing slashes.
+        let spellings =
+            [APP, "http://localhost:5173/", "  http://localhost:5173//  ", "HTTP://Localhost:5173/"];
+        // Each spelling stripped of whitespace and slashes, case kept: what the echo must be.
+        let stripped = [
+            "http://localhost:5173",
+            "http://localhost:5173",
+            "http://localhost:5173",
+            "HTTP://Localhost:5173",
+        ];
+
+        for (a, a_stripped) in spellings.iter().zip(stripped) {
+            // The ws door's comparison, with a raw, uncanonicalised list entry and a raw request origin.
+            assert!(is_origin_allowed(&[a.to_string()], Some(APP)), "{a:?} as a listed entry");
+            assert!(is_origin_allowed(&[APP.to_string()], Some(a)), "{a:?} as the request's origin");
+            assert!(!is_origin_allowed(&[a.to_string()], Some(STRANGER)), "{a:?} vs a stranger");
+            assert!(
+                !is_origin_allowed(&[a.to_string()], Some("http://localhost:5174")),
+                "{a:?} vs another port"
+            );
+            for b in spellings {
+                assert!(same_origin(a, b), "{a:?} vs {b:?}");
+            }
+            assert!(!same_origin(a, STRANGER), "{a:?} vs a stranger");
+
+            // The CORS door: the list entry and the request's origin are both normalized, and the echo
+            // keeps the request's case.
+            let layer = wrapped(&[a]);
+            let reply = layer.send(Init { origin: Some(APP), ..Init::default() }).await;
+            assert_eq!(reply.header("access-control-allow-origin").as_deref(), Some(APP), "{a:?} listed");
+
+            let layer = wrapped(&[APP]);
+            let reply = layer.send(Init { origin: Some(a), ..Init::default() }).await;
+            assert_eq!(
+                reply.header("access-control-allow-origin").as_deref(),
+                Some(a_stripped),
+                "{a:?} requested"
+            );
+        }
     }
 
     // R162: every response layer touches carries Vary: Origin.
