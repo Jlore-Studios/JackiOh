@@ -11,7 +11,7 @@ import {
   resetClientErrorReportsForTests,
   routeOf,
 } from "./clientErrors.ts";
-import { paths } from "./navigate.ts";
+import { navigate, paths } from "./navigate.ts";
 import { clearSession, writeSession } from "./session.ts";
 
 const KEYS = ["trigger", "message", "stack", "route", "catalogVersion"];
@@ -95,6 +95,46 @@ describe("#3619 a crash reaches the owners", () => {
     reportClientError("error", failure("same"));
     reportClientError("error", failure("same"));
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("resets the per-screen budget after navigation", () => {
+    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    for (let n = 0; n < 3; n += 1) reportClientError("error", failure(`screen one ${n}`));
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    reportClientError("error", failure("capped on this screen"));
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+
+    navigate(paths.decks);
+    reportClientError("error", failure("first on the next screen"));
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it("a repeat signature after navigation still sends nothing", () => {
+    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    reportClientError("error", failure("same everywhere"));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    navigate(paths.decks);
+    reportClientError("error", failure("same everywhere"));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("a query-only move keeps the screen's budget", () => {
+    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    navigate(paths.collection);
+    for (let n = 0; n < 3; n += 1) reportClientError("error", failure(`query ${n}`));
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    navigate(paths.collectionSection("cards"));
+    reportClientError("error", failure("after a query move"));
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("Back to another screen restarts the budget", () => {
+    for (let n = 0; n < 3; n += 1) reportClientError("error", failure(`pop ${n}`));
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    window.history.replaceState(null, "", paths.decks);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    reportClientError("error", failure("after back"));
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
   it("a failing report is silent", async () => {
