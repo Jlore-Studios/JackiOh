@@ -1,9 +1,14 @@
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { watched } from "./container.fake.ts";
 import {
   ADMIN_PREFIX,
   AWAKE_PATH,
+  CONTAINER_PORT_HEADER,
   edgeCachedRead,
   isAdminPath,
   isEdgeCachedRead,
@@ -165,6 +170,24 @@ describe("forServer", () => {
     expect(forwarded.headers.get("X-Forwarded-For")).toBe("192.0.2.7");
     expect(forwarded.headers.get("__proto__")).toBe("x");
     expect(({} as Record<string, unknown>)["polluted"]).toBeUndefined();
+  });
+
+  it("drops a caller's container port header, in any case, so the library keeps its default port", () => {
+    for (const name of [CONTAINER_PORT_HEADER, "CF-Container-Target-Port"]) {
+      const request = new Request("https://jackioh.com/api/catalog", {
+        headers: { [name]: "9229", "CF-Connecting-IP": "192.0.2.7", Authorization: "Bearer t" },
+      });
+      const forwarded = forServer(request);
+      expect(forwarded.headers.has(CONTAINER_PORT_HEADER), name).toBe(false);
+      expect(forwarded.headers.get("Authorization"), name).toBe("Bearer t");
+      expect(forwarded.headers.get("X-Forwarded-For"), name).toBe("192.0.2.7");
+    }
+  });
+
+  it("names the header the installed containers library reads for its port", () => {
+    const entry = createRequire(import.meta.url).resolve("@cloudflare/containers");
+    const library = readFileSync(join(dirname(entry), "lib", "container.js"), "utf8");
+    expect(library).toContain(`request.headers.get('${CONTAINER_PORT_HEADER}')`);
   });
 
   it("containerEnv drops hostile settings keys (#4015)", () => {

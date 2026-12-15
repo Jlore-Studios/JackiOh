@@ -337,12 +337,20 @@ export async function edgeCachedRead(
 }
 
 /**
+ * The header `@cloudflare/containers` (0.3.7, `Container.fetch`) reads to pick the container port a request
+ * goes to, in place of `defaultPort`; its own `switchPort` sets it. Only the Worker chooses the port.
+ */
+export const CONTAINER_PORT_HEADER = "cf-container-target-port";
+
+/**
  * The request as the server sees it. R190: the per-IP limits read the `X-Forwarded-For` entry
  * `TRUSTED_PROXY_HOPS` places from the right, so the Worker replaces whatever the caller wrote with
- * the one address Cloudflare saw (`CF-Connecting-IP`), and `TRUSTED_PROXY_HOPS` is 1.
+ * the one address Cloudflare saw (`CF-Connecting-IP`), and `TRUSTED_PROXY_HOPS` is 1. A caller's
+ * `CONTAINER_PORT_HEADER` is dropped, so every request reaches the server's own port (`SERVER_PORT`).
  */
 export function forServer(request: Request): Request {
   const headers = new Headers(request.headers);
+  headers.delete(CONTAINER_PORT_HEADER);
   const caller = request.headers.get("CF-Connecting-IP");
   if (caller === null) headers.delete("X-Forwarded-For");
   else headers.set("X-Forwarded-For", caller);

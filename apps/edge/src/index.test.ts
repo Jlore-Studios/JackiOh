@@ -1109,6 +1109,22 @@ describe("the Worker's routes", () => {
     expect(answer.headers.get("Strict-Transport-Security")).toBe("max-age=31536000; includeSubDomains");
   });
 
+  it("hands the object no caller-set container port, on a request, a socket's upgrade and the loading check", async () => {
+    const fetch = vi.fn((_request: Request) => Promise.resolve(new Response("from the server")));
+    const env = routedEnv(fetch);
+    const port = { "cf-container-target-port": "9229" };
+
+    await worker.fetch(new Request("https://jackioh.com/api/queue", { method: "POST", headers: port, body: "{}" }), env, REQUEST_CTX);
+    await worker.fetch(new Request("https://jackioh.com/ws/match?matchId=m1", { headers: { ...port, Upgrade: "websocket" } }), env, REQUEST_CTX);
+    await worker.fetch(new Request("https://jackioh.com/api/stats/loading", { headers: port }), env, REQUEST_CTX);
+
+    expect(fetch).toHaveBeenCalledTimes(3);
+    for (const [sent] of fetch.mock.calls) {
+      expect(sent.headers.has("cf-container-target-port"), sent.url).toBe(false);
+    }
+    expect(fetch.mock.calls[1]?.[0].headers.get("Upgrade")).toBe("websocket");
+  });
+
   it("forwards the server's paths through the one instance, without the caller's address", async () => {
     const fetch = vi.fn((_request: Request) => Promise.resolve(new Response("from the server")));
     const env = routedEnv(fetch);

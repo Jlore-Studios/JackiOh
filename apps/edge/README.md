@@ -179,6 +179,9 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   (`CF-Connecting-IP`), and `TRUSTED_PROXY_HOPS` is 1 (R190). Calibrate it once after the first
   deploy: the server's `api.forwarded_for` log line shows the entries it received; if the platform
   appends one of its own, it is 2.
+- **The container's port is the Worker's.** The containers library picks the port a request goes to from
+  its `cf-container-target-port` header (`CONTAINER_PORT_HEADER`) when one is set, so `forServer` drops a
+  caller's, and every request reaches the server's `SERVER_PORT`.
 
 ## Settings
 
