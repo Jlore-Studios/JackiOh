@@ -49944,19 +49944,14 @@
     "what": "revise #7461 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-15T08:57:31Z",
+    "at": "2026-12-15T09:19:57Z",
     "notes": [
-      "delivered plan #7471 on claude-4 (run 49500469276): planned",
-      "delivered review #7397 on muse-2 (run 49500071742): approved",
-      "delivered revise #7386 on claude-1 (run 49493237555): built",
-      "delivered revise #7428 on claude-7 (run 49489372088): built",
-      "started review #7428 on claude-7 (run 49503742818)",
-      "started review #7386 on claude-1 (run 49503970552)",
-      "started revise #7449 on muse-2 (run 49504288874)",
-      "started build #7452 on claude-4 (run 49504490906)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7453 behind #7276 (`spec/08-catalog/8.13-infinite-assault.md`), until 03:27 at most; #7467 behind #6835, #7267, #7276, #7308 and #7428 (`crates/engine/src/testkit/invariants.rs`), until 04:46 at most; #7471 behind #7267 and #7452 (being built now) (`crates/ai/README.md`, `crates/ai/src/config.rs`), until 05:06 at most",
-      "pruned 2 plan file(s) older than 7 days",
-      "runner gate: started 0 of 11 waiting run(s); run 49491508500 on bot/issue-7434: it waits on nothing this account may approve; run 49492425872 on bot/issue-7440: it waits on nothing this account may approve; run 49494113870 on claude/zealous-carson-1nnjpp-super-7457: it waits on nothing this account may approve; run 49494397580 on bot/issue-7459: it waits on nothing this account may approve; run 49495312075 on bot/issue-7460: it waits on nothing this account may approve; run 49496755311 on bot/issue-7441: it waits on nothing this account may approve; run 49499091099 on patches/ship-8dab272589: it waits on nothing this account may approve; run 49499665414 on claude/gracious-faraday-7joo06-fix-7192-v2: it waits on nothing this account may approve; run 49474843433 on bot/issue-7420: it waits on nothing this account may approve; run 49499779013 on bot/issue-7332: it waits on nothing this account may approve; run 49503255961 on bot/issue-7331: it waits on nothing this account may approve; run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #7386 on claude-1 (run 49503970552): approved",
+      "delivered revise #7442 on claude-1 (run 49500278224): built",
+      "started review #7442 on claude-1 (run 49507389388)",
+      "started revise #7461 on claude-7 (run 49507619319)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7453 behind #7276 (`spec/08-catalog/8.13-infinite-assault.md`), until 03:27 at most; #7467 behind #6835, #7267, #7276, #7308 and #7428 (`crates/engine/src/testkit/invariants.rs`), until 04:46 at most; #7470 behind #7267 and #7452 (being built now) (`crates/ai/README.md`, `crates/ai/src/config.rs`), until 05:17 at most; #7471 behind #7267 and #7452 (being built now) (`crates/ai/README.md`, `crates/ai/src/config.rs`), until 05:06 at most",
+      "runner gate: started 0 of 3 waiting run(s); 3 wait for room (159 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -50662,7 +50657,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-15T08:57:31Z",
+  "loop_tick": "2026-12-15T09:19:57Z",
   "machine_disk": {
     "issue": null,
     "reading": {
