@@ -1509,10 +1509,12 @@
       "planned_by_id": "claude-6",
       "planned_model": "opus",
       "planned_tier": "strong",
+      "pr": 7487,
       "provider": "claude-6",
-      "question": "How should the comment-density ratchet treat a cut of test code that removes no comments?",
+      "question": "",
       "queued_at": "2026-12-15T09:35:17Z",
       "requested_by": "jgoetzmann",
+      "round_tier": "strong",
       "run_id": "49510151254",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -1534,7 +1536,8 @@
       },
       "started_at": "2026-12-15T09:40:14Z",
       "stop_requested": false,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "5321": {
       "asks": [],
