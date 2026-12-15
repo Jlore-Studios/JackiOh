@@ -2159,6 +2159,15 @@ fn rename_in_side_note(card: &mut CardInstance, from: &str, to: &str) {
     }
 }
 
+/// A count kept in JSON (`memory` or resume data, §10.1; R28, R425), read defensively (SURFACE §4.4.10): a
+/// finite number above zero truncates to an `i32` (saturating), anything else is 0.
+pub(crate) fn json_count(value: Option<&Value>) -> i32 {
+    match value.and_then(Value::as_f64) {
+        Some(n) if n.is_finite() && n > 0.0 => n.trunc() as i32,
+        _ => 0,
+    }
+}
+
 /// R4265001: follows `events`' fresh ids (R227's `formerId`) into the side snapshot notes of `cards`, Death
 /// copies no zone holds: a rerun Death (R823) resets its last run's side (Duos fuzz seed 476).
 pub(crate) fn follow_fresh_ids(cards: &mut [CardInstance], events: &[GameEvent]) {
@@ -3382,6 +3391,39 @@ pub fn forget_hidden_nerfs(state: &mut GameState) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn json_count_reads_garbage_as_zero() {
+        use serde_json::json;
+        let cases: [(Option<Value>, i32); 18] = [
+            (None, 0),
+            (Some(json!("3")), 0),
+            (Some(json!(true)), 0),
+            (Some(Value::Null), 0),
+            (Some(json!([2])), 0),
+            (Some(json!({ "n": 2 })), 0),
+            (Some(json!(-2.5)), 0),
+            (Some(json!(-3)), 0),
+            (Some(json!(-0.0)), 0),
+            (Some(json!(0)), 0),
+            (Some(json!(0.9)), 0),
+            (Some(json!(2.7)), 2),
+            (Some(json!(4)), 4),
+            (Some(json!(1e12)), i32::MAX),
+            (Some(json!(u64::MAX)), i32::MAX),
+            (Some(json!(i64::MIN)), 0),
+            (Some(json!(1.0)), 1),
+            (Some(json!(i32::MAX)), i32::MAX),
+        ];
+        for (value, want) in cases {
+            assert_eq!(json_count(value.as_ref()), want, "{value:?}");
+        }
+        // A `Value` cannot hold NaN or an infinity (`json!` turns them into null), so the `is_finite` guard only
+        // backs that up; pin the fact it rests on.
+        for n in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            assert_eq!(serde_json::Number::from_f64(n), None);
+        }
+    }
 
     #[test]
     fn new_instances_number_from_next_id() {

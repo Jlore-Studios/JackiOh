@@ -16,7 +16,7 @@ use jackioh_engine::{PLAYER_IDS, Winner};
 
 use crate::actor::contracts::{TerminalOutcome, one_tx};
 use crate::api::collection::caller_profile;
-use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, ok};
+use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, ok, whole_number};
 use crate::api::queue::forget_e2e_holds;
 use crate::api::ranked::{
     RankedGameInput, RankedPlan, RankedSideInput, commit_ranked_game, plan_ranked_game,
@@ -741,15 +741,12 @@ fn body_field<'a>(body: &'a Value, key: &str) -> Option<&'a Value> {
         .and_then(|object: &Map<String, Value>| object.get(key))
 }
 
-fn whole_number(value: &Value) -> Option<f64> {
-    value
-        .as_f64()
-        .filter(|number| number.is_finite() && number.fract() == 0.0)
-}
-
 fn slot_of(body: &Value) -> Result<i32, ApiError> {
-    match body_field(body, "slot").and_then(whole_number) {
-        Some(slot) => Ok(slot as i32),
+    match body_field(body, "slot")
+        .and_then(whole_number)
+        .and_then(|slot| i32::try_from(slot).ok())
+    {
+        Some(slot) => Ok(slot),
         None => Err(bad_request("Pick one of the three decks in your trio.")),
     }
 }
@@ -759,8 +756,8 @@ fn game_no_of(body: &Value) -> Result<Option<i32>, ApiError> {
         None | Some(Value::Null) => return Ok(None),
         Some(value) => value,
     };
-    match whole_number(value) {
-        Some(game_no) if game_no >= 1.0 => Ok(Some(game_no as i32)),
+    match whole_number(value).and_then(|game_no| i32::try_from(game_no).ok()) {
+        Some(game_no) if game_no >= 1 => Ok(Some(game_no)),
         _ => Err(bad_request(
             r#""gameNo" must be the number of the game the pick is for"#,
         )),
@@ -850,4 +847,64 @@ pub async fn match_series(app: &Arc<App>, req: Req) -> ApiResult {
         None => None,
     };
     Ok(ok(json!({ "series": projected })))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    const SLOT_MESSAGE: &str = "Pick one of the three decks in your trio.";
+    const GAME_NO_MESSAGE: &str = r#""gameNo" must be the number of the game the pick is for"#;
+
+    #[test]
+    fn slot_of_pins_safe_integer_boundary() {
+        for slot in [0, 1, 2, 3] {
+            assert_eq!(slot_of(&json!({ "slot": slot })).expect("slot parses"), slot);
+        }
+        // 2^53 − 1 passes the shared helper but cannot narrow to `i32`: the
+        // unchanged slot 400, same as the saturating cast's `pick_deck` refusal.
+        for refused in [
+            json!({}),
+            json!({ "slot": null }),
+            json!({ "slot": "0" }),
+            json!({ "slot": -1 }),
+            json!({ "slot": 0.5 }),
+            json!({ "slot": 9_007_199_254_740_991_u64 }),
+            json!({ "slot": 9_007_199_254_740_992_u64 }),
+            json!({ "slot": 1e30 }),
+        ] {
+            let error = slot_of(&refused).expect_err("slot parses: {refused}");
+            assert_eq!(error.code, ApiErrorCode::BadRequest, "{refused}");
+            assert_eq!(error.message, SLOT_MESSAGE, "{refused}");
+        }
+    }
+
+    #[test]
+    fn game_no_of_pins_safe_integer_boundary() {
+        assert_eq!(game_no_of(&json!({})).expect("missing gameNo"), None);
+        assert_eq!(game_no_of(&json!({ "gameNo": null })).expect("null gameNo"), None);
+        for game_no in [1, 2, 1_000_000, i32::MAX] {
+            assert_eq!(
+                game_no_of(&json!({ "gameNo": game_no })).expect("gameNo parses"),
+                Some(game_no)
+            );
+        }
+        // Above 2^53 − 1 (or above `i32::MAX`) the parser answers the
+        // malformed-number 400 instead of saturating into a stale-pick 409.
+        for refused in [
+            json!({ "gameNo": 0 }),
+            json!({ "gameNo": -1 }),
+            json!({ "gameNo": 1.5 }),
+            json!({ "gameNo": "2" }),
+            json!({ "gameNo": true }),
+            json!({ "gameNo": 9_007_199_254_740_991_u64 }),
+            json!({ "gameNo": 9_007_199_254_740_992_u64 }),
+            json!({ "gameNo": 1e30 }),
+        ] {
+            let error = game_no_of(&refused).expect_err("gameNo parses: {refused}");
+            assert_eq!(error.code, ApiErrorCode::BadRequest, "{refused}");
+            assert_eq!(error.message, GAME_NO_MESSAGE, "{refused}");
+        }
+    }
 }

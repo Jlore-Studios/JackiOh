@@ -1,4 +1,4 @@
-//! `jackioh fuzz --json` on the built binary (#6751): the plain and handicap waves play one seed each, the Duos wave four.
+//! `jackioh fuzz --json` on the built binary (#6751): the plain wave plays one seed, the handicap and Duos waves four each.
 
 use std::process::{Command, Output};
 
@@ -54,7 +54,10 @@ fn fuzz_json_plain_wave_is_one_object_with_the_queues_fields() {
 
 #[test]
 fn fuzz_json_handicap_wave_is_one_object_with_the_queues_fields() {
-    play(&["--handicap"], 1);
+    // Seeds 1 to 4 rotate over Medium/Hard and over p1/p2 (`handicap_for_seed`'s four-cycle),
+    // so a pull request plays every handicap setup through the shipped binary. The dealt-seats
+    // dimension stays with the queue slice and the daily run.
+    play(&["--handicap"], 4);
 }
 
 #[test]

@@ -1,4 +1,4 @@
-//! C+ #78 Claude's Datacenter (SPEC §8.7 row 78, B7, R384, R1748003, R60, R97, §6.2, §7, §2.4, §6.3, R62, R767000, R1421, R386).
+//! C+ #78 Claude's Datacenter (SPEC §8.7 row 78, B7, R384, R1748003, R60, R97, §6.2, §7, §2.4, §6.3, R62, R767000, R1421, R386, R380).
 //! Activate (§6.2, R384): once per turn, its controller's, in their main phase, no play. The pool is the AI
 //! generated cards, named by the text so tokens reach it (§7); `costOverride` setCost (R1748003). Each card
 //! is its own pick (R60) through §6.3's Add to hand, so a full hand burns it (§2.4), and the opponent sees

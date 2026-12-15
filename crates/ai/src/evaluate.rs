@@ -4218,29 +4218,54 @@ fn price_uses(
         }
         // R7405000: a Field Spell's Activate that prompts may fuse a definition into it.
         let fusing = stays_on_field(turn, unit) && !script_of(turn, unit).resume.is_empty();
-        let price =
-            match answered_activation(turn, controller.opponent(), &uses, hidden, counter, Prices::NONE) {
-                Known::Cut => return false,
-                Known::Nothing if fusing => match fused_use_price(turn, unit, &uses, hidden, counter) {
-                    None => return false,
-                    Some(price) => price,
-                },
-                Known::Nothing => None,
-                Known::Played(after) => {
-                    let fused = if fusing {
-                        match fused_text_price(&after, unit, hidden, counter) {
-                            None => return false,
-                            Some(fused) => fused.unwrap_or(0.0),
-                        }
-                    } else {
-                        0.0
-                    };
-                    use_price(turn, &after, unit, fused)
+        // R7485000: a card that prints a `chance` is tried at a miss and at a hit, each use priced (a use that
+        // gives nothing counts 0) and counted at its odds (R7388000); any other once, as it stands.
+        let trials = match rolled_odds(turn, unit) {
+            Some(odds) => vec![(1.0 - odds, Some(0)), (odds, Some(PERCENT))],
+            None => vec![(1.0, None)],
+        };
+        let mut blended = 0.0;
+        for (weight, percent) in trials {
+            let mut tuned;
+            let at = match percent {
+                Some(percent) => {
+                    tuned = turn.clone();
+                    if let Some(card) = find_instance_mut(&mut tuned, &unit.id) {
+                        card.tuning
+                            .get_or_insert_with(Tuning::default)
+                            .set
+                            .get_or_insert_with(IndexMap::new)
+                            .insert(CHANCE_KEY.to_string(), percent);
+                    }
+                    &tuned
                 }
+                None => turn,
             };
-        if let Some(price) = price {
+            let price =
+                match answered_activation(at, controller.opponent(), &uses, hidden, counter, Prices::NONE) {
+                    Known::Cut => return false,
+                    Known::Nothing if fusing => match fused_use_price(at, unit, &uses, hidden, counter) {
+                        None => return false,
+                        Some(price) => price,
+                    },
+                    Known::Nothing => None,
+                    Known::Played(after) => {
+                        let fused = if fusing {
+                            match fused_text_price(&after, unit, hidden, counter) {
+                                None => return false,
+                                Some(fused) => fused.unwrap_or(0.0),
+                            }
+                        } else {
+                            0.0
+                        };
+                        use_price(at, &after, unit, fused)
+                    }
+                };
+            blended += weight * price.unwrap_or(0.0);
+        }
+        if blended > 0.0 {
             priced.push(ActivationPrice {
-                price,
+                price: blended,
                 ..ActivationPrice::key(unit)
             });
         }
@@ -4999,14 +5024,46 @@ fn staged_price(
     let Some(unit) = find_instance(base, &unit.id).cloned() else {
         return Some(None);
     };
-    let Some(hooked) = stage_event(base, seat, &unit, staged, victim.as_deref(), counter)? else {
+    // R7485000: a Unit that prints a `chance` is staged at a miss and at a hit, counted at its odds (R7388000).
+    let Some(odds) = rolled_odds(base, &unit) else {
+        return staged_gain(base, seat, &unit, staged, victim.as_deref(), counter);
+    };
+    let mut blended = 0.0;
+    for (weight, percent) in [(1.0 - odds, 0), (odds, PERCENT)] {
+        let mut tuned = base.clone();
+        if let Some(card) = find_instance_mut(&mut tuned, &unit.id) {
+            card.tuning
+                .get_or_insert_with(Tuning::default)
+                .set
+                .get_or_insert_with(IndexMap::new)
+                .insert(CHANCE_KEY.to_string(), percent);
+        }
+        let Some(gain) = staged_gain(&tuned, seat, &unit, staged, victim.as_deref(), counter)? else {
+            return Some(None);
+        };
+        blended += weight * gain;
+    }
+    Some(Some(blended))
+}
+
+/// R5247000: `staged_price`'s one staging of `staged` on `base` as it stands: `unit`'s hooked gain over the
+/// hookless twin's.
+fn staged_gain(
+    base: &GameState,
+    seat: PlayerId,
+    unit: &CardInstance,
+    staged: Staged,
+    victim: Option<&str>,
+    counter: &dyn NodeCounter,
+) -> Option<Option<f64>> {
+    let Some(hooked) = stage_event(base, seat, unit, staged, victim, counter)? else {
         return Some(None);
     };
-    let (twin, granted) = hookless_twin(base, &unit);
-    let Some(plain) = stage_event(&twin, seat, &unit, staged, victim.as_deref(), counter)? else {
+    let (twin, granted) = hookless_twin(base, unit);
+    let Some(plain) = stage_event(&twin, seat, unit, staged, victim, counter)? else {
         return Some(None);
     };
-    let plain = with_text_back(plain, &unit, &granted);
+    let plain = with_text_back(plain, unit, &granted);
     Some(Some(gain_over(&hooked, &plain, unit.controller)))
 }
 
@@ -5487,20 +5544,55 @@ fn trap_event_price(
     let Some(trap) = find_instance(&base, &trap.id).cloned() else {
         return Some(None);
     };
-    let mut tuned = base.clone();
-    certain_reveal(&mut tuned, &trap.id);
-    let Some(hooked) = stage_trap_event(&tuned, seat, event, probe.as_deref(), counter)? else {
-        return Some(None);
+    // R7485000: a Trap that rolls its `chance` for its effect (no `revealChance`) is staged at a miss and at a hit,
+    // as `hook_firing_price` stages a turn hook (R7388000), and counted at its odds.
+    let odds = flags_of(&base, &trap)
+        .reveal_chance
+        .is_none()
+        .then(|| rolled_odds(&base, &trap))
+        .flatten();
+    let stagings: Vec<(f64, GameState)> = match odds {
+        Some(odds) => [(1.0 - odds, 0), (odds, PERCENT)]
+            .into_iter()
+            .map(|(weight, percent)| {
+                let mut tuned = base.clone();
+                if let Some(card) = find_instance_mut(&mut tuned, &trap.id) {
+                    card.tuning
+                        .get_or_insert_with(Tuning::default)
+                        .set
+                        .get_or_insert_with(IndexMap::new)
+                        .insert(CHANCE_KEY.to_string(), percent);
+                }
+                (weight, tuned)
+            })
+            .collect(),
+        None => {
+            let mut tuned = base.clone();
+            certain_reveal(&mut tuned, &trap.id);
+            vec![(1.0, tuned)]
+        }
     };
-    if armed(&hooked, &trap.id) {
-        return Some(None);
+    let mut hooked = Vec::with_capacity(stagings.len());
+    for (weight, tuned) in &stagings {
+        let Some(staged) = stage_trap_event(tuned, seat, event, probe.as_deref(), counter)? else {
+            return Some(None);
+        };
+        if armed(&staged, &trap.id) {
+            return Some(None);
+        }
+        hooked.push((*weight, staged));
     }
     let (twin, granted) = hookless_twin(&base, &trap);
     let Some(plain) = stage_trap_event(&twin, seat, event, probe.as_deref(), counter)? else {
         return Some(None);
     };
     let plain = with_text_back(plain, &trap, &granted);
-    Some(Some(gain_over(&hooked, &plain, seat)))
+    Some(Some(
+        hooked
+            .iter()
+            .map(|(weight, staged)| weight * gain_over(staged, &plain, seat))
+            .sum(),
+    ))
 }
 
 /// R7322000: a Trap's reveal prices so far, summed, and how many.
