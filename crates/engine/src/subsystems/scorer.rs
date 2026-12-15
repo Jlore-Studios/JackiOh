@@ -147,7 +147,7 @@ fn charge_hit(
     if !has_room_to_play(state, viewer, face) {
         return None;
     }
-    // §4.2 step 3 (R3543002, R3551003, R446); a bar on the body's future zone still walls (R3546001, R3554003).
+    // §4.2 step 3 (R3543002, R3551003, R446); future-zone bars still wall (R3546001, R3554003).
     let enemy = opponent_of(viewer);
     let wall: Vec<&CardInstance> = crate::zones::active_units_of(state, enemy)
         .into_iter()
@@ -618,11 +618,11 @@ fn hide(card: &mut CardInstance, def_id: &str) {
     card.enchantments = None;
 }
 
-/// R222, §9.1, §10.8: both libraries (§3), the opponent's hand unless Ground Truth shows it (R4592003), and
-/// what the view hides of the backrow (R33, R686) become stand-ins.
+/// R222, §9.1, §10.8: libraries, the opponent's hand bar Ground Truth (R4592003) and the hidden backrow
+/// (R33, R686) become stand-ins.
 fn conceal_from(base: &mut GameState, viewer: PlayerId) {
     let opponent = opponent_of(viewer);
-    // R4592003: read on the whole state, as `view_for` does, before anything is blanked.
+    // R4592003: read before anything is blanked, as `view_for` does.
     let hand_shown = crate::revealed_hand::hand_revealed_to(base, opponent, viewer);
     base.transient_defs.insert(
         HIDDEN_CARD_DEF_ID.to_string(),
@@ -668,7 +668,7 @@ fn conceal_from(base: &mut GameState, viewer: PlayerId) {
             }
         }
     }
-    // R419, R686, R1714000: a Rollback snapshot's face-down trap comes back as the stand-in.
+    // R419, R686, R1714000: a snapshot's face-down trap becomes the stand-in.
     let mut history = base.board_history.take();
     for snapshot in history.iter_mut().flatten() {
         for player in [viewer, opponent] {

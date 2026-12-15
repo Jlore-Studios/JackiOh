@@ -1016,12 +1016,12 @@ mod a_charge_body_is_walled_only_by_a_taunt_it_could_attack {
     }
 }
 
-/// R686 (#7231): a revealed Trap reads face-up to both seats, so the dry run's copy keeps it, aura and all.
+/// R686 (#7231): the copy keeps a revealed Trap, aura and all.
 mod r686_the_dry_run_reads_a_revealed_trap {
     use super::*;
     use jackioh_engine::effects::damage;
 
-    /// C #88 Siphon Squad: "Aura: Enemy Units have -X Attack", X = 2 × their Units, once revealed.
+    /// C #88 Siphon Squad, its aura live once revealed.
     const SIPHON: &str = "classic-088";
     const FOUR: &str = "sco-siphoned-four";
     fn four() -> CardDef {
@@ -1039,7 +1039,7 @@ mod r686_the_dry_run_reads_a_revealed_trap {
         )
     }
 
-    /// p1's ready 4/4 against p2's Siphon Squad in lane 1, `revealed` or not; p2 at the 4 plus the burn.
+    /// p1's ready 4/4 vs p2's Siphon Squad in lane 1; p2 at 4 plus the burn.
     fn board(revealed: bool) -> GameState {
         clear_overrides();
         jackioh_cards::register_all();
@@ -1100,7 +1100,7 @@ mod r686_the_dry_run_reads_a_revealed_trap {
         assert_eq!(projected_board_damage(&state, P1), 2);
         assert_ne!(burn_priority(&state), ScorePriority::Lethal);
 
-        // Unrevealed, the aura sleeps (R1149000) and the copy holds the stand-in: the burn finishes.
+        // Unrevealed (R1149000), the stand-in: the burn finishes.
         let state = board(false);
         assert_eq!(projected_board_damage(&state, P1), 4);
         assert_eq!(burn_priority(&state), ScorePriority::Lethal);
