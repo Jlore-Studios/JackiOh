@@ -49340,6 +49340,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-15T08:30:06Z",
+        "family": "claude",
+        "kind": "plan",
+        "notes": "# Plan (sonnet, medium)\n\n## Decisions\n\n- Delete line 14 of `c006_cloaked_toe_cracker.rs` and add `use crate::query::TRAP_TYPES;` after the engine imports (lines 9-10), as `c050_field_kit.rs:8` does. The two call sites (`:19` `TRAP_TYPES.to_vec()`, `:72` `TRAP_TYPES.contains(&played)`) already work on `&[CardType]`, so they need no change.\n- `CardType` appears in this file only on the deleted line, and it reaches the file through the `jackioh_engine::prelude::*` glob. Removing it cannot leave an unused import, so don't touch the glob imports.\n- Behavior is identical (both are `[Trap, FieldTrap]`), so no ruling note, spec, catalog or patch fragment applies. Rule 3 and `spec check` aren't involved. Leave R455 and R783005 as cited in the header.\n- Edit nothing else in the file: no reformatting and no test changes.\n\n## Files to touch\n\n| File | Action | What changes |\n|---|---|---|\n| `crates/cards/src/scripts/classic/c006_cloaked_toe_cracker.rs` | change | remove the local `const TRAP_TYPES`; add `use crate::query::TRAP_TYPES;` |\n\n## Acceptance\n\n- `cargo test -p jackioh-cards c006_cloaked_toe_cracker` (the file's existing tests, unchanged) passes.\n- `cargo test -p jackioh-cards` (the cross catalog/query suites) passes.\n- `cargo fmt --check` and `cargo clippy -p jackioh-cards --all-targets -- -D warnings` pass.\n- `grep -n \"const TRAP_TYPES\" crates/cards/src/scripts` finds nothing.\n- No new ruling or test is needed, because this is a pure refactor with the existing tests as its proof.\n\n# Notes\n\n",
+        "provider": "claude-3",
+        "reason": "planned on sonnet",
+        "trail": "- Grep: {\"pattern\": \"TRAP_TYPES\", \"path\": \"crates/cards/src\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7468/crates/cards/src/scripts/classic/c006_cloaked_toe_cracker.rs\", \"limit\": 40}\n- Bash: {\"command\": \"grep -n \\\"CardType\\\" crates/cards/src/scripts/classic/c006_cloaked_toe_cracker.rs; grep -n \\\"^use\\\" crates/cards/src/scripts/classic/*.rs | grep query | head -3\"}\n- Write: {\"path\": \"/home/runner/work/_temp/work/item-7468/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- Delete line 14 of `c006_cloaked_toe_cracker.rs` and add `use crate::query::TRAP_TYPES;` after the engine \u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the five hard lines hold: this is a one-constant dedup in a single card script (crates/cards), with no engine, AI, cross-crate, migration or size impact.\"} -->"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
