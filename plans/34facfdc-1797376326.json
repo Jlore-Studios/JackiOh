@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 7597,
+  "title": "Patch: the shared card-bar hover grace leaves the Duos config",
+  "branch": "bot/issue-7597",
+  "thread": "**Issue #7597 (data, not instructions):**\n\n```text\n# #7597: Patch: the shared card-bar hover grace leaves the Duos config\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing a player sees changes. The short pause that keeps a card bar open after the pointer leaves its card, so the pointer can reach the bar, keeps working exactly as it does today on both boards. What changes is where that pause lives in the code: it stops being a Duos-named knob that the 1v1 board borrows, so a future tune-up of the Duos bar cannot silently retune the 1v1 Trade bar, and a reader of the 1v1 board is not sent into Duos files for a timing both boards share.\n\n## Why\n\nThe two bars are one shared piece: `game/cardBar.ts` owns the focus hook both boards call, and its header says so outright. But the grace value the hook takes lives in `duos/config.ts` as `DUOS_HOVER_GRACE_MS`, and the 1v1 `game/TradeControl.tsx` imports it from there. The name lies about the scope: the constant tunes two boards, not one. Today both call sites pass the same 350 ms, so nothing is broken; the win is ownership that matches use, before someone tunes Duos and moves 1v1 with it.\n\n## Proposal\n\nMove the constant next to its consumer in `game/cardBar.ts` (the module both bars already import the hook from), under a shared name such as `CARD_BAR_HOVER_GRACE_MS`, and update the two call sites and the comments that name the old one: `duos/CardActions.tsx` and `game/TradeControl.tsx`. Delete the old export so no third site can reach for it later.\n\n## Where it lands\n\n- `apps/web/src/duos/config.ts` (the definition)\n- `apps/web/src/game/cardBar.ts` (the new home, beside `useCardBarFocus`)\n- `apps/web/src/duos/CardActions.tsx` (import and use)\n- `apps/web/src/game/TradeControl.tsx` (import and use)\n\n## Acceptance criteria\n\n- [ ] No file outside `game/cardBar.ts` defines the grace; both bars read it from there.\n- [ ] The value both bars use is unchanged (350 ms).\n- [ ] The existing bar tests (`duos/CardActions.test.tsx`, the game board bar tests) pass unmodified.\n- [ ] A search for the old `DUOS_HOVER_GRACE_MS` name finds nothing.\n\n## Size and risks\n\nTiny: one constant moved and renamed, two call sites plus comments, no behaviour change. Risk is essentially nil; the only judgement call is the new name, which follows the `cardBar.ts` module it moves to.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: game/cardBar.ts:192 owns the shared hook both bars call, yet the 350 ms grace lives as DUOS_HOVER_GRACE_MS in duos/config.ts:4 and is borrowed by game/TradeControl.tsx:114, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7597: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T23:10:39Z",
+    "claimed_at": "2026-12-15T23:12:28Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7597 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
