@@ -140,6 +140,7 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     // R5865207, R5865202: VG #4.1's line is its own; Lifespring's record serves its end of turn.
     ("attackableOnlyBy", OWN),
     ("readsDamageTurns", TRIGGER),
+    ("affectedBySpellDamage", OWN),
 ];
 
 /// Cards whose script sets a standing hook while no line starts "Aura:".

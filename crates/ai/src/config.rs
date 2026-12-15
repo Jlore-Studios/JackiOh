@@ -1953,6 +1953,7 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("traininggrounds-057", DISCOUNT_OFF_PLAY),
     ("vainglorious-002", DISCOUNT_UNFOUND),
     ("vainglorious-049", DISCOUNT_OFF_PLAY),
+    ("vainglorious-065", DISCOUNT_OFF_PLAY),
     ("vainglorious-079-1", DISCOUNT_UNFOUND),
 ];
 
