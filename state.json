@@ -73888,20 +73888,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7432": {
-        "at": "2026-12-15T04:22:25Z",
-        "why": "Approve: the complexity spans at CardDetail.tsx:222 and StateNotes.tsx:321 are still title-only with registry lines 95-96 self-marked desktop-only with no tap path, the leftover gap after #7413 under R2617000s held-touch-is-hover rule."
-      },
-      "7433": {
-        "at": "2026-12-15T04:22:33Z",
-        "why": "Approve: the wheel buttons at CardActions.tsx:117-131 show only glyphs with the meaning in hover title and send on tap, PING_LABEL at pings.ts:18-24, outside the game-only hold, so a sighted touch player gets no preview."
-      },
-      "7434": {
-        "at": "2026-12-15T04:22:37Z",
-        "why": "Approve: the holds ROOTS cover only game and cards while about 200 title sites sit outside it, and the same hover-only miss already shipped three times plus the live ping-wheel fourth, so the guard class is here with one-line upkeep."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-14T06:41:54Z",
       "2026-12-14T07:01:49Z",
@@ -73962,7 +73949,10 @@
       "2026-12-15T03:19:00Z",
       "2026-12-15T03:30:06Z",
       "2026-12-15T04:14:24Z",
-      "2026-12-15T04:14:24Z"
+      "2026-12-15T04:14:24Z",
+      "2026-12-15T04:22:40Z",
+      "2026-12-15T04:22:40Z",
+      "2026-12-15T04:22:40Z"
     ],
     "decided": [
       {
