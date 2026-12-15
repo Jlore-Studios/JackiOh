@@ -49704,10 +49704,13 @@
         ],
         "building": [],
         "ends": "2026-12-15T12:58:10Z",
+        "lifted": true,
+        "lifted_at": "2026-12-15T11:16:55Z",
         "paths": [
           "crates/tools/tests/golden.rs"
         ],
-        "since": "2026-12-15T10:58:10Z"
+        "since": "2026-12-15T10:58:10Z",
+        "why": "#7397, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
