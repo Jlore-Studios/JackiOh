@@ -12,8 +12,7 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::harness::{
-    back_slot, events_of_type, field_of, in_hand, index_of, json_of, labels_of, new_game, put_at,
-    set_library, unit_slot,
+    events_of_type, field_of, in_hand, index_of, json_of, labels_of, new_game, put_at, set_library, slot,
 };
 
 fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
@@ -580,7 +579,10 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
             run(sink, call_to_chaos(CallToChaosArgs::default()), Some(&me), P1);
         });
 
-        assert_eq!(state.players.p1.hero.health, 80);
+        assert_eq!(
+            state.players.p1.hero.health,
+            30 + jackioh_engine::config::CHAOS_HEAL
+        );
         assert_eq!(
             field_of(&events, GameEventType::Summoned, "defId"),
             vec![json!(golem().id)]
@@ -670,7 +672,7 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
                 .iter()
                 .all(|label| CHAOS_EFFECTS.iter().any(|effect| effect.label == label.as_str()))
         );
-        assert!(expected.contains(&"Heal your hero 50".to_string()));
+        assert!(expected.contains(&"Heal your hero 35".to_string()));
 
         let mut base_state = game("chaos-announce-base", None);
         let mut base_events: Vec<GameEvent> = Vec::new();
@@ -904,8 +906,8 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
         let mut state = game("chaos-full-board", None);
         let mut events: Vec<GameEvent> = Vec::new();
         for lane in 1..=5 {
-            put_at(&mut state, "fx-1", unit_slot(P1, lane));
-            put_at(&mut state, &trap().id, back_slot(P1, lane));
+            put_at(&mut state, "fx-1", slot(P1, Row::Units, lane));
+            put_at(&mut state, &trap().id, slot(P1, Row::Backrow, lane));
         }
 
         sink_events(&mut state, &mut events, |sink| {

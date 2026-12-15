@@ -235,7 +235,12 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
   // R6234000: one result-sting key per match id, held on the route (mounted across the replay swap), so the
   // board's remount on Back does not sound it twice. Apart from the music key, which restarts on Back (R4606000).
   const stingKey = useMemo(() => ({ matchId }), [matchId]);
-  const playAgain = usePlayAgain(matchId, match.view !== null && match.view.result !== null);
+  // R7243000: a screen another device took the seat from reads no Play again status, so it follows none into a new
+  // game (its socket would take that game's seat); Play here brings the read back.
+  const playAgain = usePlayAgain(
+    matchId,
+    match.view !== null && match.view.result !== null && match.connection !== "elsewhere",
+  );
 
   // BUILD M5-T3's `window.__jackioh` outside production: the own duel's view-derived state, which the shared
   // Cypress commands read, and a duel move's dispatch.

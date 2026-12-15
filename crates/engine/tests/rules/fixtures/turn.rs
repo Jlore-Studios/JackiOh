@@ -3,7 +3,6 @@
 //! from 4300.
 use std::sync::LazyLock;
 
-use super::harness::cry_script;
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
@@ -343,9 +342,12 @@ pub static TURN_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new
     table.insert(log_card().id, faces(Script::default()));
     table.insert(
         cutter().id,
-        faces(cry_script(|_ctx| {
-            vec![effects::end_turn(Default::default()), note("after the cut")]
-        })),
+        faces(Script {
+            cry: Some(hook(|_ctx| {
+                vec![effects::end_turn(Default::default()), note("after the cut")]
+            })),
+            ..Script::default()
+        }),
     );
     table.insert(
         cut_asker().id,
@@ -381,15 +383,21 @@ pub static TURN_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new
     );
     table.insert(
         one_more().id,
-        faces(cry_script(|_ctx| {
-            vec![effects::end_turn_after_actions(json_as(json!({ "actions": 1 })))]
-        })),
+        faces(Script {
+            cry: Some(hook(|_ctx| {
+                vec![effects::end_turn_after_actions(json_as(json!({ "actions": 1 })))]
+            })),
+            ..Script::default()
+        }),
     );
     table.insert(
         two_more().id,
-        faces(cry_script(|_ctx| {
-            vec![effects::end_turn_after_actions(json_as(json!({ "actions": 2 })))]
-        })),
+        faces(Script {
+            cry: Some(hook(|_ctx| {
+                vec![effects::end_turn_after_actions(json_as(json!({ "actions": 2 })))]
+            })),
+            ..Script::default()
+        }),
     );
     table.insert(
         rate_limit().id,
@@ -407,7 +415,10 @@ pub static TURN_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new
     );
     table.insert(
         marker().id,
-        faces(cry_script(|ctx| vec![note(format!("marker:{}", ctx.controller))])),
+        faces(Script {
+            cry: Some(hook(|ctx| vec![note(format!("marker:{}", ctx.controller))])),
+            ..Script::default()
+        }),
     );
     table.insert(
         questioner().id,
@@ -462,7 +473,13 @@ pub static TURN_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new
             ..Script::default()
         }),
     );
-    table.insert(plain().id, faces(cry_script(|_ctx| vec![note("plain")])));
+    table.insert(
+        plain().id,
+        faces(Script {
+            cry: Some(hook(|_ctx| vec![note("plain")])),
+            ..Script::default()
+        }),
+    );
     table.insert(
         taxman().id,
         faces(Script {
@@ -491,25 +508,34 @@ pub static TURN_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new
     );
     table.insert(
         doom_all().id,
-        faces(cry_script(|_ctx| {
-            vec![effects::destroy_at_next_turn_start(json_as(
-                json!({ "scope": { "side": "enemy" } }),
-            ))]
-        })),
+        faces(Script {
+            cry: Some(hook(|_ctx| {
+                vec![effects::destroy_at_next_turn_start(json_as(
+                    json!({ "scope": { "side": "enemy" } }),
+                ))]
+            })),
+            ..Script::default()
+        }),
     );
     table.insert(
         hurrah().id,
         faces_with(
-            cry_script(|_ctx| {
-                vec![effects::discard_hand_at_turn_end(json_as(
-                    json!({ "turn": "this" }),
-                ))]
-            }),
-            cry_script(|_ctx| {
-                vec![effects::discard_hand_at_turn_end(json_as(
-                    json!({ "turn": "next" }),
-                ))]
-            }),
+            Script {
+                cry: Some(hook(|_ctx| {
+                    vec![effects::discard_hand_at_turn_end(json_as(
+                        json!({ "turn": "this" }),
+                    ))]
+                })),
+                ..Script::default()
+            },
+            Script {
+                cry: Some(hook(|_ctx| {
+                    vec![effects::discard_hand_at_turn_end(json_as(
+                        json!({ "turn": "next" }),
+                    ))]
+                })),
+                ..Script::default()
+            },
         ),
     );
     table.insert(

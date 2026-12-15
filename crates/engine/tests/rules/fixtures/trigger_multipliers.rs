@@ -4,7 +4,7 @@
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
-use super::harness::{both, cry_script};
+use super::harness::both;
 
 fn def(index: u32, name: &str, type_: &str, extra: Value) -> CardDef {
     let mut base = json!({
@@ -228,11 +228,14 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
         ),
         (
             NUKE,
-            cry_script(|_ctx| {
-                vec![effects::destroy_all(json_as(
-                    json!({ "side": "self", "rows": ["units", "backrow"] }),
-                ))]
-            }),
+            Script {
+                cry: Some(hook(|_ctx| {
+                    vec![effects::destroy_all(json_as(
+                        json!({ "side": "self", "rows": ["units", "backrow"] }),
+                    ))]
+                })),
+                ..Script::default()
+            },
         ),
         (
             ASKER,
@@ -268,11 +271,14 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
         ),
         (
             FEAR,
-            cry_script(|_ctx| {
-                vec![effects::trigger_turn_hooks(effects::TriggerTurnHooksArgs {
-                    times: 2,
-                })]
-            }),
+            Script {
+                cry: Some(hook(|_ctx| {
+                    vec![effects::trigger_turn_hooks(effects::TriggerTurnHooksArgs {
+                        times: 2,
+                    })]
+                })),
+                ..Script::default()
+            },
         ),
         (
             GIVER,

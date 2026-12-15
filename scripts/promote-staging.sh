@@ -4,10 +4,9 @@
 #
 # Three branches, each a site's (docs/deploy-cloudflare.md, section 2):
 #   main        every merge, through the merge queue and its five required checks. No site.
-#   _staging    this script's: fast-forwarded to main's newest commit whose push-to-main CI run
-#               passed (with the merge-queue build of the same commit, every piece of ci.yml: the
-#               push run runs what that build skipped, #3564). deploy-staging.yml deploys each push
-#               of it to https://staging.jackioh.com.
+#   _staging    this script's: fast-forwarded to main's newest commit whose CI passed: its
+#               merge-queue build or its push-to-main run (#6039, below). deploy-staging.yml deploys
+#               each push of it to https://staging.jackioh.com.
 #   _production promote-production.yml's: the commit of staging whose super run passed every gating
 #               job (super.yml runs on staging, scripts/promote-production.sh), at most once every
 #               PROMOTE_EVERY_MINUTES and at least once a day.
@@ -25,15 +24,25 @@
 # REPORT_ONLY_RUN, and it holds nothing.
 #
 # The candidate is CAND: INPUT_SHA when someone asked for one (a manual run), else main's newest
-# commit whose push-to-main CI run succeeded. It must be on main and have that green run. main is
+# commit whose CI passed. It must be on main and have a green CI run: its merge-queue build
+# (`merge_group`) or its push-to-main run. A pull request lands through the merge queue, whose build
+# tests the exact commit that becomes main's head and ends before main moves, so staging may take a
+# commit as soon as it is pushed instead of 30 to 70 minutes later, when its push run ends (#6039). The
+# trade, the owners' to weigh: staging can then hold a commit whose push run later fails on a piece the
+# queue's scope left out, a scoping mistake that is rare by design (#3564 records one) and that
+# staging is the place to show. A commit pushed to main without the queue (the spec fold's, a version
+# bump) has no queue build and waits for its push run, as before. Production keeps asking for the
+# green push run (scripts/promote-production.sh), long ended by the time a commit is its candidate. main is
 # linear (every merge is a squash), so staging stays an ancestor of main and every commit it holds
 # is a commit of main, which is what lets production's promotion and the issue name staging's
 # commits as main's. Nothing moves staging backwards: a candidate staging already has is a no-op.
 #
 # The pace. A scheduled run fires every two hours, but GitHub fires this repository's schedules late,
-# sometimes hours late (bot/README.md), so a green push-to-main CI run wakes this too, and then it
-# moves staging only once the last push to staging is STAGING_EVERY_MINUTES old (read from the
-# repository's activity, `repos/<repo>/activity`). A manual run never waits.
+# sometimes hours late (bot/README.md), so a push to main (whose queue build has passed) and a green
+# push-to-main CI run wake this too, and then it moves staging only once the last push to staging is
+# STAGING_EVERY_MINUTES old (read from the repository's activity, `repos/<repo>/activity`). A manual
+# run never waits. That pace is the owners' (#3275) and stays: #6039 asks them whether a queue-built
+# commit should skip it.
 #
 # It pushes CAND to staging with the checkout's credentials, which the workflow sets to
 # BOT_GITHUB_TOKEN: GitHub refuses the Actions token a push that changes .github/workflows, and a push
@@ -77,7 +86,9 @@
 #
 # What runs it (EVENT is github.event_name):
 #   schedule            every two hours: moves staging when it is due, and not frozen.
-#   workflow_run        a green push-to-main CI run: the same, so a late schedule never holds it.
+#   push                a push to main, whose merge-queue build has passed (#6039): the same, at once.
+#   workflow_run        a green push-to-main CI run: the same, for a commit pushed without the queue,
+#                       and so a late schedule never holds it.
 #   workflow_dispatch   by hand: INPUT_SHA, or main's newest green commit, at once.
 # The backticks in the printf format below are Markdown for GitHub, not command substitutions.
 # shellcheck disable=SC2016
@@ -91,6 +102,8 @@ trap 'echo "::error::scripts/promote-staging.sh line $LINENO: \`$BASH_COMMAND\` 
 : "${STAGING_BRANCH:=_staging}"
 # How long staging holds still between two moves, at least, unless someone asks.
 : "${STAGING_EVERY_MINUTES:=120}"
+# How many green CI runs of each kind (push, merge queue) the newest green commit is chosen from.
+: "${GREEN_LISTED:=20}"
 # The clock, in seconds since the epoch.
 : "${NOW:=$(date -u +%s)}"
 # The freeze (the header says why): the super run, the title of its issue for a red run on staging
@@ -113,7 +126,7 @@ SUMMARY=${GITHUB_STEP_SUMMARY:-/dev/null}
 fail() { echo "::error::$*" >&2; exit 1; }
 
 case $EVENT in
-  schedule | workflow_run | workflow_dispatch) ;;
+  schedule | push | workflow_run | workflow_dispatch) ;;
   *) fail "promote-staging.sh does not handle the $EVENT event." ;;
 esac
 
@@ -123,10 +136,25 @@ git rev-parse -q --verify "origin/$STAGING_BRANCH" >/dev/null \
   || fail "The $STAGING_BRANCH branch does not exist. Create it at a commit of $MAIN_BRANCH whose CI passed (git push origin <sha>:refs/heads/$STAGING_BRANCH); docs/deploy-cloudflare.md, section 2."
 current=$(git rev-parse "origin/$STAGING_BRANCH")
 
-# A commit of main with a green push-to-main CI run: "" for none.
+# The newest commit of main, along main, with a green CI run: its push-to-main run or its merge-queue
+# build (#6039; the header says why). "" for none. A queue build's branch is the queue's
+# (`gh-readonly-queue/main/…`), so it is listed by its event alone, and a build whose pull request never
+# landed is left out because its commit is not on main. The arguments narrow both lists (`--commit`,
+# `--created`).
 green() {
-  gh run list --workflow ci.yml --branch "$MAIN_BRANCH" --event push --status success --limit 1 "$@" \
-    --json headSha --jq '.[0].headSha // ""'
+  local pushed queued sha best='' most=-1 n
+  pushed=$(gh run list --workflow ci.yml --branch "$MAIN_BRANCH" --event push --status success --limit "$GREEN_LISTED" "$@" \
+    --json headSha --jq '.[].headSha') || return 1
+  queued=$(gh run list --workflow ci.yml --event merge_group --status success --limit "$GREEN_LISTED" "$@" \
+    --json headSha --jq '.[].headSha') || return 1
+  for sha in $(printf '%s\n%s\n' "$pushed" "$queued" | awk 'NF && !seen[$0]++'); do
+    git merge-base --is-ancestor "$sha" "origin/$MAIN_BRANCH" 2>/dev/null || continue
+    n=$(git rev-list --count "$sha")
+    if [ "$n" -gt "$most" ]; then
+      most=$n best=$sha
+    fi
+  done
+  printf '%s\n' "$best"
 }
 
 # pushed_since <sha> <time>: whether a commit was pushed since a fix closed (#4284, #6011), the one
@@ -263,10 +291,10 @@ fi
 
 [ -n "$cand" ] || cand=$INPUT_SHA
 [ -n "$cand" ] || cand=$(green)
-[ -n "$cand" ] || fail "No push to $MAIN_BRANCH has a passing CI run, so there is nothing to move $STAGING_BRANCH to."
+[ -n "$cand" ] || fail "No commit of $MAIN_BRANCH has a passing CI run (a merge-queue build or a push run), so there is nothing to move $STAGING_BRANCH to."
 cand=$(git rev-parse -q --verify "$cand^{commit}") || fail "\`$INPUT_SHA\` is not a commit."
 git merge-base --is-ancestor "$cand" "origin/$MAIN_BRANCH" || fail "\`${cand:0:12}\` is not on $MAIN_BRANCH."
-[ -n "$(green --commit "$cand")" ] || fail "\`${cand:0:12}\` has no passing push-to-$MAIN_BRANCH CI run."
+[ -n "$(green --commit "$cand")" ] || fail "\`${cand:0:12}\` has no passing CI run: neither its merge-queue build nor its push-to-$MAIN_BRANCH run passed."
 # An older commit (a CI run passing again, by hand, on an old commit makes it the newest green run)
 # is a no-op, never a step back.
 if git merge-base --is-ancestor "$cand" "$current"; then

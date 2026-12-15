@@ -38,6 +38,9 @@ pub(crate) struct TimedGateGame {
     pub(crate) timed_decisions: usize,
     pub(crate) decision_ms_total: f64,
     pub(crate) slowest: Option<SlowDecision>,
+    /// R7219000: the slowest decision's row, captured before the row cap takes it, so the game
+    /// line carries it even past the cap.
+    pub(crate) slowest_row: Option<MatchDecisionRow>,
 }
 
 fn ms_of(duration: Duration) -> f64 {
@@ -51,9 +54,12 @@ pub(crate) fn play_timed_game(config: MatchConfig, subject_seat: PlayerId) -> Ti
     let timed_decisions = Cell::new(0usize);
     let total = Cell::new(Duration::ZERO);
     let slowest: RefCell<Option<SlowDecision>> = RefCell::new(None);
+    // R7219000: every row `play_match` builds, kept or cut, keyed by its action number below.
+    let rows: RefCell<Vec<MatchDecisionRow>> = RefCell::new(Vec::new());
     let game = {
         let mut hooks = MatchHooks {
             after_action: Some(Box::new(|_, _, _, _| accepted.set(accepted.get() + 1))),
+            on_decision_row: Some(Box::new(|row| rows.borrow_mut().push(row.clone()))),
             time_decision: Some(Box::new(|state, seat, rng, run| {
                 let started = Instant::now();
                 run();
@@ -80,11 +86,18 @@ pub(crate) fn play_timed_game(config: MatchConfig, subject_seat: PlayerId) -> Ti
         };
         play_gate_game(config, subject_seat, &mut hooks)
     };
+    let slowest = slowest.into_inner();
+    // R7219000: the slowest decision's row out of every row built, not only the kept ones, so it
+    // survives the row cap; the action number is unique across seats.
+    let slowest_row = slowest
+        .as_ref()
+        .and_then(|slow| rows.borrow().iter().find(|row| row.at == slow.at).cloned());
     TimedGateGame {
         game,
         timed_decisions: timed_decisions.get(),
         decision_ms_total: ms_of(total.get()),
-        slowest: slowest.into_inner(),
+        slowest,
+        slowest_row,
     }
 }
 
@@ -124,11 +137,6 @@ pub(crate) fn flagged_text(game: &GateGame) -> String {
     }
     let rows: Vec<String> = rows.into_iter().map(row_text).collect();
     format!(" [{}]", rows.join("; "))
-}
-
-/// The subject's row at action `at`; None when the row cap left it out.
-fn row_at(game: &GateGame, at: usize) -> Option<&MatchDecisionRow> {
-    game.subject_rows().find(|row| row.at == at)
 }
 
 /// One game's `[gate <matchup> game]` line.
@@ -201,7 +209,8 @@ impl<'a> GameLine<'a> {
             slowest_decision_ms: slowest.map(|slow| ms_of(slow.elapsed)),
             slowest_decision_at: slowest.map(|slow| slow.at),
             slowest_decision_ordinal: slowest.map(|slow| slow.ordinal),
-            slowest_decision: slowest.and_then(|slow| row_at(game, slow.at)),
+            // R7219000: the captured row, kept past the row cap.
+            slowest_decision: timed.slowest_row.as_ref(),
         }
     }
 }
@@ -267,7 +276,8 @@ pub(crate) fn matchup_line(played: &[TimedGateGame]) -> Result<MatchupLine<'_>> 
         seat: Some(slow.seat),
         at: Some(slow.at),
         slowest_decision_ms: Some(ms_of(slow.elapsed)),
-        row: row_at(&timed.game, slow.at),
+        // R7219000: the captured row, kept past the row cap.
+        row: timed.slowest_row.as_ref(),
         retimed: Some(retimed),
     })
 }
@@ -314,6 +324,7 @@ mod tests {
                 timed_decisions: 0,
                 decision_ms_total: 0.0,
                 slowest: None,
+                slowest_row: None,
             },
         )
     }
@@ -346,6 +357,56 @@ mod tests {
         );
         let logged = &timed.game.record.log[slow.at];
         assert_eq!(Some(&logged.body), kept.action.as_ref());
+    }
+
+    #[test]
+    fn r7219000_slowest_row_survives_the_row_cap() {
+        let (mut timed, _) = played(1);
+        let slow = timed.slowest.as_ref().expect("the subject decided").clone();
+        let captured = timed
+            .slowest_row
+            .as_ref()
+            .expect("the slowest decision's row is captured")
+            .clone();
+        assert_eq!(captured.at, slow.at);
+        assert_eq!(captured.seat, timed.game.subject_seat);
+        assert!(captured.reason.is_some(), "{captured:?}");
+        assert!(
+            captured.stats.is_some_and(|stats| stats.nodes > 0),
+            "{captured:?}"
+        );
+        // A normal game is not cut: the captured row is the kept one.
+        assert_eq!(
+            Some(&captured),
+            timed.game.subject_rows().find(|row| row.at == slow.at)
+        );
+        // Past the cap the kept row is gone, as if the cap had cut it.
+        timed.game.record.decision_rows.retain(|row| row.at != slow.at);
+        assert!(timed.game.subject_rows().all(|row| row.at != slow.at));
+        // The game line still carries the row, with its reason and stats.
+        let line = serde_json::to_value(GameLine::of(&timed)).expect("a game line serialises");
+        assert_eq!(line["slowestDecisionAt"], slow.at, "{line}");
+        let past = line["slowestDecision"]
+            .as_object()
+            .expect("past the cap the slowest row is kept");
+        assert_eq!(past["at"], slow.at, "{line}");
+        assert!(
+            past["reason"].is_string(),
+            "the slowest row keeps its reason past the cap: {line}"
+        );
+        assert!(
+            past["stats"]
+                .as_object()
+                .is_some_and(|stats| stats["nodes"].as_u64().is_some_and(|nodes| nodes > 0)),
+            "the slowest row keeps its search stats past the cap: {line}"
+        );
+        // So does the matchup's slowest line.
+        let matchup = matchup_line(std::slice::from_ref(&timed)).expect("the yardstick runs");
+        let row = matchup
+            .row
+            .as_ref()
+            .expect("past the cap the matchup keeps the slowest row");
+        assert_eq!(row.at, slow.at);
     }
 
     #[test]

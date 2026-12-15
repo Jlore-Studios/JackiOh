@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
-use super::harness::{both, cry_script};
+use super::harness::both;
 
 /// #123 Gokugains' hidden Nerfs.
 pub const SECRET_NERFS: i32 = 3;
@@ -78,21 +78,30 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
     IndexMap::from([
         (
             SNEAK.id.clone(),
-            both(cry_script(|_ctx| {
-                vec![effects::degrade_secretly(json_as(json!({
-                    "scope": { "side": "enemy", "zones": ["hand"], "types": ["Unit"] },
-                    "random": 1,
-                    "times": SECRET_NERFS,
-                })))]
-            })),
+            both(Script {
+                cry: Some(hook(|_ctx| {
+                    vec![effects::degrade_secretly(json_as(json!({
+                        "scope": { "side": "enemy", "zones": ["hand"], "types": ["Unit"] },
+                        "random": 1,
+                        "times": SECRET_NERFS,
+                    })))]
+                })),
+                ..Script::default()
+            }),
         ),
         (
             TRADER.id.clone(),
-            both(cry_script(|_ctx| vec![effects::trade_offer()])),
+            both(Script {
+                cry: Some(hook(|_ctx| vec![effects::trade_offer()])),
+                ..Script::default()
+            }),
         ),
         (
             LUCKY_TRADER.id.clone(),
-            both(cry_script(|_ctx| vec![effects::trade_offer()])),
+            both(Script {
+                cry: Some(hook(|_ctx| vec![effects::trade_offer()])),
+                ..Script::default()
+            }),
         ),
     ])
 });

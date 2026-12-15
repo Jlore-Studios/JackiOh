@@ -458,6 +458,22 @@ pub const MAP_FUZZ_ABANDON_STEP_MAX: i32 = 60;
 /// Seeds per content the ignored daily map fuzz sweep walks.
 #[cfg(test)]
 pub const MAP_FUZZ_DAILY_SEEDS: usize = 300;
+/// Seeds per day the Assault walk (`assault::walk_tests`) folds: wins, losses and abandons across several
+/// days, so the day deal varies.
+#[cfg(test)]
+pub const ASSAULT_WALK_SEEDS: usize = 8;
+/// Days the Assault walk folds on.
+#[cfg(test)]
+pub const ASSAULT_WALK_DAYS: [&str; 3] = ["2027-05-06", "2027-05-07", "2027-08-11"];
+/// Percent of a walked fight lost, so losses stay covered.
+#[cfg(test)]
+pub const ASSAULT_WALK_LOSS_PERCENT: i32 = 30;
+/// Percent of a walked briefing or fight abandoned, so abandons stay covered.
+#[cfg(test)]
+pub const ASSAULT_WALK_ABANDON_PERCENT: i32 = 15;
+/// Most turns a walked synthetic fight report lasts (`turns == 0` counts; only a negative count is refused).
+#[cfg(test)]
+pub const ASSAULT_WALK_TURNS_MAX: i32 = 12;
 /// Seeds `map_tests` deals a map from on each content (R3583000, R3583001).
 #[cfg(test)]
 pub const MAP_SEEDS: usize = 200;

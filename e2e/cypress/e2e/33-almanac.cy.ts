@@ -2,6 +2,7 @@
 
 import { landingTestid } from "../../../apps/web/src/auth/testids.ts";
 import { seedFor } from "../../support/config.ts";
+import { eachPoolCard } from "../../support/pool.ts";
 import {
   ALMANAC,
   NAV_BACK,
@@ -29,51 +30,6 @@ const COST_WORDS = `(${COST}) Cost`;
 const POOL_WALK = 120;
 
 const apiCalls: string[] = [];
-
-/**
- * #2334: the grid mounts only the rows near the view (PoolGrid's `virtual`), so a check of every card
- * scrolls the pool from top to foot a screen at a time. `check` sees each card once; the ids come
- * back in the grid's order, as many as the result count says.
- */
-function eachPoolCard(check: ($card: JQuery<HTMLElement>) => void): Cypress.Chainable<string[]> {
-  const ids: string[] = [];
-  /** The rows in view are mounted: the first card starts, and the last ends, at the view's edges, less the grid's padding. */
-  const coversView = (pool: HTMLElement): boolean => {
-    const view = pool.getBoundingClientRect();
-    const padding = Number.parseFloat(getComputedStyle(pool).paddingTop) + pool.clientTop;
-    const cards = [...pool.querySelectorAll<HTMLElement>(".db-card")].map((card) => card.getBoundingClientRect());
-    return (
-      cards.length > 0 &&
-      Math.min(...cards.map((card) => card.top)) <= view.top + padding + 1 &&
-      Math.max(...cards.map((card) => card.bottom)) >= view.bottom - padding - 1
-    );
-  };
-  const visit = (top: number): void => {
-    cy.get(ts(CARD_POOL)).then(($pool) => {
-      $pool.scrollTop(top);
-    });
-    cy.get(ts(CARD_POOL)).should(($pool) => {
-      expect(coversView($pool[0] as HTMLElement), `the rows in view at ${String(top)} px are mounted`).to.eq(true);
-    });
-    cy.get(ts(CARD_POOL)).then(($pool) => {
-      $pool.find(".db-card").each((_index, card) => {
-        const id = card.dataset.card ?? "";
-        if (ids.includes(id)) return;
-        ids.push(id);
-        check(Cypress.$(card));
-      });
-      const height = $pool.innerHeight() ?? 0;
-      if (top + height < ($pool[0] as HTMLElement).scrollHeight) visit(top + height);
-    });
-  };
-  visit(0);
-  cy.get(ts(DB_RESULT_COUNT))
-    .invoke("attr", "data-count")
-    .then((count) => {
-      expect(ids.length, "cards met while scrolling the pool through").to.eq(Number(count));
-    });
-  return cy.then(() => ids);
-}
 
 describe("Spec 33 — the Card Almanac (R630)", () => {
   // BUILD M8: the seed identifies this serverless scenario for CI re-runs.

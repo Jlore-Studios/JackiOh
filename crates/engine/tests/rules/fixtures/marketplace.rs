@@ -8,7 +8,6 @@ use std::sync::LazyLock;
 use jackioh_engine::testkit::*;
 
 use super::catalog::{spell_def, unit_def};
-use super::harness::static_script;
 
 /// The Marketplace's lowest price.
 pub const FREE: &str = "fx-mkt-free";
@@ -120,11 +119,12 @@ pub static PAYS_CREDITS_DEF: LazyLock<CardDef> = LazyLock::new(|| {
 });
 
 pub static PAYS_CREDITS_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
-    let face = || {
-        static_script(StaticFlags {
+    let face = || Script {
+        static_flags: Some(StaticFlags {
             pays_credits: Some(true),
             ..StaticFlags::default()
-        })
+        }),
+        ..Script::default()
     };
     IndexMap::from([(
         PAYS_CREDITS.to_string(),

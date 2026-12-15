@@ -209,13 +209,18 @@ const CATALOG_PATH = "../crates/cards/catalog.json";
  * A9: every deckable id of every set (one format, R380), read off the catalog at run time, so `e2e/` stays
  * self-contained and a fixture is checked against the catalog the build serves. `isDeckableDef` holds
  * the gate (SPEC §2.6 L3: tokens and rule-made cards are out), shared with `deckableOf` and check-fixtures.
+ * The set is read once per spec file and reused (#7199): this module, and so the cache, loads anew with each.
  */
+let deckableCache: ReadonlySet<string> | undefined;
+
 function deckableIds(): Cypress.Chainable<ReadonlySet<string>> {
+  if (deckableCache !== undefined) return cy.wrap(deckableCache, { log: false });
   return cy.readFile(CATALOG_PATH, { log: false }).then((raw: Record<string, { token?: boolean; tags: string[] }>) => {
     const ids = Object.entries(raw)
       .filter(([id, def]) => isDeckableDef({ id, ...def }))
       .map(([id]) => id);
-    return new Set(ids) as ReadonlySet<string>;
+    deckableCache = new Set(ids);
+    return deckableCache;
   });
 }
 
@@ -483,10 +488,25 @@ Cypress.Commands.add("keepMulligans", () => {
 });
 
 /**
+ * R7329000: Offer draw, a route's extras (practice's New game and Menu) and Concede are rows of ⋯'s menu on
+ * every layout, so nothing that ends the game sits beside End turn: open the menu, unless it is open.
+ */
+Cypress.Commands.add("openMatchMenu", () => {
+  cy.get(ts(gameTestid.matchMenu), { timeout: timeouts.view })
+    .should("be.visible")
+    .then(($toggle) => {
+      if ($toggle.attr("aria-expanded") !== "true") cy.wrap($toggle).click();
+    });
+  cy.get(ts(gameTestid.matchMenuPanel)).should("be.visible");
+});
+
+/**
  * §2.5: concede, through the confirmation the `concede` control opens. The control only asks;
  * `concede-confirm` sends `{ type: "concede" }`, so clicking `concede` alone concedes nothing.
+ * R7329000: the control is a row of ⋯'s menu.
  */
 Cypress.Commands.add("concede", () => {
+  cy.openMatchMenu();
   cy.get(ts(gameTestid.concede), { timeout: timeouts.view }).should("not.be.disabled").click();
   cy.get(ts(gameTestid.concedeDialog)).should("be.visible");
   cy.get(ts(gameTestid.concedeConfirm)).click();
@@ -639,6 +659,8 @@ Cypress.Commands.add("switchPosition", (instanceId: string, options: ActOptions 
 });
 
 Cypress.Commands.add("offerDraw", () => {
+  // R7329000: a row of ⋯'s menu.
+  cy.openMatchMenu();
   cy.get(ts(gameTestid.offerDraw)).click();
   cy.settled();
 });
@@ -1099,7 +1121,9 @@ declare global {
       seedGame(options: SeedGameOptions): Chainable<void>;
       /** Keep every card in any open opening-mulligan prompt (R9, R265). */
       keepMulligans(): Chainable<void>;
-      /** Click `concede`, then `concede-confirm` in the dialog it opens (§2.5). */
+      /** Open ⋯'s match menu, whose rows are Offer draw, a route's extras and Concede (R7329000). */
+      openMatchMenu(): Chainable<void>;
+      /** Click `concede` in ⋯'s menu, then `concede-confirm` in the dialog it opens (§2.5). */
       concede(): Chainable<void>;
       /** Play a hand card, building its R81 play-time choices from the UI. */
       playCard(instanceId: string, options?: PlayCardOptions): Chainable<void>;

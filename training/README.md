@@ -90,7 +90,7 @@ src/practice/claim.test.ts`, after `sh scripts/build-wasm.sh`) and commits it wi
 `.github/workflows/gather.yml` plays without a pause since #3740
 (it played 5,000 games of each new patch or set, once, on the PC's gather half, before): five of
 GitHub's runners (two until 2026-11-26) each play `GATHER_HOURS` (5) hours of the newest version on
-`main` in one `stats --out-every` stopped at the deadline, which writes each `GATHER_FILE_GAMES` (50)
+`main` in one `stats --out-every` that starts no new file past the deadline (R6019001), which writes each `GATHER_FILE_GAMES` (50)
 games to a file of their own as soon as all of them have finished and keep the files as the run's
 artifacts. `gather-production.yml` files the files of each finished UTC day, once the day is over and
 every run that started on it has ended, into both projects' card statistics as totals only, a day and a
@@ -112,13 +112,14 @@ that stays the newest about 20 hours (50,000 games at five runners and about 500
 hour, #5103). A change to `gather.yml` is a person's, since the bots never edit `.github/`;
 so is growing `GATHER_STRIDE` (100,000), which a run's games pass only past 20,000 a part.
 
-Three numbers of `gather.yml` set how many games a version gets (R6019000):
+The numbers of `gather.yml` that set how many games a version gets (R6019000, R6019001):
 
 | Number | Now | What it buys |
 |---|---|---|
-| `GATHER_FILE_GAMES` | 50 | The games a file holds. A file is written once all its games have finished, so the deadline discards on average half a file a part: about 1% of a part's games at 50, about 5% at the 250 it was. It costs nothing else: the files are filed a day at a time, whatever their size (R5363000). |
+| `GATHER_FILE_GAMES` | 50 | The games a file holds. A file is written once all its games have finished. At the deadline a part starts no new file and plays out the ones it began (R6019001), so the size sets how far past the deadline it plays, a few minutes, and not what it discards. When `timeout` stopped the tool mid-file (R6019000), the deadline discarded 1.75% of the games from 12-10 to 12-14. It costs nothing else: the files are filed a day at a time, whatever their size (R5363000). |
 | `part:` (the matrix) | five | The runners playing side by side, about 2,500 games each in a run. Ten would double the games and hold five more of the organization's hosted jobs for most of the day; `GATHER_STRIDE` leaves each of ten parts 10,000 game numbers, more than a part plays. |
 | `GATHER_HOURS` | 5 | How long a part plays. GitHub stops a job at six hours, and the build and the upload take the rest, so it has no room to grow. |
+| `GATHER_STOP_GRACE_MINUTES` | 20 | How long past the deadline `timeout` lets a part play out its last files before it stops the tool (R6019001). Only a stuck game reaches it. |
 
 Each part's summary says the games it played, kept and lost to the deadline, and every run's figures
 and every filing's batches are on record in the gather ledger (below).

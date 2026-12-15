@@ -47,10 +47,13 @@ function out(data) {
   process.stdout.write(r.stdout);
 }
 if (pos[0] === "run" && pos[1] === "list" && flag["--workflow"] === "ci.yml") {
-  if (flag["--branch"] !== "main" || flag["--event"] !== "push" || flag["--status"] !== "success") { process.stderr.write("unexpected run list\n"); process.exit(2); }
+  // A push run is on main; a merge-queue build is on the queue's own branch, so it is listed by its
+  // event alone (#6039).
+  const queue = flag["--event"] === "merge_group";
+  if ((queue ? flag["--branch"] !== undefined : flag["--branch"] !== "main" || flag["--event"] !== "push") || flag["--status"] !== "success") { process.stderr.write("unexpected run list\n"); process.exit(2); }
   // Newest run first, as GitHub lists them; --created ">=<time>" keeps the runs created since then.
   const since = flag["--created"] === undefined ? "" : flag["--created"].replace(/^>=/, "");
-  const runs = [...st.green].reverse()
+  const runs = [...(queue ? st.queued || [] : st.green)].reverse()
     .filter((sha) => flag["--commit"] === undefined || sha === flag["--commit"])
     .filter((sha) => since === "" || st.created[sha] >= since);
   out(runs.map((headSha) => ({ headSha })));
@@ -87,7 +90,10 @@ if (pos[0] === "run" && pos[1] === "list" && flag["--workflow"] === "ci.yml") {
 interface SuperRun { status: string; conclusion: string | null; headSha: string; updatedAt: string; url: string; displayTitle?: string }
 interface Issue { number: number; title: string; state: string; closedAt: string | null; body?: string }
 interface Gh {
+  /** The commits whose push-to-main CI run passed, oldest first. */
   green: string[];
+  /** The commits whose merge-queue build passed, oldest first (#6039). */
+  queued?: string[];
   /** When each commit's push-to-main CI run was created. */
   created: Record<string, string>;
   pushedAt: string;
@@ -285,6 +291,95 @@ describe("the move", () => {
   });
 });
 
+// #6039 step 7: a pull request lands through the merge queue, whose build tests the exact commit that
+// becomes main's head and ends before main moves; staging took such a commit only once its push run
+// ended, 30 to 70 minutes later on 12-08. A green queue build or a green push run now makes a commit
+// green, and a commit with neither is never taken. The two-hour pace is the owners' and stays.
+describe("#6039 a commit whose merge-queue build passed", () => {
+  /** A commit on main whose queue build passed and whose push run has not (yet). */
+  const queued = (w: World, name: string, minutes = 0): string => {
+    const sha = commit(w, name, false, minutes);
+    edit(w, (s) => {
+      s.queued = [...(s.queued ?? []), sha];
+    });
+    return sha;
+  };
+
+  it("is taken on the push to main, before its push run ends", () => {
+    const w = world();
+    const c4 = queued(w, "c4");
+    const r = ok(run(w, "push"));
+    expect(r.output).toBe(`moved=true\nsha=${c4}\n`);
+    expect(staging(w)).toBe(c4);
+    expect(gh(w).started).toEqual([GATING]);
+  });
+
+  it("is taken whichever list holds the newer commit along main", () => {
+    // A push run that ended late lists an older commit than the newest queue build, and the other way round.
+    const w = world();
+    const c4 = commit(w, "c4");
+    const c5 = queued(w, "c5");
+    ok(run(w, "push"));
+    expect(staging(w)).toBe(c5);
+    const v = world();
+    queued(v, "c4");
+    const c5v = commit(v, "c5");
+    ok(run(v, "push"));
+    expect(staging(v)).toBe(c5v);
+    expect(c4).not.toBe(c5);
+  });
+
+  it("is never taken with neither run green, nor when its build's pull request never reached main", () => {
+    const w = world();
+    commit(w, "c4", false);
+    git(w.work, "checkout", "-q", "-b", "dropped");
+    writeFileSync(join(w.work, "dropped.txt"), "x\n");
+    git(w.work, "add", "-A");
+    git(w.work, "commit", "-q", "-m", "a queue build whose pull request was taken out");
+    git(w.work, "push", "-q", "origin", "dropped");
+    const dropped = git(w.work, "rev-parse", "HEAD");
+    edit(w, (s) => {
+      s.queued = [dropped];
+    });
+    ok(run(w, "push"));
+    expect(staging(w)).toBe(w.sha.c3);
+    const r = run(w, "workflow_dispatch", { INPUT_SHA: w.sha.c4 as string });
+    expect(r.status).not.toBe(0);
+    expect(staging(w)).toBe(w.sha.c3);
+  });
+
+  it("keeps the owners' two-hour pace on a push to main, and moves by hand at once", () => {
+    const w = world();
+    const c4 = queued(w, "c4");
+    pushedAgo(w, 30);
+    const r = ok(run(w, "push"));
+    expect(r.output).toBe("");
+    expect(r.text).toContain("_staging moved 30 minute(s) ago; it moves again once it is 120 old");
+    expect(staging(w)).toBe(w.sha.c1);
+    ok(run(w, "workflow_dispatch", { INPUT_SHA: c4 }));
+    expect(staging(w)).toBe(c4);
+  });
+
+  it("ends a freeze on a commit pushed after the fix closed the issue, whose queue build passed", () => {
+    // The fix's own queue build was created before its merge closed the issue, so `--created` leaves it
+    // out and the freeze ends on the fix's push run, or on a later commit's queue build, as here.
+    const w = world();
+    edit(w, (s) => {
+      s.super = [{ status: "completed", conclusion: "failure", headSha: w.sha.c1 as string, updatedAt: ago(100), url: "https://x/run/1" }];
+      s.issues = [{ number: 7, title: "CI: daily super run failed", state: "CLOSED", closedAt: ago(20) }];
+    });
+    queued(w, "fix", 25);
+    ok(run(w, "push"));
+    expect(staging(w)).toBe(w.sha.c1);
+    const next = queued(w, "next", 10);
+    const r = ok(run(w, "push"));
+    expect(r.text).toContain("after the red run: _staging moves now to test the fix");
+    expect(staging(w)).toBe(next);
+  });
+
+  // promote-production.test.ts holds that production still takes only a green push run.
+});
+
 describe("the freeze: staging holds still while the super run on it is red (the owners' call of 2026-11-10)", () => {
   const GATE = "CI: daily super run failed";
   const URL = "https://github.com/acme/game/actions/runs/9";
@@ -365,7 +460,9 @@ describe("the freeze: staging holds still while the super run on it is red (the 
     expect(staging(w)).toBe(w.sha.c3);
     expect(gh(w).started).toEqual([GATING]);
     expect(r.text).toContain(`Started the super run's gating half on _staging (\`${w.sha.c3?.slice(0, 12)}\`).`);
-    expect(gh(w).log).toContain(`run list --workflow ci.yml --branch main --event push --status success --limit 1 --created >=${ago(45)} --json headSha --jq .[0].headSha // ""`);
+    // Both lists are asked for the runs since the close: the push runs and the merge-queue builds (#6039).
+    expect(gh(w).log).toContain(`run list --workflow ci.yml --branch main --event push --status success --limit 20 --created >=${ago(45)} --json headSha --jq .[].headSha`);
+    expect(gh(w).log).toContain(`run list --workflow ci.yml --event merge_group --status success --limit 20 --created >=${ago(45)} --json headSha --jq .[].headSha`);
   });
 
   it("waits for a green commit pushed after the close, never one from before it", () => {
@@ -570,7 +667,7 @@ describe("what it refuses", () => {
     const red = commit(w, "c4", false);
     let r = run(w, "workflow_dispatch", { INPUT_SHA: red });
     expect(r.status).not.toBe(0);
-    expect(r.text).toContain(`\`${red.slice(0, 12)}\` has no passing push-to-main CI run.`);
+    expect(r.text).toContain(`\`${red.slice(0, 12)}\` has no passing CI run: neither its merge-queue build nor its push-to-main run passed.`);
 
     git(w.work, "checkout", "-q", "-b", "side");
     writeFileSync(join(w.work, "side.txt"), "x\n");
@@ -613,15 +710,15 @@ describe("what it refuses", () => {
 
   it("an event it does not know", () => {
     const w = world();
-    const r = run(w, "push");
+    const r = run(w, "pull_request");
     expect(r.status).not.toBe(0);
-    expect(r.text).toContain("does not handle the push event");
+    expect(r.text).toContain("does not handle the pull_request event");
   });
 });
 
 describe("the workflows", () => {
   it("runs every two hours, on each green push to main and by hand, one at a time", () => {
-    expect(WORKFLOW).toMatch(/^ {2}schedule:\n {4}- cron: "5 \*\/2 \* \* \*"\n/mu);
+    expect(WORKFLOW).toMatch(/^ {2}schedule:\n {4}- cron: "5 \*\/2 \* \* \*"\n {2}push:\n {4}branches: \[main\]\n/mu);
     expect(WORKFLOW).toMatch(/^ {2}workflow_run:\n {4}workflows: \[CI\]\n {4}types: \[completed\]\n {4}branches: \[main\]\n/mu);
     expect(WORKFLOW).toContain("(github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')");
     expect(WORKFLOW).toMatch(/^ {6}sha:\n/mu);

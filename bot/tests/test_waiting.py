@@ -127,7 +127,7 @@ class Wiring(unittest.TestCase):
 
     def test_a_change_to_what_these_tests_read_runs_the_bot_selftest(self):
         scope = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        self.assertIn("scripts/failures.py | scripts/findings.py | scripts/waiting.py) bot=true ;;", scope)
+        self.assertIn("scripts/*.py | training/*.py) bot=true ;;", scope)
         # The scripts that open an issue for a person, which bot/go/tests/human_alert_test.go reads.
         self.assertIn("bot/* | .harness/* | .squishy/* | .github/* | .claude/* | scripts/*.sh) bot=true ;;", scope)
         self.assertIn("training/*.sh | training/*.md | docs/issues-and-patches.md | docs/repository-secrets.md) bot=true ;;", scope)

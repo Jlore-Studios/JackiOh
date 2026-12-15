@@ -22,7 +22,7 @@ use jackioh_server::config::{
 };
 use jackioh_server::db::store::{MatchActionRow, MatchRow, MatchSeat, ResultRow, StoreError};
 use jackioh_server::duos::store::{DuosActionRow, DuosMatch};
-use jackioh_server::duos::{ceiling_draw, finish_match};
+use jackioh_server::duos::{ceiling_draw, duos_game_jlore_caps, finish_match};
 use jackioh_server::economy::quests::{QuestGoal, pool, quest_interval_ms};
 use jackioh_server::economy::rewards::{self, GameEconomy, GameMode, track_level};
 use jackioh_server::economy::store::{
@@ -36,7 +36,7 @@ use jackioh_shared::economy::track_rewards::reward_for_level;
 use crate::support::common::{economy_app, seat_of};
 use crate::support::deps::{add_user, call, test_app as built_app};
 use crate::support::engine::{fake_deck, install_test_cards};
-use crate::support::store::{fake_read, fake_ref, store, to_json};
+use crate::support::store::{fake_read, fake_ref, record_calls, store, to_json};
 
 const MINUTE: i64 = 60 * 1000;
 /// A minute past the ceiling (R79, R389), whatever it is.
@@ -1247,6 +1247,44 @@ mod daily_cap {
     }
 
     #[tokio::test]
+    async fn r1483000_game_jlore_caps_match_the_loop_with_a_bot_side() {
+        install_test_cards();
+        let app = test_app().await;
+        fresh_store(&app).await;
+        seed_profile(&app, json!({ "id": A, "kind": "bot", "rating": 1000.0, "inMatchId": MATCH_ID })).await;
+        seed_profile(&app, json!({ "id": B, "rating": 1000.0, "inMatchId": MATCH_ID })).await;
+        create_match(&app, MATCH_ID, true, false).await;
+        for profile in [A, B] {
+            earlier_game_jlore(&app, profile, JLORE_GAMES_DAILY_CAP, DAY_ZERO).await;
+        }
+        a_concedes(&app, MATCH_ID, DAY_ZERO + HOUR).await;
+
+        let calls = record_calls(&app).await;
+        assert_eq!(caps(&app, MATCH_ID).await, (false, true));
+        let calls = calls.lock().expect("the call log").clone();
+        let count = |method: &str| calls.iter().filter(|call| *call == method).count();
+        assert_eq!(count("economy.wallets.gameTotalsMany"), 1, "{calls:?}");
+        assert_eq!(count("economy.wallets.gameTotals"), 0, "{calls:?}");
+    }
+
+    #[tokio::test]
+    async fn r1483000_game_jlore_caps_match_the_per_seat_loop_for_two_people() {
+        install_test_cards();
+        let app = scenario().await;
+        earlier_game_jlore(&app, A, JLORE_GAMES_DAILY_CAP - 3, DAY_ZERO + HOUR).await;
+        a_concedes(&app, MATCH_ID, DAY_ZERO + 2 * HOUR).await;
+
+        let (from, until) = rewards::utc_day_bounds(DAY_ZERO + 2 * HOUR);
+        let mut looped = Vec::new();
+        for (profile, rate) in [(A, JLORE_LADDER_LOSS), (B, JLORE_LADDER_WIN)] {
+            let totals = store!(app, |t| t.economy_game_jlore_totals(profile, from, until, MATCH_ID));
+            looped.push(rewards::jlore_cap_held_back(totals, rate));
+        }
+        assert_eq!(looped, vec![true, false]);
+        assert_eq!(caps(&app, MATCH_ID).await, (looped[0], looped[1]));
+    }
+
+    #[tokio::test]
     async fn r1502000_a_room_game_falls_under_the_daily_cap() {
         install_test_cards();
         let app = scenario_with(MATCH_ID, false, false).await;
@@ -1390,6 +1428,30 @@ mod coop {
             winner: Some(team),
             reason: DUOS_REASON_POOL_EMPTIED.to_owned(),
         }
+    }
+
+    #[tokio::test]
+    async fn r1483000_duos_caps_match_the_loop_with_an_empty_seat() {
+        let app = coop_game().await;
+        earlier_game_jlore(&app, A, JLORE_GAMES_DAILY_CAP, DAY_ZERO).await;
+        let at = DAY_ZERO + HOUR;
+        assert!(finish(&app, &won_by(Team::A), at).await);
+
+        let calls = record_calls(&app).await;
+        let caps = duos_game_jlore_caps(&app, COOP_ID).await.expect("the caps are read");
+        let calls = calls.lock().expect("the call log").clone();
+        let count = |method: &str| calls.iter().filter(|call| *call == method).count();
+        assert_eq!(count("economy.wallets.gameTotalsMany"), 1, "{calls:?}");
+        assert_eq!(count("economy.wallets.gameTotals"), 0, "{calls:?}");
+
+        let (from, until) = rewards::utc_day_bounds(at);
+        let mut looped = [false; 4];
+        for (slot, profile) in [(0, A), (1, B)] {
+            let totals = store!(app, |t| t.economy_game_jlore_totals(profile, from, until, COOP_ID));
+            looped[slot] = rewards::jlore_cap_held_back(totals, JLORE_COOP_WIN);
+        }
+        assert_eq!(looped, [true, false, false, false]);
+        assert_eq!(caps, looped);
     }
 
     #[tokio::test]

@@ -5,7 +5,7 @@
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
-use super::harness::{both, cry_script};
+use super::harness::both;
 
 /// What the rally lends its Units (R4588000).
 pub const RALLY_ATTACK: i32 = 2;
@@ -46,7 +46,10 @@ fn card(index: u32, id: &str, type_: &str, stats: Option<(i32, i32)>) -> CardDef
 }
 
 fn cry(effects: impl Fn() -> Vec<Effect> + Send + Sync + 'static) -> CardScripts {
-    both(cry_script(move |_ctx| effects()))
+    both(Script {
+        cry: Some(hook(move |_ctx| effects())),
+        ..Script::default()
+    })
 }
 
 fn copy_script(extreme: effects::UnitExtreme) -> CardScripts {

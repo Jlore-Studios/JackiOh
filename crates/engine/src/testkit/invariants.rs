@@ -677,10 +677,16 @@ fn copies_listed(state: &GameState, table: &[(&str, &str)], source_id: &str) -> 
 /// (`copies_listed`).
 fn runs_listed(state: &GameState, table: &[(&str, &str)], card: &RunCard) -> bool {
     listed_or_fused(state, table, &card.def_id)
-        || card
-            .instance_id
-            .as_deref()
-            .is_some_and(|id| copies_listed(state, table, id))
+        || match &card.copied {
+            // #7345: as the copier ran.
+            Some(copy) => copy
+                .as_deref()
+                .is_some_and(|def_id| listed_or_fused(state, table, def_id)),
+            None => card
+                .instance_id
+                .as_deref()
+                .is_some_and(|id| copies_listed(state, table, id)),
+        }
 }
 
 /// A card's fields as JSON, by name: each optional field is absent when unset.
@@ -3044,6 +3050,76 @@ pub fn hidden_information_violations(
                     entry.id,
                     state.turn,
                 ));
+            }
+        }
+    }
+    found
+}
+
+/// R1714000, R222, R686, R4592003, R419 (#7231): one finding per hand or backrow card, snapshots too, that
+/// `scorer::concealed_copy` blanks where the hidden set shows it, or the reverse. Libraries skipped (R222).
+pub fn concealed_copy_findings(state: &GameState, viewer: PlayerId) -> Vec<String> {
+    use crate::subsystems::scorer::{HIDDEN_CARD_DEF_ID, HIDDEN_TRAP_DEF_ID, concealed_copy};
+    let hidden = hidden_from(state, viewer).ids;
+    let copy = concealed_copy(state, viewer);
+    let mut found: Vec<String> = Vec::new();
+    let mut judge = |where_: String, id: &str, copied: &CardInstance, hides: bool| {
+        let stand_in = copied.def_id == HIDDEN_CARD_DEF_ID || copied.def_id == HIDDEN_TRAP_DEF_ID;
+        if stand_in != hides {
+            found.push(format!(
+                "concealed copy: {viewer}'s copy shows \"{id}\" in {where_} as \"{}\", but the hidden set {} it (R222, R686, R4592003, R1714000)",
+                copied.def_id,
+                if hides { "hides" } else { "shows" },
+            ));
+        }
+    };
+    for player in PLAYER_IDS {
+        let side = &copy.players[player];
+        let live = side
+            .hand
+            .iter()
+            .map(|card| (format!("{player}'s hand"), card))
+            .chain(
+                side.backrow
+                    .iter()
+                    .flatten()
+                    .map(|card| (format!("{player}'s backrow"), card)),
+            )
+            .chain(
+                side.backrow_piles
+                    .iter()
+                    .flatten()
+                    .flatten()
+                    .map(|card| (format!("{player}'s backrow pile"), card)),
+            );
+        for (where_, card) in live {
+            judge(where_, &card.id, card, hidden.contains_key(&card.id));
+        }
+    }
+    let real = state.board_history.iter().flatten();
+    let copied = copy.board_history.iter().flatten();
+    for (at, (real, copied)) in real.zip(copied).enumerate() {
+        for player in PLAYER_IDS {
+            let (real, copied) = (&real.sides[player], &copied.sides[player]);
+            let pairs = real
+                .backrow
+                .iter()
+                .flatten()
+                .zip(copied.backrow.iter().flatten())
+                .chain(
+                    real.backrow_piles
+                        .iter()
+                        .flatten()
+                        .flatten()
+                        .zip(copied.backrow_piles.iter().flatten().flatten()),
+                );
+            for (real, copied) in pairs {
+                judge(
+                    format!("snapshot {at}'s {player} backrow"),
+                    &real.id,
+                    copied,
+                    face_down_to(state, real, viewer),
+                );
             }
         }
     }
@@ -5619,10 +5695,14 @@ impl InvariantMonitor {
                     let chosen = self.chosen_exertion.as_ref().filter(|chosen| {
                         chosen.kind == crate::combat::ExertionKind::Attack && chosen.instance_id == declarer
                     });
+                    // #7377: a nested attack (R84's autopilot) by the Deft it was declared with, not the end's.
                     let deft = chosen.map_or_else(
                         || {
-                            find_instance(state, declarer)
-                                .is_some_and(|card| crate::layers::unit_has(state, card, KeywordKind::Deft))
+                            log.deft_for(declarer, index).unwrap_or_else(|| {
+                                find_instance(state, declarer).is_some_and(|card| {
+                                    crate::layers::unit_has(state, card, KeywordKind::Deft)
+                                })
+                            })
                         },
                         |chosen| chosen.deft,
                     );

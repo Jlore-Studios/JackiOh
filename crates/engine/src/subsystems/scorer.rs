@@ -15,7 +15,9 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 
 use crate::catalog::index_rank;
-use crate::config::{DISCOVER_OPTIONS, SCORER_DRY_RUN_PLAYS, SCORER_LOW_HEALTH, SCORER_WEIGHTS};
+use crate::config::{
+    DISCOVER_OPTIONS, SCORER_DRY_RUN_PLAYS, SCORER_LOW_HEALTH, SCORER_WEIGHTS, WINDFURY_ATTACKS,
+};
 use crate::damage::DamageTarget;
 use crate::layers::AuraTable;
 use crate::play_choices::{PlayAction, graveyard_play_actions_for};
@@ -88,7 +90,8 @@ fn face_for(def: &CardDef, radiant: bool) -> &CardFace {
     if radiant { &def.radiant } else { &def.base }
 }
 
-/// The viewer's hits at the enemy hero this turn, `(attack, pierces)` (R44, R346).
+/// The viewer's hits at the enemy hero this turn, `(attack, pierces)` (R44, R346): one per attack each Unit
+/// that may attack the hero has left this turn, Windfury's second included (R636, each a full attack).
 fn board_hits(auras: &AuraTable<'_>, viewer: PlayerId) -> Vec<(i32, bool)> {
     let state = auras.state();
     let at_hero = DamageTarget::Hero {
@@ -97,11 +100,13 @@ fn board_hits(auras: &AuraTable<'_>, viewer: PlayerId) -> Vec<(i32, bool)> {
     crate::zones::active_units_of(state, viewer)
         .iter()
         .filter(|unit| crate::combat::can_attack_in(auras, unit, &at_hero))
-        .map(|unit| {
-            (
+        .flat_map(|unit| {
+            let hit = (
                 auras.unit_view(unit).attack,
                 crate::damage::pierces(state, Some(unit), None),
-            )
+            );
+            let left = crate::combat::attacks_left_in(auras, unit);
+            std::iter::repeat_n(hit, usize::try_from(left).unwrap_or(0))
         })
         .collect()
 }
@@ -118,14 +123,15 @@ pub fn projected_board_damage_in(auras: &AuraTable<'_>, viewer: PlayerId) -> i32
     crate::damage::hero_hits_wearing(auras.state(), opponent_of(viewer), &board_hits(auras, viewer))
 }
 
-/// §10.7 priority 1: an affordable Charge Unit (§6.1; Rush may not) with a zone and clear path: its hero hit
-/// `(attack, pierces)`, one series with the board's (R5183000).
+/// §10.7 priority 1: an affordable Charge Unit (§6.1; Rush may not) with a zone and clear path: its hero hits
+/// `(attack, pierces)`, one series with the board's (R5183000), two when its face prints Windfury (R636) and
+/// none when it may not swing. Only the face is read: no Windfury an aura would grant it on entry.
 fn charge_hit(
     auras: &AuraTable<'_>,
     viewer: PlayerId,
     def: &CardDef,
     face: &CardFace,
-) -> Option<(i32, bool)> {
+) -> Option<Vec<(i32, bool)>> {
     let state = auras.state();
     if def.type_ != CardType::Unit {
         return None;
@@ -141,19 +147,41 @@ fn charge_hit(
     if !has_room_to_play(state, viewer, face) {
         return None;
     }
-    // §4.2 step 3: an enemy Taunt is the only legal target.
+    // §4.2 step 3 (R3543002, R3551003, R446); future-zone bars still wall (R3546001, R3554003).
     let enemy = opponent_of(viewer);
-    let taunted = crate::zones::active_units_of(state, enemy)
+    let wall: Vec<&CardInstance> = crate::zones::active_units_of(state, enemy)
+        .into_iter()
+        .filter(|unit| crate::combat::walls_any_attacker(auras, unit))
+        .collect();
+    if wall
         .iter()
-        .any(|unit| auras.unit_has(unit, KeywordKind::Taunt));
-    if taunted {
+        .any(|unit| !crate::restrictions::flies_aloft(auras, unit))
+    {
+        return None;
+    }
+    // R783002, R783003: an all-aloft wall binds only a body that reaches it.
+    if !wall.is_empty() && charge_body_reaches_aloft(auras, viewer, face) {
         return None;
     }
     // R346: Pierce skips step 2.
-    Some((
+    let hit = (
         face.attack.unwrap_or(0),
         has_keyword(&face.keywords, KeywordKind::Pierce),
-    ))
+    );
+    // R636: each Windfury attack is a full attack, and a hero strikes nothing back.
+    let attacks = if has_keyword(&face.keywords, KeywordKind::Windfury) {
+        WINDFURY_ATTACKS
+    } else {
+        1
+    };
+    Some(vec![hit; usize::try_from(attacks).unwrap_or(0)])
+}
+
+/// R783002, R783003: whether a Charge body not yet on the field may attack a Flying Unit in Attack Position.
+fn charge_body_reaches_aloft(auras: &AuraTable<'_>, viewer: PlayerId, face: &CardFace) -> bool {
+    [KeywordKind::Flying, KeywordKind::Ranged]
+        .into_iter()
+        .any(|kind| has_keyword(&face.keywords, kind) || crate::layers::player_may_grant(auras, viewer, kind))
 }
 
 /// §3.2: whether this Unit face fits the viewer's unit row now.
@@ -550,16 +578,6 @@ fn stand_in(id: &str, type_: CardType) -> CardDef {
     }
 }
 
-/// R33: a face-down Trap the viewer does not control.
-fn hidden_trap(state: &GameState, card: &CardInstance, viewer: PlayerId) -> bool {
-    card.controller != viewer
-        && card.face_up != Some(true)
-        && matches!(
-            crate::faces::card_type_of(state, card),
-            CardType::Trap | CardType::FieldTrap
-        )
-}
-
 /// R471: Plague Counters are public, so the stand-in keeps them.
 fn hide_shown_trap(card: &mut CardInstance) {
     let plague = card.counters.plague;
@@ -600,9 +618,12 @@ fn hide(card: &mut CardInstance, def_id: &str) {
     card.enchantments = None;
 }
 
-/// R222, §9.1, §10.8: the opponent's hand, both libraries (§3) and others' face-down traps (R33) become
-/// stand-ins.
+/// R222, §9.1, §10.8: libraries, the opponent's hand bar Ground Truth (R4592003) and the hidden backrow
+/// (R33, R686) become stand-ins.
 fn conceal_from(base: &mut GameState, viewer: PlayerId) {
+    let opponent = opponent_of(viewer);
+    // R4592003: read before anything is blanked, as `view_for` does.
+    let hand_shown = crate::revealed_hand::hand_revealed_to(base, opponent, viewer);
     base.transient_defs.insert(
         HIDDEN_CARD_DEF_ID.to_string(),
         stand_in(HIDDEN_CARD_DEF_ID, CardType::Spell),
@@ -611,9 +632,10 @@ fn conceal_from(base: &mut GameState, viewer: PlayerId) {
         HIDDEN_TRAP_DEF_ID.to_string(),
         stand_in(HIDDEN_TRAP_DEF_ID, CardType::Trap),
     );
-    let opponent = opponent_of(viewer);
-    for card in base.players[opponent].hand.iter_mut() {
-        hide(card, HIDDEN_CARD_DEF_ID);
+    if !hand_shown {
+        for card in base.players[opponent].hand.iter_mut() {
+            hide(card, HIDDEN_CARD_DEF_ID);
+        }
     }
     for player in [viewer, opponent] {
         for card in base.players[player].library.iter_mut() {
@@ -627,7 +649,7 @@ fn conceal_from(base: &mut GameState, viewer: PlayerId) {
                 .iter()
                 .flatten()
                 .chain(side.backrow_piles.iter().flatten().flatten())
-                .filter(|card| hidden_trap(state, card, viewer))
+                .filter(|card| !crate::preview::backrow_is_public(state, card, viewer))
                 .map(|card| card.id.clone())
                 .collect()
         };
@@ -646,18 +668,18 @@ fn conceal_from(base: &mut GameState, viewer: PlayerId) {
             }
         }
     }
-    // R419, R1714000: a Rollback snapshot's face-down trap comes back as the stand-in.
+    // R419, R686, R1714000: a snapshot's face-down trap becomes the stand-in.
     let mut history = base.board_history.take();
     for snapshot in history.iter_mut().flatten() {
         for player in [viewer, opponent] {
             let side = &mut snapshot.sides[player];
             for card in side.backrow.iter_mut().flatten() {
-                if hidden_trap(base, card, viewer) {
+                if !crate::preview::backrow_is_public(base, card, viewer) {
                     hide_shown_trap(card);
                 }
             }
             for card in side.backrow_piles.iter_mut().flatten().flatten() {
-                if hidden_trap(base, card, viewer) {
+                if !crate::preview::backrow_is_public(base, card, viewer) {
                     hide(card, HIDDEN_TRAP_DEF_ID);
                 }
             }
@@ -773,10 +795,10 @@ fn score_parts(
     // Armor; the body must add damage.
     let lethal = played.lethal
         || (crate::state::can_lose(state, enemy)
-            && charge.is_some_and(|hit| {
+            && charge.is_some_and(|charge_hits| {
                 let mut hits = board_hits(auras, viewer);
                 let board = crate::damage::hero_hits_wearing(state, enemy, &hits);
-                hits.push(hit);
+                hits.extend(charge_hits);
                 let total = crate::damage::hero_hits_wearing(state, enemy, &hits);
                 total > board && total >= crate::duos_life::effective_life(state, enemy)
             }));

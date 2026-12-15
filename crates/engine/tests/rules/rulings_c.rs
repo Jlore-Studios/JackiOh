@@ -26,8 +26,8 @@ use jackioh_engine::zones::{MoveToZoneOptions, OffFieldZone, PlaceOnFieldOptions
 
 use super::fixtures::combat::stacker;
 use super::fixtures::harness::{
-    Bench, act, act_result, back_slot, both, cry_script, ids, in_hand, live, live_mut, new_game,
-    put as put_with, put_at as put, set_library, spread, static_script, unit_slot,
+    Bench, act, act_result, back_slot, both, ids, in_hand, live, live_mut, new_game, put as put_with,
+    put_at as put, set_library, spread, unit_slot,
 };
 
 const P1: PlayerId = PlayerId::P1;
@@ -530,14 +530,20 @@ fn scripts() -> IndexMap<String, CardScripts> {
     scripts.insert(
         SHEEP.to_string(),
         CardScripts {
-            base: static_script(StaticFlags {
-                tribute_worth: Some(config::SHEEP_TRIBUTE_VALUE),
-                ..StaticFlags::default()
-            }),
-            radiant: static_script(StaticFlags {
-                tribute_worth: Some(config::RADIANT_SHEEP_TRIBUTE_VALUE),
-                ..StaticFlags::default()
-            }),
+            base: Script {
+                static_flags: Some(StaticFlags {
+                    tribute_worth: Some(config::SHEEP_TRIBUTE_VALUE),
+                    ..StaticFlags::default()
+                }),
+                ..Script::default()
+            },
+            radiant: Script {
+                static_flags: Some(StaticFlags {
+                    tribute_worth: Some(config::RADIANT_SHEEP_TRIBUTE_VALUE),
+                    ..StaticFlags::default()
+                }),
+                ..Script::default()
+            },
         },
     );
     scripts.insert(
@@ -557,18 +563,24 @@ fn scripts() -> IndexMap<String, CardScripts> {
     );
     scripts.insert(
         TRIBUTE_TWO.to_string(),
-        both(static_script(StaticFlags {
-            tribute: Some(2),
-            ..StaticFlags::default()
-        })),
+        both(Script {
+            static_flags: Some(StaticFlags {
+                tribute: Some(2),
+                ..StaticFlags::default()
+            }),
+            ..Script::default()
+        }),
     );
     scripts.insert(
         TRIBUTE_ENEMIES.to_string(),
-        both(static_script(StaticFlags {
-            tribute: Some(3),
-            tribute_enemies: Some(true),
-            ..StaticFlags::default()
-        })),
+        both(Script {
+            static_flags: Some(StaticFlags {
+                tribute: Some(3),
+                tribute_enemies: Some(true),
+                ..StaticFlags::default()
+            }),
+            ..Script::default()
+        }),
     );
     // R99: only the other player's events pass.
     scripts.insert(
@@ -634,17 +646,23 @@ fn scripts() -> IndexMap<String, CardScripts> {
     );
     scripts.insert(
         FUSE_TRIBUTE_TWO.to_string(),
-        both(static_script(StaticFlags {
-            tribute: Some(2),
-            ..StaticFlags::default()
-        })),
+        both(Script {
+            static_flags: Some(StaticFlags {
+                tribute: Some(2),
+                ..StaticFlags::default()
+            }),
+            ..Script::default()
+        }),
     );
     scripts.insert(
         FUSE_TRIBUTE_THREE.to_string(),
-        both(static_script(StaticFlags {
-            tribute: Some(3),
-            ..StaticFlags::default()
-        })),
+        both(Script {
+            static_flags: Some(StaticFlags {
+                tribute: Some(3),
+                ..StaticFlags::default()
+            }),
+            ..Script::default()
+        }),
     );
     scripts.insert(
         FUSE_TRAP_MINE.to_string(),
@@ -749,7 +767,13 @@ fn scripts() -> IndexMap<String, CardScripts> {
             ..Script::default()
         }),
     );
-    scripts.insert(CRIER.to_string(), both(cry_script(|_| vec![note("cry")])));
+    scripts.insert(
+        CRIER.to_string(),
+        both(Script {
+            cry: Some(hook(|_| vec![note("cry")])),
+            ..Script::default()
+        }),
+    );
     // R117 and R118: the trap prompts its controller, pausing the play mid-§10.5.
     scripts.insert(
         ASK_TRAP.to_string(),
@@ -783,7 +807,13 @@ fn scripts() -> IndexMap<String, CardScripts> {
             ..Script::default()
         }),
     );
-    scripts.insert(SPELL_CRIER.to_string(), both(cry_script(|_| vec![note("spell")])));
+    scripts.insert(
+        SPELL_CRIER.to_string(),
+        both(Script {
+            cry: Some(hook(|_| vec![note("spell")])),
+            ..Script::default()
+        }),
+    );
     scripts.insert(
         ASK_ON_PLAY.to_string(),
         both(Script {
@@ -799,10 +829,13 @@ fn scripts() -> IndexMap<String, CardScripts> {
     // R123: a pick (from `ctx.targets`) and an `amount`, §6.3's Tribute cost.
     scripts.insert(
         GUARD.to_string(),
-        both(static_script(StaticFlags {
-            anti_oneshot: Some(true),
-            ..StaticFlags::default()
-        })),
+        both(Script {
+            static_flags: Some(StaticFlags {
+                anti_oneshot: Some(true),
+                ..StaticFlags::default()
+            }),
+            ..Script::default()
+        }),
     );
     scripts.insert(
         RETURN_SPELL.to_string(),

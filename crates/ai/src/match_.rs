@@ -131,11 +131,16 @@ pub type TimeDecisionHook<'a> = Box<dyn FnMut(&GameState, PlayerId, &Rng, &mut d
 pub type OverrideChoiceHook<'a> =
     Box<dyn FnMut(&GameState, PlayerId, Option<ActionBody>) -> Option<ActionBody> + 'a>;
 
+/// R7219000: handed each decision row `play_match` builds, kept or cut; a hook that only watches leaves
+/// the game as the plain gate plays it.
+pub type DecisionRowHook<'a> = Box<dyn FnMut(&MatchDecisionRow) + 'a>;
+
 #[derive(Default)]
 pub struct MatchHooks<'a> {
     pub after_action: Option<AfterActionHook<'a>>,
     pub time_decision: Option<TimeDecisionHook<'a>>,
     pub override_choice: Option<OverrideChoiceHook<'a>>,
+    pub on_decision_row: Option<DecisionRowHook<'a>>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -178,14 +183,28 @@ pub struct MatchDecisionRow {
     pub sim_panics: usize,
 }
 
-/// R7024000: keeps `row` while fewer than `cap` are kept, and past them only a fallback's or a panic's; each
-/// other row past them is counted in `cut`.
-fn keep_row(rows: &mut Vec<MatchDecisionRow>, cut: &mut usize, row: MatchDecisionRow, cap: usize) {
-    if rows.len() < cap || row.fallback || row.sim_panics > 0 {
+/// R7024000, R6382000: the shared decision-row cap both gate paths keep: keeps `row` while fewer
+/// than `cap` are kept, and past them only when `survives_past_cap` holds; each other row past them is
+/// counted in `cut`.
+pub(crate) fn keep_row_past_cap<T>(
+    rows: &mut Vec<T>,
+    cut: &mut usize,
+    row: T,
+    cap: usize,
+    survives_past_cap: bool,
+) {
+    if rows.len() < cap || survives_past_cap {
         rows.push(row);
     } else {
         *cut += 1;
     }
+}
+
+/// R7024000: keeps `row` while fewer than `cap` are kept, and past them only a fallback's or a panic's; each
+/// other row past them is counted in `cut`.
+fn keep_row(rows: &mut Vec<MatchDecisionRow>, cut: &mut usize, row: MatchDecisionRow, cap: usize) {
+    let survives_past_cap = row.fallback || row.sim_panics > 0;
+    keep_row_past_cap(rows, cut, row, cap, survives_past_cap);
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -313,6 +332,11 @@ struct Accepted {
 
 /// Plays a deterministic match, querying `seat_to_act` (R265); records rejected actions and thrown errors.
 pub fn play_match(config: &MatchConfig, hooks: &mut MatchHooks) -> MatchRecord {
+    play_match_capped(config, hooks, MATCH_MAX_DECISION_ROWS)
+}
+
+/// `play_match` keeping `row_cap` rows before the cut (R7024000): the tests' seam onto a cut row.
+fn play_match_capped(config: &MatchConfig, hooks: &mut MatchHooks, row_cap: usize) -> MatchRecord {
     let max_actions = config.max_actions.unwrap_or(AI_MATCH.max_actions);
     let created = create_game(&CreateGameOptions {
         seed: config.seed.clone(),
@@ -419,12 +443,12 @@ pub fn play_match(config: &MatchConfig, hooks: &mut MatchHooks) -> MatchRecord {
                     || decided.is_some_and(|decision| decision.reason == DecisionReason::Fallback),
                 sim_panics: decided.map_or(0, |decision| decision.stats.sim_panics),
             };
-            keep_row(
-                &mut decision_rows,
-                &mut decision_rows_cut,
-                row,
-                MATCH_MAX_DECISION_ROWS,
-            );
+            // R7219000: the row goes out before the cap takes it, so a timed game keeps its
+            // slowest decision's row even past the cap; watching changes nothing played.
+            if let Some(on_row) = hooks.on_decision_row.as_mut() {
+                on_row(&row);
+            }
+            keep_row(&mut decision_rows, &mut decision_rows_cut, row, row_cap);
         }
 
         let chosen = match choice.action {
@@ -609,5 +633,83 @@ mod tests {
         assert_eq!(rows.len() + cut, 7, "the rows plus the cut are the decisions");
         assert_eq!(rows.iter().filter(|kept| kept.fallback).count(), 2);
         assert_eq!(rows.iter().map(|kept| kept.sim_panics).sum::<usize>(), 3);
+    }
+
+    #[test]
+    fn keep_row_past_cap_keeps_only_survivors() {
+        let (mut rows, mut cut) = (Vec::new(), 0usize);
+        keep_row_past_cap(&mut rows, &mut cut, 0, 2, false);
+        keep_row_past_cap(&mut rows, &mut cut, 1, 2, false);
+        keep_row_past_cap(&mut rows, &mut cut, 2, 2, true);
+        keep_row_past_cap(&mut rows, &mut cut, 3, 2, false);
+        assert_eq!(rows, vec![0, 1, 2]);
+        assert_eq!(cut, 1);
+    }
+
+    /// Plays `config` capped at `row_cap`, a hook watching when `watch`: the record and the rows it saw.
+    fn watched(config: &MatchConfig, row_cap: usize, watch: bool) -> (MatchRecord, Vec<MatchDecisionRow>) {
+        let mut seen: Vec<MatchDecisionRow> = Vec::new();
+        let record = {
+            let mut hooks = MatchHooks::default();
+            if watch {
+                hooks.on_decision_row = Some(Box::new(|row: &MatchDecisionRow| seen.push(row.clone())));
+            }
+            play_match_capped(config, &mut hooks, row_cap)
+        };
+        (record, seen)
+    }
+
+    #[test]
+    fn r7219000_play_match_hands_every_decision_row_to_the_hook_before_the_cap_and_watching_changes_nothing()
+    {
+        jackioh_cards::register_all();
+        let budget = SearchBudget {
+            nodes: 150,
+            lethal_nodes: 40,
+            ..AI_BUDGET
+        };
+        let config = MatchConfig {
+            max_actions: Some(80),
+            ..crate::gate::game_config(crate::gate::Matchup::AiVsRandom, 1, budget, "r7219000")
+        };
+        let cap = 2;
+
+        let (record, seen) = watched(&config, cap, true);
+        assert!(
+            record.decision_rows_cut > 0,
+            "the game must run past the cap of {cap} for the hook to see a cut row"
+        );
+        assert_eq!(
+            seen.len(),
+            record.decision_rows.len() + record.decision_rows_cut,
+            "the hook sees each row, kept or cut, once"
+        );
+        let decided = seen.iter().filter(|row| row.reason.is_some()).count();
+        assert_eq!(decided, record.decisions as usize, "one row per AI decision");
+        // The rows the hook saw, capped as the game caps them, are the game's own rows and cut: it saw
+        // each row before the cap took it, in order, none twice and none missing.
+        let (mut kept, mut cut) = (Vec::new(), 0usize);
+        for row in seen {
+            keep_row(&mut kept, &mut cut, row, cap);
+        }
+        assert_eq!(kept, record.decision_rows);
+        assert_eq!(cut, record.decision_rows_cut);
+
+        let (unwatched, none) = watched(&config, cap, false);
+        assert!(none.is_empty());
+        assert_eq!(record, unwatched, "watching the rows changes nothing played");
+
+        // `play_match` hands its hook the rows too, at the real cap, and plays as it does unwatched.
+        let mut seen: Vec<MatchDecisionRow> = Vec::new();
+        let hooked = {
+            let mut hooks = MatchHooks {
+                on_decision_row: Some(Box::new(|row: &MatchDecisionRow| seen.push(row.clone()))),
+                ..MatchHooks::default()
+            };
+            play_match(&config, &mut hooks)
+        };
+        assert!(!seen.is_empty());
+        assert_eq!(seen.len(), hooked.decision_rows.len() + hooked.decision_rows_cut);
+        assert_eq!(hooked, play_match(&config, &mut MatchHooks::default()));
     }
 }

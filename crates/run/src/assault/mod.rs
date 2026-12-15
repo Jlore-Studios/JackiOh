@@ -13,7 +13,11 @@ mod day;
 #[cfg(test)]
 mod fight_tests;
 #[cfg(test)]
+mod invariants;
+#[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod walk_tests;
 
 pub use attempt::{
     assault_create, assault_fight_report, assault_fight_setup, assault_fold, assault_record, assault_reduce,

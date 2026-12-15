@@ -1,10 +1,10 @@
-//! #91 Fed Fauci (SPEC §8.4, §8, R63, R78).
+//! #91 Fed Fauci (SPEC §8.4, §8, R63, R78, R7203003, R7203004, R767000).
 //! Rush is the radiant face's COMPLETE keyword list, printed by the catalog (§10.4 layer 1). The count is
 //! `counters.plague` (§10.1), written only by the `plague` effect (CLAUDE.md rule 5). R63: a 0 hit emits no
 //! `damage` event, so the trigger counts EVENTS, one per instance. R78: leaving the field resets counters.
 //! The condition is R99's `when`, read as the queued trigger resolves (R2271000), and also a guard in
 //! `run`. R280: the preview is the mana its next start of turn gives, off its own Plague Counters
-//! (public, §10.8).
+//! (public, §10.8). R7203004: its damage also applies that much Toxic (R5239007).
 
 use jackioh_engine::prelude::*;
 
@@ -57,8 +57,9 @@ fn mana_from_tokens() -> Hook {
     })
 }
 
-fn fed_fauci() -> Script {
+fn fed_fauci(flags: Option<StaticFlags>) -> Script {
     Script {
+        static_flags: flags,
         triggers: vec![takes_damage()],
         start_of_turn: Some(mana_from_tokens()),
         preview: Some(condition_hook(|ctx| {
@@ -74,19 +75,35 @@ fn fed_fauci() -> Script {
     }
 }
 
+fn also_toxic() -> Option<StaticFlags> {
+    Some(StaticFlags {
+        damage_also_toxic: Some(true),
+        ..StaticFlags::default()
+    })
+}
+
 pub fn script() -> CardScripts {
     CardScripts {
-        base: fed_fauci(),
-        radiant: fed_fauci(),
+        base: fed_fauci(also_toxic()),
+        radiant: fed_fauci(also_toxic()),
     }
 }
 
-// #91 (SPEC §8.4): #61 Postdoc (2/4; placed, so no Cry, R1) hits the 1/6 twice without killing it; #68
+/// R767000: before #7203 its damage applied no Toxic.
+pub fn script_before_7203() -> CardScripts {
+    CardScripts {
+        base: fed_fauci(None),
+        radiant: fed_fauci(None),
+    }
+}
+
+// #91 (SPEC §8.4): #61 Postdoc (2/4; placed, so no Cry, R1) hits the 1/7 twice without killing it; #68
 // (5/5) finishes it. A turn-crossing test gives BOTH sides a card in hand, or R82 auto-ends the turn.
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::testing::*;
+    use jackioh_engine::query::toxic_on;
 
     const FAUCI: &str = "core-091";
     const POSTDOC: &str = "core-061";
@@ -148,9 +165,9 @@ mod tests {
         use super::*;
 
         #[test]
-        fn s8_prints_rush_and_1_6_and_the_script_grants_nothing() {
+        fn s8_r7203003_prints_rush_and_1_7_and_the_script_grants_nothing() {
             let mut s = scenario(json!({ "p1": { "field": [FAUCI] } }));
-            s.expect_stats(FAUCI, json!({ "attack": 1, "health": 6, "maxHealth": 6 }));
+            s.expect_stats(FAUCI, json!({ "attack": 1, "health": 7, "maxHealth": 7 }));
             assert_eq!(kinds(&keywords_in_lane(&s, P1, 1)), vec!["Rush".to_string()]);
         }
 
@@ -164,7 +181,7 @@ mod tests {
             s.attack(&attacker, &fauci);
 
             assert_eq!(plague_on(&s, &fauci), 1);
-            s.expect_stats(&fauci, json!({ "attack": 1, "health": 4, "maxHealth": 6 }));
+            s.expect_stats(&fauci, json!({ "attack": 1, "health": 5, "maxHealth": 7 }));
             s.expect_events(json!(["damage", "counterChanged"]));
         }
 
@@ -181,8 +198,8 @@ mod tests {
             let second = must_unit(&s, P2, 2);
             s.attack(&second, &fauci);
             assert_eq!(plague_on(&s, &fauci), 2);
-            // 2 + 2 damage on a 6-health body: still alive, so the second hit really was its own instance.
-            s.expect_stats(&fauci, json!({ "attack": 1, "health": 2, "maxHealth": 6 }));
+            // 2 + 2 on 7 health: alive, so the second hit was its own instance.
+            s.expect_stats(&fauci, json!({ "attack": 1, "health": 3, "maxHealth": 7 }));
         }
 
         #[test]
@@ -201,7 +218,7 @@ mod tests {
 
             assert_eq!(damage_events_on(s.events(), &fauci.id).len(), 0);
             assert_eq!(plague_on(&s, &fauci), 0);
-            s.expect_stats(&fauci, json!({ "attack": 1, "health": 6, "maxHealth": 6 }));
+            s.expect_stats(&fauci, json!({ "attack": 1, "health": 7, "maxHealth": 7 }));
         }
 
         #[test]
@@ -266,9 +283,9 @@ mod tests {
         use super::*;
 
         #[test]
-        fn s8_prints_rush_and_2_12_on_the_radiant_face() {
+        fn s8_prints_rush_and_2_14_on_the_radiant_face() {
             let mut s = scenario(json!({ "p1": { "field": [{ "def": FAUCI, "radiant": true }] } }));
-            s.expect_stats(FAUCI, json!({ "attack": 2, "health": 12, "maxHealth": 12 }));
+            s.expect_stats(FAUCI, json!({ "attack": 2, "health": 14, "maxHealth": 14 }));
             assert_eq!(kinds(&keywords_in_lane(&s, P1, 1)), vec!["Rush".to_string()]);
         }
 
@@ -340,5 +357,27 @@ mod tests {
 
             s.expect_mana(P1, 4 + 2 * rate);
         }
+    }
+
+    #[test]
+    fn r7203004_its_damage_also_applies_as_much_toxic_on_both_faces() {
+        for (radiant, attack) in [(false, 1), (true, 2)] {
+            let mut s = scenario(json!({
+                "p1": { "field": [{ "def": FAUCI, "radiant": radiant }], "hand": [GARY] },
+                "p2": { "field": ["stand-in (1) 0/30"], "hand": [GARY] },
+            }));
+            let fauci = s.card(FAUCI).clone();
+            let target = must_unit(&s, P2, 1);
+            s.attack(&fauci, &target);
+            assert_eq!(toxic_on(s.card(&target)), attack, "radiant {radiant}");
+            s.expect_stats(&target, json!({ "health": 30 - attack }));
+        }
+    }
+
+    #[test]
+    fn r767000_the_kept_script_applies_no_toxic() {
+        assert!(script_before_7203().base.static_flags.is_none());
+        let flags = script().radiant.static_flags.expect("its flags");
+        assert_eq!(flags.damage_also_toxic, Some(true));
     }
 }

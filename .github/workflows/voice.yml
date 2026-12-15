@@ -17,7 +17,10 @@
 #
 # Opt-in: a push whose head commit's message holds `[gen:voice]`, or a manual run (Actions → voice →
 # Run workflow) on any branch. Never on `main` or `_production`, whose lines arrive rendered by the pull
-# request that changed them. The commits this pushes are the GITHUB_TOKEN's, which start no workflow
+# request that changed them. A push starts a run only when it changes a file under `paths:`, the files a
+# voice line is made from (what gen-voice.mjs reads) and the ones it writes, so the bots', the merge
+# queue's and the promotion branches' pushes start nothing (#7262); a re-render with no file changed is
+# the manual run. The commits this pushes are the GITHUB_TOKEN's, which start no workflow
 # of their own (GitHub's rule, so this never loops), so a pull request's CI runs again on the next
 # push a person makes.
 name: voice
@@ -25,6 +28,16 @@ name: voice
 on:
   push:
     branches-ignore: [main, _production]
+    paths:
+      - crates/cards/card-text.yaml
+      - crates/cards/catalog.json
+      - apps/web/src/audio/**
+      - apps/web/public/audio/voice/**
+      - apps/web/src/wire/engineConfig.ts
+      - apps/web/scripts/gen-voice.mjs
+      - apps/web/scripts/json-layout.mjs
+      - apps/web/scripts/kokoro-*
+      - .github/workflows/voice.yml
   workflow_dispatch:
 
 # One render at a time per branch: the second waits, then renders whatever the first left.
@@ -48,7 +61,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref_name }}
       - uses: ./.github/actions/setup
@@ -86,7 +99,7 @@ jobs:
       # The manifest and the json5 are compared byte for byte; keep them as committed.
       - name: keep line endings as committed
         run: git config --global core.autocrlf false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref_name }}
       - uses: ./.github/actions/setup
@@ -124,13 +137,13 @@ jobs:
     # A whole re-render is about an hour on a runner's CPU; a few changed lines take minutes.
     timeout-minutes: 150
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref_name }}
       - uses: ./.github/actions/setup
         with:
           rust: "false"
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: ffmpeg
@@ -140,7 +153,7 @@ jobs:
           python3 -m pip install -q torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
           python3 -m pip install -q -r apps/web/scripts/kokoro-requirements.txt
       # The weights, at the commit kokoro-speak.py pins: about 330 MB, fetched once.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/huggingface
           key: kokoro-82m-f3ff3571791e39611d31c381e3a41a3af07b4987
@@ -168,7 +181,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref_name }}
       - uses: ./.github/actions/setup

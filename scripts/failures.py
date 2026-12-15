@@ -27,6 +27,16 @@ The file is {"job": <name>, "count": <failures found>, "text": <the block>}: `te
 issue and the prompt show, fenced, so super.yml's `report` and the harness
 (bot/go/internal/cifail) print it as it is and never parse a log themselves.
 
+A failed job that left no failures.json (a step before its tests failed, as a pull of postgres:16
+that Docker Hub refused did in #6611, or nothing here parses its output) gets one from its log:
+
+    python3 scripts/failures.py --job "<the job's name>" --tail <the job's log> [--step <name>] --out <file>
+
+writes the failed step's last TAIL_LINES lines, up to the first line GitHub marks `##[error]`, as the
+harness's CI fix shows such a job (bot/go/internal/cifail `Tail`). super.yml's `report` runs it on the
+log it reads from the API, for each red job of its table with no block, so the night bot is never
+left with a table of links it cannot open. Its `count` is 0: it names no failing test.
+
 Beside it goes `findings.json`, {"job": <name>, "keys": [<key>, …], "more": <keys left out>}: one
 key a finding, the name that lasts from one run to the next (#6077), which scripts/findings.py
 keeps the report-only issue's table by. A fuzz finding's key is its wave, seed and invariant; a
@@ -62,6 +72,13 @@ KEYS_BYTES = 8192
 KEY_CHARS = 140
 #: The file beside failures.json that holds the keys.
 KEYS_FILE = "findings.json"
+#: A failed job's log with no failing test found in it (`--tail`, #6611): the most lines of it the
+#: block shows, as the harness's CI fix shows one (bot/go/internal/cifail TailLines), and the most
+#: characters, inside TEXT_BYTES.
+TAIL_LINES = 60
+TAIL_CHARS = 3000
+#: The mark GitHub gives a step's error line in a job's log (cifail's errorMark): the tail ends there.
+ERROR_MARK = "##[error]"
 #: The features every replayed `cargo test` takes, as CLAUDE.md's Commands run the workspace.
 CARGO_FEATURES = "--features jackioh-engine/testkit,jackioh-engine/ts"
 
@@ -432,6 +449,43 @@ def ran_out(folder: Path) -> dict:
                    lines[-DETAIL_LINES:], "")
 
 
+def tail(text: str, step: str = "") -> dict:
+    """A failed job's log, read back from the API, as one block: its last TAIL_LINES lines up to the
+    first error GitHub marked (what follows is the job's cleanup), else up to its end, at most
+    TAIL_CHARS, the newest lines kept."""
+    lines = clean(text)
+    while lines and not lines[-1].strip():
+        lines.pop()
+    end = next((i + 1 for i, line in enumerate(lines) if ERROR_MARK in line), len(lines))
+    kept = []
+    for line in lines[max(0, end - TAIL_LINES):end]:
+        line = line.replace("##[group]", "").replace(ERROR_MARK, "error: ")
+        if line.strip() and line.strip() != "##[endgroup]":
+            kept.append(line)
+    while len(kept) > 1 and len("\n".join(kept)) > TAIL_CHARS:
+        kept.pop(0)
+    shown = "\n".join(kept)
+    if len(shown) > TAIL_CHARS:
+        shown = "…" + shown[-(TAIL_CHARS - 1):]
+    where = f'the step "{step}"' if step else "its failed step"
+    return {"test": f"no failing test was found in this job's output; {where} ended with these lines of its log:",
+            "detail": shown, "replay": "", "keys": []}
+
+
+def fit(job: str, block: dict) -> dict:
+    """A tail's block with its oldest lines dropped until the block fits TEXT_BYTES and its file
+    FILE_BYTES, which a log's quotes and wide characters can pass at TAIL_CHARS (JSON escapes them)."""
+    def fits(b: dict) -> bool:
+        part = fence_safe("\n".join([b["test"]] + ["  " + line for line in b["detail"].split("\n") if line]))
+        doc = json.dumps({"job": job, "count": 0, "text": part}, ensure_ascii=False)
+        return len(part.encode()) + 2 <= TEXT_BYTES and len(doc.encode()) <= FILE_BYTES
+    block = dict(block)
+    while block["detail"] and not fits(block):
+        lines = block["detail"].split("\n")
+        block["detail"] = "\n".join(lines[1:]) if len(lines) > 1 else lines[0][len(lines[0]) // 2:]
+    return block
+
+
 def document(job: str, found: list[dict], count: int | None = None) -> str:
     """The file: `count` is the failing tests found, which leaves out the note of a job out of time."""
     doc = json.dumps({"job": job, "count": len(found) if count is None else count, "text": render(found)},
@@ -463,9 +517,21 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--ignored", action="store_true", help="the tests ran with -- --ignored")
     parser.add_argument("--component", action="store_true", help="Cypress ran --component")
     parser.add_argument("--status", default="", help="the job's `job.status`: `cancelled` is a job that ran out of time")
+    parser.add_argument("--tail", type=Path, help="a failed job's log with no failures.json: its failed step's last lines")
+    parser.add_argument("--step", default="", help="with --tail, the step that failed, as the API names it")
     parser.add_argument("--out", default="failures.json")
-    parser.add_argument("folder", type=Path)
+    parser.add_argument("folder", type=Path, nargs="?")
     args = parser.parse_args(argv)
+    if args.tail is not None:
+        block = fit(args.job, tail(args.tail.read_text(errors="replace"), args.step))
+        if not block["detail"]:
+            print(f"{args.tail} is empty: the job's page is the record")
+            return 0
+        Path(args.out).write_text(document(args.job, [block], 0), encoding="utf-8")
+        print(f"the last lines of {args.tail} in {args.out}")
+        return 0
+    if args.folder is None:
+        parser.error("give the folder of the job's logs, or --tail and a log")
     found = collect(args.folder, args.ignored, args.component) if args.folder.is_dir() else []
     count = len(found)
     if args.status == CANCELLED:

@@ -28,8 +28,9 @@ pub const HOTSEAT_HASH: &str = "ceea0935";
 
 /// The pinned co-op record's final state hash (`duos_hash`, §13), which the tools' `golden check` and
 /// `replay` tests both fold to. Refresh it only on a deliberate change to the co-op fold or its hash, with
-/// the ruling that moved it, as `HOTSEAT_HASH` is.
-pub const DUOS_HASH: &str = "a6017df9";
+/// the ruling that moved it, as `HOTSEAT_HASH` is. Moved by its decks' Call to Chaos (Core Edition) and Silly
+/// Silas: R7203008, R7203012.
+pub const DUOS_HASH: &str = "899b90bf";
 
 /// A game's first divergence from its trace.
 pub struct Mismatch {

@@ -7,7 +7,7 @@ use jackioh_engine::effects::{cast_rounds_until_death, damage_all};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{act_ok, both, cry_script, in_hand, new_game, put_at, unit_slot};
+use crate::rules::fixtures::harness::{act_ok, both, in_hand, new_game, put_at, slot};
 
 fn def(name: &str, type_: &str, index: u32, extra: Value) -> CardDef {
     let face = json!({ "keywords": [], "text": name });
@@ -77,17 +77,24 @@ fn defs() -> Vec<CardDef> {
     ]
 }
 
+fn cry(f: impl Fn(&mut EffectContext<'_>) -> Vec<Effect> + Send + Sync + 'static) -> Script {
+    Script {
+        cry: Some(hook(f)),
+        ..Script::default()
+    }
+}
+
 fn scripts() -> Vec<(String, CardScripts)> {
     vec![
         (
             ping_all().id,
-            both(cry_script(|_ctx| {
+            both(cry(|_ctx| {
                 vec![damage_all(json_as(json!({ "amount": 1, "side": "any" })))]
             })),
         ),
         (
             cast_storm().id,
-            both(cry_script(|_ctx| {
+            both(cry(|_ctx| {
                 vec![cast_rounds_until_death(json_as(
                     json!({ "def": "pcr-ping-all", "rounds": SHORT_ROUNDS }),
                 ))]
@@ -95,7 +102,7 @@ fn scripts() -> Vec<(String, CardScripts)> {
         ),
         (
             long_storm().id,
-            both(cry_script(|_ctx| {
+            both(cry(|_ctx| {
                 vec![cast_rounds_until_death(json_as(
                     json!({ "def": "pcr-ping-all", "rounds": LONG_ROUNDS }),
                 ))]
@@ -184,8 +191,8 @@ mod r652_cast_rounds_until_death_each_round_casts_and_the_storm_stops_after_a_ro
         let Casted { events, .. } = casted(
             "pcr-basic",
             |s| {
-                put_at(s, &body1().id, unit_slot(P2, 1));
-                put_at(s, &body5().id, unit_slot(P1, 1));
+                put_at(s, &body1().id, slot(P2, Row::Units, 1));
+                put_at(s, &body5().id, slot(P1, Row::Units, 1));
             },
             Some(long.as_str()),
         );
@@ -198,7 +205,7 @@ mod r652_cast_rounds_until_death_each_round_casts_and_the_storm_stops_after_a_ro
         let Casted { events, .. } = casted(
             "pcr-real",
             |s| {
-                put_at(s, &tank().id, unit_slot(P2, 1));
+                put_at(s, &tank().id, slot(P2, Row::Units, 1));
             },
             None,
         );
@@ -219,7 +226,7 @@ mod r652_cast_rounds_until_death_each_round_casts_and_the_storm_stops_after_a_ro
         let Casted { state, events } = casted(
             "pcr-cap",
             |s| {
-                counter = Some(put_at(s, &tank().id, unit_slot(P1, 1)));
+                counter = Some(put_at(s, &tank().id, slot(P1, Row::Units, 1)));
             },
             None,
         );

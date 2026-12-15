@@ -83,7 +83,7 @@ const UNTOKENED_MOTION: Record<string, number> = {
   "emotes/portrait.css": 5,
   "fx/aura/aura.css": 2,
   "fx/fx.css": 61,
-  "game/deckbuilder/deckbuilder.css": 16,
+  "game/deckbuilder/deckbuilder.css": 14,
   "game/deckbuilder/workshop.css": 2,
   "game/table.css": 27,
   "packs/pack-object.css": 9,
@@ -97,7 +97,6 @@ const UNTOKENED_MOTION: Record<string, number> = {
   "settings/settings.css": 12,
   "skeleton/skeleton.css": 2,
   "tutorial/tutorial.css": 20,
-  "undo/undo.css": 2,
 };
 
 function layers(value: string): string[] {

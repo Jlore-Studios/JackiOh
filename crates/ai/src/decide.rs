@@ -28,7 +28,7 @@ use jackioh_engine::{
     PromptOption, Rng, active_units_of, mulligan_prompt_for, reduce_unpiloted,
 };
 
-use crate::candidates::candidate_actions;
+use crate::candidates::{candidate_actions, lethal_candidate_actions};
 use crate::config::{
     AI_EVAL, AI_FINALIST_RESERVE_DIVISOR, AI_KY_COMPETITION_ACCURACY, AI_KY_COMPETITION_RADIANT_ACCURACY,
     AI_KY_TEST_ACCURACY, AI_LOST_EXTRA_WORLDS, AI_MULLIGAN, AI_MULLIGAN_CURVE, AI_REPLY, AI_SEARCH,
@@ -37,7 +37,8 @@ use crate::config::{
 use crate::determinize::{DetGround, DeterminizeOptions, det_ground, determinize_on};
 use crate::evaluate::{
     NextSwing, Prices, activation_prices, attack_hook_prices, awaken_prices, death_prices, evaluate_priced,
-    evolve_prices, infinite_mana_freed, prompt_activation_prices, trigger_prices, turn_hook_prices,
+    evolve_prices, expected_turns_left, infinite_mana_freed, prompt_activation_prices, trap_prices,
+    trigger_prices, turn_hook_prices,
 };
 use crate::lethal::{find_lethal_reaching, trim_lethal};
 use crate::match_::replacements_for;
@@ -247,8 +248,27 @@ fn lane_free(action: &ActionBody) -> ActionBody {
     action
 }
 
-/// A decision's width (AI_SEARCH.fat_*), which makes each `reduce` dearer: its candidates or, if more, the
-/// cards held and in play (a prompt's few answers hide the state).
+/// R7318001: how many of `candidates` a decision's width counts: a card's Tribute sets once per placement,
+/// since which Units a play sacrifices makes no step dearer.
+fn tribute_free_width(candidates: &[ActionBody]) -> usize {
+    let mut seen: IndexSet<ActionBody> = IndexSet::new();
+    for action in candidates {
+        let mut action = action.clone();
+        if let ActionBody::Play {
+            tributes: Some(tributes),
+            ..
+        } = &mut action
+        {
+            tributes.clear();
+        }
+        seen.insert(action);
+    }
+    seen.len()
+}
+
+/// A decision's width (AI_SEARCH.fat_*), which makes each `reduce` dearer: its candidates (R7318001: a
+/// card's Tribute sets counted once, `tribute_free_width`) or, if more, the cards held and in play (a
+/// prompt's few answers hide the state).
 fn fat_width(probe: &GameState, candidates: usize) -> usize {
     let mut size = 0usize;
     for player in PLAYER_IDS {
@@ -538,7 +558,8 @@ pub fn probe_world(public: &GameState, seat: PlayerId, ground: &DetGround) -> Ga
 /// R2424000, R2477000, R2564000, R2565000, R2603000, R2687000, R2688000, R3064000, R4648000, R5247000: every
 /// Death (a backrow card's, a hand Field Spell's), turn hook, Activate, attack hook, Dormant awakening,
 /// Evolve card's evolution and unit's text answering a staged event the seat can read, priced once on the
-/// probe world before any is passed. R4197000: each answer's power at the seat's own prompt that grants one
+/// probe world before any is passed. R7322000: each reveal of the seat's own face-down Traps, its hand's set
+/// first. R4197000: each answer's power at the seat's own prompt that grants one
 /// (Heroic Power's Discover). R5413000: what an infinite-mana card frees each side.
 pub fn decision_prices(probe: &GameState, seat: PlayerId, counter: &dyn NodeCounter) -> Prices {
     let deaths = death_prices(probe, seat, counter);
@@ -549,6 +570,7 @@ pub fn decision_prices(probe: &GameState, seat: PlayerId, counter: &dyn NodeCoun
     let awakenings = awaken_prices(probe, seat, counter);
     let evolutions = evolve_prices(probe, seat, counter);
     let triggers = trigger_prices(probe, seat, counter);
+    let traps = trap_prices(probe, seat, counter);
     Prices {
         deaths,
         turn_hooks,
@@ -557,11 +579,13 @@ pub fn decision_prices(probe: &GameState, seat: PlayerId, counter: &dyn NodeCoun
         awakenings,
         evolutions,
         triggers,
+        traps,
         pool_loss: None,
         infinite_freed: PLAYER_IDS
             .into_iter()
             .map(|player| (player, infinite_mana_freed(probe, player, seat, &AI_EVAL)))
             .collect(),
+        stay_turns: Some(expected_turns_left(probe)),
     }
 }
 
@@ -611,19 +635,24 @@ fn plan(
         return Plan::immediate(answer, DecisionReason::Prompt);
     }
 
-    // 4. Forced. Every determinization shares one read-only part (det_ground).
+    // 4. Forced. Every determinization shares one read-only part (det_ground). An owed sale waits for
+    // step 5 (R7234000).
     let ground = det_ground(&public, seat);
     let probe = probe_world(&public, seat, &ground);
     scratch.candidates = candidate_actions(&probe, seat, Prices::NONE);
+    let mut deferred_forced: Option<ActionBody> = None;
     if scratch.candidates.len() == 1
         && let Some(only) = scratch.candidates.first()
     {
-        return Plan::immediate(only.clone(), DecisionReason::Forced);
+        if lethal_candidate_actions(&probe, seat, Prices::NONE).len() == 1 {
+            return Plan::immediate(only.clone(), DecisionReason::Forced);
+        }
+        deferred_forced = Some(only.clone());
     }
 
     // Fat states get fewer nodes (R186); the searched section (solver, beam, replies) shares one
     // sub-counter, so the replies cannot spend what the beam was denied.
-    let scaled = scaled_budget(budget, fat_width(&probe, scratch.candidates.len()));
+    let scaled = scaled_budget(budget, fat_width(&probe, tribute_free_width(&scratch.candidates)));
     // R4788000: `wide` has room for the solver's reach; the rest draws on `narrow` or `stage`.
     let (reach, section) = lethal_reach(budget, scaled);
     let wide = create_sub_counter(counter, section);
@@ -680,6 +709,10 @@ fn plan(
                 runners_up: Vec::new(),
             };
         }
+    }
+    // R7234000: no lethal, so the owed sale.
+    if let Some(only) = deferred_forced {
+        return Plan::immediate(only, DecisionReason::Forced);
     }
 
     // 6. The beam on determinization 0, keeping back enough to score the finalists on every world.

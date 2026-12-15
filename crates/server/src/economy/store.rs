@@ -680,6 +680,19 @@ impl Tx<'_> {
         economy_dispatch!(self, game_jlore_totals(profile_id, from, until, reference))
     }
 
+    pub async fn economy_game_jlore_totals_many(
+        &mut self,
+        profile_ids: &[&str],
+        from: i64,
+        until: i64,
+        reference: &str,
+    ) -> StoreResult<Vec<GameJloreTotals>> {
+        if profile_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        economy_dispatch!(self, game_jlore_totals_many(profile_ids, from, until, reference))
+    }
+
     /// §14.3, §14.5, §14.6: the account's packs and tokens, by item and key.
     pub async fn economy_inventory_get(&mut self, profile_id: &str) -> StoreResult<Vec<InventoryEntry>> {
         economy_dispatch!(self, inventory_get(profile_id))
@@ -1136,6 +1149,13 @@ pub fn remove_economy_rows(tables: &mut EconomyTables, profile_id: &str) {
 
 // Postgres (migration 0045)
 
+/// R2210000: one day's quest rows of one change and reason, a range of migration 0116's index
+/// (`tests/store/quest_plans.rs`).
+pub const QUESTS_REMOVED_COUNT_SQL: &str = "select count(*)::bigint from public.quest_grants
+  where profile_id = $1::uuid and change = $2::text and reason = $3::text
+    and at >= to_timestamp($4::double precision / 1000.0)
+    and at < to_timestamp($5::double precision / 1000.0)";
+
 mod pg {
     use sqlx::Row;
     use sqlx::postgres::PgRow;
@@ -1304,6 +1324,56 @@ mod pg {
         .fetch_one(&mut **t)
         .await?;
         Ok(GameJloreTotals { day, reference })
+    }
+
+    pub async fn game_jlore_totals_many(
+        t: &mut PgTx<'_>,
+        profile_ids: &[&str],
+        from: i64,
+        until: i64,
+        reference: &str,
+    ) -> Result<Vec<GameJloreTotals>, StoreError> {
+        let known: Vec<String> = profile_ids
+            .iter()
+            .filter(|id| is_uuid(id))
+            .map(|id| id.to_ascii_lowercase())
+            .collect();
+        if known.is_empty() {
+            return Ok(vec![GameJloreTotals::default(); profile_ids.len()]);
+        }
+        run_as(t, None).await?;
+        let rows = sqlx::query(
+            "select profile_id::text as profile_id,
+                    coalesce(sum(delta), 0)::bigint as day,
+                    coalesce(sum(delta) filter (where ref = $5::text), 0)::bigint as reference
+               from public.jlore_grants
+              where profile_id = any($1::uuid[]) and reason = $2::text
+                and at >= to_timestamp($3::double precision / 1000.0)
+                and at < to_timestamp($4::double precision / 1000.0)
+              group by profile_id",
+        )
+        .bind(known)
+        .bind(literal(&JloreReason::Game)?)
+        .bind(from)
+        .bind(until)
+        .bind(reference)
+        .fetch_all(&mut **t)
+        .await?;
+        let mut found: std::collections::BTreeMap<String, GameJloreTotals> =
+            std::collections::BTreeMap::new();
+        for row in &rows {
+            found.insert(
+                row.try_get::<String, _>("profile_id")?,
+                GameJloreTotals {
+                    day: row.try_get("day")?,
+                    reference: row.try_get("reference")?,
+                },
+            );
+        }
+        Ok(profile_ids
+            .iter()
+            .map(|id| found.get(&id.to_ascii_lowercase()).copied().unwrap_or_default())
+            .collect())
     }
 
     pub async fn inventory_get(
@@ -1916,7 +1986,7 @@ mod pg {
         Ok(())
     }
 
-    /// One aggregate over the profile's rows (`quest_grants_profile_idx` leads it).
+    /// `super::QUESTS_REMOVED_COUNT_SQL`.
     pub async fn quests_removed_count(
         t: &mut PgTx<'_>,
         profile_id: &str,
@@ -1924,19 +1994,14 @@ mod pg {
         until: i64,
     ) -> Result<i64, StoreError> {
         run_as(t, Some(profile_id)).await?;
-        Ok(sqlx::query_scalar(
-            "select count(*)::bigint from public.quest_grants
-              where profile_id = $1::uuid and change = $2::text and reason = $3::text
-                and at >= to_timestamp($4::double precision / 1000.0)
-                and at < to_timestamp($5::double precision / 1000.0)",
-        )
-        .bind(profile_id)
-        .bind(literal(&QuestChange::Removed)?)
-        .bind(literal(&EconomyReason::Quest)?)
-        .bind(from)
-        .bind(until)
-        .fetch_one(&mut **t)
-        .await?)
+        Ok(sqlx::query_scalar(super::QUESTS_REMOVED_COUNT_SQL)
+            .bind(profile_id)
+            .bind(literal(&QuestChange::Removed)?)
+            .bind(literal(&EconomyReason::Quest)?)
+            .bind(from)
+            .bind(until)
+            .fetch_one(&mut **t)
+            .await?)
     }
 
     pub async fn cosmetics_get(t: &mut PgTx<'_>, profile_id: &str) -> Result<OwnedCosmetics, StoreError> {
@@ -2952,6 +3017,33 @@ mod fake {
             }
         }
         Ok(totals)
+    }
+
+    pub fn game_jlore_totals_many(
+        f: &mut FakeTx<'_>,
+        profile_ids: &[&str],
+        from: i64,
+        until: i64,
+        reference: &str,
+    ) -> Result<Vec<GameJloreTotals>, StoreError> {
+        let tables = call(f, "economy.wallets.gameTotalsMany")?;
+        Ok(profile_ids
+            .iter()
+            .map(|profile_id| {
+                let mut totals = GameJloreTotals::default();
+                for grant in tables.jlore_grants.iter().filter(|grant| {
+                    grant.profile_id == *profile_id
+                        && grant.reason == JloreReason::Game
+                        && (from..until).contains(&grant.at)
+                }) {
+                    totals.day += grant.delta;
+                    if grant.reference.as_deref() == Some(reference) {
+                        totals.reference += grant.delta;
+                    }
+                }
+                totals
+            })
+            .collect())
     }
 
     pub fn inventory_get(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Vec<InventoryEntry>, StoreError> {

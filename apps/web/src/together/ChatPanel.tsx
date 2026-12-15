@@ -84,6 +84,11 @@ export function ChatPanel({
   const [reason, setReason] = useState<ReportReason>("harassment");
   const [reported, setReported] = useState<ReadonlySet<string>>(() => new Set());
   const list = useRef<HTMLOListElement>(null);
+  /** What the latest committed render holds, so a newest-page read judges reach against it (R1384000). */
+  const latestHeld = useRef<readonly ChatMessage[]>(messages);
+  useEffect(() => {
+    latestHeld.current = messages;
+  }, [messages]);
   const input = useRef<HTMLInputElement>(null);
   /** #4444: the gap above the oldest message when an earlier page was asked for. */
   const anchor = useRef<number | null>(null);
@@ -110,12 +115,33 @@ export function ChatPanel({
       attempt(() => getChat(friendId)).then(
         (page) => {
           if (canceled) return;
+          const wasFirst = first;
+          first = false;
+          // R1384000: a newest page that does not reach the held messages replaces them, so "Show earlier"
+          // carries on under the page instead of under the old messages, which would skip the gap between.
+          // Reach is judged on the page as answered, before the R2120000 filter below: a filtered page can
+          // look short while the true page is full. The page reaches what is held when nothing is held, when
+          // it is short (`nextCursor === null`, so nothing older exists), or when its oldest message is not
+          // newer than the newest held one (`byTime`, the conversation's order).
+          const heldNow = latestHeld.current;
+          const answered = page.messages;
+          let reaches = heldNow.length === 0 || page.nextCursor === null || answered.length === 0;
+          if (!reaches) {
+            const oldest = answered.reduce((a, b) => (byTime(a, b) <= 0 ? a : b));
+            const newest = heldNow.reduce((a, b) => (byTime(a, b) >= 0 ? a : b));
+            reaches = byTime(oldest, newest) <= 0;
+          }
           // R2120000: while a send is open the player's own messages wait for the sends' answers, so a message a
           // read brings back before its send has answered is not drawn beside its pending copy.
-          const fresh = sendsOpen.current === 0 ? page.messages : page.messages.filter((message) => message.from === friendId);
-          setMessages((held) => mergeMessages(held, fresh));
-          if (first) setEarlier(page.nextCursor);
-          first = false;
+          const fresh =
+            sendsOpen.current === 0 ? answered : answered.filter((message) => message.from === friendId);
+          if (reaches) {
+            setMessages((held) => mergeMessages(held, fresh));
+            if (wasFirst) setEarlier(page.nextCursor);
+          } else {
+            setMessages([...fresh].sort(byTime));
+            setEarlier(page.nextCursor);
+          }
           setLoaded(true);
           setReadFailure(null);
         },

@@ -55,7 +55,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Checkout the default branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -113,7 +113,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Checkout the default branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -123,7 +123,7 @@ jobs:
         id: mergiraf
         working-directory: bot
         run: harness mergiraf | tee -a "$GITHUB_OUTPUT"
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6
         id: cache
         with:
           path: ${{ steps.mergiraf.outputs.dir }}/bin
@@ -137,7 +137,7 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
         working-directory: bot
         run: harness mergiraf --install
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v6
         if: steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
         with:
           path: ${{ steps.mergiraf.outputs.dir }}/bin

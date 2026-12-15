@@ -1195,6 +1195,22 @@
   padding: 4px;
 }
 
+/* #7222: the sheet's grid windows its rows like the pool's: only the rows near the view mount, each
+   placed tile in its own cell, while the row tracks hold every row's place so the scrollbar and
+   every card's place stay the whole pile's. Rows are not one height (a Play button or play reason
+   stands under some faces), so unlike the pool's placed cells these stay in the grid's flow and each
+   track grows past face height where its tiles need it (`sheetRowTracks` in CardList.tsx): an
+   absolutely placed tile of face height would paint a taller tile's controls under the next row's
+   tile, hiding and unclicking them. Nothing here clips paint, for the same reason. */
+.inspect-list-grid--sheet.inspect-list-grid--virtual {
+  position: relative;
+  overflow-anchor: none;
+}
+
+.inspect-list-placed {
+  min-width: 0;
+}
+
 .inspect-list-item {
   display: contents;
 }

@@ -1430,3 +1430,64 @@ mod r113_a_question_mid_attack_summon_owes_the_rest {
         );
     }
 }
+
+/// R1200: a Mayor's rebuilt play draws its last `target` within that declaration's bounds.
+#[test]
+fn r1200_the_last_target_declaration_draws_from_its_min_up_to_its_max() {
+    let mut state = playing("mb22-tricky");
+    put_at(&mut state, &fx::mayor.id, unit_slot(P1, 1));
+    clear_hands(&mut state);
+    let tricky = in_hand(&mut state, &fx::tricky.id, P1, 1).remove(0);
+    let decls = [TargetDecl::target(1, 3, json!({ "of": ["unit", "hero"] }))];
+    let counts: IndexSet<usize> = (0..40)
+        .map(|seed| {
+            let mut rng = create_rng(&format!("r1200-last-{seed}"), 0);
+            jackioh_engine::play_choices::with_drawn_target_picks(
+                &state,
+                &mut rng,
+                P1,
+                &tricky,
+                &decls,
+                &[],
+                &[],
+            )
+            .expect("drawn")
+            .len()
+        })
+        .collect();
+    assert!(counts.iter().all(|count| (1..=3).contains(count)), "{counts:?}");
+    assert!(
+        counts.iter().any(|count| *count > 1),
+        "never above its min: {counts:?}"
+    );
+}
+
+/// R1200: a hand pick before a drawn `target` keeps its slice; the draw follows it.
+#[test]
+fn r1200_a_given_pick_before_a_drawn_target_keeps_its_slice() {
+    let mut state = playing("mb22-tricky");
+    put_at(&mut state, &fx::mayor.id, unit_slot(P1, 1));
+    clear_hands(&mut state);
+    let tricky = in_hand(&mut state, &fx::tricky.id, P1, 1).remove(0);
+    let pick = in_hand(&mut state, &fx::ally.id, P1, 1).remove(0);
+    let decls = [
+        TargetDecl::hand(1, 1, json!({ "of": ["hand"] })),
+        TargetDecl::target(1, 1, json!({ "of": ["unit", "hero"] })),
+    ];
+    let given = [Selection::Instance {
+        instance_id: pick.id.clone(),
+    }];
+    let mut rng = create_rng("r1200-given-first", 0);
+    let drawn = jackioh_engine::play_choices::with_drawn_target_picks(
+        &state,
+        &mut rng,
+        P1,
+        &tricky,
+        &decls,
+        &given,
+        &[],
+    )
+    .expect("the given pick and one drawn");
+    assert_eq!(drawn.len(), 2);
+    assert_eq!(drawn[0], given[0]);
+}

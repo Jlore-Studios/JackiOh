@@ -4,7 +4,7 @@
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
-use super::harness::{both, cry_script, static_script};
+use super::harness::both;
 
 /// A (0) 1/3 textless Unit.
 pub const PLAIN: &str = "geo-plain";
@@ -91,7 +91,10 @@ fn card(index: u32, id: &str, type_: &str, stats: Option<(i32, i32)>, keywords: 
 }
 
 fn flagged(flags: StaticFlags) -> Script {
-    static_script(flags)
+    Script {
+        static_flags: Some(flags),
+        ..Script::default()
+    }
 }
 
 /// A Spell aimed at one Unit, its Cry what `make` builds.
@@ -128,11 +131,14 @@ fn aura_script() -> Script {
 
 /// The untargeted blast: 2 to every enemy Unit.
 fn blast_script() -> Script {
-    cry_script(|_ctx| {
-        vec![effects::damage_all(json_as(
-            json!({ "amount": 2, "side": "enemy" }),
-        ))]
-    })
+    Script {
+        cry: Some(hook(|_ctx| {
+            vec![effects::damage_all(json_as(
+                json!({ "amount": 2, "side": "enemy" }),
+            ))]
+        })),
+        ..Script::default()
+    }
 }
 
 /// The targeted bolt: 3 to the chosen Unit.
@@ -142,16 +148,24 @@ fn bolt_script() -> Script {
 
 /// The crier: 1 to each enemy Unit.
 fn crier_script() -> Script {
-    cry_script(|_ctx| {
-        vec![effects::damage_all(json_as(
-            json!({ "amount": 1, "side": "enemy" }),
-        ))]
-    })
+    Script {
+        cry: Some(hook(|_ctx| {
+            vec![effects::damage_all(json_as(
+                json!({ "amount": 1, "side": "enemy" }),
+            ))]
+        })),
+        ..Script::default()
+    }
 }
 
 /// The mother: summon a plain one.
 fn mother_script() -> Script {
-    cry_script(|_ctx| vec![effects::summon(json_as(json!({ "defId": PLAIN })))])
+    Script {
+        cry: Some(hook(|_ctx| {
+            vec![effects::summon(json_as(json!({ "defId": PLAIN })))]
+        })),
+        ..Script::default()
+    }
 }
 
 /// The arc: 2 to the chosen Unit, chaining at random to adjacent ones.
@@ -203,16 +217,25 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
     all.insert(
         HOLE.to_string(),
         CardScripts {
-            base: cry_script(|_ctx| vec![effects::open_black_hole(json_as(json!({})))]),
-            radiant: cry_script(|_ctx| {
-                vec![effects::open_black_hole(json_as(json!({ "opponentOnly": true })))]
-            }),
+            base: Script {
+                cry: Some(hook(|_ctx| vec![effects::open_black_hole(json_as(json!({})))])),
+                ..Script::default()
+            },
+            radiant: Script {
+                cry: Some(hook(|_ctx| {
+                    vec![effects::open_black_hole(json_as(json!({ "opponentOnly": true })))]
+                })),
+                ..Script::default()
+            },
         },
     );
     all.insert(
         SLASH.to_string(),
         CardScripts {
-            base: cry_script(|_ctx| vec![effects::slash_board(json_as(json!({})))]),
+            base: Script {
+                cry: Some(hook(|_ctx| vec![effects::slash_board(json_as(json!({})))])),
+                ..Script::default()
+            },
             radiant: Script {
                 cry: Some(hook(|_ctx| vec![effects::ask_slash_lane(SLASH_STEP)])),
                 resume: IndexMap::from([(

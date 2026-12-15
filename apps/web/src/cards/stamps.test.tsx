@@ -3,7 +3,7 @@
 // Created card none. Where the stamp sits, clear of every part, only a browser can measure
 // (e2e/cypress/component/proficiency-stamp.cy.tsx); its colours are held out of Radiant's gold by cosmetics.test.tsx.
 
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
@@ -16,6 +16,7 @@ import { DEFAULT_CARD_COSMETICS, resetCosmeticsForTests } from "./cosmetics.ts";
 import { TheirCopy, createLoadoutsHolder, parseCardLoadouts, type SeatLoadout } from "./loadouts.ts";
 import { MinionFace } from "./MinionFace.tsx";
 import { faceModel, type FaceModel } from "./model.ts";
+import { BADGE_BUBBLE_TESTID } from "../game/badgeBubble.tsx";
 import { ProficiencyStamp } from "./ProficiencyStamp.tsx";
 import { STAMP_LEVELS, isStampLevel, replaceOwnProficiency, resetProficiencyForTests } from "./stamps.ts";
 
@@ -211,6 +212,21 @@ describe("R3013002 a card's stamp on its faces", () => {
     });
     expect(page.p1.stamps).toEqual({ "core-004": 5 });
     expect(page.p2.stamps).toBeUndefined();
+  });
+});
+
+describe("#7349 the stamp's name on touch", () => {
+  it("#7349 tapping the proficiency stamp reads its name", () => {
+    const { container } = render(<ProficiencyStamp level={3} />);
+    const stamp = container.querySelector(".cf-stamp");
+    if (stamp === null) throw new Error("a stamp for level 3");
+    const label = stamp.getAttribute("title");
+    expect(label).toBe("Level 3 stamp");
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+    fireEvent.click(stamp);
+    expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toHaveTextContent(label ?? "");
+    expect(stamp).toHaveAttribute("title", label);
+    expect(stamp).toHaveAttribute("aria-label", label);
   });
 });
 

@@ -42,6 +42,9 @@ function mediaQueries(css: string): string[] {
 
 const BAR = ":is(.screen-nav, .landing-corner)";
 
+/** R7362000: Back and Account as glyphs. */
+const NARROW_PHONE = "(max-width: 359px)";
+
 describe("#3189 the top bar's one skin", () => {
   it("#3189 one shared rule gives both bars' controls their skin, their hover, and their round and text shapes", () => {
     const css = sheet("routes/top-bar.css");
@@ -148,7 +151,8 @@ describe("R3218000 the top bar's one layout", () => {
     const css = sheet("routes/top-bar.css");
     const queries = mediaQueries(css);
     expect(queries.length).toBeGreaterThan(0);
-    for (const query of queries) expect(query).toBe("(max-width: 600px)");
+    // R7362000
+    for (const query of queries) expect(["(max-width: 600px)", NARROW_PHONE]).toContain(query);
     expect(sheet("index.css")).toContain("@media (pointer: coarse), (max-width: 600px)");
     for (const file of ["settings/settings.css", "i18n/language.css", "economy/jlore-pill.css", "together/together.css"]) {
       for (const [, body = ""] of sheet(file).matchAll(/@media \(max-width: 560px\) \{([\s\S]*?)\n\}/g)) {
@@ -163,5 +167,36 @@ describe("R3218000 the top bar's one layout", () => {
     for (const token of ["--radius-pill", "--radius-round", "--motion-fast", "--ease-standard", "--hit-min"]) {
       expect(css, token).toContain(`var(${token})`);
     }
+  });
+});
+
+describe("R7362000 the bar on a 320 px phone", () => {
+  function narrow(css: string): string {
+    const at = css.indexOf(`@media ${NARROW_PHONE} {`);
+    expect(at, NARROW_PHONE).toBeGreaterThanOrEqual(0);
+    return css.slice(at, css.indexOf("\n}", at));
+  }
+
+  it("R7362000 under 360 px Back and Account are their glyph alone in a --hit-min circle, the word their hidden name", () => {
+    const css = sheet("routes/top-bar.css");
+    const rules = narrow(css);
+    const pill = block(rules, `${BAR} .top-bar-button.top-bar-button--text.top-bar-button--compact`);
+    expect(pill).toContain("width: var(--hit-min);");
+    expect(pill).toContain("min-width: var(--hit-min);");
+    expect(pill).toContain("padding: 0;");
+    expect(pill).toContain("border-radius: var(--radius-round);");
+    expect(block(rules, `${BAR} .top-bar-button--compact .top-bar-button__glyph`)).toContain("display: block;");
+    const word = block(rules, `${BAR} .top-bar-button--compact .top-bar-button__word`);
+    // Clipped, so the word stays the name.
+    expect(word).toContain("clip-path: inset(50%);");
+    expect(word).toContain("width: 1px;");
+    expect(word).not.toContain("display: none");
+    expect(block(css, `.top-bar-button__glyph,\n${BAR} .top-bar-button__glyph`)).toContain("display: none;");
+  });
+
+  it("R7362000 on a phone the end group's controls sit --space-4 apart, so Back, the pill, the bell and the gear share a row", () => {
+    const css = sheet("routes/top-bar.css");
+    const phone = css.slice(css.indexOf("@media (max-width: 600px) {"));
+    expect(block(phone, ".screen-nav__end")).toContain("gap: var(--space-4);");
   });
 });

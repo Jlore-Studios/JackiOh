@@ -10,14 +10,14 @@ use crate::config::{
     ASSAULT_FEWER_OPENING, ASSAULT_FEWER_OPENING_LEVELS, ASSAULT_HERO_HEALTH, ASSAULT_HISTORY_DAYS,
     ASSAULT_LEVELS, ASSAULT_SET, ASSAULT_START_SLOTS, ASSAULT_UPGRADES,
 };
-use jackioh_engine::catalog::{deckable, registered_catalog};
+use jackioh_engine::catalog::{deckable_pool, registered_catalog};
 use jackioh_engine::config::{HUMAN_HANDICAP, Handicap, PERCENT};
 use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::{PrintedRarity, Rarity};
 
 /// The file's doctrines and IA11's counts per group (neutral `[10, 8, 4, 2, 0]`, each doctrine
 /// `[9, 7, 5, 2, 1]`) as cards `ia-<group>-<rarity>-<n>`, plus twelve Commanders (IA12.10), two cards each.
-fn set_content() -> AssaultContent {
+pub(crate) fn set_content() -> AssaultContent {
     let file = content_file();
     let slots = [
         Rarity::Common,
@@ -730,15 +730,13 @@ fn a_commander_whose_cards_the_content_lacks_deals_no_day() {
 
 fn human_deck() -> Vec<String> {
     jackioh_cards::register_all();
-    registered_catalog()
-        .values()
-        .filter(|def| deckable(def))
+    deckable_pool(registered_catalog())
         .take(25)
         .map(|def| def.id.clone())
         .collect()
 }
 
-fn record_for(date: &str, attempts: u32) -> AssaultRecord {
+pub(crate) fn record_for(date: &str, attempts: u32) -> AssaultRecord {
     AssaultRecord {
         date: date.into(),
         attempts,
@@ -746,7 +744,7 @@ fn record_for(date: &str, attempts: u32) -> AssaultRecord {
     }
 }
 
-fn setup_for(date: &str, attempt: u32, start_level: u8) -> AssaultSetup {
+pub(crate) fn setup_for(date: &str, attempt: u32, start_level: u8) -> AssaultSetup {
     AssaultSetup {
         date: date.into(),
         deck: human_deck(),
@@ -756,7 +754,7 @@ fn setup_for(date: &str, attempt: u32, start_level: u8) -> AssaultSetup {
     }
 }
 
-fn day_for(content: &AssaultContent, date: &str) -> AssaultDay {
+pub(crate) fn day_for(content: &AssaultContent, date: &str) -> AssaultDay {
     assault_day(date, content).expect("the synthetic content deals")
 }
 

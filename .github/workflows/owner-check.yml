@@ -40,7 +40,7 @@ jobs:
       contents: read
       issues: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
           sparse-checkout: |
@@ -55,6 +55,8 @@ jobs:
           PIPELINE_OWNER: ${{ vars.PIPELINE_OWNER }}
           RELEASE_LINE_OWNER: ${{ vars.RELEASE_LINE_OWNER }}
           POST: ${{ github.event_name == 'schedule' || inputs.post }}
+          # Who its issue for a person is assigned to as it opens (#6078).
+          ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
         run: |
           set -euo pipefail
           flags=()

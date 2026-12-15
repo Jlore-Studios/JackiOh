@@ -4,7 +4,7 @@
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
-use super::harness::{both, static_script};
+use super::harness::both;
 
 /// A (0) Spell with Woozy 2.
 pub const WOOZY_SPELL: &str = "e5-woozy-spell";
@@ -126,21 +126,27 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
         ),
         (
             REACTOR,
-            static_script(StaticFlags {
-                infinite_mana: Some(true),
-                ..StaticFlags::default()
-            }),
+            Script {
+                static_flags: Some(StaticFlags {
+                    infinite_mana: Some(true),
+                    ..StaticFlags::default()
+                }),
+                ..Script::default()
+            },
         ),
         (
             SLEEPY_REACTOR,
-            static_script(StaticFlags {
-                infinite_mana: Some(true),
-                slumber: Some(SlumberText {
-                    turns: Some(1),
-                    wakes_by: None,
+            Script {
+                static_flags: Some(StaticFlags {
+                    infinite_mana: Some(true),
+                    slumber: Some(SlumberText {
+                        turns: Some(1),
+                        wakes_by: None,
+                    }),
+                    ..StaticFlags::default()
                 }),
-                ..StaticFlags::default()
-            }),
+                ..Script::default()
+            },
         ),
     ];
     let mut all: IndexMap<String, CardScripts> = entries

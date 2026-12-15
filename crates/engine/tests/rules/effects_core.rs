@@ -16,7 +16,7 @@ use jackioh_engine::{
 
 use super::fixtures::combat::{plain, spikey_pillow, taunter};
 use super::fixtures::harness::{
-    Bench, cry_script, events_of_type, in_hand, new_game, put_at, put_radiant, set_library, slot,
+    Bench, events_of_type, in_hand, new_game, put_at, put_radiant, set_library, slot,
 };
 use super::fixtures::scripts::{anti_oneshot, stockpile};
 use crate::rules::fixtures::harness::{json_of, live, live_mut, matches_object};
@@ -51,11 +51,14 @@ fn castable() -> CardDef {
 }
 
 fn castable_script() -> Script {
-    cry_script(|_ctx| {
-        vec![damage(json_as(
-            json!({ "to": { "of": "enemyHero" }, "amount": 2 }),
-        ))]
-    })
+    Script {
+        cry: Some(hook(|_ctx| {
+            vec![damage(json_as(
+                json!({ "to": { "of": "enemyHero" }, "amount": 2 }),
+            ))]
+        })),
+        ..Script::default()
+    }
 }
 
 fn ec_scripts() -> IndexMap<String, CardScripts> {

@@ -1924,4 +1924,147 @@ begin
     array_to_string(open_tables, ' and ');
 end $$;
 
+\echo '=== CHECK 32 (#7238): migration 0115''s index exists, and a lobby''s close or start finds its invitees through it ==='
+-- When a host closes a private lobby or starts its game, lobby::tell_invite_gone takes the invite off every
+-- invited friend's feed (R5476000), and notifications_invitees (src/notifications/store.rs, INVITEES_SQL)
+-- finds them: the profiles holding a `lobbyInvite` row about the lobby's code, across every account's feed.
+-- Migration 0115's notifications_lobby_invite_subject_idx is keyed on subject and partial on the query's
+-- literal `kind = 'lobbyInvite'`; 0093's indexes all lead with another column, so without it the read walks
+-- the table. First the index is held to its shape. Then, over 300 accounts' analysed feeds of 40 rows each,
+-- of every kind and mostly not invites, with a few invites spread over ten lobby codes, and with sequential
+-- scans priced out, the probe must read no notifications whole and must seek the index on `subject =`: an
+-- Index Cond, never a Filter, which is what `is not distinct from` (no btree operator) would leave. The
+-- probe is store.rs's query with its bind as a literal: an edit there edits it here too. The generic plan
+-- the server prepares is held by tests/store/notifications_plans.rs. Rolled back, as CHECK 21.
+do $$
+declare
+  definition text;
+begin
+  select indexdef into definition from pg_indexes
+   where schemaname = 'public' and indexname = 'notifications_lobby_invite_subject_idx';
+  if not found then
+    raise exception 'FAIL (CHECK 32): index public.notifications_lobby_invite_subject_idx is missing';
+  end if;
+  if definition !~ 'ON public\.notifications USING btree \(subject\) WHERE \(kind = ''lobbyInvite''::text\)$' then
+    raise exception E'FAIL (CHECK 32): index public.notifications_lobby_invite_subject_idx is not the shape migration 0115 built:\n%', definition;
+  end if;
+  raise notice 'OK (CHECK 32): notifications_lobby_invite_subject_idx is (subject) where kind = ''lobbyInvite''';
+end $$;
+begin;
+insert into auth.users (id, email, email_confirmed_at)
+  select gen_random_uuid(), format('check-32-%s@example.test', n), now() from generate_series(1, 300) as n;
+insert into public.notifications (profile_id, kind, subject, created_at)
+  select u.id,
+         case when n % 20 = 0 then 'lobbyInvite'
+              else (array['dailyMove', 'dailyEnded', 'dailyChallenge', 'dailyAnswered', 'friendRequest',
+                          'friendAccepted', 'replayShared'])[n % 7 + 1] end,
+         case when n % 20 = 0 then format('C32-%s', (u.k + n) % 10) else format('check-32-%s-%s', u.k, n) end,
+         1000000000000 + n
+    from (select id, row_number() over (order by id) as k from auth.users where email like 'check-32-%') u
+   cross join generate_series(1, 40) as n;
+analyze public.notifications;
+do $$
+declare
+  plan_text text;
+  line      text;
+begin
+  if (select count(*) from public.notifications where kind = 'lobbyInvite' and subject = 'C32-3') = 0 then
+    raise exception 'FAIL (CHECK 32): the seed holds no invite for the probe''s code, so this check measured nothing';
+  end if;
+  -- Local to this file's transaction, which the rollback below ends.
+  perform set_config('enable_seqscan', 'off', true);
+  for line in execute
+    'explain (costs off) select distinct profile_id::text as profile_id from public.notifications
+       where kind = ''lobbyInvite'' and subject = ''C32-3''::text' loop
+    plan_text := coalesce(plan_text, '') || line || E'\n';
+  end loop;
+  if plan_text ~ 'Seq Scan on notifications\M' then
+    raise exception E'FAIL (CHECK 32): the invitees read walks every account''s feed:\n%', plan_text;
+  end if;
+  if plan_text !~ '\mnotifications_lobby_invite_subject_idx\M'
+     or plan_text !~ 'Index Cond: [^\n]*\msubject = ' then
+    raise exception E'FAIL (CHECK 32): the invitees read does not seek notifications_lobby_invite_subject_idx on subject:\n%',
+      plan_text;
+  end if;
+  raise notice 'OK (CHECK 32): the invitees read seeks % on subject and reads no feed whole',
+    'notifications_lobby_invite_subject_idx';
+end $$;
+rollback;
+
+\echo '=== CHECK 33 (#7237): migration 0116''s index exists, and the day''s quest replaces are counted through it ==='
+-- GET /api/quests and every replace ask replaces_left (src/economy/quests.rs) how many replaces the account
+-- has left today (R2210000), and quests_removed_count (src/economy/store.rs, QUESTS_REMOVED_COUNT_SQL)
+-- counts the account's `removed` rows with reason `quest` inside the UTC day. Migration 0116's
+-- quest_grants_profile_change_reason_at_idx is keyed on the query's three equalities and then `at`; 0045's
+-- (profile_id, id) is the only other index, and through it the count reads every row the account ever
+-- wrote and filters by change, reason and day. First the index is held to its shape. Then, over 20
+-- accounts of 3,000 analysed rows each (mostly `progressed` and `arrived`, one in 100 a replace), three
+-- hours apart over 375 days, with sequential scans priced out, both day bounds must be an Index Cond of
+-- the index, never a Filter. The probe is a copy of store.rs's query with its binds as literals: an edit
+-- there must be made here too. The generic plan the server prepares is held by tests/store/quest_plans.rs,
+-- which runs the query itself. Rolled back, as CHECK 21.
+do $$
+declare
+  definition text;
+begin
+  select indexdef into definition from pg_indexes
+   where schemaname = 'public' and indexname = 'quest_grants_profile_change_reason_at_idx';
+  if not found then
+    raise exception 'FAIL (CHECK 33): index public.quest_grants_profile_change_reason_at_idx is missing';
+  end if;
+  if definition !~ 'ON public\.quest_grants USING btree \(profile_id, change, reason, at\)$' then
+    raise exception E'FAIL (CHECK 33): index public.quest_grants_profile_change_reason_at_idx is not the shape migration 0116 built:\n%', definition;
+  end if;
+  raise notice 'OK (CHECK 33): quest_grants_profile_change_reason_at_idx is (profile_id, change, reason, at)';
+end $$;
+begin;
+insert into auth.users (id, email, email_confirmed_at)
+  select gen_random_uuid(), format('check-33-%s@example.test', n), now() from generate_series(1, 20) as n;
+insert into public.quest_grants (profile_id, quest_id, change, progress, reason, at)
+  select u.id, format('check-33-%s', n % 7),
+         case when n % 100 = 0 then 'removed' when n % 3 = 0 then 'arrived' else 'progressed' end,
+         case when n % 100 <> 0 and n % 3 <> 0 then 1 else 0 end,
+         case when n % 100 = 0 then 'quest' else 'game' end,
+         now() - make_interval(hours => n * 3)
+    from auth.users u cross join generate_series(1, 3000) as n
+   where u.email like 'check-33-%';
+analyze public.quest_grants;
+do $$
+declare
+  day_ms    constant bigint := 24 * 3600 * 1000;
+  from_ms   constant bigint :=
+    (extract(epoch from date_trunc('day', clock_timestamp() at time zone 'utc')) * 1000)::bigint;
+  until_ms  constant bigint := from_ms + day_ms;
+  profile   uuid;
+  plan_text text := '';
+  line      text;
+begin
+  select id into profile from auth.users where email = 'check-33-1@example.test';
+  if (select count(*) from public.quest_grants where profile_id = profile and change = 'removed') = 0 then
+    raise exception 'FAIL (CHECK 33): the seed holds no replace for the probe''s account, so this check measured nothing';
+  end if;
+  -- Local to this file's transaction, which the rollback below ends.
+  perform set_config('enable_seqscan', 'off', true);
+  for line in execute format(
+    'explain select count(*)::bigint from public.quest_grants
+       where profile_id = %L::uuid and change = %L::text and reason = %L::text
+         and at >= to_timestamp(%s::double precision / 1000.0)
+         and at < to_timestamp(%s::double precision / 1000.0)', profile, 'removed', 'quest', from_ms, until_ms) loop
+    plan_text := plan_text || line || E'\n';
+  end loop;
+  if plan_text ~ 'Seq Scan on quest_grants\M' then
+    raise exception E'FAIL (CHECK 33): the replaces count reads the quest ledger whole:\n%', plan_text;
+  end if;
+  if plan_text !~ '\mquest_grants_profile_change_reason_at_idx\M'
+     or plan_text !~ 'Index Cond: [^\n]*\mat >= '
+     or plan_text !~ 'Index Cond: [^\n]*\mat < '
+     or plan_text ~ 'Filter: [^\n]*\mat [<>]' then
+    raise exception E'FAIL (CHECK 33): the replaces count filters the account''s rows by day instead of reading the day through quest_grants_profile_change_reason_at_idx:\n%',
+      plan_text;
+  end if;
+  raise notice 'OK (CHECK 33): the replaces count reads one day of one account''s quest rows through % and filters no day',
+    'quest_grants_profile_change_reason_at_idx';
+end $$;
+rollback;
+
 \echo '=== ALL CHECKS RAN ==='

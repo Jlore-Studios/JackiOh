@@ -13,7 +13,7 @@ use jackioh_engine::effects;
 use jackioh_engine::prelude::{freeze, freeze_all};
 use jackioh_engine::testkit::*;
 
-use super::harness::{both, cry_script};
+use super::harness::both;
 
 fn def(index: u32, name: &str, type_: &str, keywords: Value) -> CardDef {
     let (face, radiant) = if type_ == "Unit" {
@@ -89,15 +89,17 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         ),
         (
             blizzard.id.clone(),
-            both(cry_script(|_ctx| {
-                vec![freeze_all(json_as(json!({ "side": "enemy" })))]
-            })),
+            both(Script {
+                cry: Some(hook(|_ctx| vec![freeze_all(json_as(json!({ "side": "enemy" })))])),
+                ..Script::default()
+            }),
         ),
         (
             frost.id.clone(),
-            both(cry_script(|_ctx| {
-                vec![freeze_all(json_as(json!({ "side": "enemy" })))]
-            })),
+            both(Script {
+                cry: Some(hook(|_ctx| vec![freeze_all(json_as(json!({ "side": "enemy" })))])),
+                ..Script::default()
+            }),
         ),
         (
             shiver.id.clone(),
@@ -164,11 +166,14 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         ),
         (
             goad.id.clone(),
-            both(cry_script(|_ctx| {
-                vec![effects::forced_attacks_on(json_as(
-                    json!({ "target": { "of": "enemyHero" }, "attackers": "self" }),
-                ))]
-            })),
+            both(Script {
+                cry: Some(hook(|_ctx| {
+                    vec![effects::forced_attacks_on(json_as(
+                        json!({ "target": { "of": "enemyHero" }, "attackers": "self" }),
+                    ))]
+                })),
+                ..Script::default()
+            }),
         ),
         (
             rally.id.clone(),

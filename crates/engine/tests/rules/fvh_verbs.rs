@@ -6,7 +6,6 @@
 //! returning swap (R5238013). `install` registers each test's catalog: (0) fillers, then its cards; ids
 //! `fvhv-…`.
 
-use crate::rules::fixtures::harness::{cry_script, static_script};
 use jackioh_engine::effects;
 use jackioh_engine::prelude::*;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -143,7 +142,10 @@ fn chosen_ids(ctx: &EffectContext<'_>) -> Vec<String> {
 
 /// A Spell whose Cry is `effect`, fresh each play.
 fn cast(effect: impl Fn() -> Effect + Send + Sync + 'static) -> Script {
-    cry_script(move |_ctx| vec![effect()])
+    Script {
+        cry: Some(hook(move |_ctx| vec![effect()])),
+        ..Script::default()
+    }
 }
 
 /// A Spell aimed at `count` Units of either side, Cry built from its picks.
@@ -325,10 +327,13 @@ mod r5238002_plays_on_either_side {
     fn cards() -> Vec<(CardDef, Script)> {
         vec![(
             unit(EITHER, 523_820, 0, (2, 2), Vec::new()),
-            static_script(StaticFlags {
-                plays_on_either_side: Some(true),
-                ..StaticFlags::default()
-            }),
+            Script {
+                static_flags: Some(StaticFlags {
+                    plays_on_either_side: Some(true),
+                    ..StaticFlags::default()
+                }),
+                ..Script::default()
+            },
         )]
     }
 
@@ -666,18 +671,21 @@ mod r5238007_discard_named_library_cards {
     const DISCARD_ALL: &str = "fvhv-discard-all";
 
     fn discarder(from_hand: bool) -> Script {
-        cry_script(move |ctx| {
-            let side = &ctx.state.players[ctx.controller];
-            let pile = if from_hand { &side.hand } else { &side.library };
-            let named: Vec<String> = pile
-                .iter()
-                .filter(|card| card.def_id == MARKED)
-                .map(|card| card.id.clone())
-                .collect();
-            let mut args: DiscardLibraryArgs = json_as(json!({}));
-            args.instance_ids = Some(named);
-            vec![effects::discard_library(args)]
-        })
+        Script {
+            cry: Some(hook(move |ctx| {
+                let side = &ctx.state.players[ctx.controller];
+                let pile = if from_hand { &side.hand } else { &side.library };
+                let named: Vec<String> = pile
+                    .iter()
+                    .filter(|card| card.def_id == MARKED)
+                    .map(|card| card.id.clone())
+                    .collect();
+                let mut args: DiscardLibraryArgs = json_as(json!({}));
+                args.instance_ids = Some(named);
+                vec![effects::discard_library(args)]
+            })),
+            ..Script::default()
+        }
     }
 
     fn cards() -> Vec<(CardDef, Script)> {

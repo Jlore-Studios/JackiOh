@@ -8,6 +8,7 @@ import {
 import { allCardIds, cardId } from "../../support/cards.ts";
 import { mintId } from "../../support/commands.ts";
 import { accounts, apiUrl, bearerHeaders, constants, routes, seedFor, timeouts, type E2EAccount } from "../../support/config.ts";
+import { revealPoolCard } from "../../support/pool.ts";
 import { addPoolId, deckCardId, deckRowId, trioCardId, trioOpenDeckId, trioRowId, ts } from "../../support/testids.ts";
 import type { FixtureDeck } from "../../support/types.ts";
 import {
@@ -97,6 +98,7 @@ describe("18 deck workshop — drafts, autosave offline, deck codes, trio confli
     cy.get(ts(DECK_NAME_INPUT)).clear();
     cy.get(ts(DECK_NAME_INPUT)).type("Draft");
     for (const card of cards) {
+      revealPoolCard(card);
       cy.get(ts(addPoolId(card))).click();
       cy.get(ts(deckCardId(card))).should("exist");
     }
@@ -135,6 +137,7 @@ describe("18 deck workshop — drafts, autosave offline, deck codes, trio confli
       cy.get(ts(DECK_COUNT)).should("have.attr", "data-count", String(before.length));
 
       cy.intercept({ method: "POST", url: syncUrl }, { forceNetworkError: true }).as("unreachable");
+      revealPoolCard(added);
       cy.get(ts(addPoolId(added))).click();
       cy.get(ts(DECK_COUNT)).should("have.attr", "data-count", String(before.length + 1));
       cy.wait("@unreachable");
@@ -262,6 +265,7 @@ describe("18 deck workshop — drafts, autosave offline, deck codes, trio confli
                     cy.get(ts(deckCardId(card))).should("not.exist");
                   }
                   for (const card of free) {
+                    revealPoolCard(card);
                     cy.get(ts(addPoolId(card))).click();
                     cy.get(ts(deckCardId(card))).should("exist");
                   }

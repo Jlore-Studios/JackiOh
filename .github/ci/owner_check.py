@@ -20,7 +20,7 @@ A workflow is lost when all three hold:
   and closed the issue has ruled (the pipeline moved, a switch was turned off on purpose).
 
 It prints a Markdown report for the job's summary. With --post it files one issue for a person
-(LABELS), naming each lost workflow, its variable and what the variable reads now; while one is open
+(LABELS, assigned to ASSIGNEES as it opens, #6078), naming each lost workflow, its variable and what the variable reads now; while one is open
 it comments there only for a workflow the thread does not name yet. One open at a time.
 
 The workflows and their variables are read from .github/workflows/ in the working directory: a
@@ -173,7 +173,16 @@ def post(repo: str, items: list[dict[str, Any]], env: dict[str, str], run_url: s
     args = ["issue", "create", "--repo", repo, "--title", TITLE, "--body", body(items, env, run_url)]
     for label in LABELS:
         args += ["--label", label]
+    args += assignees()
     return f"opened {run(*args).strip()}"
+
+
+def assignees() -> list[str]:
+    """`gh issue create`'s flag that assigns the issue as it opens (#6078): the people the repository
+    variable HUMAN_ALERT_ASSIGNEES lists, which owner-check.yml hands over as ASSIGNEES. None when it
+    lists nobody: scripts/waiting.py's daily list assigns them once it does."""
+    who = os.environ.get("ASSIGNEES", "").strip()
+    return ["--assignee", who] if who else []
 
 
 def filed(repo: str, run: Callable[..., str] = gh) -> list[dict[str, Any]]:

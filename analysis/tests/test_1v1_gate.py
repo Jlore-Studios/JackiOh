@@ -154,6 +154,40 @@ def test_load_1v1_gate_attributes_a_fallback_a_panic_and_a_replay_error(tmp_path
     assert list(gate.decisions["stopped_by"]) == ["budget"] * 3
 
 
+def test_load_1v1_gate_appends_the_past_cap_slowest_row_without_double_counting(tmp_path):
+    """R7219000: a slowest row past the cap is appended once, and one already kept is not doubled."""
+    slow = row(900)
+    past_cap = game(
+        "gate:v3:ai-vs-random:1",
+        [row(2, reason="fallback", fallback=True)],
+        slow,
+        decisionRowsCut=3,
+    )
+    already_kept = row(7, reason="fallback", fallback=True)
+    dupe = game("gate:v3:ai-vs-random:2", [already_kept], already_kept, decisionRowsCut=1)
+    gate = load_1v1_gate(
+        write(
+            tmp_path / "gate.jsonl",
+            [
+                "[gate ai-vs-random game] " + json.dumps(past_cap),
+                "[gate ai-vs-random game] " + json.dumps(dupe),
+            ],
+        )
+    )
+
+    first = gate.decisions[gate.decisions["seed"] == "gate:v3:ai-vs-random:1"]
+    assert list(first["at"]) == [2, 900]
+    assert list(first["reason"]) == ["fallback", "search"]
+    assert list(first["nodes"]) == [12, 12]
+    second = gate.decisions[gate.decisions["seed"] == "gate:v3:ai-vs-random:2"]
+    assert list(second["at"]) == [7]
+    for seed in ("gate:v3:ai-vs-random:1", "gate:v3:ai-vs-random:2"):
+        rows = gate.decisions[gate.decisions["seed"] == seed]
+        played = gate.games[gate.games["seed"] == seed].iloc[0]
+        assert int(rows["fallback"].sum()) == played["fallbacks"]
+        assert int(rows["sim_panics"].sum()) == played["sim_panics"]
+
+
 def test_load_1v1_gate_skips_slowest_report_and_blank_lines_and_refuses_a_bad_line(tmp_path):
     passed = row(1)
     unanswered = row(3, reason=None, with_stats=False)

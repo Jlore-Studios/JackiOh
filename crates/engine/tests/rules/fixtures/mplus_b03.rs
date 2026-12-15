@@ -8,7 +8,7 @@ use std::sync::LazyLock;
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
-use super::harness::{both, cry_script, static_script};
+use super::harness::both;
 
 pub const LATER_TURNS: i32 = 3;
 pub const LATER_DAMAGE: i32 = 2;
@@ -62,10 +62,13 @@ pub static ELDER: LazyLock<CardDef> = LazyLock::new(|| card(11844, "elder", "Spe
 pub static ELDER_LIVE: LazyLock<CardDef> = LazyLock::new(|| card(11845, "elder-live", "Spell", json!(0)));
 
 fn garden(premium: i32) -> Script {
-    static_script(StaticFlags {
-        embiggen_garden: Some(premium),
-        ..StaticFlags::default()
-    })
+    Script {
+        static_flags: Some(StaticFlags {
+            embiggen_garden: Some(premium),
+            ..StaticFlags::default()
+        }),
+        ..Script::default()
+    }
 }
 
 static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
@@ -106,29 +109,38 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         ),
         (
             CASTER.id.clone(),
-            both(cry_script(|_ctx| {
-                vec![effects::cast_new(json_as(json!({ "def": SWELL.id })))]
-            })),
+            both(Script {
+                cry: Some(hook(|_ctx| {
+                    vec![effects::cast_new(json_as(json!({ "def": SWELL.id })))]
+                })),
+                ..Script::default()
+            }),
         ),
         (
             ELDER.id.clone(),
-            both(cry_script(|_ctx| {
-                vec![effects::add_to_hand(effects::AddToHandArgs {
-                    def_id: Some(SWELL.id.clone()),
-                    embiggen_cost_override: Some(ELDER_COST),
-                    ..effects::AddToHandArgs::default()
-                })]
-            })),
+            both(Script {
+                cry: Some(hook(|_ctx| {
+                    vec![effects::add_to_hand(effects::AddToHandArgs {
+                        def_id: Some(SWELL.id.clone()),
+                        embiggen_cost_override: Some(ELDER_COST),
+                        ..effects::AddToHandArgs::default()
+                    })]
+                })),
+                ..Script::default()
+            }),
         ),
         (
             ELDER_LIVE.id.clone(),
-            both(cry_script(|_ctx| {
-                vec![effects::add_to_hand(effects::AddToHandArgs {
-                    def_id: Some(SWELL.id.clone()),
-                    no_embiggen_premium: Some(true),
-                    ..effects::AddToHandArgs::default()
-                })]
-            })),
+            both(Script {
+                cry: Some(hook(|_ctx| {
+                    vec![effects::add_to_hand(effects::AddToHandArgs {
+                        def_id: Some(SWELL.id.clone()),
+                        no_embiggen_premium: Some(true),
+                        ..effects::AddToHandArgs::default()
+                    })]
+                })),
+                ..Script::default()
+            }),
         ),
     ])
 });

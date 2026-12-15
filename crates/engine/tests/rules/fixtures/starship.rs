@@ -16,7 +16,7 @@ use jackioh_engine::prelude::{
 };
 use jackioh_engine::testkit::*;
 
-use super::harness::{both, cry_script};
+use super::harness::both;
 
 fn def(
     id: &str,
@@ -244,7 +244,10 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         (brute.id.clone(), both(Script::default())),
         (
             lander.id.clone(),
-            both(cry_script(|_ctx| vec![to_enemy_hero(LANDER_DAMAGE)])),
+            both(Script {
+                cry: Some(hook(|_ctx| vec![to_enemy_hero(LANDER_DAMAGE)])),
+                ..Script::default()
+            }),
         ),
         (
             quake.id.clone(),

@@ -6,7 +6,7 @@ use std::sync::LazyLock;
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
-use super::harness::{both, cry_script, spread, static_script};
+use super::harness::{both, spread};
 use super::prompt_harness::board;
 
 /// A Core Common at `cost`, both faces printing `keywords`.
@@ -508,11 +508,14 @@ pub static KW_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
     }
     table.insert(
         quake().id,
-        both(cry_script(|_ctx| {
-            vec![effects::damage_all(json_as(
-                json!({ "amount": 1, "side": "any" }),
-            ))]
-        })),
+        both(Script {
+            cry: Some(hook(|_ctx| {
+                vec![effects::damage_all(json_as(
+                    json!({ "amount": 1, "side": "any" }),
+                ))]
+            })),
+            ..Script::default()
+        }),
     );
     table.insert(
         sniper().id,
@@ -566,10 +569,13 @@ pub static KW_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
     );
     table.insert(
         random_targets_aura().id,
-        both(static_script(StaticFlags {
-            random_opponent_spell_targets: Some(true),
-            ..StaticFlags::default()
-        })),
+        both(Script {
+            static_flags: Some(StaticFlags {
+                random_opponent_spell_targets: Some(true),
+                ..StaticFlags::default()
+            }),
+            ..Script::default()
+        }),
     );
     table.insert(
         cloaked_field().id,
@@ -645,7 +651,13 @@ pub static KW_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
             ..Script::default()
         }),
     );
-    table.insert(plain_spell().id, both(cry_script(|_ctx| ping())));
+    table.insert(
+        plain_spell().id,
+        both(Script {
+            cry: Some(hook(|_ctx| ping())),
+            ..Script::default()
+        }),
+    );
     table.insert(
         toe_cracker().id,
         both(Script {
@@ -659,14 +671,23 @@ pub static KW_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
     );
     table.insert(
         trap_discount().id,
-        both(cry_script(|_ctx| {
-            vec![effects::add_cost_rule(json_as(json!({
-                "rule": { "types": ["Trap", "Field Trap"], "amount": -2 },
-                "lasts": "used",
-            })))]
-        })),
+        both(Script {
+            cry: Some(hook(|_ctx| {
+                vec![effects::add_cost_rule(json_as(json!({
+                    "rule": { "types": ["Trap", "Field Trap"], "amount": -2 },
+                    "lasts": "used",
+                })))]
+            })),
+            ..Script::default()
+        }),
     );
-    table.insert(crater_unit().id, both(cry_script(|_ctx| ping())));
+    table.insert(
+        crater_unit().id,
+        both(Script {
+            cry: Some(hook(|_ctx| ping())),
+            ..Script::default()
+        }),
+    );
     table.insert(
         crater_trap().id,
         both(Script {
@@ -696,50 +717,77 @@ pub static KW_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
     );
     table.insert(
         summon_crater().id,
-        both(cry_script(|_ctx| {
-            vec![effects::summon(json_as(json!({ "defId": crater_unit().id })))]
-        })),
+        both(Script {
+            cry: Some(hook(|_ctx| {
+                vec![effects::summon(json_as(json!({ "defId": crater_unit().id })))]
+            })),
+            ..Script::default()
+        }),
     );
     table.insert(
         summon_set().id,
-        both(cry_script(|_ctx| {
-            vec![
-                effects::summon(json_as(
-                    json!({ "defId": cloaked_mourner().id, "setCloaked": true }),
-                )),
-                effects::summon(json_as(
-                    json!({ "defId": cloaked_token().id, "setCloaked": true }),
-                )),
-                effects::summon(json_as(json!({
-                    "defId": plain_unit().id,
-                    "setCloaked": true,
-                    "keywords": [{ "kind": "Cloaked" }],
-                }))),
-            ]
-        })),
+        both(Script {
+            cry: Some(hook(|_ctx| {
+                vec![
+                    effects::summon(json_as(
+                        json!({ "defId": cloaked_mourner().id, "setCloaked": true }),
+                    )),
+                    effects::summon(json_as(
+                        json!({ "defId": cloaked_token().id, "setCloaked": true }),
+                    )),
+                    effects::summon(json_as(json!({
+                        "defId": plain_unit().id,
+                        "setCloaked": true,
+                        "keywords": [{ "kind": "Cloaked" }],
+                    }))),
+                ]
+            })),
+            ..Script::default()
+        }),
     );
     table.insert(
         recruiter().id,
-        both(cry_script(|_ctx| vec![effects::recruit(Default::default())])),
+        both(Script {
+            cry: Some(hook(|_ctx| vec![effects::recruit(Default::default())])),
+            ..Script::default()
+        }),
     );
     table.insert(
         flicker_all().id,
-        both(cry_script(|_ctx| {
-            vec![effects::flicker::flicker(json_as(
-                json!({ "scope": { "side": "self" } }),
-            ))]
-        })),
+        both(Script {
+            cry: Some(hook(|_ctx| {
+                vec![effects::flicker::flicker(json_as(
+                    json!({ "scope": { "side": "self" } }),
+                ))]
+            })),
+            ..Script::default()
+        }),
     );
-    table.insert(crater_spell().id, both(cry_script(|_ctx| ping())));
+    table.insert(
+        crater_spell().id,
+        both(Script {
+            cry: Some(hook(|_ctx| ping())),
+            ..Script::default()
+        }),
+    );
     table.insert(
         flashback_spell().id,
-        both(cry_script(|_ctx| {
-            vec![effects::damage(json_as(
-                json!({ "to": { "of": "enemyHero" }, "amount": 2 }),
-            ))]
-        })),
+        both(Script {
+            cry: Some(hook(|_ctx| {
+                vec![effects::damage(json_as(
+                    json!({ "to": { "of": "enemyHero" }, "amount": 2 }),
+                ))]
+            })),
+            ..Script::default()
+        }),
     );
-    table.insert(flashback_unit().id, both(cry_script(|_ctx| ping())));
+    table.insert(
+        flashback_unit().id,
+        both(Script {
+            cry: Some(hook(|_ctx| ping())),
+            ..Script::default()
+        }),
+    );
     table.insert(
         cloaked_mourner().id,
         both(Script {

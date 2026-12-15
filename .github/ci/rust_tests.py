@@ -24,6 +24,10 @@ refuses any other. A tar keeps the file modes an artifact upload drops. The bins
 package's integration tests are packed without its bins. Every binary runs even when one fails, as
 `cargo test --no-fail-fast` would.
 
+A build compiles each crate once: `build` fails when a part compiles a crate an earlier part of the
+build already compiled with other features (`compiled_again`), which cargo does when two parts
+select packages differently (#6040).
+
 What still compiles, and where (#6040): the doc tests, in `build`, which has the toolchain, the
 registry and a warm target/; and the two tests of crates/tools/tests/acceptance.rs that run cargo
 themselves, in the `rust (test …)` job that runs them, which keeps the pinned toolchain for it and
@@ -96,6 +100,37 @@ def artifacts(lines):
     return tests, others
 
 
+def compiled(lines):
+    """From `cargo test --no-run --message-format=json` lines: every library and binary cargo compiled
+    or found fresh (not a build script), by its package, target, kinds and profile, each with the
+    feature sets it was compiled with."""
+    found = {}
+    for line in lines:
+        if not line.startswith("{"):
+            continue
+        message = json.loads(line)
+        if message.get("reason") != "compiler-artifact" or "custom-build" in message["target"]["kind"]:
+            continue
+        key = (message["package_id"], message["target"]["name"], tuple(message["target"]["kind"]),
+               json.dumps(message["profile"], sort_keys=True))
+        found.setdefault(key, set()).add(tuple(sorted(message.get("features") or [])))
+    return found
+
+
+def compiled_again(seen, found):
+    """What a part compiled (`found`) that the build's earlier parts (`seen`) had compiled with other
+    features: (package, target, these features, the earlier ones), each a second compile of a crate
+    the build already holds. Cargo unifies a crate's features over the packages one command selects,
+    so `-p jackioh-tools` alone builds the engine without the `ts` that the workspace's selection turns
+    on, and then every crate above the engine twice (#6040: 3m 45s of every `rust (build tests tools)`)."""
+    again = []
+    for key, sets in found.items():
+        if key in seen:
+            for features in sorted(sets - seen[key]):
+                again.append((key[0], key[1], features, sorted(seen[key])))
+    return sorted(again)
+
+
 def package(package_id, metadata):
     """The package `package_id` names in `cargo metadata`, for its name and version."""
     for found in metadata["packages"]:
@@ -156,6 +191,7 @@ def build(archive, parts, scopes):
     ok = True
     manifest = {"root": str(ROOT), "parts": {}, "packages": {}}
     keep = []
+    seen = {}
     for part in parts:
         if part.get("binaries"):
             ok = check_binaries(part, metadata) and ok
@@ -168,6 +204,16 @@ def build(archive, parts, scopes):
             ok = False
             continue
         tests, others = artifacts(run.stdout.splitlines())
+        found = compiled(run.stdout.splitlines())
+        for package_id, target, features, before in compiled_again(seen, found):
+            print(f"::error::{part['name']}: cargo compiled {package_id}'s {target} again, with the features "
+                  f"[{', '.join(features)}], after an earlier part of this build compiled it with "
+                  f"{' or '.join('[' + ', '.join(f) + ']' for f in before)}: a build compiles each crate once "
+                  "only when its parts select packages alike, since cargo unifies features over the "
+                  "selection (.github/ci/rust-test.toml, #6040)")
+            ok = False
+        for key, sets in found.items():
+            seen.setdefault(key, set()).update(sets)
         for path in missing_bins(tests, others, metadata):
             print(f"::error::{part['name']}: cargo built its integration tests without {path}, which they start")
             ok = False

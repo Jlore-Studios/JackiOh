@@ -13,9 +13,9 @@ its live games.
 On GitHub's runners since #3740 (two, five since 2026-11-26), `gather.yml` plays without a pause,
 `stats --series gather` on the newest version on `main`, game `n` of run `r` being
 `gather:<(r - 1) × 100,000 + n>` and each of a run's five parts playing its own fifth of that range, while the repository variable `GATHER_ON_PATCH` is
-`true`. Each part plays five hours (`GATHER_HOURS`) in one `stats --out-every` that `timeout` stops at
-the deadline, and writes its games 50 to a file (`GATHER_FILE_GAMES`; 250 until R6019000), each file as soon as all its
-games have finished, kept as the run's artifact. The tool lists each game as it finishes (`--played`), so each part's summary says the games it played, kept and lost to the deadline: a finished game whose file's other games had not all finished is in no file (R6019000). It files nothing itself. Once a day
+`true`. Each part plays five hours (`GATHER_HOURS`) in one `stats --out-every` that starts no new file past
+the deadline and plays out the ones it began (`--stop-at`, R6019001; `timeout` stops a stuck one 20 minutes later), and writes its games 50 to a file (`GATHER_FILE_GAMES`; 250 until R6019000), each file as soon as all its
+games have finished, kept as the run's artifact. The tool lists each game as it finishes (`--played`), so each part's summary says the games it played, kept and lost to the deadline: a finished game whose file's other games had not all finished is in no file (R6019000), which since R6019001 only the hard stop leaves. It files nothing itself. Once a day
 `gather-production.yml` joins the files of each UTC day that is over (a run belongs to the day it
 started on, and a day waits until every run that started on it has ended) and files each version's
 games as totals only into both databases, one `stats-import --totals-only --batch-name

@@ -20,10 +20,12 @@ hygiene-delete.yml).
 A branch is safe to delete when nothing live uses it and deleting it loses nothing that cannot come
 back. Its last commit is at least STALE_DAYS old. It is not infrastructure. No open pull request has
 it as head, and the issue or pull request its bot name points at is closed. And either a closed or
-merged pull request had it as head (that page restores it), or the default branch holds every commit
-on it. The weekly run deletes those by itself (`prune`): only those. Anything else that is stale has
-commits the default branch lacks and no pull request, so it cannot come back once deleted: it is
-listed for a person, and goes only when a person ticks it (`delete`), whatever its age. Standard
+merged pull request's head is its tip (that page restores it), or the default branch holds every commit
+on it. A commit pushed after its pull request closed is on no pull request's page, so such a branch is
+not safe on its pull request alone. The weekly run deletes those by itself (`prune`): only those.
+Anything else that is stale has commits the default branch lacks and no pull request holds, so it
+cannot come back once deleted: it is listed for a person, and goes only when a person ticks it
+(`delete`), whatever its age. Standard
 library only; GitHub through the `gh` CLI, as `GH_TOKEN` and `REPO` say. `DRY_RUN=true` opens, deletes
 and edits nothing.
 """
@@ -66,6 +68,8 @@ LABELS = ("architecture", "difficulty:hard", "bot:build", "person merges")
 KIND_LABELS = {"files": LABELS, "code": LABELS,
                "instructions": ("architecture", "difficulty:hard", "squishy:build", "person merges"),
                "skills": ("architecture", "difficulty:medium", "human")}
+#: The label that keeps every bot off an issue: one that carries it waits on a person.
+HUMAN = "human"
 #: Where the skills live, from the repository's root.
 SKILLS_DIR = ".claude/skills"
 #: A skill's line is settled once no commit has touched it for this many days (#6044).
@@ -91,7 +95,7 @@ query($owner: String!, $name: String!, $endCursor: String) {
         target { ... on Commit { oid committedDate messageHeadline
           file(path: "WORKFLOWS_DIR") { object { ... on Tree { entries { name } } } } } }
         associatedPullRequests(first: 10, states: [OPEN, CLOSED, MERGED]) {
-          nodes { number state title }
+          nodes { number state title headRefOid }
         }
       }
     }
@@ -108,8 +112,9 @@ def named(name: str) -> int | None:
 def classify(branch: dict[str, Any], *, default: str, protected: set[str], now: datetime,
              ahead: Callable[[str], int | None]) -> tuple[str, str]:
     """(`keep`, `list` or `candidate`, why). `ahead(name)` is how many commits the branch has that
-    the default branch lacks, or None when unknown; it is asked only for a stale branch with no
-    pull request."""
+    the default branch lacks, or None when unknown; it is asked only for a stale branch whose tip is
+    no pull request's head (#6056: one pushed to after its pull request closed holds commits that
+    page does not restore)."""
     name = branch["name"]
     if name == default or name in protected or name in KEEP:
         return "keep", "infrastructure"
@@ -123,10 +128,12 @@ def classify(branch: dict[str, Any], *, default: str, protected: set[str], now: 
     age = now - datetime.fromisoformat(branch["date"].replace("Z", "+00:00"))
     if age < timedelta(days=STALE_DAYS):
         return "keep", f"a commit in the last {STALE_DAYS} days"
-    if prs:
-        return "candidate", "its pull requests are closed or merged; the pull request page restores it"
+    if any(pr.get("headRefOid") == branch["sha"] for pr in prs):
+        return "candidate", "a closed or merged pull request's head is its tip; that page restores it"
     if ahead(name) == 0:
         return "candidate", "the default branch holds every commit on it"
+    if prs:
+        return "list", "commits pushed after its pull request closed, which the default branch does not have"
     return "list", "no pull request, and commits the default branch does not have"
 
 
@@ -226,13 +233,13 @@ def report(data: dict[str, Any]) -> str:
     safe = [b for b in data["branches"] if b["bucket"] == "candidate"]
     listed = [b for b in data["branches"] if b["bucket"] == "list"]
     lines = [f"For a person, not the builder. {tally(data)} The rule is in `.github/hygiene/branches.py`: the run"
-             " deletes by itself only a branch whose pull request page restores it or whose every commit main"
+             " deletes by itself only a branch whose tip a pull request page restores or whose every commit main"
              " holds. To remove another, tick it, then comment `/delete-branches`: `hygiene-delete.yml` surveys"
              " again, deletes each ticked branch the rule does not keep, strikes it here and replies with its"
              " sha.", ""]
     if deleted:
-        lines += [f"**Deleted by this run ({len(deleted)}).** Its pull request page restores it, or main holds"
-                  " every commit on it.", "", "| Branch | Last commit | Pull requests | Restore with |",
+        lines += [f"**Deleted by this run ({len(deleted)}).** Its pull request page restores its tip, or main"
+                  " holds every commit on it.", "", "| Branch | Last commit | Pull requests | Restore with |",
                   "|---|---|---|---|"]
         lines += [f"| `{b['name']}` | {commit_cell(b)} | {pr_cell(b)} | {restore_cell(b)} |" for b in deleted]
         lines.append("")
@@ -243,9 +250,10 @@ def report(data: dict[str, Any]) -> str:
                   + (f" · {b['kept_because']}" if b.get("kept_because") else "") for b in safe]
         lines.append("")
     if listed:
-        lines += [f"**Have commits main lacks ({len(listed)}).** No pull request, so a deleted one cannot come"
-                  " back: the run never deletes these. Tick one only once nobody wants its work.", ""]
-        lines += [f"- [ ] `{b['name']}` · {commit_cell(b)}" for b in listed]
+        lines += [f"**Have commits main lacks ({len(listed)}).** No pull request holds them, so a deleted one"
+                  " cannot come back: the run never deletes these. Tick one only once nobody wants its work.", ""]
+        lines += [f"- [ ] `{b['name']}` · {commit_cell(b)}"
+                  + (f" · {pr_cell(b)}, closed before its last push" if b.get("prs") else "") for b in listed]
     text = "\n".join(lines)
     if len(text) > REPORT_LIMIT:
         text = text[:REPORT_LIMIT] + "\n\n_The list was cut short; the run's survey artifact has all of it._"
@@ -354,7 +362,18 @@ def open_issue(repo: str, kind: str, template: str, report: str, guidance: str, 
     args = ["issue", "create", "--repo", repo, "--title", title, "--body", body]
     for label in KIND_LABELS[kind]:
         args += ["--label", label]
+    if HUMAN in KIND_LABELS[kind]:
+        args += assignees()
     return f"opened {gh(*args).strip()}"
+
+
+def assignees() -> list[str]:
+    """`gh issue create`'s flag that assigns an issue for a person as it opens (#6078): the people the
+    repository variable HUMAN_ALERT_ASSIGNEES lists, which the workflow's step hands over as ASSIGNEES.
+    None when it lists nobody: the issue opens unassigned, and spec-fold.yml's daily list of what waits
+    on a person (scripts/waiting.py) assigns them once the variable is set."""
+    who = os.environ.get("ASSIGNEES", "").strip()
+    return ["--assignee", who] if who else []
 
 
 def description(skill_md: str) -> str:

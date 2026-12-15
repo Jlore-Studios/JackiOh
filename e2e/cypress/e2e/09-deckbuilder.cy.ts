@@ -5,13 +5,13 @@
 import { CARD_NAMES, TOKEN_NAMES, cardId, tokenId } from "../../support/cards.ts";
 import { INSTALLED_TRIO_NAME, mintId, type SavedDecksBody } from "../../support/commands.ts";
 import { accounts, apiUrl, bearerHeaders, constants, deckMirrorKey, routes, seedFor, timeouts, type E2EAccount } from "../../support/config.ts";
+import { revealPoolCard } from "../../support/pool.ts";
 import {
   addPoolId,
   deckCardId,
   deckCompareChipId,
   deckRowId,
   loadoutErrorId,
-  poolCardId,
   trioRowId,
   ts,
 } from "../../support/testids.ts";
@@ -351,7 +351,7 @@ describe("09 deck workshop — L1 to L6 in the builder and at the queue, a compa
           cy.get(ts(DECK_COMPARE_SELECT)).select(`deck:${keeper}`);
           cy.get(ts(deckCompareChipId(keeper))).should("be.visible");
 
-          cy.get(ts(poolCardId(held)))
+          revealPoolCard(held)
             .should("have.attr", "data-unavailable", "true")
             .and("have.attr", "data-held-by", "Keeper")
             .and("have.attr", "data-legal", "false");
@@ -366,7 +366,7 @@ describe("09 deck workshop — L1 to L6 in the builder and at the queue, a compa
           cy.get(ts(deckCardId(held))).should("not.exist");
           cy.get(ts(DECK_COUNT)).should("have.attr", "data-count", String(building.length));
 
-          cy.get(ts(poolCardId(FREE_CARD))).should("have.attr", "data-legal", "true");
+          revealPoolCard(FREE_CARD).should("have.attr", "data-legal", "true");
           cy.dragCardToDeck(FREE_CARD);
           cy.get(ts(deckCardId(FREE_CARD))).should("exist");
           cy.get(ts(DECK_COUNT)).should("have.attr", "data-count", String(DECK_SIZE));

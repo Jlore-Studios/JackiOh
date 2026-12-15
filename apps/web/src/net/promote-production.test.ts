@@ -76,6 +76,10 @@ if (a === "run" && b === "list" && f("--workflow") === "super.yml" && f("--commi
   // The super run on a promotion pull request's head commit, newest first.
   const r = st.super[f("--commit")];
   out(r ? [r] : []);
+} else if (a === "run" && b === "list" && f("--workflow") === "ci.yml" && (f("--branch") !== "main" || f("--event") !== "push")) {
+  // Production takes only a green push-to-main run, never a merge-queue build (#6039 step 4).
+  process.stderr.write("unexpected ci.yml run list\n");
+  process.exit(2);
 } else if (a === "run" && b === "list" && f("--status") === undefined && f("--commit") === undefined) {
   // Every push-to-main run, for the queue's CI column.
   out([
@@ -654,6 +658,16 @@ describe("the daily promotion", () => {
     expect(ok(run(w, "workflow_run")).output).not.toContain("promoted=true");
     expect(gh(w).prs).toEqual([]);
     expect(lastReply(w)).toBe(`The super run on \`_staging\` passed on \`${short(red, 12)}\` ([run](https://github.com/acme/game/actions/runs/501)), but it is not promoted: \`${short(red, 12)}\` has no passing push-to-main CI run.`);
+  });
+
+  it("#6039 asks only for a green push-to-main run, though staging also takes a merge-queue build", () => {
+    // promote-staging.sh's green() takes a commit whose queue build passed; production does not.
+    const script = readFileSync(SCRIPT, "utf8");
+    expect(script).not.toContain("merge_group");
+    const asks = script.match(/gh run list --workflow ci\.yml[^\n]*/gu) ?? [];
+    expect(asks).toHaveLength(3);
+    for (const ask of asks) expect(ask).toContain("--branch main --event push");
+    expect(readFileSync(join(ROOT, "scripts/promote-staging.sh"), "utf8")).toContain("--event merge_group");
   });
 
   it("merges an open /promote of the same commit, leaves one of a newer commit to its own run, and supersedes an older one", () => {
@@ -1422,8 +1436,9 @@ describe("the super run as production's gate", () => {
     const blocks = jobs.split(/^ {2}(?=[a-z0-9-]+:$)/mu).slice(1);
     for (const block of blocks) {
       const name = block.slice(0, block.indexOf(":"));
-      // `limits` reads the run's limits for both halves (#6079).
-      if (["daily", "limits", "rust-build", "report"].includes(name)) continue;
+      // `limits` reads the run's limits for both halves (#6079); `run-line` writes `report`'s line
+      // (#6077), under the strict guard a job that writes carries, held below.
+      if (["daily", "limits", "rust-build", "report", "run-line"].includes(name)) continue;
       // Every job opens with the owner's guard around its own condition (#6036): loose, since these
       // only test, so a copy may run them by hand or on a pull request.
       const guard = "(github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false')";
@@ -1437,6 +1452,23 @@ describe("the super run as production's gate", () => {
       }
     }
     expect(SUPER).toMatch(/^ {2}rust-build:\n {4}# A pull request or by hand anywhere; [^\n]+\n {4}if: \(github\.event_name == 'pull_request' \|\| github\.event_name == 'workflow_dispatch' \|\| vars\.PIPELINE_OWNER != 'false'\) && \(github\.event_name != 'schedule'\)\n {4}name: release build\n/mu);
+  });
+
+  // #6077 step 4: the run's line goes to the data branch from a job of its own, after `report`, that
+  // can only warn: the run's conclusion, which the freeze and the promotion read, is never its.
+  it("appends the run's line to the data branch from a job that cannot turn the run red", () => {
+    const jobs = SUPER.slice(SUPER.indexOf("\njobs:\n"));
+    const block = jobs.split(/^ {2}(?=[a-z0-9-]+:$)/mu).find((b) => b.startsWith("run-line:")) ?? "";
+    expect(block).toContain("    if: ${{ vars.PIPELINE_OWNER != 'false' && (!cancelled() && needs.report.outputs.line != '') }}\n");
+    expect(block).toContain("    needs: report\n");
+    expect(block).toMatch(/^ {4}permissions:\n {6}contents: write\n {4}steps:\n/mu);
+    expect(block).not.toMatch(/^ {4}continue-on-error:/mu);
+    const steps = block.split(/^ {6}- /mu).slice(1);
+    expect(steps).toHaveLength(2);
+    for (const step of steps) expect(step).toContain("        continue-on-error: true\n");
+    expect(block).toContain('timeout "$WRITE_SECONDS" python3 .github/ci/pipeline_data.py lines "super/$month.jsonl"');
+    expect(SUPER).toContain("      line: ${{ steps.line.outputs.line }}\n");
+    expect(SUPER).toContain('            echo "line=$(head -n 1 "$RUN_LINE")" >> "$GITHUB_OUTPUT"\n');
   });
 
   // #6016: the cron's backstop, run as the step's own script against a stand-in for gh.
@@ -1590,6 +1622,15 @@ if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
   // Oldest first, as GitHub's compare lists them.
   if (!st.compare || pos[1] !== "repos/acme/game/compare/" + st.compare.base + "...44439387f0000000000000000000000000000000") { process.stderr.write("HTTP 404\n"); process.exit(1); }
   out({ commits: st.compare.commits });
+} else if (pos[0] === "api" && /\/actions\/jobs\/\d+\/logs$/.test(pos[1])) {
+  // A job's log, as GitHub serves it (#6010): text, read only for a red job with no failures.json.
+  const log = (st.logs || {})[/\/jobs\/(\d+)\//.exec(pos[1])[1]];
+  if (log === undefined) { process.stderr.write("HTTP 410\n"); process.exit(1); }
+  (st.logsRead = st.logsRead || []).push(pos[1]);
+  save();
+  process.stdout.write(log);
+} else if (pos[0] === "api" && /\/actions\/jobs\/\d+$/.test(pos[1])) {
+  out(st.jobs.find((j) => j.html_url.endsWith("/job/" + /\/jobs\/(\d+)$/.exec(pos[1])[1])));
 } else if (pos[0] === "api") {
   out({ jobs: st.jobs });
 } else if (pos[0] === "run" && pos[1] === "list" && flag["--workflow"] === "ci.yml") {
@@ -1660,6 +1701,11 @@ if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
     ciFails?: boolean;
     /** The open pull requests, by head branch. */
     prs?: { number: number; headRefName: string; comments: string[] }[];
+    /** Each job's log by its id, and the logs the step read (#6010). */
+    logs?: Record<string, string>;
+    logsRead?: string[];
+    /** Each job's failures.json, as its `failures-*` artifact downloads (#6010). */
+    failures?: { job: string; count: number; text: string }[];
   };
 
   // The step's script and its fixed settings, as super.yml has them.
@@ -1677,6 +1723,8 @@ if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
   const SUSPECTS = setting("SUSPECTS_LISTED");
   const REPORT_ONLY_RUN = setting("REPORT_ONLY_RUN");
   const NEW_LISTED = setting("NEW_LISTED");
+  const TESTED_CHARS = setting("TESTED_CHARS");
+  const LOGS_READ = setting("LOGS_READ");
 
   const dirs: string[] = [];
   afterEach(() => {
@@ -1701,6 +1749,10 @@ if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
       mkdirSync(join(dir, "failures", `failures-${k}`), { recursive: true });
       writeFileSync(join(dir, "failures", `failures-${k}`, "findings.json"), JSON.stringify({ job, keys: found, more: 0 }));
     });
+    (state.failures ?? []).forEach((doc, k) => {
+      mkdirSync(join(dir, "failures", `failures-tests-${k}`), { recursive: true });
+      writeFileSync(join(dir, "failures", `failures-tests-${k}`, "failures.json"), JSON.stringify(doc));
+    });
     const promotion = on === "promotion";
     const r = spawnSync("bash", [join(dir, "step.sh")], {
       encoding: "utf8",
@@ -1714,6 +1766,8 @@ if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
         FINDINGS_RESULT: join(dir, "findings-result.json"),
         RUN_LINE: join(dir, "run-line.json"),
         NEW_LISTED,
+        TESTED_CHARS,
+        LOGS_READ,
         TODAY: today,
         GH_REPO: "acme/game",
         REPO: "acme/game",
@@ -1952,6 +2006,38 @@ if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
     const r = report("staging", true, { issues: [], jobs });
     expect(r.status, r.output).toBe(0);
     expect(r.state.issues[0]?.comments[0]).toContain('| [e2e (3/8)](https://github.com/acme/game/actions/runs/88/job/2) | cancelled: out of time in the step "the e2e specs of this shard" |');
+  });
+
+  // #6010, #6611: both db jobs failed pulling postgres:16, before any test, and left no failures.json,
+  // so the issue had nothing under its table and the night bot stopped for a person to read two logs.
+  it("#6010 gives a red job that left no failures.json its failed step's last lines, and a job that did its tests", () => {
+    const DB = { name: "db (sql invariants)", status: "completed", conclusion: "failure", html_url: "https://github.com/acme/game/actions/runs/88/job/7",
+      steps: [{ name: "Set up job", conclusion: "success" }, { name: "pre-pull postgres", conclusion: "failure" }, { name: "sql invariants", conclusion: "skipped" }] };
+    const log = [
+      "2026-12-11T20:06:50.1000000Z ##[group]Run sh scripts/pull-image.sh postgres:16",
+      "2026-12-11T20:06:54.1000000Z Error response from daemon: failed to fetch oauth token: 500 Internal Server Error",
+      "2026-12-11T20:06:54.2000000Z ##[error]Process completed with exit code 1.",
+      "2026-12-11T20:06:54.3000000Z Post job cleanup.",
+    ].join("\n");
+    const spec = "45-economy-loop.cy.ts: the economy loop > a new account\n  AssertionError: never found it\n  replay: pnpm --dir e2e exec cypress run --spec 'cypress/**/45-economy-loop.cy.ts'";
+    const r = report("staging", true, { issues: [], jobs: [...E2E, DB], logs: { "7": log, "2": "never read" }, failures: [{ job: "e2e (3/8)", count: 1, text: spec }] });
+    expect(r.status, r.output).toBe(0);
+    const body = r.state.issues[0]?.comments[0] ?? "";
+    expect(body).toContain("**e2e (3/8)** (1 failing):\n\n```text\n45-economy-loop.cy.ts: the economy loop > a new account");
+    expect(body).toContain('**db (sql invariants)** (no failing test found):\n\n```text\nno failing test was found in this job\'s output; the step "pre-pull postgres" ended with these lines of its log:');
+    expect(body).toContain("  Error response from daemon: failed to fetch oauth token: 500 Internal Server Error\n  error: Process completed with exit code 1.\n```");
+    expect(body).not.toContain("Post job cleanup");
+    // Only the job with no block had its log read.
+    expect(r.state.logsRead).toEqual(["repos/acme/game/actions/jobs/7/logs"]);
+  });
+
+  it("#6010 leaves a row as it is when its job's log cannot be read", () => {
+    const r = report("staging", true, { issues: [], jobs: E2E });
+    expect(r.status, r.output).toBe(0);
+    expect(r.state.issues[0]?.comments[0]).not.toContain("```text");
+    expect(r.output).toContain("::warning::could not read the log of e2e (3/8)");
+    // The warning goes to the run's log, never into the issue (the blocks are read through `$(...)`).
+    expect(r.state.issues[0]?.comments[0]).not.toContain("::warning::");
   });
 
   // #6077: six "report-only jobs failed" issues in a row carried one standing fuzz seed, each a new

@@ -6767,7 +6767,7 @@
       hurt: { effect: "metalClank" },
       hit: { effect: "explosion" },
     },
-    "stinkyscapeplusplus-036": { // Above Sky Hangar
+    "stinkyscapeplusplus-036": { // Starport
       play: { voice: "sapi-announcer", effect: "engineRev" },
       attack: { voice: "sapi-announcer" },
       death: { voice: "sapi-announcer" },

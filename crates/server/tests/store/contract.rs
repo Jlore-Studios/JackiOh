@@ -4159,6 +4159,29 @@ mod tickets {
         );
     }
 
+    async fn tickets_open_for_many_match_the_singular(harness: &StoreHarness) {
+        let [a, b, c] = active_profiles(harness).await;
+        let open = ticket(harness, &a.id, json!({}));
+        let gone = ticket(harness, &b.id, json!({}));
+        q!(harness, tickets_insert(&open));
+        q!(harness, tickets_insert(&gone));
+        q!(harness, tickets_cancel(&gone.id, harness.now()));
+        let nobody = id();
+
+        assert!(q!(harness, tickets_open_for_many(&[])).is_empty());
+        let asked = [b.id.as_str(), a.id.as_str(), c.id.as_str(), nobody.as_str(), a.id.as_str(), ""];
+        let many = q!(harness, tickets_open_for_many(&asked));
+        assert_eq!(many.len(), asked.len());
+        for (profile_id, found) in asked.iter().zip(&many) {
+            let singular =
+                if profile_id.is_empty() { None } else { q!(harness, tickets_open_for_profile(profile_id)) };
+            assert_eq!(found, &singular, "profile {profile_id:?}");
+        }
+        assert_eq!(many[1], Some(open.clone()));
+        assert_eq!(many[4], Some(open));
+        assert_eq!(many.iter().flatten().count(), 2);
+    }
+
     async fn becomes_a_live_match_once_the_pair_is_claimed_and_the_match_created(harness: &StoreHarness) {
         let [a, b] = active_profiles(harness).await;
         let ta = ticket(harness, &a.id, json!({}));
@@ -4385,6 +4408,7 @@ mod tickets {
     both_stores!(
         r6370000_keeps_a_ticket_s_and_a_room_s_pick_and_a_match_s_format,
         inserts_a_ticket_and_finds_the_profile_s_open_one,
+        tickets_open_for_many_match_the_singular,
         r257_keeps_a_ticket_s_mode_and_a_best_of_3_ticket_s_trio_and_counts_the_open_tickets,
         r642_keeps_a_best_of_3_ticket_s_per_deck_portraits_and_absence_stays_absent,
         r1372_r924000_keeps_an_all_random_ticket_s_lean_until_it_is_paired,
@@ -7549,6 +7573,36 @@ mod bots {
         assert!(q!(harness, results_recent_opponents(&id(), 5)).is_empty());
     }
 
+    async fn r1453_recent_opponents_many_match_the_singular_newest_first(harness: &StoreHarness) {
+        let now = harness.now();
+        let [a, b, c] = active_profiles(harness).await;
+        played(harness, &a.id, &b.id, now - 3 * DAY).await;
+        played(harness, &c.id, &a.id, now - 2 * DAY).await;
+        played(harness, &a.id, &b.id, now - DAY).await;
+        played(harness, &b.id, &a.id, now - DAY).await;
+        played(harness, &b.id, &c.id, now).await;
+        let nobody = id();
+
+        assert!(q!(harness, results_recent_opponents_many(&[], 5)).is_empty());
+        for limit in [0, 1, 2, 5] {
+            let asked = [a.id.as_str(), nobody.as_str(), b.id.as_str(), a.id.as_str(), "", c.id.as_str()];
+            let many = q!(harness, results_recent_opponents_many(&asked, limit));
+            assert_eq!(many.len(), asked.len());
+            for (profile_id, faced) in asked.iter().zip(&many) {
+                let singular = if profile_id.is_empty() {
+                    Vec::new()
+                } else {
+                    q!(harness, results_recent_opponents(profile_id, limit))
+                };
+                assert_eq!(faced, &singular, "limit {limit}, profile {profile_id:?}");
+            }
+        }
+        assert_eq!(
+            q!(harness, results_recent_opponents_many(&[a.id.as_str()], 2)),
+            vec![vec![b.id.clone(), b.id.clone()]]
+        );
+    }
+
     async fn r1454_active_humans_skip_bots(harness: &StoreHarness) {
         let now = harness.now();
         let [a, b] = active_profiles(harness).await;
@@ -8069,6 +8123,7 @@ mod bots {
         r1453_claim_for_bot_is_single_shot,
         r1453_a_pair_claim_that_lost_to_a_bot_leaves_the_other_ticket_queued,
         r1453_recent_opponents_newest_first,
+        r1453_recent_opponents_many_match_the_singular_newest_first,
         r1454_active_humans_skip_bots,
         r1454_a_claim_that_never_started_is_released,
         r1454_r1450_the_reaper_lets_a_bot_claim_go_that_never_started,
@@ -9448,6 +9503,29 @@ mod lobbies {
         assert_eq!(q!(harness, lobbies_get("LOBBAB")), None);
     }
 
+    /// R3730000 (#7281): many lobbies by code in one call, each present one once.
+    async fn r3730000_reads_many_lobbies_by_code_in_one_call(harness: &StoreHarness) {
+        let [host, guest] = active_profiles(harness).await;
+        let now = harness.now();
+        let made = [
+            lobby("LOBBMA", &host.id, FORMAT_DUEL, now, now + 900_000),
+            lobby("LOBBMB", &guest.id, FORMAT_COOP, now - 1_000, now + 600_000),
+            lobby("LOBBMC", &host.id, FORMAT_DUEL, now - 900_000, now - 1),
+        ];
+        for row in &made {
+            assert!(q!(harness, lobbies_create(row)));
+        }
+        let codes = |codes: &[&str]| codes.iter().map(|code| (*code).to_string()).collect::<Vec<_>>();
+        let mut read =
+            q!(harness, lobbies_get_many(&codes(&["LOBBMC", "ZZZZZZ", "LOBBMA", "LOBBMC", "LOBBMB"])));
+        read.sort_by(|a, b| a.code.cmp(&b.code));
+        assert_eq!(read, made.to_vec());
+        let one = q!(harness, lobbies_get_many(&codes(&["LOBBMB"])));
+        assert_eq!(one, vec![made[1].clone()]);
+        assert!(q!(harness, lobbies_get_many(&codes(&["ZZZZZZ"]))).is_empty());
+        assert!(q!(harness, lobbies_get_many(&[])).is_empty());
+    }
+
     /// R3730004: per format, unstarted and unexpired; a member's list newest first.
     async fn r3730004_counts_lists_and_reaps(harness: &StoreHarness) {
         let [host, guest] = active_profiles(harness).await;
@@ -9670,6 +9748,7 @@ mod lobbies {
 
     both_stores!(
         r3730000_creates_reads_updates_by_revision_and_deletes,
+        r3730000_reads_many_lobbies_by_code_in_one_call,
         r3730004_counts_lists_and_reaps,
         r3732001_lists_open_lobbies_of_hosts,
         r3732001_lists_two_v_two_lobbies_with_an_empty_seat,
@@ -10150,6 +10229,53 @@ mod economy {
             GameJloreTotals { day: 7, reference: 0 }
         );
         assert_eq!(totals(&owner.id, "m1", (day_start + 5, day_end - 1)).await, GameJloreTotals::default());
+    }
+
+    async fn r1483000_game_jlore_totals_many_match_the_singular_on_empty_missing_and_repeated(
+        harness: &StoreHarness,
+    ) {
+        let [owner, other] = pending_profiles(harness).await;
+        let (day_start, day_end) = (10 * 86_400_000_i64, 11 * 86_400_000_i64);
+        for (profile_id, delta, reason, reference, at) in [
+            (&owner.id, 100, "game", "m1", day_start),
+            (&owner.id, 20, "game", "m2", day_end - 1),
+            (&owner.id, 7, "game", "m3", day_end),
+            (&owner.id, 50, "quest", "m1", day_start + 1),
+            (&other.id, 500, "game", "m1", day_start + 4),
+        ] {
+            let grant: JloreGrant = from(json!({
+                "profileId": profile_id, "delta": delta, "reason": reason, "reference": reference,
+                "dev": false, "at": at,
+            }));
+            q!(harness, economy_jlore_grant(&grant));
+        }
+        let nobody = id();
+
+        assert!(q!(harness, economy_game_jlore_totals_many(&[], day_start, day_end, "m1")).is_empty());
+        let asked = [owner.id.as_str(), nobody.as_str(), other.id.as_str(), owner.id.as_str(), ""];
+        for (from, until, reference) in [
+            (day_start, day_end, "m1"),
+            (day_start, day_end, "m2"),
+            (day_end, day_end + 1, "m3"),
+            (0, 1, "m1"),
+        ] {
+            let many = q!(harness, economy_game_jlore_totals_many(&asked, from, until, reference));
+            assert_eq!(many.len(), asked.len());
+            for (profile_id, totals) in asked.iter().zip(&many) {
+                let singular = q!(harness, economy_game_jlore_totals(profile_id, from, until, reference));
+                assert_eq!(*totals, singular, "{from}..{until} {reference}, profile {profile_id:?}");
+            }
+        }
+        assert_eq!(
+            q!(harness, economy_game_jlore_totals_many(&asked, day_start, day_end, "m1")),
+            vec![
+                GameJloreTotals { day: 120, reference: 100 },
+                GameJloreTotals::default(),
+                GameJloreTotals { day: 500, reference: 500 },
+                GameJloreTotals { day: 120, reference: 100 },
+                GameJloreTotals::default(),
+            ]
+        );
     }
 
     /// R2210000: the quests a profile replaced in a window are its own `removed` rows with the reason
@@ -11291,6 +11417,7 @@ mod economy {
         a_deleted_account_takes_its_economy_with_it,
         practice_seeds_issue_claim_once_and_prune,
         r1483000_game_jlore_totals_use_one_window_reason_and_reference,
+        r1483000_game_jlore_totals_many_match_the_singular_on_empty_missing_and_repeated,
         r2210000_removed_quest_count_uses_one_window_change_and_reason,
         r1483000_open_practice_seed_count_excludes_settled_expired_and_other_accounts,
         r3500001_a_claimed_unsettled_practice_seed_counts_until_it_settles_or_lapses,
@@ -13486,6 +13613,80 @@ mod daily {
         assert_eq!(ids_of(&q!(harness, push_subs_of(&b.id))), vec![one.id.clone()]);
     }
 
+    /// §9.13: the batch reads answer, for each profile, exactly what the single reads answer.
+    async fn s913_daily_notify_and_push_subs_batch_reads_match_the_single_reads(harness: &StoreHarness) {
+        let [a, b, c] = active_profiles(harness).await;
+        let now = harness.now();
+        // `b` holds several devices; `a` and `c` hold none.
+        let first = push_sub(&b.id, "https://push.example.test/one", now - 3_000);
+        let second = push_sub(&b.id, "https://push.example.test/two", now - 2_000);
+        let third = push_sub(&b.id, "https://push.example.test/three", now - 1_000);
+        for row in [&first, &second, &third] {
+            q!(harness, push_subs_add(row));
+        }
+        // `a` has no `daily_notify` row yet: the batch writes it, and the single read after agrees.
+        let ids = vec![a.id.clone(), b.id.clone(), c.id.clone(), "not-a-uuid".to_string()];
+        let settings = q!(harness, daily_notify_get_many(&ids));
+        assert_eq!(
+            settings.keys().cloned().collect::<Vec<_>>(),
+            vec![a.id.clone(), b.id.clone(), c.id.clone()],
+            "{}: the batch answers in order, skipping what is not a uuid",
+            harness.name
+        );
+        for profile in [&a, &b, &c] {
+            assert_eq!(
+                settings.get(profile.id.as_str()),
+                Some(&q!(harness, daily_notify_get(&profile.id))),
+                "{}: {}'s settings match the single read",
+                harness.name,
+                profile.id
+            );
+        }
+        let subs = q!(harness, push_subs_of_many(&ids));
+        assert_eq!(
+            subs.keys().cloned().collect::<Vec<_>>(),
+            vec![a.id.clone(), b.id.clone(), c.id.clone()],
+            "{}: the batch answers in order, skipping what is not a uuid",
+            harness.name
+        );
+        for profile in [&a, &b, &c] {
+            assert_eq!(
+                subs.get(profile.id.as_str()),
+                Some(&q!(harness, push_subs_of(&profile.id))),
+                "{}: {}'s subscriptions match the single read",
+                harness.name,
+                profile.id
+            );
+        }
+        assert_eq!(
+            subs.get(b.id.as_str()),
+            Some(&vec![first.clone(), second.clone(), third.clone()]),
+            "{}: several devices stay oldest first",
+            harness.name
+        );
+        assert_eq!(subs.get(a.id.as_str()), Some(&Vec::new()), "{}", harness.name);
+        // A missing profile errors on the settings, as the single read does; subscriptions stay
+        // empty either way.
+        let missing = id();
+        assert!(
+            call!(harness, daily_notify_get(&missing)).is_err(),
+            "{}: notice settings for no account",
+            harness.name
+        );
+        assert!(
+            call!(harness, daily_notify_get_many(std::slice::from_ref(&missing))).is_err(),
+            "{}: the batch errors for no account too",
+            harness.name
+        );
+        assert!(q!(harness, push_subs_of(&missing)).is_empty(), "{}", harness.name);
+        assert_eq!(
+            q!(harness, push_subs_of_many(std::slice::from_ref(&missing))).get(missing.as_str()),
+            Some(&Vec::new()),
+            "{}: no devices for no account",
+            harness.name
+        );
+    }
+
     /// R4621000: a deleted account empties its seat on a daily game once its match is over (0012's
     /// rule, migration 0100); the game stays for the other player; it takes its invites, notice
     /// settings and subscriptions, and nobody else's.
@@ -13772,6 +13973,7 @@ mod daily {
         r4019000_banned_seeks_and_challenges_wait_out_the_ban,
         s913_daily_notify_defaults_settings_and_unsubscribe,
         s913_push_subscriptions_are_one_per_endpoint,
+        s913_daily_notify_and_push_subs_batch_reads_match_the_single_reads,
         r4621000_a_deleted_profile_empties_its_daily_seats_and_takes_its_other_daily_rows,
         r3727008_a_profile_seated_in_a_running_daily_game_is_not_deleted,
         s913_a_voided_match_takes_its_daily_game,

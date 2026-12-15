@@ -15,7 +15,7 @@ use jackioh_engine::effects::{
 };
 use jackioh_engine::testkit::*;
 
-use super::harness::{act, both, cry_script, new_game, static_script};
+use super::harness::{act, both, new_game};
 
 /// A cost-1 Core Common printing `name`, `extra` over it.
 fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
@@ -399,10 +399,13 @@ pub static FIELD_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::ne
         ),
         (
             fuser.id.clone(),
-            both(static_script(StaticFlags {
-                fuses_carried: Some(true),
-                ..StaticFlags::default()
-            })),
+            both(Script {
+                static_flags: Some(StaticFlags {
+                    fuses_carried: Some(true),
+                    ..StaticFlags::default()
+                }),
+                ..Script::default()
+            }),
         ),
         (wisp.id.clone(), both(Script::default())),
         (
@@ -464,7 +467,10 @@ pub static FIELD_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::ne
         ),
         (
             leak.id.clone(),
-            both(cry_script(|_ctx| vec![lock_random_zone(json_as(json!({ "side": "enemy" })))])),
+            both(Script {
+                cry: Some(hook(|_ctx| vec![lock_random_zone(json_as(json!({ "side": "enemy" })))])),
+                ..Script::default()
+            }),
         ),
         (
             lockdown.id.clone(),
@@ -488,13 +494,22 @@ pub static FIELD_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::ne
         (
             eater.id.clone(),
             CardScripts {
-                base: cry_script(|_ctx| vec![lock_lane(Default::default())]),
-                radiant: cry_script(|_ctx| vec![lock_lane(json_as(json!({ "side": "enemy" })))]),
+                base: Script {
+                    cry: Some(hook(|_ctx| vec![lock_lane(Default::default())])),
+                    ..Script::default()
+                },
+                radiant: Script {
+                    cry: Some(hook(|_ctx| vec![lock_lane(json_as(json!({ "side": "enemy" })))])),
+                    ..Script::default()
+                },
             },
         ),
         (
             unlocker.id.clone(),
-            both(cry_script(|_ctx| vec![unlock_all(Default::default())])),
+            both(Script {
+                cry: Some(hook(|_ctx| vec![unlock_all(Default::default())])),
+                ..Script::default()
+            }),
         ),
         (
             mourner.id.clone(),

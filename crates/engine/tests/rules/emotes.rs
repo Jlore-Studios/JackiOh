@@ -6,7 +6,8 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat_judge::{combat_judge_game, judge_emote};
-use crate::rules::fixtures::harness::{back_slot, put_at};
+use crate::rules::fixtures::harness::put_at;
+use crate::rules::fixtures::harness::slot;
 
 fn emote_action(player: PlayerId, nonce: &str) -> Action {
     Action::new(
@@ -30,7 +31,7 @@ fn main_phase(seed: &str) -> GameState {
 /// P1's main phase, the judge on `judge_side`'s backrow hearing the other seat.
 fn heard_against(seed: &str, judge_side: PlayerId) -> GameState {
     let mut state = main_phase(seed);
-    put_at(&mut state, &judge_emote.id, back_slot(judge_side, 1));
+    put_at(&mut state, &judge_emote.id, slot(judge_side, Row::Backrow, 1));
     state
 }
 

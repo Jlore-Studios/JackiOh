@@ -3,6 +3,7 @@
 import { DECK_SIZE } from "@jackioh/engine/config";
 
 import type { DeckCosmetics } from "../cards/cosmetics.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { practiceDeckIssues } from "../wire/validator.ts";
 import type { PracticeDeckChoice } from "./protocol.ts";
 
@@ -117,8 +118,12 @@ export function presetById(id: string): PracticePreset | undefined {
   return PRACTICE_PRESETS.find((preset) => preset.id === id);
 }
 
-export const RANDOM_DECK_IDENTITY =
-  "A fresh twenty-five-card deck every game, dealt with a sensible mana curve. You meet it in your opening hand.";
+/** The random deck's line, worded when drawn: its size is the engine's `DECK_SIZE` (rule 9). */
+export function randomDeckIdentity(): string {
+  return t("A fresh {count}-card deck every game, dealt with a sensible mana curve. You meet it in your opening hand.", {
+    count: formatNumber(DECK_SIZE),
+  });
+}
 
 /** Oldest first; may be an incomplete draft (R250). */
 export type PracticeSavedDeck = {

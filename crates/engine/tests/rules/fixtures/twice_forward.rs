@@ -7,7 +7,6 @@ use jackioh_engine::subsystems::twice_forward::{twice_forward_plays, twice_forwa
 use jackioh_engine::testkit::*;
 
 use super::catalog::{spell_def, unit_def};
-use super::harness::cry_script;
 
 /// #74's stand-in: a (2) Animated 0/1 Field Trap, Brittle 2 (Radiant 0/2, Brittle 4), +1 Brittle every 2
 /// plays (R831011).
@@ -165,11 +164,19 @@ pub static TWICE_FORWARD_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = Lazy
     );
     table.insert(
         self_exiler().id,
-        same(|| cry_script(|_ctx| vec![effects::exile(json_as(json!({ "target": { "of": "self" } })))])),
+        same(|| Script {
+            cry: Some(hook(|_ctx| {
+                vec![effects::exile(json_as(json!({ "target": { "of": "self" } })))]
+            })),
+            ..Script::default()
+        }),
     );
     table.insert(
         caster().id,
-        same(|| cry_script(|_ctx| vec![cast_new_of(spell().id)])),
+        same(|| Script {
+            cry: Some(hook(|_ctx| vec![cast_new_of(spell().id)])),
+            ..Script::default()
+        }),
     );
     table.insert(
         turner().id,
@@ -184,12 +191,13 @@ pub static TWICE_FORWARD_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = Lazy
     );
     table.insert(
         crier().id,
-        same(|| {
-            cry_script(|_ctx| {
+        same(|| Script {
+            cry: Some(hook(|_ctx| {
                 vec![effects::damage(json_as(
                     json!({ "to": { "of": "enemyHero" }, "amount": CRIER_DAMAGE }),
                 ))]
-            })
+            })),
+            ..Script::default()
         }),
     );
     table

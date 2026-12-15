@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
-use super::harness::{both, cry_script, static_script};
+use super::harness::both;
 
 fn def(index: u32, id: &str, type_: &str, extra: Value) -> CardDef {
     let mut rest = match extra {
@@ -272,19 +272,25 @@ fn scripts_table() -> IndexMap<String, CardScripts> {
     );
     table.insert(
         pa.ping.id.clone(),
-        both(cry_script(|_ctx| {
-            vec![effects::damage(json_as(
-                json!({ "to": { "of": "enemyHero" }, "amount": 1 }),
-            ))]
-        })),
+        both(Script {
+            cry: Some(hook(|_ctx| {
+                vec![effects::damage(json_as(
+                    json!({ "to": { "of": "enemyHero" }, "amount": 1 }),
+                ))]
+            })),
+            ..Script::default()
+        }),
     );
     table.insert(
         pa.crier.id.clone(),
-        both(cry_script(|_ctx| {
-            vec![effects::damage(json_as(
-                json!({ "to": { "of": "enemyHero" }, "amount": 3 }),
-            ))]
-        })),
+        both(Script {
+            cry: Some(hook(|_ctx| {
+                vec![effects::damage(json_as(
+                    json!({ "to": { "of": "enemyHero" }, "amount": 3 }),
+                ))]
+            })),
+            ..Script::default()
+        }),
     );
     table.insert(
         pa.zapper.id.clone(),
@@ -620,26 +626,32 @@ fn scripts_table() -> IndexMap<String, CardScripts> {
     table.insert(
         pa.pact.id.clone(),
         CardScripts {
-            base: cry_script(move |ctx| {
-                vec![effects::add_player_modifier(json_as(json!({
-                    "mod": {
-                        "kind": "replacePlays",
-                        "defId": book_id,
-                        "radiant": false,
-                        "expiry": { "until": "thisTurn", "turn": ctx.state.turn },
-                    },
-                })))]
-            }),
-            radiant: cry_script(move |ctx| {
-                vec![effects::add_player_modifier(json_as(json!({
-                    "mod": {
-                        "kind": "replacePlays",
-                        "defId": radiant_book_id,
-                        "radiant": true,
-                        "expiry": { "until": "thisTurn", "turn": ctx.state.turn },
-                    },
-                })))]
-            }),
+            base: Script {
+                cry: Some(hook(move |ctx| {
+                    vec![effects::add_player_modifier(json_as(json!({
+                        "mod": {
+                            "kind": "replacePlays",
+                            "defId": book_id,
+                            "radiant": false,
+                            "expiry": { "until": "thisTurn", "turn": ctx.state.turn },
+                        },
+                    })))]
+                })),
+                ..Script::default()
+            },
+            radiant: Script {
+                cry: Some(hook(move |ctx| {
+                    vec![effects::add_player_modifier(json_as(json!({
+                        "mod": {
+                            "kind": "replacePlays",
+                            "defId": radiant_book_id,
+                            "radiant": true,
+                            "expiry": { "until": "thisTurn", "turn": ctx.state.turn },
+                        },
+                    })))]
+                })),
+                ..Script::default()
+            },
         },
     );
     table.insert(
@@ -667,13 +679,19 @@ fn scripts_table() -> IndexMap<String, CardScripts> {
     );
     table.insert(
         pa.produce.id.clone(),
-        both(static_script(json_as(json!({ "radiantPlaysTagged": ["Fruit"] })))),
+        both(Script {
+            static_flags: Some(json_as(json!({ "radiantPlaysTagged": ["Fruit"] }))),
+            ..Script::default()
+        }),
     );
     // R214: only its Radiant face targets, showing which face step 1 reads.
     table.insert(
         pa.apple.id.clone(),
         CardScripts {
-            base: cry_script(|_ctx| vec![]),
+            base: Script {
+                cry: Some(hook(|_ctx| vec![])),
+                ..Script::default()
+            },
             radiant: Script {
                 targets: any_target(),
                 cry: Some(hook(|_ctx| {
@@ -730,7 +748,13 @@ fn scripts_table() -> IndexMap<String, CardScripts> {
             ..Script::default()
         }),
     );
-    table.insert(pa.ai_card.id.clone(), both(cry_script(|_ctx| vec![])));
+    table.insert(
+        pa.ai_card.id.clone(),
+        both(Script {
+            cry: Some(hook(|_ctx| vec![])),
+            ..Script::default()
+        }),
+    );
 
     let bolt = table.get(&pa.bolt.id).cloned().unwrap_or_default();
     table.insert(

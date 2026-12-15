@@ -15,8 +15,8 @@ use jackioh_engine::subsystems::{
 use jackioh_engine::testkit::*;
 
 use super::fixtures::harness::{
-    act, act_result, both, cry_script, events_json, ids, in_hand, json_of, live, new_game, play_random_game,
-    put, put_at, set_library, sink_for, slot, spread, static_script,
+    act, act_result, both, events_json, ids, in_hand, json_of, live, new_game, play_random_game, put, put_at,
+    set_library, sink_for, slot, spread,
 };
 
 const P1: PlayerId = PlayerId::P1;
@@ -356,11 +356,14 @@ fn rb_ask(step: &'static str) -> Effect {
 }
 
 fn ping_enemy_hero(amount: i32) -> Script {
-    cry_script(move |_ctx| {
-        vec![effects::damage(json_as(
-            json!({ "to": { "of": "enemyHero" }, "amount": amount }),
-        ))]
-    })
+    Script {
+        cry: Some(hook(move |_ctx| {
+            vec![effects::damage(json_as(
+                json!({ "to": { "of": "enemyHero" }, "amount": amount }),
+            ))]
+        })),
+        ..Script::default()
+    }
 }
 
 fn scripts() -> IndexMap<String, CardScripts> {
@@ -368,18 +371,27 @@ fn scripts() -> IndexMap<String, CardScripts> {
     scripts.insert(DUELIST.into(), both(Script::default()));
     scripts.insert(
         CASTER.into(),
-        both(static_script(StaticFlags {
-            cast_on_draw: Some(true),
-            ..StaticFlags::default()
-        })),
+        both(Script {
+            static_flags: Some(StaticFlags {
+                cast_on_draw: Some(true),
+                ..StaticFlags::default()
+            }),
+            ..Script::default()
+        }),
     );
     scripts.insert(
         SPLITTER.into(),
-        both(cry_script(|_ctx| vec![rb_damage_enemy_units(9)])),
+        both(Script {
+            cry: Some(hook(|_ctx| vec![rb_damage_enemy_units(9)])),
+            ..Script::default()
+        }),
     );
     scripts.insert(
         ALL_ENEMIES.into(),
-        both(cry_script(|_ctx| vec![rb_damage_all_enemies(2)])),
+        both(Script {
+            cry: Some(hook(|_ctx| vec![rb_damage_all_enemies(2)])),
+            ..Script::default()
+        }),
     );
     scripts.insert(PRICEY.into(), both(ping_enemy_hero(1)));
     scripts.insert(

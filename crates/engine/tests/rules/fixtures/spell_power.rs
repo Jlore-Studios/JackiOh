@@ -4,7 +4,7 @@
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
-use super::harness::{both, cry_script, spread};
+use super::harness::{both, spread};
 
 fn def(index: u32, name: &str, type_: &str, extra: Value) -> CardDef {
     json_as(spread(
@@ -168,12 +168,15 @@ fn answer_trigger() -> TriggerDef {
 }
 
 fn health_price(echo: Option<i32>) -> Script {
-    cry_script(move |_ctx| {
-        vec![effects::price_next_spell_in_health(effects::HealthPriceArgs {
-            multiple: 3,
-            echo,
-        })]
-    })
+    Script {
+        cry: Some(hook(move |_ctx| {
+            vec![effects::price_next_spell_in_health(effects::HealthPriceArgs {
+                multiple: 3,
+                echo,
+            })]
+        })),
+        ..Script::default()
+    }
 }
 
 pub fn scripts() -> IndexMap<String, CardScripts> {
@@ -207,18 +210,39 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
                 ..Script::default()
             },
         ),
-        (ZAP, cry_script(|_ctx| vec![hit_enemy_hero(1), hit_enemy_hero(1)])),
+        (
+            ZAP,
+            Script {
+                cry: Some(hook(|_ctx| vec![hit_enemy_hero(1), hit_enemy_hero(1)])),
+                ..Script::default()
+            },
+        ),
         (NOTHING, Script::default()),
-        (XBOLT, cry_script(|ctx| vec![hit_enemy_hero(ctx.x)])),
+        (
+            XBOLT,
+            Script {
+                cry: Some(hook(|ctx| vec![hit_enemy_hero(ctx.x)])),
+                ..Script::default()
+            },
+        ),
         (
             DISCOUNT,
-            cry_script(|_ctx| {
-                vec![effects::add_player_modifier(json_as(json!({
-                    "mod": { "expiry": { "until": "used" }, "kind": "costDiscount", "amount": 1, "onlyType": "Spell" },
-                })))]
-            }),
+            Script {
+                cry: Some(hook(|_ctx| {
+                    vec![effects::add_player_modifier(json_as(json!({
+                        "mod": { "expiry": { "until": "used" }, "kind": "costDiscount", "amount": 1, "onlyType": "Spell" },
+                    })))]
+                })),
+                ..Script::default()
+            },
         ),
-        (FIELD_ZAP, cry_script(|_ctx| vec![hit_enemy_hero(1)])),
+        (
+            FIELD_ZAP,
+            Script {
+                cry: Some(hook(|_ctx| vec![hit_enemy_hero(1)])),
+                ..Script::default()
+            },
+        ),
         (TRAP, Script::default()),
         (WIZARD, Script::default()),
         (

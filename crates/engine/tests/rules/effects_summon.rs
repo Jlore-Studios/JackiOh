@@ -8,8 +8,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use super::fixtures::harness::{
-    back_slot, both, cry_script, events_of_type, ids_of, in_hand, json_of, live, new_game, put_at,
-    set_library, slot, spread, unit_slot,
+    both, events_of_type, ids_of, in_hand, json_of, live, new_game, put_at, set_library, slot, spread,
 };
 
 fn def_of_kind(name: &str, index: i32, type_: &str, overrides: Value) -> CardDef {
@@ -107,11 +106,14 @@ fn scripts() -> IndexMap<String, CardScripts> {
     let mut scripts = IndexMap::new();
     scripts.insert(
         crier().id,
-        both(cry_script(|_ctx| {
-            vec![damage(json_as(
-                json!({ "to": { "of": "enemyHero" }, "amount": 3 }),
-            ))]
-        })),
+        both(Script {
+            cry: Some(hook(|_ctx| {
+                vec![damage(json_as(
+                    json!({ "to": { "of": "enemyHero" }, "amount": 3 }),
+                ))]
+            })),
+            ..Script::default()
+        }),
     );
     scripts
 }
@@ -200,8 +202,8 @@ mod summon_s6_3_m3_t1 {
     #[test]
     fn r64_takes_the_leftmost_empty_unlocked_zone_of_its_row_with_no_zone_named() {
         let mut state = game();
-        put_at(&mut state, "fx-1", unit_slot(P1, 1));
-        put_at(&mut state, "fx-2", unit_slot(P1, 3));
+        put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
+        put_at(&mut state, "fx-2", slot(P1, Row::Units, 3));
 
         run(
             &mut state,
@@ -218,8 +220,8 @@ mod summon_s6_3_m3_t1 {
     #[test]
     fn r64_skips_a_locked_zone_and_one_reserved_for_a_reborn_unit() {
         let mut state = game();
-        lock_zone(&mut state, unit_slot(P1, 1));
-        reserve_zone(&mut state, unit_slot(P1, 2));
+        lock_zone(&mut state, slot(P1, Row::Units, 1));
+        reserve_zone(&mut state, slot(P1, Row::Units, 2));
 
         run(
             &mut state,
@@ -237,7 +239,7 @@ mod summon_s6_3_m3_t1 {
     fn s3_2_a_summon_into_a_full_row_fails_silently_and_creates_nothing() {
         let mut state = game();
         for lane in [1, 2, 3, 4, 5] {
-            put_at(&mut state, "fx-1", unit_slot(P1, lane));
+            put_at(&mut state, "fx-1", slot(P1, Row::Units, lane));
         }
         let ids = state.next_id;
 
@@ -258,7 +260,7 @@ mod summon_s6_3_m3_t1 {
     #[test]
     fn r47_a_lane_named_summon_fizzles_on_an_occupied_zone() {
         let mut state = game();
-        put_at(&mut state, "fx-1", unit_slot(P1, 2));
+        put_at(&mut state, "fx-1", slot(P1, Row::Units, 2));
 
         let on_occupied = run(
             &mut state,
@@ -281,7 +283,7 @@ mod summon_s6_3_m3_t1 {
     #[test]
     fn r688_a_lane_named_summon_enters_a_locked_zone_only_plays_refuse_one() {
         let mut state = game();
-        lock_zone(&mut state, unit_slot(P1, 4));
+        lock_zone(&mut state, slot(P1, Row::Units, 4));
 
         let events = run(
             &mut state,
@@ -304,7 +306,7 @@ mod summon_s6_3_m3_t1 {
             summon(json_as(json!({ "defId": "fx-7", "lane": 4 }))),
             RunOptions::default(),
         );
-        let card = card_at(&state, unit_slot(P1, 4)).cloned();
+        let card = card_at(&state, slot(P1, Row::Units, 4)).cloned();
 
         assert!(card.is_some());
         let card = card.expect("the summoned card");
@@ -328,7 +330,7 @@ mod summon_s6_3_m3_t1 {
             )),
             RunOptions::default(),
         );
-        let token = card_at(&state, unit_slot(P1, 1)).cloned();
+        let token = card_at(&state, slot(P1, Row::Units, 1)).cloned();
 
         assert_eq!(token.as_ref().map(|card| card.def_id.as_str()), Some(RUSH_TOKEN));
         assert_eq!(
@@ -351,7 +353,7 @@ mod summon_s6_3_m3_t1 {
         );
 
         assert_eq!(
-            card_at(&state, unit_slot(P1, 1)).map(|card| card.def_id.clone()),
+            card_at(&state, slot(P1, Row::Units, 1)).map(|card| card.def_id.clone()),
             Some(crier().id)
         );
         assert!(events_of_type(&events, GameEventType::Damage).is_empty());
@@ -399,11 +401,11 @@ mod summon_s6_3_m3_t1 {
             json!([trap().id, field_spell().id, null, null, null])
         );
         assert_eq!(
-            card_at(&state, back_slot(P1, 1)).and_then(|card| card.face_up),
+            card_at(&state, slot(P1, Row::Backrow, 1)).and_then(|card| card.face_up),
             None
         );
         assert_eq!(
-            card_at(&state, back_slot(P1, 2)).and_then(|card| card.face_up),
+            card_at(&state, slot(P1, Row::Backrow, 2)).and_then(|card| card.face_up),
             Some(true)
         );
     }
@@ -411,7 +413,7 @@ mod summon_s6_3_m3_t1 {
     #[test]
     fn s3_2_a_stack_summon_enters_an_occupied_unit_zone_and_becomes_the_piles_top_card() {
         let mut state = game();
-        let under = put_at(&mut state, "fx-1", unit_slot(P1, 1));
+        let under = put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
         find_instance_mut(&mut state, &under.id).expect("placed").damage = 2;
 
         let events = run(
@@ -421,7 +423,7 @@ mod summon_s6_3_m3_t1 {
         );
 
         assert_eq!(
-            card_at(&state, unit_slot(P1, 1)).map(|card| card.def_id.clone()),
+            card_at(&state, slot(P1, Row::Units, 1)).map(|card| card.def_id.clone()),
             Some("fx-5".to_string())
         );
         assert_eq!(
@@ -450,7 +452,7 @@ mod summon_s6_3_m3_t1 {
 
         assert!(state.players.p1.graveyard.is_empty());
         assert_eq!(
-            card_at(&state, unit_slot(P1, 1)).map(|card| card.id.clone()),
+            card_at(&state, slot(P1, Row::Units, 1)).map(|card| card.id.clone()),
             Some(dead.id.clone())
         );
         assert_eq!(
@@ -482,7 +484,7 @@ mod summon_s6_3_m3_t1 {
         );
 
         assert_eq!(
-            card_at(&state, unit_slot(P1, 1)).map(|card| card.id.clone()),
+            card_at(&state, slot(P1, Row::Units, 1)).map(|card| card.id.clone()),
             Some(theirs.id.clone())
         );
         let theirs = live(&state, &theirs.id);
@@ -502,7 +504,7 @@ mod recruit_s6_3_m3_t1 {
         let events = run(&mut state, recruit(json_as(json!({}))), RunOptions::default());
 
         assert_eq!(
-            card_at(&state, unit_slot(P1, 1)).map(|card| card.id.clone()),
+            card_at(&state, slot(P1, Row::Units, 1)).map(|card| card.id.clone()),
             Some(ids[0].clone())
         );
         assert_eq!(
@@ -530,7 +532,7 @@ mod recruit_s6_3_m3_t1 {
         );
 
         assert_eq!(
-            card_at(&state, unit_slot(P1, 1)).map(|card| card.def_id.clone()),
+            card_at(&state, slot(P1, Row::Units, 1)).map(|card| card.def_id.clone()),
             Some(felinor_id)
         );
         assert_eq!(
@@ -552,7 +554,7 @@ mod recruit_s6_3_m3_t1 {
         );
 
         assert_eq!(
-            card_at(&state, unit_slot(P1, 1)).map(|card| card.def_id.clone()),
+            card_at(&state, slot(P1, Row::Units, 1)).map(|card| card.def_id.clone()),
             Some(pricey_id)
         );
         assert_eq!(
@@ -574,11 +576,11 @@ mod recruit_s6_3_m3_t1 {
         );
 
         assert_eq!(
-            card_at(&state, back_slot(P1, 1)).map(|card| card.def_id.clone()),
+            card_at(&state, slot(P1, Row::Backrow, 1)).map(|card| card.def_id.clone()),
             Some(trap_id)
         );
         assert_eq!(
-            card_at(&state, back_slot(P1, 1)).and_then(|card| card.face_up),
+            card_at(&state, slot(P1, Row::Backrow, 1)).and_then(|card| card.face_up),
             None
         );
         assert_eq!(def_ids_of(&state.players.p1.library), vec!["fx-1".to_string()]);
@@ -598,7 +600,7 @@ mod recruit_s6_3_m3_t1 {
             RunOptions::default(),
         );
 
-        let set = card_at(&state, back_slot(P1, 1)).cloned();
+        let set = card_at(&state, slot(P1, Row::Backrow, 1)).cloned();
         assert_eq!(
             set.as_ref().map(|card| card.def_id.clone()),
             Some(trap_id.clone())
@@ -636,11 +638,11 @@ mod recruit_s6_3_m3_t1 {
         ));
 
         assert_eq!(
-            card_at(&state, unit_slot(P1, 1)).map(|card| card.id.clone()),
+            card_at(&state, slot(P1, Row::Units, 1)).map(|card| card.id.clone()),
             Some(unit_id)
         );
         assert_eq!(
-            card_at(&state, back_slot(P1, 1)).map(|card| card.id.clone()),
+            card_at(&state, slot(P1, Row::Backrow, 1)).map(|card| card.id.clone()),
             Some(field_card_id)
         );
         assert!(!events.iter().any(|event| matches!(
@@ -668,7 +670,7 @@ mod recruit_s6_3_m3_t1 {
     fn s3_2_a_recruit_into_a_full_row_fizzles_and_the_card_stays_in_the_library() {
         let mut state = game();
         for lane in [1, 2, 3, 4, 5] {
-            put_at(&mut state, "fx-20", unit_slot(P1, lane));
+            put_at(&mut state, "fx-20", slot(P1, Row::Units, lane));
         }
         set_library(&mut state, P1, &owned(&["fx-1"]));
 
@@ -685,8 +687,8 @@ mod fill_your_board_r64_s7_m3_t1 {
     #[test]
     fn r1136000_r64_summons_a_token_into_every_empty_unit_zone_left_to_right_a_locked_one_included() {
         let mut state = game();
-        put_at(&mut state, "fx-1", unit_slot(P1, 2));
-        lock_zone(&mut state, unit_slot(P1, 4));
+        put_at(&mut state, "fx-1", slot(P1, Row::Units, 2));
+        lock_zone(&mut state, slot(P1, Row::Units, 4));
 
         let events = run(
             &mut state,
@@ -699,13 +701,13 @@ mod fill_your_board_r64_s7_m3_t1 {
             json!([RUSH_TOKEN, "fx-1", RUSH_TOKEN, RUSH_TOKEN, RUSH_TOKEN])
         );
         assert_eq!(summoned_lanes(&events), vec![1, 3, 4, 5]);
-        assert!(is_locked(&state, unit_slot(P1, 4)), "the Lock stays");
+        assert!(is_locked(&state, slot(P1, Row::Units, 4)), "the Lock stays");
     }
 
     #[test]
     fn r1136000_r64_a_zone_reserved_for_a_reborn_unit_still_takes_nothing() {
         let mut state = game();
-        reserve_zone(&mut state, unit_slot(P1, 3));
+        reserve_zone(&mut state, slot(P1, Row::Units, 3));
 
         let events = run(
             &mut state,
@@ -735,7 +737,7 @@ mod fill_your_board_r64_s7_m3_t1 {
         let stats: Vec<(i32, i32)> = [1, 2, 3, 4, 5]
             .iter()
             .map(|lane| {
-                let card = card_at(&state, unit_slot(P1, *lane))
+                let card = card_at(&state, slot(P1, Row::Units, *lane))
                     .cloned()
                     .expect("a token in every lane");
                 (
@@ -751,7 +753,7 @@ mod fill_your_board_r64_s7_m3_t1 {
     fn r64_fills_nothing_when_the_unit_row_is_full() {
         let mut state = game();
         for lane in [1, 2, 3, 4, 5] {
-            put_at(&mut state, "fx-1", unit_slot(P1, lane));
+            put_at(&mut state, "fx-1", slot(P1, Row::Units, lane));
         }
         let ids = state.next_id;
 
@@ -825,8 +827,8 @@ mod r1080_fill_board_random {
     #[test]
     fn r1080_fill_board_random_one_pick_per_open_zone_left_to_right() {
         let mut state = game_with_one_ones();
-        put_at(&mut state, "sm-crier", unit_slot(P1, 1));
-        put_at(&mut state, "sm-felinor", unit_slot(P1, 3));
+        put_at(&mut state, "sm-crier", slot(P1, Row::Units, 1));
+        put_at(&mut state, "sm-felinor", slot(P1, Row::Units, 3));
 
         let events = run(
             &mut state,
@@ -851,7 +853,7 @@ mod r1080_fill_board_random {
     #[test]
     fn r1136000_r1080_a_locked_zone_draws_its_own_pick_too() {
         let mut state = game_with_one_ones();
-        lock_zone(&mut state, unit_slot(P1, 2));
+        lock_zone(&mut state, slot(P1, Row::Units, 2));
 
         let events = run(
             &mut state,
@@ -860,14 +862,14 @@ mod r1080_fill_board_random {
         );
 
         assert_eq!(summoned_lanes(&events), vec![1, 2, 3, 4, 5]);
-        assert!(is_locked(&state, unit_slot(P1, 2)), "the Lock stays");
+        assert!(is_locked(&state, slot(P1, Row::Units, 2)), "the Lock stays");
     }
 
     #[test]
     fn r1080_r129_a_full_board_draws_nothing() {
         let mut state = game_with_one_ones();
         for lane in 1..=5 {
-            put_at(&mut state, "sm-crier", unit_slot(P1, lane));
+            put_at(&mut state, "sm-crier", slot(P1, Row::Units, lane));
         }
         let cursor = state.rng_cursor;
         let ids = state.next_id;
@@ -893,7 +895,7 @@ mod r1083_summon_random_from_hand {
         // The crier is the hand's only Unit, so the pick is fixed; a Cry would cost the enemy hero 3.
         in_hand(&mut state, "sm-crier", P1, 1);
         in_hand(&mut state, "sm-spell", P1, 1);
-        let source = put_at(&mut state, "sm-trap", back_slot(P1, 1));
+        let source = put_at(&mut state, "sm-trap", slot(P1, Row::Backrow, 1));
 
         let events = run(
             &mut state,
@@ -924,7 +926,7 @@ mod r1083_summon_random_from_hand {
         let mut state = game();
         in_hand(&mut state, "sm-crier", P1, 1);
         for lane in 1..=5 {
-            put_at(&mut state, "sm-felinor", unit_slot(P1, lane));
+            put_at(&mut state, "sm-felinor", slot(P1, Row::Units, lane));
         }
         let cursor = state.rng_cursor;
         let events = run(
@@ -960,7 +962,7 @@ mod r1083_summon_random_from_hand {
             RunOptions::default(),
         );
 
-        let unit = card_at(&state, unit_slot(P1, 1)).expect("the summon");
+        let unit = card_at(&state, slot(P1, Row::Units, 1)).expect("the summon");
         assert!(unit.radiant);
     }
 }
@@ -973,7 +975,7 @@ mod r1088_summoned_source_id {
     fn r1088_summoned_names_its_source_the_rules_read_drops_it() {
         let mut state = game();
         in_hand(&mut state, "sm-felinor", P1, 1);
-        let source = put_at(&mut state, "sm-trap", back_slot(P1, 1));
+        let source = put_at(&mut state, "sm-trap", slot(P1, Row::Backrow, 1));
 
         let events = run(
             &mut state,
@@ -1021,7 +1023,9 @@ mod s03_summon_keywords {
             RunOptions::default(),
         );
 
-        let made = card_at(&state, unit_slot(P1, 1)).cloned().expect("the summon");
+        let made = card_at(&state, slot(P1, Row::Units, 1))
+            .cloned()
+            .expect("the summon");
         assert!(keywords_of(&state, &made).contains(&Keyword::DivineShield));
         assert_eq!(granted(&events).len(), 1);
     }
@@ -1036,7 +1040,9 @@ mod s03_summon_keywords {
             RunOptions::default(),
         );
 
-        let made = card_at(&state, unit_slot(P1, 1)).cloned().expect("the summon");
+        let made = card_at(&state, slot(P1, Row::Units, 1))
+            .cloned()
+            .expect("the summon");
         assert!(!keywords_of(&state, &made).contains(&Keyword::DivineShield));
         assert!(granted(&events).is_empty());
         assert_eq!(state.rng_cursor, cursor, "the rider draws no random numbers");
@@ -1050,10 +1056,10 @@ mod r2248000_a_flying_unit_summoned_into_a_full_unit_row_stands_in_the_backrow {
     fn full_row(backrow: &[i32]) -> GameState {
         let mut state = game();
         for lane in 1..=5 {
-            put_at(&mut state, &crier().id, unit_slot(P1, lane));
+            put_at(&mut state, &crier().id, slot(P1, Row::Units, lane));
         }
         for lane in backrow {
-            put_at(&mut state, &field_spell().id, back_slot(P1, *lane));
+            put_at(&mut state, &field_spell().id, slot(P1, Row::Backrow, *lane));
         }
         state
     }
@@ -1077,7 +1083,9 @@ mod r2248000_a_flying_unit_summoned_into_a_full_unit_row_stands_in_the_backrow {
             GameEvent::Summoned { row, lane, .. } => (*row, *lane),
         );
         assert_eq!(placed, vec![(Row::Backrow, 2)]);
-        let flier_card = card_at(&state, back_slot(P1, 2)).expect("the flier").clone();
+        let flier_card = card_at(&state, slot(P1, Row::Backrow, 2))
+            .expect("the flier")
+            .clone();
         assert_eq!(flier_card.def_id, flier().id);
         assert!(
             stands_in_backrow(&state, &flier_card),
@@ -1096,7 +1104,7 @@ mod r2248000_a_flying_unit_summoned_into_a_full_unit_row_stands_in_the_backrow {
         let mut state = game();
         let events = summon_flier(&mut state, json!({}));
         assert_eq!(summoned_lanes(&events), vec![1]);
-        assert!(card_at(&state, unit_slot(P1, 1)).is_some());
+        assert!(card_at(&state, slot(P1, Row::Units, 1)).is_some());
 
         let mut full = full_row(&[1, 2, 3, 4, 5]);
         assert!(summon_flier(&mut full, json!({})).is_empty());
@@ -1109,9 +1117,9 @@ mod r2248000_a_flying_unit_summoned_into_a_full_unit_row_stands_in_the_backrow {
     #[test]
     fn r2248000_fill_your_board_with_a_flier_fills_the_unit_row_then_the_backrow_standing() {
         let mut state = game();
-        put_at(&mut state, "fx-1", unit_slot(P1, 2));
-        put_at(&mut state, &field_spell().id, back_slot(P1, 3));
-        lock_zone(&mut state, back_slot(P1, 5));
+        put_at(&mut state, "fx-1", slot(P1, Row::Units, 2));
+        put_at(&mut state, &field_spell().id, slot(P1, Row::Backrow, 3));
+        lock_zone(&mut state, slot(P1, Row::Backrow, 5));
         let events = run(
             &mut state,
             fill_board(json_as(json!({ "defId": flier().id }))),
@@ -1132,7 +1140,9 @@ mod r2248000_a_flying_unit_summoned_into_a_full_unit_row_stands_in_the_backrow {
             "the unit row first, then every empty backrow zone, a Locked one included"
         );
         for lane in [1, 2, 4, 5] {
-            let card = card_at(&state, back_slot(P1, lane)).expect("a flier").clone();
+            let card = card_at(&state, slot(P1, Row::Backrow, lane))
+                .expect("a flier")
+                .clone();
             assert!(stands_in_backrow(&state, &card), "lane {lane} stands (R1081000)");
         }
 
@@ -1176,7 +1186,9 @@ mod r2248000_a_flying_unit_summoned_into_a_full_unit_row_stands_in_the_backrow {
         let events = run(&mut state, recruit(json_as(json!({}))), RunOptions::default());
         assert_eq!(placed(&events), vec![(Row::Backrow, 1)]);
         assert_eq!(summoned_def_ids(&events), vec![flier().id]);
-        let flier_card = card_at(&state, back_slot(P1, 1)).expect("the flier").clone();
+        let flier_card = card_at(&state, slot(P1, Row::Backrow, 1))
+            .expect("the flier")
+            .clone();
         assert!(
             stands_in_backrow(&state, &flier_card),
             "it stands there (R1081000)"
@@ -1222,7 +1234,7 @@ mod r2248000_a_flying_unit_summoned_into_a_full_unit_row_stands_in_the_backrow {
             summon_flier(&mut state, json!({ "lane": 3 })).is_empty(),
             "a named lane is that lane"
         );
-        assert!(card_at(&state, back_slot(P1, 1)).is_none());
+        assert!(card_at(&state, slot(P1, Row::Backrow, 1)).is_none());
     }
 }
 
@@ -1261,9 +1273,9 @@ mod r6299000_a_flying_fill_skips_the_black_holes_lane_in_both_rows {
             ],
             "neither row's pass summons into the hole's lane (R3554000, R4985000)"
         );
-        assert!(card_at(&state, unit_slot(P1, 3)).is_none());
+        assert!(card_at(&state, slot(P1, Row::Units, 3)).is_none());
         assert!(
-            card_at(&state, back_slot(P1, 3)).is_none(),
+            card_at(&state, slot(P1, Row::Backrow, 3)).is_none(),
             "nothing stands in the hole's backrow zone to be swallowed"
         );
         assert_eq!(state.black_hole.map(|hole| hole.swallowed_count()), Some(0));
@@ -1282,7 +1294,7 @@ mod r6299000_a_flying_fill_skips_the_black_holes_lane_in_both_rows {
     fn r6299000_an_empty_locked_backrow_zone_outside_the_hole_still_takes_a_flier() {
         let mut state = game();
         state.black_hole = Some(BlackHole::new(3, None));
-        lock_zone(&mut state, back_slot(P1, 5));
+        lock_zone(&mut state, slot(P1, Row::Backrow, 5));
         let events = fill_flier(&mut state);
         assert!(placed(&events).contains(&(Row::Backrow, 5)), "R2248000");
         assert!(!placed(&events).contains(&(Row::Backrow, 3)));

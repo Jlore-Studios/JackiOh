@@ -249,7 +249,7 @@ jobs:
       # Every commit and tree, for the diffs below, but no old file contents: the full history (about
       # 1.6 GB) took 3m50s of this job's five minutes and ran past them on a slow day (#5712). A blob a
       # diff or `git show` needs is fetched when it is read.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           filter: blob:none
@@ -310,8 +310,9 @@ jobs:
                 scripts/super-limits.toml) bot=true ;;
                 # A failed test job's failures.json (#6010), held by bot/tests/test_failures.py; the
                 # report-only findings' table (#6077, test_findings.py); what waits on a person
-                # (#6078, test_waiting.py).
-                scripts/failures.py | scripts/findings.py | scripts/waiting.py) bot=true ;;
+                # (#6078, test_waiting.py); and any Python script here or in training/ that opens an
+                # issue for a person, which bot/go/tests/human_alert_test.go holds to assigning it.
+                scripts/*.py | training/*.py) bot=true ;;
                 # training/*.sh: bot/go/tests/human_alert_test.go holds each script that opens an
                 # issue for a person to assigning it (#6078); docs/repository-secrets.md is held to
                 # the workflows by bot/tests/test_repository_secrets.py.
@@ -369,7 +370,7 @@ jobs:
       # The scope main's run of this commit reads, once the queue lands it (the step above, #3564).
       - name: keep the scope for main's run of this commit
         if: ${{ github.event_name == 'merge_group' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ci-scope
           path: ${{ runner.temp }}/scope.lines
@@ -445,7 +446,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           node: "false"
@@ -484,7 +485,7 @@ jobs:
         # and binaries), from the `changes` job's `matrix` step.
         include: ${{ fromJSON(needs.changes.outputs.rust_test_build) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           node: "false"
@@ -511,7 +512,7 @@ jobs:
       # release binaries are read. Already zstd, so the upload stores it as it is; a re-run of the
       # build replaces it.
       - if: ${{ steps.build.outputs.built == 'true' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rust-tests-${{ matrix.artifact }}
           path: ${{ runner.temp }}/rust-tests.tar.zst
@@ -536,7 +537,7 @@ jobs:
         # scope, test, shard and shards), from the `changes` job's `matrix` step.
         include: ${{ fromJSON(needs.changes.outputs.rust_test) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # The toolchain without the Rust cache: nothing here compiles the workspace. Two tests of the
       # tools' acceptance.rs run cargo themselves, here, in whichever job their names hash to: `cargo
       # clippy --offline` on a scratch crate with no dependency and `cargo metadata --no-deps
@@ -545,7 +546,7 @@ jobs:
         with:
           node: "false"
           rust-cache: "false"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: rust-tests-${{ matrix.artifact }}
           path: ${{ runner.temp }}
@@ -616,7 +617,7 @@ jobs:
         # Each entry's binary, package and line, from the `changes` job's `matrix` step.
         include: ${{ fromJSON(needs.changes.outputs.rust_build_binaries) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           node: "false"
@@ -630,7 +631,7 @@ jobs:
         env:
           BINARY: ${{ matrix.binary }}
         run: tar -czf "$RUNNER_TEMP/rust-release-$BINARY.tgz" "target/release/$BINARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: rust-release-${{ matrix.binary }}
           path: ${{ runner.temp }}/rust-release-${{ matrix.binary }}.tgz
@@ -643,7 +644,7 @@ jobs:
         if: ${{ matrix.binary == 'jackioh' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         run: mkdir -p "$RUNNER_TEMP/main-jackioh" && cp target/release/jackioh "$RUNNER_TEMP/main-jackioh/jackioh"
       - if: ${{ matrix.binary == 'jackioh' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/main-jackioh
           key: jackioh-main-${{ github.sha }}
@@ -661,9 +662,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - if: ${{ needs.changes.outputs.jackioh_checks != 'false' }}
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: rust-release-jackioh
           path: ${{ runner.temp }}
@@ -699,7 +700,7 @@ jobs:
       # the hosts' tokens and stay manual. The lock file `init` ends with must be the committed one,
       # and no state or variables file is ever tracked (.gitignore).
       - if: ${{ !cancelled() && needs.changes.outputs.infra == 'true' }}
-        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: 1.16.7
           terraform_wrapper: false
@@ -759,8 +760,8 @@ jobs:
       matrix:
         shard: ${{ fromJSON(needs.changes.outputs.fuzz_slice_shards) }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: rust-release-jackioh
           path: ${{ runner.temp }}
@@ -797,7 +798,7 @@ jobs:
           echo "sha=$base" >> "$GITHUB_OUTPUT"
       - id: cached
         if: ${{ steps.play.outputs.failed == 'true' }}
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/main-jackioh
           key: jackioh-main-${{ steps.base.outputs.sha }}
@@ -852,7 +853,7 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           filter: blob:none
@@ -870,7 +871,7 @@ jobs:
             echo "the base's scripts/ci-scope.sh has no fuzz_full line yet and this diff touches no invariant: nothing to play"
           fi
       - if: ${{ steps.scope.outputs.on == 'true' }}
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: rust-release-jackioh
           path: ${{ runner.temp }}
@@ -941,7 +942,7 @@ jobs:
         include: ${{ fromJSON(needs.changes.outputs.daily_tests_parts) }}
     steps:
       # Every commit and tree, for the diff, as the `changes` job's checkout.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           filter: blob:none
@@ -984,7 +985,7 @@ jobs:
       matrix:
         shard: ${{ fromJSON(needs.changes.outputs.probe_cards_shards) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           filter: blob:none
@@ -1037,7 +1038,7 @@ jobs:
       # Every commit, for the merge base and the diff, but no old file contents, as `changes` does
       # (#6041): the full history took up to four minutes here. `git worktree add` fetches the base's
       # tree when it checks it out.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           filter: blob:none
@@ -1059,7 +1060,7 @@ jobs:
           fi
       - id: cached
         if: ${{ steps.need.outputs.base == 'true' }}
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/main-jackioh
           key: jackioh-main-${{ steps.base.outputs.sha }}
@@ -1083,7 +1084,7 @@ jobs:
         if: ${{ steps.need.outputs.base == 'true' }}
         run: tar -czf "$RUNNER_TEMP/rust-base.tgz" -C "$RUNNER_TEMP/main-jackioh" jackioh
       - if: ${{ steps.need.outputs.base == 'true' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rust-base
           path: ${{ runner.temp }}/rust-base.tgz
@@ -1122,11 +1123,11 @@ jobs:
     steps:
       # Every commit, but no old file contents (#6041): classify reads a merge base, a diff's names and
       # the base's copy of each changed file, which git fetches as it reads them.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           filter: blob:none
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: rust-release-jackioh
           path: ${{ runner.temp }}
@@ -1150,7 +1151,7 @@ jobs:
             echo "parent=false" >> "$GITHUB_OUTPUT"
           fi
       - if: ${{ steps.stage1.outputs.parent == 'true' }}
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: rust-base
           path: ${{ runner.temp }}
@@ -1318,7 +1319,7 @@ jobs:
     env:
       WASM_CACHE: web-wasm-v1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: key
         name: the cache key
         env:
@@ -1326,7 +1327,7 @@ jobs:
         run: echo "key=$WASM_CACHE-$SOURCES" >> "$GITHUB_OUTPUT"
       - id: cached
         name: the WASM module, if cached
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: apps/web/src/wasm/pkg
           key: ${{ steps.key.outputs.key }}
@@ -1338,13 +1339,13 @@ jobs:
         if: ${{ steps.cached.outputs.cache-hit != 'true' }}
         run: sh scripts/build-wasm.sh
       - if: ${{ steps.cached.outputs.cache-hit != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: apps/web/src/wasm/pkg
           key: ${{ steps.key.outputs.key }}
       - name: pack it
         run: tar -czf "$RUNNER_TEMP/web-wasm.tgz" apps/web/src/wasm/pkg
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: web-wasm
           path: ${{ runner.temp }}/web-wasm.tgz
@@ -1368,11 +1369,11 @@ jobs:
     env:
       CYPRESS_INSTALL_BINARY: "0"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           rust: "false"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: web-wasm
           path: ${{ runner.temp }}
@@ -1386,7 +1387,7 @@ jobs:
         run: pnpm --dir apps/admin build:e2e
       - name: pack them
         run: tar -czf "$RUNNER_TEMP/web-build.tgz" apps/web/src/wasm/pkg apps/web/dist apps/admin/dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: web-build
           path: ${{ runner.temp }}/web-build.tgz
@@ -1403,14 +1404,14 @@ jobs:
     env:
       CYPRESS_INSTALL_BINARY: "0"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           rust: "false"
       # Before the module is unpacked, so its generated JavaScript is never linted.
       - name: eslint
         run: pnpm exec eslint apps/web apps/edge apps/admin e2e
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: web-build
           path: ${{ runner.temp }}
@@ -1454,11 +1455,11 @@ jobs:
         # scripts/ci-shards.toml's [web] unit (the `changes` job's `matrix` step, #3072).
         shard: ${{ fromJSON(needs.changes.outputs.web_unit_shards) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           rust: "false"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: web-build
           path: ${{ runner.temp }}
@@ -1499,11 +1500,11 @@ jobs:
     env:
       CYPRESS_INSTALL_BINARY: "0"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           rust: "false"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: web-build
           path: ${{ runner.temp }}
@@ -1601,11 +1602,11 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: bot/go/go.mod
           cache-dependency-path: bot/go/go.mod
@@ -1642,7 +1643,7 @@ jobs:
 
       # What stays Python: the hygiene run's branch rule (.github/hygiene/branches.py), on the lowest
       # and newest Python it supports. The AWS machine's are archived (bot/archive/aws-machine, #5848).
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: |
             3.12
@@ -1683,7 +1684,7 @@ jobs:
         # `matrix` step, #3072); `all` takes super.yml's eight.
         shard: ${{ fromJSON(inputs.e2e == 'all' && '[1, 2, 3, 4, 5, 6, 7, 8]' || needs.changes.outputs.e2e_smoke_shards) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           rust: "false"
@@ -1711,11 +1712,11 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           rust: "false"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: web-build
           path: ${{ runner.temp }}
@@ -1739,7 +1740,7 @@ jobs:
           args: --component
       - name: keep the evidence when it fails
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cypress-component-${{ matrix.shard }}
           path: e2e/artifacts/component/screenshots
@@ -1756,7 +1757,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: specs
         name: the component specs the change edits or the map lists for it
         env:
@@ -1769,7 +1770,7 @@ jobs:
         with:
           rust: "false"
       - if: ${{ steps.specs.outputs.specs != '' }}
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: web-build
           path: ${{ runner.temp }}
@@ -1792,7 +1793,7 @@ jobs:
           args: --component
       - name: keep the evidence when it fails
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cypress-component-changed
           path: e2e/artifacts/component/screenshots
@@ -1818,7 +1819,7 @@ jobs:
       matrix:
         run: [1, 2, 3]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: specs
         name: the specs the pull request adds
         env:
@@ -1842,7 +1843,7 @@ jobs:
       # The component dev server needs only the WASM modules, which the shard action has unpacked
       # when it ran.
       - if: ${{ steps.specs.outputs.e2e == '' && steps.specs.outputs.component != '' }}
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: web-build
           path: ${{ runner.temp }}
@@ -1866,7 +1867,7 @@ jobs:
           args: --component
       - name: keep the evidence when it fails
         if: ${{ failure() && steps.component.outcome == 'failure' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cypress-component-new-${{ matrix.run }}
           path: e2e/artifacts/component/screenshots
@@ -1947,7 +1948,7 @@ jobs:
         # (#6084); super.yml runs both daily.
         include: ${{ fromJSON(needs.changes.outputs.db_suites) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         if: ${{ matrix.rust }}
         with:
@@ -1990,10 +1991,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       # The cache service's URL and token, which only an action sees, for the script's buildx.
-      - uses: crazy-max/ghaction-github-runtime@3cb05d89e1f492524af3d41a1c98c83bc3025124 # v3
+      - uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5 # v4.1.0
       - name: the image's dependency stage
         env:
           REHEARSAL_DEPS_ONLY: "1"
@@ -2008,9 +2009,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
-      - uses: crazy-max/ghaction-github-runtime@3cb05d89e1f492524af3d41a1c98c83bc3025124 # v3
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5 # v4.1.0
       - name: the image's crates stage
         env:
           REHEARSAL_STAGE: crates
@@ -2025,9 +2026,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
-      - uses: crazy-max/ghaction-github-runtime@3cb05d89e1f492524af3d41a1c98c83bc3025124 # v3
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5 # v4.1.0
       - name: the image, saved for the boots
         env:
           REHEARSAL_STAGE: image
@@ -2035,7 +2036,7 @@ jobs:
           REHEARSAL_CACHE_FROM: type=gha,scope=deploy-rehearsal
           REHEARSAL_CACHE_TO: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/_staging') && 'type=gha,mode=max,scope=deploy-rehearsal' || '' }}
         run: sh crates/server/tests/deploy/rehearse.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: deploy-image
           path: ${{ runner.temp }}/deploy-image.tar
@@ -2049,8 +2050,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: deploy-image
           path: ${{ runner.temp }}
@@ -2144,7 +2145,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         continue-on-error: true
         with:
           ref: ${{ github.event.merge_group.base_ref }}
@@ -2177,7 +2178,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         continue-on-error: true
         with:
           ref: ${{ github.event.merge_group.base_ref }}
@@ -2210,7 +2211,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         continue-on-error: true
         with:
           ref: ${{ github.event.merge_group.base_ref }}
@@ -2243,7 +2244,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         continue-on-error: true
         with:
           ref: ${{ github.event.merge_group.base_ref }}
@@ -2276,7 +2277,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         continue-on-error: true
         with:
           ref: ${{ github.event.merge_group.base_ref }}

@@ -315,6 +315,74 @@ class OutOfTime(unittest.TestCase):
         self.assertNotIn("ran out of time", doc["text"])
 
 
+def tail(log: str, *args: str) -> dict | None:
+    """failures.json from a job's log with `--tail`, as super.yml's `report` writes it."""
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "job.log").write_text(log)
+        out = Path(tmp) / "failures.json"
+        subprocess.run([sys.executable, str(SCRIPT), "--job", "db (sql invariants)", "--tail", str(Path(tmp) / "job.log"),
+                        *args, "--out", str(out)], check=True, capture_output=True, env={})
+        return json.loads(out.read_text()) if out.exists() else None
+
+
+class Tail(unittest.TestCase):
+    """A red job that left no failures.json gets its failed step's last lines (#6010): #6611's two db
+    jobs failed pulling postgres:16, before any test, and the issue had nothing under their rows."""
+
+    PULL = (
+        "2026-12-11T20:06:40.0000000Z ##[group]Run actions/checkout@v4\n"
+        "2026-12-11T20:06:41.0000000Z ##[endgroup]\n"
+        "2026-12-11T20:06:50.1000000Z ##[group]Run sh scripts/pull-image.sh postgres:16\n"
+        "2026-12-11T20:06:50.2000000Z \x1b[36;1msh scripts/pull-image.sh postgres:16\x1b[0m\n"
+        "2026-12-11T20:06:50.3000000Z ##[endgroup]\n"
+        "2026-12-11T20:06:54.1000000Z Error response from daemon: failed to fetch oauth token: 500 Internal Server Error\n"
+        "2026-12-11T20:06:54.2000000Z ##[error]Process completed with exit code 1.\n"
+        "2026-12-11T20:06:54.3000000Z Post job cleanup.\n"
+        "2026-12-11T20:06:54.4000000Z ##[error]a cleanup step's own error\n"
+    )
+
+    def test_it_shows_the_failed_steps_last_lines_up_to_its_first_error(self):
+        doc = tail(self.PULL, "--step", "pre-pull postgres")
+        self.assertEqual(doc["job"], "db (sql invariants)")
+        self.assertEqual(doc["count"], 0)  # it names no failing test
+        self.assertEqual(doc["text"], "\n".join([
+            'no failing test was found in this job\'s output; the step "pre-pull postgres" ended with these lines of its log:',
+            "  Run actions/checkout@v4",
+            "  Run sh scripts/pull-image.sh postgres:16",
+            "  sh scripts/pull-image.sh postgres:16",
+            "  Error response from daemon: failed to fetch oauth token: 500 Internal Server Error",
+            "  error: Process completed with exit code 1.",
+        ]))
+
+    def test_with_no_error_marked_it_shows_the_logs_end_and_names_no_step_it_was_not_given(self):
+        doc = tail("".join(f"line {i}\n" for i in range(200)))
+        self.assertTrue(doc["text"].startswith("no failing test was found in this job's output; its failed step ended"))
+        self.assertTrue(doc["text"].endswith("  line 199"))
+        self.assertNotIn("line 139\n", doc["text"])  # the last TAIL_LINES lines
+        self.assertEqual(len(doc["text"].split("\n")), 1 + failures.TAIL_LINES)
+
+    def test_it_fits_the_file_whatever_the_log_holds(self):
+        for line in ('"' * 120, "é" * 120, "`" * 120, "x" * 9000):
+            doc = tail((line + "\n") * 300 + "##[error]done\n")
+            text = json.dumps(doc, ensure_ascii=False)
+            self.assertLessEqual(len(text.encode()), failures.FILE_BYTES, line[:3])
+            self.assertTrue(doc["text"].endswith("error: done"), line[:3])
+            self.assertNotIn("```", doc["text"])
+
+    def test_an_empty_log_writes_nothing(self):
+        self.assertIsNone(tail(""))
+
+    def test_the_report_reads_a_tail_for_each_red_job_with_no_block(self):
+        report = (REPO_ROOT / ".github" / "workflows" / "super.yml").read_text()
+        self.assertIn('scripts/failures.py --job "$name" --tail', report)
+        self.assertIn('gh api "repos/$REPO/actions/jobs/$id/logs"', report)
+        self.assertIn("log_tails \"$1\"", report)
+        self.assertEqual(failures.ERROR_MARK, "##[error]")
+        go = (REPO_ROOT / "bot" / "go" / "internal" / "cifail" / "cifail.go").read_text()
+        self.assertIn(f"TailLines = {failures.TAIL_LINES}", go)
+        self.assertIn(f'const errorMark = "{failures.ERROR_MARK}"', go)
+
+
 def jobs(path: Path) -> list[tuple[str, list[str]]]:
     """Each job of a workflow: its `name:` and its lines."""
     found: list[tuple[str, list[str]]] = []

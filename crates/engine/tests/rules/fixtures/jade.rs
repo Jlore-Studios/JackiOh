@@ -13,7 +13,6 @@ use jackioh_engine::effects::allure_enemy_units;
 use jackioh_engine::testkit::*;
 
 use super::catalog::{spell_def, unit_def};
-use super::harness::cry_script;
 
 /// A rolled-token stand-in: a CN Spell token (§7).
 fn rolled_def(def_id: &str, at: i32) -> CardDef {
@@ -79,8 +78,14 @@ pub static JADE_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new
     IndexMap::from([(
         jade_allure.id.clone(),
         CardScripts {
-            base: cry_script(|_ctx| vec![allure_enemy_units()]),
-            radiant: cry_script(|_ctx| vec![allure_enemy_units()]),
+            base: Script {
+                cry: Some(hook(|_ctx| vec![allure_enemy_units()])),
+                ..Script::default()
+            },
+            radiant: Script {
+                cry: Some(hook(|_ctx| vec![allure_enemy_units()])),
+                ..Script::default()
+            },
         },
     )])
 });

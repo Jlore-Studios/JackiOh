@@ -11,7 +11,7 @@ use jackioh_engine::effects::{
 use jackioh_engine::testkit::*;
 
 use super::catalog::vanilla_catalog;
-use super::harness::{both, cry_script, setup_catalog, spread, static_script};
+use super::harness::{both, setup_catalog, spread};
 
 /// `HALFCYCLER`'s count of a turn's first actions the autopilot plays.
 pub const HALF_ACTIONS: i32 = 2;
@@ -105,7 +105,10 @@ pub static ASK_ENEMY: LazyLock<CardDef> = LazyLock::new(|| def("ask-enemy", 1845
 const PICKED: &str = "picked";
 
 fn flagged(flags: StaticFlags) -> CardScripts {
-    both(static_script(flags))
+    both(Script {
+        static_flags: Some(flags),
+        ..Script::default()
+    })
 }
 
 pub static AI_WHEEL_SCRIPTS: LazyLock<Vec<(String, CardScripts)>> = LazyLock::new(|| {
@@ -131,7 +134,13 @@ pub static AI_WHEEL_SCRIPTS: LazyLock<Vec<(String, CardScripts)>> = LazyLock::ne
                 ..StaticFlags::default()
             }),
         ),
-        (HINT_UNIT.id.clone(), both(cry_script(|_ctx| vec![pareto_hint()]))),
+        (
+            HINT_UNIT.id.clone(),
+            both(Script {
+                cry: Some(hook(|_ctx| vec![pareto_hint()])),
+                ..Script::default()
+            }),
+        ),
         (
             HINT_FIELD.id.clone(),
             flagged(StaticFlags {
@@ -141,7 +150,10 @@ pub static AI_WHEEL_SCRIPTS: LazyLock<Vec<(String, CardScripts)>> = LazyLock::ne
         ),
         (
             HELPER.id.clone(),
-            both(cry_script(|_ctx| vec![helpful_cast(HelpfulCastArgs::default())])),
+            both(Script {
+                cry: Some(hook(|_ctx| vec![helpful_cast(HelpfulCastArgs::default())])),
+                ..Script::default()
+            }),
         ),
         (
             HELPER_FIELD.id.clone(),

@@ -252,11 +252,14 @@ fn hard_seat_on_seven_crystals_yields_either_miner_to_a_stronger_play_and_plays_
 
         let cheap = json!({ "def": SEVEN, "costMod": -1 });
         let s = hard_scene(miner, radiant, crystals, &[cheap], FULL_FILLER - 1);
-        assert_eq!(
-            ai_plays(&s, miner),
-            every_cursor(uses),
-            "{miner} radiant {radiant}"
-        );
+        // R7203011: base Strip's uses may repeat a Resource, and on two cursors the line that plays both
+        // keeps its uses for a later turn.
+        let expected = if (miner, radiant) == (STRIP, false) {
+            "P0 P0 P2 P2".to_string()
+        } else {
+            every_cursor(uses)
+        };
+        assert_eq!(ai_plays(&s, miner), expected, "{miner} radiant {radiant}");
     }
 }
 

@@ -25,14 +25,15 @@ func TestMergirafCache_MainAloneBuildsAndSavesIt(t *testing.T) {
 	assertIn(t, "run: harness mergiraf | tee -a \"$GITHUB_OUTPUT\"", job)
 	assertIn(t, mergirafCacheKey, job)
 	assertIn(t, mergirafCachePath, job)
-	assertIn(t, "lookup-only: true", workflowsStep(t, job, "uses: actions/cache/restore@v4"))
+	assertIn(t, "lookup-only: true", workflowsStep(t, job, workflowsUses(t, job, "actions/cache/restore")))
 	build := workflowsStep(t, job, "name: Build it from its pinned source")
 	assertIn(t, "if: steps.cache.outputs.cache-hit != 'true'", build)
 	assertIn(t, "run: harness mergiraf --install", build)
-	save := workflowsStep(t, job, "uses: actions/cache/save@v4")
+	saveHead := workflowsUses(t, job, "actions/cache/save")
+	save := workflowsStep(t, job, saveHead)
 	assertIn(t, "if: steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'", save)
 	assertIn(t, mergirafCachePath, save)
-	assertLess(t, strIndex(t, job, "name: Build it from its pinned source"), strIndex(t, job, "uses: actions/cache/save@v4"))
+	assertLess(t, strIndex(t, job, "name: Build it from its pinned source"), strIndex(t, job, saveHead))
 	assertTrue(t, workflowsLinted(t, "bot-cache.yml"))
 }
 

@@ -13,7 +13,7 @@ use jackioh_engine::effects::{damage, destroy, forced_attacks_on};
 use jackioh_engine::testkit::*;
 
 use super::damage_combat::note;
-use super::harness::{act, both, new_game, next_action, static_script};
+use super::harness::{act, both, new_game, next_action};
 
 fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
     let mut card = json!({
@@ -283,14 +283,20 @@ pub static MB22_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new
         (
             mayor.id.clone(),
             both_of(
-                static_script(StaticFlags {
-                    random_targets: Some(true),
-                    ..Default::default()
-                }),
-                static_script(StaticFlags {
-                    random_targets: Some(true),
-                    ..Default::default()
-                }),
+                Script {
+                    static_flags: Some(StaticFlags {
+                        random_targets: Some(true),
+                        ..Default::default()
+                    }),
+                    ..Script::default()
+                },
+                Script {
+                    static_flags: Some(StaticFlags {
+                        random_targets: Some(true),
+                        ..Default::default()
+                    }),
+                    ..Script::default()
+                },
             ),
         ),
         (
@@ -331,25 +337,34 @@ pub static MB22_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new
         ),
         (
             windfast.id.clone(),
-            both(static_script(StaticFlags {
-                attack_from_hand: Some(true),
-                bounce_attacker: Some(true),
-                ..Default::default()
-            })),
+            both(Script {
+                static_flags: Some(StaticFlags {
+                    attack_from_hand: Some(true),
+                    bounce_attacker: Some(true),
+                    ..Default::default()
+                }),
+                ..Script::default()
+            }),
         ),
         (
             prime.id.clone(),
-            both(static_script(StaticFlags {
-                attack_joiners: Some(true),
-                ..Default::default()
-            })),
+            both(Script {
+                static_flags: Some(StaticFlags {
+                    attack_joiners: Some(true),
+                    ..Default::default()
+                }),
+                ..Script::default()
+            }),
         ),
         (
             lane_locked.id.clone(),
-            both(static_script(StaticFlags {
-                attacked_only_from_lane: Some(true),
-                ..Default::default()
-            })),
+            both(Script {
+                static_flags: Some(StaticFlags {
+                    attacked_only_from_lane: Some(true),
+                    ..Default::default()
+                }),
+                ..Script::default()
+            }),
         ),
         (
             lane_lure.id.clone(),

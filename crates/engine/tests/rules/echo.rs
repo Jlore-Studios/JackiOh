@@ -9,8 +9,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{
-    Bench, act, act_result, both, cry_script, events_of_type, in_hand, new_game, put_at, static_script,
-    unit_slot,
+    Bench, act, act_result, both, events_of_type, in_hand, new_game, put_at, slot,
 };
 
 fn def(name: &str, type_: &str, index: i32, extra: Value) -> CardDef {
@@ -215,8 +214,14 @@ fn scripts() -> IndexMap<String, CardScripts> {
     scripts.insert(
         twinspell().id,
         CardScripts {
-            base: cry_script(|_ctx| vec![grant_echo(1)]),
-            radiant: cry_script(|_ctx| vec![grant_echo(2)]),
+            base: Script {
+                cry: Some(hook(|_ctx| vec![grant_echo(1)])),
+                ..Script::default()
+            },
+            radiant: Script {
+                cry: Some(hook(|_ctx| vec![grant_echo(2)])),
+                ..Script::default()
+            },
         },
     );
     scripts.insert(
@@ -300,15 +305,17 @@ fn scripts() -> IndexMap<String, CardScripts> {
     scripts.insert(pawn().id, both(Script::default()));
     scripts.insert(
         echo_aura().id,
-        both(static_script(json_as(
-            json!({ "spellEchoAura": { "amount": 1, "both": true } }),
-        ))),
+        both(Script {
+            static_flags: Some(json_as(json!({ "spellEchoAura": { "amount": 1, "both": true } }))),
+            ..Script::default()
+        }),
     );
     scripts.insert(
         echo_aura_own().id,
-        both(static_script(json_as(
-            json!({ "spellEchoAura": { "amount": 1 } }),
-        ))),
+        both(Script {
+            static_flags: Some(json_as(json!({ "spellEchoAura": { "amount": 1 } }))),
+            ..Script::default()
+        }),
     );
     let mut resume: IndexMap<&'static str, Hook> = IndexMap::new();
     resume.insert(
@@ -680,7 +687,7 @@ mod r30_r70_echo_and_twinspell_s6_3_s10_5_step_6 {
         // NOTE: §11 does not rule on this corner; reported, not decided here.
         let mut state = playing("r70-cast-permanent-full");
         for lane in 1..=UNIT_ZONES {
-            put_at(&mut state, &cast_unit().id, unit_slot(P1, lane));
+            put_at(&mut state, &cast_unit().id, slot(P1, Row::Units, lane));
         }
         let card = hand_card(&mut state, &cast_unit().id, P1);
 
@@ -841,8 +848,8 @@ mod r3048002_a_card_that_keeps_its_targets_asks_none_for_its_echo_repeats {
     ) -> (ReduceResult, CardInstance, CardInstance) {
         let mut state = playing(seed);
         state.players.p1.mana.current = 4;
-        let hit = put_at(&mut state, &first.id, unit_slot(P2, 1));
-        let other = put_at(&mut state, &wall().id, unit_slot(P2, 2));
+        let hit = put_at(&mut state, &first.id, slot(P2, Row::Units, 1));
+        let other = put_at(&mut state, &wall().id, slot(P2, Row::Units, 2));
         pending_echo(&mut state, P1, echo);
         let card = hand_card(&mut state, &spell.id, P1);
         let played = act_result(
@@ -924,7 +931,7 @@ mod r3048002_a_card_that_keeps_its_targets_asks_none_for_its_echo_repeats {
     #[test]
     fn r3048002_r174_a_pick_that_died_and_came_back_by_reborn_is_not_hit_again() {
         let mut state = playing("r3048002-reborn");
-        let pawn = put_at(&mut state, &pawn().id, unit_slot(P2, 1));
+        let pawn = put_at(&mut state, &pawn().id, slot(P2, Row::Units, 1));
         find_instance_mut(&mut state, &pawn.id)
             .expect("the pawn stands")
             .granted_keywords
@@ -950,7 +957,7 @@ mod r3048002_a_card_that_keeps_its_targets_asks_none_for_its_echo_repeats {
     #[test]
     fn r3048002_a_cast_keeps_its_pick_too() {
         let mut state = playing("r3048002-cast");
-        let wall = put_at(&mut state, &wall().id, unit_slot(P2, 1));
+        let wall = put_at(&mut state, &wall().id, slot(P2, Row::Units, 1));
         pending_echo(&mut state, P1, 2);
         let card = hand_card(&mut state, &keeps().id, P1);
         let mut bench = Bench::new(&state);

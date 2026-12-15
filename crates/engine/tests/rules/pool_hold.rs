@@ -19,7 +19,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::{unit_def, vanilla_deck};
-use crate::rules::fixtures::harness::{act, both, cry_script, setup_catalog};
+use crate::rules::fixtures::harness::{act, both, setup_catalog};
 
 const RARITIES: [&str; 5] = ["Common", "Rare", "Epic", "Legendary", "Mythic"];
 const SEEDS: usize = 60;
@@ -51,19 +51,25 @@ fn verbs() -> Vec<(&'static str, Script)> {
     vec![
         (
             "ph-add",
-            cry_script(|_| {
-                vec![add_random_from_catalog(json_as(
-                    json!({ "query": { "type": "Unit", "cost": 9 }, "count": 3 }),
-                ))]
-            }),
+            Script {
+                cry: Some(hook(|_| {
+                    vec![add_random_from_catalog(json_as(
+                        json!({ "query": { "type": "Unit", "cost": 9 }, "count": 3 }),
+                    ))]
+                })),
+                ..Script::default()
+            },
         ),
         (
             "ph-summon",
-            cry_script(|_| {
-                vec![summon_random(json_as(
-                    json!({ "query": { "type": "Unit", "cost": 9 } }),
-                ))]
-            }),
+            Script {
+                cry: Some(hook(|_| {
+                    vec![summon_random(json_as(
+                        json!({ "query": { "type": "Unit", "cost": 9 } }),
+                    ))]
+                })),
+                ..Script::default()
+            },
         ),
         (
             "ph-discover",
@@ -79,11 +85,14 @@ fn verbs() -> Vec<(&'static str, Script)> {
         ),
         (
             "ph-cast",
-            cry_script(|_| {
-                vec![cast_random(json_as(
-                    json!({ "query": { "type": "Spell", "cost": 9 } }),
-                ))]
-            }),
+            Script {
+                cry: Some(hook(|_| {
+                    vec![cast_random(json_as(
+                        json!({ "query": { "type": "Spell", "cost": 9 } }),
+                    ))]
+                })),
+                ..Script::default()
+            },
         ),
     ]
 }
@@ -464,11 +473,14 @@ mod r2201001_the_pareto_hint_scores_under_the_hold {
         let mut scripts = registered_scripts().clone();
         scripts.insert(
             HINT_SUMMON.to_string(),
-            both(cry_script(|_| {
-                vec![summon_random(json_as(json!({
-                    "query": { "defId": HINT_POOL.map(|(id, _)| id) },
-                })))]
-            })),
+            both(Script {
+                cry: Some(hook(|_| {
+                    vec![summon_random(json_as(json!({
+                        "query": { "defId": HINT_POOL.map(|(id, _)| id) },
+                    })))]
+                })),
+                ..Script::default()
+            }),
         );
         register_scripts(scripts);
     }

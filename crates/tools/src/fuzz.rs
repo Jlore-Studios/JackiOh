@@ -1332,6 +1332,7 @@ enum FailureStage {
     Growth,
     Probe,
     Checkpoint,
+    Stall,
 }
 
 impl FailureStage {
@@ -1344,6 +1345,7 @@ impl FailureStage {
             FailureStage::Growth => "growth",
             FailureStage::Probe => "probe",
             FailureStage::Checkpoint => "checkpoint",
+            FailureStage::Stall => "stall",
         }
     }
 }
@@ -2993,6 +2995,36 @@ fn wave_name(handicapped: bool) -> &'static str {
     }
 }
 
+pub(crate) fn stall_message(seed: u32, reproduce: &str) -> String {
+    format!(
+        "seed {seed} stalled: no result within SEED_STALL_BOUND_SECS ({}s); reproduce: {reproduce}",
+        crate::seed_watch::stall_bound().as_secs()
+    )
+}
+
+fn stall_failure(setup: &GameSetup, forcing: &Forcing) -> Failure {
+    let forced = forcing.for_seed(setup.seed);
+    let message = stall_message(
+        setup.seed,
+        &reproduce_command(setup.seed, setup.rotation.is_some(), forcing),
+    );
+    Failure {
+        seed: setup.seed,
+        rotation: setup.rotation.map(SeedHandicap::who),
+        start: setup.start,
+        endings: setup.endings,
+        stage: FailureStage::Stall,
+        signature: signature_of(FailureStage::Stall, &message),
+        message,
+        decks: Box::new(forcing.deal(setup.seed, setup.decks(forced.len()))),
+        forced,
+        radiant: setup.radiant,
+        turn: -1,
+        actions: -1,
+        trace: None,
+    }
+}
+
 /// The command that plays `seed` of this wave alone.
 fn reproduce_command(seed: u32, handicapped: bool, forcing: &Forcing) -> String {
     let forced = forcing.for_seed(seed);
@@ -3737,15 +3769,30 @@ struct Wave {
 }
 
 fn play_wave(from: u32, ran: u32, forcing: &Forcing) -> Wave {
-    play_seeds(false, from, ran, forcing, |seed| fuzz_seed(seed, forcing))
+    let owned = forcing.clone();
+    play_seeds(false, from, ran, forcing, GameSetup::gate, move |seed| {
+        fuzz_seed(seed, &owned)
+    })
 }
 
 fn play_handicap_wave(from: u32, ran: u32, forcing: &Forcing) -> Wave {
-    play_seeds(true, from, ran, forcing, |seed| fuzz_handicap_seed(seed, forcing))
+    let owned = forcing.clone();
+    play_seeds(true, from, ran, forcing, GameSetup::handicapped, move |seed| {
+        fuzz_handicap_seed(seed, &owned)
+    })
 }
 
 fn play_radiant_wave(from: u32, ran: u32, forcing: &Forcing) -> Wave {
-    play_seeds(false, from, ran, forcing, |seed| fuzz_radiant_seed(seed, forcing))
+    let owned = forcing.clone();
+    let dealt = forcing.clone();
+    play_seeds(
+        false,
+        from,
+        ran,
+        forcing,
+        move |seed| GameSetup::radiant(seed, dealt.for_seed(seed).len()),
+        move |seed| fuzz_radiant_seed(seed, &owned),
+    )
 }
 
 fn play_seeds(
@@ -3753,18 +3800,28 @@ fn play_seeds(
     from: u32,
     ran: u32,
     forcing: &Forcing,
-    seed: impl Fn(u32) -> Result<Passed, Failure> + Sync + Send,
+    setup_of: impl Fn(u32) -> GameSetup + Sync + Send + 'static,
+    seed: impl Fn(u32) -> Result<Passed, Failure> + Sync + Send + 'static,
 ) -> Wave {
     record_panic_locations();
     register_all();
     let started_at = Instant::now();
-    let results: Vec<Result<Passed, Failure>> = crate::seed_watch::watched(
+    let outcome = crate::seed_watch::watched(
         wave_name(handicapped),
         from,
         ran,
         |at| reproduce_command(at, handicapped, forcing),
         seed,
     );
+    // Stall: no result.
+    let results: Vec<Result<Passed, Failure>> = outcome
+        .results
+        .into_iter()
+        .enumerate()
+        .map(|(offset, result)| {
+            result.unwrap_or_else(|| Err(stall_failure(&setup_of(from + offset as u32), forcing)))
+        })
+        .collect();
     let elapsed_ms = started_at.elapsed().as_secs_f64() * MS_PER_SECOND;
     let setup_of = if handicapped {
         GameSetup::handicapped
@@ -3862,7 +3919,7 @@ impl Wave {
             ("M4 fuzz", "FULL GATE", "the gate", "cargo jackioh fuzz")
         };
         let mut text = format!(
-            "[{label}] {}\n  seeds {}..{}: {passed} passed, {} failed\n  {} panic(s), {} over the {}-action bound or stalled, {} replay mismatch(es), {} invariant violation(s), {} past a growth bound, {} failed a probe, {} checkpoint mismatch(es)\n  endings: {}\n  {average} actions/game on average, {} at most; longest game ended on turn {} of {TURN_CAP_PLAYER_TURNS}\n  checkpoints: {} paused, {} mid-game fallback; slowest {}ms of {CHECKPOINT_TIME_BOUND_MS}ms\n  pool: {} deck-legal cards, {} excluded; I6 every {} state(s), I8 every {} state(s), I14 every {} state(s), probes every {} state(s); {}s\n",
+            "[{label}] {}\n  seeds {}..{}: {passed} passed, {} failed\n  {} panic(s), {} over the {}-action bound or stalled, {} replay mismatch(es), {} invariant violation(s), {} past a growth bound, {} failed a probe, {} checkpoint mismatch(es), {} seed-watch stall(s)\n  endings: {}\n  {average} actions/game on average, {} at most; longest game ended on turn {} of {TURN_CAP_PLAYER_TURNS}\n  checkpoints: {} paused, {} mid-game fallback; slowest {}ms of {CHECKPOINT_TIME_BOUND_MS}ms\n  pool: {} deck-legal cards, {} excluded; I6 every {} state(s), I8 every {} state(s), I14 every {} state(s), probes every {} state(s); {}s\n",
             if self.ran >= WAVE_SEEDS {
                 full.to_string()
             } else {
@@ -3879,6 +3936,7 @@ impl Wave {
             stage("growth"),
             stage("probe"),
             stage("checkpoint"),
+            stage("stall"),
             if endings.is_empty() {
                 "none".to_string()
             } else {
@@ -4341,16 +4399,24 @@ fn regress(dir: &Path) -> anyhow::Result<Regress> {
             failed: problems,
         });
     }
-    let live: Vec<&NamedRecord> = records.iter().filter(|entry| entry.1.retired.is_none()).collect();
+    let live: Vec<NamedRecord> = records
+        .iter()
+        .filter(|entry| entry.1.retired.is_none())
+        .cloned()
+        .collect();
     let replayed = u32::try_from(live.len()).context("more live corpus records than a u32 counts")?;
-    // The watch's items are indices into `live`: records are not contiguous seeds, so each one is looked up.
+    // Indices into `live`.
     let mut results = crate::seed_watch::watched(
         "fuzz regress",
         0,
         replayed,
-        |at| regress_reproduce(live[at as usize]),
-        |at| replay_record(&live[at as usize].1),
+        |at| regress_reproduce(&live[at as usize]),
+        {
+            let live = live.clone();
+            move |at| replay_record(&live[at as usize].1)
+        },
     )
+    .into_complete_or_exit()
     .into_iter();
     let mut out = Regress {
         lines: Vec::new(),
@@ -4744,6 +4810,32 @@ pub(crate) mod tests {
                     "core-t-rush and core-t-sheep were dealt twice"
                 ),
                 "[play] <card> and <card> were dealt twice"
+            );
+        }
+
+        #[test]
+        fn a_stall_failure_is_a_named_failure_with_a_stable_signature() {
+            let forcing = Forcing::default();
+            let first = stall_failure(&GameSetup::gate(812), &forcing);
+            let again = stall_failure(&GameSetup::gate(812), &forcing);
+            assert_eq!(first.stage, FailureStage::Stall);
+            assert_eq!(first.stage.as_str(), "stall");
+            assert_eq!(first.seed, 812);
+            assert_eq!(first.turn, -1);
+            assert_eq!(first.actions, -1);
+            assert!(first.trace.is_none());
+            assert!(first.message.contains("812"), "{}", first.message);
+            assert!(
+                first.message.contains("SEED_STALL_BOUND_SECS"),
+                "{}",
+                first.message
+            );
+            assert_eq!(first.signature, again.signature);
+            assert!(first.signature.starts_with("[stall] "), "{}", first.signature);
+            assert!(
+                !first.signature.chars().any(|c| c.is_ascii_digit()),
+                "{}",
+                first.signature
             );
         }
 
@@ -6376,6 +6468,82 @@ pub(crate) mod tests {
             assert!(text.contains(&format!("  {}", failure.signature)), "{text}");
         }
 
+        /// #7225: pins the `Wave::json` failure-object keys the queue reads.
+        #[test]
+        fn fuzz_json_failure_object_has_exactly_the_keys_the_queue_reads() {
+            const FAILURE_KEYS: [&str; 13] = [
+                "forced",
+                "handicaps",
+                "marks",
+                "message",
+                "seat",
+                "seed",
+                "signature",
+                "stage",
+                "start",
+                "step",
+                "tier",
+                "trace",
+                "turn",
+            ];
+            let trace = StepTrace::after_step(&log_of(7), &[ended(3)]);
+            let plain = failure_with(None);
+            let run_start = Failure {
+                start: StartKind::Run,
+                rotation: Some(handicap_for_seed(2).who()),
+                ..failure_with(Some(trace))
+            };
+            let wave = Wave {
+                failures: vec![plain, run_start],
+                ..play_handicap_wave(1, 2, &Forcing::default())
+            };
+            let json = wave.json();
+            let failures = json["failures"].as_array().expect("failures is a list");
+            assert_eq!(failures.len(), 2, "{json}");
+            for failure in failures {
+                let mut keys: Vec<&str> = failure
+                    .as_object()
+                    .expect("a failure is an object")
+                    .keys()
+                    .map(String::as_str)
+                    .collect();
+                keys.sort_unstable();
+                assert_eq!(keys, FAILURE_KEYS, "{failure}");
+                assert!(failure["seed"].is_u64(), "{failure}");
+                assert!(
+                    failure["message"]
+                        .as_str()
+                        .is_some_and(|message| !message.is_empty()),
+                    "{failure}"
+                );
+                assert!(
+                    failure["signature"]
+                        .as_str()
+                        .is_some_and(|signature| !signature.is_empty()),
+                    "a null signature is the same silent downgrade: {failure}"
+                );
+                assert_eq!(
+                    failure["signature"],
+                    json!(signature_of(FailureStage::Invariant, "I21 planted")),
+                    "{failure}"
+                );
+            }
+            assert!(failures[0]["trace"].is_null(), "{}", failures[0]);
+            assert!(failures[0]["handicaps"].is_null(), "{}", failures[0]);
+            assert!(failures[0]["marks"].is_null(), "{}", failures[0]);
+            assert!(failures[0]["tier"].is_null(), "{}", failures[0]);
+            assert!(failures[0]["seat"].is_null(), "{}", failures[0]);
+            let traced = &failures[1]["trace"];
+            assert!(traced.is_object(), "{}", failures[1]);
+            for key in ["label", "eventCount", "events", "elided"] {
+                assert!(traced.get(key).is_some(), "no `{key}` in {}", failures[1]);
+            }
+            assert!(!failures[1]["handicaps"].is_null(), "{}", failures[1]);
+            assert!(!failures[1]["marks"].is_null(), "{}", failures[1]);
+            assert!(failures[1]["tier"].is_string(), "{}", failures[1]);
+            assert!(failures[1]["seat"].is_string(), "{}", failures[1]);
+        }
+
         #[test]
         fn the_regress_failure_line_prints_the_trace_when_there_is_one() {
             let record = sound(1);
@@ -7620,6 +7788,51 @@ pub(crate) mod tests {
             assert_ne!(
                 replayed.hash, other.hash,
                 "replay_record ignored the literal pinned last boards"
+            );
+        }
+
+        #[test]
+        fn a_corpus_record_replays_its_pinned_glitch_boards() {
+            register_all();
+            let seed = first_seed_drawing(StartKind::GlitchBoards);
+            let pinned = (
+                vec![LastBoardEntry {
+                    def_id: BOARD_POOL[0].clone(),
+                    radiant: false,
+                }],
+                vec![LastBoardEntry {
+                    def_id: BOARD_POOL[1].clone(),
+                    radiant: true,
+                }],
+            );
+            let record = CorpusRecord {
+                start: StartKind::GlitchBoards,
+                glitch_boards: Some(pinned.clone()),
+                ..super::fuzz_regression_corpus::sound(seed)
+            };
+            assert_eq!(lint_record(&record), Vec::<String>::new());
+            assert_ne!(
+                record.glitch_boards,
+                GameSetup::gate(seed)
+                    .create_options(record.decks.clone())
+                    .glitch_boards,
+                "the fixture must differ from the board this seed draws today"
+            );
+            let replayed = replay_record(&record).unwrap_or_else(|failure| panic!("{}", failure.message));
+            assert_eq!(replayed.start, StartKind::GlitchBoards);
+            assert_eq!(
+                replayed.hash,
+                replay_record(&record)
+                    .unwrap_or_else(|failure| panic!("{}", failure.message))
+                    .hash
+            );
+            let mut other = record.clone();
+            other.glitch_boards = Some((pinned.1, pinned.0));
+            assert_eq!(lint_record(&other), Vec::<String>::new());
+            let other = replay_record(&other).unwrap_or_else(|failure| panic!("{}", failure.message));
+            assert_ne!(
+                replayed.hash, other.hash,
+                "replay_record ignored the literal pinned glitch boards"
             );
         }
     }

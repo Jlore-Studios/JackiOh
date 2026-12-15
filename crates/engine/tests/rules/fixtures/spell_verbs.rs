@@ -17,7 +17,7 @@ use jackioh_engine::prelude::{
 use jackioh_engine::testkit::*;
 
 use super::damage_combat::ask_controller;
-use super::harness::{both, cry_script, static_script};
+use super::harness::both;
 
 fn def(index: u32, name: &str, type_: &str, cost: Value, base: Value, radiant: Value) -> CardDef {
     json_as(json!({
@@ -216,12 +216,15 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         ),
         (
             cloud.id.clone(),
-            both(cry_script(|_ctx| {
-                vec![
-                    give_next_spell_keyword(json_as(json!({ "keyword": { "kind": "Poisonous" } }))),
-                    effects::damage_all(json_as(json!({ "amount": 1, "side": "enemy", "heroes": true }))),
-                ]
-            })),
+            both(Script {
+                cry: Some(hook(|_ctx| {
+                    vec![
+                        give_next_spell_keyword(json_as(json!({ "keyword": { "kind": "Poisonous" } }))),
+                        effects::damage_all(json_as(json!({ "amount": 1, "side": "enemy", "heroes": true }))),
+                    ]
+                })),
+                ..Script::default()
+            }),
         ),
         (
             ping.id.clone(),
@@ -237,41 +240,57 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         ),
         (
             nono.id.clone(),
-            both(cry_script(|ctx| {
-                vec![effects::damage(json_as(
-                    json!({ "to": { "of": "enemyHero" }, "amount": ctx.x }),
-                ))]
-            })),
+            both(Script {
+                cry: Some(hook(|ctx| {
+                    vec![effects::damage(json_as(
+                        json!({ "to": { "of": "enemyHero" }, "amount": ctx.x }),
+                    ))]
+                })),
+                ..Script::default()
+            }),
         ),
         (
             nono_book.id.clone(),
-            both(cry_script(|_ctx| {
-                (1..=4)
-                    .map(|x| effects::add_to_hand(json_as(json!({ "defId": "sv-nono", "fixedX": x }))))
-                    .collect()
-            })),
+            both(Script {
+                cry: Some(hook(|_ctx| {
+                    (1..=4)
+                        .map(|x| effects::add_to_hand(json_as(json!({ "defId": "sv-nono", "fixedX": x }))))
+                        .collect()
+                })),
+                ..Script::default()
+            }),
         ),
         (
             not_x_book.id.clone(),
-            both(cry_script(|_ctx| {
-                vec![effects::add_to_hand(json_as(
-                    json!({ "defId": "sv-ping", "fixedX": 2 }),
-                ))]
-            })),
+            both(Script {
+                cry: Some(hook(|_ctx| {
+                    vec![effects::add_to_hand(json_as(
+                        json!({ "defId": "sv-ping", "fixedX": 2 }),
+                    ))]
+                })),
+                ..Script::default()
+            }),
         ),
         (
             core_system.id.clone(),
-            both(cry_script(|_ctx| vec![next_turn_mana(-2)])),
+            both(Script {
+                cry: Some(hook(|_ctx| vec![next_turn_mana(-2)])),
+                ..Script::default()
+            }),
         ),
         (
             blackout.id.clone(),
-            both(cry_script(|_ctx| vec![next_turn_mana(-5)])),
+            both(Script {
+                cry: Some(hook(|_ctx| vec![next_turn_mana(-5)])),
+                ..Script::default()
+            }),
         ),
         (
             wild_system.id.clone(),
-            both(cry_script(|_ctx| {
-                vec![melee(Default::default()), next_turn_mana(1)]
-            })),
+            both(Script {
+                cry: Some(hook(|_ctx| vec![melee(Default::default()), next_turn_mana(1)])),
+                ..Script::default()
+            }),
         ),
         (
             asker.id.clone(),
@@ -283,39 +302,50 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         ),
         (
             untouchable.id.clone(),
-            both(static_script(StaticFlags {
-                cant_be_attacked: Some(true),
-                ..StaticFlags::default()
-            })),
+            both(Script {
+                static_flags: Some(StaticFlags {
+                    cant_be_attacked: Some(true),
+                    ..StaticFlags::default()
+                }),
+                ..Script::default()
+            }),
         ),
         (
             stimmy.id.clone(),
-            both(cry_script(|ctx| {
-                let chance = inflation_chance_of(ctx.self_.as_ref(), INFLATION_CHANCE);
-                vec![
-                    inflate(Default::default()),
-                    effects::add_to_hand(json_as(json!({
-                        "defId": "sv-stimmy",
-                        "memory": { "inflationChance": next_inflation_chance(chance) },
-                    }))),
-                ]
-            })),
+            both(Script {
+                cry: Some(hook(|ctx| {
+                    let chance = inflation_chance_of(ctx.self_.as_ref(), INFLATION_CHANCE);
+                    vec![
+                        inflate(Default::default()),
+                        effects::add_to_hand(json_as(json!({
+                            "defId": "sv-stimmy",
+                            "memory": { "inflationChance": next_inflation_chance(chance) },
+                        }))),
+                    ]
+                })),
+                ..Script::default()
+            }),
         ),
         (
             hyperinflation.id.clone(),
-            both(cry_script(|_ctx| {
-                vec![inflate(json_as(json!({ "chance": 100 })))]
-            })),
+            both(Script {
+                cry: Some(hook(|_ctx| vec![inflate(json_as(json!({ "chance": 100 })))])),
+                ..Script::default()
+            }),
         ),
         (
             stable.id.clone(),
-            both(cry_script(|_ctx| vec![inflate(json_as(json!({ "chance": 0 })))])),
+            both(Script {
+                cry: Some(hook(|_ctx| vec![inflate(json_as(json!({ "chance": 0 })))])),
+                ..Script::default()
+            }),
         ),
         (
             sanctions.id.clone(),
-            both(cry_script(|_ctx| {
-                vec![inflate(json_as(json!({ "player": "enemy" })))]
-            })),
+            both(Script {
+                cry: Some(hook(|_ctx| vec![inflate(json_as(json!({ "player": "enemy" })))])),
+                ..Script::default()
+            }),
         ),
         (
             nono_x.id.clone(),

@@ -202,8 +202,11 @@ pub fn played_rightmost(event: &GameEvent) -> bool {
 }
 
 /// R5237002 (FvH #16.2): the mana `player` left unspent at the end of their last turn; 0 before one.
+/// R7186000: before `last_float` is kept, the `turnLog.unspentAtEnd` every cleanup writes, so a Felinors
+/// card arriving mid-game reads the Float before it.
 pub fn float_last_turn(state: &GameState, player: PlayerId) -> i32 {
-    state.players[player].last_float.unwrap_or(0)
+    let side = &state.players[player];
+    side.last_float.or(side.turn_log.unspent_at_end).unwrap_or(0)
 }
 
 /// R1881007: whether a card of these definitions is mid-resolution (§10.5's `resolving`) for this player.

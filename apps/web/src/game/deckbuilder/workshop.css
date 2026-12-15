@@ -72,14 +72,41 @@
   animation: ws-pulse 900ms ease-in-out infinite alternate;
 }
 
-.deckbuilder.app-shell .ws-sync[data-state="offline"] {
+.deckbuilder.app-shell .ws-sync[data-state="offline"],
+.deckbuilder.app-shell .ws-sync[data-state="stale"] {
   border-color: color-mix(in srgb, var(--ws-amber) 60%, var(--line));
   color: var(--text);
 }
 
-.ws-sync[data-state="offline"] .ws-sync-dot {
+.ws-sync[data-state="offline"] .ws-sync-dot,
+.ws-sync[data-state="stale"] .ws-sync-dot {
   background: var(--ws-amber);
   box-shadow: none;
+}
+
+/* --- the stale-catalog banner (#7340): the patch moved, so saves wait for a reload ------------- */
+
+.deckbuilder.app-shell .ws-stale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-6);
+  margin: 0 0 var(--space-6);
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid color-mix(in srgb, var(--ws-amber) 60%, var(--line));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--ws-amber) 8%, transparent);
+  color: var(--text);
+  font-size: var(--type-sm);
+}
+
+.deckbuilder.app-shell .ws-stale p {
+  margin: 0;
+  color: inherit;
+}
+
+.deckbuilder.app-shell .ws-stale .ws-action {
+  margin-left: auto;
 }
 
 .deckbuilder.app-shell .ws-sync[data-state="error"] {
@@ -897,9 +924,7 @@
 
 /* Issue #3734 (R3734001): side by side from 601 px, the rail and the open item both drawn. From 1025 px the
    rail and the deck's sidebar each give up some width, so the filters stay on two rows at 1280 px and the pool
-   keeps two whole rows of cards on a 720 px screen. The status toast centers on the pool, between the rail
-   (208 px and a 14 px gap) and the sidebar (300 px and a 14 px gap), and the menus' shell's rail beside them
-   (`--shell-start`, deckbuilder.css). */
+   keeps two whole rows of cards on a 720 px screen. */
 @media (min-width: 601px) {
   .ws-layout {
     grid-template-columns: var(--ws-rail-w) minmax(0, 1fr);
@@ -910,16 +935,10 @@
   .workshop .db-layout {
     grid-template-columns: minmax(0, 1fr) minmax(260px, 300px);
   }
-
-  .db-deck-status {
-    left: calc(50% - 47px);
-    max-width: calc(100vw - var(--shell-start, 0px) - 600px);
-  }
 }
 
 /* An upright iPad (601 to 1024 px): the shell's rail is icons, so the workshop's is 148 px, its buttons stack
-   and a row drops its status chip (the status stays in the row's words, for a reader). The toast centers on the
-   pool between the rail (148 px and a gap of 14) and the sidebar (280 px and a gap of 14). */
+   and a row drops its status chip (the status stays in the row's words, for a reader). */
 @media (min-width: 601px) and (max-width: 1024px) {
   .workshop {
     --ws-rail-w: 148px;
@@ -953,20 +972,6 @@
   .workshop .screen-nav .page-title {
     flex: 1 1 0;
     min-width: 3.5em;
-  }
-
-  .workshop .db-deck-status {
-    left: calc(50% - 66px);
-    max-width: calc(100vw - var(--shell-start, 0px) - 456px);
-  }
-}
-
-/* The sidebar is 232 px from 601 to 760 px (deckbuilder.css, R3956000), so the toast centers on a pool
-   between the rail (148 px and a gap of 14) and that sidebar (232 px and a gap of 14). */
-@media (min-width: 601px) and (max-width: 760px) {
-  .workshop .db-deck-status {
-    left: calc(50% - 42px);
-    max-width: calc(100vw - var(--shell-start, 0px) - 408px);
   }
 }
 

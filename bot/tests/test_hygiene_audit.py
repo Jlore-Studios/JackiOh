@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import tempfile
 import unittest
 from unittest import mock
@@ -197,6 +198,16 @@ class ReportTests(unittest.TestCase):
         # A week in which nothing moved lists nothing.
         self.assertNotIn("**New", audit.render(second, second, ""))
 
+    def test_a_stale_branch_line_says_why_a_person_decides_it(self):
+        # #6056: a branch pushed to after its pull request closed is a person's, though it had one.
+        stale = {"name": "claude/x", "sha": "a" * 40, "date": "2026-11-01T00:00:00Z", "headline": "x"}
+        line = audit.branch_line(dict(stale, prs=[{"number": 9, "state": "MERGED"}], bucket="list"))
+        self.assertTrue(line.endswith("#9 (merged), closed before its last push, and commits main lacks: a person"
+                                      " decides"), line)
+        self.assertTrue(audit.branch_line(dict(stale, prs=[{"number": 9, "state": "MERGED"}], bucket="candidate"))
+                        .endswith(" · #9 (merged)"))
+        self.assertTrue(audit.branch_line(dict(stale, prs=[], bucket="list")).endswith("a person decides"))
+
     def test_r6056_a_registered_workflow_with_no_file_on_main_is_listed_with_the_branches_that_hold_it(self):
         # #6056's acceptance: the survey's report lists them, and a test feeds it one.
         surveyed = [{"name": "claude/probe", "workflows": ["tmp-probe.yml", "ci.yml"], "bucket": "keep"},
@@ -252,16 +263,23 @@ class ReportTests(unittest.TestCase):
             path.write_text(json.dumps(self.first_week()))
             self.assertEqual(len(audit.load(str(path))["workflows"]), 23)
 
-    def test_as_an_issue_it_is_for_a_person_and_assigned_to_nobody(self):
+    def test_as_an_issue_it_is_for_a_person_and_assigned_to_the_people_the_variable_lists(self):
         self.assertEqual(audit.LABELS, ("architecture", "human"))
         calls = []
-        with mock.patch.object(audit, "gh", lambda *args: calls.append(args) or "https://github.com/o/r/issues/1\n"):
+        with mock.patch.object(audit, "gh", lambda *args: calls.append(args) or "https://github.com/o/r/issues/1\n"), \
+                mock.patch.dict(os.environ, {"ASSIGNEES": "ann,bo"}):
             out = audit.open_issue("o/r", self.first_week(), None, "https://run", "2026-12-08", dry_run=False)
         self.assertEqual(out, "opened https://github.com/o/r/issues/1")
         [call] = calls
         self.assertEqual(call[call.index("--title") + 1], "Architecture: weekly hygiene, report, 2026-12-08")
         self.assertEqual([call[i + 1] for i, a in enumerate(call) if a == "--label"], ["architecture", "human"])
-        self.assertNotIn("--assignee", call)
+        # #6078: assigned as it opens to HUMAN_ALERT_ASSIGNEES' people, and to nobody while it lists none.
+        self.assertEqual(call[call.index("--assignee") + 1], "ann,bo")
+        calls.clear()
+        with mock.patch.object(audit, "gh", lambda *args: calls.append(args) or "https://github.com/o/r/issues/1\n"), \
+                mock.patch.dict(os.environ, {"ASSIGNEES": ""}):
+            audit.open_issue("o/r", self.first_week(), None, "https://run", "2026-12-08", dry_run=False)
+        self.assertNotIn("--assignee", calls[0])
         self.assertNotIn("bot:build", call)
         # No title of a task issue: no bot's queue reads it as one of the two.
         for kind in ("files", "instructions", "code"):

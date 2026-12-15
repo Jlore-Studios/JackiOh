@@ -5,7 +5,7 @@
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
-use super::harness::{both, cry_script};
+use super::harness::both;
 
 /// Each Evolve's hit on the enemy hero: runs count by health.
 pub const EV_PING: i32 = 1;
@@ -168,7 +168,10 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
         ),
         (
             BREEDER,
-            cry_script(|_ctx| vec![effects::evolve_deck(json_as(json!({})))]),
+            Script {
+                cry: Some(hook(|_ctx| vec![effects::evolve_deck(json_as(json!({})))])),
+                ..Script::default()
+            },
         ),
         // R3536001: standing conditions, read when the state settles.
         (

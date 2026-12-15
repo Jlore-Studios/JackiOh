@@ -99,8 +99,12 @@ pub fn casts_log_readers(table: &[crate::subsystems::ChaosEffectDef]) -> bool {
 }
 
 /// R5237002, R5237005: keep `PlayerState.last_float` and `cardPlayed.fromHand` while an `FVH_KEPT_SET`
-/// card is anywhere; no recorded game holds one (D14, R768).
+/// card is anywhere; no recorded game holds one (D14, R768). R7186000: and once either `last_float` is
+/// `Some`, so the Float goes on being written after the game's last such card ceases (R11).
 pub fn fvh_kept(state: &GameState) -> bool {
+    if state.players.p1.last_float.is_some() || state.players.p2.last_float.is_some() {
+        return true;
+    }
     crate::state::every_instance(state).any(|card| {
         crate::catalog::find_def(Some(state), &card.def_id)
             .is_some_and(|def| def.set == crate::config::FVH_KEPT_SET)

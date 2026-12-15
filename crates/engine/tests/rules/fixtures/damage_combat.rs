@@ -16,9 +16,7 @@ use jackioh_engine::effects::{
 use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 
-use super::harness::{
-    act, act_result, back_slot, both, cry_script, new_game, next_action, put_at, static_script,
-};
+use super::harness::{act, act_result, both, new_game, next_action, put_at, slot};
 
 fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
     let mut card = json!({
@@ -732,7 +730,10 @@ pub static DC_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
                     }],
                     ..Script::default()
                 },
-                cry_script(|_ctx| vec![note("pile-on:cry")]),
+                Script {
+                    cry: Some(hook(|_ctx| vec![note("pile-on:cry")])),
+                    ..Script::default()
+                },
             ),
         ),
         (shadowstep.id.clone(), shadowstep_script()),
@@ -868,30 +869,42 @@ pub static DC_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
         ),
         (
             storm.id.clone(),
-            both(cry_script(|_ctx| {
-                vec![damage_all(json_as(json!({ "amount": 2, "side": "any" })))]
-            })),
+            both(Script {
+                cry: Some(hook(|_ctx| {
+                    vec![damage_all(json_as(json!({ "amount": 2, "side": "any" })))]
+                })),
+                ..Script::default()
+            }),
         ),
         (
             fighter.id.clone(),
-            both(static_script(StaticFlags {
-                cant_be_attacked: Some(true),
-                ..StaticFlags::default()
-            })),
+            both(Script {
+                static_flags: Some(StaticFlags {
+                    cant_be_attacked: Some(true),
+                    ..StaticFlags::default()
+                }),
+                ..Script::default()
+            }),
         ),
         (
             top_loser.id.clone(),
-            both(static_script(StaticFlags {
-                attacked_only_from_lane: Some(true),
-                ..StaticFlags::default()
-            })),
+            both(Script {
+                static_flags: Some(StaticFlags {
+                    attacked_only_from_lane: Some(true),
+                    ..StaticFlags::default()
+                }),
+                ..Script::default()
+            }),
         ),
         (
             statue.id.clone(),
-            both(static_script(StaticFlags {
-                cant_attack_or_be_attacked: Some(true),
-                ..StaticFlags::default()
-            })),
+            both(Script {
+                static_flags: Some(StaticFlags {
+                    cant_attack_or_be_attacked: Some(true),
+                    ..StaticFlags::default()
+                }),
+                ..Script::default()
+            }),
         ),
         (
             charger.id.clone(),
@@ -920,10 +933,13 @@ pub static DC_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
                     })),
                     ..Script::default()
                 },
-                static_script(StaticFlags {
-                    never_berserk: Some(true),
-                    ..StaticFlags::default()
-                }),
+                Script {
+                    static_flags: Some(StaticFlags {
+                        never_berserk: Some(true),
+                        ..StaticFlags::default()
+                    }),
+                    ..Script::default()
+                },
             ),
         ),
         (
@@ -1266,7 +1282,7 @@ pub fn playing(seed: &str) -> GameState {
         &state,
         json!({ "type": "mulligan", "keep": keep, "playerId": "p2" }),
     );
-    put_at(&mut state, &log_card.id, back_slot(P1, LOG_LANE));
+    put_at(&mut state, &log_card.id, slot(P1, Row::Backrow, LOG_LANE));
     state
 }
 

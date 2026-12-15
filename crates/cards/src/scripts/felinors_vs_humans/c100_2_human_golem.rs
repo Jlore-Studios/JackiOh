@@ -1,4 +1,4 @@
-//! FvH #100.2 Human Golem (SPEC §8.14 row 100.2; R5237010, R923, R1081000, §10.4).
+//! FvH #100.2 Human Golem (SPEC §8.14 row 100.2; R386, R923, R5237010, R1081000, R6216000, §10.4).
 //! Immune to Felinors is `StaticFlags.immune_to_tag` Felinor (R5237010), as #100.1's: a card whose tags hold
 //! Felinor cannot target, affect or damage it, a Felinor attacker's combat damage included; it bars no
 //! attack. Aura (§10.4): every other Human Unit its controller has on the field (granted tags read, R923;

@@ -1905,9 +1905,9 @@ pub use jackioh_shared::host::relay::{aim_is_public, hover_is_shown};
 // malformed budget it is closed with 1008.
 
 use crate::actor::protocol::{spectator_emote_message, spectator_hand_message, watchers_frame};
-// A watcher's socket closes with `CLOSE_NORMAL` when a newer socket of its account replaces it or after a
-// finished match's last view (R1107000), `CLOSE_GOING_AWAY` when the actor goes, or `MATCH_OVER_CLOSE_CODE`
-// when the reaper lets a finished match go (R3694000).
+// A watcher's socket closes with `SEAT_TAKEN_CLOSE_CODE` (R7241000) when a newer socket of its account
+// replaces it, with `CLOSE_NORMAL` after a finished match's last view (R1107000), `CLOSE_GOING_AWAY` when
+// the actor goes, or `MATCH_OVER_CLOSE_CODE` when the reaper lets a finished match go (R3694000).
 use crate::actor::ws_server::{CLOSE_GOING_AWAY, CLOSE_NORMAL, WS_CLOSE};
 use crate::config::{SPECTATE_DELAY_MS, SPECTATORS_PER_MATCH};
 use crate::social::watch::{
@@ -2136,9 +2136,11 @@ impl MatchActor {
         let replacing = replaced.is_some();
         if let Some(previous) = replaced {
             // Already out of the list, so its close handler finds nothing to take off.
+            // R7241000: the replaced watcher stops in `elsewhere` on this code instead of
+            // reopening, as a replaced seat does (R3767000).
             previous
                 .socket
-                .close(Some(CLOSE_NORMAL), Some("replaced by a new socket"));
+                .close(Some(SEAT_TAKEN_CLOSE_CODE), Some(SEAT_TAKEN_CLOSE_REASON));
         }
         close_finished_watchers(done);
         // A socket that went before its handler was in has no close left to run.

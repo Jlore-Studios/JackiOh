@@ -4,7 +4,7 @@
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
-use super::harness::{both, cry_script};
+use super::harness::both;
 
 /// ESSENCE's lend to the right while leftmost: Radiance and −1 cost.
 const ESSENCE_RIGHT_COST: i32 = -1;
@@ -132,13 +132,16 @@ fn essence() -> Script {
 
 /// The pair to the hand's two ends, meeting at 0.
 fn ship() -> Script {
-    cry_script(|_ctx| {
-        vec![effects::add_meeting_pair(json_as(json!({
-            "left": PAIR_L,
-            "right": PAIR_R,
-            "meetCost": 0,
-        })))]
-    })
+    Script {
+        cry: Some(hook(|_ctx| {
+            vec![effects::add_meeting_pair(json_as(json!({
+                "left": PAIR_L,
+                "right": PAIR_R,
+                "meetCost": 0,
+            })))]
+        })),
+        ..Script::default()
+    }
 }
 
 /// Two random Fruits fused in on arrival, never again.
@@ -158,14 +161,17 @@ fn smoothie() -> Script {
 
 /// Fuse Fruits until they cost 5+, the fusion costing 2 in hand.
 fn droat() -> Script {
-    cry_script(|_ctx| {
-        vec![effects::fuse_generated(json_as(json!({
-            "query": { "tags": ["Fruit"] },
-            "untilCost": FRUIT_COST_CAP,
-            "costOverride": 2,
-            "toHand": "self",
-        })))]
-    })
+    Script {
+        cry: Some(hook(|_ctx| {
+            vec![effects::fuse_generated(json_as(json!({
+                "query": { "tags": ["Fruit"] },
+                "untilCost": FRUIT_COST_CAP,
+                "costOverride": 2,
+                "toHand": "self",
+            })))]
+        })),
+        ..Script::default()
+    }
 }
 
 /// At its controller's End of Turn, fuse a different Grape in.
@@ -227,21 +233,27 @@ fn deck_cast_loop() -> Script {
 }
 
 fn exiler() -> Script {
-    cry_script(|_ctx| {
-        vec![effects::exile_random_from(json_as(json!({
-            "player": "self",
-            "from": "graveyard",
-            "count": 1,
-        })))]
-    })
+    Script {
+        cry: Some(hook(|_ctx| {
+            vec![effects::exile_random_from(json_as(json!({
+                "player": "self",
+                "from": "graveyard",
+                "count": 1,
+            })))]
+        })),
+        ..Script::default()
+    }
 }
 
 /// Each cast asks its own target.
 fn twice() -> Script {
-    cry_script(|_ctx| {
-        let (args, times) = twice_args();
-        effects::cast_new_times(args, times)
-    })
+    Script {
+        cry: Some(hook(|_ctx| {
+            let (args, times) = twice_args();
+            effects::cast_new_times(args, times)
+        })),
+        ..Script::default()
+    }
 }
 
 /// R4592003: the flag on both of Ground Truth's faces.

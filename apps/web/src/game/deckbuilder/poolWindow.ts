@@ -31,6 +31,15 @@ export type PoolBand = { top: number; bottom: number };
 /** The mounted rows, `firstRow` to `lastRow` inclusive, each `columns` cards wide. */
 export type PoolWindow = { columns: number; rowHeight: number; firstRow: number; lastRow: number };
 
+/**
+ * How many of a virtual grid's cards its first render draws (#2266): more than any screen shows at
+ * once. The grid's hook says null before its first layout read, and the layout effect after it reads
+ * the page and settles the window before the first paint. Where the page has no layout to read (a
+ * test's jsdom) the grid draws every card instead. Shared by the pool (PoolGrid.tsx) and the pile
+ * sheet (cards/inspect/CardList.tsx).
+ */
+export const POOL_FIRST_CARDS = 48;
+
 function clamp(value: number, low: number, high: number): number {
   return Math.min(Math.max(value, low), high);
 }
