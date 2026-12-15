@@ -987,6 +987,12 @@
       "apps/web/src/game/",
       "apps/web/src/test/"
     ],
+    "fx-wins.cy.tsx": [
+      "apps/web/src/fx/",
+      "apps/web/src/fx/wins/",
+      "apps/web/src/game/",
+      "apps/web/src/test/"
+    ],
     "grant-reveals.cy.tsx": [
       "apps/web/src/economy/",
       "apps/web/src/fx/",
@@ -995,6 +1001,12 @@
       "apps/web/src/settings/",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
+    ],
+    "hit-areas.cy.tsx": [
+      "apps/web/src/",
+      "apps/web/src/wire/",
+      "e2e/support/config.ts",
+      "e2e/support/hitAreas.ts"
     ],
     "inspect-phone-preview.cy.tsx": [
       "apps/web/src/cards/",

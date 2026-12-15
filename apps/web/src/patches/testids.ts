@@ -41,6 +41,9 @@ export const patchTestid = {
   toggle: "patch-toggle",
   cards: "patch-cards",
   cardsLoading: "patch-cards-loading",
+  /** The page-wide card details read failed; the list stays up (R388). */
+  defsError: "patch-defs-error",
+  defsRetry: "patch-defs-retry",
   cardsError: "patch-cards-error",
   cardsRetry: "patch-cards-retry",
   filter: "patch-filter",

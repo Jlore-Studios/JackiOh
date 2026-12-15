@@ -7,6 +7,16 @@ use crate::wire::{GameEvent, GameOverReason, GameResult, PLAYER_IDS, Phase, Play
 /// §2.5, R216: nothing happens after: open questions (R211, R156) and mulligans (R265) close with it (§10.8);
 /// `gameOver` is the action's last event.
 pub fn end_game(sink: &mut EngineSink, winner: impl Into<Winner>, reason: GameOverReason) {
+    end_game_won_by(sink, winner, reason, None);
+}
+
+/// `end_game`, naming the card that won (R7053001).
+pub fn end_game_won_by(
+    sink: &mut EngineSink,
+    winner: impl Into<Winner>,
+    reason: GameOverReason,
+    won_by: Option<String>,
+) {
     let winner: Winner = winner.into();
     let state = &mut *sink.state;
     state.result = Some(GameResult { winner, reason });
@@ -18,7 +28,11 @@ pub fn end_game(sink: &mut EngineSink, winner: impl Into<Winner>, reason: GameOv
     for player in PLAYER_IDS {
         state.players[player].turn_log.played_before_end = None;
     }
-    sink.events.push(GameEvent::GameOver { winner, reason });
+    sink.events.push(GameEvent::GameOver {
+        winner,
+        reason,
+        won_by,
+    });
 }
 
 /// R1843004: how a finished game ended for one seat.
