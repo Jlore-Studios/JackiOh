@@ -47788,12 +47788,13 @@
       "merge_owner": "claude-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-4",
       "queued_at": "2026-12-15T04:44:23Z",
-      "run_id": "49465632624",
+      "run_id": "pending:a91b0df6-1797315121",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 955,
-      "started_at": "2026-12-15T04:45:59Z",
+      "started_at": "2026-12-15T06:12:52Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -48955,9 +48956,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T06:11:47Z",
+    "at": "2026-12-15T06:12:52Z",
     "url": "",
-    "what": "review #7451 on muse-2"
+    "what": "spot-check #7438 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-15T05:45:06Z",
@@ -75342,7 +75343,15 @@
         "n": 955,
         "pr": 7438,
         "queued_at": "2026-12-15T06:11:21Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:a91b0df6-1797315121",
         "sha": "e74f835cda5f79b91f0002f44fb0fe2981ba9c23",
+        "started_at": "2026-12-15T06:12:52Z",
         "status": "queued",
         "title": "Patch: the replays and friends lists index their joined rows once",
         "tries": 0
