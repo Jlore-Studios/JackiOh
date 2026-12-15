@@ -23,9 +23,6 @@ function sources(dir: string): string[] {
   });
 }
 
-/** A file draws the flame when it imports the component: naming the file as data (a registry's `file:` line) does not. */
-const IMPORTS_FLAME = /\bfrom\s+"[^"]*StreakFlame\.tsx"/u;
-
 const N = RANK_STREAK_FLAME_LENGTH;
 
 afterEach(cleanup);
@@ -62,16 +59,9 @@ describe("R2101000 the win-streak flame", () => {
 
   it("R2101000 only the profile and the match screen draw it: no practice, tutorial, co-op or lobby screen does", () => {
     const drawn = sources(SRC)
-      .filter((path) => IMPORTS_FLAME.test(readFileSync(path, "utf8")))
+      .filter((path) => readFileSync(path, "utf8").includes('StreakFlame.tsx"'))
       .map((path) => relative(SRC, path))
       .sort();
     expect(drawn).toEqual([join("routes", "account.tsx"), join("routes", "match.tsx")]);
-  });
-
-  it("R2101000 the scan skips a file that only names StreakFlame.tsx as data, and still catches one that imports it", () => {
-    expect(IMPORTS_FLAME.test('{ file: "rank/StreakFlame.tsx", expr: "words" },')).toBe(false);
-    expect(IMPORTS_FLAME.test('import StreakFlame from "../rank/StreakFlame.tsx";')).toBe(true);
-    expect(IMPORTS_FLAME.test('import StreakFlame, { streakWords } from "../rank/StreakFlame.tsx";')).toBe(true);
-    expect(IMPORTS_FLAME.test('import {\n  streakWords,\n} from "../rank/StreakFlame.tsx";')).toBe(true);
   });
 });

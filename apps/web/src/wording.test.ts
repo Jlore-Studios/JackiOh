@@ -217,13 +217,10 @@ describe("patch v0.2.0b vocabulary table (SPEC §11 R366)", () => {
 /** R1320: tuning-word forms, but not "grade". */
 const OLD_TUNING_WORDS = /\b(degrad|upgrad)\w*/i;
 
-/** A source file's path, as touchTitles.registry.ts keys a title by its file: a name, not text a player reads. */
-const SOURCE_PATH = /^[\w./-]+\.tsx?$/;
-
 /** R1320: player-visible old tuning words have a space or capital. */
 function saysOldTuningWord(text: string): boolean {
   const trimmed = text.trim();
-  return OLD_TUNING_WORDS.test(trimmed) && /[\sA-Z]/.test(trimmed) && !SOURCE_PATH.test(trimmed);
+  return OLD_TUNING_WORDS.test(trimmed) && /[\sA-Z]/.test(trimmed);
 }
 
 /** Every card's voice lines (#2498). */
@@ -283,9 +280,6 @@ describe("R1320 players read Nerf and Buff", () => {
     expect(saysOldTuningWord("upgraded")).toBe(false);
     expect(saysOldTuningWord("Book of Buff was buffed")).toBe(false);
     expect(saysOldTuningWord("Nerfed")).toBe(false);
-    // A source file's path is a name, not text; a sentence that ends in one is still read.
-    expect(saysOldTuningWord("assault/fight/UpgradeTray.tsx")).toBe(false);
-    expect(saysOldTuningWord("Upgrade.tsx now")).toBe(true);
     expect(OLD_TUNING_WORDS.test("go up a grade and trigger every step")).toBe(false);
   });
 });
