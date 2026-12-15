@@ -47440,6 +47440,13 @@
     "7430": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T04:32:49Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "Web-only: two call-site fixes plus an extension of one existing scan test in apps/web, so none of the hard lines (engine, AI, cross-crate design, migration, about 40 files) holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
