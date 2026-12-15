@@ -53810,7 +53810,8 @@
     "7581": {
       "owner": "muse-1",
       "owner_since": "2026-12-15T21:39:51Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7582": {
       "owner": "muse-1",
@@ -80283,13 +80284,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T21:58:12Z",
-        "number": 5860,
-        "title": "Patch: share one sandbox-probe helper across the AI's price probes",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-07T21:58:05Z",
         "number": 5859,
         "title": "Patch: the AI prices Starship Piece grants on its deck cards, so it casts Kethspiracy",
@@ -81681,6 +81675,13 @@
         "at": "2026-12-15T21:29:29Z",
         "number": 7579,
         "title": "Patch: the wasm binding drift check also holds every export to a caller",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T21:40:05Z",
+        "number": 7581,
+        "title": "Patch: the dashboard shares one fetch-with-timeout and one slash helper",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
