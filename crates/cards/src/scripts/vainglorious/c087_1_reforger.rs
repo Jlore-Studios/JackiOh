@@ -1,24 +1,18 @@
 //! SPEC §8.16 VG #87.1 Reforger (R81, R5865307, R5865930).
-//! One declared card of its caster's hand (R81), never this one. Base: a `transform` of it into one card
-//! drawn by the match rng (R3563000) from `query::shares_a_tag_query`'s pool (R5865307): any one of its
-//! tags as it stands, never its own definition, so a card with no tag gets nothing. Radiant: a Discover of
-//! three from the same pool (§6.3), the pick transforming it. Either way the new card keeps the old one's
-//! face, Radiant or not, and its place in the hand; a card that has left the hand by then is passed by
-//! (R5865930).
+//! A declared hand card (R81) `transform`s into a card of `shares_a_tag_query`'s pool (R5865307): at
+//! random, or by a Discover on the Radiant face, keeping its face and place (R5865930).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-087-1";
 
 const REFORGED: &str = "reforger-pick";
-/// The resume data's key: the hand card being reforged.
 const CARD: &str = "instanceId";
 
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::hand(1, 1, json!({ "of": ["hand"], "excludeSelf": true }))]
 }
 
-/// R5865930: the chosen card while it is still in its owner's hand.
 fn chosen_in_hand(ctx: &EffectContext<'_>) -> Option<CardInstance> {
     let card = instance_of(ctx, &TargetSpec::Chosen { index: None })?;
     matches!(card.zone, Zone::Hand { .. }).then_some(card)
@@ -99,7 +93,6 @@ mod tests {
     use crate::testing::*;
 
     const SPELL: &str = "stand-in (1) Spell";
-    /// VG #31 VG Flare: Item, Consumable-Item.
     const FLARE: &str = "vainglorious-031";
 
     fn reforger(radiant: bool, kept: Value, seed: &str) -> Scenario {

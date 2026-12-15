@@ -1,14 +1,10 @@
 //! SPEC §8.16 VG #87 Big Grab Bag (R380, R1420, R3563000).
-//! `add_random_from_catalog` over the Item tag (non-token, of any type, R380), one draw of the match rng per
-//! card, unique until the pool runs out (R3563000), then `add_to_hand` of a fresh #87.1 Reforger; Radiant
-//! ones on the Radiant face. A full hand burns the overflow (§2.4). The pool names no set, so it reaches
-//! the Items only of the sets that ship (R1420). The count is the declared `items` (R386).
+//! `items` random non-token Items (R380, R1420, R3563000), then a #87.1 Reforger; Radiant on the Radiant face.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-087";
 
-/// VG #87.1 Reforger.
 const REFORGER: &str = "vainglorious-087-1";
 
 fn face(radiant: bool) -> Script {

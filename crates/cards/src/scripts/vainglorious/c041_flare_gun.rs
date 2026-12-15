@@ -1,13 +1,10 @@
 //! SPEC §8.16 VG #41 Flare Gun (R384, R453, R70).
-//! Activate once a turn (R384), no Durability: `cast_new` of #31 VG Flare (R453), its Radiant face on the
-//! Radiant face. A cast is no play (R70): it costs nothing, and the Flare's Refresh on the Radiant face still
-//! gives back up to its amount of spent mana (R364).
+//! Activate once a turn (R384): `cast_new` of #31 VG Flare (R453, R70), Radiant on the Radiant face.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-041";
 
-/// VG #31 VG Flare.
 const FLARE: &str = "vainglorious-031";
 const USES: i32 = 1;
 

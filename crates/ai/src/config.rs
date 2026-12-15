@@ -2646,6 +2646,9 @@ pub const AI_DECK_GATED_SETS: &[SetName] = &[];
 /// reward, a (0) Spell castable again from the graveyard, was cast to the match's action cap).
 pub const AI_SAME_CARD_PLAYS_PER_TURN: usize = 3;
 
+/// R5865936: the AI's uses of one free unlimited Activate a turn.
+pub const AI_FREE_ACTIVATES_PER_TURN: usize = 3;
+
 /// R5224001: the most cards the AI plays in one turn, whatever their instances (`turnLog.cardsPlayed`);
 /// past it no play is a candidate until the next turn, and the turn's attacks, abilities and End turn
 /// are left. A card that hands back a fresh copy of itself dodges `AI_SAME_CARD_PLAYS_PER_TURN`: S+ #83

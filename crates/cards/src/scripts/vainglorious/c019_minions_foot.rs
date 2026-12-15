@@ -1,17 +1,11 @@
 //! SPEC §8.16 VG #19 Minion's Foot (R384, R5236000, R5236002, R5237008, R5865301, R5865933).
-//! Activate ♾️ (`ActivationUses::Unlimited`, R384) on both faces, the Radiant face's plain "Activate" read as
-//! the base's (§5.2, R5865933): each use leaves `give_next_card_lucky` of the declared `lucky` on its
-//! controller, summed onto the next card they play face up from their hand (R5865301). On the base face
-//! each use spends one of its Durability 3 (R5236000), spent out it goes to the graveyard (R5236002); the
-//! Radiant face prints none, so has no limit.
-//! Aura: "Your cards have Crit +5" is `cards_have_aura` (R5237008): its controller's field cards and the
-//! card they are resolving carry Crit 5, summed with any Crit they hold (E1).
+//! Activate ♾️ on both faces (R5865933): `give_next_card_lucky` of `lucky` (R5865301). Base: each use
+//! spends Durability (R5236000), spent out to the graveyard (R5236002). Aura: `cards_have_aura` (R5237008).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-019";
 
-/// The aura's Crit, the card's printed number (no `params` entry: the list tunes only Lucky).
 const CRIT: i32 = 5;
 
 fn face() -> Script {
@@ -34,7 +28,6 @@ fn face() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The faces differ only in what the catalog gives them: the declared `lucky` and the Durability.
     let base = face();
     CardScripts { radiant: base.clone(), base }
 }

@@ -1,10 +1,6 @@
-//! SPEC §8.16 VG #31 VG Flare (R68, R364, R4586004, R5865300, R5865931, R824000).
-//! Base: `destroy` of every face-down backrow card (`face_down_cards`, a Trap or Field Trap neither flipped
-//! nor revealed), its caster's side first, then the opponent's, each in lane order (R68), read once as it
-//! resolves; then `reveal_hand` of the opponent's hand (R5865300: each card it holds now, until it leaves);
-//! then `draw` of the declared `draw`. Radiant: the opponent's face-down cards alone, then the reveal, the
-//! draws and a Refresh of the declared `refresh` (R364). A ward (Paranoia Engine) still spares what it
-//! wards (R4586004). R5865931: "all face-down cards" is both sides', its caster's own Traps included.
+//! SPEC §8.16 VG #31 VG Flare (R68, R364, R4586004, R5865300, R5865931).
+//! `destroy` of each face-down backrow card, both sides on the base face (R5865931, R68), the enemy's on
+//! the Radiant; then `reveal_hand` (R5865300), `draw`, and the Radiant face's Refresh (R364). Wards hold (R4586004).
 
 use jackioh_engine::prelude::*;
 
@@ -108,7 +104,6 @@ mod tests {
         let s = flare(false);
         let revealed = revealed_hand_of(s.state(), P2);
         assert_eq!(revealed.len(), 2, "both cards the opponent holds");
-        // The Flare left, the Spell stays, one card drawn.
         assert_eq!(s.hand(P1).len(), 2);
     }
 
