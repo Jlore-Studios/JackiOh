@@ -575,12 +575,15 @@ pub(crate) fn take_attack_rider(
     find_instance_mut(state, &attacker.id).and_then(|live| live.attack_rider.take())
 }
 
-/// R5865216: the target Unit becomes a Field Spell with Animated on your turn.
+/// R5865216, R5865908: the target Unit, unless Immutable, becomes a Field Spell with Animated on your turn.
 pub fn become_animated_field_spell(target: crate::effects::TargetSpec) -> crate::script::Effect {
     crate::script::Effect::new("becomeAnimatedFieldSpell", move |ctx| {
         let Some(DamageTarget::Unit { instance }) = crate::effects::resolve_target(ctx, &target) else {
             return;
         };
+        if crate::layers::is_immutable(ctx.sink.state, &instance) {
+            return;
+        }
         let Some(live) = find_instance_mut(ctx.sink.state, &instance.id) else {
             return;
         };

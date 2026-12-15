@@ -1,7 +1,7 @@
 //! SPEC §8.16 VG #22 Sorrow Blade (R5865905). A Field Spell Power-Item, 9/3 (Radiant 18/6), Animated on your
 //! turn, animating as it enters on its controller's turn (R383). Choose one (R81): `stand`, First Strike and
 //! Rush (Radiant also Frenzy) for good; or `equip`, fused into a declared other Unit (R77, R1086), which
-//! becomes a Field Spell Animated on your turn (R5865216).
+//! becomes a Field Spell Animated on your turn (R5865216); an Immutable Unit is no host (R5865908).
 
 use jackioh_engine::effects::{chosen_options, fuse_cards};
 use jackioh_engine::prelude::*;
@@ -10,6 +10,7 @@ pub const ID: &str = "vainglorious-022";
 
 pub const STAND: &str = "stand";
 pub const EQUIP: &str = "equip";
+const WEAPON_HOST: &str = "weaponHost";
 
 fn host(ctx: &EffectContext<'_>) -> Option<String> {
     ctx.targets.iter().find_map(|selection| match selection {
@@ -22,7 +23,15 @@ fn host(ctx: &EffectContext<'_>) -> Option<String> {
 pub fn choose_one(radiant: bool, keywords: &'static [&'static str]) -> Script {
     Script {
         modes: vec![ModeDecl { kind: PromptKind::Mode, options: vec![STAND.to_string(), EQUIP.to_string()] }],
-        targets: vec![TargetDecl::target(0, 1, json!({ "side": "ally", "of": ["unit"], "excludeSelf": true }))],
+        targets: vec![TargetDecl::target(
+            0,
+            1,
+            json!({ "side": "ally", "of": ["unit"], "excludeSelf": true, "check": WEAPON_HOST }),
+        )],
+        target_checks: IndexMap::from([(
+            WEAPON_HOST,
+            target_check(|args| args.candidate.is_some_and(|unit| !is_immutable(args.state, unit))),
+        )]),
         cry: Some(hook(move |ctx| {
             let mode = chosen_options(ctx).into_iter().next();
             let Some(me) = ctx.self_.as_ref().map(|card| card.id.clone()) else {
@@ -33,6 +42,9 @@ pub fn choose_one(radiant: bool, keywords: &'static [&'static str]) -> Script {
                     let Some(host) = host(ctx) else {
                         return vec![];
                     };
+                    if find_instance(ctx.state, &host).is_some_and(|unit| is_immutable(ctx.state, unit)) {
+                        return vec![];
+                    }
                     vec![
                         fuse_cards(json_as(json!({
                             "instanceIds": [me],
@@ -131,6 +143,30 @@ mod tests {
             assert_eq!(s.stats(host.id.as_str()).attack, 2 + 9);
             assert_eq!(s.stats(host.id.as_str()).health, 2 + 3);
         }
+    }
+
+    #[test]
+    fn r5865908_an_immutable_unit_is_no_host_and_is_never_made_a_field_spell() {
+        let mut s = scenario(json!({
+            "p1": {
+                "hand": [ID, SPELL],
+                "field": ["stand-in (1) 2/2 Immutable"],
+                "library": filler(6),
+                "mana": 10,
+            },
+            "p2": { "hand": [SPELL], "library": filler(6) },
+        }));
+        let blade = s.card(ID).id.clone();
+        let host = s.unit_at(P1, 1);
+        s.expect_refused(|s| {
+            s.play(blade.as_str(), json!({ "modes": [EQUIP], "zone": 2, "targets": pick::instance(&host) }))
+        });
+        let target = TargetSpec::Instance { instance_id: host.id.clone() };
+        run_as(&mut s, become_animated_field_spell(target), P1);
+        let live = s.card(host.id.as_str()).clone();
+        assert_eq!(face_type_of(s.state(), &live), CardType::Unit);
+        assert_eq!(live.granted_keywords, host.granted_keywords, "an Immutable Unit keeps its text");
+        assert_eq!(live.became, None);
     }
 
     mod radiant {

@@ -47,7 +47,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::scripts::vainglorious::c022_sorrow_blade::STAND;
+    use crate::scripts::vainglorious::c022_sorrow_blade::{EQUIP, STAND};
     use crate::testing::*;
 
     /// Always playable, so no turn ends by itself (§2.5).
@@ -85,6 +85,29 @@ mod tests {
             assert_eq!(s.stats(saw.as_str()).attack, 3 + 2 * 2);
             assert_eq!(s.card(saw.as_str()).memory.get(IGNORES_TAUNT_KEY), None);
             s.expect_refused(|s| s.attack(saw.as_str(), "hero"));
+        }
+
+        #[test]
+        fn r5865906_equipped_its_host_carries_both_and_counts_its_own_attacks() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [ID, SPELL], "field": ["stand-in (1) 2/2"], "library": filler(8), "mana": 10 },
+                "p2": { "hand": [SPELL], "field": [WALL], "library": filler(8) },
+            }));
+            let saw = s.card(ID).id.clone();
+            let host = s.unit_at(P1, 1).id;
+            let picked = pick::id(&host);
+            s.play(saw.as_str(), json!({ "modes": [EQUIP], "zone": 2, "targets": picked }));
+            assert_eq!(face_type_of(s.state(), s.card(host.as_str())), CardType::FieldSpell);
+            assert_eq!((s.stats(host.as_str()).attack, s.stats(host.as_str()).health), (2 + 3, 2 + 6));
+            assert!(unit_has(s.state(), s.card(host.as_str()), KeywordKind::Pierce));
+            for attacks in 1..=IGNORES_TAUNT_AT {
+                assert_eq!(s.card(host.as_str()).memory.get(IGNORES_TAUNT_KEY), None, "before attack {attacks}");
+                swing(&mut s, &host);
+                assert_eq!(s.stats(host.as_str()).attack, 2 + 3 + 2 * attacks as i32);
+            }
+            assert_eq!(s.card(host.as_str()).memory.get(IGNORES_TAUNT_KEY), Some(&json!(true)));
+            s.attack(host.as_str(), "hero");
+            s.expect_health(P2, HERO - (2 + 3 + 2 * 3));
         }
 
         #[test]
