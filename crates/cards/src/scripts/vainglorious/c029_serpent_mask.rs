@@ -119,11 +119,6 @@ mod tests {
                     .any(|keyword| matches!(keyword, Keyword::Lifesteal))
             );
             s.attack(&striker, &wall);
-            eprintln!(
-                "DEBUG {:?} mem {:?}",
-                s.last_events(),
-                s.backrow(P1, 1).map(|c| c.memory)
-            );
             if !mask_stands(s) {
                 return lane as usize;
             }
