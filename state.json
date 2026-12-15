@@ -50155,6 +50155,7 @@
       "queued_at": "2026-12-15T11:23:03Z",
       "run_id": "49528914204",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 975,
       "started_at": "2026-12-15T11:24:34Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -77500,9 +77501,33 @@
         "title": "Patch: golden record and check learn the gate's non-plain starts",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-1"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "5bbd5022095af90a517d9227bbef68fdf3fb921e",
+        "issue": 7453,
+        "merged_at": "2026-12-15T13:00:57Z",
+        "n": 975,
+        "pr": 7489,
+        "queued_at": "2026-12-15T13:00:57Z",
+        "sha": "b038c896be9c08b9b902fc93e6144eee830614b4",
+        "status": "queued",
+        "title": "Patch: card audit wave 3 holds Felinors vs Humans, Infinite Assault and Stinkyscape++ to SPEC \u00a78",
+        "tries": 0
       }
     ],
-    "count": 974
+    "count": 975
   },
   "statistics": {
     "at": "2026-12-15T12:58:25Z"
