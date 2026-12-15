@@ -701,10 +701,12 @@ enum Staged {
     PlayedSpell,
     /// The unit itself takes `AI_TRIGGER_PROBE_DAMAGE`.
     Hit,
+    /// R7404000: a vanilla Unit cast by its controller as a fresh turn's first play.
+    PlayedOwn,
 }
 
 impl Staged {
-    const ALL: [Staged; 7] = [
+    const ALL: [Staged; 8] = [
         Self::SummonedOwn,
         Self::SummonedEnemy,
         Self::DestroyedOwn,
@@ -712,6 +714,7 @@ impl Staged {
         Self::PlayedUnit,
         Self::PlayedSpell,
         Self::Hit,
+        Self::PlayedOwn,
     ];
 
     /// The event types its staging emits that a trigger may name: `cardPlayed` and, once resolved,
@@ -720,7 +723,9 @@ impl Staged {
         match self {
             Self::SummonedOwn | Self::SummonedEnemy => &[GameEventType::Summoned],
             Self::DestroyedOwn | Self::DestroyedEnemy => &[GameEventType::Destroyed],
-            Self::PlayedUnit | Self::PlayedSpell => &[GameEventType::CardPlayed, GameEventType::CardResolved],
+            Self::PlayedUnit | Self::PlayedSpell | Self::PlayedOwn => {
+                &[GameEventType::CardPlayed, GameEventType::CardResolved]
+            }
             Self::Hit => &[GameEventType::Damage],
         }
     }
@@ -728,7 +733,7 @@ impl Staged {
     /// The side the staged card arrives on, dies on or is played by, for the unit's `controller`.
     fn side(self, controller: PlayerId) -> PlayerId {
         match self {
-            Self::SummonedOwn | Self::DestroyedOwn | Self::Hit => controller,
+            Self::SummonedOwn | Self::DestroyedOwn | Self::Hit | Self::PlayedOwn => controller,
             Self::SummonedEnemy | Self::DestroyedEnemy | Self::PlayedUnit | Self::PlayedSpell => {
                 controller.opponent()
             }
@@ -736,12 +741,13 @@ impl Staged {
     }
 }
 
-/// R5247000: whether `card`'s face has a trigger on an event `staged` emits.
+/// R5247000: whether `card`'s face has a trigger on an event `staged` emits; R7404000: a hit, a Unit's only.
 fn answers_staged(state: &GameState, card: &CardInstance, staged: Staged) -> bool {
-    script_of(state, card)
-        .triggers
-        .iter()
-        .any(|trigger| staged.answers().iter().any(|event| trigger.on.contains(event)))
+    (staged != Staged::Hit || card_type_of_face(state, &card.def_id, card.radiant) == CardType::Unit)
+        && script_of(state, card)
+            .triggers
+            .iter()
+            .any(|trigger| staged.answers().iter().any(|event| trigger.on.contains(event)))
 }
 
 /// R5247000: the `Staged::ALL` events `card`'s triggers answer; none while it `can_evolve`, since R4648000
@@ -2017,6 +2023,11 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
                 let hooks = turn_hook_price(state, card, w, prices);
                 if hooks != 0.0 {
                     value += w.turn_hook * hooks * stay_firings(state, card, None, w, prices);
+                }
+                // R7404000: its triggers, each turn it stays.
+                let triggers = trigger_price(state, card, w, prices);
+                if triggers != 0.0 {
+                    value += kept * w.trigger * triggers * stay_firings(state, card, None, w, prices);
                 }
                 // R2687000: its Death, outside the Brittle share as a unit's (R2424000): a crumble destroys.
                 value += w.death * death_price(state, card, w, prices);
@@ -4626,6 +4637,13 @@ fn stage_event(
             cast_probe(sink, side, AI_TRIGGER_PROBE_SPELL, true);
         }),
         Staged::Hit => settled_charged(state, counter, |sink| hit_unit(sink, &unit.id)),
+        Staged::PlayedOwn => {
+            let mut fresh = state.clone();
+            fresh.players[side].turn_log = Default::default();
+            settled_charged(&fresh, counter, |sink| {
+                cast_probe(sink, side, AI_TRIGGER_PROBE_UNIT, false);
+            })
+        }
     }
 }
 
@@ -4694,7 +4712,7 @@ fn spawned_trigger_probe(
     card: &CardInstance,
     counter: &dyn NodeCounter,
 ) -> Option<Option<f64>> {
-    let Some((placed, unit)) = spawn_hand_unit(world, seat, card, counter)? else {
+    let Some((placed, unit)) = spawn_hand_card(world, seat, card, counter)? else {
         return Some(None);
     };
     trigger_probe(&placed, seat, &unit, counter)
@@ -4714,13 +4732,19 @@ pub fn trigger_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCount
         .into_iter()
         .chain(active_units_of(world, seat.opponent()))
         .map(|unit| (unit, false));
+    // R7404000: a readable Field Spell or Field Trap on either side, then the seat's hand Field Spells.
+    let backrow = [seat, seat.opponent()]
+        .into_iter()
+        .flat_map(|player| world.players[player].backrow.iter().flatten())
+        .filter(|card| stays_on_field(world, card) && readable_by(world, card, seat))
+        .map(|card| (card, false));
     let hand = world.players[seat]
         .hand
         .iter()
-        .filter(|card| card_type_of_face(world, &card.def_id, card.radiant) == CardType::Unit)
+        .filter(|card| stays_once_played(world, card))
         .map(|card| (card, true));
     let mut candidates: Vec<(TriggerPrice, &CardInstance, bool)> = Vec::new();
-    for (card, in_hand) in field.chain(hand) {
+    for (card, in_hand) in field.chain(backrow).chain(hand) {
         if has_staged_trigger(world, card) && !candidates.iter().any(|(key, _, _)| key.is_for(card)) {
             candidates.push((TriggerPrice::key(card), card, in_hand));
         }

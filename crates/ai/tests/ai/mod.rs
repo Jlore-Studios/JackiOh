@@ -30,6 +30,7 @@ pub mod determinize_shown_cost;
 pub mod determinize_sides;
 pub mod dev_run;
 pub mod discount_lines;
+pub mod double_header;
 pub mod draw_lethal;
 pub mod duos;
 pub mod enabling_spells;
