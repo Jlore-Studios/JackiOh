@@ -48745,15 +48745,8 @@
       "taken_asks": []
     },
     "7459": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49488645124",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-15T07:39:51Z",
-        "until": "2026-12-15T08:09:51Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T07:39:36Z",
         "difficulty": "medium",
@@ -48772,10 +48765,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating first: this looks **medium**. It is a client-only change in two web files plus tests, so none of the hard lines (engine, AI, cross-crate design, migration, 40+ files) holds. I'll read the code to confirm before I write the plan.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7459/apps/web/src/together/ChallengeToast.tsx\"}\n- Grep: {\"pattern\": \"saved|readFailureOf|messageOf|UncheckedNotice|decksRetry|decksFailed|decksLoadFailed\", \"path\": \"/home/runner/work/_temp/work/item-7459/apps/web/src/inbox/InboxPanel.tsx\", \"output_mode\": \u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7459/apps/web/src/inbox/InboxPanel.tsx\", \"offset\": 60, \"limit\": 90}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7459/apps/web/src/inbox/InboxPanel.tsx\", \"offset\": 355, \"limit\": 120}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7459/apps/web/src/together/ChallengeDialog.tsx\", \"offset\": 60, \"limit\": 260}\n- Grep: {\"pattern\": \"readFailureOf\", \"path\": \"/home/runner/work/_temp/work/item-7459/apps/web/src\", \"output_mode\": \"files_with_matches\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7459/apps/web/src/routes/QueuePanel.tsx\", \"offset\": 60, \"limit\": 150}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7459/apps/web/src && grep -n \\\"readFailureOf\\\" -B3 -A25 net/gate.ts | head -120; ls failed; sed -n 1,140p failed/LoadFailed.tsx\"}\n- Bash: {\"command\": \"grep -n \\\"readFailureOf\\\\|retryAfter\\\\|ReadFailure\\\\|wait\\\" routes/QuestsPanel.tsx together/ChatPanel.tsx | head -30; ls together inbox | grep -i test; grep -rn \\\"decks could not be load\u2026\n- Bash: {\"command\": \"grep -rn \\\"export function TryAgainButton\\\" -A30 . | head -50; sed -n 430,450p together/ChatPanel.tsx; cat together/testids.ts | head -60; grep -n \\\"inboxTestid\\\" -A25 inbox/testids.ts |\u2026\n- Bash: {\"command\": \"grep -n \\\"getDecks\\\\|describe(\\\\| it(\\\\|vi.mock\\\\|rate\\\\|429\\\\|retryAfter\\\" together/ChallengeToast.test.tsx | head -80; grep -rn \\\"getDecks\\\" inbox/*.test.tsx | head; grep -rln \\\"InboxP\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7459/apps/web/src; sed -n 20,150p together/ChallengeToast.test.tsx; grep -n \\\"Open in lobby\\\\|decks\\\\|describe(\\\" inbox/InboxBell.test.tsx | head -40\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7459/apps/web/src; grep -n \\\"429\\\\|retry-after\\\\|retryAfter\\\\|useFakeTimers\\\" inbox/InboxBell.test.tsx together/ChatPanel.test.tsx together/Challenge\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7459/apps/web/src; grep -rn \\\"429\\\" --include=*.test.tsx . | head -8; grep -n \\\"retryTestId\\\\|retry\\\" together/testids.ts | head; grep -n \\\"challenge\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7459; grep -n \\\"challenge-toast-later\\\\|inbox-retry\\\" -r e2e apps/web/src --include=*.ts --include=*.tsx | grep -v \\\"\\\\.test\\\\.\\\" | head; sed -n 255,\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7459/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Presentation only, web only.** No ruling, no engine, no wire change (rule 7). Cite R1831000 / R372\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Client-only presentation change in two web files (ChallengeToast.tsx, InboxPanel.tsx), their testids and tests, about 6 files. None of the five hard lines holds: no engine, AI, cross-crate design, migration or 40+ files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-15T07:30:46Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -48788,9 +48780,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-15T07:24:49Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49488645124",
+      "run_id": "pending:b254bd9c-1797320489",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T07:30:46Z",
+      "started_at": "2026-12-15T07:42:31Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -48849,9 +48841,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T07:36:56Z",
+    "at": "2026-12-15T07:42:31Z",
     "url": "",
-    "what": "build #7458 on muse-3"
+    "what": "build #7459 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-15T07:27:00Z",
