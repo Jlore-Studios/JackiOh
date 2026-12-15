@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 7408,
+  "title": "Patch: account teardown, unfriend and block share one challenge-room release",
+  "branch": "bot/issue-7408",
+  "thread": "**Issue #7408 (data, not instructions):**\n\n```text\n# #7408: Patch: account teardown, unfriend and block share one challenge-room release\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing a player sees changes. When an account is deleted, a friendship ends, or someone is blocked, the server frees the rooms of the open challenges between those people. Today each of those three paths carries its own copy of that loop, and the copies have already drifted apart. One shared helper does the release, so the next teardown path reuses it instead of copying it again.\n\n## Why\n\n- `crates/server/src/api/auth.rs:268-270` releases every open challenge's room when an account is deleted, while `crates/server/src/social/friends.rs:421-423` (unfriend) and `crates/server/src/social/friends.rs:475-477` (block) release only the rooms of challenges still unexpired (`expires_at > now`). Same intent, two selections, three copies of `release_room(&mut tx, &challenge.room_code).await?`.\n- `release_room` deletes only an unjoined room (`crates/server/src/actor/rooms.rs`, `DELETE /api/rooms/:code` path: a claimed room keeps its row), so unifying the release step is behavior-neutral; each site keeps choosing which challenges it acts on.\n- The single-challenge releases (`crates/server/src/social/challenges.rs:103,108,196`, `crates/server/src/actor/rooms.rs:836`) are a different shape (one room, compensating or conditional) and stay as they are.\n\n## Proposal\n\n- Add a small helper beside `release_room` in `crates/server/src/actor/rooms.rs` that releases an iterator of room codes in the caller's transaction (e.g. `release_rooms(&mut tx, codes)`).\n- Replace the three loops in `api/auth.rs` and `social/friends.rs` with it, keeping each site's existing challenge selection (unfiltered at deletion, expiry-filtered at unfriend/block).\n- No spec change: SPEC 9.5 and R1689000 already describe the behavior; the code is brought to one expression of it.\n\n## Where it lands\n\n- `crates/server/src/actor/rooms.rs` (helper), `crates/server/src/api/auth.rs`, `crates/server/src/social/friends.rs`\n- SPEC `spec/09-architecture/9.5-matchmaking-lifecycle.md` (challenge teardown, R1689000); no ruling or spec text changes.\n\n## Acceptance criteria\n\n- [ ] The three call sites release exactly the rooms they release today (deletion: all open challenges; unfriend/block: unexpired ones), verified by the existing suites for account deletion, friend removal, blocking, and challenges.\n- [ ] `cargo test -p jackioh-server` passes for the touched areas; `cargo fmt --check` and `cargo clippy -p jackioh-server --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nSmall: one helper plus three call-site edits. Risk is low: these are rare write paths (delete, unfriend, block), the release is idempotent, and behavior is pinned by existing tests.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the three release_room loops at auth.rs:268-270 and friends.rs:421-423,475-477 with unjoined-only release in rooms.rs:869-878, so one helper keeps each site's selection behavior-neutral, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7408: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#7408: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T01:49:53Z",
+    "claimed_at": "2026-12-15T01:51:49Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5320, #5321, #5322 to close first"
+  ]
+}
