@@ -51083,6 +51083,7 @@
       "run_id": "49584569558",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 995,
       "started_at": "2026-12-15T16:05:26Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -79192,9 +79193,33 @@
         "title": "Patch: the drag ghost follows the pointer with translate, not left/top",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "dfa99578c2ac80337aa7c78b6cd9dc1d5b890b21",
+        "issue": 7498,
+        "merged_at": "2026-12-15T18:30:11Z",
+        "n": 995,
+        "pr": 7518,
+        "queued_at": "2026-12-15T18:30:11Z",
+        "sha": "c76df70c4f74e408b912c65a28dd673c67afb475",
+        "status": "queued",
+        "title": "Patch: the shell queue banner's Cancel says why leaving failed",
+        "tries": 0
       }
     ],
-    "count": 994
+    "count": 995
   },
   "statistics": {
     "at": "2026-12-15T18:17:42Z"
