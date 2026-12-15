@@ -75936,22 +75936,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7470": {
-        "at": "2026-12-15T08:30:30Z",
-        "why": "Confirmed: stage_trap_event casts only as the opponent (evaluate.rs:4930-4935) while Auctioneer answers only its controller's plays (c038_jackiestan_auctioneer.rs:27-33), so its reveal never prices and no ai trap test names it."
-      },
-      "7471": {
-        "at": "2026-12-15T08:30:35Z",
-        "why": "Confirmed: trigger_prices admits only Units in hand (evaluate.rs:4717-4721) and priced_trap only Traps (evaluate.rs:4790-4796), so Field Spell Warp Disruptor's enemy-arrival trigger (c023_warp_disruptor.rs:110-132) prices zero."
-      },
-      "7472": {
-        "at": "2026-12-15T08:30:41Z",
-        "why": "Confirmed: has_staged_trigger restates staged_events_of's filter line for line (evaluate.rs:749-765), so defining one via the other changes no evaluation number."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-14T08:29:05Z",
       "2026-12-14T08:38:47Z",
       "2026-12-14T08:55:25Z",
       "2026-12-14T09:04:32Z",
@@ -76013,7 +75999,10 @@
       "2026-12-15T07:24:42Z",
       "2026-12-15T07:24:42Z",
       "2026-12-15T08:21:48Z",
-      "2026-12-15T08:21:48Z"
+      "2026-12-15T08:21:48Z",
+      "2026-12-15T08:30:43Z",
+      "2026-12-15T08:30:43Z",
+      "2026-12-15T08:30:43Z"
     ],
     "decided": [
       {
