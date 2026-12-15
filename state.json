@@ -54083,11 +54083,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-15T22:01:50Z",
+        "at": "2026-12-15T22:16:13Z",
         "difficulty": "hard",
-        "provider": "claude-3",
-        "tier": "medium",
-        "why": "Rule 2: it changes `AI_REPLY.reserve_steps` in `crates/ai/src/config.rs`, which sets how the AI's search splits its node budget, so it touches the AI's search."
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "Rule 2 (the AI): it changes AI_REPLY.reserve_steps, which sizes decide's beam-versus-finalists node split in crates/ai/src/decide.rs, so it changes the AI's search"
       },
       "failures": 0,
       "forced": false,
