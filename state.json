@@ -52562,12 +52562,22 @@
     "what": "suggestions (rules) on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-15T17:39:19Z",
+    "at": "2026-12-15T17:53:28Z",
     "notes": [
-      "delivered build #7532 on muse-3 (run 49599446976): built",
-      "started review #7541 on muse-3 (run 49606092847)",
+      "#7544 needs a plan",
+      "delivered review #7541 on muse-3 (run 49606092847): approved",
+      "delivered build #7527 on claude-4 (run 49598381587): built",
+      "delivered build #7528 on claude-3 (run 49596310921): built",
+      "started review #7547 on claude-4 (run 49610308535)",
+      "started review #7548 on claude-3 (run 49610502797)",
+      "started plan #7546 on claude-1 (run 49610713431)",
+      "started suggest on muse-3 (run 49610914784)",
       "nothing more to start: nothing is queued",
-      "runner gate: started 1 of 2 waiting run(s) (run 49601293472 on bot/issue-7511, 44 job(s)); 1 wait for room (95 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "pruned 1 plan file(s) older than 7 days",
+      "#7546: typed it Bug",
+      "#7544: typed it Task",
+      "#7536: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 6 waiting run(s); 6 wait for room (69 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -53273,7 +53283,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-15T17:39:19Z",
+  "loop_tick": "2026-12-15T17:53:28Z",
   "machine_disk": {
     "issue": null,
     "reading": {
