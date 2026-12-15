@@ -547,6 +547,10 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["vainglorious-081-5", "field", "ember"], // Mimicked Bloodreaver
   ["vainglorious-082", "spell", "bubble"], // DC Glitch
   ["vainglorious-091", "spell", "bubble"], // Coronation
+  ["vainglorious-091-1", "spell", "bubble"], // Black Cat Charm
+  ["vainglorious-091-2", "spell", "bubble"], // Muster the Flock
+  ["vainglorious-091-3", "spell", "bubble"], // Encore
+  ["vainglorious-091-4", "spell", "bubble"], // Mousetrap
 ];
 
 const RARE_ART_MOTION: Readonly<Record<string, ArtMotion>> = Object.fromEntries(
