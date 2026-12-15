@@ -812,6 +812,8 @@ export const SOUND_CUES: { readonly [K in GameEventType]: CueRow<K> } = {
   // R5865403, R5865402: markers; the option's effects and the roll already sound.
   heroicOption: silent("a marker: the option's own effects sound"),
   unlucky: silent("a marker: the roll that missed already sounded"),
+  // R5865990: a pile stepping to another lane whooshes as a rotated board does.
+  unitMoved: { sfx: "whoosh", cues: () => [sfx("whoosh")] },
 };
 
 /** A row's `cues` widened to any event, so the lookup can take a type this build does not know. */
