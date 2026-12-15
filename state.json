@@ -46408,6 +46408,13 @@
         "sha": "b3aace8c030ec36a073e02ed013cc0a4a1b1efa4",
         "tiers": {}
       }
+    },
+    "7413": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-15T00:03:54Z",
+      "issue": 7349,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
