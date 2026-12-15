@@ -53984,13 +53984,6 @@
     "7584": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49657649931",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-15T22:10:48Z",
-        "until": "2026-12-15T22:40:48Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T22:10:37Z",
         "difficulty": "hard",
@@ -53999,6 +53992,21 @@
         "why": "Rule 1 (engine rules): about 16 files under crates/engine/src (alt_play, fuse, statuses, play_steps, \u2026) plus crates/ai/src (rule 2), about 28 files in all"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7589,
+          7587,
+          7571
+        ],
+        "building": [],
+        "ends": "2026-12-16T00:14:15Z",
+        "paths": [
+          "crates/tools/tests/acceptance.rs",
+          "crates/cards/src/scripts/meditative/c087_tatches_the_totem.rs",
+          "crates/engine/src/traps.rs"
+        ],
+        "since": "2026-12-15T22:14:15Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-15T22:08:24Z",
