@@ -75032,7 +75032,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7459": {
+        "at": "2026-12-15T07:24:35Z",
+        "why": "Confirmed on main that ChallengeToast and InboxPanel swallow a failed saved-decks read to a null pick with no notice and no re-read (ChallengeToast.tsx:119,167,242,309 and InboxPanel.tsx:86,399,401) while four sibling surfaces show the message with retry."
+      }
+    },
     "auto_approved": [
       "2026-12-14T07:27:36Z",
       "2026-12-14T07:37:24Z",
