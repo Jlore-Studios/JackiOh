@@ -47171,6 +47171,8 @@
       "taken_asks": []
     },
     "7426": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T03:32:51Z",
@@ -47184,8 +47186,11 @@
         "trail": "- The spec check is still compiling and running in the background with no output yet. The line-24 edits are in place. What remains is the check's terminal result, then `cargo fmt --check`, then the final report.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: SPEC \u00a79.9's Decks paragraph reads the Stinkyscape++ gate as history and lists every ban share\"} -->\n- Changed one line in [spec/09-architecture/9.9-practice-ai.md](/home/runner/work/_temp/work/item-7421/spec/09-architecture/9.9-practice-ai.md), the Decks paragraph of \u00a79.9, and nothing else. The Stinkyscape++ gate clause is now past tense: the gate held S++ alone from its release (issue #5677, R5677\u2026\n- Why it matches: `AI_DECK_GATED_SETS` is empty in `crates/ai/src/config.rs:2573`; the set table gives FvH and S++ `shadow_ban_share: Some((1, 5))` alongside the older rows; R5678002 records the 6-of-43 outcome within 8. No number, rule or code changed, and no ruling note was added since R5678002 alr\u2026\n- How I tested it: `cargo jackioh spec check` passes (`spec check: 3338 rulings, 7794 proofs, 91420 citations in 5714 files, 38412 links: ok`), and `cargo fmt --check` is clean. `git status` shows only the one spec file modified. No Rust or web tests touch this docs-only paragraph, so none were run b\u2026\n- Decisions the issue did not settle: I phrased the outcome as \"banning 6 of the set's 43 non-token cards, within the 8 a fifth allows\", mirroring R5678002's wording, rather than a bare \"emptied the list again\", so the history stays verifiable against the sweep report. I left the gate-mechanism sente\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7421 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7421/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7421,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T03:48:24Z",
         "from_run": "49455870188",
         "gates": [
           {
@@ -47304,7 +47309,14 @@
         "source": "build",
         "until": "2026-12-15T04:15:42Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-15T03:45:42Z",
+      "run_id": "pending:94033b1a-1797306446",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-15T03:48:24Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -47466,9 +47478,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T03:41:20Z",
+    "at": "2026-12-15T03:48:24Z",
     "url": "",
-    "what": "review #7401 on muse-4"
+    "what": "review #7426 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-15T03:32:12Z",
