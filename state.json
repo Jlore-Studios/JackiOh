@@ -75917,6 +75917,10 @@
       "7471": {
         "at": "2026-12-15T08:30:35Z",
         "why": "Confirmed: trigger_prices admits only Units in hand (evaluate.rs:4717-4721) and priced_trap only Traps (evaluate.rs:4790-4796), so Field Spell Warp Disruptor's enemy-arrival trigger (c023_warp_disruptor.rs:110-132) prices zero."
+      },
+      "7472": {
+        "at": "2026-12-15T08:30:41Z",
+        "why": "Confirmed: has_staged_trigger restates staged_events_of's filter line for line (evaluate.rs:749-765), so defining one via the other changes no evaluation number."
       }
     },
     "auto_approved": [
