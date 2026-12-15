@@ -1,4 +1,4 @@
-// R3350000: Vainglorious #81.4 Mimicked The Hollow (`vainglorious-081-4`)'s diorama: the sky wheeling over its placeholder scene (R5865552), the backdrop behind, the midground drifting, the spell breathing at its centre, its light pulsing, the foreground up close and the motes twinkling in front.
+// R3350000: Vainglorious #81.4 Mimicked The Hollow (`vainglorious-081-4`)'s diorama over its placeholder scene (R5865552).
 
 import type { Diorama } from "../types.ts";
 

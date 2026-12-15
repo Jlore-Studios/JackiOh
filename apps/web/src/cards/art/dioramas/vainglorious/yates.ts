@@ -1,4 +1,4 @@
-// R3350000: Vainglorious #69 Yates (`vainglorious-069`)'s diorama: the sky wheeling over its placeholder scene (R5865552), the backdrop behind, the midground drifting, the hero breathing at its centre, its light pulsing, the foreground up close and the motes twinkling in front.
+// R3350000: Vainglorious #69 Yates (`vainglorious-069`)'s diorama over its placeholder scene (R5865552).
 
 import type { Diorama } from "../types.ts";
 
