@@ -52388,12 +52388,13 @@
       "merge_owner": "muse-4",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-4",
+      "provider": "claude-3",
       "queued_at": "2026-12-15T18:25:47Z",
-      "run_id": "49615058548",
+      "run_id": "pending:8fffd5cc-1797363978",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1000,
-      "started_at": "2026-12-15T18:27:17Z",
+      "started_at": "2026-12-15T19:47:01Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -53310,9 +53311,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T19:46:02Z",
+    "at": "2026-12-15T19:47:01Z",
     "url": "",
-    "what": "review #7561 on claude-4"
+    "what": "spot-check #7551 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-15T19:27:19Z",
@@ -79693,7 +79694,15 @@
         "n": 1000,
         "pr": 7551,
         "queued_at": "2026-12-15T19:40:41Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:8fffd5cc-1797363978",
         "sha": "19c328404f3377e9d716efa4a597dd17b161b1d0",
+        "started_at": "2026-12-15T19:47:01Z",
         "status": "queued",
         "title": "Patch: the craft ghost follows the pointer with translate, not left/top",
         "tries": 0
