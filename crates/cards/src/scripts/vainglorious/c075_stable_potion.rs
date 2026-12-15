@@ -1,8 +1,9 @@
-//! SPEC §8.16 VG #75 Stable Potion (R5865303, R5865304, R5865935).
+//! SPEC §8.16 VG #75 Stable Potion (R59, R5865303, R5865304, R5865935).
 //! Its extra effect is stamped once under `effect` (R5865304): as it enters a hand, else at resolution.
-//! `damage` to the declared enemy, then the effect; Freeze, Nerf, Allure pass a hero by (R5865935).
+//! `damage` to the declared enemy, then, past the state check, the effect: Freeze, Nerf, Allure pass a hero
+//! by and a Unit the hit destroyed takes nothing (R5865935, R59).
 
-use jackioh_engine::effects::degrade;
+use jackioh_engine::effects::{after_state_check, degrade};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-075";
@@ -38,39 +39,42 @@ fn face(radiant: bool) -> Script {
         enters_hand: Some(hook(|_ctx| vec![stamp_effect()])),
         cry: Some(hook(move |ctx| {
             let chosen = json!({ "of": "chosen" });
-            let mut effects = vec![damage(json_as(json!({ "to": chosen, "amount": param(&*ctx, "damage") })))];
             let pick = printed(ctx);
-            let unit = instance_of(ctx, &TargetSpec::Chosen { index: None });
-            match pick {
-                FREEZE => {
-                    if unit.is_some() {
-                        let mut args = json!({ "target": chosen });
-                        if radiant {
-                            args["forever"] = json!(true);
+            let spec = TargetSpec::Chosen { index: None };
+            let at_hero = matches!(
+                jackioh_engine::effects::resolve_target(ctx, &spec),
+                Some(jackioh_engine::damage::DamageTarget::Hero { .. })
+            );
+            let hit = damage(json_as(json!({ "to": chosen, "amount": param(&*ctx, "damage") })));
+            vec![
+                hit,
+                after_state_check(move |after| {
+                    let unit = instance_of(after, &TargetSpec::Chosen { index: None });
+                    if !at_hero && unit.is_none() {
+                        return vec![];
+                    }
+                    let chosen = json!({ "of": "chosen" });
+                    match (pick, unit) {
+                        (FREEZE, Some(_)) => {
+                            let mut args = json!({ "target": chosen });
+                            if radiant {
+                                args["forever"] = json!(true);
+                            }
+                            vec![freeze(json_as(args))]
                         }
-                        effects.push(freeze(json_as(args)));
+                        (BURN, _) => vec![burn(json_as(json!({ "to": chosen, "amount": param(&*after, "burn") })))],
+                        (TOXIC, _) => vec![toxic(json_as(json!({ "to": chosen, "amount": param(&*after, "toxic") })))],
+                        (LIFESTEAL, _) => vec![damage(json_as(json!({
+                            "to": chosen,
+                            "amount": param(&*after, "extra"),
+                            "lifesteal": true,
+                        })))],
+                        (NERF, Some(_)) => vec![degrade(json_as(json!({ "target": chosen })))],
+                        (ALLURE, Some(unit)) => vec![allure_unit(json_as(json!({ "instanceId": unit.id })))],
+                        _ => vec![],
                     }
-                }
-                BURN => effects.push(burn(json_as(json!({ "to": chosen, "amount": param(&*ctx, "burn") })))),
-                TOXIC => effects.push(toxic(json_as(json!({ "to": chosen, "amount": param(&*ctx, "toxic") })))),
-                LIFESTEAL => effects.push(damage(json_as(json!({
-                    "to": chosen,
-                    "amount": param(&*ctx, "extra"),
-                    "lifesteal": true,
-                })))),
-                NERF => {
-                    if unit.is_some() {
-                        effects.push(degrade(json_as(json!({ "target": chosen }))));
-                    }
-                }
-                ALLURE => {
-                    if let Some(unit) = unit {
-                        effects.push(allure_unit(json_as(json!({ "instanceId": unit.id }))));
-                    }
-                }
-                _ => {}
-            }
-            effects
+                }),
+            ]
         })),
         ..Script::default()
     }
