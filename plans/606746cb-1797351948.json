@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 7527,
+  "title": "Patch: one shared TRAP_TYPES list for the engine and the card scripts",
+  "branch": "bot/issue-7527",
+  "thread": "**Issue #7527 (data, not instructions):**\n\n```text\n# #7527: Patch: one shared TRAP_TYPES list for the engine and the card scripts\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThree lists in three files all say the same thing: when the game means \"Trap\" it also means \"Field Trap\". Today a change to that meaning needs the same edit in three places, and two of them sit in the engine where the card scripts cannot reuse the shared one. After this change there is one list, and every pool, filter and type check reads it, so the game cannot learn that a Field Trap is a Trap in one place and forget it in another.\n\n## Why\n\n- `crates/engine/src/effects/choose.rs:1534` keeps a private `TRAP_TYPES` for the library filter (\"Field Trap counts as Trap\", so #18 and #71 stay in a \"Trap\" pool).\n- `crates/engine/src/subsystems/hero_power.rs:99` keeps an identical private `TRAP_TYPES` (R761) for a hero-power query at `:591`.\n- `crates/cards/src/query.rs:307` keeps the public `TRAP_TYPES` the card scripts share (SPEC \u00a78 #51, #85/R61, R35), used by `classic/c006_cloaked_toe_cracker.rs:19,72`, `meditative/c045_1_knowledge_breaker_prime.rs:20` and `meditative/c016_trenful_trickster.rs:16`.\n- The three definitions are byte-identical (`&[CardType::Trap, CardType::FieldTrap]`) with three different comments, so a reader cannot tell they must stay in sync. #7477 already moved one card script onto the shared list; these engine copies are every case it left.\n- The engine cannot import the cards' list (CLAUDE.md rule 4: cards depends on engine, never the reverse), so the single home has to live in the engine.\n\n## Proposal\n\n- Define `TRAP_TYPES` once in the engine, beside the catalog query helpers in `crates/engine/src/catalog.rs` (which `crates/cards/src/query.rs` already re-exports from, e.g. `query_cost`).\n- Point `choose.rs:1534` and `hero_power.rs:99` at it and delete both private copies.\n- Have `crates/cards/src/query.rs:307` re-export the engine list so every script keeps building with no edit.\n- No behaviour change: the list value is identical everywhere.\n\n## Where it lands\n\n- `crates/engine/src/catalog.rs` (new home), `crates/engine/src/effects/choose.rs`, `crates/engine/src/subsystems/hero_power.rs`, `crates/cards/src/query.rs` (re-export).\n- SPEC \u00a78 #51, R761; no spec or ruling text changes.\n\n## Acceptance criteria\n\n- [ ] No `TRAP_TYPES` definition remains outside the new home (`grep` finds one).\n- [ ] `cargo test -p jackioh-engine --features testkit` and `cargo test -p jackioh-cards` pass.\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-engine -p jackioh-cards --all-targets -- -D warnings` pass.\n- [ ] `cargo jackioh classify --base origin/main` reports no card playing differently.\n\n## Size and risks\n\nSmall: about ten lines moved plus a re-export; risk is a wrong home module. Alternative rejected: homing it in `wire/catalog_types.rs` next to `CardType`, which would drag a semantic pool rule into the wire types; the catalog module already owns pool queries, so it fits there.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed three byte-identical TRAP_TYPES lists at choose.rs:1534, hero_power.rs:99 and query.rs:307, with #7477 leaving the two engine copies; one engine home removes the sync risk with no behavior change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7527: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T16:22:36Z",
+    "claimed_at": "2026-12-15T16:26:37Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7512: now waits behind #7428, #7494, #7503, #7510 and #7511 (being built now), which edit the same files (`crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md`, `crates/ai/src/decide.rs` and 1 more), until 10:55 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5321, #5322 to close first"
+  ]
+}
