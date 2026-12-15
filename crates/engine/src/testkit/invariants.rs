@@ -4808,6 +4808,16 @@ impl InvariantMonitor {
                     landed.push((*controller, *row, *lane));
                     arrived.push(instance_id);
                 }
+                // R5865943: a rotation covers its pile's top, which the step may uncover.
+                GameEvent::Activated {
+                    instance_id, ability, ..
+                } if ability == crate::effects::ROTATE_PILE_ABILITY => {
+                    if let Some(Zone::Field { player, row, lane }) =
+                        find_instance(state, instance_id).map(|card| card.zone.clone())
+                    {
+                        landed.push((player, row, lane));
+                    }
+                }
                 // R5865941: a Unit moved onto a zone may cover, and uncover, what stands there.
                 GameEvent::UnitMoved {
                     player, row, to_lane, ..
