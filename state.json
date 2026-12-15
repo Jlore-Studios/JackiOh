@@ -52111,9 +52111,11 @@
         "by": "`claude` (strong)",
         "sha": "2d17f3ac30d0b9a23614345ceb317ef2c70e8dae"
       },
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-15T17:08:00Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-15T17:57:51Z",
         "family": "claude",
@@ -52123,6 +52125,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"sed -n '/## State/,/## Log/p' .bot-notes.md | head -40; grep -rn \\\"TRAP_TYPES\\\" crates/ --include=*.rs | grep -v \\\"^crates/cards/src/scripts\\\" | head -30\", \"description\": \"Read notes sta\u2026\n- Bash: {\"command\": \"ls -la .bot-notes.md .bot-journal.md 2>&1; head -5 .bot-notes.md; sed -n 1528,1552p crates/engine/src/effects/choose.rs; echo ---; sed -n 94,101p crates/engine/src/subsystems/hero_power.\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\ndef sub(path, old, new):\\n s=open(path).read(); assert s.count(old)==1, (path, old); open(path,'w').write(s.replace(old,new))\\nsub('crates/engine/src/catalo\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/src/effects/choose.rs'\\ns=open(p).read()\\nold=\\\"fn filter_types(filter: &LibraryFilter)\\\"\\nassert s.count(old)==1\\ns=s.replace(old,\\\"/// #51: \\\\\\\"Trap\u2026\n- Bash: {\"command\": \"cargo clippy -p jackioh-engine -p jackioh-cards --all-targets -- -D warnings 2>&1 | tail -5\", \"description\": \"Run clippy on engine and cards\", \"timeout\": 600000}\n- said: Clippy is clean. Running the engine and cards test suites now.\n- Bash: {\"command\": \"cargo test -p jackioh-engine --features testkit 2>&1 | grep -E \\\"^test result|FAILED|panicked|error\\\" | sort | uniq -c | head -20\", \"description\": \"Run engine tests with testkit\", \"timeo\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-cards 2>&1 | grep -E \\\"^test result|FAILED|panicked|^error\\\" | sort | uniq -c | head -20\", \"description\": \"Run cards tests\", \"timeout\": 600000}\n- said: All tests pass. Next: the comments ratchet, the spec check and classify.\n- Bash: {\"command\": \"(cargo jackioh comments check 2>&1 | tail -4; cargo jackioh spec check 2>&1 | tail -3; git fetch -q origin main 2>&1 | tail -1; cargo jackioh classify --base origin/main 2>&1 | tail -15)\u2026\n- Bash: {\"command\": \"sed -i 's/^- Next: verify.*/- Verified: fmt, clippy (engine+cards), engine tests (testkit), cards tests, comments check, spec check, classify = Internal. Nothing left./' .bot-notes.md; e\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared TRAP_TYPES list for the engine and the card scripts\"} --> ## What changed There is now one `TRAP_TYPES` list (\"Field Trap counts as Trap\") instead of three copies. The value is unchanged, so nothing behaves differently. - **`crates/engine/src\u2026"
       },
+      "interruptions": 0,
       "issue": 7527,
       "kind": "review",
       "live": "reviewing",
