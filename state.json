@@ -52172,7 +52172,8 @@
     "7528": {
       "owner": "muse-1",
       "owner_since": "2026-12-15T16:22:19Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7529": {
       "owner": "muse-1",
@@ -78634,13 +78635,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T19:22:13Z",
-        "number": 6404,
-        "title": "Patch: a cross-test holds every live script's param key to its card's declared params",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-10T06:00:18Z",
         "number": 6319,
         "title": "Patch: the fuzz holds swept attacks to their forecast, as it already does plain ones",
@@ -80033,6 +80027,13 @@
         "at": "2026-12-15T16:22:33Z",
         "number": 7527,
         "title": "Patch: one shared TRAP_TYPES list for the engine and the card scripts",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T16:22:43Z",
+        "number": 7528,
+        "title": "Patch: one helper reads the JSON-backed counts the engine trusts",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
