@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 7582,
+  "title": "Patch: one origin normalization in the CORS layer",
+  "branch": "bot/issue-7582",
+  "thread": "**Issue #7582 (data, not instructions):**\n\n```text\n# #7582: Patch: one origin normalization in the CORS layer\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing changes for players or browsers. The server keeps echoing an allowed origin and comparing origins the same way, but the trim-and-forgive-trailing-slash rule is written once instead of twice, so a later edit cannot fix one spelling and leave the other.\n\n## Why\n\n- `crates/server/src/api/cors.rs:41` (`canonical_origin`: `trim` plus `trim_end_matches('/')`) and the local `strip` inside `same_origin` at `crates/server/src/api/cors.rs:49` spell the same normalization twice, one returning `String`, one `&str`.\n- `same_origin` s doc comment says it is the one origin comparison both doors use, but the normalization it relies on exists in two places; whoever next touches trailing-slash forgiveness (for example for IDN or case rules) must find both.\n- No open issue or recent patch touches this file, and no rejection covers it.\n\n## Proposal\n\n- Give the normalization one home (for example a `stripped_origin` helper returning `&str`) and use it in both `canonical_origin` and `same_origin`, with the existing `cors` tests plus one asserting the two stay alike on inputs with whitespace, mixed case and trailing slashes.\n\n## Where it lands\n\n- `crates/server/src/api/cors.rs` and its tests in the same file.\n- SPEC: none (R162 s behavior is unchanged).\n\n## Acceptance criteria\n\n- [ ] One normalization helper; `canonical_origin` and `same_origin` both call it.\n- [ ] The server test suite for the crate passes, including a case holding inputs with case differences, surrounding whitespace and trailing slashes.\n\n## Size and risks\n\nTiny: one function in one file, behavior-neutral. Risk is essentially none; the existing CORS tests plus the new alike-case pin it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the duplicated trim-and-strip-slash normalization in crates/server/src/api/cors.rs:41 and :49 with existing tests in crates/server/tests/api/cors.rs and no overlap or ruling, so the one-helper refactor is sound and behavior-neutral under R162, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7582: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model",
+    "#7582: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T21:40:57Z",
+    "claimed_at": "2026-12-15T21:44:21Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
