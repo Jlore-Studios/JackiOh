@@ -5619,10 +5619,14 @@ impl InvariantMonitor {
                     let chosen = self.chosen_exertion.as_ref().filter(|chosen| {
                         chosen.kind == crate::combat::ExertionKind::Attack && chosen.instance_id == declarer
                     });
+                    // #7377: a nested attack (R84's autopilot) by the Deft it was declared with, not the end's.
                     let deft = chosen.map_or_else(
                         || {
-                            find_instance(state, declarer)
-                                .is_some_and(|card| crate::layers::unit_has(state, card, KeywordKind::Deft))
+                            log.deft_for(declarer, index).unwrap_or_else(|| {
+                                find_instance(state, declarer).is_some_and(|card| {
+                                    crate::layers::unit_has(state, card, KeywordKind::Deft)
+                                })
+                            })
                         },
                         |chosen| chosen.deft,
                     );
