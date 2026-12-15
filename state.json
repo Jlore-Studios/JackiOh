@@ -80219,6 +80219,10 @@
       "7583": {
         "at": "2026-12-15T21:40:44Z",
         "why": "Confirmed on main: concealed_copy_findings at invariants.rs:3070 has no caller in crates/tools, while monitor.hidden at invariants.rs:6102 already samples fuzz states at fuzz.rs:2001-2002 for 1v1 and Duos."
+      },
+      "7584": {
+        "at": "2026-12-15T21:40:50Z",
+        "why": "Confirmed TRAP_TYPES at catalog.rs:632 with precedent at c006_cloaked_toe_cracker.rs:72 and listed pairs verified (e.g. alt_play.rs:52, t_heavy_water.rs:17); convert all listed sites plus the one pipe-pattern scan whose per-change cost is one grep."
       }
     },
     "auto_approved": [
