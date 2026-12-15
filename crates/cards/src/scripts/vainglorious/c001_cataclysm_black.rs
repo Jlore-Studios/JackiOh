@@ -63,6 +63,22 @@ mod tests {
         (1..=5).filter(|lane| s.unit(player, *lane).is_some()).count()
     }
 
+    /// R5865650: the opponent's hand is untouched on both faces.
+    #[test]
+    fn r5865650_the_opponents_hand_is_untouched_on_both_faces() {
+        for radiant in [false, true] {
+            let mut s = board(radiant, json!([FILLER, FILLER]));
+            for player in [P1, P2] {
+                s.state_mut().players[player].auto_end_turn = Some(false);
+            }
+            let theirs: Vec<String> = s.hand(P2).into_iter().map(|card| card.id).collect();
+            s.play(super::ID, json!({}));
+            let after: Vec<String> = s.hand(P2).into_iter().map(|card| card.id).collect();
+            assert_eq!(after, theirs, "radiant {radiant}");
+            assert!(s.pile(P2, "graveyard").iter().all(|card| !theirs.contains(&card.id)));
+        }
+    }
+
     mod base {
         use super::*;
 

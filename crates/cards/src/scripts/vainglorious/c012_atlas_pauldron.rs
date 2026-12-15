@@ -90,6 +90,17 @@ mod tests {
         s.card(&card.id).frozen.is_some()
     }
 
+    /// R5865653: "a Unit" is either side's, its controller's own included, on both faces.
+    #[test]
+    fn r5865653_its_activate_freezes_its_controllers_own_unit() {
+        for radiant in [false, true] {
+            let mut s = pauldron(radiant);
+            let mine = s.unit_at(P1, 1);
+            s.activate(super::ID, json!({ "ability": "freeze", "targets": [{ "pick": "instance", "instanceId": mine.id }] }));
+            assert!(frozen(&s, &mine), "radiant {radiant}");
+        }
+    }
+
     mod base {
         use super::*;
 

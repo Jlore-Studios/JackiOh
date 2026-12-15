@@ -7,7 +7,8 @@
 
 use std::sync::Arc;
 
-use jackioh_engine::echo::{aura_echo, printed_echo};
+use indexmap::IndexSet;
+use jackioh_engine::echo::{aura_echo, echo_grant_of, printed_echo};
 use jackioh_engine::effects::{TrackPlayArgs, clear_tracked_plays, remember, track_play, tracked_plays_of};
 use jackioh_engine::prelude::*;
 
@@ -36,6 +37,8 @@ const LULLABY_TURNS: i32 = 2;
 /// Memory: the turn count her Immune lasts below, and Melodious Tune's Spell Damage.
 const IMMUNE_KEY: &str = "immuneUntil";
 const TUNE_KEY: &str = "tune";
+/// Memory: the announced Note and the one-shot Echo grants (R30) waiting for it, spent as it resolves.
+const GRANT_KEY: &str = "noteEchoGrant";
 
 fn memory_i32(card: &CardInstance, key: &str) -> i32 {
     card.memory.get(key).and_then(Value::as_i64).unwrap_or(0) as i32
@@ -102,15 +105,69 @@ fn own_resolution<'e>(ctx: &EffectContext<'_>, event: &'e GameEvent) -> Option<(
     }
 }
 
-/// R5865455: how many times the Note resolved: once and its live Echo, printed (tuned) and from auras.
+/// R30, R209: the one-shot Echo grants waiting for `player`'s next Spell, one per source.
+fn pending_grants(state: &GameState, player: PlayerId) -> i32 {
+    let mut sources: IndexSet<&str> = IndexSet::new();
+    let mut total = 0;
+    for modifier in &state.players[player].mods {
+        let ModifierKind::EchoNextSpell { source_id, .. } = &modifier.kind else {
+            continue;
+        };
+        if !modifier_is_live(state, modifier) {
+            continue;
+        }
+        let amount = echo_grant_of(state, player, modifier);
+        match source_id {
+            None => total += amount,
+            Some(source) if amount > 0 && sources.insert(source.as_str()) => total += amount,
+            Some(_) => {}
+        }
+    }
+    total
+}
+
+/// The Note `event` announces for her controller, if one.
+fn announced_note<'e>(ctx: &EffectContext<'_>, event: &'e GameEvent) -> Option<&'e str> {
+    match event {
+        GameEvent::CardAnnounced { player, instance_id, def_id, .. }
+            if *player == ctx.controller && (def_id == HARMONY_NOTE || def_id == DISCORD_NOTE) =>
+        {
+            Some(instance_id.as_str())
+        }
+        _ => None,
+    }
+}
+
+/// R5865455: as a Note is announced, the grants its resolution will spend, read before they are spent.
+fn note_grant_watcher() -> TriggerDef {
+    TriggerDef::new("viola-note-grants", &[GameEventType::CardAnnounced], |ctx, event| {
+        let Some(note) = announced_note(ctx, event) else {
+            return vec![];
+        };
+        let grant = pending_grants(ctx.state, ctx.controller);
+        vec![remember(json_as(json!({ "key": GRANT_KEY, "value": { "id": note, "grant": grant } })))]
+    })
+    .with_when(|ctx, event| announced_note(ctx, event).is_some())
+}
+
+/// R5865455: how many times the Note resolved: once and its live Echo, printed (tuned), from auras and the
+/// one-shot grants it spent.
 fn resolutions(ctx: &EffectContext<'_>, event: &GameEvent, radiant: bool) -> i32 {
     let GameEvent::CardResolved { instance_id, .. } = event else {
         return 1;
     };
+    let granted = ctx
+        .live_self()
+        .and_then(|card| card.memory.get(GRANT_KEY))
+        .filter(|held| held.get("id").and_then(Value::as_str) == Some(instance_id.as_str()))
+        .and_then(|held| held.get("grant").and_then(Value::as_i64))
+        .unwrap_or(0) as i32;
     match find_instance(ctx.state, instance_id) {
-        Some(note) => 1 + printed_echo(note, ctx.state) + aura_echo(ctx.state, ctx.controller, note),
-        None if radiant => RADIANT_NOTE_RESOLUTIONS,
-        None => 1,
+        Some(note) => {
+            1 + printed_echo(note, ctx.state) + aura_echo(ctx.state, ctx.controller, note) + granted
+        }
+        None if radiant => RADIANT_NOTE_RESOLUTIONS + granted,
+        None => 1 + granted,
     }
 }
 
@@ -245,7 +302,7 @@ fn face(radiant: bool) -> Script {
         static_flags: Some(json_as(json!({ "mighty": { "discardHand": true } }))),
         hero_guard: Some(guard()),
         conditional_keywords: Some(option_keywords()),
-        triggers: vec![watcher()],
+        triggers: vec![note_grant_watcher(), watcher()],
         activations: vec![
             note_activate(HARMONY, "Cast a Harmony Note", HARMONY, HARMONY_NOTE),
             note_activate(DISCORD, "Cast a Discord Note", DISCORD, DISCORD_NOTE),
@@ -266,7 +323,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use crate::testing::*;
-    use jackioh_engine::afflictions::burn_on;
+    use jackioh_engine::afflictions::{burn_on, hero_burn_of};
     use jackioh_engine::effects::tracked_plays_of;
 
     use super::*;
@@ -480,6 +537,100 @@ mod tests {
         for keyword in [Keyword::FirstStrike, Keyword::Rush, Keyword::Frenzy] {
             assert!(keywords.contains(&keyword), "{keyword:?}");
         }
+    }
+
+    /// R5865456 (B-18): Fleeting Song's grants hold through the opponent's turn and end as hers starts.
+    #[test]
+    fn r5865456_fleeting_song_holds_until_her_controllers_next_turn() {
+        let mut s = ballad_after([HARMONY_NOTE, HARMONY_NOTE, HARMONY_NOTE]);
+        s.end_turn();
+        let keywords = s.stats(&viola(&s)).keywords;
+        assert!(keywords.contains(&Keyword::Indestructible), "through the opponent's turn");
+        assert!(keywords.contains(&Keyword::ImmuneToSpells));
+        s.end_turn();
+        let keywords = s.stats(&viola(&s)).keywords;
+        assert!(!keywords.contains(&Keyword::Indestructible), "gone as her controller's turn starts");
+        assert!(!keywords.contains(&Keyword::ImmuneToSpells));
+    }
+
+    /// R5865456 (B-18): Tempo's keywords last this turn only.
+    #[test]
+    fn r5865456_tempo_lasts_this_turn() {
+        let mut s = ballad_after([HARMONY_NOTE, HARMONY_NOTE, DISCORD_NOTE]);
+        s.end_turn();
+        let keywords = s.stats(&viola(&s)).keywords;
+        for keyword in [Keyword::FirstStrike, Keyword::Rush, Keyword::Frenzy] {
+            assert!(!keywords.contains(&keyword), "{keyword:?} ends with the turn");
+        }
+    }
+
+    /// R5865456 (B-18): Lullaby's Dormant counts 2 and holds through the opponent's next turn.
+    #[test]
+    fn r5865456_lullaby_is_dormant_two() {
+        let mut s = ballad_after([DISCORD_NOTE, DISCORD_NOTE, DISCORD_NOTE]);
+        let survivor = s.unit_at(P2, 1);
+        assert_eq!(s.card(&survivor).slumber.and_then(|slumber| slumber.turns), Some(LULLABY_TURNS));
+        s.end_turn();
+        assert!(s.card(&survivor).slumber.is_some(), "still Dormant on its controller's turn");
+        assert!(s.attacks_of(&survivor).is_empty(), "a Dormant Unit makes no attack");
+    }
+
+    /// R5865456 (B-18): Dissonance Burns the enemy hero 5 too.
+    #[test]
+    fn r5865456_dissonance_burns_the_enemy_hero() {
+        let s = ballad_after([HARMONY_NOTE, DISCORD_NOTE, DISCORD_NOTE]);
+        assert_eq!(hero_burn_of(s.state(), P2), DISSONANCE_BURN);
+        assert_eq!(hero_burn_of(s.state(), P1), 0, "never her own");
+    }
+
+    /// The base Cry's Notes (B-18): each is a Harmony or a Discord Note, half and half over many seeds.
+    #[test]
+    fn the_base_cry_splits_its_notes_evenly_over_seeds() {
+        const SEEDS: usize = 200;
+        let mut harmonies = 0;
+        let mut total = 0;
+        for seed in 0..SEEDS {
+            let mut s = scenario(json!({
+                "seed": format!("viola-split-{seed}"),
+                "p1": { "hand": [ID], "mana": 10, "library": filler(6) },
+                "p2": { "hand": filler(1), "library": filler(6) },
+            }));
+            s.play(ID, json!({ "modes": [HARMONY] }));
+            let notes = notes_in_hand(&s);
+            assert_eq!(notes.len(), 3);
+            assert!(notes.iter().all(|note| !note.radiant), "the base Cry's Notes are base");
+            harmonies += notes.iter().filter(|note| note.def_id == HARMONY_NOTE).count();
+            total += notes.len();
+        }
+        // 600 fair draws: the mean 300, a standard deviation about 12; 60 off is five of them.
+        let half = total / 2;
+        assert!(harmonies.abs_diff(half) <= 60, "{harmonies} Harmony Notes of {total}");
+    }
+
+    /// Core #79 Twinspell: its Activate gives the next Spell Echo 1, a one-shot grant (R30, R3044000).
+    const TWINSPELL: &str = "core-079";
+
+    /// R5865455: a one-shot Echo grant the Note spends is seen: the Note resolves twice, tracked twice.
+    #[test]
+    fn r5865455_a_note_spending_a_one_shot_echo_grant_is_tracked_per_resolution() {
+        let mut s = scenario(json!({
+            "seed": "viola",
+            "p1": {
+                "hand": [ID, HARMONY_NOTE],
+                "backrow": [{ "def": TWINSPELL, "faceUp": true }],
+                "mana": 10,
+                "library": filler(6),
+            },
+            "p2": { "hand": filler(1), "mana": 10, "library": filler(6) },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        let note = held(&s, HARMONY_NOTE);
+        s.play(ID, json!({ "modes": [BALLAD] }));
+        s.activate(TWINSPELL, json!({ "ability": "echo" }));
+        s.play(note[0].as_str(), json!({}));
+        assert_eq!(tracked_plays_of(&viola(&s)).len(), 2);
     }
 
     /// R5865455: Melodious Tune: +1 Spell Damage for each Spell her controller resolves after.

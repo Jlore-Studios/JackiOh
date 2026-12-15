@@ -293,7 +293,7 @@ pub const CENSUS: &[SetCensus] = &[
         ],
     },
     // R1420, R5865100: the Vainglorious set (docs/vainglorious-set.md VG1, §8.16), held while tracker #5865
-    // builds it: 92 cards (#92 Capacitor Plate, the list's second #12) and 26 tokens (#87.1 Reforger, the
+    // builds it: 92 cards (#92 Capacitor Plate, the list's second #12) and 30 tokens (#87.1 Reforger, the
     // list's `#Token`), after Stinkyscape++; #4 and #4.2 to #4.5 wait for the designer's text.
     SetCensus {
         set: "Vainglorious",
@@ -303,7 +303,7 @@ pub const CENSUS: &[SetCensus] = &[
         card_defined_tokens: &[
             "4.1", "4.2", "4.3", "4.4", "4.5", "13.1", "18.1", "54.1", "54.2", "62.1", "78.1", "78.2",
             "78.3", "79.1", "80.1", "80.2", "80.3", "80.4", "80.5", "80.6", "81.1", "81.2", "81.3", "81.4",
-            "81.5", "87.1",
+            "81.5", "87.1", "91.1", "91.2", "91.3", "91.4",
         ],
         shared_tokens: &[],
         rarities: &[

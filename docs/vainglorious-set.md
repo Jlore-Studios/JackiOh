@@ -29,7 +29,8 @@
 
 - **A new set, Vainglorious (VG)**, list v5 of 2026-12-14: **#1 to #91 written out**, two of them printing #12
   (Capacitor Plate takes #92, VG1), with their tokens (#4.1 to #4.5, #13.1, #18.1, #54.1, #54.2, #62.1,
-  #78.1 to #78.3, #79.1, #80.1 to #80.6, #81.1 to #81.5 and Reforger, printed `#Token`, which is #87.1);
+  #78.1 to #78.3, #79.1, #80.1 to #80.6, #81.1 to #81.5 and Reforger, printed `#Token`, which is #87.1), and
+  Coronation's four assistants, #91.1 to #91.4, ours to design (VG4);
   then a list of names with no text yet (Eye of Harvest, Aftershock, Travel Boots, Journey Boots, War
   Treads, Superscout 2000, Contraption, Weapon Infusion, Crystal Infusion, Level Juice, Scout Trap, Scout
   Cam, Halcyon Fold, Blackfeather, Lyra and Malene (both to be Heroic), Phinn, Silvernail, and the note
@@ -50,7 +51,7 @@
 | | Count | Notes |
 | --- | ---: | --- |
 | Numbered cards | 92 | #1 to #91 and #92 Capacitor Plate; 91 have an entry, #4 Mobile Losers is held (VG4) |
-| Tokens | 26 | 22 have an entry; #4.2 to #4.5 are held (VG4) |
+| Tokens | 30 | 26 have an entry; #4.2 to #4.5 are held (VG4); #91.1 to #91.4 are Coronation's assistants, ours (VG4) |
 | Named, text to come | 18 | the names-only list, numbered from #93 in its order as their text arrives, unless the designer numbers them |
 
 The census (`crates/cards/src/census.rs`) counts #4 and #4.2 to #4.5 among the set's numbers, as at most
@@ -201,6 +202,10 @@ other name stands as printed, "VG Flare" and "Yile, Mechanical Anomaly" (a comma
 | 89 | `vainglorious-089` | Eternal Forge | Field Spell | 1 | Common | — |  |
 | 90 | `vainglorious-090` | Armed and Dangerous | Spell | 0 | Epic | — |  |
 | 91 | `vainglorious-091` | Coronation | Spell | 1 | Mythic | Quickdraw |  |
+| 91.1 | `vainglorious-091-1` | Black Cat Charm | Spell | 1 | Mythic | — | yes |
+| 91.2 | `vainglorious-091-2` | Muster the Flock | Spell | 2 | Mythic | — | yes |
+| 91.3 | `vainglorious-091-3` | Encore | Spell | 0 | Mythic | — | yes |
+| 91.4 | `vainglorious-091-4` | Mousetrap | Spell | 1 | Mythic | — | yes |
 | 92 | `vainglorious-092` | Capacitor Plate | Field Spell | 2 | Rare | Item, Defense-Item |  |
 
 ## VG2. Readings
@@ -350,7 +355,7 @@ where v5 did not change the card; Capacitor Plate's are #92's.
 | 85, 86 | "Whenever an enemy casts a Spell": the opponent plays or casts a Spell. #86 summons a TmackTrogg into an open zone. |
 | 87, 88, 90 | "Random Items" draws from the non-token Items. #90 "Summon": random backrow Items into its caster's open backrow zones, Traps face-down. |
 | 87.1 | Reforger: one chosen hand card is transformed into a random card that shares a tag with it (Radiant: Discover one of three), keeping Radiant. A card with no tag gets nothing. |
-| 91 | Coronation: a random Heroic card and a Mighty assistant for it (the Heroic part designs the assistants, VG4). |
+| 91 | Coronation: a random Heroic card and the assistant made for it (VG4; R5865453): #91.1 Black Cat Charm for #38 Miho (coins whose tails are Unlucky outcomes; Radiant Unlucky 1), #91.2 Muster the Flock for #44 Catherine (Sheep Tokens to Tribute), #91.3 Encore for #54 Viola (Cast on Discard: draw), #91.4 Mousetrap for #69 Yates (its name holds M, O, U, S and E). The designer reviews them. |
 | 92 | Capacitor Plate (the list's second #12). Tradable. Its controller's heals heal 50% more (Radiant 100%), rounded down; a Unit of theirs healed by 1 or more gains Rush until end of turn (Radiant: Rush and Windfury). |
 
 ## VG3. The engine surface

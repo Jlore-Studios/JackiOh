@@ -139,4 +139,18 @@ mod tests {
             .any(|event| matches!(event, GameEvent::Healed { .. }));
         assert!(!healed, "a heal of 0 is not made");
     }
+
+    /// A hero damaged since the opponent's last turn began is passed over, as a struck Unit is.
+    #[test]
+    fn a_damaged_hero_is_passed_over() {
+        for radiant in [false, true] {
+            let (mut s, rested, _) = spring(radiant);
+            let turn = s.state().turn;
+            s.state_mut().players[P1].hero_damaged_on_turn = Some(turn);
+            s.end_turn();
+            s.expect_health(P1, HERO_HEALTH - HURT);
+            let rested_health = s.stats(&rested).health;
+            assert!(rested_health > 20 - HURT, "radiant {radiant}: the rested Unit is still healed");
+        }
+    }
 }
