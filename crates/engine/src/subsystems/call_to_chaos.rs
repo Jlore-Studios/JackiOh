@@ -16,7 +16,7 @@ use crate::config::{
 use crate::prelude::json_as;
 use crate::rng::Rng;
 use crate::script::{Effect, EffectContext, EffectPart, EngineSink, Memo};
-use crate::state::{CardInstance, new_instance};
+use crate::state::{CardInstance, json_count, new_instance};
 use crate::wire::{GameEvent, Selection, SetName, Tag, Zone};
 
 /// §5, §8 #95: the family's tag, the recursion's pool (§10.7).
@@ -36,14 +36,7 @@ fn chaos_backrow_query() -> Value {
 pub const CHAOS_CHAIN_KEY: &str = "chaosChain";
 
 pub fn chaos_chain_of(instance: Option<&CardInstance>) -> i32 {
-    // Read defensively off JSON (SURFACE §4.4.10).
-    let value = instance
-        .and_then(|card| card.memory.get(CHAOS_CHAIN_KEY))
-        .and_then(Value::as_f64);
-    match value {
-        Some(n) if n.is_finite() && n > 0.0 => n.trunc() as i32,
-        _ => 0,
-    }
+    json_count(instance.and_then(|card| card.memory.get(CHAOS_CHAIN_KEY)))
 }
 
 /// R28: at the cap the recursion resolves into nothing.

@@ -16,7 +16,7 @@ use crate::api::collection::caller_profile;
 use crate::api::http::{ApiResult, Req, to_json};
 use crate::app::App;
 use crate::config::{RECENT_OPPONENTS_MAX, RECENT_OPPONENTS_MAX_PAGES, RECENT_OPPONENTS_SCAN};
-use crate::db::store::{ProfileKind, ReplayCursor};
+use crate::db::store::{Profile, ProfileKind, ReplayCursor};
 use crate::social::{iso, profiles_by_id};
 
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
@@ -29,7 +29,7 @@ pub struct RecentOpponent {
 
 /// `GET /api/friends/recent`: newest first, at most `RECENT_OPPONENTS_MAX`, from up to
 /// `RECENT_OPPONENTS_MAX_PAGES` pages of `RECENT_OPPONENTS_SCAN` games. Left out: ranked games (R3732000),
-/// the caller, a friend, and anyone a block stands between.
+/// the caller, a friend, anyone a block stands between, and a bot, none of whom takes a place.
 pub async fn get_recent(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
 
@@ -41,10 +41,10 @@ pub async fn get_recent(app: &Arc<App>, req: Req) -> ApiResult {
         .map(|row| row.other(&me).to_string())
         .collect();
 
-    // Newest first, one entry per opponent. A blocked one uses up no place; the next page starts after the
-    // page's last row, ranked or not.
+    // Newest first, one entry per opponent. A blocked one or a bot uses up no place; the next page starts
+    // after the page's last row, ranked or not.
     let mut seen: BTreeSet<String> = BTreeSet::new();
-    let mut found: Vec<(String, i64)> = Vec::new();
+    let mut found: Vec<(Profile, i64)> = Vec::new();
     let mut before: Option<ReplayCursor> = None;
     for _ in 0..RECENT_OPPONENTS_MAX_PAGES {
         let games = tx
@@ -69,7 +69,18 @@ pub async fn get_recent(app: &Arc<App>, req: Req) -> ApiResult {
         if !candidates.is_empty() {
             let candidate_ids: Vec<String> = candidates.iter().map(|(id, _)| id.clone()).collect();
             let blocked = tx.blocks_with(&me, &candidate_ids).await?;
-            found.extend(candidates.into_iter().filter(|(id, _)| !blocked.contains(id)));
+            let kept: Vec<(String, i64)> = candidates
+                .into_iter()
+                .filter(|(id, _)| !blocked.contains(id))
+                .collect();
+            let kept_ids: Vec<String> = kept.iter().map(|(id, _)| id.clone()).collect();
+            let mut profiles = profiles_by_id(&mut tx, &kept_ids).await?;
+            found.extend(kept.into_iter().filter_map(|(id, ended_at)| {
+                let profile = profiles
+                    .swap_remove(&id)
+                    .filter(|profile| profile.kind != ProfileKind::Bot)?;
+                Some((profile, ended_at))
+            }));
         }
         let full_page = i64::try_from(games.len()).is_ok_and(|len| len >= RECENT_OPPONENTS_SCAN);
         if found.len() >= RECENT_OPPONENTS_MAX || !full_page {
@@ -81,21 +92,14 @@ pub async fn get_recent(app: &Arc<App>, req: Req) -> ApiResult {
         });
     }
     found.truncate(RECENT_OPPONENTS_MAX);
-    let ids: Vec<String> = found.iter().map(|(id, _)| id.clone()).collect();
-    let profiles = profiles_by_id(&mut tx, &ids).await?;
     tx.commit().await?;
 
     let recent: Vec<RecentOpponent> = found
         .iter()
-        .filter_map(|(id, ended_at)| {
-            let profile = profiles
-                .get(id)
-                .filter(|profile| profile.kind != ProfileKind::Bot)?;
-            Some(RecentOpponent {
-                profile_id: profile.id.clone(),
-                username: profile.username(),
-                played_at: iso(*ended_at),
-            })
+        .map(|(profile, ended_at)| RecentOpponent {
+            profile_id: profile.id.clone(),
+            username: profile.username(),
+            played_at: iso(*ended_at),
         })
         .collect();
     Ok(crate::api::http::ok(json!({ "recent": to_json(&recent)? })))
