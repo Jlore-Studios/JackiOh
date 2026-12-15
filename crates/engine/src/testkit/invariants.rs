@@ -4500,6 +4500,7 @@ fn announce_window_opens_zones(event: &GameEvent) -> bool {
         | GameEvent::Locked { .. }
         | GameEvent::Unlocked { .. }
         | GameEvent::Rotated { .. }
+        | GameEvent::UnitMoved { .. }
         | GameEvent::Swapped { .. }
         | GameEvent::FengShui { .. }
         | GameEvent::BoardReplaced { .. }

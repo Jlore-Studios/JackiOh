@@ -2441,7 +2441,10 @@ fn redact_event(
         }
 
         // One instance, no definition: the id alone would still name a card in a hidden zone.
-        GameEventType::DivineShieldLost | GameEventType::KeywordGranted | GameEventType::PositionSwitched => {
+        GameEventType::DivineShieldLost
+        | GameEventType::KeywordGranted
+        | GameEventType::PositionSwitched
+        | GameEventType::UnitMoved => {
             if !hidden(&instance) {
                 return event.clone();
             }
