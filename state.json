@@ -49140,7 +49140,16 @@
       "failures": 0,
       "feedback_since": "2026-12-15T22:04:22Z",
       "issue": 5324,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "aec35dc5172de2eb9968a21afb891f2fe71a2cbb",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
