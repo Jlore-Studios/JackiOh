@@ -1,7 +1,5 @@
-//! The Trade in the AI's search (R1838003): `legal_actions` lists it, the move order tries it after the plays
-//! and answers and before the other attacks, and the AI may trade or not. Every line runs on a determinized
-//! copy whose deck order is resampled (R185), so the card a Trade would draw never steers the decision. The
-//! cards: Meditative #98 Showdown, Tradable, which the AI cannot play at 0 mana; Mr. Vanilla and Stockpile.
+//! The Trade in the AI's search (R1838003, R4154400, R7403000): a dead card's only. Meditative #98 Showdown,
+//! Tradable, which the AI cannot play at 0 mana; Mr. Vanilla and Stockpile.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -24,20 +22,11 @@ fn board(seed: &str) -> GameState {
     .clone()
 }
 
-fn showdown_of(state: &GameState) -> String {
-    state.players[AI]
-        .hand
-        .iter()
-        .find(|card| card.def_id == SHOWDOWN)
-        .map(|card| card.id.clone())
-        .expect("Showdown in the AI's hand")
-}
-
 #[test]
-fn r1838003_a_trade_is_a_candidate_after_the_plays_and_before_end_turn() {
-    let state = board("ai-trade-candidates");
+fn r1838003_a_dead_cards_trade_is_a_candidate_before_end_turn() {
+    let state = dead_board("ai-trade-candidates", 1);
     let trade = ActionBody::Trade {
-        instance_id: showdown_of(&state),
+        instance_id: double_header_of(&state).id,
     };
     let candidates = candidate_actions(&state, AI, Prices::NONE);
     let at = candidates
@@ -68,7 +57,7 @@ fn r1838003_the_ai_answers_a_turn_with_a_trade_on_offer_with_a_legal_action() {
 
 #[test]
 fn r1838003_the_card_a_trade_would_draw_never_changes_the_decision() {
-    let a = board("ai-trade-hidden");
+    let a = dead_board("ai-trade-hidden", 1);
     let mut b = a.clone();
     b.players[AI].library.reverse();
     assert_ne!(
@@ -139,14 +128,13 @@ fn r4154400_a_tradable_card_no_coming_crystals_pay_for_counts_at_a_discount() {
 }
 
 #[test]
-fn r4154400_the_trade_of_a_dead_card_is_tried_before_the_plays() {
+fn r4154400_r7403000_a_dead_cards_trade_is_tried_before_the_plays_and_a_live_ones_not_at_all() {
     let position_of = |state: &GameState| {
         let header = double_header_of(state).id;
         let candidates = candidate_actions(state, AI, Prices::NONE);
         let trade = candidates
             .iter()
-            .position(|action| matches!(action, ActionBody::Trade { instance_id } if *instance_id == header))
-            .expect("the Trade is a candidate");
+            .position(|action| matches!(action, ActionBody::Trade { instance_id } if *instance_id == header));
         let play = candidates
             .iter()
             .position(|action| matches!(action, ActionBody::Play { .. }))
@@ -154,10 +142,12 @@ fn r4154400_the_trade_of_a_dead_card_is_tried_before_the_plays() {
         (trade, play)
     };
     let (trade, play) = position_of(&dead_board("ai-trade-dead-order", 1));
-    assert!(trade < play, "the dead card's Trade first: {trade} vs {play}");
-    // A card the next refresh pays for keeps its place after the plays (R1838003).
-    let (trade, play) = position_of(&dead_board("ai-trade-dead-order", 3));
-    assert!(trade > play, "after the plays: {trade} vs {play}");
+    assert!(
+        trade.expect("the Trade is a candidate") < play,
+        "the dead card's Trade first"
+    );
+    let (trade, _) = position_of(&dead_board("ai-trade-dead-order", 3));
+    assert_eq!(trade, None, "a card the next refresh pays for is kept");
 }
 
 #[test]
@@ -289,4 +279,64 @@ fn r5223000_a_cap_raised_for_the_rest_of_the_game_keeps_the_next_refresh_growing
         !dead_in_hand(&state, AI, &header),
         "R5223000: the 6 its next refresh brings pays for its (6)"
     );
+}
+
+const MANA_WELL: &str = "core-006";
+
+/// R7403000: the AI's turn `turn` with `mana` crystals, holding Mana Well and `other`.
+fn live_board(turn: i32, mana: i32, other: &str) -> GameState {
+    register_cards();
+    scenario(json!({
+        "seed": "ai-live-trade",
+        "active": "p1",
+        "turn": turn,
+        "p1": { "hand": [MANA_WELL, other], "mana": mana, "library": LIBRARY },
+        "p2": { "hand": ["core-005"], "library": LIBRARY },
+    }))
+    .state()
+    .clone()
+}
+
+fn mana_well_trade(state: &GameState) -> ActionBody {
+    let card = state.players[AI]
+        .hand
+        .iter()
+        .find(|card| card.def_id == MANA_WELL);
+    ActionBody::Trade {
+        instance_id: card.expect("Mana Well in hand").id.clone(),
+    }
+}
+
+#[test]
+fn r7403000_a_live_tradable_cards_trade_is_legal_and_no_candidate() {
+    let state = live_board(3, 2, "stand-in (2) 2/2");
+    let trade = mana_well_trade(&state);
+    assert!(is_legal(&state, AI, &trade));
+    assert!(!candidate_actions(&state, AI, Prices::NONE).contains(&trade));
+    assert!(!root_candidate_actions(&state, AI, Prices::NONE).contains(&trade));
+}
+
+#[test]
+fn r7403000_the_ai_keeps_a_tradable_card_it_can_cast_next_turn() {
+    for (turn, mana, other) in [(3, 2, "stand-in (2) 2/2"), (1, 1, "stand-in (1) 1/1")] {
+        let start = live_board(turn, mana, other);
+        let trade = mana_well_trade(&start);
+        for k in ["ai-live-k1", "ai-live-k2", "ai-live-k3"] {
+            let mut options = ai_options(k, AI_BUDGET);
+            let mut state = start.clone();
+            let mut actions = Vec::new();
+            while state.active == AI && state.result.is_none() && actions.len() < 8 {
+                let decision = decide(&state, AI, &mut options).expect("a decision");
+                state = super::support::act(&state, AI, &decision.action);
+                actions.push(decision.action);
+            }
+            assert!(!actions.contains(&trade), "turn {turn}, {k}: {actions:?}");
+            assert!(
+                actions
+                    .iter()
+                    .any(|action| matches!(action, ActionBody::Play { .. })),
+                "turn {turn}, {k}: {actions:?}"
+            );
+        }
+    }
 }
