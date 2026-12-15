@@ -73261,20 +73261,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7419": {
-        "at": "2026-12-15T02:53:45Z",
-        "why": "Confirmed that apps/web/src/wasm/index.ts, the only caller named in crates/wasm/src/lib.rs:3, makes no normal call to any of the seven exports that remain defined in crates/wasm/src/lib.rs:287-503 and documented in crates/wasm/README.md:104-109."
-      },
-      "7420": {
-        "at": "2026-12-15T02:53:53Z",
-        "why": "Confirmed that crates/tools/src/duos_fuzz.rs:132-137 rotates team B through Easy, Medium, Hard and people with seed 1 pinned to Medium at :1381, while crates/tools/tests/fuzz_json.rs:12 runs only seed 1 so the other three setups never run through the shipped binary on a pull request."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-14T02:52:01Z",
-      "2026-12-14T02:52:01Z",
-      "2026-12-14T02:52:57Z",
       "2026-12-14T03:10:03Z",
       "2026-12-14T03:16:41Z",
       "2026-12-14T03:16:41Z",
@@ -73332,7 +73320,9 @@
       "2026-12-15T02:03:22Z",
       "2026-12-15T02:03:22Z",
       "2026-12-15T02:15:20Z",
-      "2026-12-15T02:15:20Z"
+      "2026-12-15T02:15:20Z",
+      "2026-12-15T02:53:55Z",
+      "2026-12-15T02:53:55Z"
     ],
     "decided": [
       {
