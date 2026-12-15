@@ -141,6 +141,64 @@ mod tests {
         check(true, 4);
     }
 
+    fn forced_targets(s: &Scenario, attacker: &str) -> Vec<String> {
+        s.events_of(GameEventType::AttackDeclared)
+            .into_iter()
+            .filter_map(|event| match event {
+                GameEvent::AttackDeclared { attacker_id, target_id, forced: true, .. } if attacker_id == attacker => {
+                    Some(target_id)
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn r5865603_radiant_first_strike_is_gone_at_end_of_turn() {
+        let mut s = board(true);
+        let mine = s.unit_at(P1, 1).id;
+        tornado(&mut s, &mine);
+        assert!(has_keyword(&s.stats(&mine).keywords, KeywordKind::FirstStrike));
+        s.end_turn();
+        assert!(!has_keyword(&s.stats(&mine).keywords, KeywordKind::FirstStrike));
+    }
+
+    #[test]
+    fn r5865603_each_attack_draws_its_target_at_random_among_the_enemies() {
+        let mut seen: Vec<String> = Vec::new();
+        for seed in 0..8 {
+            let mut s = scenario(json!({
+                "seed": format!("tornado-targets-{seed}"),
+                "p1": {
+                    "backrow": [{ "def": ID, "radiant": true, "faceUp": true, "lane": 1 }],
+                    "field": [{ "def": BODY, "lane": 1 }, { "def": BODY, "lane": 2 }],
+                    "hand": [FILLER],
+                    "library": filler(4),
+                },
+                "p2": {
+                    "field": [{ "def": BODY, "lane": 1 }, { "def": BODY, "lane": 2 }],
+                    "hand": [FILLER],
+                    "library": filler(4),
+                    "health": START,
+                },
+            }));
+            let mine = s.unit_at(P1, 1).id;
+            let ally = s.unit_at(P1, 2).id;
+            let enemies = [s.unit_at(P2, 1).id, s.unit_at(P2, 2).id, "hero-p2".to_string()];
+            tornado(&mut s, &mine);
+            let targets = forced_targets(&s, &mine);
+            assert_eq!(targets.len(), 4);
+            for target in nonempty(targets, "forced attacks") {
+                assert!(enemies.contains(&target), "{target} is no enemy");
+                assert_ne!(target, ally);
+                if !seen.contains(&target) {
+                    seen.push(target);
+                }
+            }
+        }
+        assert!(seen.len() >= 2, "the targets vary: {seen:?}");
+    }
+
     #[test]
     fn r5865603_it_cannot_aim_at_an_enemy_unit() {
         let mut s = board(false);
