@@ -497,9 +497,6 @@ const CLEARED_2026_11_29: &str = "Hard plays it: no Hard flag in pass 1 of sweep
 /// Absent from `SHADOW_WATCH`: Hard played it in pass 1 of `training/history/sweep-2026-12-08.md`, unflagged.
 const CLEARED_2026_12_08: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-12-08.md";
 
-/// #5865: a held Vainglorious card's Activate, built after every sweep of record.
-const VG_UNJUDGED: &str = "unjudged: its Activate came in #5865 (2026-12-14), a held set's card no sweep has dealt yet, so no sweep flag lists it";
-
 /// #6880: the reason each `TURN_SCORER_WAIVED` card is not listed.
 const NO_RANKING: &str = "its Start of turn resolves without ranking every shipped card";
 
@@ -953,32 +950,98 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     ("stinkyscapeplusplus-019", CLEARED_2026_12_08),
     ("stinkyscapeplusplus-022", CLEARED_2026_12_08),
-    ("vainglorious-011", VG_UNJUDGED),
+    (
+        "vainglorious-011",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 0 times in 0 plays and 2 playable turns (Radiant 2 in 2 and 5)",
+    ),
     ("vainglorious-012", VG_B_ACTIVATE),
     ("vainglorious-015", VG_B_ACTIVATE),
-    ("vainglorious-018", VG_UNJUDGED),
-    ("vainglorious-019", VG_UNJUDGED),
-    ("vainglorious-021", VG_UNJUDGED),
-    ("vainglorious-025", VG_UNJUDGED),
-    ("vainglorious-035", VG_UNJUDGED),
-    ("vainglorious-040", VG_UNJUDGED),
-    ("vainglorious-041", VG_UNJUDGED),
-    ("vainglorious-053", VG_UNJUDGED),
-    ("vainglorious-054", VG_UNJUDGED),
-    ("vainglorious-055", VG_UNJUDGED),
+    (
+        "vainglorious-018",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 2 times in 3 plays and 10 playable turns (Radiant 4 in 3 and 4)",
+    ),
+    (
+        "vainglorious-019",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used once in 3 plays and 3 playable turns (Radiant 6 in 4 and 4)",
+    ),
+    (
+        "vainglorious-021",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 4 times in 3 plays and 13 playable turns (Radiant 1 in 1 and 6)",
+    ),
+    (
+        "vainglorious-025",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 4 times in 2 plays and 6 playable turns (Radiant 8 in 5 and 6)",
+    ),
+    (
+        "vainglorious-035",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 0 times in 1 plays and 5 playable turns (Radiant 1 in 3 and 3)",
+    ),
+    (
+        "vainglorious-040",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 4 times in 2 plays and 5 playable turns (Radiant 1 in 1 and 1)",
+    ),
+    (
+        "vainglorious-041",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used once in 1 plays and 5 playable turns (Radiant 5 in 1 and 15)",
+    ),
+    (
+        "vainglorious-053",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 4 times in 4 plays and 8 playable turns (Radiant 3 in 3 and 5)",
+    ),
+    (
+        "vainglorious-054",
+        "listing candidate: #5865's sweep of 2026-12-15 (pass 1): Hard played it 2 times in 10 playable turns and never used an Activate, which only its Harmony, Discord or Power Ballad option grants; listing it is that Heroic choice's question",
+    ),
+    (
+        "vainglorious-055",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 2 times in 2 plays and 4 playable turns (Radiant 0 in 0 and 7)",
+    ),
     ("vainglorious-056", VG_B_ACTIVATE),
-    ("vainglorious-057", VG_UNJUDGED),
-    ("vainglorious-058", VG_UNJUDGED),
-    ("vainglorious-059", VG_UNJUDGED),
-    ("vainglorious-060", VG_UNJUDGED),
-    ("vainglorious-062", VG_UNJUDGED),
-    ("vainglorious-063", VG_UNJUDGED),
+    (
+        "vainglorious-057",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 3 times in 3 plays and 14 playable turns (Radiant 2 in 2 and 3)",
+    ),
+    (
+        "vainglorious-058",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 4 times in 3 plays and 14 playable turns (Radiant 3 in 2 and 8)",
+    ),
+    (
+        "vainglorious-059",
+        "listing candidate: #5865's sweep of 2026-12-15 (pass 1): Hard never played it (10 and 7 playable turns); its Activate's worth, a cost on the enemy's hand, is past the beam's depth and unpriced by the evaluation",
+    ),
+    (
+        "vainglorious-060",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 2 times in 2 plays and 10 playable turns (Radiant 0 in 0 and 4)",
+    ),
+    (
+        "vainglorious-062",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used once in 1 plays and 14 playable turns (Radiant 0 in 0 and 5)",
+    ),
+    (
+        "vainglorious-063",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 3 times in 2 plays and 3 playable turns (Radiant 0 in 2 and 2)",
+    ),
     ("vainglorious-064", VG_B_ACTIVATE),
-    ("vainglorious-069", VG_UNJUDGED),
-    ("vainglorious-070", VG_UNJUDGED),
-    ("vainglorious-072", VG_UNJUDGED),
-    ("vainglorious-073", VG_UNJUDGED),
-    ("vainglorious-076", VG_UNJUDGED),
+    (
+        "vainglorious-069",
+        "listing candidate: #5865's sweep of 2026-12-15 (pass 1): Hard played it 3 times in 6 playable turns (Radiant 1 in 2) and never used an Activate, which only its Wolf's Maw or Iron Mandate option grants; listing it is that Heroic choice's question",
+    ),
+    (
+        "vainglorious-070",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 5 times in 2 plays and 14 playable turns (Radiant 6 in 2 and 6)",
+    ),
+    (
+        "vainglorious-072",
+        "listing candidate: #5865's sweep of 2026-12-15 (pass 1): Hard played it 7 times and never Embiggened it, the only face with its Activate",
+    ),
+    (
+        "vainglorious-073",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 3 times in 2 plays and 3 playable turns (Radiant 5 in 2 and 5)",
+    ),
+    (
+        "vainglorious-076",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used once in 1 plays and 10 playable turns (Radiant 3 in 1 and 3)",
+    ),
     (
         "vainglorious-081-1",
         "unjudged: #5865, a held set's token: no sweep deals it yet",
@@ -995,8 +1058,14 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-081-5",
         "unjudged: #5865, a held set's token: no sweep deals it yet",
     ),
-    ("vainglorious-084", VG_UNJUDGED),
-    ("vainglorious-089", VG_UNJUDGED),
+    (
+        "vainglorious-084",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 2 times in 3 plays and 1 playable turns (Radiant 0 in 3 and 3)",
+    ),
+    (
+        "vainglorious-089",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 9 times in 5 plays and 12 playable turns (Radiant 1 in 1 and 3)",
+    ),
 ];
 
 /// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer
@@ -1818,8 +1887,8 @@ const LISTING_CANDIDATE: &str = "listing candidate: SHADOW_WATCH (shadow_ban.rs)
      went unplayed in a sweep's pass 1";
 /// #7155: a discount `discount_played` never sees.
 const DISCOUNT_OFF_PLAY: &str = "its price lands off the step that plays it (a turn's start or end, an Activate, \
-     a reveal, a Death, a draw, a quest's reward, a later play or turn, or a card put in the deck), which \
-     discount_played never reads, so a listing would mark no line";
+     a reveal, a Death, a draw, a discard, a quest's reward, a later play or turn, or a card put in the deck), \
+     which discount_played never reads, so a listing would mark no line";
 /// #7155: a discount on no card.
 const DISCOUNT_LAUNCH: &str = "it prices a Starship launch, not a card the seat holds or gets";
 /// #7155: a discount on the opponent's card.
@@ -1968,7 +2037,7 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("traininggrounds-040", DISCOUNT_UNFOUND),
     ("traininggrounds-055", LISTING_CANDIDATE),
     ("traininggrounds-057", DISCOUNT_OFF_PLAY),
-    ("vainglorious-002", DISCOUNT_UNFOUND),
+    ("vainglorious-002", DISCOUNT_OFF_PLAY),
     ("vainglorious-049", DISCOUNT_OFF_PLAY),
     ("vainglorious-054", DISCOUNT_UNFOUND),
     ("vainglorious-065", DISCOUNT_OFF_PLAY),

@@ -67,7 +67,7 @@ fn effect(ctx: &EffectContext<'_>, index: usize, declared_unit: bool) -> Vec<Eff
         0 if declared_unit => vec![ignore_taunt(TargetSpec::Chosen { index: None })],
         0 => vec![choose_target(json_as(json!({
             "step": TAUNT_STEP,
-            "prompt": "Choose a Unit to Ignore Taunt",
+            "prompt": "Choose a Unit to ignore Taunt",
             "scope": { "side": "ally", "of": ["unit"] },
         })))],
         1 => vec![discover_from_exiles(json_as(json!({ "step": EXILE_STEP })))],
