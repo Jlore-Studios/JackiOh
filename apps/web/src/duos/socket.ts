@@ -19,6 +19,7 @@ import {
   REFUSAL_CLOSE_CODES,
   UNAUTHORIZED_CLOSE_CODE,
   ACTION_UNCONFIRMED_ERROR,
+  NOT_CONNECTED_ERROR,
   VOIDED_CLOSE_CODE,
   browserSocket,
   createBackoff,
@@ -475,7 +476,7 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
         // down: the first move may have landed, and the warning stays until an answer or a live send.
         if (unanswered !== null || snapshot.error === ACTION_UNCONFIRMED_ERROR) return;
         // An intent formed against an older view is not replayed later.
-        patch({ error: "not connected to the match", errorCode: "offline" });
+        patch({ error: NOT_CONNECTED_ERROR, errorCode: "offline" });
         return;
       }
       const nonce = nextNonce();
