@@ -789,6 +789,7 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("vainglorious-081-3", PRICE),
         ("vainglorious-082", KEYWORD),
         ("vainglorious-082", STRUCTURE),
+        ("vainglorious-091-1", KEYWORD),
     ];
 
     fn literal(text: &str) -> String {

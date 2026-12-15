@@ -310,6 +310,10 @@ The Vainglorious set's tokens ([[§8.16]], "VG #N" Vainglorious card N) are in t
 | Mimicked The Hollow | 81.4 | 3 | Field Spell, Other-Origins | Indestructible, Immutable; Cry: Your hero is immune to damage until your next turn begins; Activate: Play a copy of the last Spell or Unit you played. It costs (2) less (printed Mythic) | Indestructible, Immutable; Cry: Your hero is immune to damage until your next turn begins; Activate: Play a copy of the last Spell or Unit you played, for free | VG #81 (Radiant ones on its Radiant face) |
 | Mimicked Bloodreaver | 81.5 | 3 | Field Spell, Other-Origins | Indestructible, Immutable; Cry: Fill your unit zones with random friendly Units that died this game; Activate: Deal 3 damage. Lifesteal (printed Mythic) | Indestructible, Immutable; Cry: Fill your unit zones with the strongest friendly Units that died this game and give them +2/+2; Activate: Deal 6 damage. Lifesteal | VG #81 (Radiant ones on its Radiant face) |
 | Reforger | 87.1 | 0 | Spell | Transform a card in your hand into a random card that shares a tag with it (printed Common) | Choose a card in your hand. Discover a card that shares a tag with it and transform it into that | VG #87 and VG #89 (a Radiant one on their Radiant faces) |
+| Black Cat Charm | 91.1 | 1 | Spell | Flip 3 coins. Draw a card for each heads (printed Mythic) | Unlucky 1; Flip 3 coins. Draw a card for each heads | VG #91, with #38 Miho (a Radiant one on its Radiant face) |
+| Muster the Flock | 91.2 | 2 | Spell | Summon 2 Sheep Tokens (printed Mythic) | Summon 2 Radiant Sheep Tokens | VG #91, with #44 Catherine (a Radiant one on its Radiant face) |
+| Encore | 91.3 | 0 | Spell | Cast on Discard: Draw 2 cards (printed Mythic) | Cast on Discard: Draw 3 cards | VG #91, with #54 Viola (a Radiant one on its Radiant face) |
+| Mousetrap | 91.4 | 1 | Spell | Freeze an enemy Unit. Draw a card (printed Mythic) | Freeze an enemy Unit and the Units beside it. Draw a card | VG #91, with #69 Yates (a Radiant one on its Radiant face) |
 
 Token rules:
 
