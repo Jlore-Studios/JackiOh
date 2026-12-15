@@ -718,6 +718,16 @@ function PatchList({ patches, releases }: { patches: readonly Patch[]; releases:
         <div className="patch-notes__layout">
           <PatchLegend lines={legend} current={current} onJump={onJump} />
           <div className="patch-notes__main">
+            {defs.status === "error" ? (
+              <div className="patch-status">
+                <p role="alert" data-testid={patchTestid.defsError}>
+                  {t("The card details didn't load.")}
+                </p>
+                <button type="button" className="patch-retry" data-testid={patchTestid.defsRetry} onClick={defs.retry}>
+                  {t("Try again")}
+                </button>
+              </div>
+            ) : null}
             <PendingSnapshots micros={pending} />
             <ol className="patch-sets">
               {groups.map(({ release, patches: group }, at) => (

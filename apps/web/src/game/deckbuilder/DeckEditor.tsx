@@ -15,10 +15,11 @@ import type { StatusLine } from "../../statusLine.ts";
 import { readerName } from "../../cards/chinese.ts";
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { navigate } from "../../net/navigate.ts";
-import { deckChanges, type NewestChanges } from "../../patches/deckChanges.ts";
+import type { Loaded } from "../../patches/context.tsx";
+import type { NewestChanges } from "../../patches/deckChanges.ts";
 import CardBrowser, { type BrowserDetail } from "./CardBrowser.tsx";
 import { encodeDeckCode } from "./deckCode.ts";
-import DeckPatchBadge from "./DeckPatchBadge.tsx";
+import { DeckPatchSlot } from "./DeckPatchBadge.tsx";
 import DeckDrag from "./DeckDrag.tsx";
 import DeckSidebar from "./DeckSidebar.tsx";
 import { DECK_SIZE } from "./deckSize.ts";
@@ -80,8 +81,8 @@ export type DeckEditorProps = {
   refusal: string | null;
   /** #1991: where "Practice with this deck" goes (`practiceDeckPath`), or null to offer none. */
   practicePath: string | null;
-  /** R2097000: the newest patch's changes while it is the catalog shown, else null. */
-  patch: NewestChanges | null;
+  /** R2097000: the newest patch's changes while it is the catalog shown, else ready with null; loading or failed with its retry. */
+  patch: Loaded<NewestChanges | null>;
   filter: PoolFilter;
   onFilter: (next: PoolFilter) => void;
   sort: PoolSort;
@@ -352,7 +353,7 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
           head={
             <>
               {head}
-              {patch === null ? null : <DeckPatchBadge deckId={deck.id} cards={deckChanges(deck, patch)} version={patch.version} />}
+              <DeckPatchSlot deck={deck} patch={patch} />
             </>
           }
           onRemove={remove}

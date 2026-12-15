@@ -266,6 +266,25 @@ describe("R388 the Patch notes page", () => {
     quiet.mockRestore();
   });
 
+  it("R388 the patch list stays up when the card details fail to load, says so, and Try again clears it", async () => {
+    const source = fixtureSource();
+    const snapshot = source.snapshot;
+    let down = true;
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    renderPage({ ...source, snapshot: (version) => (down && version === V3 ? Promise.reject(new Error("offline")) : snapshot(version)) });
+    const notice = await screen.findByTestId(patchTestid.defsError);
+    expect(notice).toHaveAttribute("role", "alert");
+    expect(notice).toHaveTextContent("The card details didn't load.");
+    expect(screen.getAllByTestId(patchTestid.patch).map((element) => element.dataset.version)).toEqual([V3, V2, V1]);
+    down = false;
+    fireEvent.click(screen.getByTestId(patchTestid.defsRetry));
+    await waitFor(() => {
+      expect(screen.queryByTestId(patchTestid.defsError)).toBeNull();
+    });
+    expect(screen.getAllByTestId(patchTestid.patch)).toHaveLength(3);
+    quiet.mockRestore();
+  });
+
   it("#2052 a card still loading shows its loading line where its detail opens, then the detail", async () => {
     const source = fixtureSource();
     const index = source.index;
