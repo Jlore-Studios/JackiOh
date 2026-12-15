@@ -28,6 +28,7 @@ import { readPlayFormat, writePlayFormat } from "../game/playFormat.ts";
 import { Icon } from "../icons/Icon.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { dropInvite } from "../inbox/invites.ts";
+import { Loading } from "../main.tsx";
 import { ApiRequestError, joinRoom, type ModeChoice, type QueueMode, type SavedDeck } from "../net/api.ts";
 import { joinDuosRoom } from "../net/duos.ts";
 import { MODE_LABEL } from "../net/liveGame.ts";
@@ -193,11 +194,8 @@ export function LobbyScreen({ token, code }: LobbyScreenProps): ReactElement {
 
   let body: ReactElement;
   if (read.kind === "loading") {
-    body = (
-      <p className="lobby-note" role="status">
-        {t("Loading the lobby…")}
-      </p>
-    );
+    // R2108000: the wait draws a skeleton panel past the delay, like every other full-screen wait.
+    body = <Loading what="Loading the lobby…" slow skeleton="panel" />;
   } else if (read.kind === "closed") {
     body = (
       <section className="lobby-card lobby-closed" data-testid={lobbyTestid.closed}>
