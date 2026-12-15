@@ -46250,6 +46250,8 @@
       "suggestion": true
     },
     "7412": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T01:18:51Z",
@@ -46263,8 +46265,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7361; cat .bot-notes.md | head -50; cat apps/web/src/game/deckbuilder/DeckPatchBadge.tsx; grep -n \\\"useNewestChanges\\\\|patch\\\\b\\\\|patch=\\\" apps/web/s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7361/apps/web/src; sed -n 210,222p game/deckbuilder/DeckWorkshop.tsx; sed -n 436,444p game/deckbuilder/DeckWorkshop.tsx; sed -n 612,620p game/deckbui\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7361/apps/web/src; grep -n \\\"defs\\\\|NO_DEFS\\\\|function PatchList\\\" patches/PatchNotes.tsx | head -40\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7361/apps/web/src; sed -n 576,600p patches/PatchNotes.tsx; sed -n 710,740p patches/PatchNotes.tsx; sed -n 40,50p game/deckbuilder/testids.ts; sed -n \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='game/deckbuilder/DeckPatchBadge.tsx'\\ns=open(p).read()\\ns=s.replace('import { useLoaded, usePatchSource } from','import { useLoaded, usePatchSource, type\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7361/apps/web/src; grep -n \\\"deck: Deck\\\\|import.*\\\\bDeck\\\\b\\\" game/deckbuilder/DeckWorkshop.tsx game/deckbuilder/DeckEditor.tsx | head; grep -n \\\"de\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7361/apps/web/src; grep -n \\\"DeckRef\\\" patches/deckChanges.ts | head -3; python3 - <<'EOF'\\np='game/deckbuilder/DeckPatchBadge.tsx'\\ns=open(p).read()\u2026\n- said: Now PatchNotes, i18n.\n- bash: {\"command\": \"true\"}\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7361/apps/web/src; python3 - <<'EOF'\\np='patches/PatchNotes.tsx'\\ns=open(p).read()\\ns=s.replace(''' <div className=\\\"patch-notes__main\\\">\\n <PendingS\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7361/apps/web/src; sed -n 1,99p game/deckbuilder/DeckPatchBadge.test.tsx; sed -n 175,230p game/deckbuilder/DeckPatchBadge.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7361/apps/web/src; python3 - <<'EOF'\\np='game/deckbuilder/DeckPatchBadge.test.tsx'\\ns=open(p).read()\\ns=s.replace('import { afterEach, describe, expe\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7361/apps/web/src; sed -n 54,68p patches/PatchNotes.test.tsx; sed -n 100,118p patches/PatchNotes.test.tsx; sed -n 236,275p patches/PatchNotes.test.ts\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7361/apps/web/src; grep -n \\\"cf-ref\\\\|refControl\\\\|CardRef\\\\|Syrup\\\" patches/PatchNotes.test.tsx | head; sed -n 1,10p patches/PatchNotes.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7361/apps/web/src; python3 - <<'EOF'\\np='patches/PatchNotes.test.tsx'\\ns=open(p).read()\\nanchor=' it(\\\"#2052 a card still loading shows its loading l\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7361; cat > .bot-notes.md.new <<'EOF'\\n## State\\nPlan followed. Done: DeckPatchBadge (hook returns Loaded; DeckPatchSlot shared by row+editor), testi\u2026\n- Monitor: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-7361/0475bda2-b42d-4168-a7a5-99c97d48cb7b/tasks/bdl4m04df.output ]; do sleep 5; done; tail -40 /tmp/claude-1001/-home-runner\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"for i in $(seq 1 22); do [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-7361/*/tasks/bdl4m04df.output ] && break; sleep 5; done; tail -40 /tmp/claude-1001/-home-runner-work--tem\u2026\n- said: Tests pass. Typecheck and eslint next.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7361; (pnpm --dir apps/web typecheck 2>&1 | tail -15); pnpm exec eslint apps/web/src/game/deckbuilder apps/web/src/patches 2>&1 | tail -20; git statu\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a failed patch-history read says so on the workshop badges and the patch-notes card data, with Try again\"} --> A failed patch-history read now shows a \"didn't load\" notice with Try again in both places. Before, the workshop badges silently vanished and \u2026"
       },
       "issue": 7361,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T02:06:52Z",
         "from_run": "49437107499",
         "gates": [
           {
@@ -46388,7 +46393,11 @@
         "source": "build",
         "until": "2026-12-15T02:34:24Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-15T02:04:24Z",
+      "run_id": "pending:7946de3c-1797300364",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16833319523,
@@ -46406,6 +46415,9 @@
         "provider": "claude-3",
         "run": "49437107499"
       },
+      "started_at": "2026-12-15T02:06:52Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -46567,9 +46579,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T01:59:24Z",
+    "at": "2026-12-15T02:06:52Z",
     "url": "",
-    "what": "build #7408 on claude-4"
+    "what": "review #7412 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-15T01:49:23Z",
