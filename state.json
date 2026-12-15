@@ -48643,7 +48643,8 @@
     "7452": {
       "owner": "muse-4",
       "owner_since": "2026-12-15T06:41:37Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -75099,13 +75100,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T19:15:44Z",
-        "number": 5803,
-        "title": "Patch: a card's complexity level counts only the script it plays now, not the old scripts kept for replays, so Tmack Trav reads Simple and the Logic Bombs leave the Busted level",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T09:15:27Z",
         "number": 6193,
         "title": "Patch: Cast on Discard shares the GIGA-aware room check",
@@ -76497,6 +76491,13 @@
         "title": "Patch: a banned account's open queue tickets pair with no one",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T06:41:44Z",
+        "number": 7452,
+        "title": "Patch: screen the AI's finalist node reserve on the improve-dev set",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
