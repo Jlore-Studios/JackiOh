@@ -52570,6 +52570,13 @@
     "7554": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49621600666",
+        "model": "sonnet",
+        "provider": "claude-4",
+        "since": "2026-12-15T19:02:13Z",
+        "until": "2026-12-15T19:32:13Z"
+      },
       "difficulty_by": {
         "at": "2026-12-15T19:02:00Z",
         "difficulty": "medium",
