@@ -52651,6 +52651,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "7551": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-15T17:54:50Z",
+      "issue": 7542,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
