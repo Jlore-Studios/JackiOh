@@ -48443,6 +48443,7 @@
         "by": "`muse` (medium)",
         "sha": "a38e60394b91382f62565630d1f9d36bca779a55"
       },
+      "closed_at": "2026-12-15T18:00:52Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -48454,6 +48455,7 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "muse-1",
+      "merged": true,
       "pending_request": false,
       "provider": "muse-1",
       "question": "",
