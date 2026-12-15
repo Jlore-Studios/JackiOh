@@ -528,13 +528,11 @@ pub const DAILY_DEALS_PER_CARD: u64 = 780;
 /// The daily Duos wave's seeds (§13, #936 B25), ten times `fuzz --duos`'s 200.
 pub const DAILY_DUOS_SEEDS: u32 = 2_000;
 
-/// One seed's plain and handicapped games on a four-core runner, in ms: the slowest shard of run
-/// 49638390402, 5,343 seeds on 1,370 cards in 961 ms each, rounded up. Three of its four shards ran past
-/// their 90 minutes on the 760 ms that runs 47846944190 and 48093893129 had measured. An estimate; no
-/// game is held to it.
+/// One seed's plain and handicapped games on a four-core runner, in ms: run 49638390402's slowest
+/// shard, 961 ms, rounded up. An estimate; no game is held to it.
 pub const DAILY_PAIR_MS_A_SEED: u64 = 970;
 
-/// One Duos seed there, the same way: 1,350 ms on that run's slowest shard.
+/// One Duos seed there, the same way.
 pub const DAILY_DUOS_MS_A_SEED: u64 = 1_350;
 
 /// A shard's job's time before its first seed.
