@@ -53113,7 +53113,8 @@
     "7567": {
       "owner": "muse-1",
       "owner_since": "2026-12-15T20:27:45Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7568": {
       "owner": "muse-1",
@@ -79587,13 +79588,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-31T20:02:33Z",
-        "number": 2608,
-        "title": "Patch: the fuzz monitor checks that no hand grows past its cap and no library past 60",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
         "at": "2026-10-31T19:58:15Z",
         "number": 2606,
         "title": "Patch: a stolen card on your side says it is the opponent's",
@@ -80987,6 +80981,13 @@
         "title": "Patch: the pile preview says tap, not click, to see them all",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-15T20:28:05Z",
+        "number": 7567,
+        "title": "Patch: hovering card previews close on a window resize",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
