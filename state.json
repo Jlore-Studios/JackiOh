@@ -49106,24 +49106,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-1",
+        "built_by": "claude-8",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-1",
-            "run": "49495753742",
-            "tier": "strong"
-          }
-        ],
-        "sha": "ebe624fc689d8cf33d5d1cf25684a166facf0b56",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "d8be7c83d58604261c5bba0745b59d4251ae9716",
+        "tiers": {}
       }
     },
     "7467": {
