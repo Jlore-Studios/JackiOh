@@ -51430,6 +51430,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "7513": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-15T13:37:43Z",
+      "issue": 7507,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
