@@ -73,7 +73,7 @@ mod tests {
     fn unsecure_board(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
-                "hand": [{ "def": UNSECURE, "radiant": radiant }, FILLER],
+                "hand": [card_spec(UNSECURE, radiant), FILLER],
                 "field": [THREE_THREE, BIG_D],
                 "library": filler(4),
             },
@@ -135,11 +135,11 @@ mod tests {
     fn big_board(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
-                "hand": [{ "def": UNSECURE, "radiant": radiant }, FILLER],
+                "hand": [card_spec(UNSECURE, radiant), FILLER],
                 "field": [BIG, LESS],
                 "library": filler(4),
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 

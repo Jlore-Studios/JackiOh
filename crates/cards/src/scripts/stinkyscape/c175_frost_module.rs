@@ -105,7 +105,7 @@ mod tests {
         #[test]
         fn r1860009_radiant_activate_twice_a_turn() {
             let mut s = scenario(json!({
-                "p1": { "hand": [FILLER], "field": [{ "def": FROST, "radiant": true }], "library": filler(4) },
+                "p1": { "hand": [FILLER], "field": [card_spec(FROST, true)], "library": filler(4) },
                 "p2": {
                     "hand": [FILLER],
                     "field": [{ "def": VANILLA, "lane": 1 }, { "def": VANILLA, "lane": 2 }],

@@ -529,7 +529,7 @@ mod tests {
             #[test]
             fn r4154202_a_card_that_has_flashback_is_passed_over() {
                 let mut s = setup(
-                    json!({ "hand": [{ "def": HURRAH, "radiant": true }, FILLER, VANILLA], "library": [] }),
+                    json!({ "hand": [card_spec(HURRAH, true), FILLER, VANILLA], "library": [] }),
                     json!({}),
                     true,
                 );
@@ -545,7 +545,7 @@ mod tests {
             fn r5226000_every_hand_card_but_the_immutable_ones_gains_flashback() {
                 let mut s = setup(
                     json!({
-                        "hand": [{ "def": HURRAH, "radiant": true }, FILLER, VANILLA, ROCK, { "def": MENACE, "radiant": true }],
+                        "hand": [card_spec(HURRAH, true), FILLER, VANILLA, ROCK, card_spec(MENACE, true)],
                         "library": [],
                     }),
                     json!({}),

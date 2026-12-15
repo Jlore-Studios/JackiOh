@@ -253,7 +253,7 @@ mod tests {
             crate::under_kept(ID, super::super::script_v0_5_2(), || {
                 let mut s = game(
                     "m+009-kept-aura",
-                    json!({ "hand": [{ "def": ID, "radiant": radiant }, FILLER] }),
+                    json!({ "hand": [card_spec(ID, radiant), FILLER] }),
                     json!({}),
                 );
                 s.play(ID, json!({}));
@@ -271,7 +271,7 @@ mod tests {
     fn radiant_both_players_have_spell_damage_4() {
         let mut s = game(
             "m+009-radiant",
-            json!({ "backrow": [{ "def": ID, "radiant": true }], "hand": [TRUE_STRIKE] }),
+            json!({ "backrow": [card_spec(ID, true)], "hand": [TRUE_STRIKE] }),
             json!({}),
         );
         assert_eq!(spell_damage_of(s.state(), P2), 4);
@@ -283,7 +283,7 @@ mod tests {
     fn r81_radiant_embiggened_the_card_is_radiant() {
         let mut s = game(
             "m+009-radiant-embiggened",
-            json!({ "hand": [{ "def": ID, "radiant": true }, FILLER] }),
+            json!({ "hand": [card_spec(ID, true), FILLER] }),
             json!({}),
         );
         s.play(ID, json!({ "embiggen": true }));

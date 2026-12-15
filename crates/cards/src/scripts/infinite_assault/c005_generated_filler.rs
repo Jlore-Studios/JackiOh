@@ -45,7 +45,7 @@ mod tests {
     use crate::testing::*;
 
     fn added(radiant: bool, seed: &str) -> (Scenario, Vec<CardInstance>) {
-        let mut s = scenario(json!({ "seed": seed, "p1": { "hand": [{ "def": ID, "radiant": radiant }] } }));
+        let mut s = scenario(json!({ "seed": seed, "p1": { "hand": [card_spec(ID, radiant)] } }));
         s.play(ID, json!({}));
         let hand = s.hand(P1);
         (s, hand)

@@ -178,7 +178,7 @@ mod tests {
             #[test]
             fn s8_6_4_8_pierce_rush_the_same_cry_and_it_may_attack_a_unit_the_turn_it_enters() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": FEELER, "radiant": true }, STOCKPILE], "library": spare()["library"].clone() },
+                    "p1": { "hand": [card_spec(FEELER, true), STOCKPILE], "library": spare()["library"].clone() },
                     "p2": with_spare(json!({ "field": [VANILLA, PILLOW] })),
                 }));
                 s.play(FEELER, json!({}));

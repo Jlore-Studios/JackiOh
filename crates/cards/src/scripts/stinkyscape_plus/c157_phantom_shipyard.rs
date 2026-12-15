@@ -58,14 +58,14 @@ mod tests {
     /// Played into lane 2: a real arrival enters Dormant with its memory; a setup-written zone does not.
     fn yarded(radiant: bool) -> Scenario {
         let hand = if radiant {
-            json!([{ "def": SHIPYARD, "radiant": true }])
+            json!([card_spec(SHIPYARD, true)])
         } else {
             json!([SHIPYARD])
         };
         let mut s = scenario(json!({
             "seed": "shipyard",
             "p1": { "hand": hand, "library": filler(4), "mana": 10 },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.state_mut().players.p1.auto_end_turn = Some(false);
         s.state_mut().players.p2.auto_end_turn = Some(false);
@@ -240,7 +240,7 @@ mod tests {
                 "library": filler(4),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.play(SHIPYARD, json!({ "zone": 2 }));
         let id = yard_id(&s);

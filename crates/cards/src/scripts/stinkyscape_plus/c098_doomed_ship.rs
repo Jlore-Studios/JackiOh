@@ -52,8 +52,8 @@ mod tests {
     fn cast(seed: &str, radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(4), "mana": 10 },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(4), "mana": 10 },
+            "p2": idle(),
         }));
         s.play(ID, json!({}));
         s

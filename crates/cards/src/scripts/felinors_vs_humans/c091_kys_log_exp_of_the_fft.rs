@@ -125,7 +125,7 @@ mod tests {
     fn fft(seed: &str, radiant: bool) -> Scenario {
         weapon_board(
             seed,
-            json!({ "hand": [{ "def": ID, "radiant": radiant }, FILLER], "mana": 10 }),
+            json!({ "hand": [card_spec(ID, radiant), FILLER], "mana": 10 }),
             json!({ "field": [WALL], "hand": [FILLER] }),
         )
     }
@@ -143,7 +143,7 @@ mod tests {
     fn cleaved(seed: &str, radiant: bool, x: i32) -> (Vec<i32>, i32) {
         let mut s = weapon_board(
             seed,
-            json!({ "hand": [{ "def": ID, "radiant": radiant }, FILLER], "mana": 10 }),
+            json!({ "hand": [card_spec(ID, radiant), FILLER], "mana": 10 }),
             json!({ "field": [WALL, WALL, WALL, { "def": WALL, "lane": 5 }], "hand": [FILLER] }),
         );
         let walls: Vec<String> = [1, 2, 3, 5].map(|lane| s.unit_at(P2, lane).id).to_vec();
@@ -156,7 +156,7 @@ mod tests {
     fn spell_damage_adds_per_hit(radiant: bool) {
         let mut s = weapon_board(
             &format!("fvh091-spell-damage-{radiant}"),
-            json!({ "hand": [{ "def": ID, "radiant": radiant }, FILLER], "field": [SPELL_DAMAGE], "mana": 10 }),
+            json!({ "hand": [card_spec(ID, radiant), FILLER], "field": [SPELL_DAMAGE], "mana": 10 }),
             json!({ "field": [WALL, WALL, WALL], "hand": [FILLER] }),
         );
         let walls: Vec<String> = [1, 2, 3].map(|lane| s.unit_at(P2, lane).id).to_vec();
@@ -293,7 +293,7 @@ mod tests {
         fn r280_r5256000_the_preview_reads_the_padded_x() {
             let s = weapon_board(
                 "fvh091-radiant-preview",
-                json!({ "hand": [{ "def": ID, "radiant": true }, FILLER], "mana": 3 }),
+                json!({ "hand": [card_spec(ID, true), FILLER], "mana": 3 }),
                 json!({ "hand": [FILLER] }),
             );
             let id = s.card(ID).id.clone();

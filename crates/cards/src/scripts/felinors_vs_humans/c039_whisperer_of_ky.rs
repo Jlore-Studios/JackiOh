@@ -64,7 +64,7 @@ mod tests {
     fn whispered(seed: &str, radiant: bool, library: Value) -> Scenario {
         let mut s = weapon_board(
             seed,
-            json!({ "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": library }),
+            json!({ "hand": [card_spec(ID, radiant), FILLER], "library": library }),
             json!({ "hand": [FILLER] }),
         );
         s.play(ID, json!({}));
@@ -95,7 +95,7 @@ mod tests {
             let s = whispered(
                 "fvh039-base",
                 false,
-                json!([SPELL, UNIT, { "def": FILLER, "radiant": true }]),
+                json!([SPELL, UNIT, card_spec(FILLER, true)]),
             );
             assert_eq!(s.pile(P1, "library").len(), 3 + 2);
             assert_eq!(
@@ -143,7 +143,7 @@ mod tests {
             let s = whispered(
                 "fvh039-radiant-r57",
                 true,
-                json!([{ "def": SPELL, "radiant": true }, UNIT]),
+                json!([card_spec(SPELL, true), UNIT]),
             );
             assert_eq!(s.pile(P1, "library").len(), 2 + 3);
             assert_eq!(copies(&s), vec![(SPELL.to_string(), true); 3]);

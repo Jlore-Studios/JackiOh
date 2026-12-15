@@ -115,7 +115,7 @@ mod tests {
         fn s8_10_a_unit_immune_to_spells_cannot_be_chosen() {
             let s = scenario(json!({
                 "p1": { "hand": [SPIRIT, FILLER], "field": [VANILLA] },
-                "p2": { "hand": [FILLER], "field": [{ "def": IMMUNE, "radiant": true }] },
+                "p2": { "hand": [FILLER], "field": [card_spec(IMMUNE, true)] },
             }));
             let immune = s.card(IMMUNE).id.clone();
             let offered: Vec<String> = legal_actions(s.state(), P1)
@@ -139,7 +139,7 @@ mod tests {
         fn r1867003_a_3_4_becomes_3_12() {
             let mut s = scenario(json!({
                 "p1": {
-                    "hand": [{ "def": SPIRIT, "radiant": true }, FILLER],
+                    "hand": [card_spec(SPIRIT, true), FILLER],
                     "field": [{ "def": VANILLA, "statsOverride": stats_override(3, 4) }],
                 },
                 "p2": { "hand": [FILLER] },
@@ -155,7 +155,7 @@ mod tests {
         fn r1867003_a_unit_with_2_health_left_of_4_becomes_3_8_with_6_left() {
             let mut s = scenario(json!({
                 "p1": {
-                    "hand": [{ "def": SPIRIT, "radiant": true }, FILLER],
+                    "hand": [card_spec(SPIRIT, true), FILLER],
                     "field": [{ "def": VANILLA, "statsOverride": stats_override(3, 4), "damage": 2 }],
                 },
                 "p2": { "hand": [FILLER] },
@@ -171,7 +171,7 @@ mod tests {
     fn spirited(radiant: bool, health: i32) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
             "p1": {
-                "hand": [{ "def": SPIRIT, "radiant": radiant }, FILLER],
+                "hand": [card_spec(SPIRIT, radiant), FILLER],
                 "field": [{ "def": VANILLA, "statsOverride": stats_override(3, health) }],
             },
             "p2": { "hand": [FILLER] },

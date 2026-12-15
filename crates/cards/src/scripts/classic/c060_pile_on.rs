@@ -185,7 +185,7 @@ mod tests {
                 assert_eq!(positioned[0]["type"], "shuffledIn");
                 assert_eq!(positioned[0]["instanceId"], pile_on);
                 let mut radiant_play = scenario(json!({
-                    "p1": { "hand": [{ "def": PILE_ON, "radiant": true }, FILLER], "library": MIXED_DECK, "mana": 5 },
+                    "p1": { "hand": [card_spec(PILE_ON, true), FILLER], "library": MIXED_DECK, "mana": 5 },
                     "p2": { "hand": [FILLER] },
                 }));
                 radiant_play.play(PILE_ON, json!({}));
@@ -258,7 +258,7 @@ mod tests {
             #[test]
             fn recruits_every_permanent_of_the_deck_the_same_way() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": PILE_ON, "radiant": true }, FILLER], "library": MIXED_DECK, "mana": 5 },
+                    "p1": { "hand": [card_spec(PILE_ON, true), FILLER], "library": MIXED_DECK, "mana": 5 },
                     "p2": { "hand": [FILLER] },
                 }));
                 s.play(PILE_ON, json!({}));
@@ -269,7 +269,7 @@ mod tests {
 
             #[test]
             fn has_no_return_clause_after_it_resolves_it_goes_to_the_graveyard_as_any_spell_does() {
-                let mut s = scenario(json!({ "p1": { "hand": [{ "def": PILE_ON, "radiant": true }, FILLER], "library": [VANILLA], "mana": 5 }, "p2": { "hand": [FILLER] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [card_spec(PILE_ON, true), FILLER], "library": [VANILLA], "mana": 5 }, "p2": { "hand": [FILLER] } }));
                 let pile_on = s.card(PILE_ON).id.clone();
                 s.play(&pile_on, json!({}));
                 s.expect_in_zone(&pile_on, "graveyard");
@@ -278,7 +278,7 @@ mod tests {
 
             #[test]
             fn discarded_it_goes_to_the_graveyard() {
-                let mut s = scenario(json!({ "p1": { "hand": [ZAO_GAO, { "def": PILE_ON, "radiant": true }, LUNAR] }, "p2": { "hand": [FILLER] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [ZAO_GAO, card_spec(PILE_ON, true), LUNAR] }, "p2": { "hand": [FILLER] } }));
                 s.play(ZAO_GAO, json!({}));
                 s.expect_in_zone(PILE_ON, "graveyard");
             }
@@ -286,7 +286,7 @@ mod tests {
             #[test]
             fn r33_a_recruited_trap_is_face_down_and_hidden_from_the_opponent() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": PILE_ON, "radiant": true }, FILLER], "library": [SHEEPISH], "mana": 5 },
+                    "p1": { "hand": [card_spec(PILE_ON, true), FILLER], "library": [SHEEPISH], "mana": 5 },
                     "p2": { "hand": [FILLER] },
                 }));
                 s.play(PILE_ON, json!({}));
@@ -295,7 +295,7 @@ mod tests {
 
             #[test]
             fn s2_3_at_the_mana_cap_of_4_it_cannot_be_played() {
-                let mut s = scenario(json!({ "p1": { "hand": [{ "def": PILE_ON, "radiant": true }, FILLER] }, "p2": { "hand": [FILLER] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [card_spec(PILE_ON, true), FILLER] }, "p2": { "hand": [FILLER] } }));
                 s.expect_refused(|s| s.play(PILE_ON, json!({})));
             }
         }

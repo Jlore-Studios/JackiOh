@@ -39,7 +39,7 @@ mod tests {
     fn attacked_by(radiant: bool, attacker: &str) -> (Scenario, CardInstance, CardInstance) {
         let s = crate::scenario(json!({
             "active": "p2",
-            "p1": { "hand": [FILLER], "field": [{ "def": ID, "radiant": radiant }] },
+            "p1": { "hand": [FILLER], "field": [card_spec(ID, radiant)] },
             "p2": { "hand": [FILLER], "field": [attacker] },
         }));
         let plating = s.unit_at(P1, 1);

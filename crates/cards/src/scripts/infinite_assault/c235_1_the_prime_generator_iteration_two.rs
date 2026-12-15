@@ -60,7 +60,7 @@ mod tests {
                 "seed": "iteration-two",
                 "active": "p1",
                 "p1": { "field": [{ "def": ID }], "hand": [STOCKPILE], "library": crate::filler(4) },
-                "p2": { "hand": [STOCKPILE], "library": crate::filler(4) },
+                "p2": idle(),
             }));
             s.start_turn();
             let made = summoned(&s);
@@ -83,7 +83,7 @@ mod tests {
                     "hand": [STOCKPILE],
                     "library": crate::filler(4),
                 },
-                "p2": { "hand": [STOCKPILE], "library": crate::filler(4) },
+                "p2": idle(),
             }));
             let held: Vec<String> = s.state().players[P1]
                 .units
@@ -114,8 +114,8 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "iteration-radiant",
                 "active": "p1",
-                "p1": { "field": [{ "def": ID, "radiant": true }], "hand": [STOCKPILE], "library": crate::filler(4) },
-                "p2": { "hand": [STOCKPILE], "library": crate::filler(4) },
+                "p1": { "field": [card_spec(ID, true)], "hand": [STOCKPILE], "library": crate::filler(4) },
+                "p2": idle(),
             }));
             s.start_turn();
             let made = summoned(&s);

@@ -49,7 +49,7 @@ mod tests {
     fn pouched(seed: &str, radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": POUCH, "radiant": radiant }, FILLER] },
+            "p1": { "hand": [card_spec(POUCH, radiant), FILLER] },
             "p2": { "hand": [FILLER] },
         }));
         s.play(POUCH, json!({}));

@@ -65,8 +65,8 @@ mod tests {
     fn setup(radiant: bool, field: Value) -> Scenario {
         scenario(json!({
             "seed": "drone-core-vii",
-            "p1": { "hand": [{ "def": CORE, "radiant": radiant }, FILLER], "field": field, "library": filler(4), "mana": 10 },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p1": { "hand": [card_spec(CORE, radiant), FILLER], "field": field, "library": filler(4), "mana": 10 },
+            "p2": idle(),
         }))
     }
 

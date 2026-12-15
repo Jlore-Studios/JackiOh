@@ -41,7 +41,7 @@ mod tests {
     const THREE: &str = "stand-in (3) Spell";
 
     fn crumb(radiant: bool, mine: &[&str], theirs: &[&str]) -> Scenario {
-        let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(ID, radiant))];
         hand.extend(mine.iter().map(|def| json!(def)));
         let mut s = scenario(json!({
             "p1": { "hand": hand, "library": filler(4) },

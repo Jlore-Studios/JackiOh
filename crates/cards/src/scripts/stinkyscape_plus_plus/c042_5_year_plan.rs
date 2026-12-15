@@ -129,7 +129,7 @@ mod tests {
     fn plan(seed: &str, radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "library": filler(8) },
+            "p1": { "hand": [card_spec(ID, radiant)], "library": filler(8) },
             "p2": { "library": filler(8) },
         }));
         for player in [P1, P2] {

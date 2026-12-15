@@ -293,7 +293,7 @@ mod tests {
         fn the_radiant_face_is_a_4_4_with_reborn_and_it_radiates_nothing_on_arrival_either() {
             let mut s = scenario(json!({
                 "seed": "saintess",
-                "p1": { "hand": [{ "def": SAINTESS, "radiant": true }, TIMMY], "field": [TIMMY] }
+                "p1": { "hand": [card_spec(SAINTESS, true), TIMMY], "field": [TIMMY] }
             }));
             s.play(SAINTESS, json!({ "zone": 2 }));
 
@@ -308,7 +308,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "saintess-radiant-hand",
                 "p1": {
-                    "field": [{ "def": SAINTESS, "radiant": true }, TIMMY],
+                    "field": [card_spec(SAINTESS, true), TIMMY],
                     "hand": [TRUE_STRIKE, TIMMY, STOCKPILE, SPECIESIST]
                 },
                 "p2": { "field": [TIMMY], "hand": [STOCKPILE, SPECIESIST] }
@@ -334,7 +334,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "saintess-twice",
                 "p1": {
-                    "field": [{ "def": SAINTESS, "radiant": true }],
+                    "field": [card_spec(SAINTESS, true)],
                     "hand": [TRUE_STRIKE, TIMMY, TRUE_STRIKE],
                     "mana": 6
                 },
@@ -389,7 +389,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "saintess-radiant-hand",
                     "p1": {
-                        "field": [{ "def": SAINTESS, "radiant": true }, TIMMY],
+                        "field": [card_spec(SAINTESS, true), TIMMY],
                         "hand": [TRUE_STRIKE, TIMMY, STOCKPILE, SPECIESIST]
                     },
                     "p2": { "field": [TIMMY], "hand": [STOCKPILE, SPECIESIST] }
@@ -411,7 +411,7 @@ mod tests {
                     let mut s = scenario(json!({
                         "seed": "saintess-r177",
                         "p1": {
-                            "field": [{ "def": SAINTESS, "radiant": true }],
+                            "field": [card_spec(SAINTESS, true)],
                             "hand": [TRUE_STRIKE, { "def": TIMMY, "radiant": timmy_radiant }, STOCKPILE],
                             "library": [SPECIESIST]
                         },

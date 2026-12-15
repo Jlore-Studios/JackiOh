@@ -44,7 +44,7 @@ mod tests {
     const HONEYPOT: &str = "core-060";
 
     fn farewell(radiant: bool) -> Value {
-        json!({ "def": FAREWELL, "radiant": radiant })
+        json!(card_spec(FAREWELL, radiant))
     }
 
     fn board(radiant: bool) -> Scenario {

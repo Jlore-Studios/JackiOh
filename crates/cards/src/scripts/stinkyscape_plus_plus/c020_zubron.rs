@@ -43,7 +43,7 @@ mod tests {
             "seed": "zubron",
             "active": "p2",
             "turn": 10,
-            "p1": merged(json!({ "hand": [FILLER], "library": filler(4) }), p1),
+            "p1": merged(json!(idle()), p1),
             "p2": { "field": [GROUND, FLYER], "hand": [FILLER], "library": filler(4) },
         }))
     }
@@ -51,13 +51,13 @@ mod tests {
     fn p2_turn_coming(p1: Value) -> Scenario {
         scenario(json!({
             "seed": "zubron-p1",
-            "p1": merged(json!({ "hand": [FILLER], "library": filler(4) }), p1),
+            "p1": merged(json!(idle()), p1),
             "p2": { "field": [GROUND], "hand": [FILLER], "library": filler(4) },
         }))
     }
 
     fn fielded(radiant: bool) -> Value {
-        json!({ "field": [{ "def": ID, "radiant": radiant }] })
+        json!({ "field": [card_spec(ID, radiant)] })
     }
 
     fn spices(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {

@@ -278,7 +278,7 @@ mod tests {
             #[test]
             fn the_next_spell_costs_4_less_a_4_flood_is_free() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": PREP, "radiant": true }, FLOOD, ANCHOR] },
+                    "p1": { "hand": [card_spec(PREP, true), FLOOD, ANCHOR] },
                     "p2": { "hand": [ANCHOR] },
                 }));
 
@@ -293,7 +293,7 @@ mod tests {
             fn still_only_the_next_spell_and_still_not_a_unit() {
                 let mut s = scenario(json!({
                     "p1": {
-                        "hand": [{ "def": PREP, "radiant": true }, VANILLA, FLOOD, STOCKPILE, ANCHOR],
+                        "hand": [card_spec(PREP, true), VANILLA, FLOOD, STOCKPILE, ANCHOR],
                         "library": [MENACE, MENACE],
                         "mana": 10,
                     },
@@ -313,7 +313,7 @@ mod tests {
             #[test]
             fn r386_a_degrade_on_the_radiant_face_steps_4_to_3_a_4_flood_costs_1() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": PREP, "radiant": true }, FLOOD, ANCHOR] },
+                    "p1": { "hand": [card_spec(PREP, true), FLOOD, ANCHOR] },
                     "p2": { "hand": [ANCHOR] },
                 }));
                 step_param(s.card_mut(PREP), "discount", -1);
@@ -363,7 +363,7 @@ mod tests {
         #[test]
         fn r81_r24_embiggened_the_radiant_face_draws_the_highest_cost_spell() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": PREP, "radiant": true }, ANCHOR], "library": [VANILLA, STOCKPILE, MENACE, FLOOD, ARMOR], "mana": 6 },
+                "p1": { "hand": [card_spec(PREP, true), ANCHOR], "library": [VANILLA, STOCKPILE, MENACE, FLOOD, ARMOR], "mana": 6 },
                 "p2": { "hand": [ANCHOR] },
             }));
             let flood = s.card(FLOOD).id.clone();
@@ -374,7 +374,7 @@ mod tests {
         #[test]
         fn r24_a_tie_goes_to_the_spell_nearest_the_top() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": PREP, "radiant": true }, ANCHOR], "library": [STOCKPILE, FLOOD, FLOOD], "mana": 6 },
+                "p1": { "hand": [card_spec(PREP, true), ANCHOR], "library": [STOCKPILE, FLOOD, FLOOD], "mana": 6 },
                 "p2": { "hand": [ANCHOR] },
             }));
             let top = s.pile(PlayerId::P1, "library")[1].id.clone();
@@ -402,7 +402,7 @@ mod tests {
         #[test]
         fn r81_radiant_embiggened_it_draws_the_spell_which_costs_4_less() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": PREP, "radiant": true }, ANCHOR], "library": [STOCKPILE, FLOOD], "mana": 6 },
+                "p1": { "hand": [card_spec(PREP, true), ANCHOR], "library": [STOCKPILE, FLOOD], "mana": 6 },
                 "p2": { "hand": [ANCHOR] },
             }));
             let flood = s.card(FLOOD).id.clone();

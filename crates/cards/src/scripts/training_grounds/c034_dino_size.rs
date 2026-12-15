@@ -38,7 +38,7 @@ mod tests {
     fn board(radiant: bool, mine: Value, my_backrow: Value, theirs: Value) -> Scenario {
         scenario(json!({
             "p1": {
-                "hand": [{ "def": DINO, "radiant": radiant }],
+                "hand": [card_spec(DINO, radiant)],
                 "field": mine,
                 "backrow": my_backrow,
                 "mana": 10,
@@ -81,7 +81,7 @@ mod tests {
 
         #[test]
         fn r4353001_r23_an_immutable_unit_may_be_its_target_and_is_left_unchanged() {
-            let mut s = board(false, json!([{ "def": MENACE, "radiant": true }, VANILLA]), json!([]), json!([]));
+            let mut s = board(false, json!([card_spec(MENACE, true), VANILLA]), json!([]), json!([]));
             let (menace, vanilla) = (s.unit_at(P1, 1), s.unit_at(P1, 2));
             let before = s.stats(&menace);
             let offered = s.play_targets(DINO);

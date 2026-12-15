@@ -109,7 +109,7 @@ mod tests {
             fn r1204_the_hero_is_guarded() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [FILLER], "field": [UNAN] },
-                    "p2": { "hand": [{ "def": VITAL_KILL, "radiant": true }, FILLER], "field": [HEAVY] },
+                    "p2": { "hand": [card_spec(VITAL_KILL, true), FILLER], "field": [HEAVY] },
                 }));
                 s.end_turn();
                 s.play(
@@ -261,7 +261,7 @@ mod tests {
                     "the Radiant face guards the same way"
                 );
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": UNAN, "radiant": true }, ALLY] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(UNAN, true), ALLY] },
                     "p2": { "hand": [FILLER], "field": [STRIKER] },
                 }));
                 s.end_turn();

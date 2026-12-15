@@ -199,7 +199,7 @@ mod tests {
         #[test]
         fn s8_6_20_damage_16_beyond_a_4_4() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": LANCE, "radiant": true }, STOCKPILE], "library": spare_library() },
+                "p1": { "hand": [card_spec(LANCE, true), STOCKPILE], "library": spare_library() },
                 "p2": with_spare(json!({ "field": [VANILLA] }))
             }));
             let foe = must(s.unit(P2, 1), "p2's Vanilla");
@@ -211,7 +211,7 @@ mod tests {
         #[test]
         fn r386_a_degrade_s_step_of_2_makes_the_radiant_18() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": LANCE, "radiant": true }, STOCKPILE], "library": spare_library() },
+                "p1": { "hand": [card_spec(LANCE, true), STOCKPILE], "library": spare_library() },
                 "p2": with_spare(json!({ "field": [VANILLA] }))
             }));
             step_param(s.card_mut(LANCE), "damage", -1);

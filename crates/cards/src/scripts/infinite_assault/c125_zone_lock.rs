@@ -63,7 +63,7 @@ mod tests {
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "seed": "zone-lock",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": crate::filler(3) },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": crate::filler(3) },
             "p2": { "hand": [FILLER], "field": [VANILLA], "library": crate::filler(3) },
         }))
     }
@@ -121,7 +121,7 @@ mod tests {
         fn with_one_open_zone_it_locks_that_one() {
             let mut s = scenario(json!({
                 "seed": "zone-lock-one",
-                "p1": { "hand": [{ "def": ID, "radiant": true }, FILLER], "library": crate::filler(3) },
+                "p1": { "hand": [card_spec(ID, true), FILLER], "library": crate::filler(3) },
                 "p2": {
                     "hand": [FILLER],
                     "field": [VANILLA, VANILLA, VANILLA, VANILLA],

@@ -51,7 +51,7 @@ mod tests {
             "seed": seed,
             "p1": {
                 "hand": [FILLER],
-                "library": [{ "def": ID, "radiant": radiant }, FILLER, FILLER],
+                "library": [card_spec(ID, radiant), FILLER, FILLER],
                 "field": [BODY],
             },
             "p2": { "hand": [FILLER, NETHER], "library": filler(4), "field": [BODY, BODY] },
@@ -91,7 +91,7 @@ mod tests {
                 "hand": [VANILLA, VANILLA],
                 "field": [VANILLA, VANILLA],
                 "graveyard": [VANILLA],
-                "library": [{ "def": ID, "radiant": radiant }, VANILLA, VANILLA],
+                "library": [card_spec(ID, radiant), VANILLA, VANILLA],
             },
             "p2": {
                 "hand": [VANILLA, VANILLA],

@@ -301,7 +301,7 @@ mod tests {
             #[test]
             fn is_a_4_6_its_cry_first_places_2_plague_counters_on_itself_then_deals_n_counting_them() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": DOCTOR, "radiant": true }, ANCHOR] },
+                    "p1": { "hand": [card_spec(DOCTOR, true), ANCHOR] },
                     "p2": { "hand": [ANCHOR], "field": [{ "def": MENACE, "counters": { "plague": 1 } }] },
                 }));
                 let menace = s.card(MENACE).id.clone();
@@ -323,7 +323,7 @@ mod tests {
 
             #[test]
             fn with_no_other_token_on_the_field_it_still_deals_2_its_own() {
-                let mut s = scenario(json!({ "p1": { "hand": [{ "def": DOCTOR, "radiant": true }, ANCHOR] }, "p2": { "hand": [ANCHOR], "health": 20 } }));
+                let mut s = scenario(json!({ "p1": { "hand": [card_spec(DOCTOR, true), ANCHOR] }, "p2": { "hand": [ANCHOR], "health": 20 } }));
 
                 s.play(DOCTOR, json!({ "targets": pick::hero("p2") }));
 
@@ -332,7 +332,7 @@ mod tests {
 
             #[test]
             fn its_placement_on_itself_is_one_placement_a_placement_trigger_on_it_answers_once() {
-                let mut s = scenario(json!({ "p1": { "hand": [{ "def": DOCTOR, "radiant": true }, ANCHOR] }, "p2": { "hand": [ANCHOR], "health": 20 } }));
+                let mut s = scenario(json!({ "p1": { "hand": [card_spec(DOCTOR, true), ANCHOR] }, "p2": { "hand": [ANCHOR], "health": 20 } }));
 
                 s.play(DOCTOR, json!({ "targets": pick::hero("p2") }));
 
@@ -351,7 +351,7 @@ mod tests {
             fn r386_an_upgrade_places_3_on_itself_and_deals_3_more_than_the_field_held_a_degrade_places_1() {
                 let mut s = scenario(json!({
                     "p1": {
-                        "hand": [{ "def": DOCTOR, "radiant": true }, { "def": DOCTOR, "radiant": true }, ANCHOR],
+                        "hand": [card_spec(DOCTOR, true), card_spec(DOCTOR, true), ANCHOR],
                         "field": [{ "def": VANILLA, "counters": { "plague": 1 } }],
                     },
                     "p2": { "hand": [ANCHOR], "health": 20 },
@@ -381,7 +381,7 @@ mod tests {
             let mut s = scenario(json!({
                 "p1": {
                     "hand": [REWIND, ANCHOR],
-                    "graveyard": [{ "def": DOCTOR, "radiant": radiant }],
+                    "graveyard": [card_spec(DOCTOR, radiant)],
                     "field": [{ "def": VANILLA, "counters": { "plague": 2 } }],
                 },
                 "p2": { "hand": [ANCHOR], "field": [MENACE] },

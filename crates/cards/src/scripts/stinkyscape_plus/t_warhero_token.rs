@@ -38,7 +38,7 @@ mod tests {
     fn setup(radiant: bool) -> Scenario {
         scenario(json!({
             "seed": SEED,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }] },
+            "p1": { "hand": [card_spec(ID, radiant)] },
             "p2": {},
         }))
     }

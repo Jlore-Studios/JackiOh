@@ -269,7 +269,7 @@ mod tests {
         #[test]
         fn r275_the_radiant_face_is_2_4_and_summons_a_radiant_trap_into_its_own_lane_face_down() {
             let radiant_pool = radiant_trap_pool();
-            let mut s = board(json!({ "p1": { "hand": [{ "def": OOMEN, "radiant": true }] } }));
+            let mut s = board(json!({ "p1": { "hand": [card_spec(OOMEN, true)] } }));
             s.play(OOMEN, json!({ "zone": LANE }));
 
             s.expect_stats(OOMEN, json!({ "attack": 2, "health": 4, "maxHealth": 4 }));
@@ -287,7 +287,7 @@ mod tests {
         fn r33_r97_the_radiant_trap_is_hidden_from_the_opponent_face_and_all_its_controller_reads_it() {
             let mut s = board(json!({
                 "seed": "oomen-radiant-hidden",
-                "p1": { "hand": [{ "def": OOMEN, "radiant": true }] }
+                "p1": { "hand": [card_spec(OOMEN, true)] }
             }));
             s.play(OOMEN, json!({ "zone": LANE }));
             let Some(trap) = s.backrow(P1, LANE) else {
@@ -322,7 +322,7 @@ mod tests {
             for seed in 0..40 {
                 let mut s = board(json!({
                     "seed": format!("oomen-radiant-{seed}"),
-                    "p1": { "hand": [{ "def": OOMEN, "radiant": true }] }
+                    "p1": { "hand": [card_spec(OOMEN, true)] }
                 }));
                 s.play(OOMEN, json!({ "zone": LANE }));
                 // The pick is read off its `summoned` event: R403 makes Siphon Squad live once set, and with p2
@@ -352,7 +352,7 @@ mod tests {
         #[test]
         fn r47_the_radiant_face_fizzles_on_an_occupied_zone_and_the_unit_still_enters() {
             let mut s = board(json!({
-                "p1": { "hand": [{ "def": OOMEN, "radiant": true }], "backrow": [{ "def": MANA_WELL, "lane": LANE }] }
+                "p1": { "hand": [card_spec(OOMEN, true)], "backrow": [{ "def": MANA_WELL, "lane": LANE }] }
             }));
             s.play(OOMEN, json!({ "zone": LANE }));
 
@@ -365,7 +365,7 @@ mod tests {
         #[test]
         fn r688_the_radiant_face_summons_into_a_locked_zone_too_and_the_unit_still_enters() {
             let radiant_pool = radiant_trap_pool();
-            let mut s = board(json!({ "p1": { "hand": [{ "def": OOMEN, "radiant": true }] } }));
+            let mut s = board(json!({ "p1": { "hand": [card_spec(OOMEN, true)] } }));
             s.state_mut().players.p1.locks.backrow[(LANE - 1) as usize] = true;
             s.play(OOMEN, json!({ "zone": LANE }));
 

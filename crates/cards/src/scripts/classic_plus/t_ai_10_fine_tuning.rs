@@ -56,7 +56,7 @@ mod tests {
     fn fine_tuning(hand: Vec<Value>, radiant: bool, seed: Option<&str>) -> Scenario {
         crate::register_all();
         let mut opts = json!({
-            "p1": { "hand": hand, "backrow": [{ "def": TUNING, "radiant": radiant }], "field": [UNIT] },
+            "p1": { "hand": hand, "backrow": [card_spec(TUNING, radiant)], "field": [UNIT] },
             "p2": { "hand": [FILLER, FILLER], "field": [UNIT] },
         });
         if let Some(seed) = seed {
@@ -107,7 +107,7 @@ mod tests {
 
             #[test]
             fn r386_r440_an_immutable_card_is_unchanged_cued_with_the_change_none() {
-                let mut s = fine_tuning(vec![json!({ "def": MENACE, "radiant": true })], false, None);
+                let mut s = fine_tuning(vec![json!(card_spec(MENACE, true))], false, None);
                 let menace = s.hand(P1).into_iter().next().expect("the Menace in hand");
                 s.end_turn();
                 let events = upgrades(s.last_events());

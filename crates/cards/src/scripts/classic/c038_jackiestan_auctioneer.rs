@@ -251,7 +251,7 @@ mod tests {
             fn r2179002_a_cast_on_draw_is_no_play_it_is_never_the_3rd_and_the_next_card_played_is() {
                 crate::register_all();
                 let mut s = setup(
-                    json!({ "hand": [FILLER, STOCKPILE, VANILLA], "library": [{ "def": HINDER, "radiant": true }, VANILLA] }),
+                    json!({ "hand": [FILLER, STOCKPILE, VANILLA], "library": [card_spec(HINDER, true), VANILLA] }),
                     json!({}),
                     false,
                 );

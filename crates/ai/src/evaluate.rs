@@ -459,6 +459,9 @@ pub struct Prices {
     pub evolutions: Vec<EvolvePrice>,
     /// R5247000: what one of each event the root stages gives through each unit's text that answers it.
     pub triggers: Vec<TriggerPrice>,
+    /// R7404000: what its controller's first play of a turn gives through each Field Spell answering a play,
+    /// apart from `triggers`, which can key the same card (R7471000).
+    pub play_triggers: Vec<TriggerPrice>,
     /// R7322000: what one reveal of each face-down Trap of the seat's gives it, its hand's set first.
     pub traps: Vec<TrapPrice>,
     /// R4188000: in a Duos duel, the deciding seat and what its teammate's enemy board will take off the pool
@@ -481,6 +484,7 @@ impl Prices {
         awakenings: Vec::new(),
         evolutions: Vec::new(),
         triggers: Vec::new(),
+        play_triggers: Vec::new(),
         traps: Vec::new(),
         pool_loss: None,
         infinite_freed: Vec::new(),
@@ -826,6 +830,17 @@ fn staged_events_of(state: &GameState, card: &CardInstance) -> Vec<Staged> {
 /// R5247000: whether `staged_events_of` is non-empty.
 fn has_staged_trigger(state: &GameState, card: &CardInstance) -> bool {
     !staged_events_of(state, card).is_empty()
+}
+
+/// R7471000: whether backrow `card` answers staged events as a unit's text does: readable by `seat` (R185),
+/// awake (R1839000), and neither a Unit by its face (R783006, R1081000) nor a Trap (R7322000).
+fn answers_from_backrow(state: &GameState, card: &CardInstance, seat: PlayerId) -> bool {
+    readable_by(state, card, seat)
+        && card.slumber.is_none()
+        && !is_standing_unit(state, card)
+        && card_type_of_face(state, &card.def_id, card.radiant) != CardType::Unit
+        && !is_trap_type(state, card)
+        && has_staged_trigger(state, card)
 }
 
 /// R5247000: what the events `unit`'s text answers give, by `prices`, while `has_staged_trigger`.
@@ -2101,6 +2116,9 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
                 // B3.1: a Unit in waiting (`unit_worth` brings its own Brittle share), with stats (R2280000).
                 if w.animated_share != 0.0 && animated_with_stats(state, card).is_some() {
                     value += w.animated_share * unit_worth(state, card, w, prices);
+                } else if answers_from_backrow(state, card, seat) {
+                    // R7471000: what its text answers, once (not per stay turn), unless `unit_worth` read it.
+                    value += kept * w.trigger * trigger_price(state, card, w, prices);
                 }
                 // §10.1, R27/R62: a grade counter's banked steps; on the controller's turn a rise this turn's
                 // plays arm counts as banked (`grade_rises`), so the beam prefers lines that set it off.
@@ -5050,16 +5068,20 @@ fn staged_gain(
 }
 
 /// R5247000: what the events `unit`'s text answers give its controller on sandbox `before` (R923000):
-/// `staged_events_of`, each priced on `before` alone (`staged_price`), summed. `None`: counter spent;
-/// `Some(None)`: none priced.
+/// `staged_events_of`, each priced on `before` alone (`staged_price`), summed; R7471000: no hit on a
+/// `backrow` card. `None`: counter spent; `Some(None)`: none priced.
 fn trigger_probe(
     before: &GameState,
     seat: PlayerId,
     unit: &CardInstance,
+    backrow: bool,
     counter: &dyn NodeCounter,
 ) -> Option<Option<f64>> {
     let mut total: Option<f64> = None;
-    for staged in staged_events_of(before, unit) {
+    for staged in staged_events_of(before, unit)
+        .into_iter()
+        .filter(|staged| !(backrow && *staged == Staged::Hit))
+    {
         if let Some(price) = staged_price(before, seat, unit, staged, counter)? {
             total = Some(total.unwrap_or(0.0) + price);
         }
@@ -5068,25 +5090,36 @@ fn trigger_probe(
 }
 
 /// R5247000, R923001: `trigger_probe` for hand Unit `card` of `seat`'s, placed first (`spawn_hand_unit`); one
-/// entering Dormant answers nothing.
+/// entering Dormant answers nothing. R7471000: a hand Field Spell set first (`spawn_hand_field_spell`), and
+/// one entering Dormant priced nothing.
 fn spawned_trigger_probe(
     world: &GameState,
     seat: PlayerId,
     card: &CardInstance,
+    backrow: bool,
     counter: &dyn NodeCounter,
 ) -> Option<Option<f64>> {
-    let Some((placed, unit)) = spawn_hand_unit(world, seat, card, counter)? else {
+    let spawned = if backrow {
+        spawn_hand_field_spell(world, seat, card, counter)?
+    } else {
+        spawn_hand_unit(world, seat, card, counter)?
+    };
+    let Some((placed, unit)) = spawned else {
         return Some(None);
     };
-    trigger_probe(&placed, seat, &unit, counter)
+    if backrow && is_slumbering(&unit) {
+        return Some(None);
+    }
+    trigger_probe(&placed, seat, &unit, backrow, counter)
 }
 
 /// R5247000: the trigger prices a decision of `seat`'s passes (`Prices`), on probe world `world` (R185), each
 /// card once: every acting unit (never face-down or Dormant) on the seat's field whose text answers a staged
 /// event, then the enemy's (face public) as their controller's, then each such Unit in the seat's own hand,
-/// placed first (R923001). Each event against the hookless twin's (`trigger_probe`); as `death_prices`
-/// otherwise, within `AI_TRIGGER_PROBE_NODES`, each a real engine step paid for with its trigger chain
-/// (R4595003).
+/// placed first (R923001); R7471000: then each `answers_from_backrow` card in the seat's backrow and the
+/// enemy's, then each such Field Spell in the seat's hand, set first. Each event against the hookless twin's
+/// (`trigger_probe`); as `death_prices` otherwise, within `AI_TRIGGER_PROBE_NODES`, each a real engine step
+/// paid for with its trigger chain (R4595003).
 pub fn trigger_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCounter) -> Vec<TriggerPrice> {
     if AI_EVAL.trigger == 0.0 || world.pending.is_some() || world.result.is_some() {
         return Vec::new();
@@ -5094,16 +5127,31 @@ pub fn trigger_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCount
     let field = active_units_of(world, seat)
         .into_iter()
         .chain(active_units_of(world, seat.opponent()))
-        .map(|unit| (unit, false));
-    let hand = world.players[seat]
-        .hand
-        .iter()
-        .filter(|card| card_type_of_face(world, &card.def_id, card.radiant) == CardType::Unit)
-        .map(|card| (card, true));
-    let mut candidates: Vec<(TriggerPrice, &CardInstance, bool)> = Vec::new();
-    for (card, in_hand) in field.chain(hand) {
-        if has_staged_trigger(world, card) && !candidates.iter().any(|(key, _, _)| key.is_for(card)) {
-            candidates.push((TriggerPrice::key(card), card, in_hand));
+        .filter(|unit| has_staged_trigger(world, unit))
+        .map(|unit| (unit, false, false));
+    let hand_of = |kind: CardType| {
+        world.players[seat]
+            .hand
+            .iter()
+            .filter(move |card| {
+                card_type_of_face(world, &card.def_id, card.radiant) == kind
+                    && has_staged_trigger(world, card)
+            })
+            .map(move |card| (card, true, kind != CardType::Unit))
+    };
+    let backrow = [seat, seat.opponent()]
+        .into_iter()
+        .flat_map(|player| world.players[player].backrow.iter().flatten())
+        .filter(|card| answers_from_backrow(world, card, seat))
+        .map(|card| (card, false, true));
+    let mut candidates: Vec<(TriggerPrice, &CardInstance, bool, bool)> = Vec::new();
+    for (card, in_hand, from_backrow) in field
+        .chain(hand_of(CardType::Unit))
+        .chain(backrow)
+        .chain(hand_of(CardType::FieldSpell))
+    {
+        if !candidates.iter().any(|(key, ..)| key.is_for(card)) {
+            candidates.push((TriggerPrice::key(card), card, in_hand, from_backrow));
         }
     }
     if candidates.is_empty() {
@@ -5112,11 +5160,11 @@ pub fn trigger_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCount
     let sandbox = sandbox_copy(world);
     let probes = create_sub_counter(counter, AI_TRIGGER_PROBE_NODES);
     let mut priced = Vec::new();
-    for (key, card, in_hand) in candidates {
+    for (key, card, in_hand, from_backrow) in candidates {
         let probed = if in_hand {
-            spawned_trigger_probe(&sandbox, seat, card, &probes)
+            spawned_trigger_probe(&sandbox, seat, card, from_backrow, &probes)
         } else {
-            trigger_probe(&sandbox, seat, card, &probes)
+            trigger_probe(&sandbox, seat, card, from_backrow, &probes)
         };
         match probed {
             None => break,
@@ -5222,7 +5270,7 @@ pub fn play_trigger_prices(
 /// below 0; 0 for a card that does not answer a play, and for one standing animated, which `unit_worth`
 /// prices.
 fn play_trigger_price(state: &GameState, card: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
-    keyed_price(state, w.trigger, &prices.triggers, card, || {
+    keyed_price(state, w.trigger, &prices.play_triggers, card, || {
         answers_own_play(state, card) && animated_with_stats(state, card).is_none()
     })
     .max(0.0)

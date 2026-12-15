@@ -104,7 +104,7 @@ mod tests {
         fn r5237012_only_your_costs_and_the_enemys_attack_and_health() {
             let mut s = weapon_board(
                 "fvh092-helpful",
-                json!({ "hand": [{ "def": ID, "radiant": true }, BIG], "field": [BIG_ON_FIELD] }),
+                json!({ "hand": [card_spec(ID, true), BIG], "field": [BIG_ON_FIELD] }),
                 json!({ "hand": [BIG], "field": [BIG_ON_FIELD] }),
             );
             let mine = s.unit_at(P1, 1).id;
@@ -119,7 +119,7 @@ mod tests {
         fn r5237012_two_do_not_stack() {
             let mut s = weapon_board(
                 "fvh092-two-helpful",
-                json!({ "hand": [{ "def": ID, "radiant": true }, { "def": ID, "radiant": true }, BIG] }),
+                json!({ "hand": [card_spec(ID, true), card_spec(ID, true), BIG] }),
                 json!({ "hand": [BIG], "field": [BIG_ON_FIELD] }),
             );
             let theirs = s.unit_at(P2, 1).id;

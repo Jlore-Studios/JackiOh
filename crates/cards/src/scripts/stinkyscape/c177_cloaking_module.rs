@@ -26,7 +26,7 @@ mod tests {
 
     fn standing(radiant: bool, hand: Value, p2_hand: Value) -> Scenario {
         scenario(json!({
-            "p1": { "hand": hand, "field": [{ "def": MODULE, "radiant": radiant }], "mana": 10, "library": filler(4) },
+            "p1": { "hand": hand, "field": [card_spec(MODULE, radiant)], "mana": 10, "library": filler(4) },
             "p2": { "hand": p2_hand, "library": filler(4) },
         }))
     }

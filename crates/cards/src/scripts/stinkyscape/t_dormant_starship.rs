@@ -108,7 +108,7 @@ mod tests {
             "seed": seed,
             "active": "p1",
             "p1": { "hand": cards, "field": field, "library": crate::filler(4), "mana": 10 },
-            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -209,7 +209,7 @@ mod tests {
                 "library": crate::filler(4),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            "p2": idle(),
         }));
         // Overdrive dies, and Reborn returns it before its copy fuses (§4.5 step 4), so p1's rows are full when
         // the Starship is summoned. A piece builds its controller's ship (R2618000), so only a body that comes back leaves that side full.
@@ -328,7 +328,7 @@ mod tests {
             before + 1,
             "then the Capacitor's When launched"
         );
-        assert!(s.state().pending.is_none());
+        assert_no_prompt(&s);
     }
 
     #[test]

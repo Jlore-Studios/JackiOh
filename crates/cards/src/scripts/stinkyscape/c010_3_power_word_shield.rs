@@ -104,7 +104,7 @@ mod tests {
         fn gives_4_health_and_draws_2() {
             let mut s = scenario(json!({
                 "p1": {
-                    "hand": [{ "def": SHIELD, "radiant": true }, FILLER],
+                    "hand": [card_spec(SHIELD, true), FILLER],
                     "field": [VANILLA],
                     "library": [FILLER, FILLER, FILLER],
                 },

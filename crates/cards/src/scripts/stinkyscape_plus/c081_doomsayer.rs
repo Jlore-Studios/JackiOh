@@ -41,7 +41,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": {
-                "field": [{ "def": ID, "radiant": radiant }, UNIT, UNIT],
+                "field": [card_spec(ID, radiant), UNIT, UNIT],
                 "library": filler(10),
             },
             "p2": { "field": [UNIT], "library": filler(10) },
@@ -111,7 +111,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "doomsayer-dormant",
                     "p1": {
-                        "field": [{ "def": ID, "radiant": radiant }, { "def": UNIT, "slumber": {} }],
+                        "field": [card_spec(ID, radiant), { "def": UNIT, "slumber": {} }],
                         "library": filler(10),
                     },
                     "p2": { "field": [UNIT], "library": filler(10) },

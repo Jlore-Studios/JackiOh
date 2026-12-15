@@ -196,7 +196,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "field": [{ "def": BODY, "lane": 2 }, { "def": SECOND, "lane": 3 }, { "def": THIRD, "lane": 4 }],
                 "library": filler(8),
                 "mana": 4,
@@ -308,7 +308,7 @@ mod tests {
         crate::register_all();
         for radiant in [false, true] {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(8), "mana": 4 },
+                "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(8), "mana": 4 },
                 "p2": { "hand": [FILLER], "library": filler(8) },
             }));
             s.expect_refused_with(|s| s.play(ID, json!({ "zone": 1 })), "Tribute");
@@ -339,9 +339,9 @@ mod tests {
         for radiant in [false, true] {
             let mut s = scenario(json!({
                 "p1": {
-                    "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                    "hand": [card_spec(ID, radiant), FILLER],
                     "field": [{ "def": BODY, "lane": 2 }, { "def": SECOND, "lane": 3 }],
-                    "library": [FILLER, FILLER, FILLER, FILLER, { "def": ID, "radiant": radiant }],
+                    "library": [FILLER, FILLER, FILLER, FILLER, card_spec(ID, radiant)],
                     "mana": 2,
                 },
                 "p2": { "hand": [FILLER], "library": [FILLER, FILLER, FILLER, FILLER] },
@@ -483,7 +483,7 @@ mod tests {
         let mut s = board(false, "xxfreshjack-100");
         let from = s.events().len();
         s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
-        assert!(s.state().pending.is_none());
+        assert_no_prompt(&s);
         assert!(cast_since(&s, from).is_empty(), "an empty pool casts nothing");
         clear_overrides();
     }
@@ -498,7 +498,7 @@ mod tests {
         let mut s = board(false, "xxfreshjack-a-tier");
         let from = s.events().len();
         s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
-        assert!(s.state().pending.is_none());
+        assert_no_prompt(&s);
         assert!(cast_since(&s, from).is_empty(), "an empty pool casts nothing");
         let mut s = board(true, "xxfreshjack-a-tier-radiant");
         s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
@@ -573,7 +573,7 @@ mod tests {
         let mut s = board(false, "xxfreshjack-past-out");
         let from = s.events().len();
         s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
-        assert!(s.state().pending.is_none());
+        assert_no_prompt(&s);
         assert!(cast_since(&s, from).is_empty(), "an empty pool casts nothing");
         let mut s = board(true, "xxfreshjack-past-out-radiant");
         s.play(ID, json!({ "zone": 1, "tributes": BODIES }));

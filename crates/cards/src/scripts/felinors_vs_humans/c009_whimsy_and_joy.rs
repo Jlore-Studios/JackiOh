@@ -36,8 +36,8 @@ mod tests {
     fn added(radiant: bool) -> Vec<(String, bool)> {
         let mut s = scenario(json!({
             "seed": "whimsy-and-joy",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.play(ID, json!({}));
         s.hand(P1)

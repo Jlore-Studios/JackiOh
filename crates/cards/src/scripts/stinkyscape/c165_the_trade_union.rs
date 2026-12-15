@@ -46,7 +46,7 @@ mod tests {
                 "field": [{ "def": ID, "lane": 1, "radiant": radiant }],
                 "library": filler(6),
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -198,7 +198,7 @@ mod tests {
                 ],
                 "library": filler(6),
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         assert_eq!(trades_per_turn_of(s.state(), P1), 3, "the most holds, never a sum");
         let cards = held(&s, P1, FILLER);

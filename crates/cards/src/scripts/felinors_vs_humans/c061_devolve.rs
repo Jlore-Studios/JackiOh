@@ -46,8 +46,8 @@ mod tests {
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "seed": "devolve",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "field": [MENACE], "library": filler(4) },
-            "p2": { "hand": [FILLER], "field": [MENACE, { "def": RADIANT_FOE, "radiant": true }], "library": filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "field": [MENACE], "library": filler(4) },
+            "p2": { "hand": [FILLER], "field": [MENACE, card_spec(RADIANT_FOE, true)], "library": filler(4) },
         }))
     }
 
@@ -93,7 +93,7 @@ mod tests {
     fn devolved(radiant: bool, enemy: Value) -> CardInstance {
         let mut s = scenario(json!({
             "seed": "devolve-one",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(4) },
             "p2": { "hand": [FILLER], "field": [enemy], "library": filler(4) },
         }));
         let old = s.unit_at(P2, 1).id;
@@ -108,7 +108,7 @@ mod tests {
     fn transformed_into(radiant: bool, enemy: Value) -> String {
         let mut s = scenario(json!({
             "seed": "devolve-one",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(4) },
             "p2": { "hand": [FILLER], "field": [enemy], "library": filler(4) },
         }));
         s.play(ID, json!({}));
@@ -168,7 +168,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": "devolve-immutable",
             "p1": { "hand": [ID, FILLER], "library": filler(4) },
-            "p2": { "hand": [FILLER], "field": [{ "def": MENACE, "radiant": true }], "library": filler(4) },
+            "p2": { "hand": [FILLER], "field": [card_spec(MENACE, true)], "library": filler(4) },
         }));
         let immutable = s.unit_at(P2, 1);
         s.play(ID, json!({}));

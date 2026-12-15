@@ -46,7 +46,7 @@ mod tests {
             "p1": {
                 "hand": [FILLER],
                 "library": filler(4),
-                "field": [{ "def": ID, "radiant": radiant }],
+                "field": [card_spec(ID, radiant)],
             },
             "p2": p2,
         }))
@@ -60,7 +60,7 @@ mod tests {
 
     #[test]
     fn attacking_the_hero_or_a_unit_gains_one() {
-        let mut s = badger(false, json!({ "hand": [FILLER], "library": filler(4) }));
+        let mut s = badger(false, json!(idle()));
         s.attack(ID, "hero");
         assert_eq!(gained(&s).len(), 1, "the hero");
         assert!(!gained(&s)[0].radiant);
@@ -133,7 +133,7 @@ mod tests {
     fn its_death_fuses_nothing_it_is_no_starship_piece() {
         let mut s = scenario(json!({
             "p1": { "hand": [NETHER, FILLER], "library": filler(4), "field": [ID] },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         assert!(!has_keyword(&s.stats(ID).keywords, KeywordKind::StarshipPiece));
         s.play(NETHER, json!({}));
@@ -144,7 +144,7 @@ mod tests {
 
     #[test]
     fn radiant_radiant_resources() {
-        let mut s = badger(true, json!({ "hand": [FILLER], "library": filler(4) }));
+        let mut s = badger(true, json!(idle()));
         s.attack(ID, "hero");
         let in_hand = gained(&s);
         assert_eq!(in_hand.len(), 1);

@@ -50,7 +50,7 @@ mod tests {
     fn recalled(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "p1": {
-                "hand": [HIT_JOB, { "def": ID, "radiant": radiant }],
+                "hand": [HIT_JOB, card_spec(ID, radiant)],
                 "field": [FODDER],
                 "library": ["infiniteassault-097", FILLER, FILLER],
                 "mana": 10,
@@ -107,7 +107,7 @@ mod tests {
     fn r7239000_a_buffed_radiant_recall_adds_three_copies() {
         let mut s = scenario(json!({
             "p1": {
-                "hand": [HIT_JOB, { "def": ID, "radiant": true }],
+                "hand": [HIT_JOB, card_spec(ID, true)],
                 "field": [FODDER],
                 "library": ["infiniteassault-097", FILLER, FILLER],
                 "mana": 10,

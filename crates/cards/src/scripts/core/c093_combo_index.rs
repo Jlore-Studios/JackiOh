@@ -283,7 +283,7 @@ mod tests {
             scenario(json!({
                 "seed": seed,
                 "p1": {
-                    "backrow": [{ "def": COMBO_INDEX, "radiant": radiant }],
+                    "backrow": [card_spec(COMBO_INDEX, radiant)],
                     "hand": cards(&[&FODDER[..3], &HELD[..]]),
                     "library": ["core-016"],
                 },
@@ -902,7 +902,7 @@ mod tests {
         fn s8_start_of_turn_a_combo_fodder_is_added_to_your_hand() {
             let mut s = scenario(json!({
                 "seed": "core-093-radiant-start",
-                "p1": { "backrow": [{ "def": COMBO_INDEX, "radiant": true }], "hand": [], "library": ["core-016"] },
+                "p1": { "backrow": [card_spec(COMBO_INDEX, true)], "hand": [], "library": ["core-016"] },
                 "p2": { "hand": ["core-005"] },
             }));
 
@@ -932,7 +932,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "core-093-radiant-repeat",
                 "p1": {
-                    "backrow": [{ "def": COMBO_INDEX, "radiant": true }],
+                    "backrow": [card_spec(COMBO_INDEX, true)],
                     "hand": [],
                     "library": ["core-016", "core-010"],
                 },
@@ -949,7 +949,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "core-093-radiant-hand-cap",
                 "p1": {
-                    "backrow": [{ "def": COMBO_INDEX, "radiant": true }],
+                    "backrow": [card_spec(COMBO_INDEX, true)],
                     "hand": vec!["core-005"; HAND_CAP as usize],
                     "library": ["core-016"],
                 },
@@ -975,7 +975,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "core-093-radiant-same",
                 "p1": {
-                    "backrow": [{ "def": COMBO_INDEX, "radiant": true }],
+                    "backrow": [card_spec(COMBO_INDEX, true)],
                     "hand": [FODDER[1], HELD[0]],
                     "library": ["core-016"],
                 },
@@ -994,7 +994,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "core-093-radiant-terminal",
                 "p1": {
-                    "backrow": [{ "def": COMBO_INDEX, "radiant": true }],
+                    "backrow": [card_spec(COMBO_INDEX, true)],
                     "hand": [FODDER[1], HELD[0]],
                     "library": ["core-016"],
                 },
@@ -1038,7 +1038,7 @@ mod tests {
 
             s.play(COMBO_FODDER, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.expect_health(P2, 28);
             s.expect_health(P1, 22);
             assert_eq!(healed_on(&s, "hero-p1"), vec![2]);
@@ -1128,7 +1128,7 @@ mod tests {
         fn r275_the_radiant_face_deals_4_with_lifesteal_the_enemy_hero_loses_4_and_you_heal_4() {
             let mut s = scenario(json!({
                 "seed": "core-093-1-radiant",
-                "p1": { "hand": [{ "def": COMBO_FODDER, "radiant": true }, "core-005"], "health": 20 },
+                "p1": { "hand": [card_spec(COMBO_FODDER, true), "core-005"], "health": 20 },
                 "p2": { "hand": ["core-005"] },
             }));
             assert_eq!(s.hand(P1).first().map(|card| card.radiant), Some(true));
@@ -1148,7 +1148,7 @@ mod tests {
             // #61 Postdoc is 2/4: the radiant 4 kills it outright, where the base 2 would not.
             let mut s = scenario(json!({
                 "seed": "core-093-1-radiant-unit",
-                "p1": { "hand": [{ "def": COMBO_FODDER, "radiant": true }, "core-005"], "health": 20 },
+                "p1": { "hand": [card_spec(COMBO_FODDER, true), "core-005"], "health": 20 },
                 "p2": { "field": ["core-061"], "hand": ["core-005"] },
             }));
             let postdoc = s.unit(P2, 1);
@@ -1167,7 +1167,7 @@ mod tests {
         fn r85_armor_reduces_the_radiant_hit_and_the_heal_follows_what_landed() {
             let mut s = scenario(json!({
                 "seed": "core-093-1-radiant-armor",
-                "p1": { "hand": [{ "def": COMBO_FODDER, "radiant": true }, "core-005"], "health": 20 },
+                "p1": { "hand": [card_spec(COMBO_FODDER, true), "core-005"], "health": 20 },
                 "p2": { "hand": ["core-005"], "armor": 1 },
             }));
 

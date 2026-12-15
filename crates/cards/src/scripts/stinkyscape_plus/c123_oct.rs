@@ -96,7 +96,7 @@ mod tests {
     fn on_field(radiant: bool) -> Scenario {
         weapon_board(
             "s123",
-            json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+            json!({ "field": [card_spec(ID, radiant)] }),
             json!({ "field": [RANGER, RANGER] }),
         )
     }
@@ -104,7 +104,7 @@ mod tests {
     fn in_hand(radiant: bool) -> Scenario {
         weapon_board(
             "s123-tribute",
-            json!({ "hand": [{ "def": ID, "radiant": radiant }], "field": [FODDER, FODDER, FODDER], "library": filler(4) }),
+            json!({ "hand": [card_spec(ID, radiant)], "field": [FODDER, FODDER, FODDER], "library": filler(4) }),
             json!({}),
         )
     }
@@ -178,7 +178,7 @@ mod tests {
             let heal = if radiant { 16 } else { 8 };
             let mut s = weapon_board(
                 "s123-heal",
-                json!({ "health": 20, "field": [{ "def": ID, "radiant": radiant }, { "def": VANILLA, "lane": 2, "damage": 3 }] }),
+                json!({ "health": 20, "field": [card_spec(ID, radiant), { "def": VANILLA, "lane": 2, "damage": 3 }] }),
                 json!({}),
             );
             s.end_turn();
@@ -200,7 +200,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = weapon_board(
                 "s123-no-enemy-heal",
-                json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+                json!({ "field": [card_spec(ID, radiant)] }),
                 json!({ "health": 20, "field": [{ "def": VANILLA, "damage": 3 }] }),
             );
             let enemy = s.unit_at(P2, 1).id;
@@ -218,7 +218,7 @@ mod tests {
             let pool = if radiant { RADIANT_POOL } else { POOL };
             let mut s = weapon_board(
                 "s123-ally-soak",
-                json!({ "field": [{ "def": ID, "radiant": radiant }, { "def": VANILLA, "lane": 2 }] }),
+                json!({ "field": [card_spec(ID, radiant), { "def": VANILLA, "lane": 2 }] }),
                 json!({ "field": [RANGER] }),
             );
             let ally = s.unit_at(P1, 2).id;
@@ -239,7 +239,7 @@ mod tests {
             let pool = if radiant { RADIANT_POOL } else { POOL };
             let mut s = weapon_board(
                 "s123-enemy-soak",
-                json!({ "field": [{ "def": ID, "radiant": radiant }, { "def": VANILLA, "lane": 2 }] }),
+                json!({ "field": [card_spec(ID, radiant), { "def": VANILLA, "lane": 2 }] }),
                 json!({ "field": ["stand-in (1) 0/30"] }),
             );
             let ally = s.unit_at(P1, 2).id;

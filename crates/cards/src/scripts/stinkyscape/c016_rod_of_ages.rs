@@ -51,7 +51,7 @@ mod tests {
     use super::{ID, RADIANT_AT_KEYWORDS, script_v0_5_11o};
 
     fn played(radiant: bool, hand: Value) -> Scenario {
-        let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut cards = vec![json!(card_spec(ID, radiant))];
         cards.extend(hand.as_array().cloned().unwrap_or_default());
         cards.push(json!(FILLER));
         let mut s = crate::scenario(json!({

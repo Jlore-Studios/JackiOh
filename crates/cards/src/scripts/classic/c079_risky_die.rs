@@ -193,7 +193,7 @@ mod tests {
             let mut s = scenario(json!({ "p1": { "hand": [RISKY, VANILLA], "library": [HINDER, MENACE, STOCKPILE, FILLER] } }));
             s.play(RISKY, json!({}));
             // Hinder is cast on the first draw; its random discard (R682) takes the lone Vanilla, no prompt.
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             let round: GameState = serde_json::from_str(&serde_json::to_string(s.state()).expect("serializable"))
                 .expect("a state reads back");
             assert_eq!(&round, s.state());
@@ -270,7 +270,7 @@ mod tests {
 
         #[test]
         fn only_those_that_still_cost_2_or_more_are_exiled_a_2_card_kept_at_1_a_3_card_exiled() {
-            let mut s = scenario(json!({ "p1": { "hand": [{ "def": RISKY, "radiant": true }, VANILLA], "library": [ARMOR, MENACE, STOCKPILE] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [card_spec(RISKY, true), VANILLA], "library": [ARMOR, MENACE, STOCKPILE] } }));
             s.play(RISKY, json!({}));
             s.expect_in_zone(ARMOR, "hand")
                 .expect_in_zone(STOCKPILE, "hand")
@@ -280,7 +280,7 @@ mod tests {
 
         #[test]
         fn r386_its_threshold_steps_from_1_a_degrade_s_step_exiles_the_2_card_too() {
-            let mut s = scenario(json!({ "p1": { "hand": [{ "def": RISKY, "radiant": true }, VANILLA], "library": [ARMOR, FILLER, FILLER] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [card_spec(RISKY, true), VANILLA], "library": [ARMOR, FILLER, FILLER] } }));
             step_param(s.card_mut(RISKY), "threshold", -1);
             s.play(RISKY, json!({}));
             s.expect_in_zone(ARMOR, "exile");
@@ -288,7 +288,7 @@ mod tests {
 
         #[test]
         fn draws_3_and_a_card_cast_on_draw_is_still_none_of_them() {
-            let mut s = scenario(json!({ "p1": { "hand": [{ "def": RISKY, "radiant": true }, VANILLA], "library": [SUPER_VIRUS, ARMOR, FILLER, FILLER] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [card_spec(RISKY, true), VANILLA], "library": [SUPER_VIRUS, ARMOR, FILLER, FILLER] } }));
             s.play(RISKY, json!({}));
             s.expect_in_zone(SUPER_VIRUS, "graveyard").expect_in_zone(ARMOR, "hand");
         }

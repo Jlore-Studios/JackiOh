@@ -54,7 +54,7 @@ mod tests {
     fn armed(radiant: bool, active: &str, mana: i32) -> Scenario {
         scenario(json!({
             "active": active,
-            "p1": { "backrow": [{ "def": ID, "radiant": radiant }], "library": crate::filler(2) },
+            "p1": { "backrow": [card_spec(ID, radiant)], "library": crate::filler(2) },
             "p2": { "hand": [FILLER], "mana": mana, "library": crate::filler(2) },
         }))
     }

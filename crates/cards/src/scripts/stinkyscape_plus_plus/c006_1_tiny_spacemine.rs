@@ -25,7 +25,7 @@ mod tests {
             "p1": {
                 "hand": [HIT_JOB, ANCHOR],
                 "mana": 10,
-                "field": [{ "def": ID, "radiant": radiant }],
+                "field": [card_spec(ID, radiant)],
                 "library": filler(4),
             },
             "p2": { "hand": [ANCHOR], "field": [VANILLA, VANILLA], "library": filler(4) },

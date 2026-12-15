@@ -73,7 +73,7 @@ mod tests {
                 "library": crate::filler(4),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            "p2": idle(),
         }));
         s.end_turn();
         s
@@ -127,7 +127,7 @@ mod tests {
                     "library": crate::filler(4),
                     "mana": 10,
                 },
-                "p2": { "hand": [FILLER], "library": crate::filler(4) },
+                "p2": idle(),
             }));
             let cursor = before.state().rng_cursor;
             let mut s = before;
@@ -143,7 +143,7 @@ mod tests {
                     "library": crate::filler(4),
                     "mana": 10,
                 },
-                "p2": { "hand": [FILLER], "library": crate::filler(4) },
+                "p2": idle(),
             }));
             let cursor = empty.state().rng_cursor;
             empty.end_turn();

@@ -65,7 +65,7 @@ mod tests {
     /// p1 holds the Red Narcor and a filler (R82) at the harness's 4/4 mana, `LIBRARY` to draw from.
     fn in_hand(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": LIBRARY },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": LIBRARY },
         }))
     }
 

@@ -56,7 +56,7 @@ mod tests {
             seed,
             json!([{ "def": CRYSTAL, "lane": 1 }]),
             json!({
-                "hand": [{ "def": ID, "radiant": radiant }],
+                "hand": [card_spec(ID, radiant)],
                 "field": [{ "def": VANILLA, "lane": 3 }],
                 "health": 20,
             }),

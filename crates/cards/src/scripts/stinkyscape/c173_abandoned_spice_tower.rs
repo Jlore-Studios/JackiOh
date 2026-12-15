@@ -84,7 +84,7 @@ mod tests {
             "p1": {
                 "hand": filler(hand),
                 "library": filler(4),
-                "field": [{ "def": ID, "radiant": radiant }],
+                "field": [card_spec(ID, radiant)],
             },
             "p2": { "hand": [FILLER], "library": filler(4), "field": [BODY] },
         }))

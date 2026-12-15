@@ -64,12 +64,12 @@ mod tests {
     const PRINTED_TRIBUTE: i32 = 1;
 
     fn defining(radiant: bool, seed: &str, others: usize) -> Scenario {
-        let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(ID, radiant))];
         hand.extend((0..others).map(|_| json!(FILLER)));
         scenario(json!({
             "seed": seed,
             "p1": { "hand": hand, "library": filler(4), "mana": EMBIGGENED_MANA },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 

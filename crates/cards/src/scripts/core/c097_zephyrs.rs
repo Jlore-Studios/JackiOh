@@ -211,7 +211,7 @@ mod tests {
             let picked = s.prompt_modes().into_iter().next().unwrap_or_default();
             s.answer(json!(picked));
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             let held: Vec<CardInstance> = s.hand(P1).into_iter().filter(|card| card.def_id == picked).collect();
             assert_eq!(held.len(), 1);
             assert!(!held[0].radiant);

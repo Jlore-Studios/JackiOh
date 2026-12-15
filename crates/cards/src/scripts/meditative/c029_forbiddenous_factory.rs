@@ -98,7 +98,7 @@ mod tests {
         fn issue_3138_it_costs_2_on_both_faces() {
             for radiant in [false, true] {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": FACTORY, "radiant": radiant }, FREE], "library": filler(6) },
+                    "p1": { "hand": [card_spec(FACTORY, radiant), FREE], "library": filler(6) },
                     "p2": { "hand": [FILLER], "library": filler(6) },
                 }));
                 crate::expect_costs(&mut s, FACTORY, 2, json!({}));

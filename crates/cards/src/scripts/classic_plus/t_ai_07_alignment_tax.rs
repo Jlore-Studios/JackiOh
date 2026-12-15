@@ -175,7 +175,7 @@ mod tests {
 
             #[test]
             fn r48_their_cards_cost_2_more_during_their_next_turn_and_nothing_before_or_after() {
-                let mut s = setup(vec![json!({ "def": TAX, "radiant": true })], json!({}));
+                let mut s = setup(vec![json!(card_spec(TAX, true))], json!({}));
                 s.play(TAX, json!({}));
                 assert_eq!(price_of(&s, P2, VANILLA), 1);
                 s.end_turn();

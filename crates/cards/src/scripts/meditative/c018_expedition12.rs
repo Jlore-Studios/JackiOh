@@ -251,7 +251,7 @@ mod tests {
             let mut s = board(json!([
                 EXPEDITION,
                 FILLER,
-                { "def": VANILLA, "radiant": true },
+                card_spec(VANILLA, true),
             ]));
             let offered_ids = offered(&s);
             assert!(!offered_ids.contains(&s.card(EXPEDITION).id.clone()));
@@ -315,7 +315,7 @@ mod tests {
         fn r1563001_cleave_makes_the_cards_beside_the_pick_radiant_too() {
             crate::register_all();
             let mut s = board(json!([
-                { "def": EXPEDITION, "radiant": true },
+                card_spec(EXPEDITION, true),
                 VANILLA,
                 FILLER,
                 TIMMY,
@@ -326,7 +326,7 @@ mod tests {
             assert!(s.card(VANILLA).radiant, "the card before it");
             assert!(s.card(TIMMY).radiant, "the card after it");
             assert!(!s.card(MENACE).radiant, "two away stays");
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.state().players.p1.mana.next_turn_mod, -2);
         }
 
@@ -335,8 +335,8 @@ mod tests {
         fn r4783031_cleave_buffs_the_pick_and_each_card_beside_it_once() {
             crate::register_all();
             let mut s = board(json!([
-                { "def": EXPEDITION, "radiant": true },
-                { "def": VANILLA, "radiant": true },
+                card_spec(EXPEDITION, true),
+                card_spec(VANILLA, true),
                 FILLER,
                 TIMMY,
                 MENACE,
@@ -357,7 +357,7 @@ mod tests {
         #[test]
         fn r1563001_a_pick_at_the_end_of_the_hand_has_one_card_beside_it() {
             crate::register_all();
-            let mut s = board(json!([{ "def": EXPEDITION, "radiant": true }, MENACE, VANILLA, FILLER]));
+            let mut s = board(json!([card_spec(EXPEDITION, true), MENACE, VANILLA, FILLER]));
             s.play(EXPEDITION, pick::targets(pick::card(&s, FILLER)));
             assert!(s.card(FILLER).radiant);
             assert!(s.card(VANILLA).radiant);
@@ -372,7 +372,7 @@ mod tests {
         fn r767000_the_kept_faces_make_cards_radiant_and_buff_none() {
             crate::under_kept(EXPEDITION, script_v0_6_13h(), || {
                 for radiant in [false, true] {
-                    let mut s = board(json!([{ "def": EXPEDITION, "radiant": radiant }, VANILLA, FILLER, TIMMY]));
+                    let mut s = board(json!([card_spec(EXPEDITION, radiant), VANILLA, FILLER, TIMMY]));
                     s.play(EXPEDITION, pick::targets(pick::card(&s, FILLER)));
                     assert!(s.card(FILLER).radiant, "radiant {radiant}: the pick");
                     assert_eq!(s.card(VANILLA).radiant, radiant, "the Cleave on the Radiant face alone");
@@ -399,7 +399,7 @@ mod tests {
         #[test]
         fn r844_r767000_the_kept_base_face_makes_a_non_radiant_pick_radiant_and_loses_next_turns_refresh() {
             crate::under_kept(EXPEDITION, script_v0_4_0f(), || {
-                let mut s = board(json!([EXPEDITION, FILLER, { "def": VANILLA, "radiant": true }]));
+                let mut s = board(json!([EXPEDITION, FILLER, card_spec(VANILLA, true)]));
                 assert_eq!(offered(&s), vec![s.card(FILLER).id.clone()], "only the other non-Radiant card");
                 s.play(EXPEDITION, pick::targets(pick::card(&s, FILLER)));
                 assert!(s.card(FILLER).radiant, "the pick becomes Radiant");
@@ -417,7 +417,7 @@ mod tests {
         #[test]
         fn r767000_the_kept_radiant_face_echoes_once_with_a_fresh_pick_and_no_cleave() {
             crate::under_kept(EXPEDITION, script_v0_4_0f(), || {
-                let mut s = board(json!([{ "def": EXPEDITION, "radiant": true }, FILLER, MENACE]));
+                let mut s = board(json!([card_spec(EXPEDITION, true), FILLER, MENACE]));
                 s.play(EXPEDITION, pick::targets(pick::card(&s, FILLER)));
                 assert!(s.card(FILLER).radiant);
                 assert!(!s.card(MENACE).radiant, "no Cleave reaches the card beside the pick");
@@ -425,7 +425,7 @@ mod tests {
                 let menace = s.card(MENACE).id.clone();
                 s.answer(pick::id(&menace));
                 assert!(s.card(MENACE).radiant);
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
             });
         }
     }

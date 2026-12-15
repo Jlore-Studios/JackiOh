@@ -133,7 +133,7 @@ mod tests {
     }
 
     fn mind_control(radiant: bool) -> Value {
-        json!({ "def": MIND_CONTROL, "radiant": radiant })
+        json!(card_spec(MIND_CONTROL, radiant))
     }
 
     fn radiant_mind_control() -> Value {

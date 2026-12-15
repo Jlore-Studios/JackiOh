@@ -86,7 +86,7 @@ mod tests {
     fn issue_3138_r3039001_r4285000_it_is_played_from_the_graveyard_once_at_1_on_both_faces() {
         for radiant in [false, true] {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": LASH, "radiant": radiant }, FILLER], "field": [{ "def": BODY, "lane": 1 }] },
+                "p1": { "hand": [card_spec(LASH, radiant), FILLER], "field": [{ "def": BODY, "lane": 1 }] },
                 "p2": { "hand": [FILLER], "field": [{ "def": BODY, "lane": 1 }] },
             }));
             let (own, enemy) = (s.unit(P1, 1).expect("own").id, s.unit(P2, 1).expect("enemy").id);
@@ -119,7 +119,7 @@ mod tests {
             let mut s = scenario(json!({
                 "p1": {
                     "health": 20,
-                    "hand": [{ "def": LASH, "radiant": radiant }, FILLER],
+                    "hand": [card_spec(LASH, radiant), FILLER],
                     "field": [{ "def": BODY, "lane": 1 }],
                 },
                 "p2": { "hand": [FILLER], "field": [{ "def": ARMORED, "lane": 1 }] },
@@ -151,7 +151,7 @@ mod tests {
     fn r4285000_r3138000_both_prices_are_at_least_1_from_the_graveyard_and_0_from_hand() {
         for radiant in [false, true] {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": LASH, "radiant": radiant }, FILLER], "graveyard": [{ "def": LASH, "radiant": radiant }] },
+                "p1": { "hand": [card_spec(LASH, radiant), FILLER], "graveyard": [card_spec(LASH, radiant)] },
                 "p2": { "hand": [FILLER] },
             }));
             let state = s.state().clone();
@@ -249,7 +249,7 @@ mod tests {
     #[test]
     fn radiant_echo_1_hits_every_unit_twice() {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": LASH, "radiant": true }, FILLER], "field": [BODY] },
+            "p1": { "hand": [card_spec(LASH, true), FILLER], "field": [BODY] },
             "p2": { "hand": [FILLER], "field": [BODY] },
         }));
         s.play(LASH, json!({}));
@@ -264,7 +264,7 @@ mod tests {
     #[test]
     fn r1179000_radiant_an_embiggened_play_repeats_embiggened() {
         let mut s = scenario(json!({
-            "p1": { "health": 20, "hand": [{ "def": LASH, "radiant": true }, FILLER], "field": [BODY] },
+            "p1": { "health": 20, "hand": [card_spec(LASH, true), FILLER], "field": [BODY] },
             "p2": { "hand": [FILLER], "field": [ARMORED] },
         }));
         s.play(LASH, json!({ "embiggen": true }));

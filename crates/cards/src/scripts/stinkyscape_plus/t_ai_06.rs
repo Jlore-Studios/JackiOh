@@ -64,7 +64,7 @@ mod tests {
     }
 
     fn cast(radiant: bool, rest: &[&str]) -> Scenario {
-        let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(ID, radiant))];
         hand.extend(rest.iter().map(|id| json!(id)));
         let mut s = weapon_board("s-t-ai-06", json!({ "hand": hand, "mana": 10 }), json!({}));
         s.play(ID, json!({}));
@@ -96,7 +96,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = weapon_board(
                 "s-t-ai-06-p2",
-                json!({ "hand": [{ "def": ID, "radiant": radiant }, SMALL, MIDDLE, LARGE], "mana": 10 }),
+                json!({ "hand": [card_spec(ID, radiant), SMALL, MIDDLE, LARGE], "mana": 10 }),
                 json!({ "hand": [SMALL, MIDDLE, LARGE] }),
             );
             let theirs: Vec<String> = s.hand(P2).into_iter().map(|card| card.id).collect();

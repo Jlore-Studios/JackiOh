@@ -71,7 +71,7 @@ mod tests {
         scenario(json!({
             "seed": "splicing-matrix",
             "p1": { "hand": [ID, FILLER], "library": filler(4), "mana": 10 },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -87,11 +87,11 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "splicing-matrix-faces",
                 "p1": {
-                    "field": [{ "def": ID, "radiant": radiant }],
+                    "field": [card_spec(ID, radiant)],
                     "hand": [FILLER],
                     "library": filler(4),
                 },
-                "p2": { "hand": [FILLER], "library": filler(4) },
+                "p2": idle(),
             }));
             let matrix = s.unit_at(P1, 1).id;
             s.expect_stats(matrix.as_str(), json!({ "attack": size, "health": size }));

@@ -54,7 +54,7 @@ mod tests {
     const UNTAGGED: &str = "core-019"; // Midrange Menace: no tag
 
     fn board(radiant: bool, mine: Value, theirs: Value) -> Scenario {
-        let mut field = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut field = vec![json!(card_spec(ID, radiant))];
         field.extend(mine.as_array().cloned().unwrap_or_default());
         scenario(json!({
             "p1": { "hand": [HIT_JOB, FILLER], "field": field, "mana": 10, "library": crate::filler(4) },
@@ -126,7 +126,7 @@ mod tests {
 
         #[test]
         fn a_unit_with_both_tags_counts_once() {
-            let mut s = board(true, json!([{ "def": ID, "radiant": true }]), json!([]));
+            let mut s = board(true, json!([card_spec(ID, true)]), json!([]));
             s.expect_stats(cosplayer(&s), json!({ "attack": 4 + 2, "health": 4 + 2 }));
         }
 

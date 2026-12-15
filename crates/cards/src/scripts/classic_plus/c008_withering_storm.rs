@@ -272,7 +272,7 @@ mod tests {
             s.play(STORM, json!({}));
 
             // Base Hinder's discard is random (R682): the draw's cast opens no prompt.
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             let as_json = serde_json::to_value(s.state()).unwrap();
             let revived: GameState = serde_json::from_value(as_json.clone()).unwrap();
             assert_eq!(serde_json::to_value(&revived).unwrap(), as_json);

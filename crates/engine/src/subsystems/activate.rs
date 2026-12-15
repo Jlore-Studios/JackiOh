@@ -42,7 +42,7 @@ use crate::targeting_point::pay_targeting_discards;
 use crate::tuning::tuned_count;
 use crate::wire::{
     ActionBody, ActivationSource, ActivationView, CardType, CounterKind, GameEvent, Keyword, KeywordKind,
-    ManaSpentFor, Phase, PlayerId, Row, Selection, ZoneName,
+    ManaSpentFor, Phase, PlayerId, Row, Selection, ZoneName, is_player_id,
 };
 use crate::work::{paused, push_work};
 use crate::zones::{active_units_of, acts_on_field, slot_of};
@@ -1165,11 +1165,7 @@ fn run_from(data: &IndexMap<String, Value>) -> Option<ActivationRun> {
     if !raw.is_object() && !raw.is_array() {
         return None;
     }
-    let player = match raw.get("player").and_then(Value::as_str) {
-        Some("p1") => PlayerId::P1,
-        Some("p2") => PlayerId::P2,
-        _ => return None,
-    };
+    let player = is_player_id(raw.get("player"))?;
     let instance_id = raw.get("instanceId").and_then(Value::as_str)?.to_string();
     let def_id = raw.get("defId").and_then(Value::as_str)?.to_string();
     let ability = raw.get("ability").and_then(Value::as_str)?.to_string();

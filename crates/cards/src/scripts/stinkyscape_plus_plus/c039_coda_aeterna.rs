@@ -108,7 +108,7 @@ mod tests {
     /// p1's turn: Coda Aeterna (`radiant`) in hand beside a face-up Field Spell and a face-down Trap.
     fn casting(radiant: bool, p1: Value) -> Scenario {
         let base = json!({
-            "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+            "hand": [card_spec(ID, radiant), FILLER],
             "backrow": [{ "def": FIELD_SPELL, "faceUp": true }, { "def": TRAP, "faceUp": false }],
             "library": filler(4),
             "mana": 10,
@@ -141,7 +141,7 @@ mod tests {
     fn its_faces_are_10_10_and_20_20() {
         for (radiant, size) in [(false, 10), (true, 20)] {
             let mut s = against(
-                json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+                json!({ "field": [card_spec(ID, radiant)] }),
                 json!([FILLER]),
             );
             let coda = s.unit_at(P1, 1).id;
@@ -279,7 +279,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "coda-aeterna-activate",
                 "p1": p1,
-                "p2": { "hand": [FILLER], "library": filler(4) },
+                "p2": idle(),
             }));
             for player in [P1, P2] {
                 s.state_mut().players[player].auto_end_turn = Some(false);
@@ -289,7 +289,7 @@ mod tests {
 
         #[test]
         fn r5687002_radiant_its_activate_destroys_it_and_its_death_wins_on_an_empty_side() {
-            let mut s = own_turn(json!({ "field": [{ "def": ID, "radiant": true }] }));
+            let mut s = own_turn(json!({ "field": [card_spec(ID, true)] }));
             let coda = s.unit_at(P1, 1).id;
             s.activate(coda.as_str(), json!({}));
             s.expect_in_zone(coda.as_str(), "graveyard");
@@ -298,7 +298,7 @@ mod tests {
 
         #[test]
         fn r7053001_radiant_its_activate_made_win_names_it() {
-            let mut s = own_turn(json!({ "field": [{ "def": ID, "radiant": true }] }));
+            let mut s = own_turn(json!({ "field": [card_spec(ID, true)] }));
             let coda = s.unit_at(P1, 1).id;
             s.activate(coda.as_str(), json!({}));
             let result = s.state().result.expect("the game is over");
@@ -308,7 +308,7 @@ mod tests {
 
         #[test]
         fn r5687002_radiant_its_activate_with_a_card_in_hand_destroys_it_and_wins_nothing() {
-            let mut s = own_turn(json!({ "field": [{ "def": ID, "radiant": true }], "hand": [FILLER] }));
+            let mut s = own_turn(json!({ "field": [card_spec(ID, true)], "hand": [FILLER] }));
             let coda = s.unit_at(P1, 1).id;
             s.activate(coda.as_str(), json!({}));
             s.expect_in_zone(coda.as_str(), "graveyard");
@@ -327,7 +327,7 @@ mod tests {
         #[test]
         fn r5687002_played_last_its_cry_clears_the_backrow_and_its_activate_wins() {
             let mut s = own_turn(json!({
-                "hand": [{ "def": ID, "radiant": true }],
+                "hand": [card_spec(ID, true)],
                 "backrow": [{ "def": FIELD_SPELL, "faceUp": true }],
                 "mana": 10,
             }));

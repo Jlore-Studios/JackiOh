@@ -58,7 +58,7 @@ mod tests {
     const BIG_WALL: &str = "stand-in (4) 14/14";
 
     fn board(radiant: bool, p1_field: Vec<Value>, p2_field: Vec<Value>) -> Scenario {
-        let mut field = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut field = vec![json!(card_spec(ID, radiant))];
         field.extend(p1_field);
         scenario(json!({
             "p1": { "hand": [VANILLA], "field": field, "library": crate::filler(4) },
@@ -173,7 +173,7 @@ mod tests {
             assert!(imps[0].radiant);
             assert_eq!(s.unit_at(P1, 2).id, imps[0].id);
             s.expect_stats(&imps[0], json!({ "attack": 2, "health": 2 }));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
         }
     }
 }

@@ -45,7 +45,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": "the-generator",
             "active": active,
-            "p1": { "field": [{ "def": ID, "radiant": radiant }], "library": [DEALT, DEALT] },
+            "p1": { "field": [card_spec(ID, radiant)], "library": [DEALT, DEALT] },
             "p2": { "library": [DEALT, DEALT] },
         }));
         s.start_turn();

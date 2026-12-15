@@ -136,8 +136,8 @@ mod tests {
     fn quiet(seed: &str) -> Scenario {
         scenario(json!({
             "seed": seed,
-            "p1": { "hand": [FILLER], "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p1": idle(),
+            "p2": idle(),
         }))
     }
 
@@ -145,7 +145,7 @@ mod tests {
     fn cast_bottle(s: &mut Scenario, radiant: bool) -> CardInstance {
         let _ = apply_for_p1(
             s,
-            &[cast_new(json_as(json!({ "def": BOTTLE, "radiant": radiant })))],
+            &[cast_new(json_as(json!(card_spec(BOTTLE, radiant))))],
         );
         let new_card = s.hand(P1).last().cloned().expect("the card it added");
         s.state_mut().players.p1.hand.pop();
@@ -208,7 +208,7 @@ mod tests {
                         "hand": [{ "def": STOCKPILE }, FILLER],
                         "library": [{ "def": BOTTLE }, FILLER, FILLER, FILLER],
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.play(STOCKPILE, json!({}));
                 let hand = s.hand(P1);
@@ -235,7 +235,7 @@ mod tests {
                         "hand": [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER],
                         "library": [{ "def": BOTTLE }, FILLER],
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.end_turn();
                 s.end_turn();
@@ -282,7 +282,7 @@ mod tests {
                         "hand": [{ "def": BOTTLE }, FILLER],
                         "library": filler(4),
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 let held = s
                     .hand(P1)
@@ -438,7 +438,7 @@ mod tests {
                         "hand": [{ "def": STOCKPILE }, FILLER],
                         "library": [{ "def": BOTTLE }, FILLER, FILLER, FILLER],
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.play(STOCKPILE, json!({}));
                 assert_eq!(s.hand(P1).len(), 3);
@@ -530,9 +530,9 @@ mod tests {
                     "seed": "bottle-radiant",
                     "p1": {
                         "hand": [{ "def": STOCKPILE }, FILLER],
-                        "library": [{ "def": BOTTLE, "radiant": true }, FILLER, FILLER, FILLER],
+                        "library": [card_spec(BOTTLE, true), FILLER, FILLER, FILLER],
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.play(STOCKPILE, json!({}));
                 let hand = s.hand(P1);

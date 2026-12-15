@@ -41,7 +41,7 @@ mod tests {
     /// p1 holds the Trainer, a Human in lane 1 and a Felinor in lane 2; p2 a Human in lane 1.
     fn trainer(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": TRAINER, "radiant": radiant }, FILLER], "field": [HUMAN, BEAST] },
+            "p1": { "hand": [card_spec(TRAINER, radiant), FILLER], "field": [HUMAN, BEAST] },
             "p2": { "hand": [FILLER], "field": [HUMAN] },
         }))
     }
@@ -144,7 +144,7 @@ mod tests {
         #[test]
         fn r2196000_the_radiant_face_cannot_pick_itself() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": TRAINER, "radiant": true }, FILLER], "field": [BEAST] },
+                "p1": { "hand": [card_spec(TRAINER, true), FILLER], "field": [BEAST] },
                 "p2": { "hand": [FILLER] },
             }));
             let me = s.card(TRAINER).id.clone();

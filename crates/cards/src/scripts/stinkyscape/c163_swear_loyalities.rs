@@ -178,7 +178,7 @@ mod tests {
     /// Swear Loyalities in P1's hand before `hand`; `library` is P1's.
     fn board(radiant: bool, hand: Value, library: Value) -> Scenario {
         crate::register_all();
-        let mut held = vec![json!({ "def": SWEAR, "radiant": radiant })];
+        let mut held = vec![json!(card_spec(SWEAR, radiant))];
         held.extend(hand.as_array().cloned().unwrap_or_default());
         scenario(json!({
             "p1": { "hand": held, "library": library },
@@ -228,7 +228,7 @@ mod tests {
         let others = json!([SCORNBOI, PARAGON_MK1, ETHICS]);
         let mut s = scenario(json!({
             "p1": {
-                "hand": [{ "def": SWEAR, "radiant": radiant }, FILLER],
+                "hand": [card_spec(SWEAR, radiant), FILLER],
                 "field": [PARAGON_MK1],
                 "graveyard": [FRESH_JACK],
             },

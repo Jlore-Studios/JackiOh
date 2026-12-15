@@ -37,7 +37,7 @@ mod tests {
     const PRIME_TWO: &str = "classicplus-046-1";
 
     fn fruited(radiant: bool, seed: Option<&str>, fillers: Option<usize>) -> Scenario {
-        let mut hand = vec![json!({ "def": FRUIT, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(FRUIT, radiant))];
         hand.extend((0..fillers.unwrap_or(1)).map(|_| json!(FILLER)));
         let mut opts = json!({
             "p1": { "hand": hand },

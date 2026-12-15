@@ -48,7 +48,7 @@ mod tests {
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "seed": "pip",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "field": [FIGHTER], "library": filler(8), "mana": 10 },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "field": [FIGHTER], "library": filler(8), "mana": 10 },
             "p2": { "hand": [FILLER], "field": [PREY], "library": filler(8) },
         }))
     }
@@ -118,7 +118,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = scenario(json!({
                 "seed": "pip-enemy",
-                "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "field": [PREY], "library": filler(8), "mana": 10 },
+                "p1": { "hand": [card_spec(ID, radiant), FILLER], "field": [PREY], "library": filler(8), "mana": 10 },
                 "p2": { "hand": [FILLER], "field": [FIGHTER], "library": filler(8) },
             }));
             let prey = s.unit_at(P1, 1).id;

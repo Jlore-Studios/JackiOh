@@ -54,7 +54,7 @@ mod tests {
     fn golem_board(seed: &str, radiant: bool, mana: i32) -> Scenario {
         weapon_board(
             seed,
-            json!({ "field": [{ "def": ID, "radiant": radiant }], "hand": [FILLER], "mana": mana }),
+            json!({ "field": [card_spec(ID, radiant)], "hand": [FILLER], "mana": mana }),
             json!({ "field": [ATTACKER], "hand": [FILLER] }),
         )
     }

@@ -70,7 +70,7 @@ mod tests {
         scenario(json!({
             "seed": "pressure-plate",
             "active": "p2",
-            "p1": { "backrow": [{ "def": ID, "radiant": radiant }], "hand": [STOCKPILE], "library": filler(4) },
+            "p1": { "backrow": [card_spec(ID, radiant)], "hand": [STOCKPILE], "library": filler(4) },
             "p2": { "hand": [STOCKPILE, WALL], "field": field, "library": filler(4) },
         }))
     }

@@ -71,7 +71,7 @@ mod tests {
 
         #[test]
         fn radiant_gives_plus_2_plus_2_to_every_unit_you_control_the_new_tokens_included() {
-            let mut s = scenario(json!({ "p1": { "hand": [{ "def": FRIEND, "radiant": true }], "field": [TIMMY], "mana": 4 } }));
+            let mut s = scenario(json!({ "p1": { "hand": [card_spec(FRIEND, true)], "field": [TIMMY], "mana": 4 } }));
 
             s.play(FRIEND, json!({}));
 
@@ -88,7 +88,7 @@ mod tests {
         #[test]
         fn radiant_buffs_your_units_only() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": FRIEND, "radiant": true }], "mana": 4 },
+                "p1": { "hand": [card_spec(FRIEND, true)], "mana": 4 },
                 "p2": { "field": [TIMMY] },
             }));
 
@@ -103,7 +103,7 @@ mod tests {
         #[test]
         fn radiant_still_buffs_your_board_when_it_is_full_and_no_token_can_enter() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": FRIEND, "radiant": true }], "field": [TIMMY, TIMMY, TIMMY, TIMMY, TIMMY], "mana": 4 },
+                "p1": { "hand": [card_spec(FRIEND, true)], "field": [TIMMY, TIMMY, TIMMY, TIMMY, TIMMY], "mana": 4 },
             }));
 
             s.play(FRIEND, json!({}));
@@ -118,7 +118,7 @@ mod tests {
         fn r386_an_upgrade_gives_3_3_and_a_degrade_1_1() {
             for (upgrade, buff) in [(true, 3), (false, 1)] {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": FRIEND, "radiant": true }], "field": [TIMMY, TIMMY, TIMMY, TIMMY, TIMMY], "mana": 4 },
+                    "p1": { "hand": [card_spec(FRIEND, true)], "field": [TIMMY, TIMMY, TIMMY, TIMMY, TIMMY], "mana": 4 },
                 }));
                 let moved = if upgrade {
                     crate::upgrade_number(&mut s, FRIEND, "buff")

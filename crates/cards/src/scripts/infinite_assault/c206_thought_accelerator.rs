@@ -54,11 +54,11 @@ mod tests {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [SLEEPER, { "def": ID, "radiant": radiant }, FILLER],
+                "hand": [SLEEPER, card_spec(ID, radiant), FILLER],
                 "library": crate::filler(4),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            "p2": idle(),
         }));
         s.play(SLEEPER, json!({ "zone": 1 }));
         assert!(is_slumbering(&s.unit_at(P1, 1)), "Dormant as it lands");

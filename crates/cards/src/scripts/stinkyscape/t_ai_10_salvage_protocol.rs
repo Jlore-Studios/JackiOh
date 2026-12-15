@@ -43,7 +43,7 @@ mod tests {
     fn killed(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "field": [{ "def": SALVAGE, "radiant": radiant }], "hand": [HIT_JOB, FILLER], "mana": 10 },
+            "p1": { "field": [card_spec(SALVAGE, radiant)], "hand": [HIT_JOB, FILLER], "mana": 10 },
         }));
         let id = s.unit_at(P1, 1).id;
         s.play(HIT_JOB, json!({ "targets": pick::id(&id) }));
@@ -96,7 +96,7 @@ mod tests {
 
     #[test]
     fn radiant_2_4_and_a_radiant_piece() {
-        let mut s = scenario(json!({ "p1": { "field": [{ "def": SALVAGE, "radiant": true }] } }));
+        let mut s = scenario(json!({ "p1": { "field": [card_spec(SALVAGE, true)] } }));
         s.expect_stats(SALVAGE, json!({ "attack": 2, "health": 4 }));
         let s = killed(true, "salvage-radiant");
         let added = salvaged(&s);

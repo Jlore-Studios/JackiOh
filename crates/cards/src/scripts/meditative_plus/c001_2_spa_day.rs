@@ -40,7 +40,7 @@ mod tests {
     fn spa(seed: &str, radiant: bool, library: Value) -> Scenario {
         scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": library },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": library },
             "p2": { "hand": [FILLER], "library": [FILLER, FILLER, FILLER] },
         }))
     }

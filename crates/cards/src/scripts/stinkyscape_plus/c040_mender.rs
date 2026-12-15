@@ -69,7 +69,7 @@ mod tests {
             seed,
             json!({
                 "mana": 10,
-                "hand": [{ "def": ID, "radiant": radiant }],
+                "hand": [card_spec(ID, radiant)],
                 "field": [BODY, BODY, BODY, BODY],
                 "library": filler(6),
             }),

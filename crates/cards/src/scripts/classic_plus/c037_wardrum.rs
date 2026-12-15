@@ -246,7 +246,7 @@ mod tests {
     fn issue_3951_it_costs_2_and_issue_4440_enters_the_field_with_no_divine_shield_on_both_faces() {
         for (radiant, health) in [(false, 4), (true, 8)] {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": WARDRUM, "radiant": radiant }, FILLER], "library": LIBRARY },
+                "p1": { "hand": [card_spec(WARDRUM, radiant), FILLER], "library": LIBRARY },
                 "p2": { "hand": [FILLER] },
             }));
             crate::expect_costs(&mut s, WARDRUM, 2, json!({}));
@@ -269,7 +269,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = scenario(json!({
                 "p1": {
-                    "hand": [{ "def": WARDRUM, "radiant": radiant }, REPLENISH, REPLENISH, REPLENISH],
+                    "hand": [card_spec(WARDRUM, radiant), REPLENISH, REPLENISH, REPLENISH],
                     "library": LIBRARY,
                 },
                 "p2": { "hand": [FILLER] },
@@ -280,7 +280,7 @@ mod tests {
         }
         for radiant in [false, true] {
             let mut s = scenario(json!({
-                "p1": { "field": [{ "def": WARDRUM, "radiant": radiant }], "hand": [FILLER] },
+                "p1": { "field": [card_spec(WARDRUM, radiant)], "hand": [FILLER] },
                 "p2": { "field": [{ "def": MENACE, "lane": 1 }], "hand": [FILLER] },
             }));
             let wardrum = s.card(WARDRUM).clone();
@@ -566,7 +566,7 @@ mod tests {
         #[test]
         fn end_of_turn_casts_a_copy_of_the_one_spell_played_this_turn_by_definition_and_face() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": BONE_STORM, "radiant": true }, FILLER], "field": [WARDRUM], "library": LIBRARY },
+                "p1": { "hand": [card_spec(BONE_STORM, true), FILLER], "field": [WARDRUM], "library": LIBRARY },
                 "p2": { "hand": [FILLER], "field": [MENACE], "library": LIBRARY },
             }));
             s.play(BONE_STORM, json!({})); // Radiant: Echo, 2 hits on each enemy.
@@ -679,7 +679,7 @@ mod tests {
             let mut s = scenario(json!({
                 "p1": {
                     "hand": [BONE_STORM, MANA_WELL, SHEEPISH, VANILLA, FILLER],
-                    "field": [{ "def": WARDRUM, "radiant": true }],
+                    "field": [card_spec(WARDRUM, true)],
                     "library": LIBRARY,
                     "mana": 8,
                 },
@@ -735,7 +735,7 @@ mod tests {
                     "turn": turn,
                     "p1": {
                         "hand": hand,
-                        "field": [{ "def": WARDRUM, "radiant": true }],
+                        "field": [card_spec(WARDRUM, true)],
                         "library": LIBRARY,
                         "mana": 8,
                     },
@@ -768,7 +768,7 @@ mod tests {
         #[test]
         fn a_copy_that_needs_a_target_asks_its_caster_the_paused_sequence_survives_json_and_goes_on() {
             let mut s = scenario(json!({
-                "p1": { "hand": [LUNAR, BONE_STORM, FILLER], "field": [{ "def": WARDRUM, "radiant": true }], "library": LIBRARY, "mana": 8 },
+                "p1": { "hand": [LUNAR, BONE_STORM, FILLER], "field": [card_spec(WARDRUM, true)], "library": LIBRARY, "mana": 8 },
                 "p2": { "hand": [FILLER], "field": [MENACE], "library": LIBRARY },
             }));
             s.play(LUNAR, pick::targets(pick::hero("p2")));
@@ -803,7 +803,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = scenario(json!({
                 "p1": {
-                    "hand": [{ "def": WARDRUM, "radiant": radiant }, REPLENISH, REPLENISH, REPLENISH],
+                    "hand": [card_spec(WARDRUM, radiant), REPLENISH, REPLENISH, REPLENISH],
                     "field": [{ "def": MENACE, "lane": 1 }],
                     "library": LIBRARY,
                 },

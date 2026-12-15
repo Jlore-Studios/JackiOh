@@ -52,7 +52,7 @@ mod tests {
             seed,
             json!([{ "def": AP_ROUNDS, "lane": 1 }, { "def": AP_ROUNDS, "lane": 2 }]),
             json!({
-                "hand": [{ "def": ID, "radiant": radiant }, VANILLA],
+                "hand": [card_spec(ID, radiant), VANILLA],
                 "field": [{ "def": VANILLA, "lane": 3 }],
             }),
             json!({ "field": [{ "def": VANILLA, "lane": 1 }, { "def": VANILLA, "lane": 2 }] }),
@@ -96,7 +96,7 @@ mod tests {
             let (mut s, ship) = built_starship(
                 "r1859010-air-spell-damage",
                 json!([{ "def": AP_ROUNDS, "lane": 1 }, { "def": AP_ROUNDS, "lane": 2 }]),
-                json!({ "hand": [{ "def": ID, "radiant": radiant }, VANILLA], "field": [{ "def": SOLARIUS, "lane": 3 }] }),
+                json!({ "hand": [card_spec(ID, radiant), VANILLA], "field": [{ "def": SOLARIUS, "lane": 3 }] }),
                 json!({}),
             );
             launch_starship(&mut s, &ship);

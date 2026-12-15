@@ -56,7 +56,7 @@ mod tests {
     fn snapped(radiant: bool, health: i32) -> Scenario {
         let mut s = scenario(json!({
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }],
+                "hand": [card_spec(ID, radiant)],
                 "library": crate::filler(3),
                 "mana": 10,
                 "health": 30,
@@ -97,7 +97,7 @@ mod tests {
         fn r4589005_radiant_gains_armor_without_one() {
             let mut s = scenario(json!({
                 "p1": {
-                    "hand": [{ "def": ID, "radiant": true }, HIT_JOB],
+                    "hand": [card_spec(ID, true), HIT_JOB],
                     "library": crate::filler(3),
                     "mana": 10,
                     "health": 30,

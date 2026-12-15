@@ -73,7 +73,7 @@ mod tests {
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "seed": "chains-bind-me",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "field": [BODY], "library": filler(6), "mana": 10 },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "field": [BODY], "library": filler(6), "mana": 10 },
             "p2": { "hand": [FILLER], "field": [BODY], "library": filler(6) },
         }))
     }

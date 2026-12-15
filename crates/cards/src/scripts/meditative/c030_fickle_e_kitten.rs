@@ -351,8 +351,8 @@ mod tests {
         fn issue_3138_it_enters_as_a_5_5_radiant_a_10_10_for_1_mana() {
             for (radiant, attack, health) in [(false, 5, 5), (true, 10, 10)] {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": KITTEN, "radiant": radiant }, FILLER], "library": filler(4) },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p1": { "hand": [card_spec(KITTEN, radiant), FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 crate::expect_costs(&mut s, KITTEN, 1, json!({}));
                 s.state_mut().players.p1.mana.current = 1;

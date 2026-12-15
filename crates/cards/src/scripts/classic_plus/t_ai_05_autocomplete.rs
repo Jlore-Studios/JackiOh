@@ -267,7 +267,7 @@ mod tests {
                 let mut s = after_their_turn(
                     &[(STOCKPILE, None)],
                     json!({}),
-                    json!({ "library": [{ "def": HINDER, "radiant": true }, VANILLA, VANILLA, VANILLA] }),
+                    json!({ "library": [card_spec(HINDER, true), VANILLA, VANILLA, VANILLA] }),
                     false,
                 );
                 s.play(AUTOCOMPLETE, json!({}));
@@ -301,7 +301,7 @@ mod tests {
                 let mut s = after_their_turn(
                     &[(MENACE, Some(1))],
                     json!({}),
-                    json!({ "hand": [{ "def": MENACE, "radiant": true }, VANILLA], "mana": 4 }),
+                    json!({ "hand": [card_spec(MENACE, true), VANILLA], "mana": 4 }),
                     false,
                 );
                 s.play(AUTOCOMPLETE, json!({}));

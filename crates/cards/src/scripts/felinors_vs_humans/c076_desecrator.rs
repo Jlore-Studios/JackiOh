@@ -51,7 +51,7 @@ mod tests {
         let mut s = weapon_board(
             "fvh076",
             json!({
-                "hand": [{ "def": ID, "radiant": radiant }],
+                "hand": [card_spec(ID, radiant)],
                 "graveyard": vec![DEAD; mine],
                 "library": filler(4),
             }),

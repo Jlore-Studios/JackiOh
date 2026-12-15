@@ -156,7 +156,7 @@ mod tests {
     fn game(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
-                "hand": [{ "def": WIND, "radiant": radiant }, STOCKPILE, MR_TOKEN],
+                "hand": [card_spec(WIND, radiant), STOCKPILE, MR_TOKEN],
                 "library": [VANILLA, MENACE, ECLIPSE],
                 "mana": 10,
             },
@@ -193,7 +193,7 @@ mod tests {
         let mut s = scenario(json!({
             "p1": {
                 "hand": [STOCKPILE],
-                "backrow": [{ "def": WIND, "radiant": radiant }],
+                "backrow": [card_spec(WIND, radiant)],
                 "library": [VANILLA, MENACE, ECLIPSE],
             },
             "p2": { "hand": [STOCKPILE], "library": [VANILLA, MENACE, ECLIPSE] },

@@ -181,7 +181,7 @@ mod tests {
         #[test]
         fn radiant_draws_every_prime_indexed_card_and_burns_the_overflow() {
             crate::register_all();
-            let mut hand: Vec<Value> = vec![json!({ "def": PRIME, "radiant": true })];
+            let mut hand: Vec<Value> = vec![json!(card_spec(PRIME, true))];
             hand.extend(vec![json!(TEN); 9]);
             let mut s = scenario(json!({
                 "p1": {

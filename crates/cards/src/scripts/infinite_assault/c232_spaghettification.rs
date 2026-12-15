@@ -66,7 +66,7 @@ mod tests {
     fn cast(radiant: bool, seed: &str, p2_field: Value, lane: i32) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, STOCKPILE], "library": crate::filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant), STOCKPILE], "library": crate::filler(4) },
             "p2": { "field": p2_field, "hand": [STOCKPILE], "library": crate::filler(4) },
         }));
         s.play(ID, json!({ "targets": pick::unit_at(&s, P2, lane) }));

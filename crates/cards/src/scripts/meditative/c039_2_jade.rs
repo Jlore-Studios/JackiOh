@@ -70,7 +70,7 @@ mod tests {
     #[test]
     fn radiant_adds_2_and_gains_2() {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": true }, FILLER] },
+            "p1": { "hand": [card_spec(ID, true), FILLER] },
             "p2": { "hand": [FILLER] },
         }));
         let before = s.view(P1).you.mana.current;

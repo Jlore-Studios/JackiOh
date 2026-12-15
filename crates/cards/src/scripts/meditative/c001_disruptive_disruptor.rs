@@ -269,7 +269,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "p1": { "hand": [FILLER], "mana": 9, "backrow": [backrow(DISRUPTOR, radiant)], "library": [VANILLA] },
                     "p2": {
-                        "hand": [VANILLA, { "def": FILLER, "radiant": true }, VANILLA],
+                        "hand": [VANILLA, card_spec(FILLER, true), VANILLA],
                         "backrow": [backrow(DISRUPTOR, false)],
                         "library": [VANILLA],
                     },
@@ -293,7 +293,7 @@ mod tests {
 
         #[test]
         fn r4154207_radiant_discards_the_radiant_card_the_hand_holds() {
-            let mut s = disrupting(true, json!([VANILLA, { "def": FILLER, "radiant": true }, VANILLA]));
+            let mut s = disrupting(true, json!([VANILLA, card_spec(FILLER, true), VANILLA]));
             s.activate(DISRUPTOR, json!({}));
             let left = s.hand(P2);
             assert_eq!(left.len(), 2);
@@ -345,7 +345,7 @@ mod tests {
             v0_6_6h(|| {
                 let mut s = scenario(json!({
                     "p1": {
-                        "hand": [{ "def": DISRUPTOR, "radiant": true }, FILLER],
+                        "hand": [card_spec(DISRUPTOR, true), FILLER],
                         "mana": 9,
                         "library": [VANILLA, VANILLA, VANILLA],
                     },
@@ -366,7 +366,7 @@ mod tests {
             v0_6_6h(|| {
                 let mut s = scenario(json!({
                     "p1": {
-                        "hand": [{ "def": DISRUPTOR, "radiant": true }, FILLER],
+                        "hand": [card_spec(DISRUPTOR, true), FILLER],
                         "mana": 9,
                         "library": [VANILLA, VANILLA, VANILLA, VANILLA],
                     },
@@ -387,7 +387,7 @@ mod tests {
             v0_6_6h(|| {
                 let mut s = scenario(json!({
                     "p1": {
-                        "hand": [{ "def": DISRUPTOR, "radiant": true }, FILLER],
+                        "hand": [card_spec(DISRUPTOR, true), FILLER],
                         "mana": 3,
                         "library": [VANILLA, VANILLA],
                     },
@@ -513,7 +513,7 @@ mod tests {
 
             s.play(PICKLE, json!({}));
             // R1279000: no prompt opens for a player who is not active.
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.end_turn();
 
             let pending = s.state().pending.clone().expect("Pickle's question is open");

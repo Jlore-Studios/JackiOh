@@ -45,7 +45,7 @@ mod tests {
 
     fn vxyl_board(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": VXYL, "radiant": radiant }, FILLER] },
+            "p1": { "hand": [card_spec(VXYL, radiant), FILLER] },
             "p2": { "hand": [FILLER] },
         }))
     }

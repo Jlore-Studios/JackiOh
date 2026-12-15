@@ -35,7 +35,7 @@ mod tests {
     #[test]
     fn radiant_rush_may_attack_a_unit_the_turn_it_is_played() {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": TRILA, "radiant": true }, ANCHOR], "mana": 10, "library": filler(4) },
+            "p1": { "hand": [card_spec(TRILA, true), ANCHOR], "mana": 10, "library": filler(4) },
             "p2": { "hand": [ANCHOR], "field": [VANILLA], "library": filler(4) },
         }));
         s.play(TRILA, json!({ "zone": 1 }));
@@ -49,7 +49,7 @@ mod tests {
     fn stands_at_7_4_radiant_at_14_8() {
         for (radiant, attack, health) in [(false, 7, 4), (true, 14, 8)] {
             let mut s = scenario(json!({
-                "p1": { "hand": [ANCHOR], "field": [{ "def": TRILA, "radiant": radiant }], "library": filler(4) },
+                "p1": { "hand": [ANCHOR], "field": [card_spec(TRILA, radiant)], "library": filler(4) },
                 "p2": { "hand": [ANCHOR], "library": filler(4) },
             }));
             s.expect_stats(TRILA, json!({ "attack": attack, "health": health, "maxHealth": health }));

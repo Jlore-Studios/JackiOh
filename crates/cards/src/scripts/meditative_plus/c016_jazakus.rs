@@ -77,7 +77,7 @@ mod tests {
 
     fn crafting(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "mana": 10, "library": [VANILLA] },
+            "p1": { "hand": [card_spec(ID, radiant)], "mana": 10, "library": [VANILLA] },
             "p2": { "hand": [VANILLA], "library": [VANILLA, VANILLA] },
         }));
         s.play(ID, json!({ "zone": 1 }));
@@ -193,7 +193,7 @@ mod tests {
         fn r1182000_r1563008_a_valid_recipe_adds_a_meditative_plus_potion_spell_to_the_hand() {
             let mut s = any_block(false);
             s.answer(json!([{ "pick": "craft", "recipe": potion_recipe() }]));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             let card = crafted(s.state());
             assert!(!card.radiant, "the base face crafts it plain");
             let def = s.state().transient_defs.get(&card.def_id).expect("its definition").clone();

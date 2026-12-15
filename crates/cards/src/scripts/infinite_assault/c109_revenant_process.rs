@@ -59,7 +59,7 @@ mod tests {
     fn returned(radiant: bool) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, HIT_JOB],
+                "hand": [card_spec(ID, radiant), HIT_JOB],
                 "library": crate::filler(3),
                 "mana": 10,
             },

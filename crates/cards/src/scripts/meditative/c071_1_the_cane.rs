@@ -237,7 +237,7 @@ mod tests {
     #[test]
     fn the_radiant_face_is_6_2() {
         let mut s = scenario(json!({
-            "p1": { "mana": 10, "hand": [{ "def": PARETO, "radiant": true }, FILLER] },
+            "p1": { "mana": 10, "hand": [card_spec(PARETO, true), FILLER] },
             "p2": { "hand": [FILLER] },
         }));
         s.play(PARETO, json!({}));

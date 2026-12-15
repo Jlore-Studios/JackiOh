@@ -38,8 +38,8 @@ mod tests {
     fn played(radiant: bool, field: Value, lane: i32) -> Scenario {
         let mut s = scenario(json!({
             "seed": "escort-protocol",
-            "p1": { "hand": [{ "def": ESCORT, "radiant": radiant }, FILLER], "field": field, "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p1": { "hand": [card_spec(ESCORT, radiant), FILLER], "field": field, "library": filler(4) },
+            "p2": idle(),
         }));
         s.play(ESCORT, json!({ "zone": lane }));
         s
@@ -74,7 +74,7 @@ mod tests {
                 "backrow": vec![TRAP; 5],
                 "library": filler(4),
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.play(ESCORT, json!({ "zone": 5 }));
         s.expect_in_zone(ESCORT, "field");

@@ -64,7 +64,7 @@ mod tests {
     #[test]
     fn radiant_is_a_2_2_with_armor_4() {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": BOOSTER, "radiant": true }, ANCHOR], "mana": 10, "library": filler(4) },
+            "p1": { "hand": [card_spec(BOOSTER, true), ANCHOR], "mana": 10, "library": filler(4) },
             "p2": { "hand": [ANCHOR], "library": filler(4) },
         }));
         s.play(BOOSTER, json!({ "zone": 1 }));

@@ -78,7 +78,7 @@ mod tests {
             s.play(ID, json!({}));
             s.expect_health(P2, 28);
             assert_eq!(s.state().active, P1);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.end_turn();
             s.expect_health(P2, 26);
         }
@@ -151,7 +151,7 @@ mod tests {
         #[test]
         fn r824_two_rounds_with_gatling_pea_hit_1_then_2() {
             let mut s = scenario(json!({
-                "p1": side(json!({ "field": [PEA], "hand": [{ "def": ID, "radiant": true }, SPARE] })),
+                "p1": side(json!({ "field": [PEA], "hand": [card_spec(ID, true), SPARE] })),
                 "p2": side(json!({})),
             }));
             s.play(ID, json!({}));
@@ -162,7 +162,7 @@ mod tests {
         #[test]
         fn r824_upgraded_times_runs_three_rounds() {
             let mut s = scenario(json!({
-                "p1": side(json!({ "field": [SHREDDER], "hand": [{ "def": ID, "radiant": true }, SPARE] })),
+                "p1": side(json!({ "field": [SHREDDER], "hand": [card_spec(ID, true), SPARE] })),
                 "p2": side(json!({})),
             }));
             assert_eq!(crate::upgrade_number(&mut s, ID, "times"), 3);

@@ -63,7 +63,7 @@ mod tests {
                 "hand": [{ "def": BOT, "radiant": radiant_face }, FILLER],
                 "library": filler(3),
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.play(BOT, json!({}));
         s
@@ -268,7 +268,7 @@ mod tests {
                         "field": ["core-008", "core-008", "core-008", "core-008", "core-008"],
                         "library": filler(3),
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 // No open zone: the play is refused, so the Cry never runs (R129's draw count is proved in the
                 // engine's `effects_summon.rs`).

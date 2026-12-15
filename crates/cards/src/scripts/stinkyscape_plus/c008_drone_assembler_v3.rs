@@ -131,7 +131,7 @@ mod tests {
     fn assembler(radiant: bool, p2: Value) -> Scenario {
         weapon_board(
             "s008",
-            json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+            json!({ "field": [card_spec(ID, radiant)] }),
             p2,
         )
     }
@@ -404,7 +404,7 @@ mod tests {
 
     /// p1's assembler and `bodies` more Units in lanes 1 to `bodies + 1`, a TOUGH facing them.
     fn crowded(seed: &str, radiant: bool, bodies: usize) -> Scenario {
-        let mut field = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut field = vec![json!(card_spec(ID, radiant))];
         field.extend((0..bodies).map(|_| json!(R5966000_BODY)));
         let mut s = weapon_board(seed, json!({ "field": field }), json!({ "field": [TOUGH] }));
         crate::hold_lasting_giga(&mut s, P1);

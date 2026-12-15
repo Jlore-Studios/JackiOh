@@ -87,7 +87,7 @@ mod tests {
         scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "field": [{ "def": "core-008", "lane": 1 }],
                 "library": filler(8),
                 "mana": 4,

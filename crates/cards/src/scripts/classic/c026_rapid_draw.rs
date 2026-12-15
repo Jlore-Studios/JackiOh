@@ -89,7 +89,7 @@ mod tests {
 
                 s.play(RAPID, json!({}));
 
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(def_ids(&s.pile(P1, "library")), vec![F]);
                 assert_eq!(s.hand(P1).len(), 3);
                 let discarded = discarded_defs(&s);
@@ -120,7 +120,7 @@ mod tests {
                 s.play(RAPID, json!({}));
 
                 s.expect_health(P1, 29);
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(def_ids(&s.hand(P1)), Vec::<String>::new());
                 assert_eq!(discarded_defs(&s), vec![A, B, C, D]);
             }
@@ -134,7 +134,7 @@ mod tests {
                 s.expect_health(P1, 29);
                 let library = def_ids(&s.pile(P1, "library"));
                 assert_eq!(library, vec![F]);
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(s.hand(P1).len(), 2);
                 let discarded = discarded_defs(&s);
                 assert_eq!(discarded.len(), 4);
@@ -151,7 +151,7 @@ mod tests {
 
                 s.expect_health(P1, 24);
                 assert_eq!(discarded_defs(&s), vec![A, B]);
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
             }
 
             #[test]
@@ -166,7 +166,7 @@ mod tests {
 
                 s.play(RAPID, json!({}));
 
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(s.hand(P1).len(), 6);
                 assert_eq!(s.count(GameEventType::Burned), 4);
                 assert!(contains_all(&def_ids(&s.pile(P1, "graveyard")), &[B, C, D, E]));
@@ -194,7 +194,7 @@ mod tests {
 
                 s.play(RAPID, json!({}));
 
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 let left = s.hand(P1).first().map(|card| card.id.clone());
                 let theirs = serde_json::to_string(&s.view(P2)).unwrap();
                 assert!(!theirs.contains(left.as_deref().unwrap_or("no-card-in-hand")));
@@ -237,13 +237,13 @@ mod tests {
             #[test]
             fn issue_3136_draws_6_then_discards_4_at_random() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": RAPID, "radiant": true }], "library": [A, B, C, D, E, F, G] },
+                    "p1": { "hand": [card_spec(RAPID, true)], "library": [A, B, C, D, E, F, G] },
                     "p2": { "hand": [FILLER] },
                 }));
 
                 s.play(RAPID, json!({}));
 
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(def_ids(&s.pile(P1, "library")), vec![G]);
                 assert_eq!(s.hand(P1).len(), 2);
                 assert_eq!(discarded_defs(&s).len(), 4);
@@ -252,13 +252,13 @@ mod tests {
             #[test]
             fn r682_a_deck_of_3_leaves_3_in_hand_all_discarded_without_a_prompt() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": RAPID, "radiant": true }], "library": [A, B, C] },
+                    "p1": { "hand": [card_spec(RAPID, true)], "library": [A, B, C] },
                     "p2": { "hand": [FILLER] },
                 }));
 
                 s.play(RAPID, json!({}));
 
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(discarded_defs(&s), vec![A, B, C]);
             }
         }

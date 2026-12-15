@@ -66,11 +66,11 @@ mod tests {
         let mut s = scenario(json!({
             "seed": "core-researcher",
             "p1": {
-                "hand": [{ "def": RESEARCHER, "radiant": radiant }, HIT_JOB, FILLER],
+                "hand": [card_spec(RESEARCHER, radiant), HIT_JOB, FILLER],
                 "library": filler(4),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.play(RESEARCHER, json!({}));
         s
@@ -106,11 +106,11 @@ mod tests {
         fn recruited_it_adds_nothing_until_it_dies() {
             let mut s = scenario(json!({
                 "p1": {
-                    "hand": [{ "def": CALL_TO_ARMS, "radiant": true }, HIT_JOB, FILLER],
+                    "hand": [card_spec(CALL_TO_ARMS, true), HIT_JOB, FILLER],
                     "library": [RESEARCHER, FILLER, FILLER],
                     "mana": 10,
                 },
-                "p2": { "hand": [FILLER], "library": filler(4) },
+                "p2": idle(),
             }));
             s.play(CALL_TO_ARMS, json!({}));
             assert!(cores(&s).is_empty());
@@ -122,7 +122,7 @@ mod tests {
         fn cards_reads_through_param() {
             let mut s = scenario(json!({
                 "p1": { "hand": [RESEARCHER, HIT_JOB, FILLER], "library": filler(4), "mana": 10 },
-                "p2": { "hand": [FILLER], "library": filler(4) },
+                "p2": idle(),
             }));
             set_param(s.card_mut(RESEARCHER), "cards", 3);
             s.play(RESEARCHER, json!({}));
@@ -147,10 +147,10 @@ mod tests {
                 assert_eq!(cores(&s).len(), 1, "no Death");
                 let mut s = scenario(json!({
                     "p1": {
-                        "hand": [{ "def": CALL_TO_ARMS, "radiant": true }, FILLER],
+                        "hand": [card_spec(CALL_TO_ARMS, true), FILLER],
                         "library": [RESEARCHER, FILLER, FILLER],
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.play(CALL_TO_ARMS, json!({}));
                 assert_eq!(s.unit_at(P1, 1).def_id, RESEARCHER);

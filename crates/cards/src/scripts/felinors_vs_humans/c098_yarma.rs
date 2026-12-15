@@ -55,7 +55,7 @@ mod tests {
     fn played(radiant: bool) -> Scenario {
         let mut s = weapon_board(
             "fvh098-cry",
-            json!({ "hand": [{ "def": ID, "radiant": radiant }], "library": filler(4), "mana": 10 }),
+            json!({ "hand": [card_spec(ID, radiant)], "library": filler(4), "mana": 10 }),
             json!({}),
         );
         s.play(ID, json!({}));
@@ -66,7 +66,7 @@ mod tests {
         let mut s = weapon_board(
             "fvh098-death",
             json!({
-                "field": [{ "def": ID, "radiant": radiant }],
+                "field": [card_spec(ID, radiant)],
                 "hand": [HIT_JOB],
                 "library": filler(4),
                 "mana": 10,

@@ -91,7 +91,7 @@ mod tests {
         for radiant in [false, true] {
             let s = weapon_board(
                 "s160-immune",
-                json!({ "field": [{ "def": ID, "radiant": radiant }, VANILLA], "hand": [CRYO], "mana": 10 }),
+                json!({ "field": [card_spec(ID, radiant), VANILLA], "hand": [CRYO], "mana": 10 }),
                 json!({}),
             );
             let icarus = s.card(ID).clone();
@@ -143,7 +143,7 @@ mod tests {
     fn icarus_on(radiant: bool) -> Scenario {
         weapon_board(
             "s160",
-            json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+            json!({ "field": [card_spec(ID, radiant)] }),
             json!({ "field": [VANILLA] }),
         )
     }
@@ -158,7 +158,7 @@ mod tests {
     fn played(radiant: bool, seed: &str) -> (Scenario, String) {
         let mut s = weapon_board(
             seed,
-            json!({ "hand": [{ "def": ID, "radiant": radiant }], "field": [VANILLA, VANILLA, VANILLA], "mana": 10 }),
+            json!({ "hand": [card_spec(ID, radiant)], "field": [VANILLA, VANILLA, VANILLA], "mana": 10 }),
             json!({ "field": [VANILLA] }),
         );
         let tributes = [1, 2, 3].map(|lane| s.unit_at(P1, lane).id);
@@ -174,7 +174,7 @@ mod tests {
             let (mut s, _) = played(false, "s160-cry");
             let host = s.unit_at(P1, 4).id;
             pick_for(&mut s, host.as_str(), &EPIC);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             let kinds: Vec<KeywordKind> = s.stats(host.as_str()).keywords.iter().map(|keyword| keyword.kind()).collect();
             assert!(kinds.contains(&KeywordKind::ImmuneToSpells), "its own Immune to Spells stays: {kinds:?}");
         }
@@ -207,7 +207,7 @@ mod tests {
             s.answer(json!(RARE[0]));
             let def = crate::card_def(RARE[0]);
             assert_eq!(s.stats(radi.id.as_str()).health, before + def.base.health.unwrap_or_default());
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             // R384: one use a turn; it is back next turn.
             assert!(activate_actions_for(s.state(), P1, s.card(ID)).is_empty());
             s.expect_refused(|s| s.activate(ID, summon_it()));
@@ -246,7 +246,7 @@ mod tests {
             let host = s.unit_at(P1, 4).id;
             assert!(s.card(host.as_str()).radiant);
             pick_for(&mut s, host.as_str(), &LEGENDARY);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
         }
 
         #[test]
@@ -261,13 +261,13 @@ mod tests {
             s.answer(json!(EPIC[0]));
             let def = crate::card_def(EPIC[0]);
             assert_eq!(s.stats(radi.id.as_str()).health, before + def.radiant.health.unwrap_or_default());
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
         }
     }
 
     /// Icarus and `bodies` more Units in lanes 1 to `bodies + 1`, the lasting GIGA held (R5700060).
     fn icarus_crowded(radiant: bool, bodies: usize) -> Scenario {
-        let mut field = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut field = vec![json!(card_spec(ID, radiant))];
         field.extend((0..bodies).map(|_| json!(VANILLA)));
         let mut s = weapon_board("s160-r5966000", json!({ "field": field }), json!({ "field": [VANILLA] }));
         crate::hold_lasting_giga(&mut s, P1);

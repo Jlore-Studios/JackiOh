@@ -97,7 +97,7 @@ mod tests {
 
     fn played(seed: &str, radiant: bool, p1: Value) -> Scenario {
         crate::register_all();
-        let mut hand = vec![json!({ "def": KEENUS, "radiant": radiant }), json!(FILLER)];
+        let mut hand = vec![json!(card_spec(KEENUS, radiant)), json!(FILLER)];
         if let Some(extra) = p1.get("hand").and_then(Value::as_array) {
             hand.extend(extra.iter().cloned());
         }
@@ -108,7 +108,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": p1,
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.play(KEENUS, json!({ "zone": 1 }));
         s
@@ -151,11 +151,11 @@ mod tests {
             "seed": seed,
             "p1": {
                 "hand": [CULTIVATION, FILLER],
-                "field": [{ "def": RENO, "radiant": radiant }],
+                "field": [card_spec(RENO, radiant)],
                 "library": filler(4),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         let old = s.unit(P1, 1).expect("Reno").id;
         s.play(CULTIVATION, pick::targets(pick::id(&old)));
@@ -174,7 +174,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": { "hand": [TRANSMOGULATE, FILLER], "library": filler(2), "mana": 10 },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.play(TRANSMOGULATE, json!({}));
         s
@@ -264,7 +264,7 @@ mod tests {
                     let mut s = scenario(json!({
                         "seed": format!("keenus-r347-{n}"),
                         "p1": { "mana": 10, "hand": [THE_ROCK, KEENUS, FILLER], "field": ["core-008"], "library": filler(4) },
-                        "p2": { "hand": [FILLER], "library": filler(4) },
+                        "p2": idle(),
                     }));
                     let tribute = s.unit(P1, 1).expect("the Mr. Vanilla").id;
                     s.play(THE_ROCK, json!({ "zone": 1, "tributes": [tribute] }));
@@ -296,7 +296,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "keenus-equip",
                     "p1": { "mana": 10, "hand": [VANILLA, KEENUS, FILLER], "library": filler(4) },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.play(VANILLA, json!({}));
                 s.play(KEENUS, json!({ "zone": 1, "equip": true }));
@@ -361,8 +361,8 @@ mod tests {
             fn r386_r781004_a_buff_steps_the_8_to_9() {
                 let mut s = scenario(json!({
                     "seed": "keenus-buff",
-                    "p1": { "hand": [{ "def": KEENUS, "radiant": true }, FILLER], "library": filler(4), "mana": 10 },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p1": { "hand": [card_spec(KEENUS, true), FILLER], "library": filler(4), "mana": 10 },
+                    "p2": idle(),
                 }));
                 step_param(s.card_mut(KEENUS), "keywords", 1);
                 s.play(KEENUS, json!({ "zone": 1 }));
@@ -375,7 +375,7 @@ mod tests {
                 let mut s = played(
                     "keenus-3778-radiant",
                     false,
-                    json!({ "hand": [{ "def": NEW_WRAPS, "radiant": true }] }),
+                    json!({ "hand": [card_spec(NEW_WRAPS, true)] }),
                 );
                 let id = s.card(KEENUS).id.clone();
                 let four = drawn(&s, &id);
@@ -476,7 +476,7 @@ mod tests {
                 let mut s = played(
                     "keenus-kept-radiant",
                     false,
-                    json!({ "hand": [{ "def": NEW_WRAPS, "radiant": true }] }),
+                    json!({ "hand": [card_spec(NEW_WRAPS, true)] }),
                 );
                 let id = s.card(KEENUS).id.clone();
                 let four = drawn(&s, &id);

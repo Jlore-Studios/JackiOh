@@ -146,7 +146,7 @@ mod tests {
     fn radiant_it_stays_once_a_turn_and_again_next_turn() {
         let mut s = game(
             "m+011-radiant",
-            json!({ "field": [{ "def": ID, "radiant": true }], "hand": [FILLER] }),
+            json!({ "field": [card_spec(ID, true)], "hand": [FILLER] }),
             json!({ "hand": [FILLER, FILLER] }),
         );
         s.activate(ID, json!({}));

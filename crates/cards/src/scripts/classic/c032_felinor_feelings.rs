@@ -453,7 +453,7 @@ mod tests {
                 s.play(FEELINGS, json!({}));
 
                 assert_eq!(s.unit(P1, 1).map(|unit| unit.def_id), Some(TOKEN.to_string()));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(must_unit(&s, P2, 4).controller, P2);
             }
 
@@ -472,7 +472,7 @@ mod tests {
                 s.play(FEELINGS, json!({}));
 
                 assert_eq!(s.unit(P1, 1).map(|unit| unit.def_id), Some(TOKEN.to_string()));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(s.card(BEAR).controller, P2);
             }
 
@@ -516,7 +516,7 @@ mod tests {
 
                 // The evasive Menace is no legal steal: no prompt opens.
                 assert_eq!(s.unit(P1, 1).map(|unit| unit.def_id), Some(TOKEN.to_string()));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(must_unit(&s, P2, 1).controller, P2);
 
                 // A random cast steals the non-evasive enemy in lane 2, never the evasive one in lane 1.

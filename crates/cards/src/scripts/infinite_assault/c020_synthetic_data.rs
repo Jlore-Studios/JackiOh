@@ -45,7 +45,7 @@ mod tests {
     fn filled(radiant: bool) -> (Scenario, Vec<CardInstance>) {
         let mut s = scenario(json!({
             "seed": "synthetic-data",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, KEPT, KEPT] },
+            "p1": { "hand": [card_spec(ID, radiant), KEPT, KEPT] },
         }));
         s.play(ID, json!({}));
         let added = s.hand(P1).into_iter().filter(|card| card.def_id != KEPT).collect();

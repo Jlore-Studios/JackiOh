@@ -36,7 +36,7 @@ mod tests {
         scenario(json!({
             "seed": "quarantine-wall",
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }],
+                "hand": [card_spec(ID, radiant)],
                 "library": crate::filler(3),
                 "mana": 8,
             },

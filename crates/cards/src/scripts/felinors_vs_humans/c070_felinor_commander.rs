@@ -62,8 +62,8 @@ mod tests {
 
     fn played(radiant: bool, field: Value) -> Scenario {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "field": field, "mana": 10, "library": crate::filler(4) },
-            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "field": field, "mana": 10, "library": crate::filler(4) },
+            "p2": idle(),
         }));
         s.play(ID, json!({}));
         s
@@ -179,8 +179,8 @@ mod tests {
         #[test]
         fn its_aura_gives_your_felinors_plus_4_plus_4() {
             let mut s = scenario(json!({
-                "p1": { "hand": [FILLER], "field": [{ "def": ID, "radiant": true }, FELINOR], "library": crate::filler(4) },
-                "p2": { "hand": [FILLER], "library": crate::filler(4) },
+                "p1": { "hand": [FILLER], "field": [card_spec(ID, true), FELINOR], "library": crate::filler(4) },
+                "p2": idle(),
             }));
             s.expect_stats(commander_of(&s), json!({ "attack": 14 + 4, "health": 14 + 4 }));
             let token = s.unit_at(P1, 2);

@@ -45,7 +45,7 @@ mod tests {
                 "hand": [FILLER],
                 "library": filler(4),
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 

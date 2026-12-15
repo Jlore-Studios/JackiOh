@@ -264,7 +264,7 @@ mod tests {
             }
 
             s.answer(first_key(&second));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.expect_in_zone(CRAFT, "graveyard");
             assert!(!first_pick.is_empty());
         }
@@ -297,7 +297,7 @@ mod tests {
                 assert_eq!(pending["options"].as_array().map(Vec::len), Some(3));
                 s.answer(first_key(&pending));
             }
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(events_of(&s, "promptOpened").len(), 3);
             s.expect_in_zone(CRAFT, "graveyard");
         }
@@ -600,7 +600,7 @@ mod tests {
             crate::register_all();
             // A radiant #19 is Taunt + Immutable (§8.1), and R23 blocks Fuse-onto.
             let mut s = scenario(json!({
-                "p1": { "field": [{ "def": MENACE, "radiant": true }, TIMMY], "hand": [SPARE] },
+                "p1": { "field": [card_spec(MENACE, true), TIMMY], "hand": [SPARE] },
             }));
             let immutable = must(s.unit(P1, 1), "the radiant #19");
             let timmy = must(s.unit(P1, 2), "the #11");

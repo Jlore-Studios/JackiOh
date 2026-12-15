@@ -76,7 +76,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, STOCKPILE],
+                "hand": [card_spec(ID, radiant), STOCKPILE],
                 "library": crate::filler(4),
             },
             "p2": { "field": [LEFT, RIGHT], "hand": [STOCKPILE], "library": crate::filler(4) },
@@ -122,7 +122,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "protocol-empty",
                 "p1": { "hand": [ID, STOCKPILE], "library": crate::filler(4) },
-                "p2": { "hand": [STOCKPILE], "library": crate::filler(4) },
+                "p2": idle(),
             }));
             s.play(ID, json!({}));
             assert!(copies(&s).is_empty());

@@ -153,7 +153,7 @@ mod tests {
     fn r5183003_radiant_armor_absorbs_a_hit_and_wears() {
         let mut s = game(
             "m+012-radiant-hits",
-            json!({ "field": [{ "def": ID, "radiant": true }], "hand": [STOCKPILE] }),
+            json!({ "field": [card_spec(ID, true)], "hand": [STOCKPILE] }),
             json!({ "field": [MENACE] }),
         );
         activate(ID, &mut s);
@@ -169,7 +169,7 @@ mod tests {
     fn radiant_stays_once_a_turn_and_two_activations_on_two_turns_are_each_their_own() {
         let mut s = game(
             "m+012-radiant",
-            json!({ "field": [{ "def": ID, "radiant": true }], "hand": [FILLER] }),
+            json!({ "field": [card_spec(ID, true)], "hand": [FILLER] }),
             json!({ "hand": [FILLER, FILLER] }),
         );
         activate(ID, &mut s);

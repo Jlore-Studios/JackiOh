@@ -65,11 +65,11 @@ mod tests {
             "seed": seed,
             "p1": {
                 "field": [VANILLA],
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "library": crate::filler(4),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            "p2": idle(),
         }));
         let unit = s.unit_at(P1, 1);
         s.play(ID, pick::targets(pick::instance(&unit)));

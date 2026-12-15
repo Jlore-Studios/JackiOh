@@ -34,7 +34,7 @@ mod tests {
     use super::ID;
 
     fn played(radiant: bool, seed: &str, p1_rest: Value, p2_hand: Value) -> Scenario {
-        let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(ID, radiant))];
         hand.extend(p1_rest.as_array().cloned().unwrap_or_default());
         let mut s = scenario(json!({
             "seed": seed,

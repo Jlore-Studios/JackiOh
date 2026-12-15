@@ -22,8 +22,8 @@ mod tests {
     /// The Unit p1 plays into lane 1.
     fn played(radiant: bool) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(4), "mana": 10 },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(4), "mana": 10 },
+            "p2": idle(),
         }));
         s.play(ID, json!({ "zone": 1 }));
         let unit = s.unit_at(P1, 1);

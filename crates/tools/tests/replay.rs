@@ -11,6 +11,11 @@ use std::process::{Command, Output, Stdio};
 use jackioh_engine::testkit::golden::{DUOS_HASH, HOTSEAT_HASH};
 use serde_json::{Value, json};
 
+#[path = "fixtures/hashes.rs"]
+mod hashes;
+
+use hashes::{HANDICAP_HASH, HANDICAP_SEED};
+
 const BIN: &str = env!("CARGO_BIN_EXE_jackioh");
 
 /// The hotseat game e2e spec 01 recorded.
@@ -24,8 +29,6 @@ const DUOS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/duos-gol
 
 /// The pinned handicapped 1v1 record `golden.rs` folds.
 const HANDICAP: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/handicap-golden.json");
-/// `crates/tools/src/golden.rs`'s `HANDICAP_HASH`, which a test outside the bin cannot read.
-const HANDICAP_HASH: &str = "a3eb4b0b";
 
 fn replay(stdin: &str) -> Output {
     let mut child = Command::new(BIN)
@@ -111,6 +114,12 @@ fn replay_handicapped_game_prints_pinned_hash() {
     let record: Value =
         serde_json::from_str(&std::fs::read_to_string(HANDICAP).expect("read the handicap fixture"))
             .expect("parse the handicap fixture");
+    let want = format!("jackioh-fuzz-handicap-{HANDICAP_SEED}");
+    assert_eq!(
+        record["args"]["seed"].as_str(),
+        Some(want.as_str()),
+        "the handicapped fixture is the pinned seed's record"
+    );
     let log: Vec<Value> = record["steps"]
         .as_array()
         .expect("the handicap record holds steps")

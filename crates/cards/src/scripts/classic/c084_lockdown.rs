@@ -326,7 +326,7 @@ mod tests {
         #[test]
         fn s8_6_only_the_opponent_s_plays_your_own_unit_locks_nothing_theirs_locks_its_zone() {
             let mut s = scenario(json!({
-                "p1": { "backrow": [{ "def": LOCKDOWN, "radiant": true }], "hand": [VANILLA, STOCKPILE], "library": spare_library() },
+                "p1": { "backrow": [card_spec(LOCKDOWN, true)], "hand": [VANILLA, STOCKPILE], "library": spare_library() },
                 "p2": { "hand": [VANILLA, STOCKPILE], "library": spare_library() }
             }));
             s.play(VANILLA, json!({ "zone": 1 }));
@@ -340,7 +340,7 @@ mod tests {
         #[test]
         fn r384_the_radiant_face_keeps_indestructible_and_its_activate() {
             let mut s = scenario(json!({
-                "p1": { "backrow": [{ "def": LOCKDOWN, "radiant": true }], "hand": [MAGIC_JAMMED, STOCKPILE], "library": spare_library() },
+                "p1": { "backrow": [card_spec(LOCKDOWN, true)], "hand": [MAGIC_JAMMED, STOCKPILE], "library": spare_library() },
                 "p2": spare()
             }));
             let lockdown = s.card(LOCKDOWN).id.clone();

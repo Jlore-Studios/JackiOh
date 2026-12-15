@@ -58,7 +58,7 @@ mod tests {
     fn assembling(radiant: bool, field: Value) -> Scenario {
         weapon_board(
             "s136",
-            json!({ "backrow": [{ "def": ID, "radiant": radiant }], "field": field }),
+            json!({ "backrow": [card_spec(ID, radiant)], "field": field }),
             json!({}),
         )
     }

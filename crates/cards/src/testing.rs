@@ -38,3 +38,18 @@ pub(crate) const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
 pub(crate) const MR_TOKEN: &str = "core-015";
 pub(crate) const COLLATERAL: &str = "core-034";
 pub(crate) const TRUE_STRIKE: &str = "core-044";
+
+/// Card `id` as a scenario deals it.
+pub(crate) fn card_spec(id: &str, radiant: bool) -> Value {
+    json!({ "def": id, "radiant": radiant })
+}
+
+/// A seat holding Stockpile over four more: it can always play and never decks.
+pub(crate) fn idle() -> Value {
+    json!({ "hand": [FILLER], "library": filler(4) })
+}
+
+#[track_caller]
+pub(crate) fn assert_no_prompt(s: &Scenario) {
+    assert!(s.state().pending.is_none());
+}

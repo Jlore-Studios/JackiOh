@@ -127,7 +127,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "field": field,
                 "library": crate::filler(3),
                 "mana": 10,
@@ -240,7 +240,7 @@ mod tests {
             let (left, right) = asked(&s);
             assert!(!s.unit_at(P1, 1).radiant && !s.unit_at(P1, 3).radiant);
             s.answer(pick::id(&right));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             secretly_fragile(&s, &right, &left);
             assert_eq!(s.last_count("keywordGranted"), 0, "R5238001: the grant reports nothing");
         }
@@ -264,7 +264,7 @@ mod tests {
             let s = played(&seed, false, field, 2);
             assert_eq!(s.unit_at(P1, 1).def_id, BODY, "the filled zone keeps its Unit");
             assert!(!fragile(&s, &s.unit_at(P1, 1).id), "and it is none of them");
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert!(fragile(&s, &s.unit_at(P1, 3).id), "R5259000: the one summoned takes it");
         }
     }

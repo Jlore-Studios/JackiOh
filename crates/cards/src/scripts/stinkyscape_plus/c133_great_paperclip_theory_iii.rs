@@ -166,7 +166,7 @@ mod tests {
 
         #[test]
         fn r3565002_radiant_adds_a_radiant_daglare_and_radiant_rungs() {
-            let mut s = setup(json!([{ "def": ID, "radiant": true }]));
+            let mut s = setup(json!([card_spec(ID, true)]));
             s.play(ID, json!({}));
             assert_eq!(held(&s, ZETA[0]), vec![true]);
             assert_eq!(zetas_held(&s), 1, "one Radiant Daglare, the fusion of Dagger and Flare");

@@ -69,7 +69,7 @@ mod tests {
     const VANILLA: &str = "stand-in (1) 4/4";
 
     fn board(radiant: bool, field: &[&str], graveyard: Value) -> Scenario {
-        let mut units = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut units = vec![json!(card_spec(ID, radiant))];
         units.extend(field.iter().map(|id| json!(id)));
         scenario(json!({
             "p1": { "hand": [FILLER], "field": units, "graveyard": graveyard, "library": crate::filler(4) },

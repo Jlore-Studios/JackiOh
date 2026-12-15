@@ -43,7 +43,7 @@ mod tests {
     fn drawn(seed: &str, radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [FILLER], "library": [{ "def": ID, "radiant": radiant }, FILLER, FILLER], "field": ["core-019"] },
+            "p1": { "hand": [FILLER], "library": [card_spec(ID, radiant), FILLER, FILLER], "field": ["core-019"] },
             "p2": { "hand": [FILLER], "field": ["core-019"], "library": filler(4) },
         }));
         s.start_turn();

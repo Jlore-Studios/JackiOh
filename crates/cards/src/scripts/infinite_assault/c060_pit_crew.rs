@@ -43,7 +43,7 @@ mod tests {
     }
 
     fn hand(radiant: bool) -> Value {
-        json!([{ "def": ID, "radiant": radiant }, TWO, TWO, SPELL])
+        json!([card_spec(ID, radiant), TWO, TWO, SPELL])
     }
 
     mod base {

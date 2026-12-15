@@ -2324,6 +2324,14 @@ const SHARED_TEST_HELPERS: &[SharedHelpers] = &[
         more_than: 40,
     },
     SharedHelpers {
+        home: "crates/cards/src/testing.rs",
+        names: &["card_spec", "idle", "assert_no_prompt"],
+        statics: &[],
+        structs: &[],
+        dirs: &[CARD_SCRIPTS],
+        more_than: CARD_SCRIPT_FILES,
+    },
+    SharedHelpers {
         home: "crates/ai/tests/ai/support.rs",
         names: &["det", "ai_options", "js", "unit", "ids"],
         statics: &[],

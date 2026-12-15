@@ -35,7 +35,7 @@ mod tests {
 
     fn traced(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "library": crate::filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant)], "library": crate::filler(4) },
             "p2": { "library": crate::filler(2) },
         }));
         s.play(ID, json!({}));

@@ -58,7 +58,7 @@ mod tests {
 
     fn schematic_board(radiant: bool, hand: Value) -> Scenario {
         crate::register_all();
-        let mut held = vec![json!({ "def": SCHEMATIC, "radiant": radiant })];
+        let mut held = vec![json!(card_spec(SCHEMATIC, radiant))];
         held.extend(hand.as_array().cloned().unwrap_or_default());
         scenario(json!({
             "p1": { "hand": held },
@@ -114,8 +114,8 @@ mod tests {
     fn r1838000_it_is_traded_from_the_hand_for_a_draw_once_a_turn() {
         for radiant in [false, true] {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": SCHEMATIC, "radiant": radiant }, FILLER], "library": filler(4) },
-                "p2": { "hand": [FILLER], "library": filler(4) },
+                "p1": { "hand": [card_spec(SCHEMATIC, radiant), FILLER], "library": filler(4) },
+                "p2": idle(),
             }));
             let card = s.card(SCHEMATIC).clone();
             let (hand, deck) = (s.hand(P1).len(), s.pile(P1, "library").len());
@@ -133,7 +133,7 @@ mod tests {
     fn r3039001_it_is_replayed_from_the_graveyard_once_choosing_its_mode() {
         for radiant in [false, true] {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": SCHEMATIC, "radiant": radiant }], "mana": 10, "library": filler(4) },
+                "p1": { "hand": [card_spec(SCHEMATIC, radiant)], "mana": 10, "library": filler(4) },
                 "p2": { "hand": [FILLER] },
             }));
             let id = s.card(SCHEMATIC).id.clone();

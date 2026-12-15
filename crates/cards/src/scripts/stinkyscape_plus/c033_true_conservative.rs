@@ -89,7 +89,7 @@ mod tests {
         scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, "core-005"],
+                "hand": [card_spec(ID, radiant), "core-005"],
                 "field": [{ "def": OLD, "lane": 1 }, { "def": NEW, "lane": 2 }],
                 "library": ["core-005", "core-005", "core-005", "core-005"],
                 "mana": 4,
@@ -168,7 +168,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": format!("true-conservative-itself-{radiant}"),
                 "p1": {
-                    "hand": [{ "def": ID, "radiant": radiant }, "core-005"],
+                    "hand": [card_spec(ID, radiant), "core-005"],
                     "field": [{ "def": OLD, "lane": 1 }, { "def": ID, "lane": 2 }],
                     "library": ["core-005", "core-005", "core-005", "core-005"],
                     "mana": 4,
@@ -216,7 +216,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, "core-005"],
+                "hand": [card_spec(ID, radiant), "core-005"],
                 "field": [old(1), old(2), old(4)],
                 "library": ["core-005", "core-005", "core-005", "core-005"],
                 "mana": 4,

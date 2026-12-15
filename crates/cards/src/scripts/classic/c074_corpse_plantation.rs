@@ -472,7 +472,7 @@ mod tests {
         #[test]
         fn its_cry_places_4_on_itself_and_a_3_cost_unit_may_be_paid_wholly_in_tokens() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": PLANTATION, "radiant": true }, ANCHOR], "graveyard": [MENACE], "mana": 2 },
+                "p1": { "hand": [card_spec(PLANTATION, true), ANCHOR], "graveyard": [MENACE], "mana": 2 },
                 "p2": { "hand": [ANCHOR] },
             }));
 
@@ -490,7 +490,7 @@ mod tests {
 
         #[test]
         fn r386_a_degrade_places_3() {
-            let mut s = scenario(json!({ "p1": { "hand": [{ "def": PLANTATION, "radiant": true }, ANCHOR] }, "p2": { "hand": [ANCHOR] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [card_spec(PLANTATION, true), ANCHOR] }, "p2": { "hand": [ANCHOR] } }));
             step_param(s.card_mut(PLANTATION), "tokens", -1);
 
             s.play(PLANTATION, json!({}));

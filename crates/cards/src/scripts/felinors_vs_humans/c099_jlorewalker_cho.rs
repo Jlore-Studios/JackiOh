@@ -78,7 +78,7 @@ mod tests {
         let mut s = weapon_board(
             "fvh099",
             json!({
-                "field": [{ "def": ID, "radiant": radiant }],
+                "field": [card_spec(ID, radiant)],
                 "hand": hand.clone(),
                 "library": [],
                 "mana": 10,
@@ -100,7 +100,7 @@ mod tests {
         let mut s = weapon_board(
             "fvh099-cast",
             json!({
-                "field": [{ "def": ID, "radiant": radiant }, JAKROV],
+                "field": [card_spec(ID, radiant), JAKROV],
                 "hand": [HIT_JOB],
                 "library": [],
                 "mana": 10,
@@ -120,7 +120,7 @@ mod tests {
 
     /// Two Chos each shuffle a copy of the one Spell.
     fn two_chos_make_two_copies(radiant: bool) {
-        let cho = json!({ "def": ID, "radiant": radiant });
+        let cho = json!(card_spec(ID, radiant));
         let mut s = weapon_board(
             "fvh099-two",
             json!({ "field": [cho.clone(), cho], "hand": [SPELL], "library": [], "mana": 10 }),
@@ -169,7 +169,7 @@ mod tests {
 
         #[test]
         fn r5260001_a_copy_of_a_radiant_spell_is_radiant() {
-            let mut s = cho_out(false, json!([{ "def": SPELL, "radiant": true }]), "p1");
+            let mut s = cho_out(false, json!([card_spec(SPELL, true)]), "p1");
             s.play(SPELL, json!({}));
             assert_eq!(copies(&s, SPELL), [(true, true)]);
         }

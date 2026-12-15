@@ -18,7 +18,7 @@ mod tests {
     use super::ID;
 
     fn armor_reaches_play(radiant: bool) {
-        let s = scenario(json!({ "p1": { "hand": ["core-005"], "field": [{ "def": ID, "radiant": radiant }] } }));
+        let s = scenario(json!({ "p1": { "hand": ["core-005"], "field": [card_spec(ID, radiant)] } }));
         let view = s.stats(ID);
         assert!(has_keyword(&view.keywords, KeywordKind::Armor), "radiant {radiant}");
         assert!(!has_keyword(&view.keywords, KeywordKind::Durability), "radiant {radiant}");
