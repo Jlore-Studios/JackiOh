@@ -73488,7 +73488,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7424": {
+        "at": "2026-12-15T03:30:03Z",
+        "why": "Confirmed on main: get_recent reads one 50-game page (recent.rs:37-39) then drops ranked rows (recent.rs:51), so 50 straight ranked games empties the list; paging the existing before cursor keeps every exclusion."
+      }
+    },
     "auto_approved": [
       "2026-12-14T03:45:58Z",
       "2026-12-14T03:59:18Z",
