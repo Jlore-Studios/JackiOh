@@ -53613,6 +53613,8 @@
       }
     },
     "7577": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-15T20:44:38Z",
@@ -53626,8 +53628,11 @@
         "trail": "- Bash: {\"command\": \"sed -n '1,200p' .bot-notes.md | tail -40; git log --oneline -3; tail -3 crates/cards/patches/technical.json | cut -c1-200; git cat-file -t 8c1bc8a6e97f7ec5f1084b7ca6d147d38e71dab0; git c\u2026\n- Bash: {\"command\": \"head -30 .bot-notes.md; jq -r '.[-1].version' crates/cards/patches/patches.json 2>/dev/null | head; grep -o '\\\"version\\\":\\\"v0[^\\\"]*\\\"' crates/cards/patches/patches.json | tail -3; cat cr\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\n\\n- Build run 1 (opus): no newer patch than v0.8.5i on base fb872e6b5; log still ends at 8533068c. Running `patches log 8533068..8c1bc8a` as pla\u2026\n- Bash: {\"command\": \"git diff --stat; git diff crates/cards/patches/technical.json | grep '^[-+]' | grep -v '^+++\\\\|^---' | grep -c '^+'; git diff crates/cards/patches/technical.json | grep '^+ ' | grep -vc \u2026\n- Bash: {\"command\": \"git diff crates/cards/patches/technical.json | grep -n player | cut -c1-300; git diff crates/cards/patches/technical.json | grep '^+ ' | grep -o '\\\"kind\\\":\\\"[a-z]*\\\"' | sort | uniq -c\"}\n- Bash: {\"command\": \"cp crates/cards/patches/technical.json /tmp/tech7566.json; cargo jackioh patches log 8533068..8c1bc8a6e97f7ec5f1084b7ca6d147d38e71dab0 2>&1 | tail -1; cmp /tmp/tech7566.json crates/cards\u2026\n- Bash: {\"command\": \"cargo jackioh format-json --check; echo \\\"exit $?\\\"; echo '- build 1: patches log ran: 30 added; rerun 0 added/30 already logged; patches check, format-json, catalog check green. Next: t\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools r1369000 2>&1 | grep -E '^test |test result' | grep -v '0 passed' ; cargo test -p jackioh-tools --test acceptance r5289000 2>&1 | grep -E '^test |test result'\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web test src/wording.test.ts src/patches/github.test.ts src/patches/PatchNotes.test.tsx 2>&1 | grep -E 'Test Files|Tests |FAIL|\\u2717|\\u00d7' | head -20\", \"timeout\": 6000\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt-ok; git status --porcelain; python3 - <<'EOF'\\nimport re\\ns=open('.bot-notes.md').read()\\ns=s.replace(\\\"- Build run 1 (opus): no newer patch than v0.8.5i on\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: a patches promotion or log is stuck\"} --> The 30 technical-log entries from #7545 (`patches log`, R1369000) are now in `crates/cards/patches/technical.json`. I rebuilt them with the same tool #7545 ran, so once this merges every commit #7545 logs is on mai\u2026"
       },
       "issue": 7566,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T21:27:58Z",
         "from_run": "49643117783",
         "gates": [
           {
@@ -53761,7 +53766,11 @@
         "source": "build",
         "until": "2026-12-15T21:56:58Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-15T21:26:58Z",
+      "run_id": "pending:a8f0ee51-1797370054",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16931846566,
@@ -53779,6 +53788,9 @@
         "provider": "claude-3",
         "run": "49643117783"
       },
+      "started_at": "2026-12-15T21:27:58Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -53792,9 +53804,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T21:23:37Z",
+    "at": "2026-12-15T21:27:58Z",
     "url": "",
-    "what": "suggestions (server) on muse-1"
+    "what": "review #7577 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-15T21:08:33Z",
