@@ -78579,7 +78579,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7542": {
+        "at": "2026-12-15T17:45:54Z",
+        "why": "Confirmed the craft ghost still writes left/top on every move at CraftEditor.tsx:744 with a left/top transition at craft.css:314, and the plan measures frames before/after while leaving meters and coach ring alone."
+      }
+    },
     "auto_approved": [
       "2026-12-14T19:02:09Z",
       "2026-12-14T19:12:01Z",
