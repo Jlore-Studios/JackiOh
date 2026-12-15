@@ -2,7 +2,8 @@
 // the settings gear the rightmost, whatever else the bar holds (the pill, language, the screen's extras; Friends
 // off the menus' shell, R3728000) and at every one of `MENU_SIZES`. A measure of the drawn boxes, so it fails a
 // control that is out of order however the stylesheets place it. Spec 46 calls it on every menu; spec 13 on the
-// replay's bar.
+// replay's bar. R7326000: it is every menu screen's page header, and a screen the menus' shell's navigation holds
+// (Play, Collection, Shop, Play together) draws no Back, its title first (`expectDestinationBarOrder`).
 
 import { NAV_BACK, ts } from "./testids.ts";
 import { SETTINGS_OPEN_NAV } from "./ux.ts";
@@ -47,6 +48,28 @@ export function expectBackLinkBarOrder(): void {
       if (back === undefined) throw new Error(`the bar draws no Back (${controls.map((control) => control.id).join(", ")})`);
       for (const control of controls) {
         expect(back.left, `Back's left edge is at or before ${control.id}'s`).to.be.at.most(control.left + EDGE_SLACK_PX);
+      }
+      gearIsRightmost(controls, "the bar");
+    });
+}
+
+/**
+ * R7326000: on the first BackLink bar of a screen the shell's navigation holds, there is no Back: the title's left
+ * edge is at or before every control's, and the gear's right edge the rightmost.
+ */
+export function expectDestinationBarOrder(): void {
+  cy.get(BACK_LINK_BAR)
+    .first()
+    .should(($bar) => {
+      const bar = $bar[0];
+      if (bar === undefined) throw new Error("the page draws no BackLink bar");
+      const controls = drawn(bar);
+      expect(controls.map((control) => control.id), "a destination's bar draws no Back").not.to.include(NAV_BACK);
+      const title = bar.querySelector<HTMLElement>(".screen-nav__line h1");
+      if (title === null) throw new Error("the bar draws no title");
+      const left = title.getBoundingClientRect().left;
+      for (const control of controls) {
+        expect(left, `the title's left edge is at or before ${control.id}'s`).to.be.at.most(control.left + EDGE_SLACK_PX);
       }
       gearIsRightmost(controls, "the bar");
     });

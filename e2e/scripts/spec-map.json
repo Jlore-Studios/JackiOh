@@ -195,6 +195,7 @@
     "19-queue-modes-and-series.cy.ts": [
       "apps/web/src/game/",
       "apps/web/src/game/deckbuilder/",
+      "apps/web/src/shell/",
       "apps/web/src/wire/",
       "e2e/support/cards.ts",
       "e2e/support/commands.ts",
