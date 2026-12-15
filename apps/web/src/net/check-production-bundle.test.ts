@@ -10,6 +10,8 @@ import { parseEnv } from "node:util";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { E2E_SESSION_STORAGE_KEY } from "./session.ts";
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WEB = join(HERE, "../..");
 const ROOT = join(WEB, "../..");
@@ -98,6 +100,24 @@ describe("check-production-bundle.mjs", () => {
     const result = check(builtWith(VALUES, `${ENTRY_TAG}${NOINDEX}<link rel="canonical" href="https://jackioh.com/" />`));
     expect(result.status).toBe(1);
     expect(result.output).toContain("404.html names a canonical address");
+  });
+
+  it("R632 refuses a bundle that still names the end-to-end fixtures' session key", () => {
+    const result = check(builtWith([...VALUES, E2E_SESSION_STORAGE_KEY]));
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("jackioh.e2e. is in index.js: only a development build may carry it");
+  });
+
+  it("refuses a bundle that holds a Cypress handle on window, naming each file that holds it", () => {
+    const site = builtWith(VALUES);
+    writeFileSync(join(site, "assets", "practice.worker-test.js"), "self.__jackiohPractice={dispatch(){}};");
+    writeFileSync(join(site, "assets", "hotseat-test.js"), 'window.__jackioh={};localStorage.getItem("jackioh.e2e.decks");');
+    const result = check(site);
+    expect(result.status).toBe(1);
+    expect(result.output).toContain(
+      "__jackioh is in hotseat-test.js, practice.worker-test.js: only a development build may carry it",
+    );
+    expect(result.output).toContain("jackioh.e2e. is in hotseat-test.js: only a development build may carry it");
   });
 });
 

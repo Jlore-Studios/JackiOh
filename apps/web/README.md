@@ -624,7 +624,9 @@ its own host, since the server shares the site's origin. Beyond those the CSP le
 Identity Services, Google's own sign-in button on `/login` (R2983000): its script
 (`https://accounts.google.com/gsi/client`) and, under `https://accounts.google.com/gsi/`, its frames,
 styles and requests (`connect-src` names it beside Supabase). `scripts/check-production-bundle.mjs`
-(`--staging` for staging's) refuses a bundle that would deploy without its settings or that CSP.
+(`--staging` for staging's) refuses a bundle that would deploy without its settings or that CSP, or
+that holds what only a development build carries: a Cypress handle on `window` (`__jackioh…`) or an e2e
+storage key (`jackioh.e2e.…`, the fixtures' session among them, R632).
 
 The tests share their support in `src/test/`: `setup.ts` patches jsdom's gaps (`matchMedia`,
 `scrollTo` and a `PointerEvent` that keeps `pointerType`) and loads the engine before any test file;
