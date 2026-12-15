@@ -49318,15 +49318,8 @@
       }
     },
     "7595": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49669582489",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-15T23:07:27Z",
-        "until": "2026-12-15T23:37:27Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T23:07:19Z",
         "difficulty": "medium",
@@ -49345,10 +49338,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7595/apps/web/src/game/deckbuilder/DeckDrag.tsx\"}\n- Grep: {\"pattern\": \"db-drag-ghost\", \"path\": \"/home/runner/work/_temp/work/item-7595/apps/web/src\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7595/apps/web/src/game/deckbuilder/deckbuilder.css\", \"offset\": 455, \"limit\": 45}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7595/apps/web/src/game/deckbuilder/DeckDrag.test.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7595/apps/web/src/game/drag/DragLayer.tsx\", \"offset\": 280, \"limit\": 85}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7595/apps/web/src/game/drag/DragLayer.raf.test.tsx\", \"limit\": 190}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7595/apps/web/src/game/deckbuilder/browse.test.tsx\", \"offset\": 415, \"limit\": 35}\n- Grep: {\"pattern\": \"ghostTranslate\", \"path\": \"/home/runner/work/_temp/work/item-7595/apps/web/src/game/drag\", \"output_mode\": \"content\", \"-n\": true, \"glob\": \"!*.test.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7595/apps/web/src/game/drag/drag.css\", \"offset\": 90, \"limit\": 35}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7595/apps/web/src/game/drag/DragLayer.tsx\", \"offset\": 840, \"limit\": 12}\n- Grep: {\"pattern\": \"db-drag-ghost|DECK_DRAG_GHOST|deck-drag-ghost\", \"path\": \"/home/runner/work/_temp/work/item-7595\", \"glob\": \"!{target,node_modules}/**\", \"output_mode\": \"files_with_matches\"}\n- Grep: {\"pattern\": \"GHOST|ghost\", \"path\": \"/home/runner/work/_temp/work/item-7595/e2e/cypress/component/deckbuilder-touch-drag.cy.tsx\", \"output_mode\": \"content\", \"-n\": true}\n- Grep: {\"pattern\": \"GHOST|ghost\", \"path\": \"/home/runner/work/_temp/work/item-7595/apps/web/src/game/deckbuilder/PoolGrid.virtual.test.tsx\", \"output_mode\": \"content\", \"-n\": true}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7595/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Centering composes, it is not replaced.** `.db-drag-ghost` keeps `transform: translate(-50%, calc(\u2026\n- said: Medium: the change touches only the web client (`DeckDrag.tsx`, one CSS rule and one test file), so none of the five hard lines holds. <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Client-only change in one component, one CSS rule and one test file; it touches no engine, AI, migration or cross-crate c\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-15T23:02:26Z",
       "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
@@ -49361,9 +49353,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-15T23:00:56Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49669582489",
+      "run_id": "pending:0aad5fd2-1797376075",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T23:02:26Z",
+      "started_at": "2026-12-15T23:08:21Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -49548,9 +49540,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T23:06:15Z",
+    "at": "2026-12-15T23:08:21Z",
     "url": "",
-    "what": "review #7575 on muse-1"
+    "what": "build #7595 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-15T23:00:21Z",
