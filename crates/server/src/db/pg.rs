@@ -4054,8 +4054,6 @@ pub async fn tickets_open_for_profile(
         .transpose()
 }
 
-/// `tickets_open_for_profile` for every profile at once: the queued key holds at most one open ticket
-/// per profile, so one select answers them all. A non-uuid id (a deleted seat's empty id) has none.
 pub async fn tickets_open_for_many(
     t: &mut PgTx<'_>,
     profile_ids: &[&str],
@@ -7654,9 +7652,6 @@ pub async fn results_recent_opponents(
         .collect()
 }
 
-/// `results_recent_opponents` for every profile at once: one lateral read of each profile's newest
-/// `limit` results, in the singular's order (`ended_at desc, match_id desc`), ranked so the lists come
-/// back newest first. An id Postgres would refuse as a uuid has none.
 pub async fn results_recent_opponents_many(
     t: &mut PgTx<'_>,
     profile_ids: &[&str],

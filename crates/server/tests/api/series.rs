@@ -1388,8 +1388,6 @@ mod e2e_holds_cancelled_by_a_series_start {
         assert_eq!(e2e_seat_count(), seats_before);
     }
 
-    /// R333: a series' start cancels the open ticket of each side that holds one, reading both sides in
-    /// one statement; a side with none, and a stranger's ticket, are left as they were.
     #[tokio::test]
     async fn r333_start_series_cancels_both_sides_stale_tickets() {
         let _seeds = SEED_MAP.lock().await;
@@ -1443,7 +1441,6 @@ mod e2e_holds_cancelled_by_a_series_start {
         assert!(store!(&app, |t| t.tickets_open_for_profile(BOB)).is_none());
         assert!(store!(&app, |t| t.tickets_open_for_profile(STRANGER)).is_some());
 
-        // One side queued, the other not: only that ticket goes, as the per-side loop did.
         let row = from(ticket("ticket-alice-2", ALICE));
         store!(&app, |t| t.tickets_insert(&row));
         let mut tx = app.db.begin(None).await.expect("store.tx");

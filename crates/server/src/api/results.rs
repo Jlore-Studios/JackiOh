@@ -531,7 +531,6 @@ pub async fn game_jlore_caps(app: &App, match_id: &str) -> Result<PerPlayer<bool
         .await
         .map_err(failure)?;
     let (from, until) = utc_day_bounds(result.ended_at);
-    // The seats a person holds, read in one statement; a bot's side holds nothing.
     let people: Vec<(usize, &String)> = [&first, &second]
         .into_iter()
         .enumerate()

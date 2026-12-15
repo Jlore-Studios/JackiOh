@@ -4159,9 +4159,6 @@ mod tickets {
         );
     }
 
-    /// The batched read answers each profile as `tickets_open_for_profile` does, in the order asked: a
-    /// profile with no ticket, a cancelled ticket, no account or an empty id answers nothing, a repeated
-    /// one the same ticket at each place.
     async fn tickets_open_for_many_match_the_singular(harness: &StoreHarness) {
         let [a, b, c] = active_profiles(harness).await;
         let open = ticket(harness, &a.id, json!({}));
@@ -7576,15 +7573,11 @@ mod bots {
         assert!(q!(harness, results_recent_opponents(&id(), 5)).is_empty());
     }
 
-    /// The batched read answers each profile as the singular does: newest first (a tie on `ended_at`
-    /// by match id), cut at the limit, empty for a profile with no results and for an empty id, the
-    /// same list at each place a profile repeats.
     async fn r1453_recent_opponents_many_match_the_singular_newest_first(harness: &StoreHarness) {
         let now = harness.now();
         let [a, b, c] = active_profiles(harness).await;
         played(harness, &a.id, &b.id, now - 3 * DAY).await;
         played(harness, &c.id, &a.id, now - 2 * DAY).await;
-        // Two results ended together: the match id breaks the tie, as the singular's order does.
         played(harness, &a.id, &b.id, now - DAY).await;
         played(harness, &b.id, &a.id, now - DAY).await;
         played(harness, &b.id, &c.id, now).await;
@@ -10214,9 +10207,6 @@ mod economy {
         assert_eq!(totals(&owner.id, "m1", (day_start + 5, day_end - 1)).await, GameJloreTotals::default());
     }
 
-    /// The batched totals answer each profile as the singular does, in the order asked: empty input
-    /// nothing, a profile with no rows (or no account, or an empty id) zeros, a repeated one the same
-    /// answer at each place.
     async fn r1483000_game_jlore_totals_many_match_the_singular_on_empty_missing_and_repeated(
         harness: &StoreHarness,
     ) {

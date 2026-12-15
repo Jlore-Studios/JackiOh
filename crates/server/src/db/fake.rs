@@ -1763,7 +1763,6 @@ pub fn tickets_open_for_profile(f: &mut FakeTx<'_>, profile_id: &str) -> Result<
         .cloned())
 }
 
-/// One call for every profile, as Postgres's one statement.
 pub fn tickets_open_for_many(
     f: &mut FakeTx<'_>,
     profile_ids: &[&str],
@@ -4183,7 +4182,6 @@ pub fn results_recent_opponents(
         .collect())
 }
 
-/// One call for every profile, as Postgres's one statement: each list as `results_recent_opponents`'s.
 pub fn results_recent_opponents_many(
     f: &mut FakeTx<'_>,
     profile_ids: &[&str],

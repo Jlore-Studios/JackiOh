@@ -122,7 +122,6 @@ pub async fn duos_game_jlore_caps(app: &App, match_id: &str) -> StoreResult<[boo
         return Ok(none);
     }
     let (from, until) = utc_day_bounds(ended_at);
-    // The seats a person holds (an empty seat holds none), read in one statement.
     let seated: Vec<_> = row
         .people()
         .into_iter()

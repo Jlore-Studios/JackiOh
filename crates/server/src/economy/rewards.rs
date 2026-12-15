@@ -69,10 +69,6 @@ pub async fn pay_game_rewards(tx: &mut Tx<'_>, summary: &GameSummary) -> StoreRe
     Ok(payout.economy)
 }
 
-/// R1483000: whether the daily cap held back a seat's pay for a game, given what its `game` rows add up
-/// to (`Tx::economy_game_jlore_totals`) and its mode's `rate` for the seat (`game_jlore`): the game's
-/// own row is below the rate and the UTC day has reached `JLORE_GAMES_DAILY_CAP`. Both caps checks
-/// (`api::results::game_jlore_caps`, `duos::duos_game_jlore_caps`) answer by it.
 pub fn jlore_cap_held_back(totals: GameJloreTotals, rate: i32) -> bool {
     totals.reference < i64::from(rate) && totals.day >= JLORE_GAMES_DAILY_CAP
 }

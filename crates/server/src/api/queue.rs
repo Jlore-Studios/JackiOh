@@ -1307,7 +1307,6 @@ pub async fn kick_off_bot_match(app: &Arc<App>, now: i64) -> Result<Option<Strin
         tx.commit().await?;
         (bots, busy)
     };
-    // Every grinder's recents in one statement (and one transaction); with none grinding, none is asked.
     let grinders: Vec<&str> = bots
         .iter()
         .filter(|bot| bot.grinding && bot.retired_at.is_none())

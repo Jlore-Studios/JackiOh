@@ -1246,8 +1246,6 @@ mod daily_cap {
         assert_eq!(caps(&app, MATCH_2).await, (false, false));
     }
 
-    /// The caps check reads both seats' totals in one batched statement and answers as the per-seat
-    /// loop did, the bot's side held back by nothing.
     #[tokio::test]
     async fn r1483000_game_jlore_caps_match_the_loop_with_a_bot_side() {
         install_test_cards();
@@ -1262,7 +1260,6 @@ mod daily_cap {
         a_concedes(&app, MATCH_ID, DAY_ZERO + HOUR).await;
 
         let calls = record_calls(&app).await;
-        // B won and is paid nothing past the cap: held back. The bot is at its cap too, and is not.
         assert_eq!(caps(&app, MATCH_ID).await, (false, true));
         let calls = calls.lock().expect("the call log").clone();
         let count = |method: &str| calls.iter().filter(|call| *call == method).count();
@@ -1270,7 +1267,6 @@ mod daily_cap {
         assert_eq!(count("economy.wallets.gameTotals"), 0, "{calls:?}");
     }
 
-    /// Two people: the batched answer is the per-seat loop's, a seat at a time.
     #[tokio::test]
     async fn r1483000_game_jlore_caps_match_the_per_seat_loop_for_two_people() {
         install_test_cards();
@@ -1434,8 +1430,6 @@ mod coop {
         }
     }
 
-    /// The co-op caps check reads every seated person in one batched statement; an empty seat (the AI
-    /// team's) is skipped and answers false, and each answer is the per-person loop's.
     #[tokio::test]
     async fn r1483000_duos_caps_match_the_loop_with_an_empty_seat() {
         let app = coop_game().await;
@@ -1450,7 +1444,6 @@ mod coop {
         assert_eq!(count("economy.wallets.gameTotalsMany"), 1, "{calls:?}");
         assert_eq!(count("economy.wallets.gameTotals"), 0, "{calls:?}");
 
-        // The loop: each seated person's own totals against the co-op rate for a win.
         let (from, until) = rewards::utc_day_bounds(at);
         let mut looped = [false; 4];
         for (slot, profile) in [(0, A), (1, B)] {

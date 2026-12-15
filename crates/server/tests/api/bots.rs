@@ -1529,11 +1529,9 @@ async fn r1555000_kick_off_reads_all_grinders_recents_at_once() {
         kick_off_bot_match(&app, now_ms()).await.expect("a kickoff").expect("a match between two bots");
     let calls = calls.lock().expect("the call log").clone();
     let count = |method: &str| calls.iter().filter(|call| *call == method).count();
-    // One statement for the three grinders, not one each.
     assert_eq!(count("results.recentOpponentsMany"), 1, "{calls:?}");
     assert_eq!(count("results.recentOpponents"), 0, "{calls:?}");
 
-    // The pair is the one the per-grinder loop chose: the lowest grinder and the closest bot.
     let row = match_row(&app, &started).await;
     let low_is_p1 = seat_coin_p1_first(&row.seed);
     let expected = if low_is_p1 { (low, closest) } else { (closest, low) };

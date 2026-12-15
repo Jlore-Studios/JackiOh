@@ -680,10 +680,6 @@ impl Tx<'_> {
         economy_dispatch!(self, game_jlore_totals(profile_id, from, until, reference))
     }
 
-    /// [`Tx::economy_game_jlore_totals`] for each of `profile_ids` in one statement: the answers are in
-    /// the order asked, a repeated id answered at each place and an id with no rows (or no account)
-    /// answered as zeros. The read is not under any one account's lock; a caller that pays reads the
-    /// singular under it.
     pub async fn economy_game_jlore_totals_many(
         &mut self,
         profile_ids: &[&str],
@@ -1323,9 +1319,6 @@ mod pg {
         Ok(GameJloreTotals { day, reference })
     }
 
-    /// `game_jlore_totals` for every profile at once: one aggregate grouped by profile over the same
-    /// range, answered in the order asked (an id Postgres would refuse as a uuid, or one with no rows,
-    /// as zeros).
     pub async fn game_jlore_totals_many(
         t: &mut PgTx<'_>,
         profile_ids: &[&str],
@@ -3024,7 +3017,6 @@ mod fake {
         Ok(totals)
     }
 
-    /// One call for every profile, as Postgres's one statement: each answer as `game_jlore_totals`'s.
     pub fn game_jlore_totals_many(
         f: &mut FakeTx<'_>,
         profile_ids: &[&str],

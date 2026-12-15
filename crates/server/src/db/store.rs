@@ -2087,8 +2087,6 @@ impl Tx<'_> {
         dispatch!(self, tickets_open_for_profile(profile_id))
     }
 
-    /// [`Tx::tickets_open_for_profile`] for each of `profile_ids` in one statement: the answers are in the
-    /// order asked, a repeated id answered at each place and an id with no open ticket answered `None`.
     pub async fn tickets_open_for_many(&mut self, profile_ids: &[&str]) -> StoreResult<Vec<Option<Ticket>>> {
         if profile_ids.is_empty() {
             return Ok(Vec::new());
@@ -2427,8 +2425,6 @@ impl Tx<'_> {
         dispatch!(self, results_recent_opponents(profile_id, limit))
     }
 
-    /// [`Tx::results_recent_opponents`] for each of `profile_ids` in one statement: the answers are in the
-    /// order asked, a repeated id answered at each place and an id with no results answered empty.
     pub async fn results_recent_opponents_many(
         &mut self,
         profile_ids: &[&str],
