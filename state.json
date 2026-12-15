@@ -51011,13 +51011,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-6",
         "rejections": [],
-        "reviews": [],
-        "sha": "f80d8970e1f5e8fb2c2d19700fde5611c52e616c",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-6",
+            "run": "49543889004",
+            "tier": "strong"
+          }
+        ],
+        "sha": "80a887913b8689169345ce2f65174eba76ea846b",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "7505": {
