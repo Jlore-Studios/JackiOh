@@ -46772,6 +46772,13 @@
     "7419": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T03:04:51Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "Deletes uncalled bindings and one dead helper in the wasm crate, its README and docs; no engine, AI or migration change, one crate and about five files, so none of the hard lines holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
