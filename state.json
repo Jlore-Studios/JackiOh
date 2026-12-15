@@ -48741,6 +48741,13 @@
     "7460": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T07:38:42Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "Rule 3 does not apply: four web call sites and their tests, all in apps/web, copying an existing TryAgainButton precedent; no engine, AI, migration or ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
