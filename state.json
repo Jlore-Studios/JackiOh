@@ -75928,15 +75928,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7597": {
-        "at": "2026-12-15T23:10:33Z",
-        "why": "Confirmed on main: game/cardBar.ts:192 owns the shared hook both bars call, yet the 350 ms grace lives as DUOS_HOVER_GRACE_MS in duos/config.ts:4 and is borrowed by game/TradeControl.tsx:114."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-14T23:01:57Z",
-      "2026-12-14T23:09:31Z",
       "2026-12-14T23:25:41Z",
       "2026-12-14T23:37:55Z",
       "2026-12-14T23:37:54Z",
@@ -76014,7 +76007,8 @@
       "2026-12-15T21:40:52Z",
       "2026-12-15T21:48:49Z",
       "2026-12-15T21:48:49Z",
-      "2026-12-15T23:00:51Z"
+      "2026-12-15T23:00:51Z",
+      "2026-12-15T23:10:36Z"
     ],
     "decided": [
       {
