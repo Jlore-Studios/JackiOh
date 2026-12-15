@@ -157,6 +157,7 @@ const BUILD_DURATIONS: Record<GameEventType, number> = {
   // R5865403, R5865402: markers, resolved at once.
   heroicOption: 0,
   unlucky: 0,
+  unitMoved: 400,
 };
 
 /* One event of every type, so the table can be exercised end to end. */
@@ -299,6 +300,7 @@ const SAMPLES: { [K in GameEventType]: Extract<GameEvent, { type: K }> } = {
   hookResolving: { type: "hookResolving", sourceId: "c1", defId: "core-001", controller: "p1", hook: "cry" },
   heroicOption: { type: "heroicOption", player: "p1", instanceId: "c1", defId: "core-001", option: "one" },
   unlucky: { type: "unlucky", player: "p1", instanceId: "c4", defId: "core-004", count: 1 },
+  unitMoved: { type: "unitMoved", instanceId: "c4", player: "p1", row: "units", fromLane: 1, toLane: 2 },
 };
 
 const ALL_SAMPLES: GameEvent[] = GAME_EVENT_TYPES.map((t) => SAMPLES[t]);
@@ -410,6 +412,7 @@ const SAMPLE_TARGETS: Record<GameEventType, string> = {
   hookResolving: testid.hero("you"),
   heroicOption: testid.hero("you"),
   unlucky: testid.hero("you"),
+  unitMoved: testid.zone("you", "units", 2),
 };
 
 type AnimationsModule = typeof import("./animations.ts");
@@ -485,8 +488,8 @@ describe("ANIMATIONS covers every event type", () => {
     expect(rows).toEqual(types);
     // `GAME_EVENT_TYPES` in @jackioh/shared is the source of truth; the literal is the second
     // pair of eyes on it, so it moves only when a type is deliberately added there (#5865's
-    // `heroicOption` and `unlucky`, R5865403 and R5865402, the latest).
-    expect(rows).toHaveLength(101);
+    // `heroicOption` and `unlucky`, R5865403 and R5865402, and `unitMoved`, R5865990, the latest).
+    expect(rows).toHaveLength(102);
   });
 
   it("gives every row an animation name and a testid template", () => {
