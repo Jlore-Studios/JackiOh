@@ -151,6 +151,15 @@ function useRematchStatus(
   useLayoutEffect(() => {
     latest.current = onStatus;
   }, [onStatus]);
+  // R672: the poll is left in a passive effect, which React may run a task after the commit that removed
+  // this component (a series game's answer unmounting the buttons and the watcher). An answer landing in
+  // that gap must not navigate, so the listener goes deaf at the commit itself.
+  useLayoutEffect(
+    () => () => {
+      latest.current = () => undefined;
+    },
+    [],
+  );
   const live = pushed !== null;
   useEffect(() => {
     if (live) return;
