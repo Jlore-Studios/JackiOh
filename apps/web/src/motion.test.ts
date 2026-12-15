@@ -42,8 +42,9 @@ const KEEP: Record<string, string[]> = {
     "1.2s", // the End turn button's loop
     "150ms", // BUILD's `turnEnded` row
   ],
-  // Clock.tsx's TICK_MS repaint (the 200ms) and loops.
-  "game/clock.css": ["200ms", "1s", "500ms", "1s", "200ms", "200ms", "200ms", "140ms", "520ms", "90ms", "1.2s", "700ms"],
+  // Clock.tsx's TICK_MS repaint (the 200ms) and loops. #7552: the spark's one `translate`
+  // transition keeps a single 200ms where its `left`/`top` pair kept two.
+  "game/clock.css": ["200ms", "1s", "500ms", "1s", "200ms", "200ms", "140ms", "520ms", "90ms", "1.2s", "700ms"],
   "game/countered.css": ["2.6s", "4.1s"], // loops
   "game/drag/drag.css": ["0.7s", "0.8s"], // loops
   "game/facedown.css": ["9s", "4.8s", "4.8s"], // loops: the veil, the breath and its light (#3674), on one beat

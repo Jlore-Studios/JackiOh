@@ -283,19 +283,21 @@
   transform-origin: center top;
 }
 
-/* The burning head: a white-hot core in an orange halo, flickering, throwing sparks. `left`/`top`
-   are percentages of the screen from Clock.tsx; the margins center it on the cord. */
+/* The burning head: a white-hot core in an orange halo, flickering, throwing sparks. It sits at
+   the fuse box's origin and rides the standalone `translate` in viewport units from Clock.tsx
+   (#7552, so a tick never lays the page out); the margins center it on the cord. */
 .clock-fuse-spark {
   position: absolute;
+  left: 0;
+  top: 0;
   width: 12px;
   height: 12px;
   margin: calc(var(--space-2) * -1) 0 0 calc(var(--space-2) * -1);
   border-radius: var(--radius-round);
   background: var(--clock-ember-hot);
   box-shadow: 0 0 12px 4px color-mix(in srgb, var(--pal-copper-400) 70%, transparent);
-  transition:
-    left 200ms linear,
-    top 200ms linear;
+  transition: translate 200ms linear;
+  will-change: translate;
   animation: clock-spark-flicker 140ms steps(2, end) infinite alternate;
 }
 
