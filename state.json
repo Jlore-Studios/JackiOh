@@ -47516,6 +47516,13 @@
     "7434": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T04:43:14Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Only `apps/web` changes (the hold test, its registry and a handful of touch paths), with no engine, AI, cross-crate, migration or 40-file change, so no rule line holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
