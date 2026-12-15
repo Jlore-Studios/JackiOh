@@ -53103,7 +53103,16 @@
       "failures": 0,
       "feedback_since": "2026-12-15T19:06:06Z",
       "issue": 7554,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "f7543123745345b926be7d674f0e58a12c113c11",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
