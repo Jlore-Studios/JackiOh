@@ -53465,9 +53465,11 @@
         "by": "`claude` (strong)",
         "sha": "dad5896aabdb8dc2f8488e9d3450e62b4571c900"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T20:35:03Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-15T21:07:31Z",
         "family": "claude",
@@ -53477,6 +53479,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"head -c 3000 .bot-notes.md; sed -n 315,360p apps/web/src/cards/inspect/useInspectTrigger.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7567/apps/web/src/collection/LookHover.tsx\", \"offset\": 60, \"limit\": 100}\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/cards/inspect/useInspectTrigger.tsx'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" // view does not, or a resting pointer's preview would close whenever a line a\u2026\n- Bash: {\"command\": \"sed -n 495,520p apps/web/src/cards/inspect/inspect.test.tsx; sed -n 80,104p apps/web/src/game/PileBrowser.test.tsx; sed -n 118,128p apps/web/src/game/PileBrowser.test.tsx; sed -n 118,135\u2026\n- said: Add the tests.\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/cards/inspect/inspect.test.tsx'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" { name: \\\"a window blur\\\", key: \\\"b23-blur\\\", close: () => fireEvent.blur(window) }\u2026\n- Bash: {\"command\": \"sleep 100; tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-7567/1e2aa948-9452-4503-b030-793f471a0241/tasks/b7x5h115v.output\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-7567/1e2aa948-9452-4503-b030-793f471a0241/tasks/b7x5h115v.output. To wait for a condition, \u2026\n- Monitor: {\"command\": \"until grep -qE \\\"Tests +[0-9]+|FAIL|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7567/1e2aa948-9452-4503-b030-793f471a0241/tasks/b7x5h115v.output; do sleep 5; done; tail -3\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"timeout 110 bash -c 'until grep -qE \\\"Tests +[0-9]+|FAIL\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7567/1e2aa948-9452-4503-b030-793f471a0241/tasks/b7x5h115v.output; do sleep 5\u2026\n- Bash: {\"command\": \"timeout 115 bash -c 'until grep -qE \\\"Tests +[0-9]+|FAIL\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7567/1e2aa948-9452-4503-b030-793f471a0241/tasks/b7x5h115v.output; do sleep 5\u2026\n- said: Tests pass. Now typecheck, eslint, spec check.\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -8; pnpm exec eslint apps/web/src/cards/inspect/useInspectTrigger.tsx apps/web/src/collection/LookHover.tsx apps/web/src/cards/inspect/inspect.t\u2026\n- Bash: {\"command\": \"(timeout 590 cargo jackioh spec check 2>&1 | tail -8); git status --short\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: hovering card previews close on a window resize\"} --> An open hover preview now closes when the window is resized or the phone is rotated. The player brings it back with the same hover or hold as before. The three touched test files pass (117 tests), an\u2026"
       },
+      "interruptions": 0,
       "issue": 7567,
       "kind": "review",
       "live": "reviewing",
