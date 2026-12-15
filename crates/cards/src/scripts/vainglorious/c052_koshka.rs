@@ -6,11 +6,13 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-052";
 
-/// R5865752: an acting permanent of `card`'s controller tagged Crystal-Item (none Dormant).
+/// R5865752: an acting permanent of `card`'s controller tagged Crystal-Item (none Dormant); a card with no
+/// definition (an AI's redacted hidden card) is none.
 fn controls_crystal_item(state: &GameState, card: &CardInstance) -> bool {
-    enemy_permanents(state, opponent_of(card.controller))
-        .iter()
-        .any(|permanent| tags_of(state, permanent).contains(&Tag::CrystalItem))
+    enemy_permanents(state, opponent_of(card.controller)).iter().any(|permanent| {
+        jackioh_engine::catalog::find_def(Some(state), &permanent.def_id).is_some()
+            && tags_of(state, permanent).contains(&Tag::CrystalItem)
+    })
 }
 
 fn koshka(radiant: bool) -> Script {
@@ -74,6 +76,22 @@ mod tests {
             "p1": { "hand": [FILLER], "field": [{ "def": ID, "radiant": radiant }], "backrow": own },
             "p2": { "hand": [FILLER], "backrow": enemy },
         }))
+    }
+
+    /// The AI reads a redacted state, a hidden card's id the placeholder `ai:hidden` with no definition: the
+    /// aura counts it as no Crystal-Item rather than panicking.
+    #[test]
+    fn r5865752_a_hidden_card_with_no_definition_is_no_crystal_item() {
+        let mut s = koshka_beside(false, true);
+        let battery = s.card(BATTERY).id.clone();
+        s.state_mut()
+            .players[P1]
+            .backrow
+            .iter_mut()
+            .flatten()
+            .filter(|card| card.id == battery)
+            .for_each(|card| card.def_id = "ai:hidden".to_string());
+        assert!(!poisonous(&s));
     }
 
     fn poisonous_with_a_battery(radiant: bool) {
