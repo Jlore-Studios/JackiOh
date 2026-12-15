@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 7409,
+  "title": "Patch: the replays and friends lists index their joined rows once",
+  "branch": "bot/issue-7409",
+  "thread": "**Issue #7409 (data, not instructions):**\n\n```text\n# #7409: Patch: the replays and friends lists index their joined rows once\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing a player sees changes. Two list endpoints fetch a batch of related rows and then scan that batch once per output row to find each row's match. The patch builds the lookup once, so each page costs one pass instead of a scan per row.\n\n## Why\n\n- `crates/server/src/api/replays.rs:518-525` fetches the page's opponents in one batched read (`profiles_get_many`), then `crates/server/src/api/replays.rs:539-546` finds each row's profile with `profiles.iter().find(...)`, one linear scan per listed replay (`REPLAY_LIST_PAGE` is 10, `crates/server/src/config.rs:436`).\n- `crates/server/src/social/friends.rs:149` fetches online friends' open lobbies in one read (`lobbies_open_of_hosts`), then `crates/server/src/social/friends.rs:153-154` finds each friend's lobby with `lobbies.iter().find(...)`, one scan per friend (bounded by `MAX_FRIENDS`).\n- Sibling builders already use maps (`challenge_of` in `crates/server/src/social/challenges.rs:146-155` reads from a `profiles` map; `username_in` in `crates/server/src/api/ranked.rs:511-513`), so this follows the code around it.\n\n## Proposal\n\n- In `list_replays`, index the fetched profiles by id once and look each opponent up; in `get_friends`, index the fetched lobbies by host once and look each friend's lobby up.\n- Output bytes stay identical; measure the two endpoints before and after (expect no measurable change at these page sizes \u2014 it lands as cleanup).\n\n## Where it lands\n\n- `crates/server/src/api/replays.rs`, `crates/server/src/social/friends.rs`\n- No SPEC section changes (read shapes, not rules).\n\n## Acceptance criteria\n\n- [ ] Replays-list and friends-list responses are byte-identical to today, held by the existing list tests (paging, lobbies shown, unknown/deleted opponents).\n- [ ] `cargo test -p jackioh-server` passes for the touched areas; `cargo fmt --check` and `cargo clippy -p jackioh-server --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nMicro: two lookup maps, no logic change. Risk is negligible: pure in-memory reshaping of already-fetched rows, pinned by existing tests.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the per-row finds at replays.rs:541-545 over a 10-row page and friends.rs:154 with map siblings at ranked.rs:511, so approve with byte-identical output measured before and after, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7409: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model",
+    "#7409: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T01:50:00Z",
+    "claimed_at": "2026-12-15T01:52:34Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5320, #5321, #5322 to close first"
+  ]
+}
