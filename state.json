@@ -46928,7 +46928,8 @@
     "7421": {
       "owner": "muse-3",
       "owner_since": "2026-12-15T03:18:49Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7422": {
       "owner": "muse-3",
@@ -73386,13 +73387,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T01:24:44Z",
-        "number": 4537,
-        "title": "Patch: changing an audit filter cannot mix in an older page from the previous filter",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T01:24:50Z",
         "number": 4536,
         "title": "Patch: Recently played reads its opponents in one query",
@@ -74786,6 +74780,13 @@
         "title": "Patch: the AI's search ranks the answers to its own prompt before cutting them to its width",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T03:19:02Z",
+        "number": 7421,
+        "title": "Patch: SPEC \u00a79.9's Decks paragraph stops saying the gate holds Stinkyscape++ and lists every ban share",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
