@@ -50728,7 +50728,8 @@
     "7498": {
       "owner": "muse-4",
       "owner_since": "2026-12-15T12:21:49Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -77180,13 +77181,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T04:50:42Z",
-        "number": 6157,
-        "title": "Patch: the mutation check of a branch's changed lines counts the new files it has not committed yet",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T02:10:07Z",
         "number": 6147,
         "title": "Patch: Share-as-GIF opens on the preset closest to the viewer's screen",
@@ -78577,6 +78571,13 @@
         "at": "2026-12-15T12:21:59Z",
         "number": 7497,
         "title": "Patch: the /play decks failure names an unreachable server in the player's words",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T12:22:09Z",
+        "number": 7498,
+        "title": "Patch: the shell queue banner's Cancel says why leaving failed",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
