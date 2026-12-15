@@ -2378,6 +2378,17 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:stinkyscape-balance-changes-ii",
         crate::scripts::stinkyscape::c024_warp_disruptor_ii::script_before_6510,
     ),
+    // #7167 (R7167002).
+    (
+        crate::scripts::stinkyscape::c023_warp_disruptor::ID,
+        "fragment:a-forced-attack-counts-as-its-attacker-s-attack-for-the-turn",
+        crate::scripts::stinkyscape::c023_warp_disruptor::script_before_7167,
+    ),
+    (
+        crate::scripts::stinkyscape::c024_warp_disruptor_ii::ID,
+        "fragment:a-forced-attack-counts-as-its-attacker-s-attack-for-the-turn",
+        crate::scripts::stinkyscape::c024_warp_disruptor_ii::script_before_7167,
+    ),
     // R6510003.
     (
         crate::scripts::stinkyscape_plus::c005_dingleberry_droat::ID,

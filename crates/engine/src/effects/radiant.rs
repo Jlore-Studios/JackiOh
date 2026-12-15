@@ -74,6 +74,8 @@ pub(crate) fn make_radiant(ctx: &mut EffectContext<'_>, card: &CardInstance) -> 
     gain_newly_printed(ctx, &card);
     // R4817000: the face's Brittle.
     crate::brittle_count::refit_brittle_to_face(ctx.state, &card.id);
+    // R6554000: a Radiant face printing Lucky cancels the Unlucky a Nerf left on the base face at once.
+    crate::luck::settle(ctx.state, &card.id);
     // R3778000: an Aura draws what the Radiant face asks beyond its list.
     crate::effects::buff::follow_combat_keywords(ctx, &card.id);
     ctx.events.push(GameEvent::RadiantSet {

@@ -2772,6 +2772,101 @@ describe("R1303000 earning: an active account's free game on a server seed, clai
     expect(screen.getByTestId(T.playAgain)).toBeInTheDocument();
   });
 
+  /** A claim that is lost once, then answers `answer`. */
+  function lostOnce(answer: () => Promise<PracticeClaimAnswer>): () => Promise<PracticeClaimAnswer> {
+    let calls = 0;
+    return () => {
+      calls += 1;
+      return calls === 1 ? Promise.reject(new Error("offline")) : answer();
+    };
+  }
+
+  async function finishWithLostClaim(earning: FakeEarning): Promise<void> {
+    renderEarning(routeHost(), earning);
+    await startFromSetup();
+    concedeOnBoard();
+    await screen.findByTestId(T.result);
+    await waitFor(() => {
+      expect(screen.getByTestId(practiceTestid.resultEarning)).toHaveAttribute("data-earning", "unreachable");
+    });
+  }
+
+  it("R1303000 Try again after a failed claim re-sends it and settles to paid", async () => {
+    const earning = fakeEarning({ claim: lostOnce(() => Promise.resolve({ paid: true, jlore: 5, xp: 7, jloreCapped: false, tracks: [], quests: [] })) });
+    await finishWithLostClaim(earning);
+    expect(earning.claim).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId(practiceTestid.resultEarningRetry));
+    await waitFor(() => {
+      expect(screen.getByTestId(practiceTestid.resultEarning)).toHaveAttribute("data-earning", "paid");
+    });
+    expect(screen.getByTestId(practiceTestid.resultEarning)).toHaveTextContent("+5 Jlore, +7 XP");
+    expect(screen.queryByTestId(practiceTestid.resultEarningRetry)).toBeNull();
+    expect(earning.claim).toHaveBeenCalledTimes(2);
+    expect(earning.claim.mock.calls[1]).toEqual(earning.claim.mock.calls[0]);
+  });
+
+  it("R1303000 Try again settles to refused when the server refuses the retry", async () => {
+    const earning = fakeEarning({ claim: lostOnce(() => Promise.resolve({ paid: false, reason: "result_mismatch" })) });
+    await finishWithLostClaim(earning);
+    fireEvent.click(screen.getByTestId(practiceTestid.resultEarningRetry));
+    await waitFor(() => {
+      expect(screen.getByTestId(practiceTestid.resultEarning)).toHaveAttribute("data-earning", "refused");
+    });
+    expect(screen.getByTestId(practiceTestid.resultEarning)).toHaveTextContent("This game earned nothing (its result didn't check out).");
+    expect(screen.queryByTestId(practiceTestid.resultEarningRetry)).toBeNull();
+  });
+
+  it("R1303000 Try again settles to unreachable again with the button still there", async () => {
+    const earning = fakeEarning({ claim: () => Promise.reject(new Error("offline")) });
+    await finishWithLostClaim(earning);
+    fireEvent.click(screen.getByTestId(practiceTestid.resultEarningRetry));
+    await waitFor(() => {
+      expect(earning.claim).toHaveBeenCalledTimes(2);
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId(practiceTestid.resultEarning)).toHaveAttribute("data-earning", "unreachable");
+    });
+    expect(screen.getByTestId(practiceTestid.resultEarningRetry)).toBeInTheDocument();
+  });
+
+  it("R1303000 an already_claimed answer to a retry reads as already counted, with no amounts", async () => {
+    const earning = fakeEarning({ claim: lostOnce(() => Promise.resolve({ paid: false, reason: "already_claimed" })) });
+    await finishWithLostClaim(earning);
+    fireEvent.click(screen.getByTestId(practiceTestid.resultEarningRetry));
+    await waitFor(() => {
+      expect(screen.getByTestId(practiceTestid.resultEarning)).toHaveAttribute("data-earning", "refused");
+    });
+    const line = screen.getByTestId(practiceTestid.resultEarning);
+    expect(line).toHaveAttribute("data-reason", "already_claimed");
+    expect(line).toHaveTextContent(/^This game was already counted\.$/);
+  });
+
+  it("R1303000 the automatic claim fires once per game with no retry pressed", async () => {
+    const host = routeHost();
+    const earning = fakeEarning();
+    renderEarning(host, earning);
+    await startFromSetup();
+    concedeOnBoard();
+    await screen.findByTestId(T.result);
+    await waitFor(() => {
+      expect(screen.getByTestId(practiceTestid.resultEarning)).toHaveAttribute("data-earning", "paid");
+    });
+    await settle({ ticks: 10 });
+    expect(earning.claim).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByTestId(T.playAgain));
+    await waitFor(() => {
+      expect(host.starts()).toHaveLength(2);
+    });
+    concedeOnBoard();
+    await screen.findByTestId(T.result);
+    await waitFor(() => {
+      expect(earning.claim).toHaveBeenCalledTimes(2);
+    });
+    await settle({ ticks: 10 });
+    expect(earning.claim).toHaveBeenCalledTimes(2);
+  });
+
   it("R1303000 a seed the server will not issue leaves the game to play as before, and the wait has a way back", async () => {
     const refusing = routeHost();
     renderEarning(refusing, fakeEarning({ seed: () => Promise.reject(new Error("the economy is off")) }));

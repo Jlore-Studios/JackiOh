@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #81 Overprovision (R4577000).
+//! SPEC §8.13 IA #81 Overprovision (R4577000, R7239000).
 //! Two summons of IA #74.1, then IA #15's `forEachCard`, its list read once they have landed: the draw at
 //! `units` Units or more, the new Instances counted.
 
@@ -9,7 +9,7 @@ pub const ID: &str = "infiniteassault-081";
 /// IA #74.1 Instance.
 const INSTANCE: &str = "infiniteassault-074-1";
 
-const INSTANCES: usize = 2;
+const INSTANCES: i32 = 2;
 
 const DRAWS: i32 = 1;
 const RADIANT_DRAWS: i32 = 2;
@@ -21,7 +21,8 @@ fn overprovision(radiant: bool, draws: i32) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let threshold = param(&*ctx, "units");
-            let mut effects: Vec<Effect> = (0..INSTANCES)
+            let draws = param_or(&*ctx, "draw", draws);
+            let mut effects: Vec<Effect> = (0..param_or(&*ctx, "instances", INSTANCES))
                 .map(|_| {
                     let mut args = json!({ "defId": INSTANCE, "player": "self" });
                     if radiant {
@@ -112,5 +113,18 @@ mod tests {
             }
             assert_eq!(s.hand(P1).len(), 2);
         }
+    }
+
+    #[test]
+    fn r7239000_a_buffed_radiant_cast_summons_three_and_draws_three() {
+        let mut s = scenario(json!({
+            "p1": { "hand": [{ "def": ID, "radiant": true }], "field": [UNIT], "library": crate::filler(4) },
+            "p2": { "library": crate::filler(2) },
+        }));
+        step_param(s.card_mut(ID), "instances", 1);
+        step_param(s.card_mut(ID), "draw", 1);
+        s.play(ID, json!({}));
+        assert_eq!(instances(&s).len(), 3);
+        assert_eq!(s.hand(P1).len(), 3, "one Unit and three Instances draw three");
     }
 }

@@ -342,10 +342,10 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
           <p className="prompt-title">{title}</p>
           <p className="craft-meters">
             <span data-testid="craft-points" data-over={preview.points > preview.pointsBudget}>
-              {t("{points}/{budget} pts", { points: preview.points, budget: preview.pointsBudget })}
+              {t("{points}/{budget} pts", { points: formatNumber(preview.points), budget: formatNumber(preview.pointsBudget) })}
             </span>
             <span data-testid="craft-loc" data-over={preview.loc > preview.locBudget}>
-              {t("{loc}/{budget} lines", { loc: preview.loc, budget: preview.locBudget })}
+              {t("{loc}/{budget} lines", { loc: formatNumber(preview.loc), budget: formatNumber(preview.locBudget) })}
             </span>
           </p>
         </header>

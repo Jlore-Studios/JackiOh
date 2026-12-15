@@ -1,7 +1,9 @@
-//! C+ #19.2 Jungle Loser (SPEC §8.7 row 19.2, R412, R53, R129, R42, R386, R767000, R1081000, §4.2, R1).
+//! C+ #19.2 Jungle Loser (SPEC §8.7 row 19.2, R412, R53, R129, R42, R386, R767000, R1081000, R4665003,
+//! §4.2, R1).
 //! Can't attack is a printed keyword, so its controller never declares an attack with it. The
 //! end-of-turn attack is forced, which skips §4.2 steps 1 to 3, Can't attack's included, and keeps only
-//! step 2's target restrictions (R53). It is unconditional: only the random target is drawn.
+//! step 2's target restrictions (R53), and spends its exertion (R7167000). It is unconditional: only the
+//! random target is drawn.
 //! `script_v0_6_1b` keeps the older one, which drew a 100% roll (R386) each end of turn (R767000).
 
 use jackioh_engine::prelude::*;
@@ -263,7 +265,7 @@ mod tests {
             use super::*;
 
             #[test]
-            fn r53_on_a_success_it_makes_a_forced_attack_on_an_enemy_unit_no_exertion_sickness_ignored_the_target_strikes_back(
+            fn r7167000_r53_on_a_success_it_makes_a_forced_attack_on_an_enemy_unit_spending_its_exertion_sickness_ignored_the_target_strikes_back(
             ) {
                 let mut s = jungle(json!([]), false, json!({ "field": [{ "def": VICTIM, "lane": 4 }] }), None);
                 let turn = s.state().turn;
@@ -276,7 +278,8 @@ mod tests {
                 assert_eq!(made[0], (victim.id.clone(), true));
                 s.expect_in_zone(&victim, "graveyard");
                 s.expect_stats(&me, json!({ "health": 1 }));
-                assert!(!s.card(&me).exertion.attacked);
+                // R7167000: the forced attack spent its exertion, kept until its controller's turn starts.
+                assert!(s.card(&me).exertion.attacked);
             }
 
             #[test]
