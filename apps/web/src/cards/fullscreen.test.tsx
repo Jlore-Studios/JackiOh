@@ -55,6 +55,7 @@ import { FullArtShown } from "./fullArt.ts";
 import { VERSION_ALT_FULL_ART_ID } from "./versions.ts";
 import { isHeld, resetTiltForTests, useTiltHold } from "./tilt.ts";
 import { setReducedMotion } from "../test/setup.ts";
+import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "./settings.ts";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -862,5 +863,72 @@ describe("R5617000 an open full-screen view and a screen move", () => {
       navigate(paths.decks);
     });
     expect(screen.queryByTestId("fullscreen-art")).toBeNull();
+  });
+});
+
+// #3490 (web-cards shard 6/43): the cover's geometry pinned off its symmetric poses, where a sign or an axis swapped
+// in `fullscreenCovers` cancels out, and the view's phone tilt, which no test above turns on.
+describe("R3350000 the cover's geometry, pose by pose", () => {
+  it("R3350000 each axis of a turn and each side of the screen weighs on the cover scale as fullscreen.css turns it", () => {
+    // [width, height, rx, ry, scale]: an axis alone, mixed signs, screens of either shape, a steep turn, and a screen
+    // whose bleed is under the farthest shift, which no scale up to FULLSCREEN_COVER_SCALE_MAX covers.
+    const POSES = [
+      [1280, 720, 20, 0, 1.016],
+      [1280, 720, 0, 20, 1.038],
+      [1280, 720, 20, -9, 1.166],
+      [390, 844, -12, 20, 1.114],
+      [844, 390, 20, 5, 1.147],
+      [1920, 1080, 8, 20, 1.104],
+      [1280, 720, 30, 25, 1.886],
+      [60, 60, 0, 0, FULLSCREEN_COVER_SCALE_MAX],
+    ] as const;
+    for (const [width, height, rx, ry, scale] of POSES) {
+      expect(fullscreenCoverScale(width, height, rx, ry), `${String(width)}x${String(height)} at ${String(rx)}°, ${String(ry)}°`).toBe(scale);
+    }
+  });
+
+  it("R3350000 a screen corner on an edge of the level planes counts as covered", () => {
+    // 250 px a side: 58% of it less the 20 px shift is 125 px, the screen's own half, so its corners lie on the edges.
+    expect(fullscreenCovers(250, 250, 0, 0, fullscreenDioramaPerspectivePx(250, 250), 1)).toBe(true);
+    expect(fullscreenCovers(250, 250, 0, 0, fullscreenDioramaPerspectivePx(250, 250), 0.99)).toBe(false);
+  });
+});
+
+describe("R3345000 the full-screen view follows the phone", () => {
+  function orientation(gamma: number | null, beta: number | null): void {
+    act(() => {
+      window.dispatchEvent(Object.assign(new Event("deviceorientation"), { gamma, beta }));
+    });
+  }
+
+  afterEach(() => {
+    writeCardSettings({ ...CARD_SETTINGS_DEFAULTS });
+  });
+
+  it("R3345000 with Tilt with my phone on the view tilts by the phone, a device with no reading changes nothing, and off it never listens", () => {
+    const { unmount } = render(<FullScreenArt defId="core-100" onClose={vi.fn()} />);
+    const dialog = screen.getByTestId("fullscreen-art");
+    const level = dialog.style.getPropertyValue("--cf-tilt-x");
+    orientation(15, 60);
+    expect(dialog.style.getPropertyValue("--cf-tilt-x"), "setting off").toBe(level);
+    unmount();
+
+    writeCardSettings({ deviceTilt: true });
+    const add = vi.spyOn(window, "addEventListener");
+    const remove = vi.spyOn(window, "removeEventListener");
+    const view = render(<FullScreenArt defId="core-100" onClose={vi.fn()} />);
+    expect(add.mock.calls.filter(([type]) => type === "deviceorientation")).toHaveLength(1);
+    const on = screen.getByTestId("fullscreen-art");
+    orientation(null, null);
+    expect(on.style.getPropertyValue("--cf-tilt-x"), "no reading").toBe(level);
+    // gamma 15 of 30 across, beta 15 past the 45 rest: half each way (R3344001), of a diorama's turn (core-100 has one).
+    orientation(15, 60);
+    expect(on.style.getPropertyValue("--cf-tilt-x")).toBe("0.5");
+    expect(on.style.getPropertyValue("--cf-tilt-ry")).toBe(`${String(DIORAMA_TURN_MAX_DEG / 2)}deg`);
+    view.unmount();
+    expect(remove.mock.calls.filter(([type]) => type === "deviceorientation")).toHaveLength(1);
+    expect(remove.mock.calls.filter(([type]) => type === "pointermove")).toHaveLength(1);
+    add.mockRestore();
+    remove.mockRestore();
   });
 });

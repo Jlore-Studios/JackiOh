@@ -19,6 +19,7 @@ import { INSPECT_DETAIL, INSPECT_HOVER } from "../cards/inspect/testids.ts";
 import { formatNumber } from "../i18n/i18n.ts";
 import { paths } from "../net/navigate.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
+import { REDUCED_MOTION_QUERY } from "../settings/motion.ts";
 import { setReducedMotion } from "../test/setup.ts";
 import { seeded } from "../test/random.ts";
 import { PLAYER_STATS_KEY, PLAYER_STATS_VERSION, ROTATION_INTERVAL_MS, ROTATION_MIN_GAMES, ROTATION_SWAP_MS } from "../stats/config.ts";
@@ -95,6 +96,29 @@ function onComputer(): void {
   const original = window.matchMedia;
   vi.stubGlobal("matchMedia", (query: string) =>
     query === DEV_PANEL_HIDDEN_QUERY ? ({ ...original(query), media: query, matches: false } as MediaQueryList) : original(query),
+  );
+}
+
+/**
+ * Swaps the `matchMedia` stub for one answering the reduced-motion query with `reduce` (and every
+ * other query with no match). A new stub function drops `game/mediaQuery.ts`'s cached list, so a
+ * re-render after the swap reads the fresh answer, as an OS flip mid-session does.
+ */
+function stubOsReducedMotion(reduce: boolean): void {
+  const wanted = REDUCED_MOTION_QUERY.replace(/\s+/g, "");
+  vi.stubGlobal(
+    "matchMedia",
+    (query: string) =>
+      ({
+        media: query,
+        matches: query.replace(/\s+/g, "") === wanted && reduce,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+      }) as unknown as MediaQueryList,
   );
 }
 
@@ -424,6 +448,21 @@ describe("B38 the hero", () => {
       __resetSettingsForTests();
     }
     expect(landing()).toHaveAttribute("data-motion", "full");
+  });
+
+  it("B38 the OS setting flips the landing mid-session", () => {
+    const view = render(<LandingRoute />);
+    expect(landing()).toHaveAttribute("data-motion", "full");
+    try {
+      stubOsReducedMotion(true);
+      view.rerender(<LandingRoute />);
+      expect(landing()).toHaveAttribute("data-motion", "reduced");
+      stubOsReducedMotion(false);
+      view.rerender(<LandingRoute />);
+      expect(landing()).toHaveAttribute("data-motion", "full");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 
