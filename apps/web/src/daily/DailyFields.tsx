@@ -15,8 +15,9 @@ import { readPlayLean, writePlayLean } from "../game/playLean.ts";
 import { t } from "../i18n/i18n.ts";
 import { getDecks, type SavedDeck } from "../net/api.ts";
 import { DAILY_MODES, type DailyChoice, type DailyMode } from "../net/daily.ts";
-import { attempt, messageOf } from "../net/errors.ts";
-import { withSession } from "../net/gate.ts";
+import { TryAgainButton } from "../auth/AccountError.tsx";
+import { attempt } from "../net/errors.ts";
+import { readFailureOf, withSession } from "../net/gate.ts";
 import { paths } from "../net/navigate.ts";
 import { followInApp } from "../routes/nav.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
@@ -66,6 +67,8 @@ export type DailyPick = {
   /** The saved decks, null while they are read. */
   decks: readonly SavedDeck[] | null;
   decksError: string | null;
+  /** R192: how long a rate-limited read said to wait before Try again; absent for any other failure. */
+  decksRetryAfterMs?: number;
   retryDecks: () => void;
 };
 
@@ -95,7 +98,7 @@ export function useDailyPick(
   const [lean, setLeanState] = useState(readPlayLean);
   const [format, setFormatState] = useState<FormatPick>(() => initialFormat ?? readPlayFormat());
   const [decks, setDecks] = useState<readonly SavedDeck[] | null>(null);
-  const [decksError, setDecksError] = useState<string | null>(null);
+  const [decksFailure, setDecksFailure] = useState<{ message: string; retryAfterMs?: number } | null>(null);
   const [reads, setReads] = useState(0);
 
   useEffect(() => {
@@ -108,7 +111,9 @@ export function useDailyPick(
         setDeckId((before) => before ?? pickDeck(answer.decks, initial.deckId)?.id ?? null);
       },
       (cause: unknown) => {
-        if (!canceled) setDecksError(messageOf(cause));
+        if (canceled) return;
+        const { message, retryAfterMs } = readFailureOf(cause);
+        setDecksFailure(retryAfterMs === undefined ? { message } : { message, retryAfterMs });
       },
     );
     return () => {
@@ -136,9 +141,10 @@ export function useDailyPick(
       writePlayFormat(pick);
     },
     decks,
-    decksError,
+    decksError: decksFailure?.message ?? null,
+    ...(decksFailure?.retryAfterMs === undefined ? {} : { decksRetryAfterMs: decksFailure.retryAfterMs }),
     retryDecks: () => {
-      setDecksError(null);
+      setDecksFailure(null);
       setReads((before) => before + 1);
     },
   };
@@ -248,9 +254,7 @@ function DeckField({ pick, disabled }: { pick: DailyPick; disabled: boolean }): 
           {t("Your decks could not be loaded: {message}", { message: t(pick.decksError) })}
         </p>
         <div className="row">
-          <button type="button" data-testid={dailyTestid.decksRetry} onClick={pick.retryDecks}>
-            {t("Try again")}
-          </button>
+          <TryAgainButton retryAfterMs={pick.decksRetryAfterMs} testId={dailyTestid.decksRetry} onRetry={pick.retryDecks} />
         </div>
       </>
     );

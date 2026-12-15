@@ -891,7 +891,7 @@ mod tests {
         );
         assert_eq!(first.at, DUOS_PASS_AT);
         assert_eq!(first.log_len, input.log.len());
-        assert_eq!(first.hash, "4c31bbde");
+        assert_eq!(first.hash, "85cbd539");
         assert_eq!(first.round, 4);
         assert_eq!(first.refused_at, None);
         assert!(first.result.is_none());
@@ -931,7 +931,7 @@ mod tests {
 
         let text = render_duos(&first);
         for needle in [
-            "at 16/95 round 4 hash 4c31bbde",
+            "at 16/95 round 4 hash 85cbd539",
             "seatToAct b1, b2",
             "--- b1 duel 0 turn 4 ---",
             "--- b2 duel 1 turn 4 ---",
@@ -971,7 +971,7 @@ mod tests {
         let found = inspect_duos(&input, None, None).unwrap();
         assert_eq!(found.at, input.log.len());
         assert_eq!(found.at, DUOS_PASS_AT + 2);
-        assert_eq!(found.hash, "984e297a");
+        assert_eq!(found.hash, "ec1cb50f");
         assert!(found.result.is_some());
         assert!(found.seats_to_act.is_empty());
         assert_eq!(found.refused_at, None);

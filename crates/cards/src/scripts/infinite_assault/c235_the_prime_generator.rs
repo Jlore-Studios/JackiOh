@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #235 The Prime Generator (R4577000, R1846001, R387, §5.1, §2.4, §7).
+//! SPEC §8.13 IA #235 The Prime Generator (R4577000, R1846001, R387, R68, §5.1, §2.4, §7).
 //! The Start of turn adds from the set-named pool (R1846001; this card and the tokens left out,
 //! R387, §5.1), Radiant cards at (0), a full hand burning the overflow (§2.4). The Death summons
 //! Iteration Two, Radiant on the Radiant face (§7).

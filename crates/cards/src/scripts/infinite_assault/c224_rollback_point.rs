@@ -1,4 +1,4 @@
-//! IA #224 Rollback Point (SPEC §8.13 row 224, R4577000, R4589000, R4594005, R767000, R172, R129).
+//! IA #224 Rollback Point (SPEC §8.13 row 224, R4577000, R4589000, R4594005, R767000, R172, R129, R7239000).
 //! The deaths are the recursion log's (`deaths_this_game`, R4589000): one record per death under
 //! its controller (R172), tokens in; a discard is no death. The three most expensive by printed
 //! cost (`query_cost`), stable-sorted highest first; a tie at the cut is drawn from the match
@@ -28,7 +28,7 @@ fn rollback(radiant: bool, copies_radiant: bool) -> Script {
             if scored.is_empty() {
                 return vec![];
             }
-            let take = COPIES.min(scored.len() as i32) as usize;
+            let take = param_or(&*ctx, "units", COPIES).min(scored.len() as i32).max(0) as usize;
             // A tie at the cut is drawn; without one the first three stand, oldest first.
             let mut chosen: Vec<String> = scored.iter().take(take).map(|(_, id)| id.clone()).collect();
             if take < scored.len() && scored[take - 1].0 == scored[take].0 {
@@ -227,5 +227,24 @@ mod tests {
             });
             assert_eq!(kept, vec![(true, 12, 12, true), (true, 10, 10, true)]);
         }
+    }
+
+    #[test]
+    fn r7239000_a_buffed_rollback_brings_back_all_four() {
+        let mut s = scenario(json!({
+            "seed": "rollback-four",
+            "active": "p2",
+            "p1": {
+                "field": [CHEAP, DEAR, CHEAPEST, MID],
+                "hand": [{ "def": ID }, STOCKPILE],
+                "library": [STOCKPILE, STOCKPILE, STOCKPILE],
+            },
+            "p2": { "hand": [WASTES, STOCKPILE], "library": crate::filler(4) },
+        }));
+        step_param(s.card_mut(ID), "units", 1);
+        s.play(WASTES, json!({}));
+        s.end_turn();
+        s.play(ID, json!({}));
+        assert_eq!(field_ids(&s).len(), 4);
     }
 }

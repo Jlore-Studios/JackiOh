@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #130 Prompt Injection (R4577000).
+//! SPEC §8.13 IA #130 Prompt Injection (R4577000, R7239000).
 //! One `used` modifier per affected Spell on the opponent (R4590001): only the declared targets of
 //! their face-up Spell plays are drawn at random, each spending one at §10.5 step 4. Unit plays,
 //! face-down sets and the caster's own Spells choose as usual; a countered Spell spends none.
@@ -14,9 +14,9 @@ const RADIANT_SPELLS: i32 = 2;
 
 fn injection(spells: i32) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
+        cry: Some(hook(move |ctx| {
             vec![random_targets_next_spells(json_as(json!({
-                "count": spells,
+                "count": param_or(&*ctx, "spells", spells),
                 "player": "enemy",
             })))]
         })),
@@ -101,6 +101,16 @@ mod tests {
             burn_at_random(&mut s);
             burn_at_random(&mut s);
             chooses_again(&mut s);
+        }
+    }
+
+    #[test]
+    fn r7239000_a_buffed_radiant_injection_randomizes_three_spells() {
+        let mut s = board(true);
+        step_param(s.card_mut(ID), "spells", 1);
+        s.play(ID, json!({}));
+        for _ in 0..3 {
+            burn_at_random(&mut s);
         }
     }
 }

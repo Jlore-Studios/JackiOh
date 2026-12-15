@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #7 Bulk Order (R4577000).
+//! SPEC §8.13 IA #7 Bulk Order (R4577000, R7239000).
 //! Three summons of IA #4.1 into R64's leftmost free zone; a full board takes fewer (§3.2). The Radiant
 //! face's are Radiant and given Rush as they land (S T-AI-8's `keywords`).
 
@@ -9,12 +9,12 @@ pub const ID: &str = "infiniteassault-007";
 /// IA #4.1 Drone.
 const DRONE: &str = "infiniteassault-004-1";
 
-const DRONES: usize = 3;
+const DRONES: i32 = 3;
 
 fn bulk_order(radiant: bool) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
-            (0..DRONES)
+        cry: Some(hook(move |ctx| {
+            (0..param_or(&*ctx, "drones", DRONES))
                 .map(|_| {
                     let mut args = json!({ "defId": DRONE, "player": "self" });
                     if radiant {
@@ -87,5 +87,13 @@ mod tests {
                 assert_eq!((s.stats(&drone).attack, s.stats(&drone).health), (2, 2));
             }
         }
+    }
+
+    #[test]
+    fn r7239000_a_buffed_bulk_order_summons_four_drones() {
+        let mut s = scenario(json!({ "p1": { "hand": [{ "def": ID }] } }));
+        step_param(s.card_mut(ID), "drones", 1);
+        s.play(ID, json!({}));
+        assert_eq!(active_units_of(s.state(), P1).into_iter().filter(|unit| unit.def_id == DRONE).count(), 4);
     }
 }

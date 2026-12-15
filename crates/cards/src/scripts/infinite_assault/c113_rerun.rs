@@ -1,5 +1,5 @@
-//! SPEC §8.13 IA #113 Rerun (R4577000).
-//! The last `COUNT` Spells of the controller's `played_this_game` log (R4589000), never this card
+//! SPEC §8.13 IA #113 Rerun (R4577000, R7239000).
+//! The last `COUNT` Spells of the controller's `played_this_game` log (R4589000), never a Rerun
 //! (R4589002), oldest first, each cast new on the face it was played with (`cast_new`, R57) with
 //! every choice random (R452); a random cast inside a cast is capped by `RANDOM_CAST_CHAIN_CAP`.
 
@@ -7,10 +7,10 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-113";
 
-const COUNT: usize = 3;
-const RADIANT_COUNT: usize = 4;
+const COUNT: i32 = 3;
+const RADIANT_COUNT: i32 = 4;
 
-fn rerun(count: usize) -> Script {
+fn rerun(count: i32) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let view: &EffectContext = ctx;
@@ -18,6 +18,7 @@ fn rerun(count: usize) -> Script {
                 .into_iter()
                 .filter(|record| record.type_ == CardType::Spell && record.def_id != ID)
                 .collect();
+            let count = usize::try_from(param_or(view, "spells", count)).unwrap_or(0);
             if spells.len() > count {
                 spells.drain(..spells.len() - count);
             }
@@ -87,6 +88,25 @@ mod tests {
         use super::*;
 
         #[test]
+        fn an_earlier_rerun_is_never_cast_again() {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [BOLT, { "def": ID }, { "def": ID }],
+                    "library": ["infiniteassault-097", FILLER, FILLER, FILLER],
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": crate::filler(3) },
+            }));
+            s.play(BOLT, json!({}));
+            s.play(ID, json!({}));
+            s.play(ID, json!({}));
+            assert_eq!(bolts(&s), 4);
+            let reruns = played_this_game(s.state(), P1).iter().filter(|record| record.def_id == ID).count();
+            assert_eq!(reruns, 2);
+        }
+
+
+        #[test]
         fn r4589002_casts_the_last_spells_not_itself() {
             let s = rerun(false);
             // Four Bolts played, three cast again; Rerun itself is never among them.
@@ -118,5 +138,23 @@ mod tests {
             assert_eq!(bolts(&s), 8);
             assert_eq!(played_this_game(s.state(), P1).len(), 9);
         }
+    }
+
+    #[test]
+    fn r7239000_a_buffed_rerun_casts_the_last_four() {
+        let mut s = scenario(json!({
+            "p1": {
+                "hand": [BOLT, BOLT, BOLT, BOLT, { "def": ID }],
+                "library": ["infiniteassault-097", FILLER, FILLER, FILLER],
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "library": crate::filler(3) },
+        }));
+        step_param(s.card_mut(ID), "spells", 1);
+        for _ in 0..4 {
+            s.play(BOLT, json!({}));
+        }
+        s.play(ID, json!({}));
+        assert_eq!(bolts(&s), 8);
     }
 }

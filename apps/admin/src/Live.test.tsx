@@ -207,6 +207,31 @@ describe("Live", () => {
     expect(urls(fake).slice(-2)).toEqual([AWAKE_URL, LIVE_URL]);
   });
 
+  it("R4691001 idle on the list, a pointer down on a row's Open reads the list once before the game replaces it", async () => {
+    const game = "/api/admin/matches/m-1?seat=p1";
+    const fake = await open({
+      [`GET ${AWAKE_URL}`]: { body: AWAKE },
+      [`GET ${LIVE_URL}`]: { body: BUSY },
+      [`GET ${game}`]: { body: LIVE_GAME },
+    });
+    await advance(IDLE_QUIET_MS);
+    expect(screen.getByTestId(testids.paused)).toBeInTheDocument();
+    const lists = fake.sent("GET", LIVE_URL).length;
+    const [first] = screen.getAllByTestId(testids.liveMatch);
+    if (first === undefined) throw new Error("a row");
+    const button = within(first).getByTestId(testids.liveOpen);
+    // The pointer goes down before the click: input after the idle wait reads once.
+    fireEvent.pointerDown(button);
+    fireEvent.click(button);
+    await advance(0);
+    expect(fake.sent("GET", LIVE_URL)).toHaveLength(lists + 1);
+    expect(screen.getByTestId(testids.game)).toHaveAttribute("data-match-id", "m-1");
+    expect(fake.sent("GET", game)).toHaveLength(1);
+    // The list is gone, so that read's answer starts nothing.
+    await advance(LIVE_POLL_MS * 3);
+    expect(fake.sent("GET", LIVE_URL)).toHaveLength(lists + 1);
+  });
+
   it("R6024000 a finished match's id opens its replay", async () => {
     const page = "/api/admin/replays/m-3?seat=p1&from=0";
     const fake = await open({ [`GET ${AWAKE_URL}`]: { body: ASLEEP }, [`GET ${page}`]: { body: REPLAY_PAGE } });

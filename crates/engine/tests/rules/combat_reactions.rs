@@ -92,7 +92,7 @@ mod r3550000_attack_an_enemy_as_it_is_summoned {
     use super::*;
 
     #[test]
-    fn r3550000_an_enemy_summon_is_attacked_at_once_even_by_a_unit_that_cant_attack() {
+    fn r7167000_r3550000_an_enemy_summon_is_attacked_at_once_even_by_a_unit_that_cant_attack() {
         let mut s = board(
             "r3550000-summon",
             json!({ "field": [AMBUSHER] }),
@@ -106,9 +106,8 @@ mod r3550000_attack_an_enemy_as_it_is_summoned {
         assert_eq!(forced_attackers(events), vec![ambusher.clone()]);
         let victim = id_at(&s, P2, 1);
         s.expect_stats(victim.as_str(), json!({ "health": 3 - AMBUSHER_ATTACK }));
-        // A forced attack exerts nothing (R53), though it Can't attack.
-        let exertion = &s.card(ambusher.as_str()).exertion;
-        assert!(!exertion.attacked && exertion.attacks.unwrap_or(0) == 0);
+        // The forced attack spends its exertion (R7167000), though it Can't attack.
+        assert!(s.card(ambusher.as_str()).exertion.attacked);
         // Foreshadow's rider queues "lose 1 mana next turn" each time.
         assert_eq!(s.state().players[P1].mana.next_turn_mod, -1);
     }

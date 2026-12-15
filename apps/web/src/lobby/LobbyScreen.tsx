@@ -31,6 +31,7 @@ import { dropInvite } from "../inbox/invites.ts";
 import { ApiRequestError, joinRoom, type ModeChoice, type QueueMode, type SavedDeck } from "../net/api.ts";
 import { joinDuosRoom } from "../net/duos.ts";
 import { MODE_LABEL } from "../net/liveGame.ts";
+import { TryAgainButton } from "../auth/AccountError.tsx";
 import { navigate, paths } from "../net/navigate.ts";
 import { lobbyLinkUrl, sendRoomLink } from "../net/roomLink.ts";
 import { getFriends, type Friend } from "../net/social.ts";
@@ -858,7 +859,7 @@ function YourDeck({
           }}
         />
       ) : null}
-      {load.kind === "failed" && duelMode !== "random" ? <DecksFailed message={load.message} retry={retryLoad} /> : null}
+      {load.kind === "failed" && duelMode !== "random" ? <DecksFailed message={load.message} retryAfterMs={load.retryAfterMs} retry={retryLoad} /> : null}
       <Verdict result={verdict} />
       {readySlot === null ? null : createPortal(readyButton, readySlot)}
     </div>
@@ -866,16 +867,28 @@ function YourDeck({
 }
 
 /** #1568: decks that could not be read say why, with Try again. */
-function DecksFailed({ message, retry }: { message: string; retry: () => void }): ReactElement {
+function DecksFailed({
+  message,
+  retryAfterMs,
+  retry,
+}: {
+  message: string;
+  retryAfterMs?: number;
+  retry: () => void;
+}): ReactElement {
   const id = useId();
   return (
     <div className="lobby__failed">
       <p id={id} className="lobby__error" role="alert">
         {t("Your decks could not be loaded: {message}", { message: t(message) })}
       </p>
-      <button type="button" className="button-secondary" data-testid={lobbyTestid.decksRetry} aria-describedby={id} onClick={retry}>
-        {t("Try again")}
-      </button>
+      <TryAgainButton
+        retryAfterMs={retryAfterMs}
+        className="button-secondary"
+        testId={lobbyTestid.decksRetry}
+        describedBy={id}
+        onRetry={retry}
+      />
     </div>
   );
 }
@@ -1097,7 +1110,7 @@ function RoomJoinCard({ token, room }: { token: string; room: RoomView | CoopRoo
           </select>
         </>
       )}
-      {load.kind === "failed" && !(room.kind === "room" && mode === "random") ? <DecksFailed message={load.message} retry={retryLoad} /> : null}
+      {load.kind === "failed" && !(room.kind === "room" && mode === "random") ? <DecksFailed message={load.message} retryAfterMs={load.retryAfterMs} retry={retryLoad} /> : null}
       {room.kind === "room" && mode === "random" && roomFormat !== FORMAT_ALL ? (
         <FormatPicker testid={lobbyTestid.cardFormat} label={t("Card format")} value={roomFormat} disabled onChange={() => undefined} />
       ) : null}

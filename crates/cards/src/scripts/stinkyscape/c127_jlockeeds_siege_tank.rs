@@ -1,7 +1,8 @@
 //! Stinkyscape #127 Jlockeed's Siege Tank (SPEC §8.10 row 127; §4.2, R53, R60, R62, R783002, R831013,
 //! R1852000, R1878001, R1175000, R81, R1852001). End of turn: a forced attack (`forced_attack_random`) on one
 //! enemy, hero or Unit, drawn from the match rng among those it may attack under §4.2 step 2 (Flying holds);
-//! position, summoning sickness and Taunt are not read, no exertion is spent, the target strikes back. The
+//! position, summoning sickness and Taunt are not read, its exertion is spent (R7167000), the target strikes
+//! back. The
 //! Embiggened Starship Piece is a keyword its text lends the card stamped embiggened (`conditionalKeywords`,
 //! as Core #56's Equip).
 
@@ -101,7 +102,7 @@ mod tests {
     }
 
     #[test]
-    fn r53_no_exertion_is_spent_and_the_target_strikes_back() {
+    fn r7167000_r53_its_exertion_is_spent_and_the_target_strikes_back() {
         let mut found = false;
         for seed in 0..32 {
             let mut s = standing(true, &format!("tank-menace-{seed}"));
@@ -113,7 +114,8 @@ mod tests {
             }
             s.expect_in_zone(menace.as_str(), "graveyard");
             s.expect_stats(tank.as_str(), json!({ "health": 1 }));
-            assert!(!s.card(tank.as_str()).exertion.attacked);
+            // R7167000: the forced attack spent its exertion, kept until its controller's turn starts.
+            assert!(s.card(tank.as_str()).exertion.attacked);
             found = true;
             break;
         }

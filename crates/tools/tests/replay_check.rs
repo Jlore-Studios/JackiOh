@@ -11,6 +11,11 @@ use jackioh_engine::replay::{FoldArgs, fold};
 use jackioh_engine::testkit::golden::HOTSEAT_HASH;
 use serde_json::{Value, json};
 
+#[path = "fixtures/hashes.rs"]
+mod hashes;
+
+use hashes::{HANDICAP_HASH, HANDICAP_SEED};
+
 const BIN: &str = env!("CARGO_BIN_EXE_jackioh");
 
 /// The hotseat game e2e spec 01 recorded, read by the `think.rs` unit tests.
@@ -24,8 +29,6 @@ const DUOS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/duos-gol
 
 /// The pinned handicapped 1v1 record `golden.rs` folds.
 const HANDICAP: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/handicap-golden.json");
-/// `crates/tools/src/golden.rs`'s `HANDICAP_HASH`, which a test outside the bin cannot read.
-const HANDICAP_HASH: &str = "a3eb4b0b";
 
 fn hotseat_game() -> Value {
     serde_json::from_str(&std::fs::read_to_string(HOTSEAT).expect("read the hotseat fixture"))
@@ -52,6 +55,12 @@ fn handicap_check_input() -> Value {
     let record: Value =
         serde_json::from_str(&std::fs::read_to_string(HANDICAP).expect("read the handicap fixture"))
             .expect("parse the handicap fixture");
+    let want = format!("jackioh-fuzz-handicap-{HANDICAP_SEED}");
+    assert_eq!(
+        record["args"]["seed"].as_str(),
+        Some(want.as_str()),
+        "the handicapped fixture is the pinned seed's record"
+    );
     let log: Vec<Value> = record["steps"]
         .as_array()
         .expect("the handicap record holds steps")
@@ -262,5 +271,48 @@ fn replay_check_refuses_co_op_bad_state_and_custom_cards_at_the_binary_boundary(
     assert!(
         err.contains("custom cards"),
         "the refusal names custom cards:\n{out}{err}"
+    );
+}
+
+/// R767000: a game recorded on a catalog this build does not carry is refused before anything is
+/// folded, at the bytes the browser reads: exit 1, no answer object, the reason on stderr.
+#[test]
+fn replay_check_refuses_unknown_and_non_string_catalog_at_the_binary_boundary() {
+    let mut gone = hotseat_check_input();
+    gone["catalogVersion"] = json!("v-gone");
+    let output = replay_check(&gone.to_string());
+    let out = stdout(&output);
+    let err = stderr(&output);
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "a game on an uncarried catalog exits 1:\n{out}{err}"
+    );
+    assert!(
+        out.trim().is_empty(),
+        "a refused game prints no answer object:\n{out}\nstderr:\n{err}"
+    );
+    assert!(
+        err.contains("earlier_patch"),
+        "the refusal names `earlier_patch`:\n{out}{err}"
+    );
+
+    let mut non_string = hotseat_check_input();
+    non_string["catalogVersion"] = json!(7);
+    let output = replay_check(&non_string.to_string());
+    let out = stdout(&output);
+    let err = stderr(&output);
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "a non-string catalogVersion exits 1:\n{out}{err}"
+    );
+    assert!(
+        out.trim().is_empty(),
+        "a refused game prints no answer object:\n{out}\nstderr:\n{err}"
+    );
+    assert!(
+        err.contains("catalogVersion") && err.contains("not a string"),
+        "the refusal names the non-string catalogVersion:\n{out}{err}"
     );
 }

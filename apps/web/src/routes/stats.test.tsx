@@ -57,7 +57,7 @@ import { at, meBody, signIn } from "../test/stubServer.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
 import { CARD_TEXT_KEY, cardTextTestid, isCardTextUnsaved, readCardText, resetCardTextForTests } from "./cardText.tsx";
 import { SiteFooter, siteFooterTestid } from "./SiteFooter.tsx";
-import StatsRoute from "./stats.tsx";
+import StatsRoute, { playersPageLabel } from "./stats.tsx";
 
 const { documentTitleFor } = await import("../main.tsx");
 
@@ -6859,5 +6859,16 @@ describe("R7364000 the statistics' empty and failed states", () => {
     });
     expectEmptyState(await screen.findByText("No card has games on this patch yet.", undefined, SLOW));
     expect(screen.queryByTestId(statsTestid.clearFilters)).toBeNull();
+  });
+});
+
+describe("R711000 grouped amounts", () => {
+  afterEach(resetLocaleForTests);
+
+  it("R711000 the players pager page reads grouped", async () => {
+    expect(playersPageLabel(3)).toBe("Page 3");
+    await setLocale("zh-CN");
+    expect(playersPageLabel(1024)).toBe(`第${formatNumber(1024)}页`);
+    expect(playersPageLabel(1024)).not.toContain("1024");
   });
 });

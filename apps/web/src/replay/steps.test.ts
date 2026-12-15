@@ -9,7 +9,7 @@ import { fakeReplaySource } from "../test/replay.ts";
 import { ReplayFailure } from "./source.ts";
 import type { ReplaySource } from "./source.ts";
 import { REPLAY_GIF_MAX_STEPS } from "./config.ts";
-import { clampClip, createStepCache, loadClip, turnRange } from "./steps.ts";
+import { clampClip, createStepCache, loadClip, turnExtent } from "./steps.ts";
 
 /** Six steps to a turn, so a page boundary falls inside a turn. */
 const STEPS_PER_TURN = 6;
@@ -142,19 +142,20 @@ describe("the replay's clips", () => {
     expect(clampClip(1000, 2)).toEqual([2, 2 + REPLAY_GIF_MAX_STEPS - 1]);
   });
 
-  it("turnRange gives the shown turn's first and last steps", async () => {
+  it("turnExtent gives the shown turn's first and last steps", async () => {
     const cache = createStepCache(fakeReplaySource(STEPS));
-    expect(await turnRange(cache, 8)).toEqual([6, 11]);
-    expect(await turnRange(cache, 6)).toEqual([6, 11]);
-    expect(await turnRange(cache, 11)).toEqual([6, 11]);
-    expect(await turnRange(cache, 0)).toEqual([0, 5]);
-    expect(await turnRange(cache, STEPS.length - 1)).toEqual([36, STEPS.length - 1]);
+    expect(await turnExtent(cache, 8)).toEqual([6, 11]);
+    expect(await turnExtent(cache, 6)).toEqual([6, 11]);
+    expect(await turnExtent(cache, 11)).toEqual([6, 11]);
+    expect(await turnExtent(cache, 0)).toEqual([0, 5]);
+    expect(await turnExtent(cache, STEPS.length - 1)).toEqual([36, STEPS.length - 1]);
   });
 
-  it("turnRange caps a turn longer than the clip cap", async () => {
+  it("clampClip over turnExtent, as ShareGif clips a turn, caps a turn longer than the clip cap", async () => {
     const long: ReplayStep[] = Array.from({ length: REPLAY_GIF_MAX_STEPS + 10 }, (_, step) => ({ step, turn: 1, view: baseView({ turn: 1 }) }));
-    const [first, last] = await turnRange(createStepCache(fakeReplaySource(long)), 5);
-    expect([first, last]).toEqual([0, REPLAY_GIF_MAX_STEPS - 1]);
+    const extent = await turnExtent(createStepCache(fakeReplaySource(long)), 5);
+    expect(extent).toEqual([0, long.length - 1]);
+    expect(clampClip(extent[0], extent[1])).toEqual([0, REPLAY_GIF_MAX_STEPS - 1]);
   });
 
   it("loadClip loads each step from first to last", async () => {
