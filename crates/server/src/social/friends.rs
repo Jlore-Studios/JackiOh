@@ -18,7 +18,7 @@ use std::sync::Arc;
 use serde::Serialize;
 use serde_json::json;
 
-use crate::actor::rooms::release_room;
+use crate::actor::rooms::release_rooms;
 use crate::api::collection::caller_profile;
 use crate::api::http::{
     ApiResult, Req, account_key, address_key, bad_request, log_info, now_ms, rate_limited, str, to_json,
@@ -418,9 +418,12 @@ pub async fn remove_friend(app: &Arc<App>, req: Req) -> ApiResult {
     let closed = tx
         .challenges_close_between(&me, &friend_id, ChallengeState::Canceled)
         .await?;
-    for challenge in closed.iter().filter(|challenge| challenge.expires_at > now) {
-        release_room(&mut tx, &challenge.room_code).await?;
-    }
+    let unexpired = closed.iter().filter(|challenge| challenge.expires_at > now);
+    release_rooms(
+        &mut tx,
+        unexpired.map(|challenge| challenge.room_code.clone()).collect(),
+    )
+    .await?;
     // R3727007: the open daily challenges either way; a running daily game goes on.
     let daily_closed = tx
         .daily_invites_close_between(&me, &friend_id, DailyInviteState::Cancelled)
@@ -472,9 +475,12 @@ pub async fn post_block(app: &Arc<App>, req: Req) -> ApiResult {
     let closed = tx
         .challenges_close_between(&me, &target, ChallengeState::Canceled)
         .await?;
-    for challenge in closed.iter().filter(|challenge| challenge.expires_at > now) {
-        release_room(&mut tx, &challenge.room_code).await?;
-    }
+    let unexpired = closed.iter().filter(|challenge| challenge.expires_at > now);
+    release_rooms(
+        &mut tx,
+        unexpired.map(|challenge| challenge.room_code.clone()).collect(),
+    )
+    .await?;
     // R3727007: the open daily challenges either way; a running daily game goes on.
     let daily_closed = tx
         .daily_invites_close_between(&me, &target, DailyInviteState::Cancelled)
