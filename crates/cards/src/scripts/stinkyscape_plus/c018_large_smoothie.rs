@@ -1,5 +1,5 @@
 //! SPEC §8.12 S+ #18 Large Smoothie (R1420; R3558003, R3566001, R4440006).
-//! #17 Smoothie's script with three Fruits (`c017_smoothie::simplest_smoothie`) (SP5: the Radiant list's
+//! #17 Smoothie's script with three Fruits (`c017_smoothie::overloading_smoothie`) (SP5: the Radiant list's
 //! "Radiant X, Radiant X, & Radiant X" means X, Y and Z): as it is added to a hand, three random Fruit
 //! Spells of the pool's simplest level (R5560000), the Smoothies left out (R3566001), are drawn and it
 //! gains their text (R4440006), no fusion, at its own price; played, it does each Fruit's effect in turn,

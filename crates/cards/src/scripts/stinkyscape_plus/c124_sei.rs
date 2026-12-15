@@ -87,6 +87,27 @@ mod tests {
     use jackioh_engine::subsystems::activate::activate_actions_for;
     use crate::testing::*;
 
+    /// R5382005: Tribute 1 since #5382 on both faces: refused a Unit short, paid by its fodder.
+    #[test]
+    fn r5382005_tribute_1_is_paid() {
+        const FODDER: &str = "stand-in (0) 1/1";
+        for radiant in [false, true] {
+            let mut s = weapon_board(
+                "s124-tribute",
+                json!({ "hand": [{ "def": ID, "radiant": radiant }], "field": vec![FODDER; TRIBUTE as usize] }),
+                json!({}),
+            );
+            assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE, "radiant {radiant}");
+            s.expect_refused(|s| s.play(ID, json!({ "zone": 1 })));
+            let fodder: Vec<String> = (1..=TRIBUTE).map(|lane| s.unit_at(P1, lane).id).collect();
+            s.play(ID, json!({ "zone": 1, "tributes": fodder }));
+            for id in &fodder {
+                s.expect_in_zone(id.as_str(), "graveyard");
+            }
+            assert_eq!(s.unit_at(P1, 1).def_id, ID, "radiant {radiant}");
+        }
+    }
+
     const ARMORED: &str = "stand-in (0) 40/60 Armor 5";
 
     const DAMAGE: i32 = 2;

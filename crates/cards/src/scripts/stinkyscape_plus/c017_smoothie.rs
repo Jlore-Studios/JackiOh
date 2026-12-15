@@ -326,10 +326,10 @@ pub(crate) mod tests {
 
     /// R6216002: its caster's next-refresh rider once the Smoothie `id`, drawn and filled, is played: its
     /// record pointed at Two Grapes, which asks no target, or (`filled` false) taken off.
-    pub(crate) fn rider_after_play(id: &str, seed: &str, filled: bool) -> i32 {
+    pub(crate) fn rider_after_play(id: &str, seed: &str, filled: bool, radiant: bool) -> i32 {
         const TWO_GRAPES: &str = "classicplus-065";
         let key = jackioh_engine::subsystems::unit_text::UNIT_TEXT_KEY;
-        let (mut s, card) = handed(seed, id, false);
+        let (mut s, card) = handed(seed, id, radiant);
         let live = s.card_mut(card.id.as_str());
         if filled {
             let record = live
@@ -347,13 +347,14 @@ pub(crate) mod tests {
     }
 
     /// R6216002: the Smoothie `id` Overloads by `overload` as it resolves, filled (its record's key) or not
-    /// (its own Cry); the kept script (R767000) by none.
+    /// (its own Cry), on both faces; the kept script (R767000) by none.
     pub(crate) fn overloads(id: &str, overload: i32, kept: CardScripts) {
-        for filled in [true, false] {
-            let seed = format!("r6216002-{id}-{filled}");
-            assert_eq!(rider_after_play(id, &seed, filled), -overload, "filled {filled}");
-            let before = crate::under_kept(id, kept.clone(), || rider_after_play(id, &seed, filled));
-            assert_eq!(before, 0, "kept, filled {filled}");
+        for (filled, radiant) in [(true, false), (false, false), (true, true), (false, true)] {
+            let seed = format!("r6216002-{id}-{filled}-{radiant}");
+            let rider = rider_after_play(id, &seed, filled, radiant);
+            assert_eq!(rider, -overload, "filled {filled}, radiant {radiant}");
+            let before = crate::under_kept(id, kept.clone(), || rider_after_play(id, &seed, filled, radiant));
+            assert_eq!(before, 0, "kept, filled {filled}, radiant {radiant}");
         }
     }
 

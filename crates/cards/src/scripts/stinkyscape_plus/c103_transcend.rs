@@ -3,7 +3,7 @@
 //! `transform_cost_step` replaces each in place by a card of its own type costing `STEP` more, face kept
 //! (R3557004): drawn with the match rng from the shipped sets' non-token cards of that type and price, the
 //! closest higher price when none, nothing when none is dearer (R129); no Cry (R691), an Immutable card
-//! stays (R23), a Dormant one is passed by (R1839000). The step is the printed (1) and (2) (R1748003).
+//! stays (R23), and so does a Unit Immune to Spells (R4453000); a Dormant one is passed by (R1839000). The step is the printed (1) and (2) (R1748003).
 
 use jackioh_engine::effects::transform_cost_step;
 use jackioh_engine::prelude::*;
