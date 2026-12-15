@@ -51894,6 +51894,8 @@
       "taken_asks": []
     },
     "7524": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T15:15:45Z",
@@ -51907,8 +51909,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the hand's size cap and marked count explain themselves on tap\"} -->\n- What changed and why: the `/N` cap pill and `N marked` pill in [Hand.tsx](/home/runner/work/_temp/work/item-7519/apps/web/src/game/Hand.tsx) were bare spans with no hover title or tap path. Both are now `BadgeBubble`s (the #6988 pattern from the board piles and hand hints): same visible text, same \u2026\n- How tested: `pnpm --dir apps/web test src/game/Hand.test.tsx src/game/touchTitles.test.ts src/game/badgeBubble.test.tsx src/game/Pile.bubble.test.tsx` \u2014 4 files, 35 tests pass, including the two new #7519 tap-opens-bubble cases (both seats' caps; opponent's marked pill with a names-no-card pin) and\u2026\n- Decisions the issue did not settle: (1) Used one generic cap note for both seats rather than \"Your/Enemy hand size\", since the pill already sits under its seat's hand cluster \u2014 rejected the seat-named variant as redundant. (2) Marked note says \"the caster's next turn\" (third person, per the plan) r\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7519 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7519/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7519,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T16:06:32Z",
         "from_run": "49573509164",
         "gates": [
           {
@@ -52032,7 +52037,14 @@
         "source": "build",
         "until": "2026-12-15T16:32:30Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-15T16:02:30Z",
+      "run_id": "pending:38bdf533-1797350743",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-15T16:06:32Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -52046,9 +52058,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T16:05:26Z",
+    "at": "2026-12-15T16:06:32Z",
     "url": "",
-    "what": "review #7518 on claude-6"
+    "what": "review #7524 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-15T15:41:13Z",
