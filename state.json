@@ -51438,6 +51438,8 @@
       "taken_asks": []
     },
     "7513": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T13:37:43Z",
@@ -51451,8 +51453,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; cat crates/tools/tests/fuzz_json.rs | head -40; sed -n 570,600p crates/tools/src/fuzz.rs\"}\n- Bash: {\"command\": \"cat > crates/tools/tests/fuzz_daily.rs <<'EOF'\\n//! `jackioh fuzz --daily` on the built binary (#7507): the four plan lines `super.yml` reads, and the failure when `minutes` is too small\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmtok; target/release/jackioh comments check 2>&1 | tail -3; ls target/release/jackioh /home/runner/work/JackiOh/JackiOh/target/release/jackioh 2>&1 | head\"}\n- Bash: {\"command\": \"/home/runner/work/JackiOh/JackiOh/target/release/jackioh comments check 2>&1 | tail -3\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the daily fuzz plan's command-line shape is pinned by a test\"} --> I added `crates/tools/tests/fuzz_daily.rs`, which runs `fuzz --daily` through the built binary and checks the four plan lines and the too-small-minutes failure. No behaviour changes. Bot\u2026"
       },
       "issue": 7507,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T14:27:28Z",
         "from_run": "49553006137",
         "gates": [
           {
@@ -51571,7 +51576,11 @@
         "source": "build",
         "until": "2026-12-15T14:55:59Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-15T14:25:59Z",
+      "run_id": "pending:d205984a-1797344805",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16890580089,
@@ -51589,6 +51598,9 @@
         "provider": "claude-4",
         "run": "49553006137"
       },
+      "started_at": "2026-12-15T14:27:28Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -51602,9 +51614,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T14:23:37Z",
+    "at": "2026-12-15T14:27:28Z",
     "url": "",
-    "what": "suggestions (server) on muse-3"
+    "what": "review #7513 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-15T14:03:24Z",
