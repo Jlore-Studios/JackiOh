@@ -50608,6 +50608,13 @@
     "7498": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T12:29:22Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Line 3 (design across crates) doesn't apply: the change is one web component, its testid, a zh-CN string and its test, with no engine, AI, migration or large-diff lines."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
