@@ -48712,6 +48712,7 @@
       },
       "asks": [],
       "died": 0,
+      "forced": false,
       "handoff": {
         "at": "2026-12-15T08:20:37Z",
         "family": "claude",
@@ -48725,6 +48726,7 @@
       "last_findings": [],
       "live": "building",
       "owner": "",
+      "pending_request": false,
       "planned_at": "2026-12-15T08:14:51Z",
       "planned_by": "`claude-4` (claude, `opus`, strong)",
       "planned_by_id": "claude-4",
