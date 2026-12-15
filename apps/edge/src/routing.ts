@@ -396,7 +396,7 @@ export function isAdminPath(pathname: string): boolean {
 }
 
 /** #6022: answered by the `Server` object, never the container, through the `Admin` entrypoint only. */
-export const AWAKE_PATH = `${ADMIN_PREFIX}awake`;
+export const AWAKE_PATH = "/api/admin/awake";
 
 /** #6022: a start or stop (epoch ms). */
 export interface Wake {

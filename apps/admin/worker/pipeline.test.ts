@@ -176,7 +176,6 @@ function canned(): Routes {
     issue(41, "Something else entirely"),
     issue(42, "CI: daily super run failed", { pull_request: {} }),
     issue(43, "Gather: a day of gather games was not filed"),
-    // An alert's title on an issue the workflows' token did not open, or one with no author: not an alert.
     issue(44, "CI: daily super run failed", { user: { login: "someone-else", type: "User" } }),
     issue(45, "CI: production promotion failed", { user: { login: "github-actions", type: "User" } }),
     issue(46, "CI: staging deploy rolled back", { user: null }),

@@ -87,7 +87,7 @@ export const ALERT_TITLES: readonly string[] = [
   "Win rates: the refresh has stalled",
   "Workflows GitHub could not start",
 ];
-/** Who opens every alert above: the workflows' own token (GITHUB_TOKEN), as REST's `user.login`. An issue anyone else opened under an alert's title is not an alert. */
+/** Who opens every alert above: the workflows' GITHUB_TOKEN, as REST's `user.login`. */
 export const ALERT_AUTHOR = "github-actions[bot]";
 
 export const NO_TOKEN_REASON = "GITHUB_READ_TOKEN is not set on this Worker, so GitHub is not asked.";
