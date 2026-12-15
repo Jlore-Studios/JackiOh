@@ -50005,6 +50005,7 @@
         "tier": "medium",
         "why": "Hard needs engine rules, AI decisions/search in crates/ai/src, cross-crate design, migration, or ~40 files; this adds one guard test in crates/ai/tests/ai with read-only refs."
       },
+      "forced": false,
       "handoff": {
         "at": "2026-12-15T11:24:07Z",
         "family": "muse",
@@ -50018,6 +50019,7 @@
       "last_findings": [],
       "live": "building",
       "owner": "",
+      "pending_request": false,
       "planned_at": "2026-12-15T11:13:27Z",
       "planned_by": "`muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
       "planned_by_id": "muse-1",
