@@ -77715,6 +77715,10 @@
       "7506": {
         "at": "2026-12-15T13:28:16Z",
         "why": "Confirmed crates/tools/tests/replay_check.rs has six tests and zero catalogVersion cases while crates/tools/tests/replay.rs:117 pins the v-gone refusal on the shared crates/tools/src/replay.rs:98 path the browser reads."
+      },
+      "7507": {
+        "at": "2026-12-15T13:28:22Z",
+        "why": "Confirmed no test in crates/tools/tests/ runs --daily while crates/tools/src/fuzz.rs:252 prints the four plan lines super.yml reads, so the scheduler contract is unproven at its boundary."
       }
     },
     "auto_approved": [
