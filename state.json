@@ -43140,7 +43140,7 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-14T21:16:03Z",
+      "feedback_since": "2026-12-15T08:25:47Z",
       "forced": false,
       "interruptions": 0,
       "issue": 7207,
@@ -43177,11 +43177,11 @@
         "provider": "claude-7",
         "run": "49409375749"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-15T08:25:47Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 2,
+      "verdict_rounds": 5,
       "votes": {
         "approvals": [
           "claude"
