@@ -1193,7 +1193,8 @@ snapshot's `watchers`). While any modifier is live on either side, the rail carr
   screen while both boards show, and below 600px the toggle hides and the board falls back to one
   with the portal flipping: the rail rides whichever board the portal names, so the one drawn
   always carries it;
-- the ping wheel on a hovered or inspected card offers the five pings; a received ping plays its
+- the ping wheel on a hovered or inspected card offers the five pings, each printing what it sends on a
+  touch screen (#7433); a received ping plays its
   sound, marks its card for `PING_SHOW_MS` on either view and flashes the portal when the card is on
   the other view (SPEC §13.10). A Duos board deals no emote hand and draws no aim arrow.
 - on a live game's result, Play again (`duos-result-again`, R2092000) sends this seat's offer
@@ -1593,6 +1594,8 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   so a screen that does not wait for it (the landing, the shop, `/replays`) draws a face only through
   `useEngineReady` or `WhenEngineReady` (`src/wasm/`), the way the landing's fan, "Your table" showcase and
   the shop's pack reveal do; `routes/engine-gate.test.tsx` holds the landing to it with a played game's stats.
+  A failed load shows `EngineFailedNotice` in the face's place, whose Try again asks again in every reader
+  (`useEngineLoad`, #7429); a reader with a plain stand-in (`useEngineReady`) keeps it.
   The scene kits and both recipe tables load in a chunk beside the module (#4222:
   `src/cards/art/sceneLoader.ts`): `EngineGate` and `useEngineReady` wait for both before a face draws,
   and `test/setup.ts` installs the tables synchronously. The cosmetic offers (`COSMETIC_OFFERS`, each

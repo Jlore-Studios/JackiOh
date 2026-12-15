@@ -207,4 +207,7 @@ export const shellTestid = {
   engineLoading: "engine-loading",
   /** #778: the engine's module did not load; the panel's retry is `retry`. */
   engineFailed: "engine-failed",
+  /** #7429: the same, on an engine-free screen, in a face's place (`EngineFailedNotice`). */
+  engineNotice: "engine-notice",
+  engineNoticeRetry: "engine-notice-retry",
 } as const;

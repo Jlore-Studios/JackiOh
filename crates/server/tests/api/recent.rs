@@ -9,10 +9,10 @@ use serde_json::{Value, json};
 use jackioh_engine::{Action, ActionBody, PlayerId};
 use jackioh_server::actor::clock::initial_clocks;
 use jackioh_server::app::App;
-use jackioh_server::config::{RECENT_OPPONENTS_MAX, RECENT_OPPONENTS_SCAN};
+use jackioh_server::config::{RECENT_OPPONENTS_MAX, RECENT_OPPONENTS_MAX_PAGES, RECENT_OPPONENTS_SCAN};
 use jackioh_server::db::store::{MatchActionRow, MatchRow, ResultRow};
 
-use crate::support::common::{app_with_accounts, record_store_calls};
+use crate::support::common::{app_with_accounts, block, record_store_calls};
 use crate::support::deps::call;
 use crate::support::store::{Account, account, befriend, fake, from, q, to_json};
 
@@ -203,4 +203,54 @@ async fn r3732000_asks_for_the_blocks_once_and_a_blocked_opponent_takes_no_place
         .collect();
     assert_eq!(expected.len(), RECENT_OPPONENTS_MAX);
     assert_eq!(ids(&list), expected);
+}
+
+#[tokio::test]
+async fn r3732000_pages_past_ranked_games_to_older_unranked_opponents() {
+    let (app, [ada, older, friend, blocked, oldest, queue]) =
+        app_with_accounts(["Ada", "Old", "Fay", "Blo", "Eld", "Que"]).await;
+    finished(&app, "m-oldest", &ada, &oldest, false, 0).await;
+    finished(&app, "m-blocked", &ada, &blocked, false, 1).await;
+    finished(&app, "m-friend", &ada, &friend, false, 2).await;
+    finished(&app, "m-older-1", &older, &ada, false, 3).await;
+    finished(&app, "m-older-2", &ada, &older, false, 4).await;
+    // A whole page of ranked games, all newer than every unranked one.
+    let ranked = RECENT_OPPONENTS_SCAN;
+    for n in 0..ranked {
+        finished(&app, &format!("m-queue-{n}"), &ada, &queue, true, 10 + n).await;
+    }
+    befriend(&app, &ada, &friend).await;
+    block(&app, &ada, &blocked).await;
+
+    let list = recent(&app, &ada).await;
+
+    assert_eq!(ids(&list), vec![older.id.clone(), oldest.id.clone()], "{list:?}");
+    assert_eq!(
+        list[0]["playedAt"],
+        json!(jackioh_server::social::iso(FIRST_ENDED_AT + 4 * MINUTE_MS)),
+        "Old's newest game ended at minute 4"
+    );
+}
+
+#[tokio::test]
+async fn r3732000_listing_reads_are_bounded_by_the_page_cap() {
+    let (app, [ada, queue, unranked]) = app_with_accounts(["Ada", "Que", "Unr"]).await;
+    let pages = i64::try_from(RECENT_OPPONENTS_MAX_PAGES).expect("a small count");
+    // An unranked game older than every page the cap lets the read reach.
+    finished(&app, "m-unreached", &ada, &unranked, false, 0).await;
+    for n in 0..pages * RECENT_OPPONENTS_SCAN {
+        finished(&app, &format!("m-queue-{n}"), &ada, &queue, true, 1 + n).await;
+    }
+    let calls = record_store_calls(&app).await;
+
+    let list = recent(&app, &ada).await;
+
+    fake(&app).lock().await.on_call = None;
+    let asked = calls.lock().expect("the call log").clone();
+    assert_eq!(
+        asked.iter().filter(|method| *method == "replays.listWithModes").count(),
+        RECENT_OPPONENTS_MAX_PAGES,
+        "{asked:?}"
+    );
+    assert!(list.is_empty(), "{list:?}");
 }
