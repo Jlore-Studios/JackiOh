@@ -1,8 +1,16 @@
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { watched } from "./container.fake.ts";
 import {
+  ADMIN_PREFIX,
+  AWAKE_PATH,
+  CONTAINER_PORT_HEADER,
   edgeCachedRead,
+  isAdminPath,
   isEdgeCachedRead,
   DAILY_NEXT_PATH,
   DAILY_SWEEP_PATH,
@@ -48,6 +56,17 @@ describe("isServerPath", () => {
   it("leaves the client's screens and files to the assets, the ones that only start alike included", () => {
     for (const path of ["/", "/login", "/watch/abc", "/match/abc", "/apiary", "/wsx", "/api", "/assets/index.js", "/daily/abc"]) {
       expect(isServerPath(path), path).toBe(false);
+    }
+  });
+});
+
+describe("isAdminPath", () => {
+  it("takes the dashboard's API, the awake route among it, and nothing that only starts alike", () => {
+    for (const path of [AWAKE_PATH, `${ADMIN_PREFIX}me`, "/api/admin/matches/m1", "/api/admin/news/p1"]) {
+      expect(isAdminPath(path), path).toBe(true);
+    }
+    for (const path of ["/api/admin", "/api/administrator", "/api/dev/jlore", "/api/auth/me", "/admin/me", "/api/Admin/me"]) {
+      expect(isAdminPath(path), path).toBe(false);
     }
   });
 });
@@ -151,6 +170,24 @@ describe("forServer", () => {
     expect(forwarded.headers.get("X-Forwarded-For")).toBe("192.0.2.7");
     expect(forwarded.headers.get("__proto__")).toBe("x");
     expect(({} as Record<string, unknown>)["polluted"]).toBeUndefined();
+  });
+
+  it("drops a caller's container port header, in any case, so the library keeps its default port", () => {
+    for (const name of [CONTAINER_PORT_HEADER, "CF-Container-Target-Port"]) {
+      const request = new Request("https://jackioh.com/api/catalog", {
+        headers: { [name]: "9229", "CF-Connecting-IP": "192.0.2.7", Authorization: "Bearer t" },
+      });
+      const forwarded = forServer(request);
+      expect(forwarded.headers.has(CONTAINER_PORT_HEADER), name).toBe(false);
+      expect(forwarded.headers.get("Authorization"), name).toBe("Bearer t");
+      expect(forwarded.headers.get("X-Forwarded-For"), name).toBe("192.0.2.7");
+    }
+  });
+
+  it("names the header the installed containers library reads for its port", () => {
+    const entry = createRequire(import.meta.url).resolve("@cloudflare/containers");
+    const library = readFileSync(join(dirname(entry), "lib", "container.js"), "utf8");
+    expect(library).toContain(`request.headers.get('${CONTAINER_PORT_HEADER}')`);
   });
 
   it("containerEnv drops hostile settings keys (#4015)", () => {

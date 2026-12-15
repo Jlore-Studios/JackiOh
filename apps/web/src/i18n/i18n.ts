@@ -272,11 +272,6 @@ export function retryLocalePersist(): boolean {
   return !localeUnsaved;
 }
 
-/** R6984000: re-renders when the kept/refused state changes. */
-export function useLocaleUnsaved(): boolean {
-  return useSyncExternalStore(subscribeLocale, isLocaleUnsaved, isLocaleUnsaved);
-}
-
 async function apply(locale: Locale, remember: boolean): Promise<Locale> {
   const mine = ++latest;
   let dictionary: Dictionary;

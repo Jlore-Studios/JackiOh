@@ -258,6 +258,11 @@ fn summon_dormant_starship(sink: &mut EngineSink<'_>, player: PlayerId) -> Optio
 /// Starship kept, the copy on its face (R469), the Starship no piece (R1852001). Nothing when no Starship can
 /// be had or past `FUSED_CARDS_CAP` (R874000).
 pub fn fuse_dead_piece(sink: &mut EngineSink<'_>, snapshot: &CardInstance) {
+    fuse_piece(sink, snapshot, false);
+}
+
+/// `fuse_dead_piece`'s fusion; `made` when no death is behind it, a card made to fuse (R7373000).
+fn fuse_piece(sink: &mut EngineSink<'_>, snapshot: &CardInstance, made: bool) {
     let owner = snapshot.controller;
     let ship_id = match dormant_starship_of(sink.state, owner) {
         Some(ship) => ship.id.clone(),
@@ -266,14 +271,20 @@ pub fn fuse_dead_piece(sink: &mut EngineSink<'_>, snapshot: &CardInstance) {
             None => return,
         },
     };
-    fuse_copy_into(sink, &ship_id, snapshot, false);
+    fuse_copy_into(sink, &ship_id, snapshot, false, made);
 }
 
 /// R3539001, R3539004: fuses `snapshot`'s base copy into `ship_id` as above (R469, R1852001). `fresh` when
 /// the fusing effect has just made the ship (`FuseArgs::fresh`, R4353003, R5344000): an Immutable piece fused
 /// before it then refuses no later piece of that effect. Nothing when the ship is gone or past
-/// `FUSED_CARDS_CAP` (R874000).
-fn fuse_copy_into(sink: &mut EngineSink<'_>, ship_id: &str, snapshot: &CardInstance, fresh: bool) {
+/// `FUSED_CARDS_CAP` (R874000). `made` as `fuse_piece`'s, the event's `fresh` (R7373000).
+fn fuse_copy_into(
+    sink: &mut EngineSink<'_>,
+    ship_id: &str,
+    snapshot: &CardInstance,
+    fresh: bool,
+    made: bool,
+) {
     let owner = snapshot.controller;
     let Some(ship) = find_instance(sink.state, ship_id).cloned() else {
         return;
@@ -315,13 +326,14 @@ fn fuse_copy_into(sink: &mut EngineSink<'_>, ship_id: &str, snapshot: &CardInsta
         piece_id: snapshot.id.clone(),
         def_id: base_def_id,
         pieces,
+        fresh: made.then_some(true),
     });
 }
 
 /// R1882008 (Stinkyscape #151): a fresh card of `def_id`, base face, fuses as a dead piece's copy.
 pub fn fuse_fresh_piece(sink: &mut EngineSink<'_>, player: PlayerId, def_id: &str) {
     let fresh = new_instance(sink.state, def_id, player, Zone::Gone { player });
-    fuse_dead_piece(sink, &fresh);
+    fuse_piece(sink, &fresh, true);
 }
 
 /// R3539001, R3539004: a fresh card of `def_id`, the ship's controller's, Radiant when `radiant`, fuses into
@@ -340,7 +352,7 @@ pub fn fuse_fresh_piece_into(
     let owner = ship.controller;
     let mut fresh = new_instance(sink.state, def_id, owner, Zone::Gone { player: owner });
     fresh.radiant = radiant;
-    fuse_copy_into(sink, ship_id, &fresh, ship_made);
+    fuse_copy_into(sink, ship_id, &fresh, ship_made, true);
 }
 
 /// `base_piece_def`'s mirror: a fusion's first ingredient, else its own definition (R3539001: Terminus

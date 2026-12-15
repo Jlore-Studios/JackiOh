@@ -14,11 +14,11 @@ import { markWords } from "../marks.ts";
 import { setMarkOf } from "../setMark.ts";
 import { Icon as CardIcon } from "../icons.tsx";
 import type { FaceModel } from "../model.ts";
-import { complexityWords } from "./complexityWords.ts";
+import { ComplexityRating } from "./ComplexityRating.tsx";
 import { locWords } from "./locWords.ts";
 import { RulesText } from "../RulesText.tsx";
 import { TALLY_GLYPH, tallyWords } from "../tallies.ts";
-import { INSPECT_COMPLEXITY, INSPECT_LOC, INSPECT_STATES, INSPECT_TUNED } from "./testids.ts";
+import { INSPECT_LOC, INSPECT_STATES, INSPECT_TUNED } from "./testids.ts";
 
 /** R404: the glyphs of a quest and of an aura its line holds; R511: of a copier's note. */
 const STAGE_GLYPH: Readonly<Record<"current" | "upcoming", string>> = { current: "▸", upcoming: "·" };
@@ -318,9 +318,7 @@ export function LocLine({ face }: { face: FaceModel }): ReactElement | null {
       {loc === undefined || loc === null ? null : locWords(loc)}
       {loc === undefined || loc === null || complexity === undefined || complexity === null ? null : " · "}
       {complexity === undefined || complexity === null ? null : (
-        <span data-testid={INSPECT_COMPLEXITY} title={t("From the card's current script")}>
-          {complexityWords(complexity)}
-        </span>
+        <ComplexityRating complexity={complexity} />
       )}
     </p>
   );

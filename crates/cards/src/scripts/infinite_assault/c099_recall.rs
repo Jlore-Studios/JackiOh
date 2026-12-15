@@ -71,6 +71,22 @@ mod tests {
         use super::*;
 
         #[test]
+        fn with_no_friendly_death_it_adds_nothing() {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [{ "def": ID }],
+                    "field": [FODDER],
+                    "library": ["infiniteassault-097", FILLER, FILLER],
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": crate::filler(3) },
+            }));
+            s.play(ID, json!({}));
+            assert!(s.hand(P1).is_empty());
+        }
+
+
+        #[test]
         fn r4589001_adds_a_unit_that_died() {
             let s = recalled(false);
             assert_eq!(recalled_count(&s), 1);

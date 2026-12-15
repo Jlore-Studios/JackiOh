@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #146 Shield Drone (R4577000).
+//! SPEC §8.13 IA #146 Shield Drone (R4577000, R81).
 //! The friendly Unit picked with the play (R656, aimed to help), granted its keywords as it resolves.
 
 use jackioh_engine::effects::grant_keyword;

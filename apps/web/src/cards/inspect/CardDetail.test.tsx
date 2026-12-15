@@ -8,6 +8,7 @@ import { CATALOG } from "@jackioh/cards";
 import type { CardDef } from "@jackioh/shared";
 
 import { VOICE_PRIORITY } from "../../audio/constants.ts";
+import { BADGE_BUBBLE_TESTID } from "../../game/badgeBubble.tsx";
 import { setAudioEngineForTests } from "../../audio/engine.ts";
 import { loadSoundTables } from "../../audio/soundTablesLoader.ts";
 import { fakeAudioEngine } from "../../audio/test/fakeAudio.ts";
@@ -142,6 +143,19 @@ describe("CardDetail (B29)", () => {
       expect(screen.getByTestId(INSPECT_COMPLEXITY)).toHaveAttribute("title", "From the card's current script");
       unmount();
     }
+  });
+
+  it("#7432 tapping the detail complexity rating reads its caveat", () => {
+    const onClose = vi.fn();
+    render(<CardDetail def={defOf("meditative-053")} onClose={onClose} />);
+    const rating = screen.getByTestId(INSPECT_COMPLEXITY);
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+    fireEvent.click(rating);
+    expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toHaveTextContent("From the card's current script");
+    expect(rating).toHaveAttribute("title", "From the card's current script");
+    fireEvent.click(screen.getByTestId(BADGE_BUBBLE_TESTID));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId(INSPECT_DETAIL)).toBeInTheDocument();
   });
 
   it("B29 a card whose script nobody counted ends its meta line at the type", () => {

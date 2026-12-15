@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #107 KY, Himself (R5235000, R1, R5238013, R4586008, R366).
+//! SPEC §8.14 FvH #107 KY, Himself (R5235000, R1, R5238013, R4586008, R366, R1748000).
 //! Cry (R1): `swap_hands` with `until_end_of_turn` (R5238013): whole hands change holders, owner and
 //! controller, with no burn (R4586008); at the end of the swapping player's turn every swapped card still
 //! in the hand the swap put it in goes back to its seat, and a card that joined a hand later stays. The
