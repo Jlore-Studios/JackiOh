@@ -46876,7 +46876,8 @@
     "7420": {
       "owner": "muse-4",
       "owner_since": "2026-12-15T02:53:50Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -73327,13 +73328,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-20T23:04:02Z",
-        "number": 4338,
-        "title": "Patch: the AI's static attack valuation counts collateral damage and kills from sweeping attacks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-20T23:04:07Z",
         "number": 4289,
         "title": "Patch: a sweep that fails each time the sleeping server wakes still raises its alert, its failed passes counted in the store instead of in the process",
@@ -74726,6 +74720,13 @@
         "at": "2026-12-15T02:53:57Z",
         "number": 7419,
         "title": "Patch: drop the WebAssembly bindings nothing calls",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T02:54:03Z",
+        "number": 7420,
+        "title": "Patch: the Duos fuzz JSON test plays every team-B setup",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
