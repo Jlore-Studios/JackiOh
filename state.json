@@ -78811,17 +78811,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "server",
-        "count": 4,
-        "last_run": "2026-12-15T08:53:13Z",
-        "provider": "muse-4",
-        "rejudge": [],
-        "run_id": "49501850527",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-15T08:53:13Z",
     "taken_asks": []
   },
