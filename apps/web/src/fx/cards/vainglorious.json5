@@ -88,7 +88,7 @@
   "vainglorious-066": "none: keywords and passives only", // Baron
   "vainglorious-067": "none: keywords and passives only", // Vox
   "vainglorious-068": "none: keywords and passives only", // Angry Alex
-  "vainglorious-069": "none: keywords and passives only", // Yates
+  "vainglorious-069": { cry: { motif: "barrage" }, activate: { motif: "tether" } }, // Yates
   "vainglorious-070": { cast: { motif: "rise" }, aura: { look: "orbit", scope: "zone" }, activate: { motif: "conjure" } }, // Windmill
   "vainglorious-071": "none: keywords and passives only", // Mr. Wide
   "vainglorious-072": "none: keywords and passives only", // Ringo
