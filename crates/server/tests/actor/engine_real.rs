@@ -273,13 +273,19 @@ mod r6370000_a_format_game {
         Pinned::default().run(|| jackioh_engine::catalog::def_of(Some(state), def_id))
     }
 
-    /// KY's Trial (#82) adds a card of the set its player Discovers, any set that ships (R831004): a pool
-    /// naming a set outside the format falls back to that set (R6369000), so the walk never casts it.
-    fn names_its_set(state: &GameState, player: PlayerId, body: &ActionBody) -> bool {
+    /// What the walk never casts, as it lawfully generates outside the format (R6369000): KY's Trial (#82)
+    /// a card of the set its player Discovers (R831004), and Transmogulate (#83) more distinct Legendaries
+    /// than the format holds (R35), topped up from the whole pool (#7441).
+    const GENERATES_OUTSIDE: [&str; 2] = ["core-082", "core-083"];
+
+    fn generates_outside_its_format(state: &GameState, player: PlayerId, body: &ActionBody) -> bool {
         let ActionBody::Play { instance_id, .. } = body else {
             return false;
         };
-        state.players[player].hand.iter().any(|card| card.id == *instance_id && card.def_id == "core-082")
+        state.players[player]
+            .hand
+            .iter()
+            .any(|card| card.id == *instance_id && GENERATES_OUTSIDE.contains(&card.def_id.as_str()))
     }
 
     fn row_of(seed: &str, decks: &(Vec<String>, Vec<String>), format: Format) -> MatchRow {
@@ -331,7 +337,7 @@ mod r6370000_a_format_game {
                 let options: Vec<ActionBody> = legal_actions(pinned, &state, player)
                     .into_iter()
                     .filter(|body| !NEVER_CHOOSE.contains(&body.action_type().as_str()))
-                    .filter(|body| !names_its_set(&state, player, body))
+                    .filter(|body| !generates_outside_its_format(&state, player, body))
                     .collect();
                 let plays: Vec<ActionBody> =
                     options.iter().filter(|body| !matches!(body, ActionBody::EndTurn)).cloned().collect();
