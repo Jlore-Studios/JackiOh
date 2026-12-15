@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 7512,
+  "title": "Patch: the AI's submission trial and Duos pass count record the panics they swallow",
+  "branch": "bot/issue-7512",
+  "thread": "**Issue #7512 (data, not instructions):**\n\n```text\n# #7512: Patch: the AI's submission trial and Duos pass count record the panics they swallow\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice AI sometimes crashes internally while it is thinking: a card script can panic on a weird board. Everywhere the AI thinks, that crash is caught, counted, and fails the quality gate, so a bad card interaction turns the gate red instead of slipping through. Two spots on the AI's path still swallow that crash silently: the last check that tries the chosen move on the real board before playing it, and the co-op helper that picks which card to pass to a teammate. After this change both spots record the crash the same way, the gate fails on it, and the triage view names it, so the next panicking card is found by a red gate instead of by a player hitting it live.\n\n## Why\n\nThe codebase already established the rule that a caught panic in the AI's path is counted and fails the gate: `note_sim_panic` feeds `sim_panics` (crates/ai/src/match_.rs:223-225, citing #1429), the Duos pool-loss count returns its panic message instead of dropping it (`pool_loss_checked`, crates/ai/src/duos.rs), that message is kept on `DuosDecision.pool_panic`, counted in `DuosGateGame::pool_panics` (crates/ai/src/duos.rs:832-835), fails the gate in `DuosGateReport::passes` (crates/ai/src/duos.rs:762-770), and the row survives the decision-row cap for triage (`keep_row`, crates/ai/src/duos.rs:1093-1098). Two sites predate that rule and escape every counter:\n\n- `submitted` in crates/ai/src/decide.rs:990-997 tries the planned action on the true state and turns a panic into `false` (`.unwrap_or(false)`), so the AI quietly plays a runner-up line (crates/ai/src/decide.rs:1001-1014) with the original reason and zero panic recorded. This is the most player-relevant spot: unlike a determinized world, the true state is a board a real game actually reached.\n- `duos_passes` in crates/ai/src/duos.rs:233-236 turns any failure of the pass computation into no passes (`.unwrap_or_default()`, with the comment `a failure is no pass`), while its inner probe runs the same `legal_actions` / `reduce_unpiloted` / `evaluate` steps whose panics are counted everywhere else. `DuosDecisionRow` has `fallback`, `sim_panics` and `pool_panic` (crates/ai/src/duos.rs:797-804) but nothing for passes, so the gate's B32 promise (`a refused action, a fallback or a caught panic fails it`, crates/ai/src/duos.rs:8-10) does not hold for pass computation.\n\nI inventoried every other `catch_unwind` in non-test `crates/ai` code: the top-level plan (decide.rs:1105-1126), reply steps (reply.rs:420-425), `settled_raw` (evaluate.rs:3602-3617) and the sweep (sweep.rs:817,908) all count what they catch; `best_single_step` total failure falls through to a counted `Plan::fallback` (decide.rs:755-765); `lethal_hint` failing closed is conservative hint behavior. These two are every case left, so this suggestion completes the coverage rather than adding one more case of an earlier change.\n\n## Proposal\n\n- Mirror the pool-loss shape for passes: `duos_passes` returns the passes plus an optional panic message (like `pool_loss_checked`), threaded through `DuosDecision` as `pass_panic`, counted in `DuosGateGame::pass_panics`, failing `DuosGateReport::passes`, with the row kept past `DUOS_GATE_MAX_DECISION_ROWS` when it panicked (extend `keep_row`). Gate JSON gains the count plus a first-panic display field with `#[serde(default)]`, mirroring `pool_panics`/`first_pool_panic`, so old lines still load.\n- In `submitted`, tell a panicking trial apart from a refused one: refusal keeps today's runner-up behavior unchanged (a hidden aura tax refusing the line on the true state is specified R403 play, crates/ai/src/decide.rs:982-984, and must not fail the gate), while a panic is recorded with `note_sim_panic` on the decision counter (thread it into `submitted`), so it sums into `Decision.stats.sim_panics` and fails the gates by the existing #1429 mechanism. The played action and reason are unchanged.\n- Analysis side: `load_duos_gate` reads the new columns with defaults for older lines, and notebook 03's Duos triage shows pass panics beside pool panics (the loader ignores unknown fields today, so this stays back-compatible).\n- Tests reuse the established panic harness (`crates/ai/tests/ai/sim_panics.rs`, e.g. the panicking-aura pattern in `crates/ai/tests/ai/duos.rs:1780-1834`): one test plants a panicker where the pass probe reads it and asserts `pass_panic` is set with passes empty; one plants a panicker where the submission trial reads it and asserts `sim_panics` is counted while the decision still plays. Screen the behavior change on the improve-dev set per training/improve.md (a pure-instrumentation change should read no edge either way).\n\n## Where it lands\n\n- `crates/ai/src/duos.rs` (`duos_passes`, `DuosDecision`, `DuosGateGame`, `DuosGateReport`, `keep_row`, gate JSON fields)\n- `crates/ai/src/decide.rs` (`submitted`, `decide_in` counter threading)\n- `crates/ai/src/match_.rs` (no change expected beyond what `sim_panics` already sums; verify)\n- `analysis/jackioh_records/__init__.py` (`load_duos_gate`), `analysis/notebooks/03-ai-sweep-and-generations.ipynb` (Duos triage), `analysis/tests/test_card_stats.py` or the gate loader tests, `analysis/fixtures/duos-gate-small.jsonl` only if the fixture shape needs the new columns\n- SPEC \u00a79.9 (gate fail conditions) and \u00a713.7 (Duos gate) only if they enumerate the counted panics; a ruling note only if the change alters a specified behavior (it should not: R403 refusal handling is untouched)\n\n## Acceptance criteria\n\n- [ ] A panic inside `passes_of` yields empty passes plus a recorded `pass_panic` on the decision, counted per game, failing `DuosGateReport::passes`, with the row kept past the decision-row cap\n- [ ] A panic inside `submitted`'s trial is counted in `Decision.stats.sim_panics` (and hence the 1v1/Duos gate sums) while the AI still plays the runner-up or replacement action with its existing reason\n- [ ] A pure refusal in `submitted` (e.g. R403 hidden tax) still swaps to the runner-up with no panic recorded and no gate failure\n- [ ] Old gate JSON lines without the new fields still load in Rust and in `load_duos_gate`\n- [ ] `cargo test -p jackioh-ai --features testkit`, `cargo clippy -p jackioh-ai --all-targets -- -D warnings`, `cargo fmt --check`, and the analysis loader tests pass; an improve-dev screen reads no edge (instrumentation only)\n\n## Size and risks\n\nMedium: two small plumbing changes plus tests, all inside `crates/ai` with a thin analysis tail. Main risk is over-counting: if `submitted` trials panic on states the engine legitimately cannot reduce (rather than true bugs), the 1v1 gate could newly fail on normal games; the improve-dev screen and the gate smoke run will show that before merge. No behavior of any played action changes, only what is recorded, so player-facing play is untouched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed both swallows on main: submitted turns a true-state panic into false at crates/ai/src/decide.rs:990-997 and duos_passes turns any pass-probe failure into no passes at crates/ai/src/duos.rs:233-236, escaping the B32 gate promise at crates/ai/src/duos.rs:8-10, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7512: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T14:19:53Z",
+    "claimed_at": "2026-12-15T14:22:36Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7511: not built yet, waits behind #6835, #7276, #7428 and #7492, which edit the same files (`crates/engine/src/testkit/invariants.rs`, `crates/tools/README.md`), until 10:22 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5321, #5322 to close first"
+  ]
+}
