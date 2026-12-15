@@ -51605,12 +51605,13 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-1",
       "queued_at": "2026-12-15T14:44:30Z",
-      "run_id": "49567075601",
+      "run_id": "pending:dbb69895-1797349514",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 985,
-      "started_at": "2026-12-15T14:46:17Z",
+      "started_at": "2026-12-15T15:46:04Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -52111,9 +52112,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T15:44:57Z",
+    "at": "2026-12-15T15:46:04Z",
     "url": "",
-    "what": "revise #7428 on claude-7"
+    "what": "spot-check #7515 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-15T15:33:09Z",
@@ -78493,7 +78494,15 @@
         "n": 985,
         "pr": 7515,
         "queued_at": "2026-12-15T15:41:58Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:dbb69895-1797349514",
         "sha": "445dedd0c88c7190ed832b579c9c83e719d8bcf8",
+        "started_at": "2026-12-15T15:46:04Z",
         "status": "queued",
         "title": "Patch: replay-check's boundary pins the uncarried-catalog refusal",
         "tries": 0
