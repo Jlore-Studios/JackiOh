@@ -49301,6 +49301,13 @@
     "7467": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T08:38:59Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Rule 1 (engine rules / resolution loop) decides it: this touches only testkit fuzz-oracle helpers with byte-identical outputs and no rule change, so not hard."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
