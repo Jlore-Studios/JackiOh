@@ -51332,6 +51332,13 @@
     "7506": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T13:35:01Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Not hard by any line of the rule: one boundary test in one file, no engine, AI, cross-crate, migration, or large change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
