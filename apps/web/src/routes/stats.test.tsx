@@ -47,7 +47,9 @@ import { EMPTY_LOG } from "../stats/model.ts";
 import { isPlainTextUnsaved, PLAIN_TEXT_KEY, readPlainText, resetPlainTextForTests } from "../stats/PlainText.tsx";
 import { recordGame, resetPlayerStats } from "../stats/store.ts";
 import { statsTestid } from "../stats/testids.ts";
+import { loadFailedTestid } from "../failed/LoadFailed.tsx";
 import { expectEmptyState } from "../test/empty.ts";
+import { expectLoadFailed } from "../test/failed.ts";
 import { pressBack } from "../test/history.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
@@ -361,6 +363,9 @@ afterEach(() => {
   devTokens.clear();
 });
 
+/** R7364000 */
+const DETAILS_MISSING = /^(?:Details unavailable\.|This card's details didn't load\.)$/;
+
 describe("R654 public statistics route", () => {
   it("R654 is served at /stats signed out with document title", () => {
     expect(paths.stats).toBe("/stats");
@@ -548,7 +553,7 @@ describe("R654 public statistics route", () => {
     await act(async () => {
       held[0]!.answer({ error: "boom" }, 500);
     });
-    const retry = await screen.findByRole("button", { name: "Retry" }, SLOW);
+    const retry = await screen.findByRole("button", { name: "Try again" }, SLOW);
     expect(screen.getByText("The player stats didn't load.")).toBeInTheDocument();
 
     fireEvent.click(retry);
@@ -1604,7 +1609,7 @@ describe("card statistics requests", () => {
     });
     expect(await screen.findByText("The card statistics didn't load.", undefined, SLOW)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(held).toHaveLength(2), SLOW);
     await openAdvanced();
     fireEvent.change(screen.getByTestId(statsTestid.modeSelect), { target: { value: "bo1" } });
@@ -1635,7 +1640,7 @@ describe("card statistics requests", () => {
     const modal = screen.getByTestId(statsTestid.drillDownModal);
     expect(within(modal).getByText("Loading this card's details…")).toBeInTheDocument();
     expectSkeleton(within(modal).getByText("Loading this card's details…"), "rows");
-    expect(within(modal).queryByText("Details unavailable.")).not.toBeInTheDocument();
+    expect(within(modal).queryByText(DETAILS_MISSING)).not.toBeInTheDocument();
 
     await act(async () => {
       held[1]!.answer({
@@ -1645,7 +1650,7 @@ describe("card statistics requests", () => {
       });
     });
     expect(await within(modal).findByText("Turn 7:", undefined, SLOW)).toBeInTheDocument();
-    expect(within(modal).queryByText("Details unavailable.")).not.toBeInTheDocument();
+    expect(within(modal).queryByText(DETAILS_MISSING)).not.toBeInTheDocument();
   });
 
   it("a drill-down row says 1 game at one game, 2 games at two and 1,200 games grouped, on the patch, turn and co-played lists", async () => {
@@ -1722,9 +1727,9 @@ describe("card statistics requests", () => {
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     fireEvent.click(screen.getByText("Spark Pup"));
     const modal = await screen.findByTestId(statsTestid.drillDownModal, undefined, SLOW);
-    expect(await within(modal).findByText("Details unavailable.", undefined, SLOW)).toBeInTheDocument();
+    expect(await within(modal).findByText("This card's details didn't load.", undefined, SLOW)).toBeInTheDocument();
 
-    fireEvent.click(within(modal).getByText("Retry"));
+    fireEvent.click(within(modal).getByText("Try again"));
     expect(await within(modal).findByText("Win rate by patch", undefined, SLOW)).toBeInTheDocument();
     expect(asked).toBe(2);
   });
@@ -1798,7 +1803,7 @@ describe("the card drill-down dialog", () => {
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     fireEvent.click(screen.getByText("Spark Pup"));
     const dialog = screen.getByRole("dialog");
-    const retry = await within(dialog).findByRole("button", { name: "Retry" }, SLOW);
+    const retry = await within(dialog).findByRole("button", { name: "Try again" }, SLOW);
     const close = screen.getByTestId(statsTestid.drillDownClose);
     const radiant = screen.getByTestId(statsTestid.drillDownRadiantToggle);
     // R4676001: Extended stats stands beside Show Radiant.
@@ -3613,7 +3618,8 @@ describe("R2089000 R3324002 the Created cards and the Tokens", () => {
   });
 
   it("R2089000 R3324002 R4279001 shows neither section when the response has no Created card, and only the one with rows", async () => {
-    const none = "No tokens or created cards match the selected filters.";
+    // R7364000
+    const none = "No token or created card has games on this patch yet.";
     render(<StatsRoute />);
     await openTokens();
     await screen.findByText(none, undefined, SLOW);
@@ -3685,7 +3691,7 @@ describe("R2089000 R3324002 the Created cards and the Tokens", () => {
     expect(within(modal).getByText("Win rate by turn played")).toBeInTheDocument();
     expect(within(modal).getByText("No games recorded with this card played.")).toBeInTheDocument();
     expect(within(modal).getByText("No co-played cards recorded.")).toBeInTheDocument();
-    expect(within(modal).queryByText("Details unavailable.")).toBeNull();
+    expect(within(modal).queryByText(DETAILS_MISSING)).toBeNull();
 
     // Escape closes it and drops ?card=.
     press("Escape");
@@ -3703,7 +3709,7 @@ describe("R2089000 R3324002 the Created cards and the Tokens", () => {
     expect(within(coinModal).getByText("Win rate by turn played")).toBeInTheDocument();
     expect(within(coinModal).getByText("No games recorded with this card played.")).toBeInTheDocument();
     expect(within(coinModal).getByText("No co-played cards recorded.")).toBeInTheDocument();
-    expect(within(coinModal).queryByText("Details unavailable.")).toBeNull();
+    expect(within(coinModal).queryByText(DETAILS_MISSING)).toBeNull();
   });
 
   it("R4155000 the Columns toggle hides Games in the Created tables too", async () => {
@@ -5127,7 +5133,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     render(<StatsRoute />);
     expect(await screen.findByText("The card statistics didn't load.", undefined, SLOW)).toBeInTheDocument();
     up = true;
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByTestId(statsTestid.runningTable, undefined, SLOW)).toBeInTheDocument();
     expect(requested("/api/stats/versions")).toHaveLength(2);
   });
@@ -5286,8 +5292,8 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     await waitFor(() => expect(repeated.targetCalls()).toBe(2), SLOW);
     const modal = screen.getByTestId(statsTestid.drillDownModal);
     expectSkeleton(within(modal).getByText("Loading this card's details…"), "rows");
-    expect(within(modal).queryByText("Details unavailable.")).toBeNull();
-    expect(within(modal).queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(within(modal).queryByText(DETAILS_MISSING)).toBeNull();
+    expect(within(modal).queryByRole("button", { name: "Try again" })).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(repeated.loadingCalls()).toBe(1);
 
@@ -5301,7 +5307,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     render(<StatsRoute />);
 
     expect(await screen.findByText("The card statistics didn't load.", undefined, SLOW)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(repeated.targetCalls()).toBe(2), SLOW);
     await act(async () => repeated.finish());
     expect(await screen.findByTestId(statsTestid.versionsTable, undefined, SLOW)).toBeInTheDocument();
@@ -5314,7 +5320,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     render(<StatsRoute />);
 
     expect(await screen.findByText("The card statistics didn't load.", undefined, SLOW)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(repeated.targetCalls()).toBe(2), SLOW);
     await act(async () => repeated.finish());
     expect(await screen.findByTestId(statsTestid.hallSection, undefined, SLOW)).toBeInTheDocument();
@@ -5327,7 +5333,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     render(<StatsRoute />);
 
     expect(await screen.findByText("The card statistics didn't load.", undefined, SLOW)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(repeated.targetCalls()).toBe(2), SLOW);
     await act(async () => repeated.finish());
     expect(await screen.findByTestId(statsTestid.hallSection, undefined, SLOW)).toBeInTheDocument();
@@ -5340,8 +5346,8 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     render(<StatsRoute />);
 
     const modal = await screen.findByTestId(statsTestid.drillDownModal, undefined, SLOW);
-    expect(await within(modal).findByText("Details unavailable.", undefined, SLOW)).toBeInTheDocument();
-    fireEvent.click(within(modal).getByRole("button", { name: "Retry" }));
+    expect(await within(modal).findByText("This card's details didn't load.", undefined, SLOW)).toBeInTheDocument();
+    fireEvent.click(within(modal).getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(repeated.targetCalls()).toBe(2), SLOW);
     await act(async () => repeated.finish());
     expect(await screen.findByTestId(statsTestid.versionDrillDown, undefined, SLOW)).toBeInTheDocument();
@@ -6791,5 +6797,67 @@ describe("stats states 6533", () => {
     });
     expect(await screen.findByText("Midrange Menace", undefined, SLOW)).toBeInTheDocument();
     expect(screen.queryByText("The card statistics didn't load.")).not.toBeInTheDocument();
+  });
+});
+
+describe("R7364000 the statistics' empty and failed states", () => {
+  it("R7364000 a failed card read says the statistics didn't load and why, with Try again, never the client's own words", async () => {
+    const held = holdFetch((url) => url.pathname === "/api/stats/cards");
+    render(<StatsRoute />);
+
+    await waitFor(() => expect(held).toHaveLength(1), SLOW);
+    await act(async () => {
+      held[0]!.answer({}, 404);
+    });
+    const failed = expectLoadFailed(await screen.findByTestId(statsTestid.cardsFailed, undefined, SLOW), "The card statistics didn't load.");
+    expect(failed).toHaveAttribute("role", "status");
+    expect(within(failed).getByTestId(loadFailedTestid.detail)).toHaveTextContent(/^Error 404$/);
+    expect(within(failed).getByRole("button", { name: "Try again" })).toBeEnabled();
+  });
+
+  it("R7364000 a filter that hides every card offers Clear filters, which shows them again", async () => {
+    render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+
+    fireEvent.change(screen.getByTestId(statsTestid.searchInput), { target: { value: "zzz" } });
+    expectEmptyState(await screen.findByText("No cards match the selected filters.", undefined, SLOW));
+    fireEvent.click(screen.getByTestId(statsTestid.clearFilters));
+    expect(screen.getByTestId(statsTestid.searchInput)).toHaveValue("");
+    expect(await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW)).toBeInTheDocument();
+  });
+
+  it("R7364000 a player search that finds no one offers Clear search; with no search, nobody has games yet", async () => {
+    const held = holdFetch((url) => url.pathname === "/api/stats/players");
+    render(<StatsRoute />);
+    fireEvent.click(await screen.findByTestId(statsTestid.tabPlayers, undefined, SLOW));
+
+    await waitFor(() => expect(held).toHaveLength(1), SLOW);
+    await act(async () => {
+      held[0]!.answer({ ...MOCK_PLAYERS, players: [] });
+    });
+    expectEmptyState(await screen.findByText("No player has games yet.", undefined, SLOW));
+    expect(screen.queryByTestId(statsTestid.clearPlayerSearch)).toBeNull();
+
+    const search = screen.getByPlaceholderText("Search player by username…");
+    fireEvent.change(search, { target: { value: "zz" } });
+    await waitFor(() => expect(held).toHaveLength(2), SLOW);
+    await act(async () => {
+      held[1]!.answer({ ...MOCK_PLAYERS, players: [] });
+    });
+    expectEmptyState(await screen.findByText("No player matches that username.", undefined, SLOW));
+    fireEvent.click(screen.getByTestId(statsTestid.clearPlayerSearch));
+    expect(search).toHaveValue("");
+  });
+
+  it("R7364000 with no filter set, an empty patch says it has no games yet and offers no Clear filters", async () => {
+    const held = holdFetch((url) => url.pathname === "/api/stats/cards");
+    render(<StatsRoute />);
+
+    await waitFor(() => expect(held).toHaveLength(1), SLOW);
+    await act(async () => {
+      held[0]!.answer({ ...MOCK_CARD_STATS_PROVISIONAL, cards: [] });
+    });
+    expectEmptyState(await screen.findByText("No card has games on this patch yet.", undefined, SLOW));
+    expect(screen.queryByTestId(statsTestid.clearFilters)).toBeNull();
   });
 });

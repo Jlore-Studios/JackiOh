@@ -1,4 +1,4 @@
-//! C #55 Book of Wildfire (SPEC §8.6 row 55; §8 Conventions, §4.4, §5.1; R81, R380, R381, R386, R671).
+//! C #55 Book of Wildfire (SPEC §8.6 row 55; §8 Conventions, §4.4, §5.1; R81, R380, R381, R386, R671, R97, R637, R831001, R7203003).
 //! Targeted: one declared pick, one damage instance; C #23 and C #29 never make it. The swap is the engine's Book-swap hand trigger (`BOOK_SWAP_TRIGGER`) on `turnEnded` in hand, carrying `swapsBook`.
 
 use jackioh_engine::effects::damage;
@@ -205,7 +205,7 @@ mod tests {
             }
 
             #[test]
-            fn r831001_r3139000_c_4_palantirs_base_face_steals_this_at_2_with_no_prompt_and_casts_it_at_your_hero() {
+            fn r831001_r7203003_c_4_palantirs_base_face_steals_this_at_1_with_no_prompt_and_casts_it_at_your_hero() {
                 // The (1) Cost Wildfire is the Cost Palantir answers (R7203003).
                 let mut s = scenario(json!({ "p1": { "hand": [WILDFIRE, FILLER] }, "p2": { "backrow": [PALANTIR], "hand": [FILLER] } }));
                 let wildfire = s.card(WILDFIRE).clone();

@@ -513,7 +513,7 @@ export default function DeckWorkshop(props: DeckWorkshopProps): ReactElement {
 
   // On phones, follow a disappearing half's focus to the newly visible half.
   const railRef = useRef<HTMLElement>(null);
-  const mainRef = useRef<HTMLElement>(null);
+  const mainRef = useRef<HTMLDivElement>(null);
   // A fresh object per request, so asking for the same half twice moves the focus twice.
   const [moveFocus, setMoveFocus] = useState<{ to: "editor" | "list" } | null>(null);
   useEffect(() => {
@@ -862,9 +862,9 @@ export default function DeckWorkshop(props: DeckWorkshopProps): ReactElement {
           onNewTrio={newTrio}
           patch={patch}
         />
-        <main ref={mainRef} className="ws-main">
+        <div ref={mainRef} className="ws-main">
           {main}
-        </main>
+        </div>
       </div>
       <UndoToast held={held} onUndo={undoDeletion} onSend={sendNow} />
     </WorkshopFrame>

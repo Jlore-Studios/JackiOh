@@ -54,6 +54,12 @@ pub fn script_before_5691() -> CardScripts {
     tributed_on(script_now(), TRIBUTE_BEFORE_5691, true)
 }
 
+/// R767000, R5559000: v0.6.9o through v0.7.2c, before #5559, Tribute 2 with the Float line on the
+/// tier-only pool.
+pub fn script_before_5559() -> CardScripts {
+    tributed_on(script_v0_6_6h(), TRIBUTE_BEFORE_5691, true)
+}
+
 /// R767000: v0.6.6h-v0.6.9n had Tribute 1 and no Float line.
 pub fn script_v0_6_9n() -> CardScripts {
     tributed_on(script_v0_6_6h(), TRIBUTE_V0_6_9G, false)
@@ -374,6 +380,25 @@ mod tests {
     fn r5691002_the_script_kept_before_issue_5691_needs_tribute_2() {
         crate::under_kept(ID, script_before_5691(), || {
             let s = board(false, "xxfreshjack-fold-5691");
+            assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE_BEFORE_5691);
+        });
+    }
+
+    /// R767000, R5559000: a replay of v0.6.9o to v0.7.2c folds under Tribute 2 with the Float line, as
+    /// those versions played it, not under v0.6.6h's no-Tribute script.
+    #[test]
+    fn r5559000_a_fold_between_v0_6_9o_and_v0_7_2c_needs_tribute_2_and_the_float_line() {
+        crate::register_all();
+        for version in ["v0.6.9o", "v0.7.0", "v0.7.2c"] {
+            let kept = crate::history::past_scripts(&format!("{ID}@{version}")).expect("a kept script");
+            for face in [&kept.base, &kept.radiant] {
+                let tribute = face.static_flags.as_ref().and_then(|flags| flags.tribute);
+                assert_eq!(tribute, Some(TRIBUTE_BEFORE_5691), "{version}");
+                assert!(!face.hand_triggers.is_empty(), "{version}: the Float line");
+            }
+        }
+        crate::under_kept(ID, script_before_5559(), || {
+            let s = board(false, "xxfreshjack-fold-5559");
             assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE_BEFORE_5691);
         });
     }

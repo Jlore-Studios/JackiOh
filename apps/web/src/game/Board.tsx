@@ -55,6 +55,7 @@ import { getAudioEngine } from "../audio/engine.ts";
 import { FriendsButton } from "../together/FriendsButton.tsx";
 import { formatNumber, formatSeconds, t } from "../i18n/i18n.ts";
 import { EventTag } from "./EventTag.tsx";
+import { FOCUS_HOME } from "./focusKeeper.ts";
 import { ActingProvider } from "./spent.ts";
 import { KeywordLossProvider, keywordLossesFrom } from "./keywordLoss.ts";
 import { AwakeningProvider, awakeningsFrom } from "./awakening.ts";
@@ -674,6 +675,15 @@ export default function Board({
   // R4734000: a finished game's End turn is its own state, so it never reads Enemy turn after a game.
   // R5770000: nobody's turn has started in the mulligan, so End turn is its own state for both seats.
   const endTurnState = view.result !== null ? "over" : view.phase === "mulligan" ? "mulligan" : !ownTurn ? "enemy" : !endTurnLegal ? "locked" : actionsRemain ? "ready" : "waiting";
+  // The plate's words, and End turn's housing's name (R7363002).
+  const whose =
+    view.result !== null
+      ? t("Game over")
+      : view.phase === "mulligan"
+        ? t("Mulligan")
+        : view.active === view.viewer
+          ? t("Your turn")
+          : t("Opponent's turn");
   // R7329001: beside the turn plate End turn names no turn; upright on a phone it does (R4734000, R5770000).
   const plate = useTurnPlate();
   const endTurnWords = endTurnLabel ?? t("End turn");
@@ -859,13 +869,7 @@ export default function Board({
               {turnAfter}
             </span>
             <span className="turn-plate-whose" aria-hidden="true">
-              {view.result !== null
-                ? t("Game over")
-                : view.phase === "mulligan"
-                  ? t("Mulligan")
-                  : view.active === view.viewer
-                    ? t("Your turn")
-                    : t("Opponent's turn")}
+              {whose}
             </span>
             {turnNote === undefined || turnNote === null ? null : <span className="turn-plate-note">{turnNote}</span>}
           </div>
@@ -876,7 +880,8 @@ export default function Board({
               {t("Targets are random")}
             </div>
           ) : null}
-          <div className="turn-mechanism" data-turn-state={endTurnState}>
+          {/* R7363002: the keyboard's focus waits here while End turn is disabled. */}
+          <div className="turn-mechanism" data-turn-state={endTurnState} role="group" aria-label={whose} tabIndex={-1} {...{ [FOCUS_HOME]: "turn" }}>
             <ControlButton
               control="end-turn"
               testId={testid.endTurn}

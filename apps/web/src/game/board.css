@@ -2816,6 +2816,20 @@ button.modifier-badge[data-open="true"] {
   white-space: nowrap;
 }
 
+/* R7363001: the board's own name (Game.tsx's `heading`), the screen's one `h1` where its route draws none: read in
+   a screen reader's heading list, never drawn, by the same visually-hidden pattern. */
+.game > .game-heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+  white-space: nowrap;
+}
+
 /* #4140: the log's screen-reader announcer (Log.tsx, `log-live`): the same visually-hidden
    pattern as the turn banner, but under `.board` rather than `.game`, and its own class rather
    than `.log`, so it stays in the accessibility tree on phones too, where `.log` is

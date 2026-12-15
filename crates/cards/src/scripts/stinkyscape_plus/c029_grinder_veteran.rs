@@ -13,6 +13,8 @@ pub const ID: &str = "stinkyscapeplus-029";
 
 const WARHERO: &str = "stinkyscapeplus-t-warhero-token";
 const DISCARD: &str = "discard";
+/// "Activate once a turn".
+const USES: i32 = 1;
 
 /// R3553001: a Felinor is a Felinor-tagged card.
 fn felinor(ctx: &EffectContext<'_>, card: &CardInstance) -> bool {
@@ -29,7 +31,7 @@ fn veteran(radiant: bool) -> Script {
         activations: vec![ActivationDecl {
             id: "grind".to_string(),
             label: label.to_string(),
-            uses: ActivationUses::Count(1),
+            uses: ActivationUses::Count(USES),
             cost: None,
             targets: vec![],
             modes: vec![],

@@ -6,7 +6,7 @@ import type { ReactElement } from "react";
 
 import "./page-title.css";
 
-/** The page's one `h1` carries this id, so a landmark may label itself by it (the almanac, the patch notes). */
+/** The page's one `h1` carries this id, so a region may label itself by it (the lobby's card, the almanac, the patch notes). */
 export const PAGE_TITLE_ID = "page-title";
 
 export const pageTitleTestid = "page-title";

@@ -12,7 +12,7 @@ import {
   CODE_ATTEMPT_WINDOW_SECONDS,
   CODE_STATUS_RECHECK_FLOOR_SECONDS,
 } from "@jackioh/server-config";
-import { AccountError } from "../auth/AccountError.tsx";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import Address from "../auth/Address.tsx";
 import CodeField from "../auth/CodeField.tsx";
 import MoveToExisting from "../auth/MoveToExisting.tsx";
@@ -454,9 +454,9 @@ function InviteScreen({ account }: { account: Account }) {
           ) : null}
 
           {account.kind === "error" ? (
-            <AccountError
-              message={account.message}
-              retryAfterMs={account.retryAfterMs}
+            <LoadFailed
+              what={t("Your account didn't load.")}
+              failure={account}
               onRetry={() => {
                 account.retry?.();
               }}
