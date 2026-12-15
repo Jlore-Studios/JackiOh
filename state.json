@@ -51553,7 +51553,16 @@
       "failures": 0,
       "feedback_since": "2026-12-15T13:50:34Z",
       "issue": 7506,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "a2e1828d548c6d6aa8c94072aa519cec13324fa2",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
