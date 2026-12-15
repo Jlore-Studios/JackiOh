@@ -49360,7 +49360,16 @@
       "failures": 0,
       "feedback_since": "2026-12-15T21:58:59Z",
       "issue": 7581,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
+        "rejections": [],
+        "reviews": [],
+        "sha": "9c12ae22037c8ea221cf21ecf6f75a25542be9bc",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
