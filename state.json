@@ -51602,7 +51602,7 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "7530": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "died": 0,
@@ -51621,10 +51621,12 @@
       },
       "interruptions": 0,
       "issue": 7501,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "resolving",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T18:49:58Z",
         "from_run": "49613618521",
         "gates": [
           {
@@ -51753,7 +51755,7 @@
       "question": "",
       "queued_at": "2026-12-15T18:47:02Z",
       "round_tier": "medium",
-      "run_id": "49613618521",
+      "run_id": "pending:73480aed-1797360548",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -51773,7 +51775,7 @@
         "run": "49613618521"
       },
       "source": "",
-      "started_at": "2026-12-15T18:20:17Z",
+      "started_at": "2026-12-15T18:49:58Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -52532,9 +52534,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T18:42:30Z",
+    "at": "2026-12-15T18:49:58Z",
     "url": "",
-    "what": "suggestions (ui) on muse-3"
+    "what": "review #7530 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-15T18:15:24Z",
