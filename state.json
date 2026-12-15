@@ -47013,11 +47013,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-15T03:28:38Z",
+        "at": "2026-12-15T03:51:22Z",
         "difficulty": "hard",
         "provider": "claude-1",
-        "tier": "medium",
-        "why": "Rule 2 (The AI): the change moves an evaluation weight in crates/ai/src/config.rs, which alters the AI's decisions, and keeping it depends on a 400-game arena screen."
+        "tier": "strong",
+        "why": "Rule 2 (The AI): it moves AI_EVAL.keyword.fragile in crates/ai/src/config.rs, an evaluation weight that drives the AI's decisions, kept only on a 400-game arena screen"
       },
       "failures": 0,
       "forced": false,
