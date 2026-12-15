@@ -870,6 +870,129 @@ describe("refusals", () => {
     expect(server.decks.has(id)).toBe(true);
     expect(store.getSnapshot().status.state).toBe("saved");
   });
+
+  it("R192 a rate limit's stated wait holds the next pass back", async () => {
+    const server = fakeServer();
+    const clock = manualClock();
+    const store = open({ api: server.api, clock });
+    const id = store.createDeck({ name: "Aggro" }) ?? "";
+    const message = "Slow down.";
+    const wait = RETRY_MS * 4;
+    server.state.refusals.set(
+      id,
+      new ApiRequestError(429, { code: "rate_limited", message, details: { retryAfterMs: wait } }),
+    );
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+    const retryAt = 1_000 + DECK_AUTOSAVE_DEBOUNCE_MS + wait;
+    expect(store.getSnapshot().status).toEqual({ state: "error", message, retryAt });
+
+    await clock.advance(RETRY_MS);
+    expect(server.calls, "the fixed retry delay does not send before the stated wait").toHaveLength(1);
+    expect(store.getSnapshot().status).toEqual({ state: "error", message, retryAt });
+
+    server.state.refusals.delete(id);
+    await clock.advance(wait - RETRY_MS);
+    expect(server.decks.has(id)).toBe(true);
+    expect(store.getSnapshot().status).toEqual({ state: "saved", message: null });
+  });
+
+  it("R192 a rate limit with no stated wait is tried again after the retry delay", async () => {
+    const server = fakeServer();
+    const clock = manualClock();
+    const store = open({ api: server.api, clock });
+    const id = store.createDeck({ name: "Aggro" }) ?? "";
+    server.state.refusals.set(id, new ApiRequestError(429, { code: "rate_limited", message: "Slow down." }));
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+    expect(store.getSnapshot().status).toEqual({ state: "error", message: "Slow down." });
+
+    server.state.refusals.delete(id);
+    await clock.advance(RETRY_MS);
+    expect(server.decks.has(id)).toBe(true);
+    expect(store.getSnapshot().status).toEqual({ state: "saved", message: null });
+  });
+
+  it("R192 a 429 refusal of another code keeps the fixed retry delay", async () => {
+    const server = fakeServer();
+    const clock = manualClock();
+    const store = open({ api: server.api, clock });
+    const id = store.createDeck({ name: "Aggro" }) ?? "";
+    server.state.refusals.set(
+      id,
+      new ApiRequestError(429, { code: "too_many_requests", message: "Slow down.", details: { retryAfterMs: RETRY_MS * 4 } }),
+    );
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+    expect(store.getSnapshot().status).toEqual({ state: "error", message: "Slow down." });
+
+    server.state.refusals.delete(id);
+    await clock.advance(RETRY_MS);
+    expect(server.decks.has(id)).toBe(true);
+    expect(store.getSnapshot().status).toEqual({ state: "saved", message: null });
+  });
+
+  it("R192 a stated wait shorter than the retry delay waits the retry delay", async () => {
+    const server = fakeServer();
+    const clock = manualClock();
+    const store = open({ api: server.api, clock });
+    const id = store.createDeck({ name: "Aggro" }) ?? "";
+    server.state.refusals.set(
+      id,
+      new ApiRequestError(429, { code: "rate_limited", message: "Slow down.", details: { retryAfterMs: 1_000 } }),
+    );
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+    const retryAt = 1_000 + DECK_AUTOSAVE_DEBOUNCE_MS + RETRY_MS;
+    expect(store.getSnapshot().status).toEqual({ state: "error", message: "Slow down.", retryAt });
+
+    await clock.advance(1_000);
+    expect(server.calls, "a short wait does not send early").toHaveLength(1);
+
+    server.state.refusals.delete(id);
+    await clock.advance(RETRY_MS - 1_000);
+    expect(server.decks.has(id)).toBe(true);
+    expect(store.getSnapshot().status).toEqual({ state: "saved", message: null });
+  });
+
+  it("R192 other transient failures keep the fixed retry even when they name a wait", async () => {
+    for (const refusal of [
+      new ApiRequestError(503, { code: "unavailable", message: "The server is waking up.", details: { retryAfterMs: RETRY_MS * 4 } }),
+      new ApiRequestError(401, { code: "unauthorized", message: "Renewing the session.", details: { retryAfterMs: RETRY_MS * 4 } }),
+    ]) {
+      const server = fakeServer();
+      const clock = manualClock();
+      const store = open({ api: server.api, clock });
+      const id = store.createDeck({ name: "Aggro" }) ?? "";
+      server.state.refusals.set(id, refusal);
+      await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+      expect(store.getSnapshot().status).toEqual({ state: "error", message: refusal.message });
+
+      server.state.refusals.delete(id);
+      await clock.advance(RETRY_MS);
+      expect(server.decks.has(id)).toBe(true);
+      expect(store.getSnapshot().status).toEqual({ state: "saved", message: null });
+    }
+  });
+
+  it("R192 an edit during the wait is sent in the next pass", async () => {
+    const server = fakeServer();
+    const clock = manualClock();
+    const store = open({ api: server.api, clock });
+    const id = store.createDeck({ name: "Aggro" }) ?? "";
+    const wait = RETRY_MS * 4;
+    server.state.refusals.set(
+      id,
+      new ApiRequestError(429, { code: "rate_limited", message: "Slow down.", details: { retryAfterMs: wait } }),
+    );
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+    expect(store.getSnapshot().status.state).toBe("error");
+
+    store.updateDeck(id, { name: "Aggro 2" });
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+    expect(server.calls, "the edit goes at once and is refused again, re-arming the wait").toHaveLength(2);
+
+    server.state.refusals.delete(id);
+    await clock.advance(wait);
+    expect(server.decks.get(id)?.name).toBe("Aggro 2");
+    expect(store.getSnapshot().status).toEqual({ state: "saved", message: null });
+  });
 });
 
 describe("one request a pass (R3212001)", () => {

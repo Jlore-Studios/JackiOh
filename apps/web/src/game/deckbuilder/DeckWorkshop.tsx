@@ -13,6 +13,8 @@ import type { CatalogSnapshot, Collection } from "@jackioh/validator";
 import "../../auth/tavern.css";
 import "./deckbuilder.css";
 import "./workshop.css";
+import { waitInWords } from "../../auth/codeInput.ts";
+import { useSecondsUntil } from "../../auth/cooldown.ts";
 import { deckCosmeticPatch, pickedDeckCosmetics } from "../../cards/cosmetics.ts";
 import { EmptyState } from "../../empty/EmptyState.tsx";
 import { queryList } from "../mediaQuery.ts";
@@ -114,8 +116,22 @@ export type DeckWorkshopProps = {
   newId?: () => string;
 };
 
-/** Save-status wording; server errors follow ours (R256). */
-export function syncWords(status: SyncStatus): string {
+/** Unit conversions, not configuration. */
+const MS_PER_SECOND = 1000;
+
+/** The wait left until a rate limit's `retryAt` deadline in whole seconds as ms, null with no wait. */
+function useMsUntil(deadline: number | null): number | null {
+  const seconds = useSecondsUntil(deadline);
+  return deadline === null ? null : seconds * MS_PER_SECOND;
+}
+
+/**
+ * Save-status wording; server errors follow ours (R256). R192: while a rate limit's stated wait is
+ * pending and counted down (`leftMs`), the line says when the next pass goes, in the invite screen's
+ * words (`waitInWords` rounds to minutes, which suits minute-scale waits); a spent or missing wait
+ * reads as before.
+ */
+export function syncWords(status: SyncStatus, leftMs?: number | null): string {
   switch (status.state) {
     case "saved":
       return t("Saved");
@@ -127,15 +143,20 @@ export function syncWords(status: SyncStatus): string {
       }
       return t("Offline. Kept on this device.");
     case "error":
-      return status.message === null ? t("Couldn't save") : t("Couldn't save: {message}", { message: t(status.message) });
+      if (status.message === null) return t("Couldn't save");
+      if (status.retryAt !== undefined && (leftMs ?? 0) > 0) {
+        return t("Couldn't save. Trying again in {wait}.", { wait: waitInWords(leftMs ?? 0) });
+      }
+      return t("Couldn't save: {message}", { message: t(status.message) });
   }
 }
 
 function SyncStatusLine({ status }: { status: SyncStatus }): ReactElement {
+  const leftMs = useMsUntil(status.state === "error" ? (status.retryAt ?? null) : null);
   return (
     <p className="ws-sync" data-testid={SYNC_STATUS} data-state={status.state} role="status" aria-live="polite">
       <span className="ws-sync-dot" aria-hidden="true" />
-      <span>{syncWords(status)}</span>
+      <span>{syncWords(status, leftMs)}</span>
     </p>
   );
 }

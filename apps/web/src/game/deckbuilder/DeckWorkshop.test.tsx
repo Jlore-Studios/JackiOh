@@ -38,6 +38,7 @@ import {
   savedDeck,
   savedTrio,
   settle,
+  type ManualClock,
   type ServerCall,
 } from "./testkit.ts";
 import {
@@ -134,6 +135,7 @@ type MountOptions = {
   server?: ReturnType<typeof fakeDeckServer>;
   storage?: StorageLike | null;
   catalogOverride?: typeof catalog;
+  clock?: ManualClock;
 };
 
 function mount(options: MountOptions = {}): Mounted {
@@ -141,7 +143,7 @@ function mount(options: MountOptions = {}): Mounted {
   const data = decksResponse(options.decks ?? [], options.trios ?? [], catalog.version);
   server.seed(data);
   const storage: StorageLike | null = options.storage === undefined ? memoryStorage() : options.storage;
-  const clock = manualClock();
+  const clock = options.clock ?? manualClock();
   let minted = 0;
   render(
     <DeckWorkshop
@@ -1308,6 +1310,42 @@ describe("the save status (R256)", () => {
     const status = screen.getByTestId(SYNC_STATUS);
     expect(status).toHaveAttribute("role", "status");
     expect(status).toHaveAttribute("aria-live", "polite");
+  });
+
+  it("R192 the status line counts a rate limit's wait down, then syncs without another press", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    try {
+      // The store's clock starts on the fake wall clock, so the hook counting the deadline down reads it.
+      const clock = manualClock(Date.now());
+      const server = fakeDeckServer();
+      // Chosen so the stated wait lands on exactly five minutes once the debounce has passed.
+      const wait = 5 * 60_000 - DECK_AUTOSAVE_DEBOUNCE_MS;
+      server.state.refusals.set(
+        "new-1",
+        new ApiRequestError(429, { code: "rate_limited", message: "Slow down.", details: { retryAfterMs: wait } }),
+      );
+      const { tick } = mount({ server, clock });
+      fireEvent.click(screen.getByTestId(DECK_NEW));
+      await tick(DECK_AUTOSAVE_DEBOUNCE_MS);
+      expect(syncState()).toBe("error");
+      expect(screen.getByTestId(SYNC_STATUS)).toHaveTextContent("Trying again in about 5 minutes");
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(61_000);
+      });
+      expect(screen.getByTestId(SYNC_STATUS)).toHaveTextContent("Trying again in about 4 minutes");
+
+      server.state.refusals.delete("new-1");
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(wait - 61_000);
+      });
+      await tick(wait);
+      expect(server.decks.has("new-1")).toBe(true);
+      expect(syncState()).toBe("saved");
+      expect(screen.getByTestId(SYNC_STATUS)).toHaveTextContent(syncWords({ state: "saved", message: null }));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
