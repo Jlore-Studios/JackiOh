@@ -36,21 +36,17 @@ pub struct CorsOptions {
     pub origins: Vec<String>,
 }
 
-/// The one home of origin normalization: trim, then forgive a hand-written trailing slash.
 /// `http://localhost:5173/` and `http://localhost:5173` are the same origin; a browser always sends
-/// the second form, but a hand-written `PUBLIC_ORIGINS` may hold the first. It keeps the case, so
-/// the echoed header stays what the browser sent; only `same_origin` compares case-insensitively.
+/// the second form, but a hand-written `PUBLIC_ORIGINS` may hold the first.
 fn stripped_origin(value: &str) -> &str {
     value.trim().trim_end_matches('/')
 }
 
-/// The origin as echoed in `Access-Control-Allow-Origin` and kept in the allowed list.
 fn canonical_origin(value: &str) -> String {
     stripped_origin(value).to_string()
 }
 
-/// R162: the one origin comparison both doors use: `stripped_origin`'s normalization, then
-/// ASCII-case-insensitive (an origin's scheme and host are case-insensitive).
+/// R162: the one origin comparison both doors use: `stripped_origin`, then ASCII-case-insensitive.
 pub fn same_origin(a: &str, b: &str) -> bool {
     stripped_origin(a).eq_ignore_ascii_case(stripped_origin(b))
 }
