@@ -6774,11 +6774,19 @@ fn no_crate_keeps_a_debugging_leftover_a_dbg_call_or_a_debug_labelled_print() {
         .iter()
         .flat_map(|file| {
             let text = fs::read_to_string(file).unwrap_or_default();
-            debug_leftovers(&text).into_iter().map(move |line| format!("{}:{line}", file.display()))
+            debug_leftovers(&text)
+                .into_iter()
+                .map(move |line| format!("{}:{line}", file.display()))
         })
         .collect();
-    assert!(sites.is_empty(), "take out the debugging print before pushing (#5865 review): {sites:#?}");
-    assert_eq!(debug_leftovers(concat!("eprintln!(\n    \"DE", "BUG {:?}\",\n    x\n);")), [2]);
+    assert!(
+        sites.is_empty(),
+        "take out the debugging print before pushing (#5865 review): {sites:#?}"
+    );
+    assert_eq!(
+        debug_leftovers(concat!("eprintln!(\n    \"DE", "BUG {:?}\",\n    x\n);")),
+        [2]
+    );
     assert_eq!(debug_leftovers(concat!("let y = ", "dbg", "!(x);")), [1]);
     assert!(debug_leftovers("eprintln!(\"debugging is fine to name\");").is_empty());
 }
