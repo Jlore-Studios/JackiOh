@@ -51642,13 +51642,24 @@
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-6",
         "rejections": [],
-        "reviews": [],
-        "sha": "ec46c1f3b51677de5a89df90bf810f64ba462834",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-6",
+            "run": "49619720231",
+            "tier": "strong"
+          }
+        ],
+        "sha": "40c1a797bf1b77a0cad16d1e5dec6ec3b82a2509",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "7532": {
