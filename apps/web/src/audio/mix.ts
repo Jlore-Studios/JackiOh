@@ -42,6 +42,7 @@ export function reverbImpulse(ctx: BaseAudioContext): AudioBuffer {
   for (let c = 0; c < buffer.numberOfChannels; c += 1) {
     let seed = (REVERB_SEED + c) | 0;
     const data = buffer.getChannelData(c);
+    // Stryker disable next-line EqualityOperator: `i <= length` only adds a write past the Float32Array's end, which is dropped, and the seed restarts per channel (`>=` writes nothing: the R669 reverb tests)
     for (let i = 0; i < length; i += 1) {
       // xorshift32: the impulse is the same on every run, and needs no Math.random.
       seed ^= seed << 13;

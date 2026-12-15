@@ -227,6 +227,16 @@ impl Table {
         self.host.game().round
     }
 
+    fn arm_past_the_mulligans(&mut self) {
+        self.feed(DuosHostEvent::Arm);
+        self.through_the_mulligans();
+    }
+
+    fn connect_team_a(&mut self) {
+        self.connect(A1);
+        self.connect(A2);
+    }
+
     fn through_the_mulligans(&mut self) {
         for (n, seat) in [A1, A2].into_iter().enumerate() {
             let keep = jackioh_shared::host::duos::keep_whole_hand(&self.host.legal(seat))
@@ -270,8 +280,7 @@ mod the_clocks {
     #[test]
     fn b2_a_hand_kept_on_the_mulligan_clock_leaves_its_deadline() {
         let mut table = Table::new(setup(opening("duos-open-3")));
-        table.connect(A1);
-        table.connect(A2);
+        table.connect_team_a();
         table.feed(DuosHostEvent::Arm);
         table.sleep(SECOND);
         let keep = keep_whole_hand(&table.host.legal(A1)).expect("a mulligan is legal");
@@ -284,8 +293,7 @@ mod the_clocks {
     #[test]
     fn s13_2_r268_a_lapsed_mulligan_clock_keeps_the_hand_of_each_person_still_owing() {
         let mut table = Table::new(setup(opening("duos-open-2")));
-        table.connect(A1);
-        table.connect(A2);
+        table.connect_team_a();
         table.feed(DuosHostEvent::Arm);
         table.sleep(DUOS_MULLIGAN_CLOCK_MS - 1);
         assert!(table.nonces().iter().all(|nonce| !nonce.contains("-ai-")) || table.round() >= 1);
@@ -324,10 +332,8 @@ mod the_clocks {
     #[test]
     fn b38_a_round_with_a_person_runs_the_round_clock_and_a_lapsed_one_ends_the_turn_of_each_round_seat() {
         let mut table = Table::new(setup(opening("duos-round-1")));
-        table.connect(A1);
-        table.connect(A2);
-        table.feed(DuosHostEvent::Arm);
-        table.through_the_mulligans();
+        table.connect_team_a();
+        table.arm_past_the_mulligans();
         let round = table.round();
         let human_round_seats = table.host.game().round_seats.iter().any(|seat| *seat == A1 || *seat == A2);
         if human_round_seats {
@@ -369,10 +375,8 @@ mod the_clocks {
     #[test]
     fn b38_the_round_clock_is_armed_once_a_round_and_every_seat_counts_down_to_it() {
         let mut table = Table::new(setup(opening("duos-round-2")));
-        table.connect(A1);
-        table.connect(A2);
-        table.feed(DuosHostEvent::Arm);
-        table.through_the_mulligans();
+        table.connect_team_a();
+        table.arm_past_the_mulligans();
         let person_acts =
             |table: &Table| [A1, A2].into_iter().any(|seat| acting_round_seat(table.host.game(), seat));
         table.play_on(120 * SECOND, person_acts);
@@ -440,8 +444,7 @@ mod the_clocks {
     #[test]
     fn b37_a_drop_starts_a_grace_once_and_the_teammate_is_told() {
         let mut table = Table::new(setup(opening("duos-grace-2")));
-        table.connect(A1);
-        table.connect(A2);
+        table.connect_team_a();
         table.feed(DuosHostEvent::Arm);
         assert!(table.timer(TimerKey::DuosGrace { seat: A1 }).is_none());
         let told = table.sent[1].len();
@@ -462,8 +465,7 @@ mod the_clocks {
         table.feed(DuosHostEvent::Disconnected { seat: A1 });
         assert_eq!(table.timer(TimerKey::DuosGrace { seat: A1 }), started);
         let mut back = Table::new(setup(opening("duos-grace-2")));
-        back.connect(A1);
-        back.connect(A2);
+        back.connect_team_a();
         back.feed(DuosHostEvent::Arm);
         back.feed(DuosHostEvent::Left { seat: A2 });
         back.feed(DuosHostEvent::Connected { seat: A2 });
@@ -476,10 +478,8 @@ mod the_clocks {
     #[test]
     fn b37_a_socket_dropped_while_being_seated_leaves_the_grace_for_the_ai() {
         let mut table = Table::new(setup(opening("duos-grace-3")));
-        table.connect(A1);
-        table.connect(A2);
-        table.feed(DuosHostEvent::Arm);
-        table.through_the_mulligans();
+        table.connect_team_a();
+        table.arm_past_the_mulligans();
         table.feed(DuosHostEvent::Left { seat: A1 });
         table.feed(DuosHostEvent::Disconnected { seat: A1 });
         let started = table.timer(TimerKey::DuosGrace { seat: A1 });
@@ -589,8 +589,7 @@ mod actions {
     #[test]
     fn s9_3_a_resent_nonce_is_acked_again_and_one_from_the_other_seat_is_taken() {
         let mut table = Table::new(setup(opening("duos-act-1")));
-        table.connect(A1);
-        table.connect(A2);
+        table.connect_team_a();
         table.feed(DuosHostEvent::Arm);
         let body = keep(&table, A1);
         let first = table.act(A1, "mine", body.clone());
@@ -604,8 +603,7 @@ mod actions {
     #[test]
     fn s9_8_a_refusal_is_answered_verbatim_and_counted_for_a_person_but_not_for_the_servers_own() {
         let mut table = Table::new(setup(opening("duos-act-2")));
-        table.connect(A1);
-        table.connect(A2);
+        table.connect_team_a();
         table.feed(DuosHostEvent::Arm);
         let answer = table.act(A1, "early", DuosActionBody::Duel { body: ActionBody::EndTurn });
         assert!(matches!(answer, ActionAnswer::Illegal { .. }), "{answer:?}");
@@ -655,10 +653,8 @@ mod actions {
     #[test]
     fn b40_the_result_is_recorded_once_every_clock_goes_and_a_finished_match_takes_no_more() {
         let mut table = Table::new(setup(opening("duos-act-4")));
-        table.connect(A1);
-        table.connect(A2);
-        table.feed(DuosHostEvent::Arm);
-        table.through_the_mulligans();
+        table.connect_team_a();
+        table.arm_past_the_mulligans();
         assert!(matches!(table.act(A1, "gg-1", DuosActionBody::Concede), ActionAnswer::Ack { .. }));
         assert!(matches!(table.act(A2, "gg-2", DuosActionBody::Concede), ActionAnswer::Ack { .. }));
         assert_eq!(table.records.len(), 1, "{:?}", table.host.game().result);
@@ -686,8 +682,7 @@ mod the_ai {
     #[test]
     fn b36_an_ai_seat_pauses_then_asks_for_its_search_once_and_plays_what_it_is_told_under_a_server_nonce() {
         let mut table = Table::new(setup(opening("duos-ai-1")));
-        table.connect(A1);
-        table.connect(A2);
+        table.connect_team_a();
         table.feed(DuosHostEvent::Arm);
         assert!(table.decides.is_empty());
         table.sleep(DUOS_AI_STEP_DELAY_MS);
@@ -711,8 +706,7 @@ mod the_ai {
     #[test]
     fn b36_a_search_that_found_nothing_falls_back_on_a_legal_move_and_one_that_threw_plays_nothing() {
         let mut table = Table::new(setup(opening("duos-ai-2")));
-        table.connect(A1);
-        table.connect(A2);
+        table.connect_team_a();
         table.feed(DuosHostEvent::Arm);
         table.sleep(DUOS_AI_STEP_DELAY_MS);
         let found_nothing = table.decides[0].clone();
@@ -727,8 +721,7 @@ mod the_ai {
     #[test]
     fn r188_a_move_the_ai_may_never_play_is_dropped_for_the_fallback() {
         let mut table = Table::new(setup(opening("duos-ai-3")));
-        table.connect(A1);
-        table.connect(A2);
+        table.connect_team_a();
         table.feed(DuosHostEvent::Arm);
         table.sleep(DUOS_AI_STEP_DELAY_MS);
         let request = table.decides[0].clone();
@@ -746,8 +739,7 @@ mod the_ai {
     fn r1452_a_move_the_log_would_not_take_is_decided_again_after_the_write_retry_pace_unless_the_match_is_gone()
      {
         let mut table = Table::new(setup(opening("duos-ai-4")));
-        table.connect(A1);
-        table.connect(A2);
+        table.connect_team_a();
         table.feed(DuosHostEvent::Arm);
         table.sleep(DUOS_AI_STEP_DELAY_MS);
         let request = table.decides[0].clone();
@@ -767,8 +759,7 @@ mod the_ai {
 
     fn asked(seed: &str) -> (Table, DuosDecide, DuosDecide) {
         let mut table = Table::new(setup(opening(seed)));
-        table.connect(A1);
-        table.connect(A2);
+        table.connect_team_a();
         table.feed(DuosHostEvent::Arm);
         table.sleep(DUOS_AI_STEP_DELAY_MS);
         let (first, second) = (table.decides[0].clone(), table.decides[1].clone());
@@ -872,10 +863,8 @@ mod the_ai {
 
     fn asked_in_team_bs_round(seed: &str) -> (Table, DuosDecide, DuosDecide) {
         let mut table = Table::new(setup(opening(seed)));
-        table.connect(A1);
-        table.connect(A2);
-        table.feed(DuosHostEvent::Arm);
-        table.through_the_mulligans();
+        table.connect_team_a();
+        table.arm_past_the_mulligans();
         assert_eq!(table.round(), 1, "PREMISE");
         assert!(table.decides.is_empty(), "PREMISE: {:?}", table.decides);
         for (seat, nonce) in [(A1, "a1-end"), (A2, "a2-end")] {
@@ -979,8 +968,7 @@ mod the_ai {
     fn b37_a_person_who_is_back_is_never_played_for() {
         let mut table = Table::new(setup(opening("duos-ai-5")));
         table.connect(A1);
-        table.feed(DuosHostEvent::Arm);
-        table.through_the_mulligans();
+        table.arm_past_the_mulligans();
         table.sleep(grace_ms());
         assert!(table.host.ai_playing(A2));
         table.connect(A2);
@@ -1002,8 +990,7 @@ mod the_checkpoint {
     #[test]
     fn a_host_resumes_from_its_state_as_json_and_steps_as_the_original_does() {
         let mut table = Table::new(setup(opening("duos-save-1")));
-        table.connect(A1);
-        table.connect(A2);
+        table.connect_team_a();
         table.feed(DuosHostEvent::Arm);
         table.sleep(DUOS_AI_STEP_DELAY_MS);
         let json = serde_json::to_string(&table.host).expect("the host serializes");
@@ -1037,8 +1024,7 @@ mod the_checkpoint {
 
         let mut table = Table::new(setup(opening("duos-save-3")));
         assert_eq!(table.host.last_nonce(), None);
-        table.connect(A1);
-        table.connect(A2);
+        table.connect_team_a();
         table.feed(DuosHostEvent::Arm);
         let keep =
             jackioh_shared::host::duos::keep_whole_hand(&table.host.legal(A1)).expect("a mulligan is legal");
@@ -1056,8 +1042,7 @@ mod stop {
     #[test]
     fn stop_takes_every_clock_back_and_later_timers_do_nothing() {
         let mut table = Table::new(setup(opening("duos-stop-1")));
-        table.connect(A1);
-        table.connect(A2);
+        table.connect_team_a();
         table.feed(DuosHostEvent::Arm);
         let stale = table.timers.clone();
         table.feed(DuosHostEvent::Stop);
@@ -1081,8 +1066,7 @@ mod stop {
     #[test]
     fn a_row_written_after_the_stop_arms_no_clock() {
         let mut table = Table::new(setup(opening("duos-stop-3")));
-        table.connect(A1);
-        table.connect(A2);
+        table.connect_team_a();
         table.feed(DuosHostEvent::Arm);
         table.holding_appends = true;
         let keep =
@@ -1141,10 +1125,8 @@ mod the_forecast {
     #[test]
     fn r3477000_a_duos_seats_view_holds_the_forecast_of_the_attacks_it_is_offered() {
         let mut table = Table::new(setup(opening("r3477000-duos")));
-        table.connect(A1);
-        table.connect(A2);
-        table.feed(DuosHostEvent::Arm);
-        table.through_the_mulligans();
+        table.connect_team_a();
+        table.arm_past_the_mulligans();
         for step in 0..400 {
             if table.host.is_finished() || table.sent.iter().any(|sent| forecasts_an_attack(sent)) {
                 break;
@@ -1201,8 +1183,7 @@ mod owings {
 
     fn playing(seed: &str) -> Table {
         let mut table = Table::new(setup(opening(seed)));
-        table.connect(A1);
-        table.connect(A2);
+        table.connect_team_a();
         table.feed(DuosHostEvent::Arm);
         table
     }
@@ -1383,8 +1364,7 @@ mod scripted {
         let begun = duos_begin(&duos_create(&options));
         assert!(begun.error.is_none(), "{:?}", begun.error);
         let mut table = Table::new(setup(begun.state));
-        table.connect(A1);
-        table.connect(A2);
+        table.connect_team_a();
         table.feed(DuosHostEvent::Arm);
         for (n, seat) in [A1, A2].into_iter().enumerate() {
             let keep = keep_whole_hand(&table.host.legal(seat)).expect("a mulligan is legal");
@@ -1713,8 +1693,7 @@ mod two_v_two {
             table.act(seat, "m-a1", body);
         };
         let mut coop = Table::new(setup(opening("duos-2v2-3")));
-        coop.connect(A1);
-        coop.connect(A2);
+        coop.connect_team_a();
         coop.feed(DuosHostEvent::Arm);
         keep(&mut coop, A1);
         let clock = last_clock(&coop.sent[0]);
@@ -1753,8 +1732,7 @@ mod the_pushed_views {
     #[test]
     fn pushed_hands_over_the_views_it_sent() {
         let mut table = Table::new(setup(opening("duos-pushed-1")));
-        table.connect(A1);
-        table.connect(A2);
+        table.connect_team_a();
         table.feed(DuosHostEvent::Arm);
         assert!(table.pushed_views[0].is_empty());
         let keep =

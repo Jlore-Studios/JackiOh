@@ -7,6 +7,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { CATALOG } from "@jackioh/cards";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { INSPECT_CLOSE, INSPECT_DETAIL } from "../cards/inspect/testids.ts";
@@ -264,6 +265,46 @@ describe("R388 the Patch notes page", () => {
     expect(await screen.findByTestId(patchTestid.cardsError)).toHaveTextContent("This patch's cards didn't load.");
     fireEvent.click(screen.getByTestId(patchTestid.cardsRetry));
     expect(await screen.findByTestId(patchTestid.cards)).toBeInTheDocument();
+    quiet.mockRestore();
+  });
+
+  it("R388 the patch list stays up when the card details fail to load, says so, and Try again restores the references", async () => {
+    // The face model reads a card's references from the real catalog, so the card is a real one: Sheepish names its Sheep Token.
+    const sheepish = CATALOG["core-041"];
+    const sheep = CATALOG["core-t-sheep"];
+    if (sheepish === undefined || sheep === undefined) throw new Error("expected core-041 and core-t-sheep");
+    const base = FIXTURE_PATCHES[2];
+    if (base === undefined) throw new Error("no fixture patch");
+    const source = sourceFromData({
+      patches: [{ ...base, version: V3, changes: [{ id: sheepish.id, name: sheepish.name, kind: "added" }] }],
+      index: { [sheepish.id]: [V3] },
+      snapshots: { [V3]: { [sheepish.id]: sheepish, [sheep.id]: sheep } },
+    });
+    const snapshot = source.snapshot;
+    // The newest entry's own cards read asks for V3 first (a child's effect runs before its parent's), the page's defs read second: failing only the second leaves the entry's cards up to open.
+    let asked = 0;
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    renderPage({ ...source, snapshot: (version) => (version === V3 && asked++ === 1 ? Promise.reject(new Error("offline")) : snapshot(version)) });
+    const notice = await screen.findByTestId(patchTestid.defsError);
+    expect(notice).toHaveAttribute("role", "alert");
+    expect(notice).toHaveTextContent("The card details didn't load.");
+    expect(screen.getAllByTestId(patchTestid.patch).map((element) => element.dataset.version)).toEqual([V3]);
+    const openCard = async (): Promise<HTMLElement> => {
+      await within(patchEntry(V3)).findByTestId(patchTestid.cards);
+      fireEvent.click(within(patchEntry(V3)).getByTestId(patchTestid.openCard));
+      return screen.findByTestId(INSPECT_DETAIL);
+    };
+    const failedDetail = await openCard();
+    expect(failedDetail).toHaveTextContent("Sheep Token");
+    expect(failedDetail.querySelectorAll(".cf-ref")).toHaveLength(0);
+    fireEvent.click(within(failedDetail).getByTestId(INSPECT_CLOSE));
+    fireEvent.click(screen.getByTestId(patchTestid.defsRetry));
+    await waitFor(() => {
+      expect(screen.queryByTestId(patchTestid.defsError)).toBeNull();
+    });
+    expect(screen.getAllByTestId(patchTestid.patch)).toHaveLength(1);
+    const detail = await openCard();
+    expect(detail.querySelectorAll(".cf-ref[tabindex='0']").length).toBeGreaterThan(0);
     quiet.mockRestore();
   });
 
