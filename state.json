@@ -51033,7 +51033,16 @@
       "failures": 0,
       "feedback_since": "2026-12-15T11:09:18Z",
       "issue": 7471,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
+        "reviews": [],
+        "sha": "f80d8970e1f5e8fb2c2d19700fde5611c52e616c",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
