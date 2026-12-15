@@ -47598,6 +47598,13 @@
     "7436": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T04:53:08Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "no hard line holds: one new boundary test in crates/tools/tests/sweep_output.rs, not engine rules, AI, cross-crate design, migration, or big"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
