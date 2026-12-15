@@ -50326,19 +50326,19 @@
           "conflicts": [
             "spec/09-architecture/9.9-practice-ai.md"
           ],
-          "from": "b24d1cdb5fb7587d93bb86f0d5fa7aadf1e2ed73",
-          "main": "fd7b2937d1339c92c05cc53cb5465786115f48ea"
+          "from": "1ee1228c12ae4c5ce54ce2362e4bd36bd07023f2",
+          "main": "af7da1b2ad8b0ad8dbdcfdb2c7d0dd443b3fe855"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-6",
-            "run": "49608621092",
+            "run": "49635028971",
             "tier": "strong"
           }
         ],
-        "sha": "1ee1228c12ae4c5ce54ce2362e4bd36bd07023f2",
+        "sha": "5c0801e41ed6ded9868fdd229bdefad9b581cee6",
         "tiers": {
           "claude": "strong"
         }
