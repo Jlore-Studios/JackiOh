@@ -9,7 +9,7 @@ import { Dashboard } from "./Dashboard.tsx";
 import { NO_REWARD_NOTE } from "./News.tsx";
 import { json, when } from "./section.ts";
 import { tabs } from "./tabs.ts";
-import { ASLEEP, AT, AUDIT, AWAKE, CONSTRUCTED, dashboardRoutes, ME, NEWS, PIPELINE, QUESTS, TRAFFIC, TRAFFIC_UNCONFIGURED } from "./test/canned.ts";
+import { ASLEEP, AT, AUDIT, AWAKE, CONSTRUCTED, dashboardRoutes, ME, NEWS, PIPELINE, QUESTS, TRAFFIC, TRAFFIC_UNCONFIGURED, TRAFFIC_ZONE_TAG_UNCONFIRMED } from "./test/canned.ts";
 import { fakeFetch, type Reply, type Route } from "./test/fakes.ts";
 import { testids } from "./testids.ts";
 import { BARS, CLEAR_PARTS } from "./types.ts";
@@ -1214,6 +1214,16 @@ describe("#6025 Traffic", () => {
     await openTab(user, "traffic");
     const note = await screen.findByTestId(testids.trafficNote);
     expect(note).toHaveTextContent("CF_ANALYTICS_TOKEN is not set");
+    expect(screen.queryByTestId(testids.trafficHost("jackioh.com"))).toBeNull();
+    expect(screen.queryByTestId(testids.loadError)).toBeNull();
+  });
+
+  it("#7534 says the zone tag is not confirmed, and nothing else fails", async () => {
+    const { user } = open({ "GET /api/admin/traffic?days=7": { body: TRAFFIC_ZONE_TAG_UNCONFIRMED } });
+    await loadedOverview();
+    await openTab(user, "traffic");
+    const note = await screen.findByTestId(testids.trafficNote);
+    expect(note).toHaveTextContent("The zone tag is not confirmed yet");
     expect(screen.queryByTestId(testids.trafficHost("jackioh.com"))).toBeNull();
     expect(screen.queryByTestId(testids.loadError)).toBeNull();
   });

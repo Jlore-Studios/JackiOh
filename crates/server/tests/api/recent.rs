@@ -10,7 +10,7 @@ use jackioh_engine::{Action, ActionBody, PlayerId};
 use jackioh_server::actor::clock::initial_clocks;
 use jackioh_server::app::App;
 use jackioh_server::config::{RECENT_OPPONENTS_MAX, RECENT_OPPONENTS_MAX_PAGES, RECENT_OPPONENTS_SCAN};
-use jackioh_server::db::store::{MatchActionRow, MatchRow, ResultRow};
+use jackioh_server::db::store::{MatchActionRow, MatchRow, ProfileKind, ResultRow};
 
 use crate::support::common::{app_with_accounts, block, record_store_calls};
 use crate::support::deps::call;
@@ -61,6 +61,17 @@ async fn finished(app: &Arc<App>, id: &str, p1: &Account, p2: &Account, ranked: 
     }));
     q!(app, results_insert(&result));
     q!(app, matches_finish(id, ended_at));
+}
+
+/// Makes each of `who` a ladder bot (R1451).
+async fn make_bots(app: &Arc<App>, who: &[&Account]) {
+    let data = fake(app);
+    let mut data = data.lock().await;
+    for profile in
+        data.tables.profiles.iter_mut().filter(|profile| who.iter().any(|bot| bot.id == profile.id))
+    {
+        profile.kind = ProfileKind::Bot;
+    }
 }
 
 /// `GET /api/friends/recent` for `who`: its `recent` list.
@@ -253,4 +264,59 @@ async fn r3732000_listing_reads_are_bounded_by_the_page_cap() {
         "{asked:?}"
     );
     assert!(list.is_empty(), "{list:?}");
+}
+
+#[tokio::test]
+async fn r3732000_a_bot_opponent_takes_no_place_in_the_cap() {
+    let (app, [ada]) = app_with_accounts(["Ada"]).await;
+    let games = RECENT_OPPONENTS_MAX + 5;
+    assert!(
+        i64::try_from(games).expect("a small count") <= RECENT_OPPONENTS_SCAN,
+        "premise: every game is inside the scan"
+    );
+    let mut opponents: Vec<Account> = Vec::new();
+    for n in 0..games {
+        let opponent = account(&app, u32::try_from(n + 2).expect("a small id"), &format!("Opp{n}")).await;
+        finished(&app, &format!("m-{n}"), &ada, &opponent, false, i64::try_from(n).expect("a small n")).await;
+        opponents.push(opponent);
+    }
+    // The newest three sat in unranked games as ladder bots: the list still holds the cap's worth of people.
+    let bots = 3;
+    let newest_bots: Vec<&Account> = opponents.iter().rev().take(bots).collect();
+    make_bots(&app, &newest_bots).await;
+
+    let list = recent(&app, &ada).await;
+
+    let expected: Vec<String> = opponents
+        .iter()
+        .rev()
+        .skip(bots)
+        .take(RECENT_OPPONENTS_MAX)
+        .map(|opponent| opponent.id.clone())
+        .collect();
+    assert_eq!(expected.len(), RECENT_OPPONENTS_MAX);
+    assert_eq!(ids(&list), expected);
+}
+
+#[tokio::test]
+async fn r3732000_pages_past_a_page_of_bots_and_ends_at_the_last_page_short_of_the_cap() {
+    let (app, [ada, older, oldest]) = app_with_accounts(["Ada", "Old", "Eld"]).await;
+    finished(&app, "m-oldest", &ada, &oldest, false, 0).await;
+    finished(&app, "m-older", &older, &ada, false, 1).await;
+    // A whole page of unranked games, all newer than the people's, against more bots than the cap.
+    let mut bots: Vec<Account> = Vec::new();
+    for n in 0..=RECENT_OPPONENTS_MAX {
+        let bot = account(&app, u32::try_from(n + 10).expect("a small id"), &format!("Bot{n}")).await;
+        bots.push(bot);
+    }
+    for n in 0..RECENT_OPPONENTS_SCAN {
+        let bot = &bots[usize::try_from(n).expect("a small n") % bots.len()];
+        finished(&app, &format!("m-bot-{n}"), &ada, bot, false, 10 + n).await;
+    }
+    let bot_refs: Vec<&Account> = bots.iter().collect();
+    make_bots(&app, &bot_refs).await;
+
+    let list = recent(&app, &ada).await;
+
+    assert_eq!(ids(&list), vec![older.id.clone(), oldest.id.clone()], "{list:?}");
 }

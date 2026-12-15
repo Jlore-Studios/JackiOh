@@ -18,6 +18,7 @@ import type {
   SeatView,
   StatsDailyResponse,
   TrafficReport,
+  TrafficZoneTagUnconfirmed,
   WalletResponse,
 } from "../types.ts";
 
@@ -294,6 +295,10 @@ export const TRAFFIC: TrafficReport = {
 
 export const TRAFFIC_UNCONFIGURED = {
   error: { code: "not_configured", message: "CF_ANALYTICS_TOKEN is not set on this Worker." },
+};
+
+export const TRAFFIC_ZONE_TAG_UNCONFIRMED: TrafficZoneTagUnconfirmed = {
+  error: { code: "zone_tag_unconfirmed", message: "The zone tag is not confirmed yet, so the Traffic tab sends no query." },
 };
 
 const HOUR = 3_600_000;
