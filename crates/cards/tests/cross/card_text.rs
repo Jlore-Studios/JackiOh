@@ -890,6 +890,9 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
                 "stinkyscape-026 radiant",
                 "stinkyscapeplus-093 base",
                 "stinkyscapeplus-093 radiant",
+                // VG #80.4's granted end of turn (R5237006).
+                "vainglorious-080-4 base",
+                "vainglorious-080-4 radiant",
             ])
         );
     }

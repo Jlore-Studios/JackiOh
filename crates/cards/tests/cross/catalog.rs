@@ -5308,6 +5308,15 @@ mod the_catalyst_prime_and_acclaimed_tags_spec_5_7_8_6_8_7_patch_v0_2_y {
                     "stinkyscapeplus-004-1",
                     "stinkyscapeplus-005",
                     "stinkyscapeplus-061"
+                ]),
+                // VG's #36, #38, #69, #80, #80.1, #80.2, as the designer's v5 prints them (R5865100).
+                landed(&[
+                    "vainglorious-036",
+                    "vainglorious-038",
+                    "vainglorious-069",
+                    "vainglorious-080",
+                    "vainglorious-080-1",
+                    "vainglorious-080-2"
                 ])
             ]
             .concat()
