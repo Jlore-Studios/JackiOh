@@ -46772,13 +46772,6 @@
     "7419": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49451031134",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-15T03:05:01Z",
-        "until": "2026-12-15T03:35:01Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T03:04:51Z",
         "difficulty": "medium",
@@ -46787,6 +46780,19 @@
         "why": "Deletes uncalled bindings and one dead helper in the wasm crate, its README and docs; no engine, AI or migration change, one crate and about five files, so none of the hard lines holds."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7397,
+          7267,
+          6835
+        ],
+        "building": [],
+        "ends": "2026-12-15T05:06:15Z",
+        "paths": [
+          "docs/v0.3.0/SURFACE.md"
+        ],
+        "since": "2026-12-15T03:06:15Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-15T02:59:40Z",
