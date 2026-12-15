@@ -49614,11 +49614,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-15T08:37:26Z",
+        "at": "2026-12-15T09:11:20Z",
         "difficulty": "hard",
-        "provider": "muse-4",
-        "tier": "medium",
-        "why": "Rule 2 (The AI): the change edits decisions in crates/ai/src/evaluate.rs trap probe pricing"
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule 2 (The AI): it changes how the AI decides by reworking the Trap reveal probe and its node budget in crates/ai/src/evaluate.rs"
       },
       "failures": 0,
       "forced": false,
