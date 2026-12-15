@@ -51604,10 +51604,11 @@
     "7530": {
       "action": "revise",
       "asks": [],
+      "audit_tier": "",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-15T15:10:39Z",
+      "feedback_since": "2026-12-15T18:20:17Z",
       "forced": false,
       "handoff": {
         "at": "2026-12-15T18:12:07Z",
@@ -51621,10 +51622,13 @@
       "interruptions": 0,
       "issue": 7501,
       "kind": "revise",
+      "last_findings": [],
       "live": "resolving",
       "pending_request": false,
       "provider": "claude-6",
+      "question": "",
       "queued_at": "2026-12-15T18:18:43Z",
+      "round_tier": "medium",
       "run_id": "49613618521",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -51644,10 +51648,11 @@
         "provider": "claude-6",
         "run": "49591572790"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-15T18:20:17Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "claude",
