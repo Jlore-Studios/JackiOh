@@ -1122,7 +1122,7 @@ pub fn remove_from_field(
 
 /// R1829000: an uncovered card is sick as if it entered this turn (§4.1, R83), keeping its exertion; it never
 /// left (R175). No event (R212).
-fn stamp_uncovered(state: &mut GameState, instance_id: &str) {
+pub(crate) fn stamp_uncovered(state: &mut GameState, instance_id: &str) {
     let turn = state.turn;
     if let Some(card) = find_instance_mut(state, instance_id) {
         card.summoned_turn = Some(turn);

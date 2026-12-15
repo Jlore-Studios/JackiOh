@@ -978,6 +978,13 @@ export const ANIMATIONS: { [K in GameEventType]: AnimationRow<K> } = {
     testid: "hero-<side>",
     target: (e, view) => testid.hero(sideOf(view, e.player)),
   },
+  // R5865990: the zone a moved pile lands in slides.
+  unitMoved: {
+    animation: "jk-lane-slide",
+    durationMs: 400,
+    testid: "zone-<side>-<row>-<lane>",
+    target: (e, view) => zoneTestid(view, e.player, e.row, e.toLane),
+  },
 };
 
 /**

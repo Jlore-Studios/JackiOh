@@ -276,14 +276,26 @@ pub fn is_attack_ability(decl: &crate::script::ActivationDecl) -> bool {
 
 /// R5865209: the Attack a ramp adds to this attack, rounded half up.
 pub fn ramp_bonus(state: &GameState, attacker: &CardInstance) -> i32 {
+    ramp_after(state, attacker, attacks_made(attacker) - 1)
+}
+
+/// R5865940: the next attack's rise, as the forecast reads it.
+pub fn next_ramp_bonus(state: &GameState, attacker: &CardInstance) -> i32 {
+    ramp_after(state, attacker, attacks_made(attacker))
+}
+
+fn attacks_made(attacker: &CardInstance) -> i32 {
+    attacker
+        .exertion
+        .attacks
+        .unwrap_or(if attacker.exertion.attacked { 1 } else { 0 })
+}
+
+fn ramp_after(state: &GameState, attacker: &CardInstance, before: i32) -> i32 {
     let Some(ramp) = attacker.attack_ramp else {
         return 0;
     };
-    let made = attacker
-        .exertion
-        .attacks
-        .unwrap_or(if attacker.exertion.attacked { 1 } else { 0 });
-    let before = (made - 1).max(0);
+    let before = before.max(0);
     let base = crate::catalog::find_def(Some(state), &attacker.def_id)
         .and_then(|def| {
             if attacker.radiant {
