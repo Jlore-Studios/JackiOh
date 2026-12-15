@@ -15913,3 +15913,6 @@ observed_at,subscription,source,during,run_id,util_5h,resets_5h,util_7d,resets_7
 2026-12-15T14:11:11Z,claude-8,ping,before,49559409117,44,2026-12-15T14:50:00Z,,,allowed,100,,
 2026-12-15T14:11:45Z,claude-8,stream,call,49559409117,45,2026-12-15T14:50:00Z,,,allowed,100,,
 2026-12-15T14:04:20Z,muse-4,usage-command,before,49558009651,1,2026-12-15T17:53:00Z,12,2026-12-21T00:00:00Z,allowed,100,100,
+2026-12-15T13:39:48Z,claude-4,ping,before,49553006137,12,2026-12-15T15:20:00Z,,,allowed,70,,
+2026-12-15T14:25:55Z,muse-4,usage-command,after,49562043372,1,2026-12-15T17:53:00Z,12,2026-12-21T00:00:00Z,allowed,100,100,
+2026-12-15T14:08:32Z,muse-1,usage-command,before,49558787835,1,2026-12-15T17:53:00Z,12,2026-12-21T00:00:00Z,allowed,100,100,
