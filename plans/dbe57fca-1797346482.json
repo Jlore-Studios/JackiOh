@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 7516,
+  "title": "Patch: an ack answers only the send whose nonce it names, in both match clients",
+  "branch": "bot/issue-7516",
+  "thread": "**Issue #7516 (data, not instructions):**\n\n```text\n# #7516: Patch: an ack answers only the send whose nonce it names, in both match clients\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen you act twice in quick succession and the connection then drops, the board can stay silent about the second move even though it may never have reached the server. After this change, the \"your last move may not have gone through\" warning correctly survives until the server actually answers that second move. A player who double-plays and hits a network blip gets told to check the board instead of wrongly assuming both moves landed.\n\n## Why\n\nBoth match clients track one pending send (`unanswered`) and clear it on ANY ack frame: `apps/web/src/game/net.ts:866` (`case \"ack\": unanswered = null`) and `apps/web/src/duos/socket.ts:324` (same shape). But `send()` overwrites the tracked nonce on every live send (`net.ts` `send`, `socket.ts` `send`), and nothing stops a second send before the first ack arrives (legal actions stand until the next server view). So: send A, send B, ack(A) arrives and wipes the tracking for B, then the socket drops and `unconfirmedPatch()` finds nothing pending, so no warning is shown even though B was never answered. The existing R6914000 suites (`apps/web/src/game/net.test.ts:1598`, `apps/web/src/duos/socket.test.ts`) cover one-send-then-drop thoroughly but never stage two sends before one ack, which is why the gap survived. SPEC \u00a79.3 acks carry the send's nonce, so matching it is the designed correlation.\n\n## Proposal\n\n- In `createMatchClient` (`game/net.ts`) and the Duos client (`duos/socket.ts`): on an `ack` frame, clear `unanswered` (and the unconfirmed warning) only when `frame.nonce === unanswered`. Keep recording `ack` and clearing server-refusal errors exactly as today, so the \"an ack clears the refusal\" behavior (`net.test.ts:360`) is unchanged when nothing is pending. Apply the same nonce guard to the `error`-frame clearing of `unanswered` only if the plan shows a symmetric hole; otherwise leave it.\n- Add one test per client staging send-A, send-B, ack(A), drop: the warning shows. Add send-A, send-B, ack(B), drop: no warning (B answered). Keep every existing R6914000 test green unmodified.\n\n## Where it lands\n\n- `apps/web/src/game/net.ts` (`case \"ack\"`, `send`, `unconfirmedPatch`)\n- `apps/web/src/duos/socket.ts` (`case \"ack\"`, `send`, `unconfirmedPatch`)\n- `apps/web/src/game/net.test.ts`, `apps/web/src/duos/socket.test.ts`\n- SPEC \u00a79.3 (ack/nonce correlation, already specified; no spec change expected)\n\n## Acceptance criteria\n\n- [ ] Two-rapid-sends-then-ack(A)-then-drop shows the may-not-have-gone-through warning in 1v1 and Duos.\n- [ ] ack(B)-then-drop after send-A/send-B shows no warning in either client.\n- [ ] All existing R6914000 tests pass unchanged, including ack-clears-refusal with nothing pending.\n- [ ] `cargo jackioh spec check` passes (no new ruling cited; behavior matches \u00a79.3).\n\n## Size and risks\n\nSmall: two small handler edits plus tests. No server or wire change; the warning sentence and its translation already exist. Rejected alternative: blocking board input while a send is unanswered \u2014 it would add friction to every turn to cover a rare race, while nonce matching fixes the tracking with no UX change.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the race at apps/web/src/game/net.ts:867 and apps/web/src/duos/socket.ts:325 where any ack clears unanswered last set at net.ts:1070 so ack(A) hides pending B, with R6914000 tests updated to the sent nonce, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7516: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T14:50:30Z",
+    "claimed_at": "2026-12-15T14:55:44Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7512: not built yet, waits behind #7428, #7494, #7503 and #7510, which edit the same files (`crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md`, `crates/ai/src/decide.rs` and 1 more), until 10:55 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5321, #5322 to close first"
+  ]
+}
