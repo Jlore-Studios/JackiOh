@@ -49344,6 +49344,7 @@
       "planned_at": "2026-12-15T08:38:09Z",
       "planned_by": "`claude-3` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-3",
+      "planned_model": "sonnet",
       "planned_tier": "medium",
       "provider": "claude-3",
       "queued_at": "2026-12-15T08:22:03Z",
