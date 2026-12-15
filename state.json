@@ -50310,7 +50310,7 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-15T14:02:01Z",
+      "feedback_since": "2026-12-15T17:56:14Z",
       "forced": false,
       "interruptions": 0,
       "issue": 7471,
@@ -50342,11 +50342,11 @@
         "provider": "claude-6",
         "run": "49557813677"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-15T17:56:14Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 1,
+      "verdict_rounds": 2,
       "votes": {
         "approvals": [
           "claude"
