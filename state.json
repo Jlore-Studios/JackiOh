@@ -45676,24 +45676,13 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
-        "built_by": "muse-2",
+        "built_by": "muse-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-2",
-            "run": "49448807220",
-            "tier": "medium"
-          }
-        ],
-        "sha": "9bd8aede16cdf1311eeb31a24c182353b684772a",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "b858bb22603e82c29f3d8b91b990495ea7906c6a",
+        "tiers": {}
       }
     },
     "7387": {
