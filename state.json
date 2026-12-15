@@ -72592,7 +72592,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7408": {
+        "at": "2026-12-15T01:49:43Z",
+        "why": "Confirmed the three release_room loops at auth.rs:268-270 and friends.rs:421-423,475-477 with unjoined-only release in rooms.rs:869-878, so one helper keeps each site's selection behavior-neutral."
+      }
+    },
     "auto_approved": [
       "2026-12-13T23:50:23Z",
       "2026-12-13T23:50:23Z",
