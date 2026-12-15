@@ -47343,7 +47343,7 @@
       "started_at": "2026-12-15T09:04:16Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 2,
       "votes": {
         "approvals": [],
         "builder": "claude",
