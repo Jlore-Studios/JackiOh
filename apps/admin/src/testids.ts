@@ -108,6 +108,9 @@ export const testids = {
   pipelineFailedJob: "admin-pipeline-failed-job",
   pipelineAlert: "admin-pipeline-alert",
   pipelineUnavailable: "admin-pipeline-unavailable",
+  pipelineToken: "admin-pipeline-token",
+  pipelineSuperLine: "admin-pipeline-super-line",
+  pipelineWaiting: "admin-pipeline-waiting",
   pipelineChart: (id: "database" | "awake" | "gather") => `admin-pipeline-chart-${id}`,
 
   // Holdings and Dev tools.
