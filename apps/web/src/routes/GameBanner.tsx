@@ -15,7 +15,7 @@ import { DISCONNECT_GRACE_SECONDS } from "@jackioh/server-config";
 import { Dialog } from "../game/Dialog.tsx";
 import { FormatBadge } from "../game/FormatPicker.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
-import { abandonLiveGame, canAbandon, type AbandonableGame } from "../net/abandon.ts";
+import { ABANDON_REFUSED_REASON, ABANDON_TIMEOUT_REASON, abandonLiveGame, canAbandon, type AbandonableGame } from "../net/abandon.ts";
 import { getMatchRanks, type VisibleRank } from "../net/api.ts";
 import { announceAccountChange, withSession } from "../net/gate.ts";
 import { MATCH_FOUND_STATUS, type LiveGame } from "../net/liveGame.ts";
@@ -150,22 +150,38 @@ export function LiveGameBanner({ game, abandon = abandonLiveGame }: LiveGameBann
   return <LiveBanner key={game.path} game={game} abandon={abandon} />;
 }
 
+/**
+ * R5381000: the failure's reason in the player's words when the client composed it (the socket's refusal, the
+ * timeout); a server-sent one, an unknown one or none stays out, so the banner keeps its generic line alone.
+ * Literal `t()` calls, so the dictionary scan (`i18n.test.ts`) holds both.
+ */
+function failureReason(message: string | null): string | null {
+  if (message === ABANDON_REFUSED_REASON) return t("The server did not let this tab into the match.");
+  if (message === ABANDON_TIMEOUT_REASON) return t("The server did not end the match in time.");
+  return null;
+}
+
 function LiveBanner({ game, abandon }: { game: LiveGame; abandon: Abandon }): ReactElement | null {
   const [stage, setStage] = useState<AbandonStage>("idle");
+  // The message Abandon last failed with; read only while the stage is "failed".
+  const [failure, setFailure] = useState<string | null>(null);
   // The server has ended it; the account read that follows takes the banner away for good.
   if (stage === "gone") return null;
   const words = LIVE_WORDS[game.kind];
   const abandonable = canAbandon(game) ? game : null;
+  const reason = stage === "failed" ? failureReason(failure) : null;
 
   const confirm = (): void => {
     if (abandonable === null) return;
     setStage("sending");
+    setFailure(null);
     abandon(abandonable).then(
       () => {
         setStage("gone");
         announceAccountChange();
       },
-      () => {
+      (error: unknown) => {
+        setFailure(error instanceof Error ? error.message : null);
         setStage("failed");
       },
     );
@@ -197,6 +213,7 @@ function LiveBanner({ game, abandon }: { game: LiveGame; abandon: Abandon }): Re
             {" "}
             <span className="game-banner__failed" data-testid={gameBannerTestid.abandonFailed} role="alert">
               {t("It could not be abandoned, and it is still on.")}
+              {reason === null ? null : ` ${reason}`}
             </span>
           </>
         ) : null}
