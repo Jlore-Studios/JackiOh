@@ -454,7 +454,7 @@ mod tests {
         assert!(tracked.iter().all(|play| play.def_id == HARMONY_NOTE));
         let me = viola(&s);
         s.activate(&me, json!({ "ability": BALLAD }));
-        assert!(s.stats(&viola(&s)).keywords.contains(&Keyword::Indestructible), "Fleeting Song");
+        assert!(s.stats(viola(&s)).keywords.contains(&Keyword::Indestructible), "Fleeting Song");
     }
 
     /// S+ #63 Overdrive Dome: awake, its controller's Spells resolve two more times (R3556001).
@@ -524,7 +524,7 @@ mod tests {
     #[test]
     fn r5865456_three_harmony_notes_play_fleeting_song() {
         let s = ballad_after([HARMONY_NOTE, HARMONY_NOTE, HARMONY_NOTE]);
-        let keywords = s.stats(&viola(&s)).keywords;
+        let keywords = s.stats(viola(&s)).keywords;
         assert!(keywords.contains(&Keyword::Indestructible));
         assert!(keywords.contains(&Keyword::ImmuneToSpells));
     }
@@ -533,7 +533,7 @@ mod tests {
     #[test]
     fn r5865456_two_harmony_one_discord_play_tempo() {
         let s = ballad_after([HARMONY_NOTE, HARMONY_NOTE, DISCORD_NOTE]);
-        let keywords = s.stats(&viola(&s)).keywords;
+        let keywords = s.stats(viola(&s)).keywords;
         for keyword in [Keyword::FirstStrike, Keyword::Rush, Keyword::Frenzy] {
             assert!(keywords.contains(&keyword), "{keyword:?}");
         }
@@ -544,11 +544,11 @@ mod tests {
     fn r5865456_fleeting_song_holds_until_her_controllers_next_turn() {
         let mut s = ballad_after([HARMONY_NOTE, HARMONY_NOTE, HARMONY_NOTE]);
         s.end_turn();
-        let keywords = s.stats(&viola(&s)).keywords;
+        let keywords = s.stats(viola(&s)).keywords;
         assert!(keywords.contains(&Keyword::Indestructible), "through the opponent's turn");
         assert!(keywords.contains(&Keyword::ImmuneToSpells));
         s.end_turn();
-        let keywords = s.stats(&viola(&s)).keywords;
+        let keywords = s.stats(viola(&s)).keywords;
         assert!(!keywords.contains(&Keyword::Indestructible), "gone as her controller's turn starts");
         assert!(!keywords.contains(&Keyword::ImmuneToSpells));
     }
@@ -558,7 +558,7 @@ mod tests {
     fn r5865456_tempo_lasts_this_turn() {
         let mut s = ballad_after([HARMONY_NOTE, HARMONY_NOTE, DISCORD_NOTE]);
         s.end_turn();
-        let keywords = s.stats(&viola(&s)).keywords;
+        let keywords = s.stats(viola(&s)).keywords;
         for keyword in [Keyword::FirstStrike, Keyword::Rush, Keyword::Frenzy] {
             assert!(!keywords.contains(&keyword), "{keyword:?} ends with the turn");
         }
