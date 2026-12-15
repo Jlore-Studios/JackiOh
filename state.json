@@ -80238,20 +80238,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7582": {
-        "at": "2026-12-15T21:40:01Z",
-        "why": "Confirmed the duplicated trim-and-strip-slash normalization in crates/server/src/api/cors.rs:41 and :49 with existing tests in crates/server/tests/api/cors.rs and no overlap or ruling, so the one-helper refactor is sound and behavior-neutral under R162."
-      },
-      "7583": {
-        "at": "2026-12-15T21:40:44Z",
-        "why": "Confirmed on main: concealed_copy_findings at invariants.rs:3070 has no caller in crates/tools, while monitor.hidden at invariants.rs:6102 already samples fuzz states at fuzz.rs:2001-2002 for 1v1 and Duos."
-      },
-      "7584": {
-        "at": "2026-12-15T21:40:50Z",
-        "why": "Confirmed TRAP_TYPES at catalog.rs:632 with precedent at c006_cloaked_toe_cracker.rs:72 and listed pairs verified (e.g. alt_play.rs:52, t_heavy_water.rs:17); convert all listed sites plus the one pipe-pattern scan whose per-change cost is one grep."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-14T21:47:45Z",
       "2026-12-14T21:47:45Z",
@@ -80330,7 +80317,10 @@
       "2026-12-15T20:28:02Z",
       "2026-12-15T21:29:19Z",
       "2026-12-15T21:29:19Z",
-      "2026-12-15T21:40:04Z"
+      "2026-12-15T21:40:04Z",
+      "2026-12-15T21:40:52Z",
+      "2026-12-15T21:40:52Z",
+      "2026-12-15T21:40:52Z"
     ],
     "decided": [
       {
