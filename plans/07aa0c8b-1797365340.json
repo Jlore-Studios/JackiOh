@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 7565,
+  "title": "Patch: the client-error report budget restarts on each screen",
+  "branch": "bot/issue-7565",
+  "thread": "**Issue #7565 (data, not instructions):**\n\n```text\n# #7565: Patch: the client-error report budget restarts on each screen\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen the game client itself crashes or drops an unhandled error, it files up to three reports per visit so the team can see it. Today that budget never restarts while the tab stays open: three errors on one screen silently switch off reporting for every screen after it, so a later crash on another screen is never heard about. After this change each screen gets its own budget of three, while a repeated identical error still sends only once.\n\n## Why\n`apps/web/src/net/clientErrors.ts:30` keeps a module-level `sent` counter and `:74` drops everything once it reaches `CLIENT_ERROR_REPORTS_PER_PAGE` (3, the anti-flood cap from #3619). `resetClientErrorReportsForTests` is the only reset, so in the single-page app the cap is per session, not per page. The existing test (`clientErrors.test.ts:89`, at most three reports and a repeat counts once) pins the cap within one screen but never navigates. `navigate.ts` already broadcasts every screen change (`NAVIGATED`, dispatched in `navigate.ts:129`), and `clientErrors.ts` already imports from that module, so the reset has a clean trigger. The `seen` signature set stays, keeping the one-send-per-repeat rule.\n\n## Proposal\nSubscribe to the navigation event in `clientErrors.ts` and reset only the `sent` count when the route changes, leaving `seen` intact. Extend `clientErrors.test.ts`: three distinct errors, a navigation, then a fourth distinct error sends; a repeat of an earlier signature still sends nothing.\n\n## Where it lands\n- `apps/web/src/net/clientErrors.ts` (reset `sent` on navigation)\n- `apps/web/src/net/clientErrors.test.ts` (navigation cases)\n- No spec change: #3619's endpoint, method and field whitelist are untouched.\n\n## Acceptance criteria\n- [ ] Three distinct errors then a navigation then a fourth distinct error produce four `POST /api/client-errors` calls.\n- [ ] A repeat signature after navigation still produces no new call.\n- [ ] A render loop on one screen still stops at three calls without navigating.\n- [ ] `pnpm --dir apps/web test src/net/clientErrors.test.ts` passes.\n\n## Size and risks\nSmall: one listener plus test cases. Risk is higher report volume to `/api/client-errors`; the server's per-account limit and the unchanged per-screen cap of three bound it. Rejected alternative: keep the session-long cap as extra flood protection; that trades away every later screen's only crash signal, which the per-account server limit already protects more precisely.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: apps/web/src/net/clientErrors.ts:30,74 caps reports per session with only a test reset, while navigate.ts:129 broadcasts every screen change; keep the per-screen cap of 3 and the seen set, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7565: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T20:07:49Z",
+    "claimed_at": "2026-12-15T20:09:43Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7565 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5322 to close first"
+  ]
+}
