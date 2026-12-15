@@ -48740,6 +48740,13 @@
     "7453": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T07:02:41Z",
+        "difficulty": "hard",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Big: 255+233+46 cards across three sets with hundreds of expected header/test/row edits exceeds the about-40-files threshold"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
