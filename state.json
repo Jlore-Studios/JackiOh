@@ -51870,6 +51870,8 @@
       "taken_asks": []
     },
     "7536": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T16:38:18Z",
@@ -51883,8 +51885,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the handicap fuzz JSON test plays every tier/seat rotation\"} -->\n- ## What changed\n- `crates/tools/tests/fuzz_json.rs` only: the handicap wave test now plays `--handicap --from 1 --seeds 4` instead of 1 seed, with a comment naming `handicap_for_seed`'s Medium/Hard \u00d7 p1/p2 four-cycle and noting the dealt-seats dimension stays with the queue slice and daily run. The file header comme\u2026\n- No change to `crates/tools/src/fuzz.rs` and no spec edit, per the approved plan: the existing `r183_the_rotation_covers_medium_and_hard_on_both_seats` pin already asserts seeds 1\u20134 yield all four (tier, seat) combinations, so a duplicate pin would add a second owner of the same fact.\n- ## How I tested it\n- - `cargo test -p jackioh-tools --test fuzz_json` \u2014 4 passed, 0 failed (handicap test included, ~5s).\n- - `cargo test -p jackioh-tools r183` \u2014 `r183_the_rotation_covers_medium_and_hard_on_both_seats` passes unmodified (1 passed in the `jackioh` bin unittests).\n- - `cargo fmt --check` \u2014 clean.\n- - `cargo clippy -p jackioh-tools --all-targets -- -D warnings` \u2014 clean.\n- ## Decisions\n- - Comment wording mirrors the Duos test's comment (names the rotation, states seeds 1\u20134 are the whole cycle, repeats the dealt-seats scope call) rather than copying it verbatim, since the rotation it describes is different. Rejected alternative: reusing the Duos comment text, which would misname th\u2026\n- - Relied on the existing `play()` helper's `from`/`ran`/`passed`/exit-status assertions for count coverage with no per-seed assertions, as the plan directs; the rotation's content is pinned in-process by `r183`.\n- ## Reviewer notes\n- The diff is 5 insertions, 2 deletions in one test file. The only behavior change is three extra random-policy seeds per pull request (~1s).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7526 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7526/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7526,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T17:24:42Z",
         "from_run": "49591832155",
         "gates": [
           {
@@ -52003,7 +52008,14 @@
         "source": "build",
         "until": "2026-12-15T17:50:31Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-15T17:20:31Z",
+      "run_id": "pending:0ceb7e40-1797355442",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-15T17:24:42Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -52189,9 +52201,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T17:13:53Z",
+    "at": "2026-12-15T17:24:42Z",
     "url": "",
-    "what": "plan #7535 on muse-2"
+    "what": "review #7536 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-15T16:59:08Z",
