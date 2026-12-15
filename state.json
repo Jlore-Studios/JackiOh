@@ -48661,6 +48661,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-15T06:45:57Z",
+        "family": "claude",
+        "kind": "draft",
+        "notes": "",
+        "provider": "claude-3",
+        "reason": "rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating",
+        "trail": "- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: the change tunes the AI's search split (`AI_FINALIST_RESERVE_DIVISOR` in `crates/ai/src/config.rs`, used by `beam_split` in `crates/ai/src/decide.rs`), which changes its decisions.\"} -->"
+      },
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
