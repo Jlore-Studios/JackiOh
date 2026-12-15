@@ -178,7 +178,8 @@ export function useLobbyData(token: string): [LobbyLoad, () => void] {
       (cause: unknown) => {
         if (canceled) return;
         // R192: a rate limit's stated wait rides with the message; any other failure carries none and retries at once.
-        const { message, retryAfterMs } = readFailureOf(cause);
+        const { retryAfterMs } = readFailureOf(cause);
+        const message = decksFailureMessage(cause);
         setLoad(retryAfterMs === undefined ? { kind: "failed", message } : { kind: "failed", message, retryAfterMs });
       },
     );
@@ -288,6 +289,15 @@ function isUnreachableRead(cause: unknown): boolean {
     cause instanceof ApiUnreachableError ||
     (cause instanceof ApiRequestError && cause.status >= FIRST_UNREACHABLE_STATUS)
   );
+}
+
+/**
+ * R3846000: what a failed decks read shows. A read that never reached the server is worded like
+ * the queue wait's unreachable notice, stored as the English key so `QueuePanel`'s inner `t()`
+ * translates it; a reached server's own answer stays verbatim.
+ */
+export function decksFailureMessage(cause: unknown): string {
+  return isUnreachableRead(cause) ? "Can't reach the server. Still trying…" : messageOf(cause);
 }
 
 /**

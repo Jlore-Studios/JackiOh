@@ -1073,7 +1073,7 @@ fn pay_costs(
     let cost = decl.cost.unwrap_or_default();
     // R5865208: an Activate Attack spends one of the card's attacks.
     if cost.attack == Some(true) {
-        crate::combat::spend_attack(sink.state, &card.id);
+        crate::combat::spend_attack_cost(sink.state, &card.id);
     }
 
     let mana = mana_price(sink.state, card, cost);

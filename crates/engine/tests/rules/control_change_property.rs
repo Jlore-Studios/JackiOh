@@ -2,8 +2,8 @@
 //! one to three random control changes by either player, active or not. P1: only a crossed card takes
 //! this turn and a fresh exertion, an uncovered one (R1829000) this turn and its own; P2: the §6.1
 //! sickness oracle; P3: `legalActions` agrees with `reduce`; P4 R53: a crossed unit's forced attack
-//! happens, spending nothing. Runs reproduce from PROPERTY_SEED (CLAUDE.md rules 4, 9); a failure names
-//! its run.
+//! happens, spending its attack (R7167000). Runs reproduce from PROPERTY_SEED (CLAUDE.md rules 4, 9); a
+//! failure names its run.
 
 use jackioh_engine::effects::{SwapArgs, rotate, steal, swap};
 use jackioh_engine::testkit::*;
@@ -534,8 +534,10 @@ mod r171_over_random_boards_and_random_control_changes_fast_check {
     }
 
     #[test]
-    fn r171_r53_p4_a_unit_that_crossed_is_still_made_to_attack_by_a_forced_attack_which_spends_nothing() {
+    fn r7167000_r171_r53_p4_a_unit_that_crossed_is_still_made_to_attack_by_a_forced_attack_which_spends_its_attack()
+     {
         let base = base();
+        let mut survivors = 0;
         for case in 0..FORCED_RUNS {
             let sample = case_arb(case);
             let Ran { state, crossed, .. } = run(&base, &sample);
@@ -574,12 +576,18 @@ mod r171_over_random_boards_and_random_control_changes_fast_check {
                     })
                     .count();
                 assert_eq!(forced, 1, "run {case}: {id} forced");
-                assert_eq!(
-                    find_instance(&probe, id).map(|card| card.exertion),
-                    Some(before),
-                    "run {case}: {id} spent nothing"
-                );
+                // R7167000: a survivor spent its attack.
+                if let Some(card) = find_instance(&probe, id).filter(|card| is_active_on_field(&probe, card))
+                {
+                    assert_eq!(
+                        (card.exertion.attacked, card.exertion.switched),
+                        (true, before.switched),
+                        "run {case}: {id} spent its attack"
+                    );
+                    survivors += 1;
+                }
             }
         }
+        assert!(survivors > 0, "some forced attacker outlived its attack");
     }
 }

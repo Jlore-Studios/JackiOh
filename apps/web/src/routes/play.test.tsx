@@ -59,6 +59,7 @@ import PlayRoute, {
   MATCH_FOUND_STATUS,
   MODE_LABEL,
   PLAY_CHOICE_KEY,
+  decksFailureMessage,
   pairTargetOf,
   playModeTestid,
   playTestid,
@@ -943,7 +944,10 @@ describe("the lobby's modes", () => {
     render(<PlayRoute token={TOKEN} />);
     await screen.findByTestId(playTestid.hub);
     pickMode("bo1");
-    expect(await screen.findByText("Your decks could not be loaded: down")).toBeInTheDocument();
+    // #7497 R3846000: a 5xx never reached the server, so the notice is worded unreachable.
+    expect(
+      await screen.findByText("Your decks could not be loaded: Can't reach the server. Still trying…"),
+    ).toBeInTheDocument();
     const open = screen.getByTestId(playTestid.decksRetry);
     expect(open).toBeEnabled();
     expect(open).toHaveTextContent("Try again");
@@ -951,6 +955,57 @@ describe("the lobby's modes", () => {
     await waitFor(() => {
       expect(getDecks).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it("#7497 decksFailureMessage words what never reached the server and keeps a reached answer verbatim", () => {
+    const UNREACHABLE = "Can't reach the server. Still trying…";
+    // A transport failure and a timeout arrive as one case: `send` wraps both in `ApiUnreachableError`.
+    expect(decksFailureMessage(new ApiUnreachableError(new TypeError("Failed to fetch")))).toBe(UNREACHABLE);
+    expect(decksFailureMessage(new ApiUnreachableError(new Error("no answer within 30 s")))).toBe(UNREACHABLE);
+    expect(decksFailureMessage(new ApiRequestError(503, { code: "internal", message: "down" }))).toBe(UNREACHABLE);
+    expect(
+      decksFailureMessage(new ApiRequestError(422, { code: "loadout_invalid", message: "Server says no." })),
+    ).toBe("Server says no.");
+    expect(decksFailureMessage(new ApiRequestError(404, { code: "not_found", message: "No such deck." }))).toBe(
+      "No such deck.",
+    );
+    expect(decksFailureMessage(new Error("decks unavailable"))).toBe("decks unavailable");
+  });
+
+  it("#7497 a decks read that never reached the server is worded unreachable, and Try again reads them again", async () => {
+    vi.mocked(getDecks).mockRejectedValueOnce(new ApiUnreachableError(new TypeError("Failed to fetch")));
+    render(<PlayRoute token={TOKEN} />);
+    await screen.findByTestId(playTestid.hub);
+    pickMode("bo1");
+
+    expect(
+      await screen.findByText("Your decks could not be loaded: Can't reach the server. Still trying…"),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId(playTestid.queue)).toBeDisabled();
+    const retry = screen.getByTestId(playTestid.decksRetry);
+    expect(retry).toBeEnabled();
+    expect(retry).toHaveTextContent("Try again");
+
+    fireEvent.click(retry);
+    await screen.findByTestId(playTestid.deckSelect);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByTestId(playTestid.queue)).not.toBeDisabled();
+    expect(getDecks).toHaveBeenCalledTimes(2);
+  });
+
+  it("#7497 the unreachable decks notice reads in Chinese on a zh-CN client", async () => {
+    vi.mocked(getDecks).mockRejectedValueOnce(new ApiUnreachableError(new TypeError("Failed to fetch")));
+    try {
+      await setLocale("zh-CN");
+      render(<PlayRoute token={TOKEN} />);
+      await screen.findByTestId(playTestid.hub);
+      pickMode("bo1");
+
+      expect(await screen.findByText("无法加载卡组：无法连接服务器。仍在重试…")).toBeInTheDocument();
+      expect(screen.getByTestId(playTestid.decksRetry)).toBeInTheDocument();
+    } finally {
+      resetLocaleForTests();
+    }
   });
 });
 

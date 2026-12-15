@@ -62,6 +62,7 @@ pub mod items;
 pub mod kill_credit;
 pub mod layers;
 pub mod loop_cap;
+pub mod luck;
 pub mod mana;
 pub mod marketplace;
 pub mod marks;

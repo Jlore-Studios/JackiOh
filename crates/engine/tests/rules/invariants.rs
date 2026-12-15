@@ -35,7 +35,9 @@ use crate::rules::fixtures::aura_deaths::{aura_board, register_sweeper, stack_on
 use crate::rules::fixtures::catalog::{spell_def, vanilla_deck};
 use crate::rules::fixtures::combat::{big_body, cleaver, plain};
 use crate::rules::fixtures::combat_reactions::{POOL, register_e6_fixtures};
-use crate::rules::fixtures::harness::{act_ok, back_slot, both, new_game, put_at, setup_catalog, unit_slot};
+use crate::rules::fixtures::harness::{
+    act_ok, back_slot, both, live_mut, new_game, put_at, setup_catalog, unit_slot,
+};
 use crate::rules::fixtures::stinkyscape_verbs::{WARP, register_stinkyscape_verbs};
 
 fn playing(seed: &str) -> GameState {
@@ -454,8 +456,49 @@ fn i12_effect_switches_and_forced_attacks_spend_nothing() {
     );
 }
 
+/// Fuzz seed 18 (#7276): forced attacks past the allowance count none, so a later Windfury leaves one.
 #[test]
-fn i12_a_forced_kill_that_refreshes_nothing_does_not_forget_a_spent_switch() {
+fn r7167000_i2_forced_attacks_past_the_allowance_leave_a_later_windfurys_attack() {
+    let (mut state, attacker_id, defender_id) = exertion_state("i2-forced-past", "fx-1");
+    live_mut(&mut state, attacker_id.as_str()).exertion.attacked = true;
+    let mut monitor = create_invariant_monitor(&state);
+    let forced = GameEvent::AttackDeclared {
+        attacker_id: attacker_id.clone(),
+        target_id: defender_id.clone(),
+        forced: true,
+        instead_of: None,
+    };
+    let _ = monitor.before(&state, P1, &ActionBody::EndTurn);
+    let found = monitor.after(&[forced.clone(), forced.clone(), forced], &state);
+    assert_eq!(invariant("I2", found), Vec::<String>::new());
+
+    live_mut(&mut state, attacker_id.as_str())
+        .granted_keywords
+        .push(Keyword::Windfury);
+    let attack = ActionBody::Attack {
+        attacker_id: attacker_id.clone(),
+        target_id: defender_id.clone(),
+    };
+    let _ = monitor.before(&state, P1, &attack);
+    let declared = GameEvent::AttackDeclared {
+        attacker_id: attacker_id.clone(),
+        target_id: defender_id.clone(),
+        forced: false,
+        instead_of: None,
+    };
+    assert_eq!(
+        invariant("I2", monitor.after(std::slice::from_ref(&declared), &state)),
+        Vec::<String>::new()
+    );
+    // A third, past Windfury's two, is still extra.
+    let _ = monitor.before(&state, P1, &attack);
+    let found = invariant("I2", monitor.after(&[declared], &state));
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].starts_with("I2 extra attack"), "{}", found[0]);
+}
+
+#[test]
+fn r7167000_i12_a_forced_kill_that_refreshes_nothing_does_not_forget_a_spent_switch() {
     let (mut state, attacker_id, defender_id) = exertion_state("i12-forced-no-refresh", "fx-1");
     register_no_refresh_after_attack("fx-1");
     let mut monitor = create_invariant_monitor(&state);
@@ -476,6 +519,11 @@ fn i12_a_forced_kill_that_refreshes_nothing_does_not_forget_a_spent_switch() {
         .switched = true;
 
     let _ = monitor.before(&state, P1, &ActionBody::EndTurn);
+    // R7167000: the forced attacks spend the attack, so the field shows it spent.
+    find_instance_mut(&mut state, &attacker_id)
+        .expect("the attacker")
+        .exertion
+        .attacked = true;
     assert_eq!(
         invariant(
             "I12",

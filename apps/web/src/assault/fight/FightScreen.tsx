@@ -23,6 +23,7 @@ import type { ActionBody } from "@jackioh/shared";
 import type { AssaultAction, AssaultDay, AssaultState } from "@jackioh/run";
 
 import "../../auth/tavern.css";
+import ConfirmLeaveMatch from "../../game/ConfirmLeaveMatch.tsx";
 import Game from "../../game/Game.tsx";
 import { reducedMotionNow } from "../../game/animations.ts";
 import { CatalogContext, lookupFromDefs } from "../../game/catalog.ts";
@@ -44,7 +45,6 @@ import "../../practice/practice.css";
 import ReplayPlayer from "../../replay/ReplayPlayer.tsx";
 import { useSetting } from "../../settings/store.ts";
 import { assaultFightSetup } from "../../wasm/index.ts";
-import ConfirmLeave from "./ConfirmLeave.tsx";
 import { UpgradeTray } from "./UpgradeTray.tsx";
 import { ASSAULT_FIGHT_DIFFICULTY } from "./config.ts";
 import { assaultFightTestid } from "./testids.ts";
@@ -360,7 +360,14 @@ export function AssaultFightScreen({ state, day, onAction, onHold, onLeave, host
         {lookup === null ? board : <CatalogContext.Provider value={lookup}>{board}</CatalogContext.Provider>}
       </div>
       {leaving === null ? null : (
-        <ConfirmLeave
+        <ConfirmLeaveMatch
+          title={t("Leave this fight?")}
+          body={t("It waits here and picks up where you left it.")}
+          testids={{
+            dialog: assaultFightTestid.leaveDialog,
+            stay: assaultFightTestid.leaveStay,
+            leave: assaultFightTestid.leaveConfirm,
+          }}
           onStay={() => {
             setLeaving(null);
           }}
