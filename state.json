@@ -49955,6 +49955,13 @@
     "7486": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T11:13:23Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Hard needs engine rules, AI decisions/search in crates/ai/src, cross-crate design, migration, or ~40 files; this adds one guard test in crates/ai/tests/ai with read-only refs."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
