@@ -48567,7 +48567,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-15T09:26:01Z",
+      "feedback_since": "2026-12-15T16:39:22Z",
       "forced": false,
       "handoff": {
         "at": "2026-12-15T16:23:28Z",
@@ -48589,7 +48589,7 @@
       "question": "",
       "queued_at": "2026-12-15T16:37:39Z",
       "requested_by": "jgoetzmann-bot",
-      "round_tier": "medium",
+      "round_tier": "",
       "run_id": "49592061392",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -48609,11 +48609,11 @@
         "provider": "claude-7",
         "run": "49561809569"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-15T16:39:22Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 3,
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "claude",
