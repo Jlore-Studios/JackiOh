@@ -304,6 +304,10 @@
 
 .craft-ghost {
   position: fixed;
+  /* #7542: the ghost sits at the viewport origin and rides the standalone `translate`
+     to the pointer, so a pointer move never lays the page out. */
+  left: 0;
+  top: 0;
   z-index: var(--z-drag);
   transform: translate(-50%, -130%);
   border: 1px solid currentcolor;
@@ -311,7 +315,7 @@
   background: Canvas;
   padding: var(--space-2) var(--space-4);
   pointer-events: none;
-  transition: left var(--motion-instant) linear, top var(--motion-instant) linear;
+  transition: translate var(--motion-instant) linear;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -302,9 +302,8 @@ pub const POOLS: &[NamedPool] = &[
     },
 ];
 
-/// Both trap types, for a pool or filter saying "Trap" (SPEC §8 #51, #85/R61, R35), lest #18 and #71
-/// drop out.
-pub const TRAP_TYPES: &[CardType] = &[CardType::Trap, CardType::FieldTrap];
+/// Both trap types, for a pool or filter saying "Trap" (SPEC §8 #51, #85/R61, R35): the engine's list.
+pub use jackioh_engine::catalog::TRAP_TYPES;
 /// R5865704 (VG #30, #90): the types an Item that stands in a backrow zone prints.
 pub const BACKROW_TYPES: &[CardType] = &[CardType::FieldSpell, CardType::Trap, CardType::FieldTrap];
 

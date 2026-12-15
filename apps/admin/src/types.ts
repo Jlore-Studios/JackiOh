@@ -284,6 +284,9 @@ export type TrafficReport = {
 /** The answer while `CF_ANALYTICS_TOKEN` is unset: 200, nothing fails. */
 export type TrafficNotConfigured = { error: { code: "not_configured"; message: string } };
 
+/** #6955: the answer while `ZONE_TAG` is still the placeholder: 200, and no query is sent. */
+export type TrafficZoneTagUnconfirmed = { error: { code: "zone_tag_unconfirmed"; message: string } };
+
 /** #6028: one part of `GET /api/admin/pipeline`; a part that could not be read says why, and the rest still answer. */
 export type Part<T> = { available: true; value: T } | { available: false; reason: string };
 

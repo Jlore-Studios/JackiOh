@@ -1529,10 +1529,7 @@ pub struct LibraryFilter {
     pub cost_range: Option<CostRange>,
 }
 
-/// #51's engine cell: "Field Trap counts as Trap", else #18 and #71 leave a "Trap" pool; "Field Trap" asks
-/// for those alone.
-const TRAP_TYPES: &[CardType] = &[CardType::Trap, CardType::FieldTrap];
-
+/// #51: "Trap" asks for both trap types (`catalog::TRAP_TYPES`); "Field Trap" asks for those alone.
 fn filter_types(filter: &LibraryFilter) -> Option<Vec<CardType>> {
     let asked: &[CardType] = match &filter.type_ {
         None => &[],
@@ -1546,7 +1543,7 @@ fn filter_types(filter: &LibraryFilter) -> Option<Vec<CardType>> {
             .iter()
             .flat_map(|card_type| {
                 if *card_type == CardType::Trap {
-                    TRAP_TYPES.to_vec()
+                    crate::catalog::TRAP_TYPES.to_vec()
                 } else {
                     vec![*card_type]
                 }

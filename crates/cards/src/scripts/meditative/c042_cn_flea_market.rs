@@ -1,5 +1,5 @@
 //! Meditative #42 CN Flea Market (SPEC §8.8 row 42, §7; ME-MARKET, R97, R113, R386, R387, R1000–R1002, R1001,
-//! R831002, R380, R382, R60, R65, R185, R79). The whole card is the engine's night market
+//! R831002, R380, R382, R60, R65, R185, R79, R1421). The whole card is the engine's night market
 //! (`subsystems/night_market.rs`): stall, prices, prompt and the Radiant barter (it reads the face that cast
 //! it). This file hands it the shelves: three different random CN cards (never this one, R387), two
 //! Auspicious Rocks (M #39.1) and one random AI generated card (the fourteen C+ #78 names, read off their AI

@@ -95,9 +95,6 @@ fn ping_targets() -> Vec<TargetDecl> {
     )]
 }
 
-/// R761: a Field Trap is a Trap.
-const TRAP_TYPES: &[CardType] = &[CardType::Trap, CardType::FieldTrap];
-
 /// R103: the stored power names: state, so stable, a new one added at the end.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[serde(rename_all = "camelCase")]
@@ -588,7 +585,7 @@ fn terminus_tricks(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     }
     vec![crate::effects::discover_from_catalog(json_as(json!({
         "step": POWER_RESUME,
-        "query": { "type": TRAP_TYPES },
+        "query": { "type": crate::catalog::TRAP_TYPES },
         "prompt": if radiant { "Discover a Radiant Trap to summon" } else { "Discover a Trap to summon" },
         "data": { POWER_DATA_KEY: "tricks" }
     })))]

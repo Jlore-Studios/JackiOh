@@ -22,7 +22,7 @@ use crate::effects::fuse::fuse_cards;
 use crate::params::param;
 use crate::prelude::json_as;
 use crate::script::{Effect, EffectContext, TriggerDef};
-use crate::state::{CardInstance, GameState, find_instance_mut};
+use crate::state::{CardInstance, GameState, find_instance_mut, json_count};
 use crate::wire::{GameEvent, GameEventType, ZoneName};
 
 /// §10.1: plays counted (R425).
@@ -42,10 +42,7 @@ struct Resolved {
 
 /// R425: plays counted so far.
 pub fn twice_forward_plays(card: &CardInstance) -> i32 {
-    match card.memory.get(TWICE_FORWARD_PLAYS_KEY).and_then(Value::as_f64) {
-        Some(value) if value.is_finite() && value > 0.0 => value.trunc() as i32,
-        _ => 0,
-    }
+    json_count(card.memory.get(TWICE_FORWARD_PLAYS_KEY))
 }
 
 /// Named plays unresolved.
