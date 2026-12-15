@@ -80187,7 +80187,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7581": {
+        "at": "2026-12-15T21:39:54Z",
+        "why": "Confirmed the duplicated timeout race in apps/admin/src/api.ts:79 and apps/admin/src/auth.ts:93 and the duplicated #4009 slash loop in auth.ts:54 and apps/web/src/net/navigate.ts:16 with no overlap or ruling, so approve with the shared slash loop routed through wire.ts and each caller's error mapping kept."
+      }
+    },
     "auto_approved": [
       "2026-12-14T21:47:45Z",
       "2026-12-14T21:47:45Z",
