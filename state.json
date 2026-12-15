@@ -49670,7 +49670,16 @@
       "failures": 0,
       "feedback_since": "2026-12-15T22:17:24Z",
       "issue": 7586,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "0346d64c63bc97e594fd5869844ed338071e80b2",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
