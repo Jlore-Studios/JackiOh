@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 7532,
+  "title": "Patch: the dev-run deck builder takes its seat as a PlayerId",
+  "branch": "bot/issue-7532",
+  "thread": "**Issue #7532 (data, not instructions):**\n\n```text\n# #7532: Patch: the dev-run deck builder takes its seat as a PlayerId\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing a player sees changes. When the practice-data tools deal the two decks for a development game, the helper that builds each seat's deck names the seat with a typed seat value instead of the text \"p1\" or \"p2\". The random streams it draws from stay byte-identical, so every dealt deck, every recorded game and every figure read off them stays exactly as it is.\n\n## Why\n\n`dev_deck` in `crates/ai/src/dev_run.rs:70` takes `seat: &str` and is called only with the literals `\"p1\"` and `\"p2\"` (`crates/ai/src/dev_run.rs:104`, `crates/ai/src/dev_run.rs:114`). A wrong string would silently deal from a different random stream, and nothing in the signature stops one. The gate builder right beside it already does this the typed way: `deck_for` takes a `PlayerId` and writes the stream name with `seat.as_str()` (`crates/ai/src/gate.rs:250`), and the crate already has the `seated` helper that orders a pair of values by seat (`crates/ai/src/match_.rs:34`). The existing tests pin the stream names `${seed}:p1-deck` and `${seed}:p2-deck` (`crates/ai/tests/ai/dev_run.rs:47-58`), so the refactor is held byte-identical by tests that already exist.\n\n## Proposal\n\nChange `dev_deck` to take `seat: PlayerId` and build the stream name with `seat.as_str()`, update the two call sites to pass `PlayerId::P1` / `PlayerId::P2` (via `seated` where it reads cleanly), and leave every stream name, deck and record untouched. No spec change: SPEC \u00a79.11 R378 and the R258 deal are unchanged.\n\n## Where it lands\n\n- `crates/ai/src/dev_run.rs:70` (signature), `:104` and `:114` (call sites), `:116` (`subject_seat_of` match beside them)\n- Pattern it follows: `crates/ai/src/gate.rs:250`, `crates/ai/src/match_.rs:34`\n- Guarding tests (unchanged): `crates/ai/tests/ai/dev_run.rs:47-58`\n- SPEC: \u00a79.11 (R378, R258 deal) \u2014 read, not changed\n\n## Acceptance criteria\n\n- [ ] `dev_deck` takes `PlayerId`; no `&str` seat remains in `dev_run.rs`\n- [ ] `cargo test -p jackioh-ai --features testkit dev_run` passes with no test edits (stream names pinned at `crates/ai/tests/ai/dev_run.rs:47-58`)\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass\n\n## Size and risks\n\nSmall: one function signature plus two call sites in one file, no behaviour change. Risk is a mistyped stream name changing dealt decks; the pinned-stream tests above fail on exactly that, and the change keeps the `\"p1\"`/`\"p2\"` spellings through `PlayerId::as_str` rather than retyping them.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed dev_deck takes seat:&str at crates/ai/src/dev_run.rs:70 with only p1/p2 calls at :104,:114 while PlayerId maps to the same spellings at crates/engine/src/wire/catalog_types.rs:13-16 and gate.rs:248-250 shows the typed pattern, so the refactor stays byte-identical under pinned tests, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7532: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T16:56:04Z",
+    "claimed_at": "2026-12-15T17:00:41Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5321, #5322 to close first"
+  ]
+}
