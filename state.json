@@ -48652,6 +48652,13 @@
     "7452": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T06:46:36Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rule 2: the change tunes the AI's search split (`AI_FINALIST_RESERVE_DIVISOR` in `crates/ai/src/config.rs`, used by `beam_split` in `crates/ai/src/decide.rs`), which changes its decisions."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
