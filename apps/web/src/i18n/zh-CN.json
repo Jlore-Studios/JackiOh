@@ -497,6 +497,7 @@
   "Offline. This device could not keep your changes, so a reload will lose them.": "已离线。这台设备没能留住你的更改，因此重新加载后它们将丢失。",
   "Couldn't save": "无法保存",
   "Couldn't save: {message}": "无法保存：{message}",
+  "Couldn't save. Trying again in {wait}.": "无法保存。{wait}后重试。",
   "Your decks and trios": "你的卡组和三套卡组",
   "New deck": "新建卡组",
   "Import": "导入",
