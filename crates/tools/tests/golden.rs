@@ -11,7 +11,12 @@ use std::process::{Command, Output};
 
 use serde_json::Value;
 
-use jackioh_engine::testkit::golden::HOTSEAT_HASH;
+use jackioh_engine::testkit::golden::{DUOS_HASH, HOTSEAT_HASH};
+
+#[path = "fixtures/hashes.rs"]
+mod hashes;
+
+use hashes::{HANDICAP_HASH, HANDICAP_SEED};
 
 const BIN: &str = env!("CARGO_BIN_EXE_jackioh");
 
@@ -246,7 +251,10 @@ fn golden_check_with_no_file_folds_the_hotseat_duos_handicap_and_run_start_fixtu
         out.contains(&format!("hotseat fixture: folds to {HOTSEAT_HASH}")),
         "{out}"
     );
-    assert!(out.contains("duos fixture: folds to 899b90bf"), "{out}");
+    assert!(
+        out.contains(&format!("duos fixture: folds to {DUOS_HASH}")),
+        "{out}"
+    );
     assert!(
         out.contains(&format!("handicap fixture: folds to {HANDICAP_HASH}")),
         "{out}"
@@ -496,9 +504,6 @@ fn golden_record_start_conflicts_with_duos_and_radiant_and_a_bad_start_or_format
 }
 
 const HANDICAP_FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/handicap-golden.json");
-/// golden.rs's `HANDICAP_FIXTURE_SEED` and `HANDICAP_HASH`, which a test outside the bin cannot read.
-const HANDICAP_SEED: &str = "224";
-const HANDICAP_HASH: &str = "a3eb4b0b";
 
 #[test]
 fn golden_check_file_replays_the_handicap_fixture_identically() {

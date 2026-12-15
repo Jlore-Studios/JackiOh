@@ -99,6 +99,55 @@ it("R7047000 a refused records write alone raises no notice, and working storage
   expect(assault.current.unkept).toBe(false);
 });
 
+// docs/implicit-states.md H29
+it("R7047000 a Continue whose attempt save the device refuses, the hold taken, clears the hold, so a reload deals the won fight again", () => {
+  const assault = mount();
+  expect(press(() => assault.current.start({ date: DAY.date, deck: ["core-001"], source: "dayDeck", startLevel: 1 }))).toBeNull();
+  expect(press(() => assault.current.act({ kind: "fight" }))).toBeNull();
+  press(() => assault.current.hold({ kind: "fightOver", won: true, turns: 7 }));
+  expect(window.localStorage.getItem(ASSAULT_HELD_KEY)).not.toBeNull();
+
+  // The small hold and the records fit; the attempt's own save, one action longer, does not.
+  const real = Storage.prototype.setItem;
+  const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key: string, value: string) {
+    if (key === ASSAULT_ATTEMPT_KEY) throw new DOMException("full", "QuotaExceededError");
+    real.call(this, key, value);
+  });
+  expect(press(() => assault.current.act({ kind: "fightOver", won: true, turns: 7 }))).toBeNull();
+  expect(assault.current.state?.phase).toBe("briefing");
+  expect(assault.current.state?.level).toBe(2);
+  expect(assault.current.unkept).toBe(true);
+  expect(window.localStorage.getItem(ASSAULT_HELD_KEY), "the hold is cleared although the save was refused").toBeNull();
+  spy.mockRestore();
+
+  // The device still holds the attempt on its fight, with nothing held: the won fight is dealt again.
+  const again = reload();
+  expect(again.current.state?.phase).toBe("fight");
+  expect(again.current.state?.level).toBe(1);
+  expect((JSON.parse(window.localStorage.getItem(ASSAULT_ATTEMPT_KEY) ?? "null") as { file: AssaultFile }).file.actions).toEqual([
+    { kind: "fight" },
+  ]);
+  expect(again.current.unkept).toBe(false);
+});
+
+// docs/implicit-states.md H30
+it("R7047000 an unkept attempt is read again from the device when the Assault page opens again, and the notice stays", () => {
+  const assault = mount();
+  expect(press(() => assault.current.start({ date: DAY.date, deck: ["core-001"], source: "dayDeck", startLevel: 1 }))).toBeNull();
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new DOMException("full", "QuotaExceededError");
+  });
+  expect(press(() => assault.current.act({ kind: "fight" }))).toBeNull();
+  expect(assault.current.state?.phase).toBe("fight");
+  expect(assault.current.unkept).toBe(true);
+
+  // Away from /assault and back, with no reload: the device's last kept attempt replaces the one in memory.
+  cleanup();
+  const back = mount();
+  expect(back.current.state?.phase).toBe("briefing");
+  expect(back.current.unkept).toBe(true);
+});
+
 it("R4581001 round trip: start, act and reload fold the kept file", () => {
   const assault = mount();
   expect(press(() => assault.current.start({ date: DAY.date, deck: ["core-001"], source: "dayDeck", startLevel: 1 }))).toBeNull();

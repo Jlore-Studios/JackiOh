@@ -2258,6 +2258,15 @@ pub const AI_PIECE_GRANT_PROBE_NODES: usize = 24;
 /// probes', for a board with a few engines on both sides and the hand's.
 pub const AI_TURN_HOOK_PROBE_NODES: usize = 24;
 
+/// R7391001: the firings of a staying card's turn hooks a root probes in a chain, the first included.
+pub const AI_STAY_FIRING_PROBES: usize = 4;
+
+/// R7391001: the most nodes a decision's chained firings spend, apart from `AI_TURN_HOOK_PROBE_NODES`.
+pub const AI_STAY_FIRING_PROBE_NODES: usize = 8;
+
+/// R7391001: the evaluation points within which a chained second firing repeats the first, ending the chain.
+pub const AI_STAY_FIRING_REPEAT: f64 = 0.5;
+
 /// R2564000, R2603000: the most nodes a decision's activation probes (`evaluate::activation_prices`)
 /// spend: two turn ends and `AI_REPLY.visible_activations` uses for each of about four cards, units and
 /// face-up backrow cards together.

@@ -562,6 +562,46 @@ describe("offline", () => {
     expect(store.getSnapshot().status.state).toBe("offline");
     expect(store.getSnapshot().status.message).toBe(OFFLINE_MESSAGE);
   });
+
+  // docs/implicit-states.md X16
+  it("R256 offline, the status line follows the mirror's latest write: refused, then kept again, then refused", async () => {
+    const server = fakeServer();
+    const clock = manualClock();
+    const kept = memoryStorage();
+    let refusing = true;
+    const flaky: StorageLike = {
+      getItem: (key) => kept.getItem(key),
+      setItem: (key, value) => {
+        if (refusing) throw new Error("QuotaExceededError: the storage is full");
+        kept.setItem(key, value);
+      },
+      removeItem: (key) => {
+        kept.removeItem(key);
+      },
+    };
+    const store = open({
+      api: server.api,
+      clock,
+      storage: flaky,
+      server: response([savedDeck("d1", "Aggro", [fixtureCardId(1)], 1)]),
+    });
+    server.state.offline = true;
+    store.updateDeck("d1", { name: "Aggro v2" });
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+    expect(store.getSnapshot().status).toEqual({ state: "offline", message: OFFLINE_UNKEPT_MESSAGE });
+
+    // Room freed up: the next edit's mirror write is kept, and the line says so at once.
+    refusing = false;
+    store.updateDeck("d1", { name: "Aggro v3" });
+    expect(kept.data.get(mirrorKey(PROFILE)) ?? "").toContain("Aggro v3");
+    expect(store.getSnapshot().status).toEqual({ state: "offline", message: OFFLINE_MESSAGE });
+
+    // Full again: the edit after that is in memory alone.
+    refusing = true;
+    store.updateDeck("d1", { name: "Aggro v4" });
+    expect(store.getSnapshot().status).toEqual({ state: "offline", message: OFFLINE_UNKEPT_MESSAGE });
+    expect(kept.data.get(mirrorKey(PROFILE)) ?? "").not.toContain("Aggro v4");
+  });
 });
 
 // The merge
