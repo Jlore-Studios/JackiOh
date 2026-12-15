@@ -102,6 +102,11 @@
 
 .drag-ghost {
   position: absolute;
+  /* #7502: the ghost sits at the layer's origin and rides the standalone `translate` to the pointer (DragLayer.tsx),
+     so a pointer move never lays the page out. Only the spring-home ghost (below) sets `left`/`top` inline: its
+     `drag-return` keyframes own `translate`. */
+  left: 0;
+  top: 0;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -131,7 +136,7 @@
     border-color var(--motion-fast) var(--ease-standard),
     box-shadow var(--motion-fast) var(--ease-standard),
     transform var(--motion-fast) var(--ease-out);
-  will-change: left, top;
+  will-change: translate;
 }
 
 /* R658: a prompt option's ghost carries only its name. */

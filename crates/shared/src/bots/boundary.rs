@@ -3,7 +3,7 @@
 //! writes the [`BotAnswer`]; it decides nothing. A bot at a seat is the match host's machine's
 //! (`host::boundary`); these are the decisions around it, over plain records the host read from its store
 //! ([`BotFacts`], [`TicketFacts`], [`GameFacts`]). The decision a bot's move is (`bots::decide`) is a call
-//! of its own, `jackioh-wasm-core`'s `bot_decide`, since it may be given a clock. Cited rows: grinding
+//! of its own (`host::boundary::decide`), since it may be given a clock. Cited rows: grinding
 //! (R1555000), strength (R750000), the series pick (R331).
 
 use indexmap::{IndexMap, IndexSet};

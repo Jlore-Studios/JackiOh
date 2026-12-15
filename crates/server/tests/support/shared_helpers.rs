@@ -75,6 +75,7 @@ const SHARED_TEST_HELPERS: &[SharedHelpers] = &[
             "default_seat_loadout",
             "app_with_accounts",
             "api_expect",
+            "not_offered",
         ],
     },
     SharedHelpers { home: "tests/support/socket.rs", names: &["read_frame_now"] },

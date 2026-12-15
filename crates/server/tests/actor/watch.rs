@@ -263,7 +263,8 @@ mod b50_watching_a_friend {
         let w = world(false).await;
         // What a client from before R2615000 sends to turn watching off: the groups merge, the key
         // beside them is read as nothing.
-        let (status, body) = api(
+        let body = api_expect(
+            200,
             &w.app,
             "PUT",
             "/api/settings",
@@ -271,7 +272,6 @@ mod b50_watching_a_friend {
             json!({ "groups": {}, "allowSpectators": false }),
         )
         .await;
-        assert_eq!(status, 200, "{body}");
         assert!(body["settings"].get("allowSpectators").is_none(), "{body}");
 
         let watcher = w.watch(&w.watcher).await;
@@ -557,7 +557,8 @@ mod b50_b46_a_watch_ends_when_its_leave_does {
         let (alone, body) =
             api(&w.app, "PUT", "/api/settings", &w.friend.token, json!({ "allowSpectators": false })).await;
         assert_eq!(alone, 400, "{body}");
-        let (beside, body) = api(
+        api_expect(
+            200,
             &w.app,
             "PUT",
             "/api/settings",
@@ -565,7 +566,6 @@ mod b50_b46_a_watch_ends_when_its_leave_does {
             json!({ "groups": {}, "allowSpectators": false }),
         )
         .await;
-        assert_eq!(beside, 200, "{body}");
         settle().await;
 
         for client in [&first, &second] {

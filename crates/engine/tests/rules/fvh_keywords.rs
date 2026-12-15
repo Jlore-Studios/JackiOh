@@ -37,6 +37,7 @@ const JINXED: &str = "fvh-kw-jinxed";
 const CURSED: &str = "fvh-kw-cursed";
 const DOOMED: &str = "fvh-kw-doomed";
 const BLESSED: &str = "fvh-kw-blessed";
+const COIN: &str = "fvh-kw-coin";
 /// A 0/10 Unit: Durability 3, Fragile, Unlucky 2, "Activate: gain 1 mana".
 const SHOWN: &str = "fvh-kw-shown";
 /// A Field Spell: Durability 2, "Activate: gain 1 mana".
@@ -188,7 +189,16 @@ fn defs() -> Vec<CardDef> {
         card(5236215, ENDLESS, "Unit", EVOLVER_STATS, json!([]), vec![]),
         card(5236216, ENDLESS_WATCH, "Unit", EVOLVER_STATS, json!([]), vec![]),
         card(5236217, WATCH, "Unit", EVOLVER_STATS, json!([]), vec![]),
+        coin_flipper(5236218),
     ]
+}
+
+fn coin_flipper(index: u32) -> CardDef {
+    let mut def = wall(index, COIN, json!([]), vec![]);
+    for face in [&mut def.base, &mut def.radiant] {
+        face.text = "Flip a coin.".to_string();
+    }
+    def
 }
 
 fn ping() -> Effect {
@@ -788,7 +798,7 @@ mod r5236021_unlucky_under_a_nerf_and_a_buff {
 
     #[test]
     fn r5236021_a_nerf_adds_unlucky_1_to_a_card_with_a_luck_roll() {
-        let s = board("r5236021-adds", json!({ "field": [LUCKY] }), json!({}));
+        let s = board("r5236021-adds", json!({ "field": [COIN] }), json!({}));
         let id = s.unit_at(P1, 1).id;
         assert_eq!(unlucky_of(s.state(), &id), 0);
         let after = after_one(&s, &id, TuneDirection::Degrade, unlucky_of);
@@ -804,9 +814,9 @@ mod r5236021_unlucky_under_a_nerf_and_a_buff {
 
     #[test]
     fn r5236021_a_nerf_raises_unlucky() {
-        let s = board("r5236021-raises", json!({ "field": [JINXED] }), json!({}));
+        let s = board("r5236021-raises", json!({ "field": [DOOMED] }), json!({}));
         let id = s.unit_at(P1, 1).id;
-        let (_, before) = JINXED_LUCK;
+        let (_, before) = DOOMED_LUCK;
         let after = after_one(&s, &id, TuneDirection::Degrade, unlucky_of);
         assert!(after.contains(&(before + 1)), "{after:?}");
         assert!(after.iter().all(|n| *n <= before + 1), "{after:?}");
@@ -814,9 +824,9 @@ mod r5236021_unlucky_under_a_nerf_and_a_buff {
 
     #[test]
     fn r5236021_a_buff_lowers_unlucky() {
-        let s = board("r5236021-lowers", json!({ "field": [CURSED] }), json!({}));
+        let s = board("r5236021-lowers", json!({ "field": [DOOMED] }), json!({}));
         let id = s.unit_at(P1, 1).id;
-        let (_, before) = CURSED_LUCK;
+        let (_, before) = DOOMED_LUCK;
         let after = after_one(&s, &id, TuneDirection::Upgrade, unlucky_of);
         assert!(after.contains(&(before - 1)), "{after:?}");
         assert!(

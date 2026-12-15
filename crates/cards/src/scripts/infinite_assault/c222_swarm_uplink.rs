@@ -1,4 +1,4 @@
-//! IA #222 Swarm Uplink (SPEC §8.13 row 222, R4577000, R4577004, R4594003, R4453000).
+//! IA #222 Swarm Uplink (SPEC §8.13 row 222, R4577000, R4577004, R4594003, R4453000, R7239000).
 //! Three fresh IA #4.1 summons (R4577004), then the buff over its controller's Units, the new
 //! Drones among them (R4594003). A crowded board summons what fits. The Prime Generator (IA
 //! #235), Immune to Spells, is passed by the Spell's buff (R4453000).
@@ -15,7 +15,7 @@ fn uplink(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let buff = param(&*ctx, "buff");
-            let mut effects: Vec<Effect> = (0..DRONES)
+            let mut effects: Vec<Effect> = (0..param_or(&*ctx, "drones", DRONES))
                 .map(|_| {
                     summon(json_as(json!({ "defId": DRONE, "player": "self", "radiant": radiant })))
                 })
@@ -116,5 +116,17 @@ mod tests {
             assert_eq!(drones.len(), 3, "three Radiant Drones");
             assert!(drones.iter().all(|stats| *stats == (2 + 4, 2 + 4, true)));
         }
+    }
+
+    #[test]
+    fn r7239000_a_buffed_uplink_summons_four_drones() {
+        let mut s = scenario(json!({
+            "seed": "uplink-buffed",
+            "p1": { "hand": [{ "def": ID }, STOCKPILE], "library": crate::filler(4) },
+            "p2": { "hand": [STOCKPILE], "library": crate::filler(4) },
+        }));
+        step_param(s.card_mut(ID), "drones", 1);
+        s.play(ID, json!({}));
+        assert_eq!(summon_stats(&s).len(), 4);
     }
 }

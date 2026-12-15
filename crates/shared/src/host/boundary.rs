@@ -368,7 +368,7 @@ pub fn apply(call: HostCall) -> HostAnswer {
 }
 
 /// R1452: the decision a `DuelOutput::Decide` asks for, as the JSON-holding host runs it
-/// (`jackioh-wasm-core`'s `bot_decide`): the machine (the game and who the bot is) and the request it made.
+/// (`host::boundary::decide`): the machine (the game and who the bot is) and the request it made.
 /// The answer is the [`BotChoice`] the host feeds back as `DuelEvent::Decided`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(

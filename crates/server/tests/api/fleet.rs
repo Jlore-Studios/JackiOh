@@ -21,7 +21,7 @@ use jackioh_server::economy::store::{EconomyReason, FleetGrant, FleetTrack};
 use jackioh_shared::economy::fleet::{FleetPlay, fleet_play};
 use jackioh_shared::economy::rewards::utc_day_bounds;
 
-use crate::support::common::profile_id_of;
+use crate::support::common::{api_expect, profile_id_of};
 use crate::support::deps::{call, test_app as built_app};
 use crate::support::store::store;
 
@@ -231,8 +231,7 @@ async fn r3335001_get_tracks_answers_the_fleet_track() {
     let app = test_app().await;
     let a = profile_id_of(&app, USER).await;
     let fresh = |body: &Value| body["fleet"].clone();
-    let (status, _, body) = call(&app, "GET", "/api/tracks", Some(TOKEN), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "GET", "/api/tracks", TOKEN, Value::Null).await;
     let first: Vec<String> = (1..=3).filter_map(fleet_reward).map(|cosmetic| cosmetic.id.clone()).collect();
     assert_eq!(
         fresh(&body),

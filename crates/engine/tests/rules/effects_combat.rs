@@ -307,6 +307,14 @@ fn unused() -> Exertion {
     }
 }
 
+/// R7167000: what one attack spends, declared or forced.
+fn spent() -> Exertion {
+    Exertion {
+        attacked: true,
+        ..unused()
+    }
+}
+
 fn field_of(events: &[GameEvent], of: GameEventType, key: &str) -> Vec<Value> {
     events_of_type(events, of)
         .iter()
@@ -318,7 +326,7 @@ mod forced_attacks_on_s6_3_forced_attack_s4_2_r53_c9 {
     use super::*;
 
     #[test]
-    fn r53_every_enemy_unit_attacks_the_target_in_lane_order_ignoring_position_sickness_and_taunt() {
+    fn r7167000_r53_every_enemy_unit_attacks_the_target_in_lane_order_ignoring_position_sickness_and_taunt() {
         let mut state = game("moths");
         state.active = P2;
         let target = put_at(&mut state, MOTHS, slot(P1, Units, 1));
@@ -355,9 +363,9 @@ mod forced_attacks_on_s6_3_forced_attack_s4_2_r53_c9 {
         assert_eq!(live(&state, &target).damage, 9);
         assert_eq!(live(&state, &wall).damage, 0);
 
-        // No exertion spent: each may still attack on its own turn.
+        // R7167000: each spent its exertion, on the opponent's turn.
         for attacker in [&defending, &sick, &ready] {
-            assert_eq!(live(&state, attacker).exertion, unused());
+            assert_eq!(live(&state, attacker).exertion, spent());
         }
         // Position ignored: Defense's Armor +1 takes Moths' 1 attack to 0 (§4.1).
         assert_eq!(live(&state, &defending).position, Some(Position::Def));
@@ -372,7 +380,7 @@ mod forced_attacks_on_s6_3_forced_attack_s4_2_r53_c9 {
     }
 
     #[test]
-    fn r53_stops_once_the_target_has_left_the_field_so_the_later_attackers_never_attack() {
+    fn r7167000_r53_stops_once_the_target_has_left_the_field_so_the_later_attackers_never_attack() {
         let mut state = game("moths-dies");
         state.active = P2;
         let target = put_at(&mut state, &frail().id, slot(P1, Units, 1));
@@ -403,7 +411,8 @@ mod forced_attacks_on_s6_3_forced_attack_s4_2_r53_c9 {
             [live(&state, &second).damage, live(&state, &third).damage],
             [0, 0]
         );
-        for attacker in [&first, &second, &third] {
+        assert_eq!(live(&state, &first).exertion, spent());
+        for attacker in [&second, &third] {
             assert_eq!(live(&state, attacker).exertion, unused());
         }
     }
@@ -875,9 +884,10 @@ mod cancel_attack_s6_3_cancel_an_attack_s4_2_step_4_r44_c96 {
     }
 
     #[test]
-    fn r121_a_forced_attack_opens_no_window_so_nothing_can_cancel_it() {
+    fn r7167000_r121_a_forced_attack_opens_no_window_so_nothing_can_cancel_it() {
         let (mut state, attacker, defender, backrow) = swing("forced-window", &[canceller().id]);
         let trap = backrow[0].clone();
+        live_mut(&mut state, &attacker).buffs.health = 10;
         let mut sink = Bench::new(&state);
 
         // §4.2's last paragraph: the compelling effect declares, so no declaration is open; R53's combat and
@@ -885,7 +895,8 @@ mod cancel_attack_s6_3_cancel_an_attack_s4_2_step_4_r44_c96 {
         force_attack(&mut sink.sink(&mut state), &attacker, &on_unit(&defender));
         assert!(state.declared_attack.is_none());
         assert_eq!(live(&state, &defender).damage, 3);
-        assert!(!live(&state, &attacker).exertion.attacked);
+        // R7167000: spent; R44's cancel has no window.
+        assert!(live(&state, &attacker).exertion.attacked);
 
         // The forced declaration still reaches traps via §10.3's check (only the window is skipped), where
         // `cancelAttack` has nothing to mark.

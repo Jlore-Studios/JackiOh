@@ -302,7 +302,7 @@ pub struct CopiedTextView {
 /// B3.4, R386: the lasting changes Degrade, Upgrade and KY's Constant made to one card, kept in every zone
 /// (R78 does not reset it), cost's as `costMod`: `x` steps numbered keywords or X, `numbers` declared
 /// numbers, `set` sets either outright over steps, `taken` holds End Times' cuts since its last use
-/// (R4828000).
+/// (R4828000), `luckCancelled` what Lucky and Unlucky cancelled off the face (R6554000).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -337,6 +337,11 @@ pub struct Tuning {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub taken: Option<IndexMap<String, i32>>,
+    /// R6554000: what Lucky and Unlucky on the face as tuning leaves it cancelled off each other, by keyword
+    /// (`"Lucky"`, `"Unlucky"`), kept in every zone with the tuning it settled (`luck::settle`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub luck_cancelled: Option<IndexMap<String, i32>>,
 }
 
 /// B5 E39: a lasting instruction riding a card through every zone.
