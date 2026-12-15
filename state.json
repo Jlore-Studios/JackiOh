@@ -50505,18 +50505,19 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-8",
       "question": "",
       "queued_at": "2026-12-15T16:03:51Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "49585064312",
+      "run_id": "pending:680c57ed-1797353319",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 990,
-      "started_at": "2026-12-15T16:07:39Z",
+      "started_at": "2026-12-15T16:49:21Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 3,
@@ -52091,9 +52092,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T16:48:23Z",
+    "at": "2026-12-15T16:49:21Z",
     "url": "",
-    "what": "revise #7461 on muse-1"
+    "what": "spot-check #7505 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-15T16:29:17Z",
@@ -78486,7 +78487,15 @@
         "n": 990,
         "pr": 7505,
         "queued_at": "2026-12-15T16:46:34Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:680c57ed-1797353319",
         "sha": "8c1bc8a6e97f7ec5f1084b7ca6d147d38e71dab0",
+        "started_at": "2026-12-15T16:49:21Z",
         "status": "queued",
         "title": "Patch: the drag ghost follows the pointer with translate, not left/top",
         "tries": 0
