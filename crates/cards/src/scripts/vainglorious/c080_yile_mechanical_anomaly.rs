@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #80 Yile, Mechanical Anomaly (R5865100, R4, R80, R311, R172, R5865304).
-//! FvH #74 Yile's Catalyst shape. The Cry `add_to_hand`s a Mechanic Break v1 (#80.3); on the base face its
+//! FvH #74 Yile's Catalyst shape. The Cry `add_to_hand`s a Mechanic Break mk1 (#80.3); on the base face its
 //! effect is fixed at random as it is made (R5865304's `stampRandom`, one of its four), the Radiant face's a
 //! Radiant one, which chooses as it is played. A full hand burns it (R4). The Death `shuffle_into`s a Yile,
 //! Mechanical Anomaly Prime (#80.1) into the deck of the player who controlled it as it died (R172), turned

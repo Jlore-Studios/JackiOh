@@ -7173,13 +7173,13 @@
       attack: { voice: "robot" },
       death: { voice: "robot" },
     },
-    "vainglorious-080-3": { // Mechanic Break v1
+    "vainglorious-080-3": { // Mechanic Break mk1
       cast: { voice: "robot" },
     },
-    "vainglorious-080-4": { // Mechanic Break v2
+    "vainglorious-080-4": { // Mechanic Break mk2
       cast: { voice: "robot" },
     },
-    "vainglorious-080-5": { // Mechanic Break v3
+    "vainglorious-080-5": { // Mechanic Break mk3
       cast: { voice: "robot" },
     },
     "vainglorious-080-6": { // Fusatron-3000

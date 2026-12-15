@@ -434,7 +434,7 @@ pub struct UnlowerableHeroArmorArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// R5865312 (VG #80.3 Mechanic Break v1): "+N Armor, it cannot be lowered": R757's `heroArmor` for the game,
+/// R5865312 (VG #80.3 Mechanic Break mk1): "+N Armor, it cannot be lowered": R757's `heroArmor` for the game,
 /// counted at §4.4 step 2 on every hit and never worn (R5183000 wears only the hero's own).
 pub fn gain_unlowerable_hero_armor(args: UnlowerableHeroArmorArgs) -> Effect {
     Effect::new("gainUnlowerableHeroArmor", move |ctx| {

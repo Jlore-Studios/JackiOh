@@ -106,9 +106,9 @@
   "vainglorious-080": { cry: { motif: "conjure" }, death: { motif: "send" } }, // Yile, Mechanical Anomaly
   "vainglorious-080-1": { cry: { motif: "conjure" }, death: { motif: "send" } }, // Yile, Mechanical Anomaly Prime
   "vainglorious-080-2": { cry: { motif: "conjure" } }, // Yile, Mechanical Anomaly Prime Prime
-  "vainglorious-080-3": { cast: { motif: "transmute" } }, // Mechanic Break v1
-  "vainglorious-080-4": { cast: { motif: "bless" } }, // Mechanic Break v2
-  "vainglorious-080-5": { cast: { motif: "conjure" } }, // Mechanic Break v3
+  "vainglorious-080-3": { cast: { motif: "transmute" } }, // Mechanic Break mk1
+  "vainglorious-080-4": { cast: { motif: "bless" } }, // Mechanic Break mk2
+  "vainglorious-080-5": { cast: { motif: "conjure" } }, // Mechanic Break mk3
   "vainglorious-080-6": { cry: { motif: "vanish" }, trigger: { motif: "transmute" } }, // Fusatron-3000
   "vainglorious-081": { cast: { motif: "conjure" } }, // The Mimicked Otherworld
   "vainglorious-081-1": { cast: { motif: "conjure" }, activate: { motif: "bolt" } }, // Mimicked Frost Lich

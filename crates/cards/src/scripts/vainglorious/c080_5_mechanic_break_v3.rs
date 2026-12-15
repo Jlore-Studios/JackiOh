@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #80.5 Mechanic Break v3 (R5865100, R5865304, R5865312, R5865311, R81, R467, R64, R5865964,
+//! SPEC §8.16 VG #80.5 Mechanic Break mk3 (R5865100, R5865304, R5865312, R5865311, R81, R467, R64, R5865964,
 //! R5865966, R5865967).
 //! A Spell token of #80.2. Its four effects, in the order printed: (0) summon Classic #41 State of the Game
 //! and Core #66 The Rock, each marked `TAUNT_WORKS_KEY` and switched to Defense Position with no exertion

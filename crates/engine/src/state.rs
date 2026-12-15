@@ -947,7 +947,7 @@ pub enum ModifierKind {
     LuckyNextCard {
         amount: i32,
     },
-    /// R5865312 (VG #80.5 Mechanic Break v3): this player has infinite luck for the game (`query::lucky_on`,
+    /// R5865312 (VG #80.5 Mechanic Break mk3): this player has infinite luck for the game (`query::lucky_on`,
     /// `query::luck_of`, `crit`). Expiry `never`.
     InfiniteLuck,
 }

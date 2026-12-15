@@ -180,9 +180,9 @@ other name stands as printed, "VG Flare" and "Yile, Mechanical Anomaly" (a comma
 | 80 | `vainglorious-080` | Yile, Mechanical Anomaly | Unit | 2 | Mythic | Human, Acclaimed, Catalyst |  |
 | 80.1 | `vainglorious-080-1` | Yile, Mechanical Anomaly Prime | Unit | 2 | Mythic | Human, Acclaimed, Prime | yes |
 | 80.2 | `vainglorious-080-2` | Yile, Mechanical Anomaly Prime Prime | Unit | 2 | Mythic | Human, Acclaimed, Prime | yes |
-| 80.3 | `vainglorious-080-3` | Mechanic Break v1 | Spell | 0 | Mythic | — | yes |
-| 80.4 | `vainglorious-080-4` | Mechanic Break v2 | Spell | 2 | Mythic | — | yes |
-| 80.5 | `vainglorious-080-5` | Mechanic Break v3 | Spell | 4 | Mythic | — | yes |
+| 80.3 | `vainglorious-080-3` | Mechanic Break mk1 | Spell | 0 | Mythic | — | yes |
+| 80.4 | `vainglorious-080-4` | Mechanic Break mk2 | Spell | 2 | Mythic | — | yes |
+| 80.5 | `vainglorious-080-5` | Mechanic Break mk3 | Spell | 4 | Mythic | — | yes |
 | 80.6 | `vainglorious-080-6` | Fusatron-3000 | Unit | 10 | Mythic | — | yes |
 | 81 | `vainglorious-081` | The Mimicked Otherworld | Spell | 2 | Mythic | Otherworldly |  |
 | 81.1 | `vainglorious-081-1` | Mimicked Frost Lich | Field Spell | 3 | Mythic | Other-Origins | yes |
@@ -539,7 +539,7 @@ start at once from part C's branch; each later one waits on the pieces it names.
 | VG-F | Fighters on new combat | #28 Tension Bow, #35 Grumpjaw, #36 Tanyay, #42 Storm Crown, #61 Churnwalker, #63 Kestrel, #66 Baron, #67 Vox, #71 Mr. Wide, #72 Ringo (10) | A9, A10, A11, A12, A13, A14, A15, A17, A18 |
 | VG-G | The Crystal-Items and the animated weapons | #22 Sorrow Blade, #23 Bonesaw, #53 Crystal Bit, #55 Shatterglass, #57 Eclipse Prism, #58 Heavy Prism, #59 Frostburn, #60 Broken Myth, #62 Alternating Current, #62.1 Second Jolt, #65 Clockwork (11) | A16, A19, B6, B12 |
 | VG-H | Hand, luck and time | #19 Minion's Foot, #31 VG Flare, #41 Flare Gun, #70 Windmill, #75 Stable Potion, #82 DC Glitch, #87 Big Grab Bag, #87.1 Reforger, #89 Eternal Forge (9) | B1, B2, B8, B11, B13, B14 |
-| VG-I | The Anomaly and the Otherworld | #80 Yile, Mechanical Anomaly, #80.1 Yile, Mechanical Anomaly Prime, #80.2 Yile, Mechanical Anomaly Prime Prime, #80.3 Mechanic Break v1, #80.4 Mechanic Break v2, #80.5 Mechanic Break v3, #80.6 Fusatron-3000, #81 The Mimicked Otherworld, #81.1 Mimicked Frost Lich, #81.2 Mimicked Elemental, #81.3 Mimicked Shadowreaper, #81.4 Mimicked The Hollow, #81.5 Mimicked Bloodreaver (13) | A16, B7, B8, B9, B15 |
+| VG-I | The Anomaly and the Otherworld | #80 Yile, Mechanical Anomaly, #80.1 Yile, Mechanical Anomaly Prime, #80.2 Yile, Mechanical Anomaly Prime Prime, #80.3 Mechanic Break mk1, #80.4 Mechanic Break mk2, #80.5 Mechanic Break mk3, #80.6 Fusatron-3000, #81 The Mimicked Otherworld, #81.1 Mimicked Frost Lich, #81.2 Mimicked Elemental, #81.3 Mimicked Shadowreaper, #81.4 Mimicked The Hollow, #81.5 Mimicked Bloodreaver (13) | A16, B7, B8, B9, B15 |
 | VG-J | The Heroes | #38 Miho, #44 Catherine, #54 Viola, #54.1 Harmony Note, #54.2 Discord Note, #69 Yates, #91 Coronation (7) | A10, B3, B4, B10, H1, H2, H3, H5, H6, H7 |
 
 Then: the AI's pass over the set (its keyword weights, the Heroic choice, the new pieces' scene tests), the

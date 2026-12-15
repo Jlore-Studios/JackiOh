@@ -141,9 +141,9 @@ export const VAINGLORIOUS_SCENE_CARDS: readonly (readonly [string, VgTemplate, V
   ["vainglorious-080", "hero", "mythic", { prop: "cog" }], // Yile, Mechanical Anomaly
   ["vainglorious-080-1", "hero", "mythic", { prop: "cog" }], // Yile, Mechanical Anomaly Prime
   ["vainglorious-080-2", "hero", "mythic", { prop: "cog" }], // Yile, Mechanical Anomaly Prime Prime
-  ["vainglorious-080-3", "spell", "mythic", { prop: "cog" }], // Mechanic Break v1
-  ["vainglorious-080-4", "spell", "mythic", { prop: "cog" }], // Mechanic Break v2
-  ["vainglorious-080-5", "spell", "mythic", { prop: "cog" }], // Mechanic Break v3
+  ["vainglorious-080-3", "spell", "mythic", { prop: "cog" }], // Mechanic Break mk1
+  ["vainglorious-080-4", "spell", "mythic", { prop: "cog" }], // Mechanic Break mk2
+  ["vainglorious-080-5", "spell", "mythic", { prop: "cog" }], // Mechanic Break mk3
   ["vainglorious-080-6", "hero", "mythic", { prop: "drone-core" }], // Fusatron-3000
   ["vainglorious-081", "spell", "mythic"], // The Mimicked Otherworld
   ["vainglorious-081-1", "field", "mythic", { prop: "ice-cube" }], // Mimicked Frost Lich

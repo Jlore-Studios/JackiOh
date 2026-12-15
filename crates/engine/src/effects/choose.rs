@@ -1703,7 +1703,7 @@ pub fn discover_from_graveyard(args: DiscoverFromGraveyardArgs) -> Effect {
     })
 }
 
-/// R5865312 (VG #80.3 Mechanic Break v1): Discover among the cards in both exiles (R50);
+/// R5865312 (VG #80.3 Mechanic Break mk1): Discover among the cards in both exiles (R50);
 /// both empty: nothing (R129). The step reads the pick (`discovered_card`) and moves it.
 pub fn discover_from_exiles(args: DiscoverFromGraveyardArgs) -> Effect {
     Effect::new("discoverFromExiles", move |ctx| {

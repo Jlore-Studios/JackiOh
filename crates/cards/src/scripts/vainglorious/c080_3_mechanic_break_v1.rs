@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #80.3 Mechanic Break v1 (R5865100, R5865304, R5865312, R81, R90, R50, R5865963, R5865964,
+//! SPEC §8.16 VG #80.3 Mechanic Break mk1 (R5865100, R5865304, R5865312, R81, R90, R50, R5865963, R5865964,
 //! R5865970).
 //! A Spell token of #80 Yile. Its four effects, in the order printed: (0) a Unit Ignores Taunt (R5865963: one of
 //! its controller's Units, picked as it resolves, remembers `IGNORES_TAUNT_KEY`, which §4.2's Taunt step reads
