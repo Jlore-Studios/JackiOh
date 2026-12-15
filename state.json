@@ -49832,15 +49832,8 @@
       "taken_asks": []
     },
     "7486": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49524670621",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-1",
-        "since": "2026-12-15T11:13:34Z",
-        "until": "2026-12-15T11:43:34Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T11:13:23Z",
         "difficulty": "medium",
@@ -49859,10 +49852,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Hard needs engine rules, AI decisions/search in crates/ai/src, cross-crate design, migration, or ~40 files; this adds one guard test in crates/ai/tests/ai with read-only refs.\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7486 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7486/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: retrying meta model stream in 1000ms (attempt 2/10)\n- muse: retrying meta model stream in 1000ms (attempt 2/10)\n- muse: retrying meta model stream in 2000ms (attempt 3/10)\n- muse: retrying meta model stream in 1000ms (attempt 2/10)\n- muse: retrying meta model stream in 1000ms (attempt 2/10)\n- muse: retrying meta model stream in 1000ms (attempt 2/10)\n- muse: retrying model turn in 1000ms (attempt 2/10): server_error: The model failed to generate a response.\n- muse: retrying meta model stream in 1000ms (attempt 2/10)\n- muse: retrying meta model stream in 2000ms (attempt 3/10)\n- muse: retrying model turn in 1000ms (attempt 2/10): server_error: The model failed to generate a response."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-1",
       "owner_since": "2026-12-15T11:00:42Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -49875,9 +49867,9 @@
       "provider": "muse-1",
       "queued_at": "2026-12-15T10:43:06Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49524670621",
+      "run_id": "pending:ba8f5e34-1797333354",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T11:00:42Z",
+      "started_at": "2026-12-15T11:17:17Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -50153,9 +50145,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T11:09:18Z",
+    "at": "2026-12-15T11:17:17Z",
     "url": "",
-    "what": "build #7471 on claude-6"
+    "what": "build #7486 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-15T10:49:27Z",
