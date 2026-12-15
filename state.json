@@ -49749,9 +49749,11 @@
         "by": "`muse` (medium)",
         "sha": "7e29c866169aeef92938e54446e61bf6f2567c30"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T08:52:01Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-15T09:31:45Z",
         "family": "muse",
@@ -49761,6 +49763,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one predicate answers whether a unit's triggers are staged\"} -->\n- ## What changed and why\n- `has_staged_trigger` in [crates/ai/src/evaluate.rs](/home/runner/work/_temp/work/item-7472/crates/ai/src/evaluate.rs) was an independent restatement of `staged_events_of`'s filter (the `can_evolve` exclusion plus the `Staged::ALL` match), so a new staged event or exclusion would have needed the sam\u2026\n- The doc comment lost the words \"building nothing\" since the predicate now builds the small vec; the `R5247000` cite stays because the ruling still governs it.\n- ## How tested\n- - `cargo test -p jackioh-ai`: ok, 149 passed, 0 failed, 15 ignored (includes the trigger scenes pinning staged, unstaged, evolving, and lethal-hit behavior).\n- - `cargo fmt --check`: clean.\n- - `cargo clippy -p jackioh-ai --all-targets -- -D warnings`: clean.\n- - `cargo jackioh spec check` not run: no ruling added, removed, or recited anew, so there is nothing new for it to verify.\n- ## Decisions\n- - Accepted the issue's stated trade-off (one small allocation per check, at most seven variants) rather than e.g. threading a lazily-built set through callers, because the call sites are untouched by design.\n- - Left the `R5247000` citation in place; removing it would break the ruling-to-code link the spec check enforces.\n- Reviewers should look at nothing twice: the diff is six lines removed, two added, in one function.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7472 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7472/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7472,
       "kind": "review",
       "live": "reviewing",
