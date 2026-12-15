@@ -49832,7 +49832,7 @@
       "taken_asks": []
     },
     "7483": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-15T10:52:43Z",
@@ -49866,10 +49866,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No hard line holds: test-only pin sharing, not engine rules, AI, cross-crate design, a migration, or 40+ files.\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7483 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7483/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-1",
       "owner_since": "2026-12-15T10:39:06Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
@@ -49882,9 +49881,9 @@
       "provider": "muse-1",
       "queued_at": "2026-12-15T10:39:21Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49521126573",
+      "run_id": "pending:e4dded0c-1797334191",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T10:40:51Z",
+      "started_at": "2026-12-15T11:30:53Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -50511,9 +50510,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T11:25:59Z",
+    "at": "2026-12-15T11:30:53Z",
     "url": "",
-    "what": "review #7466 on claude-8"
+    "what": "build #7483 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-15T11:11:16Z",
