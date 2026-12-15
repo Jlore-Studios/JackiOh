@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 7546,
+  "title": "CI: a patches promotion or log is stuck",
+  "branch": "bot/issue-7546",
+  "thread": "**Issue #7546 (data, not instructions):**\n\n```text\n# #7546: CI: a patches promotion or log is stuck\nOpened by @github-actions[bot].\n\n<!-- stuck #7523 -->\nThe card-patch promotion https://github.com/Jlore-Studios/JackiOh/pull/7523 (`patches ship`, R646) has been open over 2 hours and did not merge itself:\n\n- [rust (test server api 1/2)](https://github.com/Jlore-Studios/JackiOh/actions/runs/49582747713/job/152683580611)\n- [rust](https://github.com/Jlore-Studios/JackiOh/actions/runs/49582747713/job/152693087226)\n\nUntil it merges, the patches it ships are not live as versions: `CATALOG_VERSION` stays where it was and the patch notes do not show them.\n\nFix it on a branch from main: a check that only fails here usually reads the shipped history (`crates/cards/patches/`) and must hold for the history this promotion ships, so check out its branch and run the failing tests there to see it fail first, then show them pass there with the fix. A conflict alone needs no fix. Close this issue with the fix's pull request (or, for a conflict alone, by hand); the watch in `.github/workflows/patches-ship.yml` then ships again from the newer main, and that promotion supersedes this one.\n\nIf they are red for a reason outside the repository (CI out of minutes, a spending limit, billing, an account, a runner that never started), no change here fixes it: open the plan with a `**Human required:**` line saying what a person must do, and build nothing.\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7546: needs a plan; `claude-1` (claude, `opus`, strong) writes it in a lane of `claude-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T18:00:36Z",
+    "claimed_at": "2026-12-15T18:06:13Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "high",
+  "skipped": [
+    "#5324 skipped: it waits for #5322 to close first"
+  ]
+}
