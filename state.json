@@ -51815,6 +51815,13 @@
     "7519": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T15:13:03Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "UI-only: one component plus its tests, no engine rules, AI, cross-crate, migration, or large change, so no hard rule holds"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
