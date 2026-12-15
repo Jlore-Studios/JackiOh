@@ -876,3 +876,16 @@ pub async fn release_room(
     }
     Ok(released)
 }
+
+/// Frees each of `codes` in the caller's transaction through `release_room`: the one release a teardown
+/// path (account deletion, unfriend, block) runs over the open challenges it ends (§9.5, R1689000). A
+/// claimed room keeps its row, so each caller chooses which challenges it passes; the first error stops it.
+pub async fn release_rooms(
+    tx: &mut crate::db::store::Tx<'_>,
+    codes: Vec<String>,
+) -> Result<(), crate::db::store::StoreError> {
+    for code in codes {
+        release_room(tx, &code).await?;
+    }
+    Ok(())
+}
