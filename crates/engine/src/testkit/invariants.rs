@@ -677,10 +677,16 @@ fn copies_listed(state: &GameState, table: &[(&str, &str)], source_id: &str) -> 
 /// (`copies_listed`).
 fn runs_listed(state: &GameState, table: &[(&str, &str)], card: &RunCard) -> bool {
     listed_or_fused(state, table, &card.def_id)
-        || card
-            .instance_id
-            .as_deref()
-            .is_some_and(|id| copies_listed(state, table, id))
+        || match &card.copied {
+            // #7345: the copy recorded as the copier ran, not the step's end, where it is gone.
+            Some(copy) => copy
+                .as_deref()
+                .is_some_and(|def_id| listed_or_fused(state, table, def_id)),
+            None => card
+                .instance_id
+                .as_deref()
+                .is_some_and(|id| copies_listed(state, table, id)),
+        }
 }
 
 /// A card's fields as JSON, by name: each optional field is absent when unset.
@@ -1123,9 +1129,6 @@ struct SlumberStep {
     /// R4524002: field cards running a copied board sweep (R1850000) at the start, read first since a sweep
     /// exiles the copier (R78).
     sweepers: IndexSet<String>,
-    /// R399, R6216003 (#7345): the last Spell played at the start, which a copier's list runs
-    /// (`copied_text_of`) and its own resolving replaces.
-    last_spell: Option<crate::state::PlayRecord>,
 }
 
 /// I19: a Dormant card's `SLUMBER_KEPT` fields.
@@ -1166,7 +1169,6 @@ fn slumber_step(state: &GameState) -> SlumberStep {
         marks,
         pending_instance,
         sweepers,
-        last_spell: state.last_spell.clone(),
     }
 }
 
@@ -1282,11 +1284,6 @@ fn slumber_reach_findings(
     let mut unspanned_grow = false;
     // R4454001: under Tears of the Kwzki Tree every card is Radiant, the Dormant ones too (R3569000).
     let radiant_world = after.radiant_world == Some(true);
-    // #7345: a copier of a GIGA growth (R6216003) is read against the last Spell the step began with.
-    let at_start = (after.last_spell != step.last_spell).then(|| GameState {
-        last_spell: step.last_spell.clone(),
-        ..after.clone()
-    });
     for (at, event) in events.iter().enumerate() {
         let span = log.span_at(at);
         // R5359001: a GIGA growth's bounces count as a board move's; the `fused` is judged as any event.
@@ -1330,12 +1327,7 @@ fn slumber_reach_findings(
             window,
             Some(BoardMove::Carry | BoardMove::Restore | BoardMove::Grow)
         );
-        let growing = source.is_some_and(|card| {
-            runs_listed(after, &GIGA_GROWTHS, card)
-                || at_start
-                    .as_ref()
-                    .is_some_and(|state| runs_listed(state, &GIGA_GROWTHS, card))
-        });
+        let growing = source.is_some_and(|card| runs_listed(after, &GIGA_GROWTHS, card));
         let sweeping = source.is_some_and(|card| {
             runs_listed(after, &BOARD_SWEEPS, card)
                 || card

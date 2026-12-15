@@ -97,5 +97,5 @@
     ]
   ],
   "endings": false,
-  "found": "The daily-size fuzz on #7202 and #7339 (`rust (fuzz, daily size 3/4)`): I19 named the Dormant card an Echo's copied Call to Chaos (FvH #100) GIGA growth Bounces (R6216003), since I19 read the copy after Echo's own resolving replaced the last Spell; fixed by reading it against the step's start (#7345)."
+  "found": "The daily-size fuzz on #7202 and #7339 (`rust (fuzz, daily size 3/4)`): I19 named the Dormant card an Echo's copy of Call to Chaos (FvH #100) Bounces with its GIGA growth (R6216003, R5359001). I19 read the copy off the step's end state, where Echo's fixed copy had gone with it and the copied Spell's own random cast had moved the last Spell; fixed by recording each copier's copy on its run as it resolves (#7345)."
 }
