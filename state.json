@@ -49544,6 +49544,13 @@
     "7471": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T08:36:46Z",
+        "difficulty": "hard",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Rule 2 (The AI): the change extends `trigger_prices` and `spawned_trigger_probe` in `crates/ai/src/evaluate.rs`, which is the AI's evaluation, so it is rated hard."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
