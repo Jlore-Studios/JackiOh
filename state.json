@@ -47806,6 +47806,7 @@
       "queued_at": "2026-12-15T04:44:23Z",
       "run_id": "49465632624",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 955,
       "started_at": "2026-12-15T04:45:59Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -75323,9 +75324,33 @@
         "title": "Patch: the deckbuilder notices a new patch and asks for a reload instead of failing every save",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "3bbbd5fa687139e1ec6f04b8621d9372b563886d",
+        "issue": 7409,
+        "merged_at": "2026-12-15T06:11:21Z",
+        "n": 955,
+        "pr": 7438,
+        "queued_at": "2026-12-15T06:11:21Z",
+        "sha": "e74f835cda5f79b91f0002f44fb0fe2981ba9c23",
+        "status": "queued",
+        "title": "Patch: the replays and friends lists index their joined rows once",
+        "tries": 0
       }
     ],
-    "count": 954
+    "count": 955
   },
   "statistics": {
     "at": "2026-12-15T06:10:12Z"
