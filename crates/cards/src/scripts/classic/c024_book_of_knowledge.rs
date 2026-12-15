@@ -1,4 +1,4 @@
-//! C #24 Book of Knowledge (SPEC §8.6 row 24; R58, R317, R386, R767000, R60, R97, R831001, R3139000).
+//! C #24 Book of Knowledge (SPEC §8.6 row 24; R58, R317, R386, R767000, R60, R97, R831001, R3139000, R7203003).
 //! "Draw N" is N separate draws (§2.4, R58) through `effects/draw` (hand burn R4, R317, draw limit
 //! R457); this file names the count only: `least` plus one match-rng coin flip per card up to
 //! `most`, rolled as the Spell resolves. Both are declared numbers (R386) read through `param`, and a
