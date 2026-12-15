@@ -190,6 +190,55 @@ describe("Game", () => {
     expect(fake.sent("GET", "/api/admin/replays/m-3?seat=p2&from=0")).toHaveLength(1);
   });
 
+  it("R6024000 Next is off while its page is out or failed, so a second press never stacks the same start and Previous takes one press", async () => {
+    const first = "/api/admin/replays/m-3?seat=p1&from=0";
+    const second = "/api/admin/replays/m-3?seat=p1&from=2";
+    const { fake } = await show(
+      { kind: "replay", matchId: "m-3", names: [] },
+      {
+        [`GET ${first}`]: { body: REPLAY_PAGE },
+        [`GET ${second}`]: { status: 500, body: { error: { code: "internal", message: "The database is away." } } },
+      },
+    );
+    fireEvent.click(screen.getByTestId(testids.gameNext));
+    await advance(0);
+    expect(fake.sent("GET", second)).toHaveLength(1);
+    expect(screen.getByTestId(testids.loadError)).toHaveTextContent("The database is away.");
+    // The first page stays on screen under the error; Check again, not Next, re-reads the failed start.
+    expect(screen.getAllByTestId(testids.gameStep).map((step) => step.dataset["step"])).toEqual(["0", "1"]);
+    expect(screen.getByTestId(testids.gameNext)).toBeDisabled();
+    fireEvent.click(screen.getByTestId(testids.gameNext));
+    await advance(0);
+    expect(fake.sent("GET", second)).toHaveLength(1);
+
+    fireEvent.click(screen.getByTestId(testids.gamePrevious));
+    await advance(0);
+    expect(fake.sent("GET", first), "one press of Previous reads the page before").toHaveLength(2);
+    expect(screen.getByTestId(testids.gamePrevious)).toBeDisabled();
+    expect(screen.getByTestId(testids.gameNext)).toBeEnabled();
+  });
+
+  it("R6024000 the last page offers no Next, and a page answering after a seat switch is not shown", async () => {
+    let answer!: (reply: { body: unknown }) => void;
+    const late = new Promise<{ body: unknown }>((resolve) => {
+      answer = resolve;
+    });
+    await show(
+      { kind: "replay", matchId: "m-3", names: [] },
+      {
+        "GET /api/admin/replays/m-3?seat=p1&from=0": () => late,
+        "GET /api/admin/replays/m-3?seat=p2&from=0": { body: { ...REPLAY_PAGE, total: 2 } },
+      },
+    );
+    fireEvent.click(screen.getByTestId(testids.gameSeat("p2")));
+    await advance(0);
+    expect(screen.getByTestId(testids.gameNext), "steps 0 and 1 of 2: nothing follows").toBeDisabled();
+    answer({ body: { ...REPLAY_PAGE, steps: [{ step: 0, turn: 9, view: seatView("p1", 9) }] } });
+    await advance(0);
+    expect(screen.getAllByTestId(testids.gameStep).map((step) => step.dataset["step"])).toEqual(["0", "1"]);
+    expect(screen.getByText("Steps 0 to 1 of 2")).toBeInTheDocument();
+  });
+
   it("R6024000 a replay's refusal is shown word for word", async () => {
     await show(
       { kind: "replay", matchId: "m-1", names: [] },

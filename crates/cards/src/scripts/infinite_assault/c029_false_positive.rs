@@ -96,6 +96,29 @@ mod tests {
         use super::*;
 
         #[test]
+        fn a_forced_attack_leaves_it_set_and_the_attacker_unfrozen() {
+            let mut s = scenario(json!({
+                "active": "p2",
+                "p1": { "backrow": [ID], "field": [MOTHS], "hand": [STOCKPILE], "library": crate::filler(6) },
+                "p2": { "field": [ATTACKER], "hand": [STOCKPILE], "library": crate::filler(6) },
+            }));
+            let moths = s.card(MOTHS).id.clone();
+            s.end_turn();
+            let events = s.last_events();
+            assert!(
+                events
+                    .iter()
+                    .any(|event| matches!(event, GameEvent::Damage { target_id, .. } if *target_id == moths)),
+                "the forced attack happened"
+            );
+            assert!(!events.iter().any(|event| matches!(event, GameEvent::AttackCancelled { .. })));
+            assert!(s.card(ATTACKER).frozen.is_none());
+            s.expect_in_zone(ID, "field");
+            assert!(figments(&s).is_empty());
+        }
+
+
+        #[test]
         fn an_attack_on_a_unit_is_canceled_and_the_attacker_frozen() {
             let mut s = armed(false, "positive-base");
             s.attack(ATTACKER, VANILLA);

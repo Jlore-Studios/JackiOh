@@ -2,7 +2,7 @@
 //! R767000).
 //! FvH #60.1's `cardPlayed` trigger with `played_leftmost` (FV2 #60.2): a play whose card left the hand
 //! from its left end, the one card of a one-card hand included; a cast or a play from no hand never counts
-//! (R70). Then `cards` (R386) different graveyard cards lacking Flashback, drawn at random as the trigger
+//! (R70). Then `cards` (R386) different graveyard cards lacking Flashback and never spent one, drawn at random as the trigger
 //! resolves (R60), each `gain_keyword_for_good` Flashback, kept in every zone so its graveyard play is
 //! offered (R4154202, Classic #37's shape), then one `upgrade` (R3569001). Fewer such cards: all, no draw;
 //! none: nothing (R129).
@@ -157,6 +157,21 @@ mod tests {
     fn r4154202_a_card_already_holding_flashback_is_passed_by() {
         a_card_holding_flashback_is_passed_by(false);
         a_card_holding_flashback_is_passed_by(true);
+    }
+
+    #[test]
+    fn a_card_that_spent_its_flashback_is_passed_by() {
+        let mut s = board(true, 2, vec![LASH, DEAD_UNIT]);
+        let graveyard = &mut s.state_mut().players[P1].graveyard;
+        let spent = must(graveyard.iter_mut().find(|card| card.def_id == LASH), "the Lash");
+        spent.flashback_spent = Some(true);
+        let dead = must(s.pile(P1, "graveyard").into_iter().find(|card| card.def_id == DEAD_UNIT), "the Unit").id;
+        play_at(&mut s, 0);
+        let granted: Vec<String> = collect_events!(
+            s.last_events(),
+            GameEvent::KeywordGranted { instance_id, .. } => instance_id.clone()
+        );
+        assert_eq!(granted, [dead]);
     }
 
     /// R70: p1's turn draws Hinder, which casts itself on draw from no hand place.
