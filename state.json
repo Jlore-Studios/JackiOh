@@ -47917,6 +47917,13 @@
     "7441": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49475641437",
+        "model": "opus",
+        "provider": "claude-7",
+        "since": "2026-12-15T06:23:33Z",
+        "until": "2026-12-15T06:53:33Z"
+      },
       "failures": 1,
       "handoff": {
         "at": "2026-12-15T05:50:21Z",
