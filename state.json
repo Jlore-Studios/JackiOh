@@ -44952,15 +44952,6 @@
       "failures": 0,
       "feedback_since": "2026-12-14T22:56:34Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-15T01:53:00Z",
-        "family": "muse",
-        "kind": "work",
-        "notes": "## State\n\n- PR #7353 (branch `bot/issue-7340`): deckbuilder stale-catalog banner + reload. Pass 2 (this run) made NO code changes: the single red check does not hold against this change.\n- FriendsButton timeout (harness `--changed` gate, 1/2772 failed with a 15s `TestTimeoutError`): NOT caused by the change. Evidence: the test file has zero imports of any of the 7 changed files (`grep` for deckbuilder/createDeckStore/sync.ts returns nothing); `createDeckStore` (the only changed runtime entry) is called only by `DeckWorkshop.tsx` and deckbuilder tests, so none of the changed code executes on that test's path; the file passes standalone 40/40 in 18s. It is load flakiness in the 100+ file unsharded run. Raising the timeout is forbidden and no product bug exists, so no honest fix applies \u2014 left unchanged for CI's rerun to judge.\n- Verified this run: `sync.test.ts` + `DeckWorkshop.test.tsx` + `browse.test.tsx` 250/250 green (incl. the 4 new store stale tests and 2 new banner tests, also run by name: 4/4 and 2/2); `routes/decks.test.tsx` 31/31; `FriendsButton.test.tsx` 40/40 standalone; `pnpm typecheck` clean; `eslint` on all touched files 0 errors; `cargo fmt --check` clean. No Rust/spec files touched, so clippy/spec-check scope is unchanged from the green round-1 run.\n- Decisions this pass: none (no product choice arose; no code written). Done = report, no commit (harness commits).\n\n## Log\n\n- Reviewed the full branch diff (7 files, +297/-18): store stale flag, `stale` failure kind in `failureOf`/`failureIn`, banner + `syncWords` + `refusalFor` gating, testids, amber CSS, 6 new tests + 2 adjusted tests. Matches the issue's proposal and acceptance criteria.\n- Proved the red check unrelated: import grep (empty) + standalone FriendsButton run (40/40).\n- Ran deckbuilder tests, banner/store tests by name, decks route tests, typecheck, eslint, fmt; all green. Tree left clean, no extra worktrees.\n",
-        "provider": "muse-4",
-        "reason": "used its 3 review rounds with this owner; the work is kept for its final audit, another subscription's when one is free",
-        "trail": "- Gate rerun in progress; pausing here until its result arrives before writing the final report.\n- Spec check running; waiting on its result before the final report.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7353 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7353/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
-      },
       "interruptions": 0,
       "issue": 7340,
       "kind": "review",
