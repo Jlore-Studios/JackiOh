@@ -595,3 +595,97 @@ mod r1843003_the_radiant_choice {
         ));
     }
 }
+
+mod r7053001_won_by {
+    use super::*;
+
+    fn won_by(events: &[GameEvent]) -> Option<Option<String>> {
+        events.iter().rev().find_map(|event| match event {
+            GameEvent::GameOver { won_by, .. } => Some(won_by.clone()),
+            _ => None,
+        })
+    }
+
+    #[test]
+    fn r7053001_concede_turn_cap_and_vote_out_name_no_card() {
+        // A vote-out (R1843000).
+        let mut s = table(
+            json!({ "field": ["fx-1", "fx-2"], "hand": ["fx-3"] }),
+            json!({ "backrow": brains(), "health": 10, "hand": ["fx-4"] }),
+        );
+        s.end_turn();
+        assert_eq!(result_of(&s), (Winner::P1, GameOverReason::VotedOut));
+        assert_eq!(won_by(s.last_events()), Some(None), "a vote-out names no card");
+        assert!(s.state().win_cards.is_empty());
+
+        // A concession (§2.5).
+        let s = table(json!({}), json!({}));
+        let over = reduce(
+            s.state(),
+            &Action::new(ActionBody::Concede, P2, "r7053001-concede"),
+        );
+        assert_eq!(
+            over.state.result.map(|result| result.reason),
+            Some(GameOverReason::Concede)
+        );
+        assert_eq!(won_by(&over.events), Some(None), "a concession names no card");
+
+        // The turn cap (R2), from its last turn.
+        let mut s = table(json!({}), json!({}));
+        s.state_mut().turn = TURN_CAP_PLAYER_TURNS;
+        s.end_turn();
+        assert_eq!(result_of(&s), (Winner::Draw, GameOverReason::TurnCap));
+        assert_eq!(won_by(s.last_events()), Some(None), "the turn cap names no card");
+    }
+
+    fn without_won_by(state: &GameState) -> GameState {
+        let mut bare = state.clone();
+        bare.win_cards.clear();
+        for item in &mut bare.dispatch {
+            if let GameEvent::GameOver { won_by, .. } = &mut item.event {
+                *won_by = None;
+            }
+        }
+        bare
+    }
+
+    /// A card-won game ends with its `gameOver` in `dispatch`; its `wonBy` moves no hash.
+    #[test]
+    fn r7053001_the_card_that_won_moves_no_state_hash() {
+        let mut s = table(json!({ "hand": [escape.id] }), json!({ "field": ["fx-1"] }));
+        s.play(escape.id.as_str(), json!({}));
+        assert_eq!(result_of(&s), (Winner::P1, GameOverReason::Fled));
+        let state = s.state();
+        assert!(
+            state
+                .dispatch
+                .iter()
+                .any(|item| matches!(&item.event, GameEvent::GameOver { won_by: Some(_), .. })),
+            "the win's gameOver waits in dispatch, naming its card"
+        );
+        let bare = without_won_by(state);
+        assert_eq!(
+            jackioh_engine::replay::hash_state(state),
+            jackioh_engine::replay::hash_state(&bare)
+        );
+        assert_eq!(
+            jackioh_engine::testkit::golden::hashed_state_text(state),
+            jackioh_engine::testkit::golden::hashed_state_text(&bare)
+        );
+    }
+
+    #[test]
+    fn r7053001_fleeing_names_its_card_on_every_view() {
+        let mut s = table(json!({ "hand": [escape.id] }), json!({ "field": ["fx-1"] }));
+        s.play(escape.id.as_str(), json!({}));
+        assert_eq!(result_of(&s), (Winner::P1, GameOverReason::Fled));
+        assert_eq!(won_by(s.last_events()), Some(Some(escape.id.clone())));
+        for viewer in [P1, P2] {
+            assert_eq!(
+                won_by(&s.view(viewer).events),
+                Some(Some(escape.id.clone())),
+                "{viewer} reads the card that won"
+            );
+        }
+    }
+}

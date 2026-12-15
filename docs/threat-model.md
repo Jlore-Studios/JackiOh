@@ -128,7 +128,7 @@ subscriptions; a player's safety from harassment.
 
 | Threat | Mitigation that exists | Gap |
 | --- | --- | --- |
-| A stranger in the dev dashboard | Access, the account's own sign-in, and the server's `DEV_PROFILE_IDS` check with `aal2` on production (R3074000) | none known |
+| A stranger in the dev dashboard | Access, the account's own sign-in, and the server's `DEV_PROFILE_IDS` check with `aal2` on production (R3074000); the site's Worker answers `/api/admin/*` only through the dashboard's binding and 404 on the public hostnames, so Access covers the API too (`apps/edge/README.md`) | `/api/dev/*` is answered on the site as well, for the web's Dev tools, so Access does not cover it; the server's list check holds it (§4) |
 | A dev acting unseen | Every admin route and each changing `moderate` lever writes `admin_actions` (migrations 0080 and 0096, `crates/server/tests/sql/58_moderation_audit.sql`), which a trigger keeps from update and delete | Nothing alerts on an admin action; the audit is read in the dashboard |
 | Who may run the CLI against production | `moderate`, `mint-code` and `seed-accounts` read the whole server environment (`crates/server/README.md`, Environment) | No doc says who holds production's `DATABASE_URL` and keys on a machine, or how (#2629 §4) |
 

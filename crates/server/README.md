@@ -867,6 +867,11 @@ fails on one that has no text:
   people). The repository is public, so it names the event, the site, the build and the time, never the
   alert's data: a profile id is an account secret ID and a rate limit's key a player's address. While the
   event's issue is open, its next notice comments there; close it once handled, and the next opens another.
+  The event's issue is one the token's own account opened: the notice asks GitHub whose the token is
+  (`GET /user`), searches with that login as `author:` and checks it on each answer, so another account's
+  open issue with the same title is passed by and the notice opens its own and emails. A `GET /user` that
+  fails is a GitHub failure (an email, no issue). The labels are not matched: GitHub drops them silently
+  when the token's account lacks push access, and a person may take them off.
   `bug.found` gets none, since its report has its own ([above](#a-match-its-log-does-not-reproduce)).
 - **An email** through Resend to `ALERT_EMAILS`, with `ALERT_RESEND_API_KEY`, holding every field of the
   line. It goes with each new issue, and with each notice no issue carries (no token, GitHub failing,

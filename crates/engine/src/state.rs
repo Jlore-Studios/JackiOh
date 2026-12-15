@@ -1945,6 +1945,11 @@ pub struct GameState {
         ts(as = "Option<IndexMap<String, crate::wire::MadeBy>>", optional)
     )]
     pub makers: IndexMap<String, crate::wire::MadeBy>,
+    /// R7053001: each held win's card, by `win_conditions::ClaimKey`, for `gameOver`'s `wonBy`. Presentation
+    /// only: unread by rules, unhashed, in no view, dropped by AI redaction.
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<IndexMap<String, String>>", optional))]
+    pub win_cards: IndexMap<String, String>,
     /// R3049000: the win-rate snapshot handed in (`win_rates::kept_for_game`), for M #50 and M+ #2
     /// (`win_rates::win_rates_of`), frozen so every pick reads one table; absent (D14), the catalog's frozen
     /// table (R1266000). Never in a view.
@@ -3119,6 +3124,7 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
         radiant_world: None,
         generators: IndexMap::new(),
         makers: IndexMap::new(),
+        win_cards: IndexMap::new(),
         win_rates: None,
         // R6369000: set before anything reads a pool under the game's hold (`kept_for_game` below).
         format: options.format,

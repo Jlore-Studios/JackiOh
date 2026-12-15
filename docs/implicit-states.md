@@ -203,14 +203,16 @@ touch reads as none).
 
 **Fields:** the tab's session T (`sessionStorage["jackioh.session"]`), the copy an older build left in
 `localStorage` under the same key (S), the end-to-end fixtures' session E (`localStorage["jackioh.e2e.session"]`,
-e2e/README.md A6), and whether the storage throws. A stored value that is not a session (bad JSON, an
+e2e/README.md A6), which only a build outside production reads or deletes (R632: a production build reads as
+though E were absent), and whether the storage throws. A stored value that is not a session (bad JSON, an
 empty or missing `accessToken`) reads as none.
 
 **What moves it:** `readSession` (S moves into T and is deleted, unless T is there); `writeSession` (a
-sign-in or a renewal: T written, S deleted); `clearSession` (a sign-out: T, S and E deleted, R2125000's
-kept reads with them); a reload (T kept); a new tab or a browser closed and opened (no T); a duplicated
-tab (a copy of its original's T); a tab still on an older build, which writes S. The pending sign-up and
-reset addresses (R192, R193) are records of their own, with their own TTL, and not part of this state.
+sign-in or a renewal: T written, S deleted); `clearSession` (a sign-out: T, S and, outside production, E
+deleted, R2125000's kept reads with them); a reload (T kept); a new tab or a browser closed and opened (no
+T); a duplicated tab (a copy of its original's T); a tab still on an older build, which writes S. The
+pending sign-up and reset addresses (R192, R193) are records of their own, with their own TTL, and not part
+of this state.
 
 Its rows are W1 to W10 (W for the web's session), never `R<n>`.
 
@@ -220,7 +222,7 @@ Its rows are W1 to W10 (W for the web's session), never `R<n>`.
 | W2 | T only | Reachable: a sign-in | T is the session; nothing is written to `localStorage` (R632) | › "R632 writes a sign-in to the tab's sessionStorage and nothing to localStorage" |
 | W3 | S only | Reachable: the first read after a deploy, in a tab that has not signed in on this build | S moves into this tab and is deleted from `localStorage` (R632) | › "R632 moves a session an older build left in localStorage into this tab, and deletes it there" |
 | W4 | T and S | Reachable: a tab still on an older build writes S beside a tab on this build | T wins and is left alone (R632); S stays until the next sign-in or renewal deletes it | › "R632 prefers the tab's own session to one in localStorage and leaves the tab's alone", › "R632 a sign-in or a renewal deletes the copy an older build left in localStorage" |
-| W5 | E only | Reachable: an end-to-end spec seeds it | E is read, and nothing moves (R632: "read only when the tab has no session of its own") | › "R632 still reads the end-to-end fixtures' session from localStorage when the tab has none" |
+| W5 | E only | Reachable: an end-to-end spec seeds it | E is read, and nothing moves (R632: "read only when the tab has no session of its own"); a production build reads no session and leaves E in place on sign-out (R632: "read only outside a production build") | › "R632 still reads the end-to-end fixtures' session from localStorage when the tab has none", › "R632 reads the end-to-end fixtures' session in development and test builds only", › "R632 a production build reads no end-to-end fixtures' session, re-reads on no change to it, and leaves it in place" |
 | W6 | T and E | Reachable: W5, then a sign-in | T wins (R632) | the same test's second half |
 | W7 | S and E, no T | Reachable: a spec's fixture beside an older build's copy | S moves in and wins, E stays (R632: S "moves into the first tab that reads it"; E is read only with no session of the tab's own) | › "R632 an older build's session moves into the tab ahead of the fixtures' session, which stays" (new) |
 | W8 | the storage throws (a private window, blocked site data) | Reachable: either storage throws on touch, or on `getItem`, `setItem` or `removeItem` | No session; writing and clearing do nothing and never throw (R632; `session.ts`'s header) | › "R632 never throws on blocked storage: there is no session, and writing and clearing do nothing" |

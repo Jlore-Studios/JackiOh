@@ -15,7 +15,7 @@ import {
 } from "react";
 
 import { LANES, byTestid, testid } from "../game/contract.ts";
-import { queryList } from "../game/mediaQuery.ts";
+import { queryList, subscribeTo } from "../game/mediaQuery.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import {
   COACH_BUBBLE_MIN_HEIGHT_PX,
@@ -83,17 +83,8 @@ function serverDock(): CoachDock {
   return "float";
 }
 
-/** Resize supports old Safari and test stubs that do not emit MediaQueryList changes. */
 function subscribeDock(onChange: () => void): () => void {
-  const query = dockQuery();
-  window.addEventListener("resize", onChange);
-  if (typeof query?.addEventListener === "function") query.addEventListener("change", onChange);
-  else query?.addListener?.(onChange);
-  return () => {
-    window.removeEventListener("resize", onChange);
-    if (typeof query?.removeEventListener === "function") query.removeEventListener("change", onChange);
-    else query?.removeListener?.(onChange);
-  };
+  return subscribeTo(COACH_DOCK_QUERY, onChange);
 }
 
 type Geometry = { ring: Rect | null; place: BubblePlacement | null; clamped: boolean };
