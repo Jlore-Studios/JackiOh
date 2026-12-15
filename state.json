@@ -52088,15 +52088,8 @@
       }
     },
     "7522": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49579081641",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-15T15:48:07Z",
-        "until": "2026-12-15T16:18:07Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -52108,10 +52101,9 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"TEST_MS|SLOW|chunk|R3728000|^import|beforeAll\", \"path\": \"/home/runner/work/_temp/work/item-7522/apps/web/src/together/FriendsButton.test.tsx\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7522/apps/web/src/together/FriendsButton.test.tsx\", \"offset\": 34, \"limit\": 125}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7522/apps/web/src/together/FriendsButton.test.tsx\", \"offset\": 150, \"limit\": 75}\n- Grep: {\"pattern\": \"almanac|lazy\\\\(|Chunk\", \"path\": \"/home/runner/work/_temp/work/item-7522/apps/web/src/main.tsx\", \"output_mode\": \"content\", \"-n\": true}\n- Grep: {\"pattern\": \"menuShellTestid\\\\.friends|menuShellTestid\\\\b\", \"path\": \"/home/runner/work/_temp/work/item-7522/apps/web/src\", \"glob\": \"!*.test.*\", \"output_mode\": \"files_with_matches\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7522/apps/web/src/routes/chunks.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7522/apps/web/src/main.tsx\", \"offset\": 690, \"limit\": 120}\n- Grep: {\"pattern\": \"MenuShell\", \"path\": \"/home/runner/work/_temp/work/item-7522/apps/web/src\", \"glob\": \"!*.test.*\", \"output_mode\": \"content\", \"-n\": true}\n- Grep: {\"pattern\": \"R3728000\", \"path\": \"/home/runner/work/_temp/work/item-7522\", \"glob\": \"!*.tsx\", \"output_mode\": \"files_with_matches\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7522/apps/web/src/shell/MenuShell.tsx\", \"offset\": 20, \"limit\": 160}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7522/spec/rulings/R3728000.md\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7522/apps/web/src/routes && wc -l privacy.tsx terms.tsx copyright.tsx purchases.tsx; sed -n 1,30p copyright.tsx; grep -n \\\"paths\\\\.\\\\(privacy\\\\|terms\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7522/apps/web/src/routes/routeChunk.tsx\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7522/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Cause, from the code.** `/almanac` is drawn inside `EngineGate` (`apps/web/src/main.tsx`, `paths.a\u2026\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-15T15:40:47Z",
       "owner_why": "it plans it",
@@ -52124,18 +52116,18 @@
       "provider": "claude-4",
       "queued_at": "2026-12-15T15:38:49Z",
       "requested_by": "jgoetzmann",
-      "run_id": "49579081641",
+      "run_id": "pending:c755b5a3-1797349740",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T15:40:47Z",
+      "started_at": "2026-12-15T15:49:58Z",
       "stop_requested": false,
       "taken_asks": []
     }
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T15:46:04Z",
+    "at": "2026-12-15T15:49:58Z",
     "url": "",
-    "what": "spot-check #7515 on claude-1"
+    "what": "build #7522 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-15T15:41:13Z",
