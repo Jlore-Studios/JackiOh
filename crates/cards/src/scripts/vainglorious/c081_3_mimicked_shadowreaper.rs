@@ -139,7 +139,7 @@ mod tests {
 
     fn uses(s: &Scenario) -> i32 {
         let card = s.card(ID);
-        jackioh_engine::subsystems::activate::ability_uses_this_turn(s.state(), &card, ABILITY)
+        jackioh_engine::subsystems::activate::ability_uses_this_turn(s.state(), card, ABILITY)
     }
 
     mod base {

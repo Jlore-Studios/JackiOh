@@ -234,7 +234,7 @@ mod tests {
             .map(sort_cost)
             .max()
             .expect("units");
-        assert!(mine.iter().any(|card| sort_cost(&def_of(Some(s.state()), &card.def_id)) == top));
+        assert!(mine.iter().any(|card| sort_cost(def_of(Some(s.state()), &card.def_id)) == top));
     }
 
     mod base {

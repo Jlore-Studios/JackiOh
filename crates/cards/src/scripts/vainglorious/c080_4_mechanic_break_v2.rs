@@ -171,12 +171,12 @@ mod tests {
     fn doubles_at_end_of_turn(s: &mut Scenario) {
         let id = pawn(s);
         s.end_turn();
-        let view = unit_view(s.state(), &s.card(&id));
+        let view = unit_view(s.state(), s.card(&id));
         assert_eq!((view.attack, view.health), (6, 8));
     }
 
     fn hardened(s: &Scenario) {
-        let keywords = unit_view(s.state(), &s.card(&pawn(s))).keywords;
+        let keywords = unit_view(s.state(), s.card(pawn(s))).keywords;
         for kind in [KeywordKind::ImmuneToSpells, KeywordKind::Indestructible, KeywordKind::Evasive] {
             assert!(keywords.iter().any(|keyword| keyword.kind() == kind), "{kind:?}");
         }

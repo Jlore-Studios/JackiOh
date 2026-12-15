@@ -105,7 +105,7 @@ mod tests {
 
     fn fuses_at_end_of_turn(mut s: Scenario) {
         let me = s.card(ID).id.clone();
-        let before = unit_view(s.state(), &s.card(&me)).attack;
+        let before = unit_view(s.state(), s.card(&me)).attack;
         s.end_turn();
         let units_left = |player: PlayerId| {
             s.state().players[player]
@@ -116,7 +116,7 @@ mod tests {
         };
         assert_eq!(units_left(P1) + units_left(P2), 0, "every Unit fused");
         assert!(active_units_of(s.state(), P1).iter().any(|card| card.id == me));
-        assert!(unit_view(s.state(), &s.card(&me)).attack > before);
+        assert!(unit_view(s.state(), s.card(&me)).attack > before);
     }
 
     mod base {
