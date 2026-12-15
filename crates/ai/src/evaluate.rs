@@ -29,20 +29,20 @@ use jackioh_engine::{
     Grant, HasHook, HookArgs, HookName, Keyword, KeywordKind, ModifierExpiry, ModifierKind, NumberedKey,
     PERCENT, PLAYER_IDS, ParamBetter, ParamValueOptions, Phase, PlayerId, PlayerState, Position, Rng, Row,
     SandboxOp, SeatOutcome, SettleOptions, Slumber, SpawnZone, Tag, TriggerHolder, TriggerZone, Tuning,
-    UnitView, Zone, ZoneName, acting_with_flag, active_brittle_count, active_units_of, acts_to_awaken,
-    animated_with_stats, apply_sandbox, armor_of, attack_restriction, attack_targets, attacks_per_turn,
-    awaken_card, backrow_is_public, board_totals, brittle_due_by, burn_on, can_attack, cannot_attack,
-    card_at, card_keywords, card_type_of_face, cast_card, converts_to, credit_lapsing, damage_pool_of,
-    deal_damage, death_hook_of, declare_attack, declared_or, effective_cost, effective_life, exit_mark,
-    face_of, find_def, find_instance, find_instance_mut, first_entry_zone, flags_of, freed_by_tribute,
-    frozen_next_turn, gauntlet_acts, giga, has_keyword, heal_multiplier_of, hero_armor_of, hero_burn_of,
-    hero_toxic_of, hull_def_of, in_hole, is_asleep, is_dormant_starship, is_extra_turn_card, is_giga,
-    is_locked, is_open, is_sick, is_slumbering, is_standing_unit, is_starship_piece, is_temporary_card,
-    is_tradable, is_trap_type, lasting_text_dormant, left_field_after, legal_actions, lost_refreshes_left,
-    luck_of, lucky_on, modifier_is_live, new_instance, outcome_for, override_of, owed_mana_of, own_cost,
-    param_value, params_of, pays_credits_like_a_resource, pierces, pile_at, plague_on,
-    playable_from_graveyard, printed_cost, query_cost, queue_hook, reborn_body_of, reset_instance, script_of,
-    settle, slots_of, starship_pieces_of, start_slumber_on_field, stats_with_buffs, stays_sick,
+    TurnLog, UnitView, Zone, ZoneName, acting_with_flag, active_brittle_count, active_units_of,
+    acts_to_awaken, animated_with_stats, apply_sandbox, armor_of, attack_restriction, attack_targets,
+    attacks_per_turn, awaken_card, backrow_is_public, board_totals, brittle_due_by, burn_on, can_attack,
+    cannot_attack, card_at, card_keywords, card_type_of_face, cast_card, converts_to, credit_lapsing,
+    damage_pool_of, deal_damage, death_hook_of, declare_attack, declared_or, effective_cost, effective_life,
+    exit_mark, face_of, find_def, find_instance, find_instance_mut, first_entry_zone, flags_of,
+    freed_by_tribute, frozen_next_turn, gauntlet_acts, giga, has_keyword, heal_multiplier_of, hero_armor_of,
+    hero_burn_of, hero_toxic_of, hull_def_of, in_hole, is_asleep, is_dormant_starship, is_extra_turn_card,
+    is_giga, is_locked, is_open, is_sick, is_slumbering, is_standing_unit, is_starship_piece,
+    is_temporary_card, is_tradable, is_trap_type, lasting_text_dormant, left_field_after, legal_actions,
+    lost_refreshes_left, luck_of, lucky_on, modifier_is_live, new_instance, outcome_for, override_of,
+    owed_mana_of, own_cost, param_value, params_of, pays_credits_like_a_resource, pierces, pile_at,
+    plague_on, playable_from_graveyard, printed_cost, query_cost, queue_hook, reborn_body_of, reset_instance,
+    script_of, settle, slots_of, starship_pieces_of, start_slumber_on_field, stats_with_buffs, stays_sick,
     stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move, takes_strike_back, toxic_on,
     tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of,
     why_sandbox_refused, with_pool_hold, yard_at_turn_start,
@@ -54,10 +54,10 @@ use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES,
     AI_CLEAVE_BASE_SHARE, AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEATH_PROBE_NODES, AI_EVAL, AI_EVOLVE_PROBE_NODES,
     AI_FENG_SHUI_ROCK, AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_INFINITE_MANA_MIN_FREED,
-    AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS, AI_PROMPT_ACTIVATION_PROBE_NODES,
-    AI_SEARCH, AI_TAXED_PLAYS, AI_TRADED_UNFREED, AI_TRAP_PROBE_ANSWERS, AI_TRAP_PROBE_NODES,
-    AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT,
-    AI_TURN_HOOK_PROBE_NODES, AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights,
+    AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS, AI_PLAY_TRIGGER_PROBE_NODES,
+    AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_TAXED_PLAYS, AI_TRADED_UNFREED, AI_TRAP_PROBE_ANSWERS,
+    AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL,
+    AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES, AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights,
 };
 use crate::reply::{Known, answered_activation, hidden_card_ids};
 use crate::simulate::{
@@ -2023,6 +2023,12 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
                     let left = subsystems::durability_left(state, card);
                     value += kept * w.activation * uses * stay_firings(state, card, left, w, prices);
                 }
+                // R7404000: what a Field Spell answering its controller's plays gives the turn's first, each turn
+                // it stays (R7319000).
+                let plays = play_trigger_price(state, card, w, prices);
+                if plays != 0.0 {
+                    value += w.trigger * plays * stay_firings(state, card, None, w, prices);
+                }
                 // R7322000: one reveal of the seat's own face-down Trap, at its chance, inside the Brittle share.
                 value += kept * trap_reveal_worth(state, seat, card, w, prices);
                 // B3.1: a Unit in waiting (`unit_worth` brings its own Brittle share), with stats (R2280000).
@@ -3842,9 +3848,9 @@ fn in_own_main(state: &GameState, player: PlayerId) -> bool {
 }
 
 /// R2564000: what the use of `unit`'s Activate that took `turn` to `after` gives its controller (its
-/// evaluation's rise plus `AI_EVAL.next_turn_mana` per net crystal gained); `None` when the use prompts, ends
-/// the game, takes the card off the field, or gives nothing.
-fn use_price(turn: &GameState, after: &GameState, unit: &CardInstance) -> Option<f64> {
+/// evaluation's rise plus `AI_EVAL.next_turn_mana` per net crystal gained, plus `fused`, R7405000); `None`
+/// when the use prompts, ends the game, takes the card off the field, or gives nothing.
+fn use_price(turn: &GameState, after: &GameState, unit: &CardInstance, fused: f64) -> Option<f64> {
     if after.pending.is_some() || after.result.is_some() {
         return None;
     }
@@ -3854,8 +3860,98 @@ fn use_price(turn: &GameState, after: &GameState, unit: &CardInstance) -> Option
     if !wakes && !find_instance(after, &unit.id).is_some_and(|card| card.zone.z() == ZoneName::Field) {
         return None;
     }
-    let price = gain_over(after, turn, unit.controller);
+    let price = gain_over(after, turn, unit.controller) + fused;
     (price > 0.0).then_some(price)
+}
+
+/// R7405000: what the text a use fused into Field Spell `unit` brings on `after`: one firing of each of its
+/// turn hooks (`turn_hook_probe`) and one use of its Activate (`answered_activation`). `Some(None)` when the
+/// use left the definition alone; `None`: counter spent.
+fn fused_text_price(
+    after: &GameState,
+    unit: &CardInstance,
+    hidden: &IndexSet<String>,
+    counter: &dyn NodeCounter,
+) -> Option<Option<f64>> {
+    if after.pending.is_some() || after.result.is_some() {
+        return Some(None);
+    }
+    let Some(card) = find_instance(after, &unit.id)
+        .filter(|card| card.def_id != unit.def_id && stays_on_field(after, card))
+        .cloned()
+    else {
+        return Some(None);
+    };
+    let hooks = turn_hook_probe(after, card.controller, &card.id, counter)?
+        .map_or(0.0, |(own, opponent)| own + opponent);
+    let uses: Vec<ActionBody> = legal_actions(after, card.controller)
+        .into_iter()
+        .filter(
+            |action| matches!(action, ActionBody::Activate { instance_id, .. } if *instance_id == card.id),
+        )
+        .collect();
+    let used = if uses.is_empty() {
+        0.0
+    } else {
+        match answered_activation(
+            after,
+            card.controller.opponent(),
+            &uses,
+            hidden,
+            counter,
+            Prices::NONE,
+        ) {
+            Known::Cut => return None,
+            Known::Nothing => 0.0,
+            Known::Played(next) => use_price(after, &next, &card, 0.0).unwrap_or(0.0),
+        }
+    };
+    Some(Some(hooks + used))
+}
+
+/// R7405000: the best of `uses` of Field Spell `unit` on `turn` that fuses a definition into it, its own
+/// prompt answered (R5678000), by `use_price` with `fused_text_price`, for a use `answered_activation` left
+/// unplayed for its rise alone. `None`: counter spent; `Some(None)`: none fused.
+fn fused_use_price(
+    turn: &GameState,
+    unit: &CardInstance,
+    uses: &[ActionBody],
+    hidden: &IndexSet<String>,
+    counter: &dyn NodeCounter,
+) -> Option<Option<f64>> {
+    let controller = unit.controller;
+    let mut best: Option<f64> = None;
+    for action in uses {
+        let Ok(next) = simulate(turn, controller, action, counter, Prices::NONE)? else {
+            continue;
+        };
+        let own_prompt = next
+            .pending
+            .as_ref()
+            .is_some_and(|pending| pending.player_id == controller);
+        let next = if own_prompt {
+            match best_auto_answer(
+                &next,
+                controller,
+                AnswersTried::Drawn,
+                counter,
+                "probe",
+                Prices::NONE,
+            )? {
+                Ok(answered) => answered,
+                Err(_) => continue,
+            }
+        } else {
+            next
+        };
+        let Some(fused) = fused_text_price(&next, unit, hidden, counter)? else {
+            continue;
+        };
+        if let Some(price) = use_price(turn, &next, unit, fused) {
+            best = Some(best.map_or(price, |kept: f64| kept.max(price)));
+        }
+    }
+    Some(best)
 }
 
 /// R2564000, R2603000: prices into `priced` the best use of each of `controller`'s `activate_sources` on
@@ -3887,17 +3983,33 @@ fn price_uses(
         if uses.is_empty() {
             continue;
         }
-        match answered_activation(turn, controller.opponent(), &uses, hidden, counter, Prices::NONE) {
-            Known::Cut => return false,
-            Known::Nothing => {}
-            Known::Played(after) => {
-                if let Some(price) = use_price(turn, &after, unit) {
-                    priced.push(ActivationPrice {
-                        price,
-                        ..ActivationPrice::key(unit)
-                    });
+        // R7405000: a Field Spell's Activate that prompts may fuse a definition into it.
+        let fusing = stays_on_field(turn, unit) && !script_of(turn, unit).resume.is_empty();
+        let price =
+            match answered_activation(turn, controller.opponent(), &uses, hidden, counter, Prices::NONE) {
+                Known::Cut => return false,
+                Known::Nothing if fusing => match fused_use_price(turn, unit, &uses, hidden, counter) {
+                    None => return false,
+                    Some(price) => price,
+                },
+                Known::Nothing => None,
+                Known::Played(after) => {
+                    let fused = if fusing {
+                        match fused_text_price(&after, unit, hidden, counter) {
+                            None => return false,
+                            Some(fused) => fused.unwrap_or(0.0),
+                        }
+                    } else {
+                        0.0
+                    };
+                    use_price(turn, &after, unit, fused)
                 }
-            }
+            };
+        if let Some(price) = price {
+            priced.push(ActivationPrice {
+                price,
+                ..ActivationPrice::key(unit)
+            });
         }
     }
     true
@@ -4741,6 +4853,107 @@ pub fn trigger_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCount
         }
     }
     priced
+}
+
+/// R7404000: whether `card` is a Field Spell whose text answers a play (`cardPlayed` or `cardResolved`), which
+/// R5247000's staged events cast only on the other side (Meditative #11 Double Header's copy).
+fn answers_own_play(state: &GameState, card: &CardInstance) -> bool {
+    !card.vanilla
+        && card_type_of_face(state, &card.def_id, card.radiant) == CardType::FieldSpell
+        && answers_staged(state, card, Staged::PlayedUnit)
+}
+
+/// R7404000: what its controller's first play of a turn gives it through Field Spell `card`'s text on sandbox
+/// `before` (R923000): a probe Unit cast by the controller on a fresh turn's log (R213), less the same cast
+/// beside the hookless twin (`with_text_back`), plus `gain_over`'s crystals. Signed. Two nodes plus the
+/// casts' events (R4595003); `None`: counter spent; `Some(None)`: not staged.
+fn own_play_price(before: &GameState, card: &CardInstance, counter: &dyn NodeCounter) -> Option<Option<f64>> {
+    let controller = card.controller;
+    let mut base = before.clone();
+    base.players[controller].turn_log = TurnLog::default();
+    let Some(card) = find_instance(&base, &card.id).cloned() else {
+        return Some(None);
+    };
+    let Some(hooked) = settled_charged(&base, counter, |sink| {
+        cast_probe(sink, controller, AI_TRIGGER_PROBE_UNIT, false);
+    })?
+    else {
+        return Some(None);
+    };
+    let (twin, granted) = hookless_twin(&base, &card);
+    let Some(plain) = settled_charged(&twin, counter, |sink| {
+        cast_probe(sink, controller, AI_TRIGGER_PROBE_UNIT, false);
+    })?
+    else {
+        return Some(None);
+    };
+    let plain = with_text_back(plain, &card, &granted);
+    Some(Some(gain_over(&hooked, &plain, controller)))
+}
+
+/// R7404000: the play trigger prices a decision of `seat`'s passes beside `trigger_prices`, keyed as theirs,
+/// on probe world `world` (R185), each card once: every acting Field Spell of the seat's whose text answers a
+/// play (`answers_own_play`), then each such Field Spell in its hand it could play now, set first (R923001),
+/// each priced by one own play (`own_play_price`) within `AI_PLAY_TRIGGER_PROBE_NODES`. The opponent's are
+/// never probed.
+pub fn play_trigger_prices(
+    world: &GameState,
+    seat: PlayerId,
+    counter: &dyn NodeCounter,
+) -> Vec<TriggerPrice> {
+    if AI_EVAL.trigger == 0.0 || world.pending.is_some() || world.result.is_some() {
+        return Vec::new();
+    }
+    let set = slots_of(seat, Row::Backrow)
+        .into_iter()
+        .filter_map(|slot| card_at(world, slot))
+        .filter(|card| card.controller == seat && subsystems::is_acting_on_field(world, card))
+        .map(|card| (card, false));
+    let crystals = world.players[seat].mana.current;
+    let held = world.players[seat]
+        .hand
+        .iter()
+        .filter(|card| own_cost(world, card).is_some_and(|cost| cost <= crystals))
+        .map(|card| (card, true));
+    let mut candidates: Vec<(TriggerPrice, &CardInstance, bool)> = Vec::new();
+    for (card, in_hand) in set.chain(held) {
+        if answers_own_play(world, card) && !candidates.iter().any(|(key, _, _)| key.is_for(card)) {
+            candidates.push((TriggerPrice::key(card), card, in_hand));
+        }
+    }
+    if candidates.is_empty() {
+        return Vec::new();
+    }
+    let sandbox = sandbox_copy(world);
+    let probes = create_sub_counter(counter, AI_PLAY_TRIGGER_PROBE_NODES);
+    let mut priced = Vec::new();
+    for (key, card, in_hand) in candidates {
+        let probed = if in_hand {
+            match spawn_hand_field_spell(&sandbox, seat, card, &probes) {
+                None => None,
+                Some(None) => Some(None),
+                Some(Some((placed, set))) => own_play_price(&placed, &set, &probes),
+            }
+        } else {
+            own_play_price(&sandbox, card, &probes)
+        };
+        match probed {
+            None => break,
+            Some(None) => {}
+            Some(Some(price)) => priced.push(TriggerPrice { price, ..key }),
+        }
+    }
+    priced
+}
+
+/// R7404000: what Field Spell `card`'s text gives its controller's first play of a turn, by `prices`, never
+/// below 0; 0 for a card that does not answer a play, and for one standing animated, which `unit_worth`
+/// prices.
+fn play_trigger_price(state: &GameState, card: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
+    keyed_price(state, w.trigger, &prices.triggers, card, || {
+        answers_own_play(state, card) && animated_with_stats(state, card).is_none()
+    })
+    .max(0.0)
 }
 
 /// R7322000: one reveal's worth of an own face-down Trap (`trap_prices`), keyed as `ActivationPrice`.

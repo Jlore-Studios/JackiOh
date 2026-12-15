@@ -314,6 +314,8 @@ const PILL_RULES: string[] = [
   "routes/stats.css: .tavern.app-shell.stats-page .stats-advanced button.stats-chip[aria-pressed]",
   "routes/top-bar.css: :is(.screen-nav, .landing-corner) .top-bar-button",
   "settings/settings.css: .settings-slider-value",
+  // R7482000: the top bar's pill, while the account loads.
+  "skeleton/skeleton.css: .skeleton__control",
   "together/together.css: .together-badge",
   'tutorial/tutorial.css: .coach[data-coach-mode="discovery"] .coach__eyebrow',
   "tutorial/tutorial.css: .tutorial-lesson__chip",

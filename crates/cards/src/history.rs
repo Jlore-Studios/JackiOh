@@ -2536,7 +2536,29 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:stinkyscape-balance-changes-iii-part-2",
         crate::scripts::stinkyscape_plus_plus::c016_strip_miner_mk5::script_before_7203,
     ),
+    // R7373000.
+    (
+        crate::scripts::stinkyscape::c144_prepare_for_liftoff::ID,
+        "fragment:prepare-for-liftoff-reveals-only-when-a-starship-piece-dies",
+        prepare_for_liftoff_before_7373,
+    ),
+    // R7407000.
+    (
+        crate::scripts::classic_plus::c027_zephrys_zealotism::ID,
+        "fragment:zephrys-zealotism-deals-only-cards-its-caster-can-play",
+        crate::scripts::classic_plus::c027_zephrys_zealotism::script_before_7407,
+    ),
 ];
+
+/// R767000, R7373000: S #144 before #7373, a card made to fuse revealing it too, here to keep its file under
+/// 40 code lines (R5558000).
+pub(crate) fn prepare_for_liftoff_before_7373() -> CardScripts {
+    use crate::scripts::stinkyscape::c144_prepare_for_liftoff::liftoff;
+    CardScripts {
+        base: liftoff(false, true),
+        radiant: liftoff(true, true),
+    }
+}
 
 /// R767000, R6510012: S+ #157 before #6510, here to keep its file under 40 code lines (R5558000).
 pub(crate) fn phantom_shipyard_before_6510() -> CardScripts {
