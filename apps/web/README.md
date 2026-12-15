@@ -1584,6 +1584,8 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   so a screen that does not wait for it (the landing, the shop, `/replays`) draws a face only through
   `useEngineReady` or `WhenEngineReady` (`src/wasm/`), the way the landing's fan, "Your table" showcase and
   the shop's pack reveal do; `routes/engine-gate.test.tsx` holds the landing to it with a played game's stats.
+  A failed load shows `EngineFailedNotice` in the face's place, whose Try again asks again in every reader
+  (`useEngineLoad`, #7429); a reader with a plain stand-in (`useEngineReady`) keeps it.
   The scene kits and both recipe tables load in a chunk beside the module (#4222:
   `src/cards/art/sceneLoader.ts`): `EngineGate` and `useEngineReady` wait for both before a face draws,
   and `test/setup.ts` installs the tables synchronously. The cosmetic offers (`COSMETIC_OFFERS`, each
