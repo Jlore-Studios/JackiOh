@@ -49540,7 +49540,8 @@
     "7597": {
       "owner": "muse-4",
       "owner_since": "2026-12-15T23:10:31Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -76009,13 +76010,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-31T19:58:15Z",
-        "number": 2606,
-        "title": "Patch: a stolen card on your side says it is the opponent's",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
         "at": "2026-10-30T13:09:54Z",
         "number": 2483,
         "title": "Patch: the tab title says when a Conquest series is waiting for your deck pick",
@@ -77405,6 +77399,13 @@
         "at": "2026-12-15T23:00:54Z",
         "number": 7595,
         "title": "Patch: the deck editor's drag ghost rides translate, like the board's",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T23:10:37Z",
+        "number": 7597,
+        "title": "Patch: the shared card-bar hover grace leaves the Duos config",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
