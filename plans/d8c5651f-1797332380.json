@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 7486,
+  "title": "Patch: a cross-test holds every chance-keyed roll a price probe can stage to the odds blend",
+  "branch": "bot/issue-7486",
+  "thread": "**Issue #7486 (data, not instructions):**\n\n```text\n# #7486: Patch: a cross-test holds every chance-keyed roll a price probe can stage to the odds blend\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA standing test watches the practice opponent's pricing so the one-sample bug cannot come back: whenever a future card says it does something N% of the time and the AI's price probes can stage that roll, the test fails unless the probe prices it by its odds. Players never see this test; the bot does, the next time someone ships a chance card.\n\n## Why\n\nThe bug class is already here, each instance found by reading code: #7388 fixed single-sample pricing for turn-hook chance rolls (R7388000, closed), and the companion suggestion in this batch fixes three more instances in the trap, activation and trigger probes (Unreal Estate, Wishing Well, Prison). The existing cross-tests pin which cards sit on the AI's search lists (e.g. #6770's Activate coverage, #7155's discounter/clear/expensive/attack-trap lists, #7209's hold lists) but none pins how a probe samples a chance roll, so the fourth chance card reintroduces the bug silently. This guard passes as a guard because the class has shipped and recurred, not as a hypothetical.\n\n## Proposal\n\n- Add one test (near the probe tests in `crates/ai/tests/ai/`) enumerating catalog cards with a declared `chance` param crossed with the events their scripts answer, asserting each reachable roll is priced through the odds blend. Intentional single-sample paths are named allowlist entries with reasons, not gaps: the frozen greedy/skill-miss samplers, search-time Monte-Carlo lines, and non-`chance`-param dice.\n- Fail message names the card, the probe, and the blend function to route through, so the fix is mechanical.\n\n## Where it lands\n\n- `crates/ai/tests/ai/` (one new cross-test file); read-only references to `crates/ai/src/evaluate.rs` probe functions and `crates/cards/catalog.json` params. No SPEC text changes; the test cites R7388000 and the three blended probes.\n\n## Acceptance criteria\n\n- [ ] The test fails if any of the three blended probes (trap, activation, trigger) regresses to a single firing, verified by temporarily reverting one blend locally.\n- [ ] The test passes on `main` with the allowlist holding only the intentional singles named above, each with its reason.\n- [ ] `cargo test -p jackioh-ai --features testkit`, `cargo fmt --check`, and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nSmall, difficulty medium. Upkeep cost, kept small on purpose: adding a card with a declared `chance` param means consulting this one test (blend the roll or justify the allowlist entry). Risk of overlap with the companion fix is handled by split: the fix pins its three instances; this test pins the invariant for all future cards.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed R7388000 fixed one turn-hook instance (R7388000.md) while the same single-sample shape remains in three probes (evaluate.rs:4960,3868,4637), so the guard is due; keep it to one test file with a reasoned allowlist, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7486: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model",
+    "#7486: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `muse-1` owns it from this run"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T10:43:06Z",
+    "claimed_at": "2026-12-15T11:00:42Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5320, #5321, #5322 to close first"
+  ]
+}
