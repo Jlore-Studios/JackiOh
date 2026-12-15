@@ -3170,6 +3170,7 @@
   "+{jlore} Jlore, +{xp} XP": "+{jlore} Jlore，+{xp} 经验",
   "Daily Jlore reached": "每日 Jlore 已达上限",
   "This game earned nothing ({reason}).": "本局没有收益（{reason}）。",
+  "This game was already counted.": "本局已计入。",
   "This game won't earn anything.": "本局不会获得任何奖励。",
   "This game won't earn anything: {reason}": "本局不会获得任何奖励：{reason}",
   "Claim one of your open practice games before starting another.": "请先领取一局未领取的练习对局，再开始新的一局。",

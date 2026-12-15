@@ -922,6 +922,36 @@ describe("the lobby's modes", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     expect(getDecks).toHaveBeenCalledTimes(2);
   });
+
+  it("R192 a rate-limited decks read holds Try again through the wait, and any other failure retries at once", async () => {
+    vi.mocked(getDecks).mockRejectedValueOnce(
+      new ApiRequestError(429, { code: "rate_limited", message: "slow down", details: { retryAfterMs: 60_000 } }),
+    );
+    render(<PlayRoute token={TOKEN} />);
+    await screen.findByTestId(playTestid.hub);
+    pickMode("bo1");
+    expect(await screen.findByText("Your decks could not be loaded: slow down")).toBeInTheDocument();
+    const held = screen.getByTestId(playTestid.decksRetry);
+    expect(held).toBeDisabled();
+    expect(held).toHaveTextContent(/Try again in \d+ s/);
+    fireEvent.click(held);
+    expect(getDecks).toHaveBeenCalledTimes(1);
+    cleanup();
+
+    vi.mocked(getDecks).mockClear();
+    vi.mocked(getDecks).mockRejectedValueOnce(new ApiRequestError(503, { code: "internal", message: "down" }));
+    render(<PlayRoute token={TOKEN} />);
+    await screen.findByTestId(playTestid.hub);
+    pickMode("bo1");
+    expect(await screen.findByText("Your decks could not be loaded: down")).toBeInTheDocument();
+    const open = screen.getByTestId(playTestid.decksRetry);
+    expect(open).toBeEnabled();
+    expect(open).toHaveTextContent("Try again");
+    fireEvent.click(open);
+    await waitFor(() => {
+      expect(getDecks).toHaveBeenCalledTimes(2);
+    });
+  });
 });
 
 // answers and refusals

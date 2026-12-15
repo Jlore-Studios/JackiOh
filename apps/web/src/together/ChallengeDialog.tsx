@@ -25,9 +25,10 @@ import { LeanSetPickerLazy } from "../game/LeanSetPickerLazy.tsx";
 import { readPlayLean, writePlayLean } from "../game/playLean.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { getDecks, type QueueMode, type SavedDeck, type SavedTrio } from "../net/api.ts";
-import { withSession } from "../net/gate.ts";
+import { readFailureOf, withSession } from "../net/gate.ts";
 import { paths } from "../net/navigate.ts";
 import { createChallenge, type PlayerRef } from "../net/social.ts";
+import { TryAgainButton } from "../auth/AccountError.tsx";
 import { followInApp } from "../routes/nav.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import {
@@ -94,7 +95,7 @@ export function ChallengeDialog({
   const [initial] = useState(readChallengeChoice);
   const [mode, setMode] = useState<QueueMode>(initial.mode);
   const [saved, setSaved] = useState<Saved | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<{ message: string; retryAfterMs?: number } | null>(null);
   const [deckReads, setDeckReads] = useState(0);
   const [deckId, setDeckId] = useState<string | null>(null);
   const [trioId, setTrioId] = useState<string | null>(null);
@@ -113,7 +114,9 @@ export function ChallengeDialog({
         setTrioId(pickTrio(answer.trios, initial.trioId)?.id ?? null);
       },
       (cause: unknown) => {
-        if (!canceled) setLoadError(messageOf(cause));
+        if (canceled) return;
+        const { message, retryAfterMs } = readFailureOf(cause);
+        setLoadError(retryAfterMs === undefined ? { message } : { message, retryAfterMs });
       },
     );
     return () => {
@@ -261,19 +264,17 @@ export function ChallengeDialog({
       {kind === "live" && mode !== "random" && loadError !== null ? (
         <>
           <p className="notice" role="alert">
-            {t("Your decks could not be loaded: {message}", { message: t(loadError) })}
+            {t("Your decks could not be loaded: {message}", { message: t(loadError.message) })}
           </p>
           <div className="row">
-            <button
-              type="button"
-              data-testid={togetherTestid.challengeDecksRetry}
-              onClick={() => {
+            <TryAgainButton
+              retryAfterMs={loadError.retryAfterMs}
+              testId={togetherTestid.challengeDecksRetry}
+              onRetry={() => {
                 setLoadError(null);
                 setDeckReads((before) => before + 1);
               }}
-            >
-              {t("Try again")}
-            </button>
+            />
           </div>
         </>
       ) : null}

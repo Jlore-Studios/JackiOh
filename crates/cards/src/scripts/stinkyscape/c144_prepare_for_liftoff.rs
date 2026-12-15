@@ -1,10 +1,11 @@
 //! S #144 Prepare For Liftoff (SPEC §8.10 row 144; R1, R17, R64, R1838000, R1852000, R1852002,
-//! R1852006, R1859012).
+//! R1852006, R1859012, R7373000, R767000).
 //! Tradable (R1838000) and Flashback (§6.1) are catalog keywords. Set face-down, it reveals (R17) when a
 //! piece of its controller's dies whose copy fuses into their Dormant Starship (R1852000, R1852002), one
 //! that died on their side into their graveyard, a stolen one included (R1859012, R2618000). Then
 //! `starship_launch_costs { cost: 0 }` (R1852006). Radiant first summons that piece out of the graveyard
-//! into the leftmost open unit zone (R64), no Cry (R1), its copy staying fused.
+//! into the leftmost open unit zone (R64), no Cry (R1), its copy staying fused. A card made to fuse, with no
+//! death behind it, reveals nothing (R7373000); `history.rs` keeps the script that it revealed.
 
 use jackioh_engine::prelude::*;
 
@@ -13,19 +14,20 @@ pub const ID: &str = "stinkyscape-144";
 /// R1852006's "(0)": the next launch's price.
 const LAUNCH_COST: i32 = 0;
 
-/// The piece whose copy `event` fuses into the controller's Starship, by id (R1859012).
-fn fused_piece(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
+/// The piece whose death fuses its copy into the controller's Starship, by id (R1859012); `made_too` takes
+/// a card made to fuse as well, as before #7373 (R7373000).
+fn fused_piece(ctx: &EffectContext<'_>, event: &GameEvent, made_too: bool) -> Option<String> {
     match event {
-        GameEvent::StarshipFused { player, piece_id, .. } if *player == ctx.controller => {
-            Some(piece_id.clone())
+        GameEvent::StarshipFused { player, piece_id, fresh, .. } if *player == ctx.controller => {
+            (made_too || fresh.is_none()).then(|| piece_id.clone())
         }
         _ => None,
     }
 }
 
-fn liftoff(radiant: bool) -> Script {
+pub(crate) fn liftoff(radiant: bool, made_too: bool) -> Script {
     let reveal = TriggerDef::new("prepare-for-liftoff", &[GameEventType::StarshipFused], move |ctx, event| {
-        let Some(piece) = fused_piece(ctx, event) else {
+        let Some(piece) = fused_piece(ctx, event, made_too) else {
             return vec![];
         };
         let mut effects = Vec::new();
@@ -39,7 +41,7 @@ fn liftoff(radiant: bool) -> Script {
         effects.push(starship_launch_costs(StarshipLaunchCostArgs { cost: LAUNCH_COST }));
         effects
     })
-    .with_when(|ctx, event| fused_piece(ctx, event).is_some());
+    .with_when(move |ctx, event| fused_piece(ctx, event, made_too).is_some());
     Script {
         triggers: vec![reveal],
         ..Script::default()
@@ -48,8 +50,8 @@ fn liftoff(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: liftoff(false),
-        radiant: liftoff(true),
+        base: liftoff(false, false),
+        radiant: liftoff(true, false),
     }
 }
 
@@ -62,6 +64,7 @@ mod tests {
 
     const FEELINGS: &str = "classic-032"; // Felinor Feelings: steals an enemy Unit
     const COMMANDER: &str = "stinkyscape-137"; // Starfleet Commander: launches the Starship
+    const SHIPYARD: &str = "stinkyscapeplus-157"; // Phantom Shipyard: fuses a fresh piece at each turn start
 
     /// p1's Prepare For Liftoff set in backrow lane 1, an AP Rounds of p1's in lane 2 and of p2's in lane 1.
     fn setup(seed: &str, radiant: bool) -> Scenario {
@@ -240,6 +243,34 @@ mod tests {
         s.play(COMMANDER, json!({ "zone": 4 }));
         assert!(s.card(ship.as_str()).starship.as_ref().is_some_and(|memory| memory.launched.is_some()));
         assert_eq!(launch_cost(s.state(), P1), 0, "still held for the next launch by the Activate");
+    }
+
+    /// p1's Phantom Shipyard in unit lane 3, then p1's next turn start, where it fuses a fresh piece.
+    fn yard_fused(seed: &str) -> Scenario {
+        let mut s = board(seed, false, "p1", json!({ "hand": [SHIPYARD] }), json!({}));
+        s.play(SHIPYARD, json!({ "zone": 3 }));
+        let yard = s.unit_at(P1, 3).id;
+        s.end_turn();
+        s.end_turn();
+        assert_eq!(starship_pieces_of(s.card(yard.as_str())).len(), 1, "the yard fused a fresh piece");
+        s
+    }
+
+    #[test]
+    fn r7373000_r1859012_a_fresh_piece_fused_by_phantom_shipyard_leaves_it_set() {
+        let s = yard_fused("r7373000-yard");
+        let trap = s.card(ID);
+        assert!(matches!(trap.zone, Zone::Field { row: Row::Backrow, .. }) && trap.face_up != Some(true));
+        assert_eq!(launch_cost(s.state(), P1), STARSHIP_LAUNCH_COST);
+    }
+
+    #[test]
+    fn r7373000_r767000_the_kept_script_reveals_on_a_fresh_piece_too() {
+        crate::under_kept(ID, crate::history::prepare_for_liftoff_before_7373(), || {
+            let mut s = yard_fused("r7373000-kept");
+            s.expect_in_zone(ID, "graveyard");
+            assert_eq!(launch_cost(s.state(), P1), 0);
+        });
     }
 
     #[test]

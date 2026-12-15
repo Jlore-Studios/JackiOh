@@ -1,5 +1,5 @@
 //! SPEC §8.13 IA #113 Rerun (R4577000).
-//! The last `COUNT` Spells of the controller's `played_this_game` log (R4589000), never this card
+//! The last `COUNT` Spells of the controller's `played_this_game` log (R4589000), never a Rerun
 //! (R4589002), oldest first, each cast new on the face it was played with (`cast_new`, R57) with
 //! every choice random (R452); a random cast inside a cast is capped by `RANDOM_CAST_CHAIN_CAP`.
 
@@ -85,6 +85,25 @@ mod tests {
 
     mod base {
         use super::*;
+
+        #[test]
+        fn an_earlier_rerun_is_never_cast_again() {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [BOLT, { "def": ID }, { "def": ID }],
+                    "library": ["infiniteassault-097", FILLER, FILLER, FILLER],
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": crate::filler(3) },
+            }));
+            s.play(BOLT, json!({}));
+            s.play(ID, json!({}));
+            s.play(ID, json!({}));
+            assert_eq!(bolts(&s), 4);
+            let reruns = played_this_game(s.state(), P1).iter().filter(|record| record.def_id == ID).count();
+            assert_eq!(reruns, 2);
+        }
+
 
         #[test]
         fn r4589002_casts_the_last_spells_not_itself() {

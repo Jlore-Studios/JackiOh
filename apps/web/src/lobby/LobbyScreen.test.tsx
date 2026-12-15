@@ -677,6 +677,7 @@ describe("the lobby screen", () => {
 });
 
 describe("#1568 decks that could not be read", () => {
+  const LIMITED: Reply = { status: 429, body: { error: { code: "rate_limited", message: "Too many requests.", details: { retryAfterMs: 60_000 } } } };
   const FAILED = "Your decks could not be loaded: The decks are out of reach.";
 
   /** A server whose first read of the decks is refused, counting the reads. */
@@ -716,6 +717,34 @@ describe("#1568 decks that could not be read", () => {
       expect([...picker.options].map((option) => option.textContent)).toEqual(["Pyre Control"]);
     }, SLOW);
     expect(count.decks).toBe(2);
+  });
+
+  it("R192 a rate-limited read holds Try again through the wait; another failure retries at once", async () => {
+    const count = { decks: 0 };
+    serve([lobby({ settings: { format: "duel", mode: "bo1" } })], (call) => {
+      if (call.method === "GET" && call.path === "/api/decks") {
+        count.decks += 1;
+        return LIMITED;
+      }
+      return undefined;
+    });
+    show();
+    expect(await screen.findByRole("alert", undefined, SLOW)).toHaveTextContent("Your decks could not be loaded: Too many requests.");
+    const held = screen.getByTestId(lobbyTestid.decksRetry);
+    expect(held).toBeDisabled();
+    expect(held).toHaveTextContent(/Try again in \d+ s/);
+    expect(held).toHaveAccessibleDescription(/Too many requests/);
+    fireEvent.click(held);
+    expect(count.decks).toBe(1);
+    cleanup();
+
+    const other = { decks: 0 };
+    serveFailingDecks([lobby({ settings: { format: "duel", mode: "bo1" } })], other);
+    show();
+    expect(await screen.findByRole("alert", undefined, SLOW)).toHaveTextContent(FAILED);
+    const open = screen.getByTestId(lobbyTestid.decksRetry);
+    expect(open).toBeEnabled();
+    expect(open).toHaveTextContent("Try again");
   });
 
   it("#1568 an All Random lobby needs no deck, so a failed read asks nothing of it", async () => {

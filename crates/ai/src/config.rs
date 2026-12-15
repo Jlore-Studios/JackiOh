@@ -104,10 +104,12 @@ pub const AI_WRAP_UP_SHARE: f64 = 0.6;
 pub const AI_WON_SCORE_SHARE: f64 = 0.5;
 
 /// R4802000: `decide` keeps back from the beam at most `remaining / AI_FINALIST_RESERVE_DIVISOR` of the
-/// nodes left after the lethal solver, for the finalists' replies and other-world scores; the reserve is
-/// their own need, capped by this. Integer division keeps a "no limit" budget exact. It binds only scaled
-/// down (R2575000): at `AI_BUDGET` the finalists need 240 of 1,200 nodes. A plain const since `AiSearch`
-/// derives `Eq`; unscreened.
+/// nodes left after the lethal solver, for the finalists' replies and other-world scores. Integer division
+/// keeps a "no limit" budget exact. Idle at `AI_BUDGET` (the finalists need 240 of 1,200 nodes), it can
+/// bind on a wide state's scaled budget (R2575000), at `DUOS_AI_BUDGET` and on the ladder strengths above
+/// the weakest. A plain const since `AiSearch` derives `Eq`. #7452, at 3, the browser AI only: 400 games on
+/// improve-dev, 205-195, edge +0.025 (-0.004 to +0.054), 9 decided (7–2), 22 diverged vs control
+/// 3a4f8344a: inconclusive (R4319000), so it stays 2.
 pub const AI_FINALIST_RESERVE_DIVISOR: usize = 2;
 
 /// R7066000: the most extra worlds `decide` samples, past `determinizations`, for the finalists whose lines
@@ -2413,6 +2415,15 @@ pub const AI_PIECE_GRANT_PROBE_NODES: usize = 24;
 /// (three nodes on a full unit row) more per own hand Unit or Field Spell with one. 24, as the Death
 /// probes', for a board with a few engines on both sides and the hand's.
 pub const AI_TURN_HOOK_PROBE_NODES: usize = 24;
+
+/// R7391001: the firings of a staying card's turn hooks a root probes in a chain, the first included.
+pub const AI_STAY_FIRING_PROBES: usize = 4;
+
+/// R7391001: the most nodes a decision's chained firings spend, apart from `AI_TURN_HOOK_PROBE_NODES`.
+pub const AI_STAY_FIRING_PROBE_NODES: usize = 8;
+
+/// R7391001: the evaluation points within which a chained second firing repeats the first, ending the chain.
+pub const AI_STAY_FIRING_REPEAT: f64 = 0.5;
 
 /// R2564000, R2603000: the most nodes a decision's activation probes (`evaluate::activation_prices`)
 /// spend: two turn ends and `AI_REPLY.visible_activations` uses for each of about four cards, units and

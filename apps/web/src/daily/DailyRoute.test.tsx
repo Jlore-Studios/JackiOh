@@ -692,3 +692,42 @@ describe("a refused accept's alert follows its pick", () => {
     expect(server.to("POST", "/api/daily/challenges/ch-in/accept")).toHaveLength(1);
   });
 });
+
+describe("R192 the daily decks read waits out a rate limit", () => {
+  async function openBo1(decks: Reply): Promise<{ reads: () => number; dialog: HTMLElement }> {
+    const server = serve({ list: list(), dailyWaiting: 2 }, (call) =>
+      call.method === "GET" && call.path === "/api/decks" ? decks : undefined,
+    );
+    render(<DailyRoute />);
+    await screen.findAllByTestId(dailyTestid.gameRow, undefined, SLOW);
+    fireEvent.click(screen.getByTestId(dailyTestid.newGame));
+    const dialog = await screen.findByTestId(dailyTestid.dialog, undefined, SLOW);
+    fireEvent.click(within(dialog).getByTestId(dailyModeTestid("bo1")));
+    return { reads: () => server.to("GET", "/api/decks").length, dialog };
+  }
+
+  it("R192 a rate-limited read holds Try again through the wait, and reads nothing while it counts", async () => {
+    const { reads, dialog } = await openBo1({
+      status: 429,
+      body: { error: { code: "rate_limited", message: "Too many requests.", details: { retryAfterMs: 60_000 } } },
+    });
+    const retry = await within(dialog).findByTestId(dailyTestid.decksRetry, undefined, SLOW);
+    expect(retry).toBeDisabled();
+    expect(retry).toHaveTextContent(/Try again in \d+ s/);
+    const before = reads();
+    fireEvent.click(retry);
+    expect(reads()).toBe(before);
+  });
+
+  it("R192 any other failed read keeps Try again at once", async () => {
+    const { reads, dialog } = await openBo1(refusal(500, "internal", "The decks are out of reach."));
+    const retry = await within(dialog).findByTestId(dailyTestid.decksRetry, undefined, SLOW);
+    expect(retry).toBeEnabled();
+    expect(retry).toHaveTextContent("Try again");
+    const before = reads();
+    fireEvent.click(retry);
+    await waitFor(() => {
+      expect(reads()).toBe(before + 1);
+    }, SLOW);
+  });
+});
