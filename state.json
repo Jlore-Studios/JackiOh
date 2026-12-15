@@ -78268,12 +78268,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7519": {
-        "at": "2026-12-15T14:59:51Z",
-        "why": "Confirmed Hand.tsx:220-229 renders the /N and N marked pills with no title or tap, touchTitles.registry.ts holds no Hand.tsx entry, and spec 8.8-meditative #79/#76 (R1143/R1141) make both public to the viewing seat."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-14T15:28:45Z",
       "2026-12-14T15:28:48Z",
@@ -78343,7 +78338,8 @@
       "2026-12-15T14:05:15Z",
       "2026-12-15T14:19:47Z",
       "2026-12-15T14:50:22Z",
-      "2026-12-15T14:50:26Z"
+      "2026-12-15T14:50:26Z",
+      "2026-12-15T14:59:53Z"
     ],
     "decided": [
       {
