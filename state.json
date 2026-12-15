@@ -77793,13 +77793,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-23T13:02:03Z",
-        "number": 1716,
-        "title": "Patch: a failed clock persist is retried, not marked written",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-23T02:42:21Z",
         "number": 1693,
         "title": "Patch: the fuzz starts games with dealt seats, last boards and Glitch boards in combination, as a live match does",
@@ -79191,15 +79184,17 @@
         "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T13:28:28Z",
+        "number": 7508,
+        "reason": "Reject as a guard for a failure that has not happened: e2e/scripts/check-fixtures.mjs:93 still rejects the new fields but no fixture uses them yet, so nothing would have been caught",
+        "title": "Patch: the fixture pre-flight check learns the handicap fields the engine accepts",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-10-25T14:17:43Z",
-        "number": 1901,
-        "title": "Patch: the in-memory store refuses the deletes postgres refuses",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-10-25T13:04:16Z",
         "number": 1897,
@@ -80393,6 +80388,13 @@
         "number": 6139,
         "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T13:28:28Z",
+        "number": 7508,
+        "reason": "Reject as a guard for a failure that has not happened: e2e/scripts/check-fixtures.mjs:93 still rejects the new fields but no fixture uses them yet, so nothing would have been caught",
+        "title": "Patch: the fixture pre-flight check learns the handicap fields the engine accepts",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-15T13:06:22Z",
