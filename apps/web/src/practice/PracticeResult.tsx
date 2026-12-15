@@ -92,6 +92,8 @@ type PracticeResultProps = {
   onShareLastTurn?: () => void;
   /** R1303000: what a server seed's game earned, or why not. #1664: a paid one plays its tracks and quests. */
   earning?: PracticeEarning;
+  /** R1303000: re-sends a claim that never reached the server; its button shows only beside the unreachable line. */
+  onRetryEarning?: () => void;
 };
 
 export function PracticeResult({
@@ -105,6 +107,7 @@ export function PracticeResult({
   onWatchReplay,
   onShareLastTurn,
   earning,
+  onRetryEarning,
 }: PracticeResultProps): ReactElement {
   const outcome = outcomeOf(result, viewer);
 
@@ -160,15 +163,22 @@ export function PracticeResult({
     >
       <p className="practice-result__meta">{t("Practice")} · {t(DIFFICULTY_LABEL[difficulty])}</p>
       {earning === undefined ? null : (
-        <p
-          className="practice-result__meta"
-          data-testid={practiceTestid.resultEarning}
-          data-earning={earning.kind}
-          {...(earning.kind === "refused" ? { "data-reason": earning.reason } : {})}
-          role="status"
-        >
-          {earningText(earning)}
-        </p>
+        <>
+          <p
+            className="practice-result__meta"
+            data-testid={practiceTestid.resultEarning}
+            data-earning={earning.kind}
+            {...(earning.kind === "refused" ? { "data-reason": earning.reason } : {})}
+            role="status"
+          >
+            {earningText(earning)}
+          </p>
+          {earning.kind === "unreachable" && onRetryEarning !== undefined ? (
+            <button type="button" className="practice-result__secondary button-secondary" data-testid={practiceTestid.resultEarningRetry} onClick={onRetryEarning}>
+              {t("Try again")}
+            </button>
+          ) : null}
+        </>
       )}
       {earning?.kind === "paid" ? (
         <XpReveal economy={{ tracks: earning.tracks ?? [], quests: earning.quests ?? [] }} />
