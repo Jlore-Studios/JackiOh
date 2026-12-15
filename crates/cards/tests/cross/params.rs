@@ -331,7 +331,12 @@ mod r1430_r1431_the_numbers_a_change_reaches {
     use super::*;
     use jackioh_engine::effects::TuneDirection;
     use jackioh_engine::testkit::{numbers_on, param_value, step_param, steppable_params};
-    use jackioh_engine::{ParamTunedOn, PlayerId};
+    use jackioh_engine::{KeywordKind, ParamTunedOn, PlayerId, has_keyword};
+
+    /// B3.4 rule 2: an Immutable card shows no number on either face, though its declared numbers still read.
+    fn immutable(card: &jackioh_engine::CardDef) -> bool {
+        [&card.base, &card.radiant].iter().any(|face| has_keyword(&face.keywords, KeywordKind::Immutable))
+    }
 
     fn writes(text: &str, key: &str) -> bool {
         param_placeholders(text).iter().any(|placeholder| placeholder.key == key)
@@ -374,8 +379,11 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                     );
                 }
                 let id = format!("param:{}", param.key);
-                assert!(!numbers_on(s.state(), s.card(shining.as_str())).iter().any(|entry| entry.id == id));
-                assert!(numbers_on(s.state(), s.card(plain.as_str())).iter().any(|entry| entry.id == id));
+                let shows = |s: &jackioh_engine::testkit::Scenario, at: &str| {
+                    numbers_on(s.state(), s.card(at)).iter().any(|entry| entry.id == id)
+                };
+                assert!(!shows(&s, &shining), "{} {}", card.id, param.key);
+                assert_eq!(shows(&s, &plain), !immutable(card), "{} {}", card.id, param.key);
                 for card_id in [&shining, &plain] {
                     step_param(s.card_mut(card_id.as_str()), &param.key, 1);
                 }
@@ -449,8 +457,11 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                     );
                 }
                 let id = format!("param:{}", param.key);
-                assert!(!numbers_on(s.state(), s.card(plain.as_str())).iter().any(|entry| entry.id == id));
-                assert!(numbers_on(s.state(), s.card(shining.as_str())).iter().any(|entry| entry.id == id));
+                let shows = |s: &jackioh_engine::testkit::Scenario, at: &str| {
+                    numbers_on(s.state(), s.card(at)).iter().any(|entry| entry.id == id)
+                };
+                assert!(!shows(&s, &plain), "{} {}", card.id, param.key);
+                assert_eq!(shows(&s, &shining), !immutable(card), "{} {}", card.id, param.key);
                 for card_id in [&shining, &plain] {
                     step_param(s.card_mut(card_id.as_str()), &param.key, 1);
                 }
