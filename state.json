@@ -46094,9 +46094,11 @@
         "by": "`muse` (medium)",
         "sha": "175ca978ebf15d095c98da0e5e2a53751bc11795"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T00:41:46Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-15T01:11:00Z",
         "family": "muse",
@@ -46106,6 +46108,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the corpus replay proves it uses the pinned Glitch boards\"} -->\n- Added `a_corpus_record_replays_its_pinned_glitch_boards` in `mod fuzz_starting_states` ([fuzz.rs](/home/runner/work/_temp/work/item-7355/crates/tools/src/fuzz.rs)), mirroring the adjacent last-boards test: pins `BOARD_POOL[0]`/`BOARD_POOL[1]` as the Glitch boards on a `StartKind::GlitchBoards` reco\u2026\n- How tested (commands I ran, output I saw):\n- - `cargo test -p jackioh-tools fuzz_starting_states`: 8 passed, 0 failed, 2 daily-ignored; the new test passes.\n- - Mutation proof: temporarily set `glitch_boards: None` in `CorpusRecord::create_options`, re-ran the new test: it FAILED with `replay_record ignored the literal pinned glitch boards`; then restored the file (`git diff --stat` shows only the 45-line test addition).\n- - `cargo fmt --check`: clean. `cargo clippy -p jackioh-tools --all-targets -- -D warnings`: clean.\n- Decisions the issue did not settle: none beyond the plan \u2014 I followed it verbatim (fixed `BOARD_POOL` entries, swap-not-edit, sibling failure-message shape, per-PR placement). No spec or README change: the record shape is unchanged.\n- Reviewer notes: the fixture-differs-from-live-draw assertion guards against a vacuous swap; the swap keeps `lint_record` clean on both records while changing seat ownership, so the hash difference proves the replay reads the field.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7355 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7355/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7355,
       "kind": "review",
       "live": "reviewing",
