@@ -48642,7 +48642,8 @@
     "7458": {
       "owner": "muse-3",
       "owner_since": "2026-12-15T07:23:49Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -75094,13 +75095,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T19:22:13Z",
-        "number": 6404,
-        "title": "Patch: a cross-test holds every live script's param key to its card's declared params",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-10T06:00:18Z",
         "number": 6319,
         "title": "Patch: the fuzz holds swept attacks to their forecast, as it already does plain ones",
@@ -76493,6 +76487,13 @@
         "title": "Patch: a change to how the AI plays one card is screened on deals that hold that card",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T07:23:57Z",
+        "number": 7458,
+        "title": "Patch: in-play card art loads eagerly instead of lazily",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
