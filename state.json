@@ -76109,7 +76109,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7606": {
+        "at": "2026-12-15T23:38:38Z",
+        "why": "Confirmed: signature_of (crates/tools/src/fuzz.rs:3243) emits `[invariant] ...` so FUZZ_INVARIANT (scripts/failures.py:122) never matches, and invariant messages lead with the id (invariants.rs:759)."
+      }
+    },
     "auto_approved": [
       "2026-12-14T23:25:41Z",
       "2026-12-14T23:37:55Z",
