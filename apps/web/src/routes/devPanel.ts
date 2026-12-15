@@ -1,8 +1,8 @@
-// R3156000 (#3156): where the front screen offers the Dev tools. The Dev button shows on a computer
-// alone: any window but a phone's or a tablet's, which the game draws apart already (board.css,
-// emotes.css, activate.css: `(max-width: 1024px), (pointer: coarse)`), a narrow window or a touch
-// screen's main pointer. A window with no pointer at all (a test runner's) is no touch screen, so it
-// counts as a computer.
+// R3156000 (#3156): where the Dev tools are offered, in the top bar of every menu screen since
+// R7327000. The Dev button shows on a computer alone: any window but a phone's or a tablet's, which
+// the game draws apart already (board.css, emotes.css, activate.css: `(max-width: 1024px),
+// (pointer: coarse)`), a narrow window or a touch screen's main pointer. A window with no pointer at
+// all (a test runner's) is no touch screen, so it counts as a computer.
 
 import { BREAKPOINT_PX, COARSE_POINTER_QUERY, upTo } from "../breakpoints.ts";
 

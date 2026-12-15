@@ -144,6 +144,24 @@ mod tests {
         s.play(ROLLBACK, json!({ "modes": modes }));
     }
 
+    /// §8.7 row 35 since #7203: both faces print Tradable, so a Trade swaps it for a draw at no mana.
+    #[test]
+    fn both_faces_print_tradable_and_trade_for_a_draw() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": { "hand": [{ "def": ROLLBACK, "radiant": radiant }, VANILLA], "library": [TIMMY, TIMMY] },
+            }));
+            let rollback = s.card(ROLLBACK).clone();
+            assert!(jackioh_engine::is_tradable(s.state(), &rollback), "radiant {radiant}: the face prints Tradable");
+            let mana = s.state().players.p1.mana.current;
+            s.trade(&rollback.id);
+            s.expect_events(json!(["traded", "shuffledIn", "drawn"]));
+            assert_eq!(s.hand(P1).len(), 2, "radiant {radiant}: one card went in and one came out");
+            assert_eq!(s.state().players.p1.mana.current, mana, "radiant {radiant}: at no mana");
+        }
+    }
+
     mod c_n35_rollback_the_script {
         use super::*;
 
