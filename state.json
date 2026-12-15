@@ -48106,6 +48106,13 @@
         "provider": "claude-1",
         "since": "2026-12-15T05:24:55Z"
       }
+    },
+    "7446": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-15T05:04:03Z",
+      "issue": 7439,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
