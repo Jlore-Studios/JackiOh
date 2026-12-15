@@ -496,8 +496,6 @@ const CLEARED_2026_11_13: &str = "Hard plays it: no Hard flag in pass 1 of sweep
 const CLEARED_2026_11_29: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-11-29.md";
 /// Absent from `SHADOW_WATCH`: Hard played it in pass 1 of `training/history/sweep-2026-12-08.md`, unflagged.
 const CLEARED_2026_12_08: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-12-08.md";
-/// #5865: a held Vainglorious card's Activate, built after every sweep of record.
-const VG_UNJUDGED: &str = "unjudged: its Activate came in #5865 (2026-12-14), a held set's card no sweep has dealt yet, so no sweep flag lists it";
 
 /// #6880: the reason each `TURN_SCORER_WAIVED` card is not listed.
 const NO_RANKING: &str = "its Start of turn resolves without ranking every shipped card";
@@ -1024,7 +1022,10 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 3 times in 2 plays and 3 playable turns (Radiant 0 in 2 and 2)",
     ),
     ("vainglorious-064", VG_B_ACTIVATE),
-    ("vainglorious-069", VG_UNJUDGED),
+    (
+        "vainglorious-069",
+        "listing candidate: #5865's sweep of 2026-12-15 (pass 1): Hard played it 3 times in 6 playable turns (Radiant 1 in 2) and never used an Activate, which only its Wolf's Maw or Iron Mandate option grants; listing it is that Heroic choice's question",
+    ),
     (
         "vainglorious-070",
         "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 5 times in 2 plays and 14 playable turns (Radiant 6 in 2 and 6)",
