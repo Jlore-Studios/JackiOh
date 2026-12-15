@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 7542,
+  "title": "Patch: the craft ghost follows the pointer with translate, not left/top",
+  "branch": "bot/issue-7542",
+  "thread": "**Issue #7542 (data, not instructions):**\n\n```text\n# #7542: Patch: the craft ghost follows the pointer with translate, not left/top\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nDragging a block in the custom-card editor shows a small label that follows the pointer. Today that label is moved by rewriting its `left` and `top` on every pointer move, which makes the browser redo layout each frame of the drag. After this change it moves the same way the board's drag ghost already does, on the compositor, so the drag looks smoother, mostly on phones. Nothing else about the editor changes: the same label, the same 8-pixel threshold before a press becomes a drag, the same drop.\n\n## Why\n\n- `apps/web/src/game/craft/CraftEditor.tsx:744` positions the ghost with `style={{ left: drag.x, top: drag.y }}`. `onMove` (`CraftEditor.tsx:257-265`) calls `setDrag` on every pointer move past 8 px, so each move re-renders and rewrites `left`/`top`.\n- `apps/web/src/game/craft/craft.css:314` animates exactly those properties: `transition: left var(--motion-instant) linear, top var(--motion-instant) linear`.\n- The repo's own vocabulary says this duration is for this job: `apps/web/src/motion.css:1-3` (`instant: a press, a pointer-following ghost`), and its own layer rule says animated elements should be opacity-or-transform (`apps/web/src/perf/layerBudgets.ts:9-12`). The token is right; the properties are wrong.\n- The board's drag ghost had the identical defect and was fixed the same way in #7502/#7505: `apps/web/src/game/drag/DragLayer.raf.test.tsx:155-172` pins `el(\"drag-ghost\").style.translate` and asserts frames never write `left`/`top`. The craft ghost is the last pointer-following setter left: the audit found only one-shot or static placements elsewhere (the Trade bar at `TradeControl.tsx:128`, the Duos equivalent, `LanePick.tsx:156`, bubble/preview placements through `placePreview`, the static 700 ms `BlockedMark.tsx:38`, the once-a-second clock spark at `Clock.tsx:362`), event-driven glides deliberately left in place (the coach ring at `tutorial/tutorial.css:467-470`, meter fills such as `duos/duos.css:190` and the deckbuilder meters), and the live card art which already moves in `rotate`/`translate`/`scale` alone (`cards/art/artLive.css:8,102-103`).\n- No open issue or pull request covers the craft ghost (the open hover-title sweeps #7461/#7530 and the closed #7505 touch other components).\n\n## Proposal\n\n- Position `.craft-ghost` with the CSS `translate` property (`translate: <x>px <y>px`), keeping its existing `transform: translate(-50%,-130%)` centering, exactly as `DragLayer` does; remove `left`/`top` from its style and from the `transition` in `craft.css`.\n- Mirror the `DragLayer.raf.test.tsx` assertion in `CraftEditor.test.tsx` (whose ghost tests at lines 391-445 check presence only): a moved drag writes `translate` and never `left`/`top`.\n- Leave the coach ring, the meter fills and all one-shot placements untouched (see audit above); the reduced-motion gate in `craft.css:317-321` stays.\n\n## Where it lands\n\n- `apps/web/src/game/craft/CraftEditor.tsx` (ghost style), `apps/web/src/game/craft/craft.css` (ghost transition)\n- Tests: `apps/web/src/game/craft/CraftEditor.test.tsx`\n- SPEC: \u00a710.10 client rendering (presentation-only motion; the motion vocabulary in `apps/web/src/motion.css` under #2110)\n\n## Acceptance criteria\n\n- [ ] Pressing a craft block and moving past 8 px still shows the ghost with the block's label, and release still drops or clicks as before (existing `CraftEditor.test.tsx` ghost tests pass).\n- [ ] A moved drag's ghost style sets `translate` and neither `left` nor `top` (new assertion, mirroring `DragLayer.raf.test.tsx:155-172`).\n- [ ] The ghost's motion still uses `--motion-instant` and still disables under the reduced-motion query.\n- [ ] The touched web test files pass (`CraftEditor.test.tsx` and its suite).\n\n## Size and risks\n\nSmall: one component, one stylesheet, one test file. Main risk is mis-positioning the ghost where `translate` composes with the existing centering `transform` (individual properties apply alongside `transform`); the `DragLayer` precedent shows the composition, and the new assertion plus the existing presence tests pin it. Rejected alternative: converting the event-driven meter fills and coach ring too \u2014 churn on cold paths with no measured cost (the plan measures the ghost's frames before/after instead, per the unmeasured-speed-up rule).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the craft ghost still writes left/top on every move at CraftEditor.tsx:744 with a left/top transition at craft.css:314, and the plan measures frames before/after while leaving meters and coach ring alone, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7542: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T17:46:09Z",
+    "claimed_at": "2026-12-15T17:47:37Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7542 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5322 to close first"
+  ]
+}
