@@ -72539,41 +72539,6 @@
           "provider": "claude-8"
         },
         "difficulty": "hard",
-        "done_at": "2026-11-25T05:05:25Z",
-        "every": 5,
-        "findings": 0,
-        "head": "8988a6ed261256b84bbdecf975155075d16f5998",
-        "issue": 4801,
-        "merged_at": "2026-11-25T02:05:05Z",
-        "n": 520,
-        "pr": 4875,
-        "queued_at": "2026-11-25T02:05:05Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/45549951118",
-        "sha": "69bc0fc88b5f452b16c213077c51538a3f3e80d3",
-        "started_at": "2026-11-25T04:54:37Z",
-        "status": "done",
-        "title": "Patch: a wrap-up that fired before the beam still leaves the AI a line when its first root move carries a surcharge, so it does not end its turn by fallback",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-8"
-        },
-        "difficulty": "hard",
         "done_at": "2026-11-25T05:04:48Z",
         "every": 5,
         "findings": 0,
@@ -76040,7 +76005,9 @@
           "provider": "muse-2"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-15T23:57:50Z",
         "every": 5,
+        "findings": 0,
         "head": "9c12ae22037c8ea221cf21ecf6f75a25542be9bc",
         "issue": 7581,
         "merged_at": "2026-12-15T23:50:30Z",
@@ -76053,12 +76020,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:4ef29c81-1797378660",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49677841830",
         "sha": "824655f4a0a1ccf2dcd36980f318a02cad62e268",
         "started_at": "2026-12-15T23:51:26Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the dashboard shares one fetch-with-timeout and one slash helper",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1020
