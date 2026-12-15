@@ -45534,7 +45534,9 @@
     "7386": {
       "action": "revise",
       "asks": [],
+      "audit_tier": "",
       "ci_early": true,
+      "ci_fixed_head": "9bd8aede16cdf1311eeb31a24c182353b684772a",
       "ci_fixes": 1,
       "ci_on_head": true,
       "ci_reruns": {
@@ -45558,7 +45560,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-15T01:08:46Z",
+      "feedback_since": "2026-12-15T01:51:05Z",
       "forced": false,
       "handoff": {
         "at": "2026-12-15T01:11:04Z",
@@ -45602,7 +45604,7 @@
         "provider": "claude-6",
         "run": "49435609355"
       },
-      "source": "ci",
+      "source": "",
       "started_at": "2026-12-15T01:51:05Z",
       "stop_requested": false,
       "taken_asks": [],
