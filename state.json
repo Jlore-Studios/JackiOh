@@ -77393,6 +77393,10 @@
       "7501": {
         "at": "2026-12-15T12:46:38Z",
         "why": "Confirmed ROOTS scans only game and cards (touchTitles.test.ts:26) while 156 title sites including ReplayToolbar shortcuts sit outside the scan, so extend the proven repeat-miss guard with one line each and fold into #7461 if it already expands ROOTS"
+      },
+      "7502": {
+        "at": "2026-12-15T12:46:47Z",
+        "why": "Confirmed the ghost writes left and top each frame (DragLayer.tsx:335) with will-change left top (drag.css:134), so move the position to translate with behaviour identical and measure frame cost before and after on a throttled phone"
       }
     },
     "auto_approved": [
