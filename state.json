@@ -74033,41 +74033,6 @@
     "checks": [
       {
         "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-23T08:22:06Z",
-        "every": 5,
-        "findings": 0,
-        "head": "87012745949d1710da6fb17be0b0a0c7ca905371",
-        "issue": 4555,
-        "merged_at": "2026-11-23T08:09:36Z",
-        "n": 475,
-        "pr": 4571,
-        "queued_at": "2026-11-23T08:09:36Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/45136912573",
-        "sha": "44439387fb6afa3242ffb440cd1fca510d73ed71",
-        "started_at": "2026-11-23T08:13:42Z",
-        "status": "done",
-        "title": "Patch: daily super run failed",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
           "provider": "muse",
@@ -77546,7 +77511,9 @@
           "provider": "claude-1"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-15T13:12:16Z",
         "every": 5,
+        "findings": 0,
         "head": "5bbd5022095af90a517d9227bbef68fdf3fb921e",
         "issue": 7453,
         "merged_at": "2026-12-15T13:00:57Z",
@@ -77559,12 +77526,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:93b55fad-1797339869",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49546803355",
         "sha": "b038c896be9c08b9b902fc93e6144eee830614b4",
         "started_at": "2026-12-15T13:05:23Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: card audit wave 3 holds Felinors vs Humans, Infinite Assault and Stinkyscape++ to SPEC \u00a78",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 975
