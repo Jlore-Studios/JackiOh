@@ -572,6 +572,12 @@ fn hand_card_view(state: &GameState, judging: Judging, card: &CardInstance, view
     view
 }
 
+/// R7580003: a Buffed Marketplace lot's card, off the state, as its buy would add it to `viewer`'s hand
+/// (`marketplace::marketplace_view`).
+pub(crate) fn offered_card_view(state: &GameState, card: &CardInstance, viewer: PlayerId) -> CardView {
+    hand_card_view(state, crate::subsystems::feng_shui::judging(state), card, viewer)
+}
+
 /// B5 E14, R399, R243: a copier's Spell text (`CardView.copies`) as it reads, where R399 shows it (owner's
 /// hand, resolving).
 fn with_copies(mut view: CardView, state: &GameState, card: &CardInstance) -> CardView {
