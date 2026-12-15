@@ -46105,6 +46105,13 @@
     "7408": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T01:58:00Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "No rule from 1 to 5 holds: this is a single-crate server refactor, one helper and three call-site edits in about 3 files, with no engine, AI or migration change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
