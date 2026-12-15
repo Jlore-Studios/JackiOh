@@ -78639,7 +78639,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7526": {
+        "at": "2026-12-15T16:18:44Z",
+        "why": "Play all four handicap rotations through the binary (fuzz.rs:4601, fuzz_json.rs:56) as Duos already does; skip the new unit pin since r183 at fuzz.rs:7365 already holds seeds 1-4."
+      }
+    },
     "auto_approved": [
       "2026-12-14T15:28:45Z",
       "2026-12-14T15:28:48Z",
