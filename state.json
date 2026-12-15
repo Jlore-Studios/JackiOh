@@ -49320,6 +49320,13 @@
     "7595": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49669582489",
+        "model": "sonnet",
+        "provider": "claude-8",
+        "since": "2026-12-15T23:07:27Z",
+        "until": "2026-12-15T23:37:27Z"
+      },
       "difficulty_by": {
         "at": "2026-12-15T23:07:19Z",
         "difficulty": "medium",
