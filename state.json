@@ -46889,16 +46889,24 @@
         ],
         "builder": "claude",
         "built_by": "claude-7",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "crates/tools/README.md"
+          ],
+          "from": "0f3e7dd89b95acfa77cb350a14b19cf1bf9dca71",
+          "main": "445dedd0c88c7190ed832b579c9c83e719d8bcf8"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-7",
-            "run": "49541566583",
+            "run": "49580008095",
             "tier": "strong"
           }
         ],
-        "sha": "0f3e7dd89b95acfa77cb350a14b19cf1bf9dca71",
+        "sha": "04588aa881da648acfcdcbcce1b5eb51180be737",
         "tiers": {
           "claude": "strong"
         }
