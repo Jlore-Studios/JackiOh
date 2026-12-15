@@ -49362,6 +49362,8 @@
       "taken_asks": []
     },
     "7598": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T21:58:59Z",
@@ -49375,8 +49377,11 @@
         "trail": "- (empty - waiting for background comments-check result)\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dashboard shares one fetch-with-timeout and one slash helper\"} -->\n- ## What changed and why\n- The dashboard had two spellings of one timeout race (`apiRequest` in `apps/admin/src/api.ts` and `send` in `apps/admin/src/auth.ts`, each its own `AbortController` + `setTimeout` + double `Promise.race`) and its own copy of the `#4009` slash-trim loop also living in `apps/web/src/net/navigate.ts`. \u2026\n- - New `apps/admin/src/fetchWithTimeout.ts`: one fetch-plus-body-text race on the caller's timeout, answering `{ status, text }`. `apiRequest` and `send` both run over it; each caller's error mapping is untouched (`ApiUnreachableError` + `refusalOf` in `api.ts`; `AuthError(\"network\")` + `refusal`/`s\u2026\n- - New import-free `apps/web/src/wire/trailingSlashes.ts` holding the `#4009` char loop byte-for-byte. `navigate.ts` re-exports it (existing importers need no edit); `apps/admin/src/wire.ts` re-exports it and `auth.ts` imports it from `./wire.ts`, so the dashboard's one rule (only import-free web mo\u2026\n- - New tests in the dashboard's existing unit-test style: `fetchWithTimeout.test.ts` (abort on timeout, hung body read times out, timer count zero after success and after timeout) and `trailingSlashes.test.ts` (slashes, no-slash, empty stays empty, 100k slash run terminates).\n- - One-sentence `apps/admin/README.md` touch-up: the \"one rule\" paragraph now names the slash module.\n- - SPEC: none (behavior-neutral refactor, no rule or number changes).\n- ## How it was tested\n- - `cargo run --release -p jackioh-tools -- comments check`: 11 units under their ceilings.\n- - `cargo fmt --check`: clean.\n- - `pnpm exec vitest run --project admin`: 499 passed (includes the `api.test.ts` timeout case and `auth.test.ts` timeout case now passing through the helper, plus the 3 new helper tests).\n- - `pnpm exec vitest run --project web src/wire/trailingSlashes.test.ts src/net/navigate.test.ts`: 22 passed across 3 files (includes the 2 new trim tests).\n- - `pnpm --dir apps/admin typecheck` and `pnpm --dir apps/web typecheck`: clean.\n- - `pnpm exec eslint` on all 9 touched files: clean.\n- - Grep confirmation: no `Promise.race` in `api.ts`/`auth.ts`; the only slash char-loop is in `trailingSlashes.ts`.\n- ## Decisions made (task left these open)\n- - Helper answers `{ status, text }`, not parsed JSON: `send`'s old stalled/malformed-body swallow becomes a local `JSON.parse`-to-null, so the body race exists once inside the helper. Side effect, pinned by new tests: a hung provider body now surfaces as `AuthError(\"network\")` instead of null-json;\u2026\n- - Helper takes `timeoutMs` plus the caller's timeout error (factory or instance); both callers keep passing `*_TIMEOUT_SECONDS * MS_PER_SECOND` from generated `serverConfig.ts` (rule 9), keeping the helper unit-testable with tiny timeouts.\n- - Same-shaped races in `apps/web/src/net/api.ts`, `net/auth.ts`, and `apps/edge/src/alerts.ts` deliberately left alone (different error types/callers; unifying them would change behavior the issue excludes).\n- - Pass-2 fix choice: the only red finding was comment density, so I deleted the comments pass 1 added in `apps/admin` (helper/test headers, two new `auth.ts` doc comments) instead of touching any ceiling; the `#4009` comment stays with the loop in `apps/web` as the acceptance criteria require.\n- ## Findings\n- - **Blocking `checks` (comments density, apps/admin over the 75992 ppm ceiling): held.** The branch added net comment bytes. Fixed honestly by removing the added comments in `apps/admin` (no ceiling raised, no test touched). Verified: `comments check` now reports all 11 units under their ceilings.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7581 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7581/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7581,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T23:16:05Z",
         "from_run": "49657791548",
         "gates": [
           {
@@ -49504,7 +49509,14 @@
         "source": "build",
         "until": "2026-12-15T23:45:11Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-15T23:15:11Z",
+      "run_id": "pending:cfed9363-1797376543",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-15T23:16:05Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -49518,9 +49530,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T23:12:28Z",
+    "at": "2026-12-15T23:16:05Z",
     "url": "",
-    "what": "plan #7597 on muse-4"
+    "what": "review #7598 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-15T23:00:21Z",
