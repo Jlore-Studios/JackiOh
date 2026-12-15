@@ -49580,6 +49580,8 @@
       "taken_asks": []
     },
     "7607": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T23:20:20Z",
@@ -49593,8 +49595,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the shared card-bar hover grace leaves the Duos config\"} -->\n- Moved the shared card-bar hover grace out of the Duos config and next to the hook that consumes it.\n- **What changed:** `CARD_BAR_HOVER_GRACE_MS = 350` is now exported from [cardBar.ts](/home/runner/work/_temp/work/item-7597/apps/web/src/game/cardBar.ts) beside `useCardBarFocus`; `DUOS_HOVER_GRACE_MS` is deleted from [config.ts](/home/runner/work/_temp/work/item-7597/apps/web/src/duos/config.ts); [\u2026\n- **How I tested it (commands I ran, output I saw):**\n- - `pnpm --dir apps/web exec vitest run src/game/cardBar.test.ts src/duos/CardActions.test.tsx src/game/TradeControl.test.tsx` \u2014 3 files, 27 tests, all green, test files unmodified. The first attempt failed because the WASM engine wasn't built (`Failed to resolve import \"./pkg/jackioh_wasm.js\"`), so\u2026\n- - `pnpm --dir apps/web typecheck` \u2014 clean; `pnpm exec eslint` on the four touched files \u2014 clean.\n- - `cargo fmt --check` \u2014 clean. No Rust touched, so no clippy/cargo-test scope; no ruling added or cited, so no `spec check`.\n- - `grep DUOS_HOVER_GRACE_MS apps/web/src` \u2014 no hits; `git status` shows only the four intended files.\n- **Decisions the issue didn't settle:** none \u2014 I followed the plan exactly and the code matched it, so there were no judgement calls left and no rejected alternatives.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7597 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7597/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7597,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T23:48:43Z",
         "from_run": "49672717983",
         "gates": [
           {
@@ -49718,7 +49723,14 @@
         "source": "build",
         "until": "2026-12-16T00:17:40Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-15T23:47:40Z",
+      "run_id": "pending:df11c38c-1797378500",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-15T23:48:43Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -49732,9 +49744,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T23:43:48Z",
+    "at": "2026-12-15T23:48:43Z",
     "url": "",
-    "what": "build #7579 on claude-8"
+    "what": "review #7607 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-15T23:40:13Z",
