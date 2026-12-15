@@ -48790,6 +48790,13 @@
         "sha": "db5447745428644edd3b111a55457749305f469f",
         "tiers": {}
       }
+    },
+    "7451": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-15T04:27:07Z",
+      "issue": 7414,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
