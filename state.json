@@ -49187,6 +49187,8 @@
       }
     },
     "7466": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T07:43:51Z",
@@ -49200,8 +49202,11 @@
         "trail": "- Bash: {\"command\": \"head -c 1500 .bot-notes.md | head -40; grep -n \\\"TryAgainButton\\\" -r apps/web/src --include=*.tsx -l; sed -n 1,80p apps/web/src/auth/AccountError.tsx\"}\n- Bash: {\"command\": \"cd apps/web/src; grep -n \\\"loadError\\\\|setLoadError\\\\|messageOf\\\\|readFailureOf\\\\|challengeDecksRetry\\\\|^import\\\" together/ChallengeDialog.tsx; grep -n \\\"export function readFailureOf\\\" \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7460/apps/web/src; sed -n 555,600p net/api.ts; sed -n 90,125p together/ChallengeDialog.tsx; sed -n 255,285p together/ChallengeDialog.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7460/apps/web/src; python3 - <<'E'\\np='together/ChallengeDialog.tsx'\\ns=open(p).read()\\ns=s.replace('import { withSession } from \\\"../net/gate.ts\\\";'\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7460/apps/web/src; sed -n 155,190p routes/play.tsx; sed -n 765,776p routes/play.tsx; grep -n \\\"messageOf\\\" routes/play.tsx|head -3; grep -n \\\"failed\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7460/apps/web/src; sed -n 172,192p routes/QueuePanel.tsx; sed -n 866,882p lobby/LobbyScreen.tsx; grep -n \\\"^import\\\" routes/QueuePanel.tsx | head -30\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7460/apps/web/src; grep -rn \\\"exactOptional\\\" ../tsconfig*.json ../../../tsconfig*.json 2>/dev/null; python3 - <<'E'\\ndef sub(p, pairs):\\n s=open(p).\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7460/apps/web/src; python3 - <<'E'\\np='auth/AccountError.tsx'\\ns=open(p).read()\\ns=s.replace(''' testId,\\n className,\\n}: {\\n wait: number;\\n onRetry\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7460/apps/web/src; sed -n 75,90p daily/NewDailyDialog.tsx; sed -n 166,180p daily/DailyRoute.tsx; sed -n 70,90p together/ChallengeDialog.tsx; grep -n \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7460/apps/web/src; grep -n \\\"export function attempt\\\" -B3 -A15 net/errors.ts; sed -n 60,72p daily/DailyFields.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7460/apps/web/src; python3 - <<'E'\\np='daily/DailyFields.tsx'\\ns=open(p).read()\\ndef r(a,b):\\n global s\\n assert a in s,a\\n s=s.replace(a,b)\\nr('impo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7460; sed -i 's|import { attempt, messageOf } from \\\"../net/errors.ts\\\";|import { attempt } from \\\"../net/errors.ts\\\";|' apps/web/src/daily/DailyFiel\u2026\n- said: Clean. Now tests; look at how each test file mocks things.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7460/apps/web/src; sed -n 795,840p routes/practice.test.tsx; grep -n \\\"decksRetry\\\\|challengeDecksRetry\\\" together/ChallengeDialog.test.tsx routes/pl\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7460/apps/web/src; sed -n 1,100p together/ChallengeDialog.test.tsx; echo =====; sed -n 890,925p routes/play.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7460/apps/web/src; sed -n 670,735p lobby/LobbyScreen.test.tsx; grep -n \\\"^import\\\" lobby/LobbyScreen.test.tsx | head -30; echo ====; grep -n \\\"decks\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7460/apps/web/src; grep -n \\\"export function refusal\\\" -A15 test/stubServer.ts; sed -n 95,130p daily/DailyRoute.test.tsx; sed -n 375,420p daily/Daily\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7460/apps/web/src; grep -n \\\"details\\\" net/api.ts | head -20; grep -n \\\"429\\\\|rate_limited\\\" test/stubServer.ts routes/play.test.tsx lobby/LobbyScree\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7460/apps/web/src; sed -n 112,140p net/api.ts; sed -n 1,60p routes/play.test.tsx | grep -n \\\"getDecks\\\\|vi.mock\\\\|ApiRequestError\\\"; grep -n \\\"ApiReq\u2026\n- said: Now write tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7460/apps/web/src; python3 - <<'E'\\nRATE = '''{ status: 429, body: { error: { code: \\\"rate_limited\\\", message: \\\"Too many requests.\\\", details: { ret\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7460/apps/web; grep -n \\\"to:\\\\|to(\\\\|to =\\\" src/test/stubServer.ts | head -3; pnpm exec prettier --write src/together/ChallengeDialog.test.tsx src/lo\u2026\n- said: No prettier; run tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7460; pnpm exec vitest run --project web apps/web/src/together/ChallengeDialog.test.tsx apps/web/src/routes/play.test.tsx apps/web/src/lobby/LobbyScr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7460/apps/web/src; python3 - <<'E'\\np='routes/play.test.tsx'\\ns=open(p).read()\\na=s.index(' it(\\\"R192 a rate-limited decks read')\\nb=s.rindex('});')\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7460; pnpm exec vitest run --project web apps/web/src/routes/play.test.tsx 2>&1 | grep -E \\\"Tests|FAIL|\\u2717|\\u00d7\\\"; pnpm --dir apps/web typecheck\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7460; cargo jackioh patches check 2>&1 | tail -3; cargo jackioh comments check 2>&1 | tail -3\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the decks-read Try-agains wait out a rate limit instead of re-firing at once\"} --> A rate-limited decks read on the challenge-send dialog, the queue panel, the lobby and the daily screens now holds Try again behind a countdown. Any other failure (offlin\u2026"
       },
       "issue": 7460,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T08:16:32Z",
         "from_run": "49490612161",
         "gates": [
           {
@@ -49325,7 +49330,11 @@
         "source": "build",
         "until": "2026-12-15T08:44:02Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-15T08:14:02Z",
+      "run_id": "pending:b5df5d31-1797322534",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16856428885,
@@ -49343,6 +49352,9 @@
         "provider": "claude-1",
         "run": "49490612161"
       },
+      "started_at": "2026-12-15T08:16:32Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -49356,9 +49368,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T08:11:11Z",
+    "at": "2026-12-15T08:16:32Z",
     "url": "",
-    "what": "suggestions (ai) on muse-4"
+    "what": "review #7466 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-15T07:55:07Z",
