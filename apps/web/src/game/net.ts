@@ -608,6 +608,13 @@ export const ACTION_UNCONFIRMED_ERROR =
 /** The error line when the server closes the match socket with no reason of its own (`routes/match.tsx` shows its own words, not this). */
 export const SOCKET_REFUSED_ERROR = "the server refused this match socket";
 
+/**
+ * The error line when a tap finds the match socket down: the move was not sent because there is
+ * no connection. Its `errorCode` stays "offline". Shared with `duos/socket.ts` so the sentence,
+ * its code and its translation stay in step.
+ */
+export const NOT_CONNECTED_ERROR = "not connected to the match";
+
 /** Unique within a tab and across reconnects; well under `MAX_NONCE_LENGTH` (128). */
 export function nextNonce(): string {
   nonceCounter += 1;
@@ -1050,7 +1057,7 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
         // down: the first move may have landed, and the warning stays until an answer or a live send.
         if (unanswered !== null || snapshot.error === ACTION_UNCONFIRMED_ERROR) return;
         // Do not replay an intent formed against an older view.
-        patch({ error: "not connected to the match", errorCode: "offline" });
+        patch({ error: NOT_CONNECTED_ERROR, errorCode: "offline" });
         return;
       }
       const nonce = nextNonce();
