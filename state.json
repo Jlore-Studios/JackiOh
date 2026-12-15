@@ -52579,15 +52579,8 @@
       "taken_asks": []
     },
     "7554": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49621600666",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-15T19:02:13Z",
-        "until": "2026-12-15T19:32:13Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T19:02:00Z",
         "difficulty": "medium",
@@ -52606,10 +52599,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd apps/web/src; sed -n 855,885p game/net.ts; sed -n 318,340p duos/socket.ts; grep -n \\\"ACTION_UNCONFIRMED_ERROR\\\" game/net.ts duos/socket.ts | head; grep -n \\\"nonce\\\" game/net.test.ts |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7554/apps/web/src; sed -n 1605,1700p game/net.test.ts; sed -n 850,935p duos/socket.test.ts; grep -n \\\"type: \\\\\\\"error\\\\\\\"\\\" game/net.ts duos/*.ts wir\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7554; sed -n 495,508p apps/web/src/game/net.ts; sed -n 120,133p apps/web/src/duos/socket.ts; cat spec/rulings/R6914000.md | head -30; ls spec/pending\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7554; git log --oneline -3 --grep=7516; git log -1 --format=%h --grep=\\\"7516\\\" | xargs -I{} git show --stat {} | head -20; ls spec/pending | wc -l; c\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7554/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Same shape as #7516's ack fix, no new ruling.** #7516 (commit 12461a233) touched only the four fil\u2026\n- said: I rate this medium, and the plan is in `.bot-plan.md`. It changes only the two web clients' `error` handlers and their test files, with no engine, AI, migration or cross-crate change. I haven't run any tests or checks. <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Two web clients' `error` handlers and\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-15T18:59:13Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -52622,9 +52614,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-15T18:55:43Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49621600666",
+      "run_id": "pending:12fea3c9-1797361510",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T18:59:13Z",
+      "started_at": "2026-12-15T19:06:06Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -52632,9 +52624,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T19:04:52Z",
+    "at": "2026-12-15T19:06:06Z",
     "url": "",
-    "what": "revise #7538 on claude-8"
+    "what": "build #7554 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-15T18:41:17Z",
