@@ -14,6 +14,7 @@ import { CatalogContext, lookupFromDefs } from "./catalog.ts";
 import { testid, type Highlight } from "./contract.ts";
 import Game, { GAME_HOST_ATTRIBUTE, GAME_SCROLL_LOCK_ATTRIBUTE, sameHighlight } from "./Game.tsx";
 import { resultReason } from "./Result.tsx";
+import { NOT_CONNECTED_ERROR } from "./net.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { baseView, card, emptySide, faceDownBackrow, faceUpBackrow, pendingFor, unit, waitingPending, withEvents } from "../test/fixtures.ts";
 import { foldedReplaySteps } from "../test/replay.ts";
@@ -1066,7 +1067,7 @@ describe("R3060000 a repeat of one intent against one view is sent once", () => 
     expect(onAction).toHaveBeenCalledTimes(2);
 
     // An offline send is an error too.
-    rerender(board("not connected to the match"));
+    rerender(board(NOT_CONNECTED_ERROR));
     clickEndTurn();
     expect(onAction).toHaveBeenCalledTimes(3);
   });

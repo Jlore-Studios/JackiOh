@@ -521,7 +521,12 @@ pub async fn list_replays(app: &Arc<App>, req: Req) -> ApiResult {
         .filter(|opponent| !opponent.is_empty())
         .map(str::to_string)
         .collect();
-    let profiles: Vec<Profile> = tx.profiles_get_many(&opponents).await?;
+    let profiles: IndexMap<String, Profile> = tx
+        .profiles_get_many(&opponents)
+        .await?
+        .into_iter()
+        .map(|found| (found.id.clone(), found))
+        .collect();
     tx.commit().await?;
 
     let mut replays = Vec::with_capacity(entries.len());
@@ -538,11 +543,7 @@ pub async fn list_replays(app: &Arc<App>, req: Req) -> ApiResult {
             portraits: portraits_of(entry.portraits),
             opponent: ReplayOpponent {
                 profile_id: opponent.to_string(),
-                username: profiles
-                    .iter()
-                    .find(|found| found.id == opponent)
-                    .map(Profile::username)
-                    .unwrap_or_default(),
+                username: profiles.get(opponent).map(Profile::username).unwrap_or_default(),
             },
             unavailable: known_refusal(app, entry, now),
             format: entry.format,
