@@ -49989,6 +49989,13 @@
         "sha": "7e29c866169aeef92938e54446e61bf6f2567c30",
         "tiers": {}
       }
+    },
+    "7477": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-15T08:46:21Z",
+      "issue": 7468,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
