@@ -46834,10 +46834,12 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "at": "2026-12-15T13:42:10Z",
+        "at": "2026-12-15T17:06:19Z",
         "built_by": "claude-7",
         "by": "`claude` (strong)",
-        "sha": "0f3e7dd89b95acfa77cb350a14b19cf1bf9dca71"
+        "carried_from": "0f3e7dd89b95acfa77cb350a14b19cf1bf9dca71",
+        "resolved_by": "`claude` (strong)",
+        "sha": "04588aa881da648acfcdcbcce1b5eb51180be737"
       },
       "cross_rounds": 0,
       "died": 0,
