@@ -864,7 +864,10 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
         return;
       }
       case "ack":
-        unanswered = null;
+        // R6914000: only the ack answering the pending send clears it; an ack for an older send
+        // leaves the newer one pending, so a later drop still warns. The patch stays unconditional:
+        // an ack clears the refusal on screen even with nothing pending.
+        if (frame.nonce === unanswered) unanswered = null;
         patch({ ack: { nonce: frame.nonce, seq: frame.seq }, error: null, errorCode: null });
         return;
       case "error":
