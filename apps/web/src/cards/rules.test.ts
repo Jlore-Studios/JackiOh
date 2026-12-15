@@ -302,6 +302,8 @@ const TRIGGERS: readonly TriggerTermId[] = [
   "Evolves when",
   // R5236030: Felinors vs Humans' Endless Evolve, §6.2's.
   "Endless Evolve",
+  // R5865010: Vainglorious' Cast on Discard, §6.2's.
+  "Cast on Discard",
 ];
 
 /** R512: §6.1's statuses that are not keyword kinds. */
