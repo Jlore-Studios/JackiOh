@@ -75625,7 +75625,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7467": {
+        "at": "2026-12-15T08:21:39Z",
+        "why": "Confirmed the duplication on main: hole_play_findings and void_play_findings at crates/engine/src/testkit/invariants.rs:3061 and :3242 share one loop, as do the standing pair at :3095 and :3275, with all ids and messages kept."
+      }
+    },
     "auto_approved": [
       "2026-12-14T07:27:36Z",
       "2026-12-14T07:37:24Z",
