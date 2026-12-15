@@ -3,7 +3,8 @@
 //! controller's Unit, the hook reads the defender (`ally_attacked_of`) and, if it has Taunt through the
 //! layers (§10.4), gives it a +{buff} Attack buff (kept, R78) before combat, so the strike back reads it
 //! (R94). Two attacks stack two buffs. An attack on the hero or a forced attack wakes nothing (R121); a
-//! trap that re-aims the attack leaves this side's hooks asleep.
+//! trap that re-aims the attack onto the attacker's own side leaves this side's hooks asleep, and one that
+//! re-aims it onto another of this side's Units hands the hook that Unit (R1849008).
 
 use jackioh_engine::prelude::*;
 
@@ -93,6 +94,15 @@ mod tests {
         }
 
         #[test]
+        fn r1849008_with_taunt_it_buffs_itself_when_attacked() {
+            let mut s = board(false, json!([]), json!([VANILLA]));
+            let arm = s.unit_at(P1, 1);
+            s.card_mut(&arm.id).granted_keywords.push(Keyword::Taunt);
+            s.attack(s.unit_at(P2, 1), &arm);
+            assert_eq!(attack_of(&s, &arm), 3 + 2);
+        }
+
+        #[test]
         fn a_forced_attack_gives_nothing() {
             let mut s = board(false, json!([MOTHS]), json!([VANILLA]));
             let moths = s.unit_at(P1, 2);
@@ -156,6 +166,15 @@ mod tests {
             let menace = s.unit_at(P1, 2);
             s.attack(s.unit_at(P2, 1), &menace);
             assert_eq!(attack_of(&s, &menace), 14);
+        }
+
+        #[test]
+        fn r1849008_with_taunt_it_buffs_itself_by_5_when_attacked() {
+            let mut s = board(true, json!([]), json!([VANILLA]));
+            let arm = s.unit_at(P1, 1);
+            s.card_mut(&arm.id).granted_keywords.push(Keyword::Taunt);
+            s.attack(s.unit_at(P2, 1), &arm);
+            assert_eq!(attack_of(&s, &arm), 6 + 5);
         }
     }
 }

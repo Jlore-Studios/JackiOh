@@ -1949,7 +1949,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     (
         c109_xxfreshjack::ID,
         "fragment:xxfreshjack-reads-the-busted-complexity-level",
-        c109_xxfreshjack::script_v0_6_6h,
+        c109_xxfreshjack::script_before_5559,
     ),
     // #5560 (R5560000): the seven random fuses before they drew only their pools' simplest cards, each
     // kept until the fragment that ships the change does (R4779000).

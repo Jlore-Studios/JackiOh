@@ -99,10 +99,10 @@ mod tests {
     fn damage_and_resources_read_through_param() {
         let mut s = field_on_top(false);
         set_param(s.card_mut(ID), "damage", 3);
-        set_param(s.card_mut(ID), "resources", 1);
+        set_param(s.card_mut(ID), "resources", 2);
         s.start_turn();
         s.expect_health(P1, 27).expect_health(P2, 27);
-        assert_eq!(crate::resources_in_hand(&s, P1).len(), 1);
+        assert_eq!(crate::resources_in_hand(&s, P1).len(), 2);
     }
 
     #[test]
