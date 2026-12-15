@@ -1,5 +1,5 @@
 //! SPEC §8.13 IA #161 Defense in Depth (R4577000).
-//! The declared Armor, then the declared extra when any Unit has Taunt, read through the layers
+//! The declared Armor, then the declared extra when any of its controller's Units has Taunt, read through the layers
 //! (R4591006) so a Unit in Defense Position counts (§4.1).
 
 use jackioh_engine::effects::gain_hero_armor;

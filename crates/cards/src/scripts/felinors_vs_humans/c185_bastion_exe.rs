@@ -21,7 +21,7 @@ fn bastion() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The same script: the Radiant face's Armor 10 is catalog data.
+    // The same script: the Radiant face's Armor 6 is catalog data.
     let base = bastion();
     let radiant = base.clone();
     CardScripts { base, radiant }
