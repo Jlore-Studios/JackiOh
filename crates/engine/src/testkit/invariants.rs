@@ -4808,6 +4808,10 @@ impl InvariantMonitor {
                     landed.push((*controller, *row, *lane));
                     arrived.push(instance_id);
                 }
+                // R5865941: a Unit moved onto a zone may cover, and uncover, what stands there.
+                GameEvent::UnitMoved {
+                    player, row, to_lane, ..
+                } => landed.push((*player, *row, *to_lane)),
                 GameEvent::Animated {
                     player, unit_lane, ..
                 } => landed.push((*player, Row::Units, *unit_lane)),

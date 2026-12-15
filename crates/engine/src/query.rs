@@ -1240,8 +1240,9 @@ fn forecast_attack(
     attacker: &CardInstance,
     target: &AttackTarget,
 ) -> (AttackForecast, AttackDeaths) {
-    let mine = unit_view(state, attacker);
+    let mut mine = unit_view(state, attacker);
     let attacker_size = mine.attack + mine.health;
+    mine.attack += crate::items::next_ramp_bonus(state, attacker);
     let DamageTarget::Unit { instance: defender } = target else {
         // A hero never strikes back: R44's projection of the blow is the whole of it.
         let kills = is_lethal(state, attacker, target);
@@ -1430,7 +1431,7 @@ fn hero_sweep(state: &GameState, attacker: &CardInstance, target: &AttackTarget)
     if crate::scripts::flags_of(state, attacker).sweep_lane.is_none() {
         return Vec::new();
     }
-    let attack = unit_view(state, attacker).attack;
+    let attack = unit_view(state, attacker).attack + crate::items::next_ramp_bonus(state, attacker);
     let pools = &mut ProjectedPools::default();
     crate::damage::project_hit(state, Some(attacker), target, attack, pools);
     let poisons = unit_has(state, attacker, KeywordKind::Poisonous);
