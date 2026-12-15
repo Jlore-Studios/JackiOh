@@ -49772,6 +49772,13 @@
     "7485": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49521996531",
+        "model": "sonnet",
+        "provider": "claude-3",
+        "since": "2026-12-15T10:51:11Z",
+        "until": "2026-12-15T11:21:11Z"
+      },
       "difficulty_by": {
         "at": "2026-12-15T10:51:01Z",
         "difficulty": "medium",
