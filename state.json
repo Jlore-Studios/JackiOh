@@ -48675,6 +48675,13 @@
     "7458": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T07:33:34Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Web-only presentational change through two face components plus call sites: no engine rules, AI, cross-crate design, migration, or large file count."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
