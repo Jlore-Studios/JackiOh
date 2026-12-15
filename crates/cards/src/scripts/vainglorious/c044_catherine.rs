@@ -1,8 +1,10 @@
-//! SPEC §8.16 VG #44 Catherine (R5865100, R5865020, R5865400, R5865403, R5865451, R5865452; §6.3, R2396000).
-//! Heroic; Mighty's premium is Tribute 3 (Radiant 1). When it attacks, it Vanillas then Freezes a Unit target
-//! (R1174000). Options: Captain of the Guard's Armor counts her text's Freezes and Vanillas (R5865451);
-//! Merciless Pursuit: Rush, Windfury, First Strike; Stormguard: Immune to Spells, and an attacker's hit on her
-//! is dealt back to it (R5865452); Blast Tremor Vanillas every enemy Unit, then deals 2 to each.
+//! SPEC §8.16 VG #44 Catherine (R5865100, R5865020, R5865400, R5865403, R5865451, R5865452, R5865754; §6.3,
+//! R2396000).
+//! Heroic; Mighty's premium is Tribute 3 (Radiant 1, the tuned `tribute`, R5865754). When it attacks, it
+//! Vanillas then Freezes a Unit target (R1174000). Options: Captain of the Guard's Armor counts her text's
+//! Freezes and Vanillas (R5865451); Merciless Pursuit: Rush, Windfury, First Strike; Stormguard: Immune to
+//! Spells, and an attacker's hit on her is dealt back to it (R5865452); Blast Tremor Vanillas every enemy
+//! Unit, then deals 2 to each.
 
 use std::sync::Arc;
 
@@ -239,6 +241,18 @@ mod tests {
         for keyword in [Keyword::Rush, Keyword::Windfury, Keyword::FirstStrike, Keyword::ImmuneToSpells] {
             assert!(has(&s, &me, &keyword), "{keyword:?}");
         }
+    }
+
+    /// R5865754: a Buff of `tribute` lowers the Mighty Tribute to 2, so two Units pay it.
+    #[test]
+    fn r5865754_mighty_pays_the_tuned_tribute() {
+        let fodder = json!(["stand-in (0) 1/1", "stand-in (0) 1/1", "stand-in (0) 1/1"]);
+        let mut s = board(false, fodder, json!([VANILLA]));
+        jackioh_engine::params::step_param(s.card_mut(ID), "tribute", -1);
+        let tributes: Vec<String> = (1..=2).map(|lane| s.unit_at(P1, lane).id).collect();
+        s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY], "tributes": tributes }));
+        assert!(s.unit(P1, 3).is_some(), "the third Unit was not asked for");
+        assert!(s.card(&s.unit_at(P2, 1)).vanilla, "Mighty ran");
     }
 
     /// R5865400: the Radiant face's Mighty asks Tribute 1.

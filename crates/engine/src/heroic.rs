@@ -1,9 +1,9 @@
 //! Heroic (R5865020): a mode declaration (R81) of options and `MIGHTY`, Mighty at the Embiggen price.
-//! R5865400: a Mighty premium other than mana; R5865401: a Mighty unlocked in hand; R5865403: the options a
-//! card resolved with, kept as its own.
+//! R5865400: a non-mana premium; R5865401: unlocked in hand; R5865403: the options it resolved with.
 
 use serde::{Deserialize, Serialize};
 
+use crate::params::declared_or;
 use crate::script::{ConditionalKeywordsHook, Effect, EffectContext, EngineSink, HasHook, HookArgs};
 use crate::state::{CardInstance, GameState, find_instance_mut};
 use crate::wire::{GameEvent, HeroicView, Keyword, ModeDecl, PlayerId, PromptKind, opponent_of};
@@ -198,6 +198,16 @@ pub fn has_mighty_terms(state: &GameState, card: &CardInstance) -> bool {
     mighty_terms(state, card).is_some()
 }
 
+const MIGHTY_UNLUCKY_KEY: &str = "unlucky";
+const MIGHTY_TRIBUTE_KEY: &str = "tribute";
+
+/// R5865754: the Unlucky count its terms ask, moved as tunes moved its `unlucky`.
+pub fn mighty_unlucky_needed(state: &GameState, card: &CardInstance) -> Option<i32> {
+    mighty_terms(state, card)?
+        .unlucky
+        .map(|flag| declared_or(state, card, MIGHTY_UNLUCKY_KEY, flag))
+}
+
 /// R5865401: whether its terms leave the Mighty play open now (none: open).
 pub fn mighty_open(state: &GameState, card: &CardInstance) -> bool {
     let Some(terms) = mighty_terms(state, card) else {
@@ -206,17 +216,17 @@ pub fn mighty_open(state: &GameState, card: &CardInstance) -> bool {
     let memory = card.heroic.as_ref();
     let seen = memory.and_then(|memory| memory.unlucky).unwrap_or(0);
     let spelled = memory.and_then(|memory| memory.spelled) == Some(true);
-    terms.unlucky.is_none_or(|need| seen >= need) && (terms.letters.is_none() || spelled)
+    mighty_unlucky_needed(state, card).is_none_or(|need| seen >= need) && (terms.letters.is_none() || spelled)
 }
 
-/// R5865400: the Tribute a Mighty-stamped card adds, else 0.
+/// R5865400: the Tribute a Mighty-stamped card adds, else 0; R5865754: tuned `tribute`.
 pub fn mighty_tribute(state: &GameState, card: &CardInstance) -> i32 {
     if card.embiggened != Some(true) {
         return 0;
     }
     mighty_terms(state, card)
         .and_then(|terms| terms.tribute)
-        .unwrap_or(0)
+        .map_or(0, |flag| declared_or(state, card, MIGHTY_TRIBUTE_KEY, flag))
         .max(0)
 }
 
@@ -333,7 +343,7 @@ pub fn heroic_view(state: &GameState, card: &CardInstance, viewer: PlayerId) -> 
         view.tribute = (tribute > 0).then_some(tribute);
         view.discards_hand = terms.discard_hand.filter(|discards| *discards);
         view.unlucky = terms.unlucky.map(|_| memory.unlucky.unwrap_or(0));
-        view.unlucky_needed = terms.unlucky;
+        view.unlucky_needed = mighty_unlucky_needed(state, card);
         view.letters = terms.letters;
         view.unlocked = (terms.unlucky.is_some() || view.letters.is_some())
             .then(|| mighty_open(state, card))
