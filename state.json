@@ -48132,15 +48132,6 @@
       "failures": 0,
       "feedback_since": "2026-12-15T21:42:58Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-15T23:02:54Z",
-        "family": "muse",
-        "kind": "work",
-        "notes": "",
-        "provider": "muse-1",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: hovering card previews close on a window resize\"} -->\n- ## CI fix: the missing `--visual` pending fragment\n- The `rust (classify)` failure reproduced locally with the exact same single problem, so the branch needed a fix:\n- - **Cause.** The branch changes card-look code (`apps/web/src/cards/inspect/useInspectTrigger.tsx`), which R2529000 classifies as a Cards micro that must be claimed by a pending fragment with `visual`. The branch had no fragment, so `--claims` failed.\n- - **Fix (one new file).** Created `crates/cards/patches/pending/hovering-card-previews-close-on-a-window-resize.json` with the tool (`patches \"<title>\" --source ... --notes ... --visual`, which confirmed `claims 0 card(s)` since the catalog is untouched), then filled in the player note by hand. No \u2026\n- **A note on local proof:** `classify --claims` reads fragments from the `HEAD` commit (`git ls-tree`, `claims.rs:24-47`), so it still lists the problem locally while the file is untracked \u2014 it will see the file once the harness commits it, like every builder fragment. That the committed state passe\u2026\n- ## Checks run (all observed)\n- - `classify --base <merge-base> --claims --json` \u2014 reproduced the CI failure before the fix (1 problem, identical text).\n- - `patches check`, `spec check` (3378 rulings, 7925 proofs: ok), `catalog check`, `comments check` \u2014 pass.\n- - `cargo test --release -p jackioh-tools claims` \u2014 12 passed, incl. the R2529000 claims test; `cargo fmt --check` \u2014 clean.\n- - Web: `wording.test.ts` (reads every pending fragment) plus the three touched files \u2014 4 files, 132 tests, all pass.\n- - Not run: typecheck/eslint (no TS touched in this revision), clippy and cargo test groups (no Rust touched); the harness runs the scoped set.\n- ## Decisions\n- - **Fragment title** is the PR title verbatim, following the previous visual-only fragment (#7413).\n- - **Player note** goes under `fixes` (\"An open card preview now closes when the window is resized or the phone is rotated...\"), since a stale pointing panel is broken behavior now fixed; kept under 200 chars with no ruling/issue citations per R724001.\n- - **No alternatives** \u2014 the CI message named the exact remedy and R2529000 dictates the form.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7575 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7575/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
-      },
       "interruptions": 0,
       "issue": 7567,
       "kind": "review",
