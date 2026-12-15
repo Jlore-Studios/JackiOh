@@ -46570,7 +46570,7 @@
       }
     },
     "7414": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-15T02:25:24Z",
@@ -46610,25 +46610,24 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"named|browsable|BadgeBubble|useBubble\", \"path\": \"/home/runner/work/_temp/work/item-7414/apps/web/src/game/Board.tsx\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7414/apps/web/src/game/touchTitles.registry.ts\"}\n- Glob: {\"pattern\": \"apps/web/src/game/{touchTitles*,HandHints*,ModifierBadge*,BadgeBubble*,useBubble*}\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7414/apps/web/src/game/Board.tsx\", \"offset\": 225, \"limit\": 230}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7414/apps/web/src/game/ModifierBadge.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7414/apps/web/src/game/useBubble.ts\"}\n- Bash: {\"command\": \"cd apps/web/src/game && ls | grep -i -E \\\"badgeBubble|Board.*test|pile\\\" ; cat badgeBubble.tsx | head -80; grep -n \\\"BadgeBubble\\\\|note\\\" touchTitles.test.ts | head -30; grep -rn \\\"pile-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7414/apps/web/src; grep -rn \\\"data-tap-note\\\\|tap-note\\\" --include=*.css --include=*.ts --include=*.tsx . | head; grep -n \\\"<Pile\\\" game/Board.tsx; s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7414; grep -rln \\\"{label}, Fatigue {count}\\\" --exclude-dir=node_modules --exclude-dir=target . | head; grep -n \\\"restingFatigue\\\" -r apps/web/src --i\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7414/apps/web/src; ls i18n | head -20; grep -n \\\"Fatigue {count}\\\\|\\\\\\\"{title}: {count} cards\\\" i18n/zh-CN.json; grep -rn \\\"zh-CN\\\" i18n/*.test.ts | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7414/apps/web/src; sed -n 1510,1516p i18n/zh-CN.json; grep -n \\\"zhCN\\\" i18n/i18n.test.ts | head -12; grep -n \\\"pile\\\\|Pile\\\" game/Board.test.tsx | he\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7414/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The bubble's words are not `named`.** `named` (Board.tsx:365) is name plus Fatigue and no count, b\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"A web-only change in Board.tsx's Pile, the touch-titles registry and tests: no engine, AI, migration, cross-crate design or 40+ files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-1",
-      "owner_since": "2026-12-15T02:18:49Z",
-      "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-2",
+      "owner_since": "2026-12-15T04:27:07Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-15T02:25:28Z",
       "planned_by": "`claude-1` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-1",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-1",
+      "provider": "muse-2",
       "queued_at": "2026-12-15T02:15:26Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49445688449",
+      "run_id": "pending:08f6b8ee-1797308770",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T02:18:49Z",
+      "started_at": "2026-12-15T04:27:07Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -47515,9 +47514,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T04:25:57Z",
+    "at": "2026-12-15T04:27:07Z",
     "url": "",
-    "what": "plan #7432 on muse-3"
+    "what": "build #7414 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-15T04:01:13Z",
