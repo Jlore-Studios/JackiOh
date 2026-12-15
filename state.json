@@ -47068,10 +47068,13 @@
         ],
         "building": [],
         "ends": "2026-12-15T05:50:40Z",
+        "lifted": true,
+        "lifted_at": "2026-12-15T04:59:09Z",
         "paths": [
           "crates/server/README.md"
         ],
-        "since": "2026-12-15T03:50:40Z"
+        "since": "2026-12-15T03:50:40Z",
+        "why": "it is not queued to build any more, so it waits behind nothing"
       },
       "forced": false,
       "handoff": {
