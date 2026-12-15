@@ -46230,7 +46230,8 @@
     "7409": {
       "owner": "muse-2",
       "owner_since": "2026-12-15T01:49:45Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -72684,13 +72685,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-16T18:58:13Z",
-        "number": 1077,
-        "title": "Patch: the AI's redacted worlds keep a Rollback's history and a Glitch's boards",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-16T04:41:00Z",
         "number": 1040,
         "title": "Patch: the game log stays where its reader scrolled, and every line that names a card opens it",
@@ -74083,6 +74077,13 @@
         "at": "2026-12-15T01:49:51Z",
         "number": 7408,
         "title": "Patch: account teardown, unfriend and block share one challenge-room release",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T01:49:57Z",
+        "number": 7409,
+        "title": "Patch: the replays and friends lists index their joined rows once",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
