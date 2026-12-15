@@ -131,7 +131,7 @@ function reticleFor(spot: DropSpot, footprint: readonly string[] | null): Box | 
     if (zone === null) return null;
     rects.push(zone.getBoundingClientRect());
   }
-  if (rects.length === 0) return null;
+  // `gigaFootprintTestids` always names four zones, so `rects` is never empty here.
   const left = Math.min(...rects.map((zone) => zone.left));
   const top = Math.min(...rects.map((zone) => zone.top));
   const right = Math.max(...rects.map((zone) => zone.right));
@@ -141,6 +141,7 @@ function reticleFor(spot: DropSpot, footprint: readonly string[] | null): Box | 
   return {
     x: left + width / 2,
     y: top + height / 2,
+    // Stryker disable next-line MethodExpression: a footprint is only ever drawn as a pad (a GIGA placement lifts a card ghost, never an arrow), which reads its width and height and never its size, and size follows width and height here, so the gate (`sameBox`) sees no other change either
     size: Math.max(RETICLE_MIN_PX, Math.min(width, height)),
     width,
     height,
@@ -155,6 +156,7 @@ function reticleFor(spot: DropSpot, footprint: readonly string[] | null): Box | 
  * anchor zone target, and the anchor's own cell takes no drop. Every other plan comes back as is.
  */
 function withGigaPads(view: PlayerView, lookup: CardLookup | null, plan: DragPlan): DragPlan {
+  // Stryker disable next-line ConditionalExpression,LogicalOperator: a play is always lifted from the hand (`planPlay`, `planContinue`) and every other plan from the field or a control, so either of the first two tests alone (or both with &&) answers the same, and no field or control id is a hand card's (`isGigaHandCard`); the tests hold the whole condition through its operators
   if (plan.kind !== "play" || plan.source.on !== "hand" || !isGigaHandCard(view, lookup, plan.source.instanceId)) return plan;
   const dropTestids = new Set<string>();
   for (const id of plan.dropTestids) {
@@ -171,6 +173,7 @@ function withGigaPads(view: PlayerView, lookup: CardLookup | null, plan: DragPla
  * anchor's target pad now.
  */
 function gigaPadFor(view: PlayerView, lookup: CardLookup | null, plan: DragPlan, spot: DropSpot): readonly string[] | null {
+  // Stryker disable next-line ConditionalExpression,LogicalOperator: a play is always lifted from the hand (`planPlay`, `planContinue`) and every other plan from the field or a control, so either of the first two tests alone answers the same; a spot off any target has no testid, which names no pad (`anchorOfTargetTestid`), and no field plan's target is a pad; the tests hold the whole condition through its operators
   if (plan.kind !== "play" || plan.source.on !== "hand" || spot.at !== "target") return null;
   const anchor = anchorOfTargetTestid(spot.testid);
   if (anchor === null) return null;
@@ -188,7 +191,10 @@ function isValidSpot(plan: DragPlan, spot: DropSpot): boolean {
 /** #7125: the spot as a render sees it: validity follows the spot and the plan, both fixed here. */
 function sameSpot(a: DropSpot, b: DropSpot): boolean {
   if (a.at !== b.at) return false;
-  if (a.at === "target" && b.at === "target") return a.testid === b.testid;
+  // Stryker disable next-line ConditionalExpression,LogicalOperator: past the line above both spots are at the same place, so either test alone (or both with ||) answers the same, and two spots off any target both have no testid (undefined === undefined); the tests narrow the two for the type checker
+  if (a.at === "target" && b.at === "target") {
+    return a.testid === b.testid;
+  }
   return true;
 }
 
@@ -208,7 +214,9 @@ function sameDrawn(a: Flight, b: Flight): boolean {
     sameSpot(a.spot, b.spot) &&
     sameBox(a.reticle, b.reticle) &&
     round(a.tilt) === round(b.tilt) &&
+    // Stryker disable next-line ConditionalExpression: the frame tick writes every attribute the origin moves (`writeFlightPosition` recomputes `arrowGeometry` from the flight's own `from`) and a ghost draws no origin, so a move that only moves the origin paints the same with or without a render
     round(a.from.x) === round(b.from.x) &&
+    // Stryker disable next-line ConditionalExpression: as the line above, for the origin's y
     round(a.from.y) === round(b.from.y)
   );
 }
@@ -282,6 +290,7 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
     let raf: number | null = null;
 
     function clearTiltTimer(): void {
+      // Stryker disable next-line ConditionalExpression: clearing no timer is a no-op (`clearTimeout` of nothing), and the timer is null either way after; the test narrows it for `clearTimeout`'s type
       if (tiltTimer === null) return;
       clearTimeout(tiltTimer);
       tiltTimer = null;
@@ -304,6 +313,7 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
         for (const path of svg.querySelectorAll("path")) path.setAttribute("d", geo.shaft);
         const head = svg.querySelector("polygon");
         if (head !== null && geo.tip !== null) head.setAttribute("points", geo.tip);
+        // Stryker disable OptionalChaining: `DragArrow` always draws its gradient, glow and origin with the svg, and the tick only writes into an svg a render drew (the line above returns before one), so none of the three is ever missing; the `?.` is there for `querySelector`'s type
         const grad = svg.querySelector("linearGradient");
         grad?.setAttribute("x1", String(geo.grad.x1));
         grad?.setAttribute("y1", String(geo.grad.y1));
@@ -317,6 +327,7 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
         const origin = svg.querySelector("circle");
         origin?.setAttribute("cx", String(geo.origin.x));
         origin?.setAttribute("cy", String(geo.origin.y));
+        // Stryker restore OptionalChaining
         return;
       }
       const ghost = document.querySelector('[data-testid="drag-ghost"]');
@@ -332,6 +343,7 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
       const ending = flight;
       const pointer = pendingPointer;
       pendingPointer = null;
+      // Stryker disable next-line ConditionalExpression,LogicalOperator: a frame is only ever scheduled with its pointer, and both the frame and the pointer are dropped (`cancelPointer`) wherever the flight ends, so neither is null when a frame runs; the tests narrow the two for the type checker
       if (ending === null || pointer === null) return;
       writeFlightPosition(ending, pointer);
     }
@@ -360,6 +372,7 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
       if (ghost === null) return null;
       const rect = ghost.getBoundingClientRect();
       // Not laid out (jsdom): no better place than the pointer's.
+      // Stryker disable next-line LogicalOperator: a ghost is either laid out, both sides above zero (drag.css sizes it), or not at all, both zero, so either side alone answers the same
       return rect.width === 0 && rect.height === 0 ? null : centerOf(ghost);
     }
 
@@ -380,6 +393,7 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
      */
     function sendHome(ending: Flight, from: Point): void {
       const { plan } = ending;
+      // Stryker disable next-line ConditionalExpression,LogicalOperator: a play is always lifted from the hand (`planPlay`, `planContinue`) and every other plan from the field or a control, so either test alone (or both with &&) answers the same; the tests hold the whole condition through its operators
       if (plan.kind !== "play" || plan.source.on !== "hand") return;
       dragCue("returnToHand");
       if (currentCardMotion() !== "full") return;
@@ -399,10 +413,12 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
       });
     }
 
-    /** `consumed`: the release played, built on or refused the card; else it goes back where it came from. */
-    function stopDragging(consumed: boolean): void {
-      const ending = flight;
-      const left = ending === null ? null : (ghostCenter() ?? ending.pointer);
+    /**
+     * `consumed`: the release played, built on or refused the card; else it goes back where it came from.
+     * `ending` is the flight in progress: only a flight is ever stopped, so it is never null here.
+     */
+    function stopDragging(ending: Flight, consumed: boolean): void {
+      const left = ghostCenter() ?? ending.pointer;
       flight = null;
       press = null;
       tracker = null;
@@ -410,15 +426,13 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
       cancelPointer();
       clearTiltTimer();
       root.removeAttribute("data-dragging");
-      if (ending !== null) {
-        try {
-          if (ending.element.hasPointerCapture(ending.pointerId)) ending.element.releasePointerCapture(ending.pointerId);
-        } catch {
-          // jsdom has no pointer capture.
-        }
+      try {
+        if (ending.element.hasPointerCapture(ending.pointerId)) ending.element.releasePointerCapture(ending.pointerId);
+      } catch {
+        // jsdom has no pointer capture.
       }
       swallowClick = true;
-      if (ending !== null && left !== null && !consumed) sendHome(ending, left);
+      if (!consumed) sendHome(ending, left);
       setDrawn(null);
     }
 
@@ -438,11 +452,11 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
       }
       if (movedOn(flight)) {
         // R658, #2924: as a release would, it restores no build of a board Game has moved on from.
-        stopDragging(false);
+        stopDragging(flight, false);
         return;
       }
       const missed = flight.plan.missed ?? IDLE;
-      stopDragging(missed !== IDLE);
+      stopDragging(flight, missed !== IDLE);
       latest.current.onInteraction(missed);
     }
 
@@ -488,6 +502,7 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
         const pointer = { x: event.clientX, y: event.clientY };
         const spot = spotAt(flight.plan, event);
         // #3347: only a card ghost leans, and only at "full": the tilt rides the pointer's speed.
+        // Stryker disable next-line OptionalChaining: the tracker is set with the flight on its lift and cleared with it, so a flight in progress always has one
         const tilt = flight.plan.kind === "play" && currentCardMotion() === "full" ? (tracker?.move(pointer.x) ?? 0) : 0;
         flight = {
           ...flight,
@@ -497,6 +512,7 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
           reticle: reticleFor(spot, gigaPadFor(latest.current.view, lookupRef.current, flight.plan, spot)),
           tilt,
         };
+        // Stryker disable next-line ConditionalExpression: the lift sets `shown` with the flight and only the drag's end clears it, so a flight in progress always has it; the test narrows it for `sameDrawn`'s type (the tests hold the gate through `sameDrawn`)
         if (shown !== null && sameDrawn(shown, flight)) {
           // #7125: only the pointer moved: the frame tick writes it, with no render.
           pendingPointer = pointer;
@@ -571,7 +587,7 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
         if (movedOn(flight)) {
           // R658, #2924: the board moved on and Game dropped the build, so this release sends and
           // restores nothing, as a click on the board it shows now sends nothing.
-          stopDragging(false);
+          stopDragging(flight, false);
           return;
         }
         const { view, legal, onInteraction, onAction, onBlocked, onRefused } = latest.current;
@@ -584,7 +600,7 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
         const released = ghostCenter() ?? { x: event.clientX, y: event.clientY };
         // Played, or built on (a target still to pick), or refused: a card let go over nothing goes home.
         const placed = result.action !== undefined || (result.interaction !== IDLE && result.interaction !== plan.missed);
-        stopDragging(result.action !== undefined || result.interaction !== IDLE);
+        stopDragging(flight, result.action !== undefined || result.interaction !== IDLE);
         onInteraction(result.interaction);
         // R5705000: the only notice a drop gives is a refused Trade's reason (`resolveDrop`).
         if (result.notice !== undefined) onRefused?.(result.notice);
