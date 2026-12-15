@@ -50594,10 +50594,13 @@
         ],
         "building": [],
         "ends": "2026-12-15T14:30:58Z",
+        "lifted": true,
+        "lifted_at": "2026-12-15T14:06:30Z",
         "paths": [
           "apps/web/src/i18n/zh-CN.json"
         ],
-        "since": "2026-12-15T12:30:58Z"
+        "since": "2026-12-15T12:30:58Z",
+        "why": "#7499, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
