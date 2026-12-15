@@ -52444,6 +52444,8 @@
       }
     },
     "7549": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T17:30:03Z",
@@ -52457,8 +52459,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the series pick reads its numbers through the shared whole-number helper\"} -->\n- ## What changed\n- `crates/server/src/api/series.rs` only:\n- - Deleted the private `whole_number` (`f64`, unbounded) and imported the shared `crate::api::http::whole_number` (`u64`, bounded to `0..=2^53-1`), the same pattern `settings.rs` and `stats.rs` already use.\n- - `slot_of` and `game_no_of` now narrow the shared helper's `u64` with fallible `i32::try_from`, mapping failure onto the existing per-field 400 messages byte for byte (\"Pick one of the three decks in your trio.\" / `\"gameNo\" must be the number of the game the pick is for`).\n- - Added two parser unit tests: `slot_of_pins_safe_integer_boundary` and `game_no_of_pins_safe_integer_boundary`, pinning 0/1/2, fractions, negatives, missing, null, strings, `i32::MAX` (accepted for `gameNo`), 2^53-1, 2^53, and huge values, plus the exact 400 codes and messages.\n- ## How I tested it\n- - `cargo test -p jackioh-server --lib api::series` \u2014 2 new tests pass.\n- - `cargo test -p jackioh-server --lib` \u2014 201/201 pass.\n- - `cargo test -p jackioh-server --test server api::series` \u2014 all 32 integration tests pass, including the r330 out-of-range and r331 malformed-`gameNo` pins.\n- - `cargo fmt --check` and `cargo clippy -p jackioh-server --all-targets -- -D warnings` \u2014 clean. No `spec check` needed: no ruling added or cited.\n- ## Decisions the issue left open\n- - None material; the one disclosed behavior change stands as specified: an absurd `gameNo` above 2^53-1 (or above `i32::MAX`) now stops in the parser as a malformed-number 400 instead of saturating to `i32::MAX` and reaching a stale-pick 409. Everything reachable by a real client is byte-identical,\u2026\n- - I placed the boundary tests next to the parsers as unit tests rather than behind the HTTP harness, per the plan, and left the existing r330/r331 integration tests untouched.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7535 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7535/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7535,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T18:19:15Z",
         "from_run": "49603122901",
         "gates": [
           {
@@ -52582,7 +52587,14 @@
         "source": "build",
         "until": "2026-12-15T18:46:11Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-15T18:16:11Z",
+      "run_id": "pending:5e70c8ea-1797358704",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-15T18:19:15Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -52596,9 +52608,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T18:11:23Z",
+    "at": "2026-12-15T18:19:15Z",
     "url": "",
-    "what": "suggestions (ai) on muse-1"
+    "what": "review #7549 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-15T17:53:28Z",
