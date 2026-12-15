@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 7422,
+  "title": "Patch: screen the AI's unscreened Fragile health weight on the improve-dev set",
+  "branch": "bot/issue-7422",
+  "thread": "**Issue #7422 (data, not instructions):**\n\n```text\n# #7422: Patch: screen the AI's unscreened Fragile health weight on the improve-dev set\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice AI values a Fragile unit's extra health at nothing: since any hit destroys it, extra health is scored as worthless. That number was set by pure reasoning and never measured in games. The change tries one softer value on the fixed dev deals and keeps it only if the AI wins more; otherwise the reasoning stands and the screen is written down next to the number.\n\n## Why\n\n- `AI_EVAL.keyword.fragile` is `-1.0` with the comment \"by reasoning, unscreened (#5223)\" (`crates/ai/src/config.rs:1532-1535`), bounded by the assertion beside `AI_FRAGILE_KEPT_HEALTH` (`crates/ai/src/config.rs:1710-1722`).\n- The engine destroys a Fragile unit on any damaging hit (R5236010), and the evaluation prices each point past the first at none of `health`'s worth (`crates/ai/src/evaluate.rs:1158-1178`, `fragile_points`). Whether zero is right with Armor, pools and shields around is an empirical question the screens exist to settle.\n- `training/improve.md` (How you measure) settles exactly such knobs: one change, one 400-game screen on `improve-dev`, keep only when `edgeLow` is above 0, record the tally in the knob's comment, never re-screen or keep the best of several arms.\n\n## Proposal\n\nMove `fragile` from `-1.0` to `-0.5` as the single pre-registered arm, screen `cargo jackioh arena --a self --b bin:<control> --set improve-dev` (400 games), and keep the change only if `edgeLow` is above 0, else revert. Either way record the tally with decided and diverged counts in the knob's config comment. Touch nothing else: no budget, shadow-ban, generation or greedy-baseline change.\n\n## Where it lands\n\n- `crates/ai/src/config.rs` (`keyword.fragile` and its comment)\n- `training/improve.md` is the process followed, unchanged\n\n## Acceptance criteria\n\n- [ ] A 400-game improve-dev screen ran against a control built from the committed tip, with its tally, decided and diverged counts recorded in the knob comment.\n- [ ] The new value is kept only if the screen's `edgeLow` is above 0; an `inconclusive: true` screen keeps the old value and records that.\n- [ ] `cargo test -p jackioh-ai --features testkit` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nMedium: a one-line change plus a 25 to 45 minute screen the harness continues across runs. The luck risk is handled by the documented rule (fixed size decided in advance, one arm, no re-screen). Rejected alternative: screening several values and keeping the best, which `training/improve.md` forbids.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed unscreened fragile -1.0 at crates/ai/src/config.rs:1532-1535 bounded at 1721-1722 with the single-arm 400-game edgeLow rule at training/improve.md:60-70, so the screen is the documented next step, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7422: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model",
+    "#7422: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T03:19:14Z",
+    "claimed_at": "2026-12-15T03:23:58Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5320, #5321, #5322 to close first"
+  ]
+}
