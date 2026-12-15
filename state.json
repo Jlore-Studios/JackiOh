@@ -46224,7 +46224,8 @@
     "7411": {
       "owner": "muse-1",
       "owner_since": "2026-12-15T02:03:17Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -72677,13 +72678,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T19:12:14Z",
-        "number": 7301,
-        "title": "Patch: the hero tray's overflow list uses the shared bubble hook",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-14T19:12:25Z",
         "number": 7302,
         "title": "Patch: the tutorial coach's dock subscription uses the shared media-query helper",
@@ -74076,6 +74070,13 @@
         "at": "2026-12-15T02:03:23Z",
         "number": 7410,
         "title": "Patch: the 1v1 and Duos sockets share their offline action error line",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T02:03:31Z",
+        "number": 7411,
+        "title": "Patch: a failed Abandon and a refused match socket say why, in the player's language",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
