@@ -53332,6 +53332,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "7571": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-15T19:33:17Z",
+      "issue": 7544,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
