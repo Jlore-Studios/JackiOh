@@ -53270,7 +53270,7 @@
       "verdict_rounds": 1
     },
     "7571": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "ci_early": true,
       "ci_fixes": 0,
@@ -53309,9 +53309,9 @@
       },
       "interruptions": 0,
       "issue": 7544,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
@@ -53320,11 +53320,12 @@
       "queued_at": "2026-12-15T21:10:10Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
-      "run_id": "49648843598",
+      "run_id": "pending:ce50e5d3-1797373289",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1015,
-      "started_at": "2026-12-15T21:13:29Z",
+      "started_at": "2026-12-15T22:22:07Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -54314,9 +54315,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T22:17:24Z",
+    "at": "2026-12-15T22:22:07Z",
     "url": "",
-    "what": "build #7586 on claude-1"
+    "what": "spot-check #7571 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-15T22:13:20Z",
@@ -80697,7 +80698,15 @@
         "n": 1015,
         "pr": 7571,
         "queued_at": "2026-12-15T22:20:36Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:ce50e5d3-1797373289",
         "sha": "b8806898377df71c7aba4ad7ada0727addc043c4",
+        "started_at": "2026-12-15T22:22:07Z",
         "status": "queued",
         "title": "Patch: the seven seat parsers read through the shared is_player_id",
         "tries": 0
