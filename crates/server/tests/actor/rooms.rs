@@ -16,7 +16,7 @@ use jackioh_server::config::{MAX_SAVED_DECKS, MAX_SAVED_TRIOS, ROOM_CODE_LENGTH,
 use jackioh_server::db::fake::{CallOutcome, FakeTables};
 use jackioh_server::db::store::{ChallengeRow, CollectionEntry};
 
-use crate::support::common::{default_seat_loadout, own_portraits};
+use crate::support::common::{api_expect, default_seat_loadout, own_portraits};
 use crate::support::deps::{TestAppOptions, add_user, call, record_logs, test_app, test_app_with};
 use crate::support::engine::playable;
 use crate::support::store::{
@@ -110,6 +110,11 @@ async fn harness(e2e: bool) -> Harness {
     Harness { app, host, guest }
 }
 
+async fn locked(e2e: bool) -> (tokio::sync::MutexGuard<'static, ()>, Harness) {
+    let turn = ROOMS.lock().await;
+    (turn, harness(e2e).await)
+}
+
 fn with_deck(deck_id: &str, body: Value) -> Value {
     let mut merged = json!({ "mode": "bo1", "deckId": deck_id });
     if let Value::Object(fields) = body {
@@ -180,8 +185,7 @@ mod the_room_code_challenge {
 
     #[tokio::test]
     async fn creates_a_room_and_starts_the_match_on_the_join_with_the_coin_seating_either_side_first() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let (code, _) = play_through(&h, json!({}), json!({})).await;
 
         assert_eq!(code.chars().count(), ROOM_CODE_LENGTH);
@@ -211,8 +215,7 @@ mod r143_the_optional_seed_on_the_room_endpoints {
 
     #[tokio::test]
     async fn r143_rejects_seed_on_post_api_rooms_outside_end_to_end_mode_and_mints_no_room() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
 
         let (status, body) = h.create(json!({ "seed": "05-reconnect" })).await;
 
@@ -225,8 +228,7 @@ mod r143_the_optional_seed_on_the_room_endpoints {
 
     #[tokio::test]
     async fn r143_rejects_seed_on_the_join_endpoint_outside_end_to_end_mode() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let (_, created) = h.create(json!({})).await;
         let code = created["code"].as_str().expect("a code").to_string();
 
@@ -239,8 +241,7 @@ mod r143_the_optional_seed_on_the_room_endpoints {
 
     #[tokio::test]
     async fn r143_uses_the_hosts_seed_verbatim_for_the_match_the_join_creates_in_end_to_end_mode() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(true).await;
+        let (_turn, h) = locked(true).await;
 
         let (_, seed) = play_through(&h, json!({ "seed": "06-room-code" }), json!({})).await;
 
@@ -271,16 +272,14 @@ mod r143_the_optional_seed_on_the_room_endpoints {
 
     #[tokio::test]
     async fn r143_still_mints_a_seed_when_none_is_supplied_s9_3_the_server_owns_it() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(true).await;
+        let (_turn, h) = locked(true).await;
         let (_, seed) = play_through(&h, json!({}), json!({})).await;
         assert!(!seed.is_empty());
     }
 
     #[tokio::test]
     async fn r143_refuses_a_seed_that_is_not_a_non_empty_string_even_in_end_to_end_mode() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(true).await;
+        let (_turn, h) = locked(true).await;
 
         assert_eq!(h.create(json!({ "seed": 7 })).await.0, 400);
         assert_eq!(h.create(json!({ "seed": "" })).await.0, 400);
@@ -289,8 +288,7 @@ mod r143_the_optional_seed_on_the_room_endpoints {
 
     #[tokio::test(start_paused = true)]
     async fn r143_drops_a_seed_whose_room_expired_so_an_unjoined_room_cannot_leak_one() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(true).await;
+        let (_turn, h) = locked(true).await;
         let (status, _) = h.create(json!({ "seed": "never-joined" })).await;
         assert_eq!(status, 200);
         assert_eq!(e2e_room_seed_count() as i64, 1);
@@ -503,8 +501,7 @@ mod r264_rooms_carry_a_mode {
 
     #[tokio::test]
     async fn r264_answers_a_create_with_the_rooms_code_expiry_and_mode_and_freezes_the_choice() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let (_, body) = create(&h.app, &h.host, json!({ "mode": "bo1", "deckId": uuid(1) })).await;
         let room = h.rooms().await.remove(0);
         assert_eq!(body, json!({ "code": room["code"], "expiresAt": room["expiresAt"], "mode": "bo1" }));
@@ -515,8 +512,7 @@ mod r264_rooms_carry_a_mode {
 
     #[tokio::test]
     async fn r264_refuses_a_join_in_another_mode_than_the_rooms_naming_the_rooms_mode() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let host_trio = save_trio(&h.app, HOST, 20).await;
         let code = create_in(&h, json!({ "mode": "bo3", "trioId": host_trio })).await;
 
@@ -539,8 +535,7 @@ mod r264_rooms_carry_a_mode {
     #[tokio::test]
     async fn r264_makes_the_series_when_a_best_of_3_room_is_joined_with_the_coin_as_series_p1_and_no_match_yet()
      {
-        let _turn = ROOMS.lock().await;
-        let h = harness(true).await;
+        let (_turn, h) = locked(true).await;
         let host_trio = save_trio(&h.app, HOST, 20).await;
         let guest_trio = save_trio(&h.app, GUEST, 30).await;
         let code = create_in(&h, json!({ "mode": "bo3", "trioId": host_trio, "seed": "room-series" })).await;
@@ -593,8 +588,7 @@ mod r264_rooms_carry_a_mode {
 
     #[tokio::test]
     async fn r264_deals_both_decks_when_an_all_random_room_is_joined_and_needs_no_saved_deck() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         // All Random needs no saved deck (R258).
         fake(&h.app).lock().await.tables.decks.clear();
         let code = create_in(&h, json!({ "mode": "random" })).await;
@@ -653,8 +647,7 @@ mod r264_rooms_carry_a_mode {
 
     #[tokio::test]
     async fn r1372_an_all_random_room_leans_the_host_s_deck_alone_when_only_the_host_asked() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let code = create_in(&h, json!({ "mode": "random", "leanNewest": true })).await;
         // R924000: an older client's `leanNewest: true` is the pick "newest".
         assert_eq!(h.rooms().await[0]["hostLeanSet"], "newest");
@@ -682,8 +675,7 @@ mod r264_rooms_carry_a_mode {
 
     #[tokio::test]
     async fn r1372_an_all_random_room_leans_the_joiner_s_deck_alone_when_only_the_joiner_asked() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let code = create_in(&h, json!({ "mode": "random" })).await;
         assert_eq!(h.rooms().await[0]["hostLeanSet"], Value::Null);
 
@@ -715,8 +707,7 @@ mod r264_rooms_carry_a_mode {
 
     #[tokio::test]
     async fn r1372_a_lean_that_is_not_a_boolean_is_refused_and_one_that_is_absent_is_off() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let (status, refused) =
             create(&h.app, &h.host, json!({ "mode": "random", "leanNewest": "yes" })).await;
         assert_eq!(status, 400, "{refused}");
@@ -729,8 +720,7 @@ mod r264_rooms_carry_a_mode {
     #[tokio::test]
     async fn r924000_each_seat_of_a_room_leans_on_the_set_its_own_player_picked() {
         use jackioh_engine::SetName;
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let code = create_in(&h, json!({ "mode": "random", "leanSet": "Core" })).await;
         assert_eq!(h.rooms().await[0]["hostLeanSet"], "Core");
 
@@ -751,8 +741,7 @@ mod r264_rooms_carry_a_mode {
 
     #[tokio::test]
     async fn r924000_a_room_refuses_a_lean_on_a_set_that_does_not_ship() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let (status, refused) =
             create(&h.app, &h.host, json!({ "mode": "random", "leanSet": "Boss-X" })).await;
         assert_eq!(status, 400, "{refused}");
@@ -761,8 +750,7 @@ mod r264_rooms_carry_a_mode {
 
     #[tokio::test]
     async fn r264_keeps_a_profile_in_a_series_from_creating_or_joining_a_room() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let code = create_in(&h, json!({ "mode": "bo1", "deckId": uuid(1) })).await;
         let trio = json!({ "name": "t", "decks": [{ "name": "a", "cards": [] }, { "name": "b", "cards": [] }, { "name": "c", "cards": [] }] });
         let series = from(json!({
@@ -806,8 +794,7 @@ mod r264_rooms_carry_a_mode {
     #[tokio::test]
     async fn r264_a_player_queued_before_joining_a_best_of_3_room_leaves_the_queue_so_a_series_that_ends_before_game_1_pairs_no_one_later()
      {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let third = player(&h.app, "third", "user-third", "third@example.test").await;
         save_deck(&h.app, "third", &uuid(90), &deck(), "third's deck").await;
 
@@ -843,8 +830,7 @@ mod r264_rooms_carry_a_mode {
 
     #[tokio::test]
     async fn a_join_whose_host_has_gone_into_another_game_is_refused_and_the_room_stays_open() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let code = create_in(&h, json!({ "mode": "bo1", "deckId": uuid(1) })).await;
         store!(h.app, t => t.profiles_set_in_match(HOST, Some("elsewhere")).await.expect("profiles.setInMatch"));
         // R1523000: reread as a restart does.
@@ -869,8 +855,7 @@ mod r642_the_portraits_on_a_rooms_match {
 
     #[tokio::test]
     async fn r642_deals_an_all_random_rooms_portraits_from_the_seed_seat_by_seat_like_the_decks() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(true).await;
+        let (_turn, h) = locked(true).await;
         let (status, created) = h.create(json!({ "mode": "random", "seed": "room-portraits" })).await;
         assert_eq!(status, 200, "{created}");
         let code = created["code"].as_str().expect("a code").to_string();
@@ -894,8 +879,7 @@ mod r642_the_portraits_on_a_rooms_match {
 
     #[tokio::test]
     async fn r642_freezes_both_seats_portraits_the_hosts_with_the_room_the_joiners_with_the_join() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let put_portrait = |token: String, deck_id: String, portrait: &'static str| {
             let app = Arc::clone(&h.app);
             async move {
@@ -943,8 +927,7 @@ mod r642_the_portraits_on_a_rooms_match {
 
     #[tokio::test]
     async fn r642_reads_a_room_made_before_portraits_host_portrait_null_as_vanilla_on_the_row() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         // `portrait: null`, R641's default.
         play_through(&h, json!({}), json!({})).await;
 
@@ -959,8 +942,7 @@ mod r1834002_the_loadouts_on_a_rooms_match {
 
     #[tokio::test]
     async fn r1834002_a_rooms_match_freezes_both() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let put_deck = |token: String, deck_id: String, slots: Value| {
             let app = Arc::clone(&h.app);
             async move {
@@ -974,15 +956,7 @@ mod r1834002_the_loadouts_on_a_rooms_match {
         assert_eq!(put_deck(h.host.clone(), uuid(1), json!({ "tableCosmetic": "table-felt" })).await, 200);
         assert_eq!(put_deck(h.guest.clone(), uuid(2), json!({ "fieldCosmetic": "field-embers" })).await, 200);
         // The guest's account picks a card back its deck leaves to it.
-        let (status, _, body) = call(
-            &h.app,
-            "PUT",
-            "/api/settings",
-            Some(h.guest.as_str()),
-            json!({ "groups": { "cosmetics": { "at": 1, "values": { "cardBack": "card-back-starfield", "field": "field-rain" } } } }),
-        )
-        .await;
-        assert_eq!(status, 200, "{body}");
+        api_expect(200, &h.app, "PUT", "/api/settings", h.guest.as_str(), json!({ "groups": { "cosmetics": { "at": 1, "values": { "cardBack": "card-back-starfield", "field": "field-rain" } } } })).await;
 
         let (status, created) = h.create(json!({ "mode": "bo1", "deckId": uuid(1) })).await;
         assert_eq!(status, 200, "{created}");
@@ -1009,8 +983,7 @@ mod r1834002_the_loadouts_on_a_rooms_match {
 
     #[tokio::test]
     async fn r1834002_an_all_random_room_wears_the_accounts_picks() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let (status, _, body) = call(
             &h.app,
             "PUT",
@@ -1043,8 +1016,7 @@ mod r890000_a_match_seat_is_claimed_atomically {
 
     #[tokio::test]
     async fn r890000_join_loses_when_queue_seats_the_host_first() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let (status, created) = h.create(json!({})).await;
         assert_eq!(status, 200, "{created}");
         let code = created["code"].as_str().expect("a code").to_string();
@@ -1080,8 +1052,7 @@ mod r890000_a_match_seat_is_claimed_atomically {
 
     #[tokio::test]
     async fn r5351000_a_room_join_holds_nothing_while_the_statistics_load() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let (status, created) = h.create(json!({})).await;
         assert_eq!(status, 200, "{created}");
         let code = created["code"].as_str().expect("a code").to_string();
@@ -1104,8 +1075,7 @@ mod r890000_a_match_seat_is_claimed_atomically {
 
     #[tokio::test]
     async fn r890000_join_loses_when_queue_seats_the_guest_first() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let (status, created) = h.create(json!({})).await;
         assert_eq!(status, 200, "{created}");
         let code = created["code"].as_str().expect("a code").to_string();
@@ -1133,8 +1103,7 @@ mod r890000_a_match_seat_is_claimed_atomically {
 
     #[tokio::test]
     async fn r890000_create_refuses_a_fourth_open_room() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         for _ in 0..3 {
             let (status, created) = h.create(json!({})).await;
             assert_eq!(status, 200, "{created}");
@@ -1167,8 +1136,7 @@ mod r1075000_a_host_cancels_and_finds_their_room {
 
     #[tokio::test]
     async fn r1075000_the_host_cancels_an_unjoined_room_and_its_code_joins_as_unknown() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let code = host_room(&h).await;
 
         let (status, answer) = cancel(&h.app, &h.host, &code).await;
@@ -1183,8 +1151,7 @@ mod r1075000_a_host_cancels_and_finds_their_room {
 
     #[tokio::test]
     async fn r1075000_a_second_cancel_and_an_unknown_code_report_canceled_false() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let code = host_room(&h).await;
         assert_eq!(cancel(&h.app, &h.host, &code).await.1, json!({ "cancelled": true }));
 
@@ -1197,8 +1164,7 @@ mod r1075000_a_host_cancels_and_finds_their_room {
     /// R5160000: a code spelled with a NUL names no route: the router's 404, and no room is read.
     #[tokio::test]
     async fn r5160000_a_cancel_of_a_code_holding_a_nul_is_a_404_that_reads_no_room() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let calls = record_calls(&h.app).await;
 
         let (status, refused) = cancel(&h.app, &h.host, "%00").await;
@@ -1214,8 +1180,7 @@ mod r1075000_a_host_cancels_and_finds_their_room {
 
     #[tokio::test]
     async fn r1075000_a_non_host_cancel_is_refused_and_the_room_stays() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let code = host_room(&h).await;
 
         let (status, refused) = cancel(&h.app, &h.guest, &code).await;
@@ -1228,8 +1193,7 @@ mod r1075000_a_host_cancels_and_finds_their_room {
 
     #[tokio::test]
     async fn r1075000_a_joined_room_is_never_touched() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let (code, _) = play_through(&h, json!({}), json!({})).await;
         let match_id = started(&h.app).await.pop().expect("the join started a match")["id"].clone();
 
@@ -1245,8 +1209,7 @@ mod r1075000_a_host_cancels_and_finds_their_room {
 
     #[tokio::test]
     async fn r1075000_a_cancel_frees_a_slot_of_the_open_room_cap() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let first = host_room(&h).await;
         host_room(&h).await;
         host_room(&h).await;
@@ -1260,8 +1223,7 @@ mod r1075000_a_host_cancels_and_finds_their_room {
 
     #[tokio::test]
     async fn r1075000_drops_the_end_to_end_seed_with_the_room() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(true).await;
+        let (_turn, h) = locked(true).await;
         let (status, created) = h.create(json!({ "seed": "cancelled-room" })).await;
         assert_eq!(status, 200, "{created}");
         let code = created["code"].as_str().expect("a code").to_string();
@@ -1274,8 +1236,7 @@ mod r1075000_a_host_cancels_and_finds_their_room {
 
     #[tokio::test(start_paused = true)]
     async fn r1075000_lists_the_callers_open_rooms_newest_first_and_nobody_elses() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let (_, first) = h.create(json!({})).await;
         let older = first["code"].as_str().expect("a code").to_string();
         tokio::time::advance(Duration::from_secs(1)).await;
@@ -1305,8 +1266,7 @@ mod r1075000_a_host_cancels_and_finds_their_room {
 
     #[tokio::test]
     async fn r1075000_a_challenges_room_is_neither_listed_nor_canceled_here() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let code = host_room(&h).await;
         let challenge: ChallengeRow = from(json!({
             "id": uuid(9),
@@ -1403,8 +1363,7 @@ mod r1989000_the_seed_coin_seats_the_room {
 
     #[tokio::test]
     async fn r1989000_a_joiner_only_pin_seats_the_joiner_and_the_host_takes_the_free_seat() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(true).await;
+        let (_turn, h) = locked(true).await;
         let (joined, row) = played(&h, json!({}), json!({ "seat": "p1" })).await;
         assert_eq!(row["players"], json!([GUEST, HOST]));
         assert_eq!(joined["seat"], "p1");
@@ -1413,8 +1372,7 @@ mod r1989000_the_seed_coin_seats_the_room {
 
     #[tokio::test]
     async fn r1989000_a_host_seat_only_pin_keeps_the_joiners_seed() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(true).await;
+        let (_turn, h) = locked(true).await;
         let (joined, row) = played(&h, json!({ "seat": "p1" }), json!({ "seed": "from-the-joiner" })).await;
         assert_eq!(row["seed"], "from-the-joiner");
         assert_eq!(row["players"], json!([HOST, GUEST]));
@@ -1424,8 +1382,7 @@ mod r1989000_the_seed_coin_seats_the_room {
 
     #[tokio::test]
     async fn r1989000_seat_is_refused_outside_end_to_end_mode_on_both_doors() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let (status, refused) = h.create(json!({ "seat": "p1" })).await;
         assert_eq!(status, 400, "{refused}");
         assert!(refused["error"]["message"].as_str().unwrap_or_default().contains("seat"), "{refused}");
@@ -1500,8 +1457,7 @@ mod r5352000_a_join_outlives_its_request {
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn r5352000_a_room_join_whose_request_is_dropped_still_starts_its_game() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         fake(&h.app).lock().await.tables.decks.clear();
         dropped_join(&h, random(), random(), false).await;
 
@@ -1518,8 +1474,7 @@ mod r5352000_a_join_outlives_its_request {
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn r5352000_a_room_join_whose_request_is_dropped_and_whose_game_fails_is_put_back() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         fake(&h.app).lock().await.tables.decks.clear();
         let code = dropped_join(&h, random(), random(), true).await;
 
@@ -1536,8 +1491,7 @@ mod r5352000_a_join_outlives_its_request {
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn r5352000_a_conquest_room_join_whose_request_is_dropped_still_starts_its_series() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         let host_trio = save_trio(&h.app, HOST, 20).await;
         let guest_trio = save_trio(&h.app, GUEST, 30).await;
         dropped_join(
@@ -1620,8 +1574,7 @@ mod r6370000_a_room_s_format_is_its_host_s {
 
     #[tokio::test]
     async fn r6370000_a_room_refuses_a_malformed_format() {
-        let _turn = ROOMS.lock().await;
-        let h = harness(false).await;
+        let (_turn, h) = locked(false).await;
         for body in [
             json!({ "mode": "random", "format": "nope" }),
             json!({ "mode": "random", "format": 1 }),

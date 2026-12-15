@@ -244,7 +244,8 @@ mod r3214000_what_is_pushed {
         next_social(&ana_ws, from_ana).await;
         let from_ana = ana_ws.received();
 
-        let (status, body) = api(
+        let body = api_expect(
+            200,
             &app,
             "POST",
             &format!("/api/rooms/{room_code}/join"),
@@ -252,7 +253,6 @@ mod r3214000_what_is_pushed {
             json!({ "mode": "random" }),
         )
         .await;
-        assert_eq!(status, 200, "{body}");
         let read = next_social(&ana_ws, from_ana).await;
         assert_eq!(len(&read["outgoing"]), 0, "{read}");
         let me = api_expect(200, &app, "GET", "/api/auth/me", &ana.token, Value::Null).await;
@@ -547,7 +547,8 @@ mod r3730000_lobbies {
             )
             .await;
             assert_eq!(status, 204, "{body}");
-            let (status, body) = api(
+            api_expect(
+                204,
                 &app,
                 "POST",
                 &format!("/api/lobbies/{code}/ready"),
@@ -555,7 +556,6 @@ mod r3730000_lobbies {
                 json!({ "ready": true }),
             )
             .await;
-            assert_eq!(status, 204, "{body}");
         }
         let lobby = store!(&app, tx => tx.lobbies_get(&code).await.expect("lobbies.get")).expect("the lobby");
         let rev = lobby.rev;
@@ -578,7 +578,8 @@ mod r3730000_lobbies {
         let served = serve(&app);
         let (ana_ws, bob_ws, cy_ws) =
             (connected(&served, &ana).await, connected(&served, &bob).await, connected(&served, &cy).await);
-        let (status, body) = api(
+        let body = api_expect(
+            201,
             &app,
             "POST",
             "/api/lobbies",
@@ -586,11 +587,11 @@ mod r3730000_lobbies {
             json!({ "format": "coop", "difficulty": "medium" }),
         )
         .await;
-        assert_eq!(status, 201, "{body}");
         let code = body["code"].as_str().expect("a lobby code").to_string();
         let (from_ana, from_bob, from_cy) = (ana_ws.received(), bob_ws.received(), cy_ws.received());
 
-        let (status, body) = api(
+        api_expect(
+            204,
             &app,
             "POST",
             &format!("/api/lobbies/{code}/invite"),
@@ -598,7 +599,6 @@ mod r3730000_lobbies {
             json!({ "profileId": bob.id }),
         )
         .await;
-        assert_eq!(status, 204, "{body}");
         assert_eq!(
             next_of(&bob_ws, from_bob, "lobbyInvite", "Bob").await,
             json!({
@@ -643,7 +643,8 @@ mod r5476000_invite_gone {
         let code = body["code"].as_str().expect("a lobby code").to_string();
         let from_bob = bob_ws.received();
 
-        let (status, body) = api(
+        api_expect(
+            204,
             &app,
             "POST",
             &format!("/api/lobbies/{code}/invite"),
@@ -651,7 +652,6 @@ mod r5476000_invite_gone {
             json!({ "profileId": bob.id }),
         )
         .await;
-        assert_eq!(status, 204, "{body}");
         assert_eq!(
             next_of(&bob_ws, from_bob, "lobbyInvite", "Bob").await,
             json!({
@@ -688,7 +688,8 @@ mod r5476000_invite_gone {
         let from_cy = cy_ws.received();
         api_expect(200, &app, "POST", "/api/notifications/read", &cy.token, Value::Null).await;
         assert_eq!(next_social(&cy_ws, from_cy).await["notificationsUnread"], 0);
-        let (status, body) = api(
+        let body = api_expect(
+            201,
             &app,
             "POST",
             "/api/lobbies",
@@ -696,11 +697,11 @@ mod r5476000_invite_gone {
             json!({ "format": "coop", "difficulty": "medium" }),
         )
         .await;
-        assert_eq!(status, 201, "{body}");
         let code = body["code"].as_str().expect("a lobby code").to_string();
         let from_cy = cy_ws.received();
 
-        let (status, body) = api(
+        api_expect(
+            204,
             &app,
             "POST",
             &format!("/api/lobbies/{code}/invite"),
@@ -708,7 +709,6 @@ mod r5476000_invite_gone {
             json!({ "profileId": cy.id }),
         )
         .await;
-        assert_eq!(status, 204, "{body}");
         assert_eq!(
             next_of(&cy_ws, from_cy, "lobbyInvite", "Cy").await,
             json!({
@@ -730,7 +730,8 @@ mod r5476000_invite_gone {
             )
             .await;
             assert_eq!(status, 204, "{body}");
-            let (status, body) = api(
+            api_expect(
+                204,
                 &app,
                 "POST",
                 &format!("/api/lobbies/{code}/ready"),
@@ -738,7 +739,6 @@ mod r5476000_invite_gone {
                 json!({ "ready": true }),
             )
             .await;
-            assert_eq!(status, 204, "{body}");
         }
         let (from_ana, from_bob, from_cy) = (ana_ws.received(), bob_ws.received(), cy_ws.received());
 
@@ -777,7 +777,8 @@ mod r5476000_invite_gone {
         let code = body["code"].as_str().expect("a lobby code").to_string();
         let from_cy = cy_ws.received();
 
-        let (status, body) = api(
+        api_expect(
+            204,
             &app,
             "POST",
             &format!("/api/lobbies/{code}/invite"),
@@ -785,7 +786,6 @@ mod r5476000_invite_gone {
             json!({ "profileId": cy.id }),
         )
         .await;
-        assert_eq!(status, 204, "{body}");
         assert_eq!(
             next_of(&cy_ws, from_cy, "lobbyInvite", "Cy").await,
             json!({
@@ -914,7 +914,8 @@ mod r4233000_push {
         let (app, [ana, bob]) = app_with_accounts(["Ana", "Bob"]).await;
         befriend(&app, &ana, &bob).await;
 
-        let (status, body) = api(
+        let body = api_expect(
+            201,
             &app,
             "POST",
             "/api/daily/challenges",
@@ -922,9 +923,9 @@ mod r4233000_push {
             json!({ "friendId": bob.id, "mode": "random", "perMoveDays": 3 }),
         )
         .await;
-        assert_eq!(status, 201, "{body}");
         let challenge_id = body["id"].as_str().expect("a challenge id").to_string();
-        let (status, body) = api(
+        let body = api_expect(
+            201,
             &app,
             "POST",
             &format!("/api/daily/challenges/{challenge_id}/accept"),
@@ -932,7 +933,6 @@ mod r4233000_push {
             json!({ "mode": "random" }),
         )
         .await;
-        assert_eq!(status, 201, "{body}");
         let match_id = body["matchId"].as_str().expect("a match id").to_string();
 
         // One unread `dailyMove` row, as a handed-over move writes it; only opening the board pushes.
@@ -1006,7 +1006,8 @@ mod r4233000_push {
     async fn r4233000_a_conceders_own_ended_row_sends_them_no_notification() {
         let (app, [ana, bob]) = app_with_accounts(["Ana", "Bob"]).await;
         befriend(&app, &ana, &bob).await;
-        let (status, body) = api(
+        let body = api_expect(
+            201,
             &app,
             "POST",
             "/api/daily/challenges",
@@ -1014,9 +1015,9 @@ mod r4233000_push {
             json!({ "friendId": bob.id, "mode": "random", "perMoveDays": 3 }),
         )
         .await;
-        assert_eq!(status, 201, "{body}");
         let challenge_id = body["id"].as_str().expect("a challenge id").to_string();
-        let (status, body) = api(
+        let body = api_expect(
+            201,
             &app,
             "POST",
             &format!("/api/daily/challenges/{challenge_id}/accept"),
@@ -1024,7 +1025,6 @@ mod r4233000_push {
             json!({ "mode": "random" }),
         )
         .await;
-        assert_eq!(status, 201, "{body}");
         let match_id = body["matchId"].as_str().expect("a match id").to_string();
         let game =
             api_expect(200, &app, "GET", &format!("/api/daily/games/{match_id}"), &bob.token, Value::Null)
@@ -1033,7 +1033,8 @@ mod r4233000_push {
         let served = serve(&app);
         let (ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
         let (ana_from, bob_from) = (ana_ws.received(), bob_ws.received());
-        let (status, body) = api(
+        api_expect(
+            200,
             &app,
             "POST",
             &format!("/api/daily/games/{match_id}/actions"),
@@ -1041,7 +1042,6 @@ mod r4233000_push {
             json!({ "after": game["seq"], "nonce": "concede", "action": { "type": "concede" } }),
         )
         .await;
-        assert_eq!(status, 200, "{body}");
         let (_, _, told) = ana_ws
             .wait_for(ana_from, PROMPTLY, |frame| frame["type"] == "notification")
             .await
@@ -1162,7 +1162,8 @@ mod r5535000_gone {
 
         // Ana challenges Bob: he hears the row and a count of one.
         let from_bob = bob_ws.received();
-        let (status, body) = api(
+        let body = api_expect(
+            201,
             &app,
             "POST",
             "/api/daily/challenges",
@@ -1170,7 +1171,6 @@ mod r5535000_gone {
             json!({ "friendId": bob.id, "mode": "random", "perMoveDays": 3 }),
         )
         .await;
-        assert_eq!(status, 201, "{body}");
         let challenge_id = body["id"].as_str().expect("a challenge id").to_string();
         let (at, _, _) = bob_ws
             .wait_for(from_bob, PROMPTLY, |frame| frame["type"] == "notification")
@@ -1257,7 +1257,8 @@ mod r5604000_gone {
         let (ana_ws, cy_ws) = (connected(&served, &ana).await, connected(&served, &cy).await);
 
         let from_cy = cy_ws.received();
-        let (status, body) = api(
+        api_expect(
+            204,
             &app,
             "POST",
             &format!("/api/replays/{match_id}/shares"),
@@ -1265,7 +1266,6 @@ mod r5604000_gone {
             json!({ "friendId": cy.id }),
         )
         .await;
-        assert_eq!(status, 204, "{body}");
         let (at, _, _) = cy_ws
             .wait_for(from_cy, PROMPTLY, |frame| frame["type"] == "notification")
             .await
@@ -1273,7 +1273,8 @@ mod r5604000_gone {
         assert_eq!(next_social(&cy_ws, at).await["notificationsUnread"], 1);
 
         let (from_ana, from_cy) = (ana_ws.received(), cy_ws.received());
-        let (status, body) = api(
+        api_expect(
+            204,
             &app,
             "DELETE",
             &format!("/api/replays/{match_id}/shares/{}", cy.id),
@@ -1281,7 +1282,6 @@ mod r5604000_gone {
             Value::Null,
         )
         .await;
-        assert_eq!(status, 204, "{body}");
         gone_then_count(
             &cy_ws,
             from_cy,
@@ -1298,7 +1298,8 @@ mod r5604000_gone {
         );
 
         let (from_ana, from_cy) = (ana_ws.received(), cy_ws.received());
-        let (status, body) = api(
+        api_expect(
+            204,
             &app,
             "DELETE",
             &format!("/api/replays/{match_id}/shares/{}", cy.id),
@@ -1306,7 +1307,6 @@ mod r5604000_gone {
             Value::Null,
         )
         .await;
-        assert_eq!(status, 204, "{body}");
         settle().await;
         for (client, from, who) in [(&ana_ws, from_ana, "Ana"), (&cy_ws, from_cy, "Cy")] {
             assert!(

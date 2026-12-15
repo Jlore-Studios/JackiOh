@@ -6,7 +6,6 @@
 
 use std::sync::Arc;
 
-use indexmap::IndexMap;
 use serde_json::{Value, json};
 
 use jackioh_engine::{Action, ActionBody, PlayerId};
@@ -30,8 +29,8 @@ use jackioh_server::env::{SERVER_ONLY_ENV_VARS, load_env};
 use jackioh_server::ranked::ladder::{GrapeTier, Ladder, fresh_rank, tier_bottom};
 use jackioh_server::ranked::season::season_id_of;
 
-use crate::support::common::{api, duos_match, start_live_match};
-use crate::support::deps::{TestAppOptions, add_user, call, fake_auth, test_app_with};
+use crate::support::common::{api, api_expect, duos_match, start_live_match};
+use crate::support::deps::{TestAppOptions, add_user, call, env_with, fake_auth, test_app_with};
 use crate::support::store::{Account, account as person, fake_lock, from, q, to_json};
 
 const DEV: &str = "d0000000-0000-4000-8000-000000307400";
@@ -176,21 +175,7 @@ async fn r3074000_a_lax_server_lets_a_dev_in_without_the_two_step_code() {
 
 #[test]
 fn r3074000_dev_strict_is_on_unless_it_says_off() {
-    let base = |extra: &[(&str, &str)]| -> IndexMap<String, String> {
-        [
-            ("SUPABASE_URL", "https://project.supabase.test"),
-            ("SUPABASE_SECRET_KEY", "sb_secret_0123456789abcdefghijklmnopqrstuv"),
-            ("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/jackioh"),
-            ("CODE_PEPPER", "a-pepper-of-at-least-thirty-two-characters"),
-            ("CATALOG_VERSION", jackioh_cards::catalog_version()),
-            ("PUBLIC_ORIGINS", "https://play.jackioh.test"),
-            ("NODE_ENV", "production"),
-        ]
-        .into_iter()
-        .chain(extra.iter().copied())
-        .map(|(name, value)| (name.to_string(), value.to_string()))
-        .collect()
-    };
+    let base = |extra: &[(&str, &str)]| env_with(&[&[("NODE_ENV", "production")], extra].concat());
     let strict = |extra: &[(&str, &str)]| load_env(&base(extra)).map(|env| env.dev_strict);
     assert_eq!(strict(&[]), Ok(true), "unset is on");
     assert_eq!(strict(&[("DEV_STRICT", " ")]), Ok(true), "blank is on");
@@ -680,9 +665,7 @@ async fn r3074001_a_strict_server_keeps_a_hand_set_rating_off_the_public_ladder_
     let (ids, board) = public_ids(&app, &tokens.other).await;
     assert_eq!(ids, vec![OTHER.to_string()], "off the ladder and out of Jlorious: {board}");
     assert_eq!(board["jlorious"][0]["position"], 1, "the person keeps the first place: {board}");
-    let (status, _, random) =
-        call(&app, "GET", "/api/leaderboard?ladder=random", Some(&tokens.other), Value::Null).await;
-    assert_eq!(status, 200, "{random}");
+    api_expect(200, &app, "GET", "/api/leaderboard?ladder=random", &tokens.other, Value::Null).await;
 
     let whole = expect(&app, "GET", "/api/admin/leaderboard", &tokens.dev_aal2, Value::Null, 200).await;
     let dev_row = whole["rows"]
