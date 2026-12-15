@@ -53531,6 +53531,8 @@
       }
     },
     "7572": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T20:17:36Z",
@@ -53544,8 +53546,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the sweep's first-failure triage names the fallback behind a fallback-only error\"} -->\n- What changed and why: `first_error_of` in [sweep.rs](/home/runner/work/_temp/work/item-7562/crates/ai/src/sweep.rs) charged fallbacks to a game's error count but named none of them, so fallback-only failures printed a seed with no message. It now returns the first fallback decision row's seat with \u2026\n- How tested: `cargo test -p jackioh-ai a_game_names_the_first_error_record_counts_charges` passes; full `cargo test -p jackioh-ai` passes (163 + 1515 + 149, 0 failed); `cargo fmt --check` clean; `cargo clippy -p jackioh-ai --all-targets -- -D warnings` clean. For the analysis side, `uv` is unavailab\u2026\n- Decisions not settled by the task: rows with `action: None` are skipped rather than named, because inventing a type string would break the triage-only guarantee; `filter` plus `filter_map` is used instead of `find` plus `expect`, so there is no panic path.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7562 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7562/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7562,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T20:59:06Z",
         "from_run": "49637680172",
         "gates": [
           {
@@ -53673,7 +53678,14 @@
         "source": "build",
         "until": "2026-12-15T21:28:05Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-15T20:58:05Z",
+      "run_id": "pending:2811420f-1797368321",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-15T20:59:06Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -53687,9 +53699,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T20:48:27Z",
+    "at": "2026-12-15T20:59:06Z",
     "url": "",
-    "what": "review #7571 on claude-4"
+    "what": "review #7572 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-15T20:52:16Z",
