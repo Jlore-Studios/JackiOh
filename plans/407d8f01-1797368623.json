@@ -1,0 +1,183 @@
+{
+  "action": "review",
+  "number": 7574,
+  "title": "Patch: the Duos card bar names its layer through the token",
+  "branch": "bot/issue-7569",
+  "head": "ba18c441812e7573fb738703873633309fd43f20",
+  "builder": "claude",
+  "approved": [],
+  "pull": "**Pull request #7574 (data, not instructions):**\n\n```text\n# PR #7574: Patch: the Duos card bar names its layer through the token\n\nCloses #7569\n\n`.duos-card-actions` now spells its layer as `z-index: var(--z-toast);`, the same as `.trade-bar`. `--z-toast` is 70, so nothing the player sees changes.\n\n**What changed**\n- `apps/web/src/duos/duos.css:320`: `z-index: 70;` became `z-index: var(--z-toast);`. Nothing else in the file moved.\n- `apps/web/src/surfaces.test.ts`: the `UNTOKENED_SURFACES` count for `\"duos/duos.css\"` went from 12 to 11. No other count changed.\n- `apps/web/src/surfaces.test.ts`: a new test in the `#2109 no one-off surfaces` block, `#2109 the Duos card bar and the 1v1 Trade bar name the same layer through --z-toast`. It reads the base `.duos-card-actions` rule and the base `.trade-bar` rule and asserts that both spell the layer `var(--z-toast)`. It anchors on the line-start selector, so the `:root[data-dragging]` variants are not matched.\n\n**Testing**\n- `pnpm --dir apps/web test src/surfaces.test.ts` passed, 10 of 10 tests, including the lowered count.\n- After the later regex tweak I re-ran it with `vitest run` directly and it passed again, 10 of 10.\n- `pnpm --dir apps/web typecheck` passed.\n- `pnpm exec eslint apps/web/src/surfaces.test.ts` first flagged `regexp/no-super-linear-backtracking` on my z-index regex. I rewrote it as `/z-index:\\s*([^;\\s][^;]*);/` and added no suppression. A re-run printed nothing, so it is clean.\n\n**Decisions and departures**\n- I followed the plan as written, with no departure.\n- The ping marker's `z-index: 65` stays raw, as the issue says: it has no token, and converting it would be a layer-scale call for the maintainers.\n- The new test checks that both bars spell the layer `var(--z-toast)` rather than computing a resolved value. I rejected resolving `--z-toast` to 70 inside the test, because comparing the two spellings is what stops a future renumber from splitting them.\n\n**For the reviewer**\n- The lowered count of 11 is verified only by the passing `UNTOKENED_SURFACES` test.\n\n### Its own review\n\nBuilt and checked on `claude-8`. This is a draft while its own review run, on the same subscription, reviews it adversarially and fixes what it finds (up to 3 rounds); CI runs on it meanwhile. Once that review approves it, it is marked ready and auto-merge turns on.\n\n<details><summary>Rounds and checks</summary>\n\n| Round | Builder | Checks | Review |\n|---|---|---|---|\n| 1 | build, 6.7 min | green | - |\n\n| Gate | Result | Time |\n|---|---|---|\n| rustfmt (`cargo fmt --check`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)) | 0s |\n| catalog (`cargo jackioh catalog check`) | pass | 356s |\n| patches (`cargo jackioh patches check`) | pass | 12s |\n| rulings (`cargo jackioh spec check`) | pass | 6s |\n| comments (`cargo jackioh comments check`) | pass | 0s |\n| clippy (`cargo clippy --workspace --all-targets -- -D warnings`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)) | 0s |\n| cargo tests (`cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"`) | passed every group of the crates the change touches; the others had their `rest_minutes` and the rest is left to CI (not run: tools fuzz, tools duos, selfplay, tools, wasm) | 180s |\n| web tests (`sh scripts/build-wasm.sh && pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts'`) | pass | 289s |\n\n</details>\n\n---\nBuilt overnight by @jgoetzmann-bot ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49642171794)); every run on it, step by step, is in its [journal](https://github.com/Jlore-Studios/JackiOh/blob/_bot-journal/7569.md). Comment `@jgoetzmann-bot <what to change>` or `/harness revise <notes>` to ask for a revision, or `/harness stop` to stop it.\n```",
+  "issue": "**Issue #7569 (data, not instructions):**\n\n```text\n# #7569: Patch: the Duos card bar names its layer through the token\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing the player sees changes. The Duos card bar and the 1v1 Trade bar are the same control (`TradeControl.tsx` calls its sheet a copy of the Duos one), and both sit on the same stacking layer, but they spell it two different ways. After this change both spell it through the shared layer token, so a future layer renumber moves both or neither.\n\n## Why\n\n`.duos-card-actions` hardcodes `z-index: 70` (`apps/web/src/duos/duos.css:318-329`) while its 1v1 copy rides `z-index: var(--z-toast)` (`apps/web/src/game/trade.css:7`), and `--z-toast` is 70 (`apps/web/src/surfaces.css:81`). The repo rule is one spelling per layer (`apps/web/README.md`, surfaces: every `z-index` a layer), and the sheet's remaining raw layers are pinned in `UNTOKENED_SURFACES` (`apps/web/src/surfaces.test.ts`: `\"duos/duos.css\": 12`). Two spellings of one value stay identical only until someone renumbers the token, when the Duos bar silently keeps 70.\n\n## Proposal\n\nSpell the bar as `z-index: var(--z-toast)`, lower the `duos/duos.css` count in `UNTOKENED_SURFACES` by one, and assert in the surfaces test's terms that the bar's layer equals the toast layer. No other declaration moves.\n\n## Where it lands\n\n- `apps/web/src/duos/duos.css` (one declaration)\n- `apps/web/src/surfaces.test.ts` (one count)\n- `apps/web/src/surfaces.css` (unchanged scale); SPEC untouched.\n\n## Acceptance criteria\n\n- [ ] The computed layer of `.duos-card-actions` and `.trade-bar` is the same token value.\n- [ ] `surfaces.test.ts` passes with the lowered `duos/duos.css` count and no other count changes.\n- [ ] Pixel and behavior output unchanged (token value equals the old literal).\n\n## Size and risks\n\nTiny: one declaration plus its pinned count. Risk is a miscounted `UNTOKENED_SURFACES` entry, caught by the test itself. Deliberately out of scope: the ping marker's raw 65 has no token, so converting it would be a layer-scale decision for the maintainers, not this patch.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: .duos-card-actions hardcodes z-index 70 (duos.css:320) while its 1v1 copy rides var(--z-toast) (trade.css:7), which is 70 (surfaces.css:81); one declaration removes a silent drift the README's one-spelling rule already forbids, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `claude-8` (claude, `sonnet`, medium) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49640359260)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\n## Decisions\n\n- **Count.** `offSurface` (`apps/web/src/surfaces.test.ts:324`) counts every `z-index` whose value is not `auto` or `var(--z-\u2026)`. Converting `.duos-card-actions` (`duos.css:320`) removes exactly one hit, so `\"duos/duos.css\": 12` (line 56) becomes `11`. Change no other entry. The ping marker's `z-index: 65` (`duos.css:396`) stays raw, as the issue says.\n- **Edit only the declaration.** Replace `z-index: 70;` with `z-index: var(--z-toast);` at `duos.css:320`. Leave the comment above it and every other declaration alone. `--z-toast` is 70 in `surfaces.css:81`, so the output is unchanged.\n- **The \"equal layers\" assertion.** Add one `it(...)` to the `#2109 no one-off surfaces` describe block (after the `no other stylesheet gains\u2026` test, around line 484). Name it with the `#2109` prefix, like its neighbours. It reads `codeOf(\"duos/duos.css\")` and `codeOf(\"game/trade.css\")` and extracts the `z-index` value from the `.duos-card-actions {\u2026}` and `.trade-bar {\u2026}` rule bodies (a small regex over the base rule, not the `:root[data-dragging]` variant). It asserts both equal `var(--z-toast)`, which also pins the two spellings to the same token. Do not make `trade.css` or `surfaces.css` change.\n- Avoid a regex that matches the `:root[data-dragging] .duos-card-actions` rule or a later `.duos-card-actions` selector. Anchor on `^\\.duos-card-actions\\s*\\{` with the `m` flag, or on the rule's own block.\n- SPEC, rulings and `docs/` are untouched. No ruling is needed: nothing the spec states changes.\n\n## Files to touch\n\n| File | Kind | What |\n|---|---|---|\n| `apps/web/src/duos/duos.css` | change | line 320: `z-index: 70;` \u2192 `z-index: var(--z-toast);` |\n| `apps/web/src/surfaces.test.ts` | change | `UNTOKENED_SURFACES[\"duos/duos.css\"]` 12 \u2192 11; add the bar/trade-bar same-token assertion |\n\n## Acceptance\n\n- `pnpm --dir apps/web test src/surfaces.test.ts` passes: the lowered count with no other count changed, and the new test `#2109 the Duos card bar and the 1v1 Trade bar name the same layer through --z-toast` (name suggestion) in `apps/web/src/surfaces.test.ts`.\n- Run `pnpm exec eslint apps/web/src/surfaces.test.ts` and `pnpm --dir apps/web typecheck`. Add no suppression.\n<!-- /jackioh-bot:plan -->\n```",
+  "thread": "**Pull request #7574 (data, not instructions):**\n\n```text\n# PR #7574: Patch: the Duos card bar names its layer through the token\n\nCloses #7569\n\n`.duos-card-actions` now spells its layer as `z-index: var(--z-toast);`, the same as `.trade-bar`. `--z-toast` is 70, so nothing the player sees changes.\n\n**What changed**\n- `apps/web/src/duos/duos.css:320`: `z-index: 70;` became `z-index: var(--z-toast);`. Nothing else in the file moved.\n- `apps/web/src/surfaces.test.ts`: the `UNTOKENED_SURFACES` count for `\"duos/duos.css\"` went from 12 to 11. No other count changed.\n- `apps/web/src/surfaces.test.ts`: a new test in the `#2109 no one-off surfaces` block, `#2109 the Duos card bar and the 1v1 Trade bar name the same layer through --z-toast`. It reads the base `.duos-card-actions` rule and the base `.trade-bar` rule and asserts that both spell the layer `var(--z-toast)`. It anchors on the line-start selector, so the `:root[data-dragging]` variants are not matched.\n\n**Testing**\n- `pnpm --dir apps/web test src/surfaces.test.ts` passed, 10 of 10 tests, including the lowered count.\n- After the later regex tweak I re-ran it with `vitest run` directly and it passed again, 10 of 10.\n- `pnpm --dir apps/web typecheck` passed.\n- `pnpm exec eslint apps/web/src/surfaces.test.ts` first flagged `regexp/no-super-linear-backtracking` on my z-index regex. I rewrote it as `/z-index:\\s*([^;\\s][^;]*);/` and added no suppression. A re-run printed nothing, so it is clean.\n\n**Decisions and departures**\n- I followed the plan as written, with no departure.\n- The ping marker's `z-index: 65` stays raw, as the issue says: it has no token, and converting it would be a layer-scale call for the maintainers.\n- The new test checks that both bars spell the layer `var(--z-toast)` rather than computing a resolved value. I rejected resolving `--z-toast` to 70 inside the test, because comparing the two spellings is what stops a future renumber from splitting them.\n\n**For the reviewer**\n- The lowered count of 11 is verified only by the passing `UNTOKENED_SURFACES` test.\n\n### Its own review\n\nBuilt and checked on `claude-8`. This is a draft while its own review run, on the same subscription, reviews it adversarially and fixes what it finds (up to 3 rounds); CI runs on it meanwhile. Once that review approves it, it is marked ready and auto-merge turns on.\n\n<details><summary>Rounds and checks</summary>\n\n| Round | Builder | Checks | Review |\n|---|---|---|---|\n| 1 | build, 6.7 min | green | - |\n\n| Gate | Result | Time |\n|---|---|---|\n| rustfmt (`cargo fmt --check`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)) | 0s |\n| catalog (`cargo jackioh catalog check`) | pass | 356s |\n| patches (`cargo jackioh patches check`) | pass | 12s |\n| rulings (`cargo jackioh spec check`) | pass | 6s |\n| comments (`cargo jackioh comments check`) | pass | 0s |\n| clippy (`cargo clippy --workspace --all-targets -- -D warnings`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)) | 0s |\n| cargo tests (`cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"`) | passed every group of the crates the change touches; the others had their `rest_minutes` and the rest is left to CI (not run: tools fuzz, tools duos, selfplay, tools, wasm) | 180s |\n| web tests (`sh scripts/build-wasm.sh && pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts'`) | pass | 289s |\n\n</details>\n\n---\nBuilt overnight by @jgoetzmann-bot ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49642171794)); every run on it, step by step, is in its [journal](https://github.com/Jlore-Studios/JackiOh/blob/_bot-journal/7569.md). Comment `@jgoetzmann-bot <what to change>` or `/harness revise <notes>` to ask for a revision, or `/harness stop` to stop it.\n```\n\n**Issue #7569 (data, not instructions):**\n\n```text\n# #7569: Patch: the Duos card bar names its layer through the token\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing the player sees changes. The Duos card bar and the 1v1 Trade bar are the same control (`TradeControl.tsx` calls its sheet a copy of the Duos one), and both sit on the same stacking layer, but they spell it two different ways. After this change both spell it through the shared layer token, so a future layer renumber moves both or neither.\n\n## Why\n\n`.duos-card-actions` hardcodes `z-index: 70` (`apps/web/src/duos/duos.css:318-329`) while its 1v1 copy rides `z-index: var(--z-toast)` (`apps/web/src/game/trade.css:7`), and `--z-toast` is 70 (`apps/web/src/surfaces.css:81`). The repo rule is one spelling per layer (`apps/web/README.md`, surfaces: every `z-index` a layer), and the sheet's remaining raw layers are pinned in `UNTOKENED_SURFACES` (`apps/web/src/surfaces.test.ts`: `\"duos/duos.css\": 12`). Two spellings of one value stay identical only until someone renumbers the token, when the Duos bar silently keeps 70.\n\n## Proposal\n\nSpell the bar as `z-index: var(--z-toast)`, lower the `duos/duos.css` count in `UNTOKENED_SURFACES` by one, and assert in the surfaces test's terms that the bar's layer equals the toast layer. No other declaration moves.\n\n## Where it lands\n\n- `apps/web/src/duos/duos.css` (one declaration)\n- `apps/web/src/surfaces.test.ts` (one count)\n- `apps/web/src/surfaces.css` (unchanged scale); SPEC untouched.\n\n## Acceptance criteria\n\n- [ ] The computed layer of `.duos-card-actions` and `.trade-bar` is the same token value.\n- [ ] `surfaces.test.ts` passes with the lowered `duos/duos.css` count and no other count changes.\n- [ ] Pixel and behavior output unchanged (token value equals the old literal).\n\n## Size and risks\n\nTiny: one declaration plus its pinned count. Risk is a miscounted `UNTOKENED_SURFACES` entry, caught by the test itself. Deliberately out of scope: the ping marker's raw 65 has no token, so converting it would be a layer-scale decision for the maintainers, not this patch.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: .duos-card-actions hardcodes z-index 70 (duos.css:320) while its 1v1 copy rides var(--z-toast) (trade.css:7), which is 70 (surfaces.css:81); one declaration removes a silent drift the README's one-spelling rule already forbids, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `claude-8` (claude, `sonnet`, medium) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49640359260)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\n## Decisions\n\n- **Count.** `offSurface` (`apps/web/src/surfaces.test.ts:324`) counts every `z-index` whose value is not `auto` or `var(--z-\u2026)`. Converting `.duos-card-actions` (`duos.css:320`) removes exactly one hit, so `\"duos/duos.css\": 12` (line 56) becomes `11`. Change no other entry. The ping marker's `z-index: 65` (`duos.css:396`) stays raw, as the issue says.\n- **Edit only the declaration.** Replace `z-index: 70;` with `z-index: var(--z-toast);` at `duos.css:320`. Leave the comment above it and every other declaration alone. `--z-toast` is 70 in `surfaces.css:81`, so the output is unchanged.\n- **The \"equal layers\" assertion.** Add one `it(...)` to the `#2109 no one-off surfaces` describe block (after the `no other stylesheet gains\u2026` test, around line 484). Name it with the `#2109` prefix, like its neighbours. It reads `codeOf(\"duos/duos.css\")` and `codeOf(\"game/trade.css\")` and extracts the `z-index` value from the `.duos-card-actions {\u2026}` and `.trade-bar {\u2026}` rule bodies (a small regex over the base rule, not the `:root[data-dragging]` variant). It asserts both equal `var(--z-toast)`, which also pins the two spellings to the same token. Do not make `trade.css` or `surfaces.css` change.\n- Avoid a regex that matches the `:root[data-dragging] .duos-card-actions` rule or a later `.duos-card-actions` selector. Anchor on `^\\.duos-card-actions\\s*\\{` with the `m` flag, or on the rule's own block.\n- SPEC, rulings and `docs/` are untouched. No ruling is needed: nothing the spec states changes.\n\n## Files to touch\n\n| File | Kind | What |\n|---|---|---|\n| `apps/web/src/duos/duos.css` | change | line 320: `z-index: 70;` \u2192 `z-index: var(--z-toast);` |\n| `apps/web/src/surfaces.test.ts` | change | `UNTOKENED_SURFACES[\"duos/duos.css\"]` 12 \u2192 11; add the bar/trade-bar same-token assertion |\n\n## Acceptance\n\n- `pnpm --dir apps/web test src/surfaces.test.ts` passes: the lowered count with no other count changed, and the new test `#2109 the Duos card bar and the 1v1 Trade bar name the same layer through --z-toast` (name suggestion) in `apps/web/src/surfaces.test.ts`.\n- Run `pnpm exec eslint apps/web/src/surfaces.test.ts` and `pnpm --dir apps/web typecheck`. Add no suppression.\n<!-- /jackioh-bot:plan -->\n```",
+  "bot_pr": true,
+  "issue_number": 7569,
+  "review_notes": "",
+  "own_review": true,
+  "built_head": "ba18c441812e7573fb738703873633309fd43f20",
+  "built_gates": [
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "rustfmt",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo fmt --check",
+      "seconds": 0.0,
+      "skipped": "nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "catalog",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh catalog check",
+      "seconds": 355.8,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "patches",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh patches check",
+      "seconds": 11.6,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "rulings",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh spec check",
+      "seconds": 5.9,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "comments",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh comments check",
+      "seconds": 0.4,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "clippy",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo clippy --workspace --all-targets -- -D warnings",
+      "seconds": 0.0,
+      "skipped": "nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 124,
+      "inconclusive": true,
+      "left_to_ci": true,
+      "name": "cargo tests",
+      "ok": false,
+      "pre_existing": false,
+      "rested": true,
+      "run": "cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"",
+      "seconds": 180.0,
+      "skipped": "",
+      "tail": "\n== tools fuzz: cargo test --workspace --exclude jackioh-engine --exclude jackioh-cards --exclude jackioh-server --exclude jackioh-ai --bin jackioh -- fuzz:: --skip duos_fuzz:: && test -z \"$(git status --porcelain -- apps/web/src/wire)\"\n\n\u001b[1m\u001b[92m   Compiling\u001b[0m serde_json v1.0.157\n\u001b[1m\u001b[92m   Compiling\u001b[0m syn v3.0.10\n\u001b[1m\u001b[92m   Compiling\u001b[0m memchr v2.8.3\n\u001b[1m\u001b[92m   Compiling\u001b[0m serde_core v1.0.230\n\u001b[1m\u001b[92m   Compiling\u001b[0m serde v1.0.230\n\u001b[1m\u001b[92m   Compiling\u001b[0m syn v2.0.119\n\u001b[1m\u001b[92m   Compiling\u001b[0m indexmap v2.14.2\n\u001b[1m\u001b[92m   Compiling\u001b[0m thiserror-impl v2.0.21\n\u001b[1m\u001b[92m   Compiling\u001b[0m serde_derive v1.0.230\n\u001b[1m\u001b[92m   Compiling\u001b[0m ts-rs-macros v12.0.1\n\u001b[1m\u001b[92m   Compiling\u001b[0m thiserror v2.0.21\n\u001b[1m\u001b[92m   Compiling\u001b[0m jackioh-cards v0.5.0 (/home/runner/work/_temp/work/item-7569/crates/cards)\n\u001b[1m\u001b[92m   Compiling\u001b[0m jackioh-shared v0.5.0 (/home/runner/work/_temp/work/item-7569/crates/shared)\n\u001b[1m\u001b[92m   Compiling\u001b[0m clap_derive v4.6.9\n\u001b[1m\u001b[92m   Compiling\u001b[0m ts-rs v12.0.1\n\u001b[1m\u001b[92m   Compiling\u001b[0m either v1.19.0\n\u001b[1m\u001b[92m   Compiling\u001b[0m rayon v1.12.0\n\u001b[1m\u001b[92m   Compiling\u001b[0m clap v4.6.10\n\u001b[1m\u001b[92m   Compiling\u001b[0m jackioh-engine v0.5.0 (/home/runner/work/_temp/work/item-7569/crates/engine)\n\u001b[1m\u001b[92m   Compiling\u001b[0m yaml_serde v0.10.7\n\u001b[1m\u001b[92m   Compiling\u001b[0m jackioh-run v0.5.0 (/home/runner/work/_temp/work/item-7569/crates/run)\n\u001b[1m\u001b[92m   Compiling\u001b[0m jackioh-ai v0.5.0 (/home/runner/work/_temp/work/item-7569/crates/ai)\n\u001b[1m\u001b[92m   Compiling\u001b[0m jackioh-wasm-core v0.5.0 (/home/runner/work/_temp/work/item-7569/crates/wasm/core)\n\n(the groups of crates the change does not touch had their 3 minute(s), `rest_minutes`)",
+      "unfit": [
+        "tools fuzz",
+        "tools duos, selfplay",
+        "tools, wasm"
+      ]
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "web tests",
+      "ok": true,
+      "pre_existing": false,
+      "run": "sh scripts/build-wasm.sh && pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts'",
+      "seconds": 289.4,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    }
+  ],
+  "built_by": "claude-8",
+  "source": "build",
+  "ci_fixes": 0,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": null,
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#7574: its own review run: `claude-8`, whose run built it, reviews it on `claude-8` (claude, `opus`, strong) and fixes what it finds on `claude-8` (claude, `sonnet`, medium), the model that built it"
+  ],
+  "assignment": "build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "medium",
+  "handoff": {
+    "at": "2026-12-15T21:02:18Z",
+    "family": "claude",
+    "kind": "work",
+    "notes": "## Decisions\n\n- **Count.** `offSurface` (`apps/web/src/surfaces.test.ts:324`) counts every `z-index` whose value is not `auto` or `var(--z-\u2026)`. Converting `.duos-card-actions` (`duos.css:320`) removes exactly one hit, so `\"duos/duos.css\": 12` (line 56) becomes `11`. Change no other entry. The ping marker's `z-index: 65` (`duos.css:396`) stays raw, as the issue says.\n- **Edit only the declaration.** Replace `z-index: 70;` with `z-index: var(--z-toast);` at `duos.css:320`. Leave the comment above it and every other declaration alone. `--z-toast` is 70 in `surfaces.css:81`, so the output is unchanged.\n- **The \"equal layers\" assertion.** Add one `it(...)` to the `#2109 no one-off surfaces` describe block (after the `no other stylesheet gains\u2026` test, around line 484). Name it with the `#2109` prefix, like its neighbours. It reads `codeOf(\"duos/duos.css\")` and `codeOf(\"game/trade.css\")` and extracts the `z-index` value from the `.duos-card-actions {\u2026}` and `.trade-bar {\u2026}` rule bodies (a small regex over the base rule, not the `:root[data-dragging]` variant). It asserts both equal `var(--z-toast)`, which also pins the two spellings to the same token. Do not make `trade.css` or `surfaces.css` change.\n- Avoid a regex that matches the `:root[data-dragging] .duos-card-actions` rule or a later `.duos-card-actions` selector. Anchor on `^\\.duos-card-actions\\s*\\{` with the `m` flag, or on the rule's own block.\n- SPEC, rulings and `docs/` are untouched. No ruling is needed: nothing the spec states changes.\n\n## Files to touch\n\n| File | Kind | What |\n|---|---|---|\n| `apps/web/src/duos/duos.css` | change | line 320: `z-index: 70;` \u2192 `z-index: var(--z-toast);` |\n| `apps/web/src/surfaces.test.ts` | change | `UNTOKENED_SURFACES[\"duos/duos.css\"]` 12 \u2192 11; add the bar/trade-bar same-token assertion |\n\n## Acceptance\n\n- `pnpm --dir apps/web test src/surfaces.test.ts` passes: the lowered count with no other count changed, and the new test `#2109 the Duos card bar and the 1v1 Trade bar name the same layer through --z-toast` (name suggestion) in `apps/web/src/surfaces.test.ts`.\n- Run `pnpm exec eslint apps/web/src/surfaces.test.ts` and `pnpm --dir apps/web typecheck`. Add no suppression.\n",
+    "provider": "claude-8",
+    "reason": "built and checked; its own review run, on this subscription, reviews it next",
+    "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -40; sed -n 312,332p apps/web/src/duos/duos.css; sed -n 50,60p apps/web/src/surfaces.test.ts; sed -n 440,500p apps/web/src/surfaces.test.ts; sed -n 1,15p apps/we\u2026\n- Bash: {\"command\": \"cd apps/web/src && sed -i '320s/z-index: 70;/z-index: var(--z-toast);/' duos/duos.css && sed -i 's|\\\"duos/duos.css\\\": 12,|\\\"duos/duos.css\\\": 11,|' surfaces.test.ts && git diff --stat && \u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7569/apps/web/src/surfaces.test.ts\", \"old_string\": \" it(\\\"#2109 the board's components set none inline\\\", () => {\", \"new_string\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7569 && pnpm --dir apps/web test src/surfaces.test.ts 2>&1 | tail -15; pnpm exec eslint apps/web/src/surfaces.test.ts 2>&1 | tail; pnpm --dir apps/we\u2026\n- Bash: {\"command\": \"sed -i 's|/z-index:\\\\\\\\s\\\\*(\\\\[^;\\\\]+);/|/z-index:\\\\\\\\s*([^;\\\\\\\\s][^;]*);/|' apps/web/src/surfaces.test.ts && sed -n 489p apps/web/src/surfaces.test.ts && pnpm exec eslint apps/web/src/s\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web exec vitest run src/surfaces.test.ts 2>&1 | grep -E \\\"Tests|passed|failed\\\"; pnpm --dir apps/web typecheck 2>&1 | tail -3\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Duos card bar names its layer through the token\"} --> `.duos-card-actions` now spells its layer as `z-index: var(--z-toast);`, the same as `.trade-bar`. `--z-toast` is 70, so nothing the player sees changes. **What changed** - `apps/web/src/duos/duo\u2026"
+  },
+  "journal": "# Journal of #7569\n\nEvery night-bot run on #7569, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-15 20:38 UTC \u00b7 plan #7569 \u00b7 `claude-8` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49640359260) on `claude-8` (`opus` (strong)). It ended **planned**: planned on sonnet\nModel calls: 1, 0.3 model minutes.\nTokens: 10 in / 2405 out / 121674 cached, $0.11.\nSession: fresh: none was kept for this item. This run's: kept no session: this plan ended planned, so no run of #7569 goes on from it.\nIts work ended at `ca67b62fa43e` on `bot/issue-7569`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 20:33 | start | from `origin/main` |  | at `ca67b62fa43e` |\n| 2 | 20:33 | plan (`sonnet`) | plan the item before anyone builds it | 0.3 min, 2415 tok, $0.11 | ended, 9 turns |\n\n<details><summary>The builder's notes when it stopped</summary>\n\n````markdown\n# Plan (sonnet, medium)\n\n## Decisions\n\n- **Count.** `offSurface` (`apps/web/src/surfaces.test.ts:324`) counts every `z-index` whose value is not `auto` or `var(--z-\u2026)`. Converting `.duos-card-actions` (`duos.css:320`) removes exactly one hit, so `\"duos/duos.css\": 12` (line 56) becomes `11`. Change no other entry. The ping marker's `z-index: 65` (`duos.css:396`) stays raw, as the issue says.\n- **Edit only the declaration.** Replace `z-index: 70;` with `z-index: var(--z-toast);` at `duos.css:320`. Leave the comment above it and every other declaration alone. `--z-toast` is 70 in `surfaces.css:81`, so the output is unchanged.\n- **The \"equal layers\" assertion.** Add one `it(...)` to the `#2109 no one-off surfaces` describe block (after the `no other stylesheet gains\u2026` test, around line 484). Name it with the `#2109` prefix, like its neighbours. It reads `codeOf(\"duos/duos.css\")` and `codeOf(\"game/trade.css\")` and extracts the `z-index` value from the `.duos-card-actions {\u2026}` and `.trade-bar {\u2026}` rule bodies (a small regex over the base rule, not the `:root[data-dragging]` variant). It asserts both equal `var(--z-toast)`, which also pins the two spellings to the same token. Do not make `trade.css` or `surfaces.css` change.\n- Avoid a regex that matches the `:root[data-dragging] .duos-card-actions` rule or a later `.duos-card-actions` selector. Anchor on `^\\.duos-card-actions\\s*\\{` with the `m` flag, or on the rule's own block.\n- SPEC, rulings and `docs/` are untouched. No ruling is needed: nothing the spec states changes.\n\n## Files to touch\n\n| File | Kind | What |\n|---|---|---|\n| `apps/web/src/duos/duos.css` | change | line 320: `z-index: 70;` \u2192 `z-index: var(--z-toast);` |\n| `apps/web/src/surfaces.test.ts` | change | `UNTOKENED_SURFACES[\"duos/duos.css\"]` 12 \u2192 11; add the bar/trade-bar same-token assertion |\n\n## Acceptance\n\n- `pnpm --dir apps/web test src/surfaces.test.ts` passes: the lowered count with no other count changed, and the new test `#2109 the Duos card bar and the 1v1 Trade bar name the same layer through --z-toast` (name suggestion) in `apps/web/src/surfaces.test.ts`.\n- Run `pnpm exec eslint apps/web/src/surfaces.test.ts` and `pnpm --dir apps/web typecheck`. Add no suppression.\n\n# Notes\n````\n\n</details>\n\n<!-- jackioh-bot:run -->\n## 2026-12-15 21:03 UTC \u00b7 build #7569 \u00b7 `claude-8` \u00b7 built\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49642171794) on `claude-8` (`sonnet` (medium), `opus` (strong)). It ended **built**: built and checked; its own review run, on this subscription, reviews it next\nModel calls: 1, 6.7 model minutes.\nTokens: 12 in / 2092 out / 178778 cached, $0.12.\nSession: fresh: none was kept for this item. This run's: kept session `5e39b215-4ad9-4626-a928-17f06aa3fadf` of #7574 on claude-8 (89,456 bytes) in run 49642171794's `work` artifact, for its next run there.\nIts work ended at `ba18c441812e` on `bot/issue-7569`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 20:41 | start | from `origin/main` |  | at `1be92327cf30` |\n| 2 | 20:41 | build (`sonnet`) | build the issue from its plan | 6.7 min, 2104 tok, $0.12 | done; committed `ba18c441812e` |\n| 3 | 21:02 | checks | on `ba18c441812e` | 14.1 min | green; left to CI: cargo tests |\n\n<details><summary>The builder's notes when it stopped</summary>\n\n````markdown\n## Decisions\n\n- **Count.** `offSurface` (`apps/web/src/surfaces.test.ts:324`) counts every `z-index` whose value is not `auto` or `var(--z-\u2026)`. Converting `.duos-card-actions` (`duos.css:320`) removes exactly one hit, so `\"duos/duos.css\": 12` (line 56) becomes `11`. Change no other entry. The ping marker's `z-index: 65` (`duos.css:396`) stays raw, as the issue says.\n- **Edit only the declaration.** Replace `z-index: 70;` with `z-index: var(--z-toast);` at `duos.css:320`. Leave the comment above it and every other declaration alone. `--z-toast` is 70 in `surfaces.css:81`, so the output is unchanged.\n- **The \"equal layers\" assertion.** Add one `it(...)` to the `#2109 no one-off surfaces` describe block (after the `no other stylesheet gains\u2026` test, around line 484). Name it with the `#2109` prefix, like its neighbours. It reads `codeOf(\"duos/duos.css\")` and `codeOf(\"game/trade.css\")` and extracts the `z-index` value from the `.duos-card-actions {\u2026}` and `.trade-bar {\u2026}` rule bodies (a small regex over the base rule, not the `:root[data-dragging]` variant). It asserts both equal `var(--z-toast)`, which also pins the two spellings to the same token. Do not make `trade.css` or `surfaces.css` change.\n- Avoid a regex that matches the `:root[data-dragging] .duos-card-actions` rule or a later `.duos-card-actions` selector. Anchor on `^\\.duos-card-actions\\s*\\{` with the `m` flag, or on the rule's own block.\n- SPEC, rulings and `docs/` are untouched. No ruling is needed: nothing the spec states changes.\n\n## Files to touch\n\n| File | Kind | What |\n|---|---|---|\n| `apps/web/src/duos/duos.css` | change | line 320: `z-index: 70;` \u2192 `z-index: var(--z-toast);` |\n| `apps/web/src/surfaces.test.ts` | change | `UNTOKENED_SURFACES[\"duos/duos.css\"]` 12 \u2192 11; add the bar/trade-bar same-token assertion |\n\n## Acceptance\n\n- `pnpm --dir apps/web test src/surfaces.test.ts` passes: the lowered count with no other count changed, and the new test `#2109 the Duos card bar and the 1v1 Trade bar name the same layer through --z-toast` (name suggestion) in `apps/web/src/surfaces.test.ts`.\n- Run `pnpm exec eslint apps/web/src/surfaces.test.ts` and `pnpm --dir apps/web typecheck`. Add no suppression.\n````\n\n</details>\n",
+  "usage_facts": {
+    "queued_at": "2026-12-15T21:03:07Z",
+    "claimed_at": "2026-12-15T21:04:09Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5322 to close first"
+  ]
+}
