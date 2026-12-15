@@ -51417,6 +51417,13 @@
     "7512": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T14:29:01Z",
+        "difficulty": "hard",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Rule 2 (The AI: its decisions or its search) decides it: the change edits submitted/pass selection in crates/ai/src/decide.rs and duos.rs."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
