@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 7584,
+  "title": "Patch: every hand-written Trap pair reads the shared TRAP_TYPES",
+  "branch": "bot/issue-7584",
+  "thread": "**Issue #7584 (data, not instructions):**\n\n```text\n# #7584: Patch: every hand-written Trap pair reads the shared TRAP_TYPES\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThere are two kinds that count as traps, and one shared list now names them. About sixteen spots in the rules and the card scripts still spell both names out by hand instead of reading the list. Once built there is exactly one place that says which kinds count as traps, so a future kind cannot be added in one place and missed in another. Nothing about any card changes.\n\n## Why\n\n- `TRAP_TYPES` lives at `crates/engine/src/catalog.rs:632` and is re-exported at `crates/cards/src/query.rs:306`. Patch #7547 (issue #7527, commit `2abf74f0f`) converted only three call sites, leaving the rest spelled out.\n- The leftovers were verified by grep in non-test code, each the exact pair with identical meaning: `t_heavy_water.rs:17`, `tatches_the_totem.rs:24`, `knowledge_breaker_prime.rs:74`, `prestige.rs:36`, `scraped_profile.rs:30`, `profe_yates.rs:403`, `profe_yates_prime.rs:91,310`, `call_to_chaos_training_grounds_edition.rs:467`, `subject_9.rs:20,119`, `kys_private_tutor.rs:108` (vec construction), and engine `alt_play.rs:52,90,110`, `animated.rs:94`, `statuses.rs:221`, `fuse.rs:1936`, `scorer.rs:400`, `testkit/invariants.rs:2311`.\n- Precedent shapes exist: `c006_cloaked_toe_cracker.rs:72` converts the Option-wrapped pair to `is_some_and` plus `contains`, and `:19` builds the vec from `TRAP_TYPES.to_vec()`.\n- Deliberately out of scope: different-meaning lists that share names (`NON_UNIT`, `REACHES`, `COUNTED`, the four-type lists) stay as they are.\n\n## Proposal\n\n- Convert every listed site to `TRAP_TYPES.contains`, matching the precedent shapes, and build the one vec from `TRAP_TYPES.to_vec()`.\n- Add one acceptance-scan test beside the `helpers_the_scan_*` family holding that no non-test code matches the bare pair, with a waiver style like the scripts scan uses if any site genuinely must differ.\n\n## Where it lands\n\nThe script and engine files listed above, plus `crates/tools/tests/acceptance.rs`. Behaviour-neutral, so no spec section, ruling, or card data changes.\n\n## Acceptance criteria\n\n- [ ] A grep for the bare pair outside tests returns nothing.\n- [ ] The new scan fails on a planted hand-roll and passes on the converted code.\n- [ ] `cargo test -p jackioh-engine --features testkit`, `cargo test -p jackioh-cards`, `cargo fmt --check` and both crates' clippy `-D warnings` runs are clean.\n\n## Size and risks\n\nSmall and mechanical: about seventeen sites plus one scan. Risk is converting a site whose pair is intentionally not the shared list; every site was checked for identical semantics, and the scan keeps new ones from creeping back.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed TRAP_TYPES at catalog.rs:632 with precedent at c006_cloaked_toe_cracker.rs:72 and listed pairs verified (e.g. alt_play.rs:52, t_heavy_water.rs:17); convert all listed sites plus the one pipe-pattern scan whose per-change cost is one grep, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7584: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#7584: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T21:41:12Z",
+    "claimed_at": "2026-12-15T21:45:48Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
