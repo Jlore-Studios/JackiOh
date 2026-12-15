@@ -890,6 +890,11 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
                 "stinkyscape-026 radiant",
                 "stinkyscapeplus-093 base",
                 "stinkyscapeplus-093 radiant",
+                // R5865100: VG #54 Viola and #69 Yates grant their options' abilities.
+                "vainglorious-054 base",
+                "vainglorious-054 radiant",
+                "vainglorious-069 base",
+                "vainglorious-069 radiant",
                 // VG #80.4's granted end of turn (R5237006).
                 "vainglorious-080-4 base",
                 "vainglorious-080-4 radiant",
