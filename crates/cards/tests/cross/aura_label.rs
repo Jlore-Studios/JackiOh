@@ -347,12 +347,21 @@ fn row_cells(line: &str) -> Vec<String> {
         .collect()
 }
 
-/// `note`'s §8 rows as `(id, entry, Base effect cell)`, and the problems of the rows that match no entry.
-pub(super) fn section_eight_rows(note: &str) -> (Vec<(&'static str, &'static CardDef, String)>, Vec<String>) {
+/// One §8 row: its catalog id and entry, and its Base and Radiant effect cells.
+pub(super) struct SectionEightRow {
+    pub(super) id: &'static str,
+    pub(super) def: &'static CardDef,
+    pub(super) base: String,
+    pub(super) radiant: String,
+}
+
+/// `note`'s §8 rows, and the problems of the rows that match no entry.
+pub(super) fn section_eight_rows(note: &str) -> (Vec<SectionEightRow>, Vec<String>) {
     let header = row_cells(TABLE_HEADER);
     let index_at = header.iter().position(|cell| cell == "#").unwrap();
     let name_at = header.iter().position(|cell| cell == "Name").unwrap();
     let base_at = header.iter().position(|cell| cell == "Base effect").unwrap();
+    let radiant_at = header.iter().position(|cell| cell == "Radiant effect").unwrap();
     let same_name = |name: &str| name.replace('’', "'");
     let mut rows = Vec::new();
     let mut problems = Vec::new();
@@ -370,8 +379,8 @@ pub(super) fn section_eight_rows(note: &str) -> (Vec<(&'static str, &'static Car
             continue;
         }
         let cells = row_cells(line);
-        let (Some(index), Some(name), Some(base)) =
-            (cells.get(index_at), cells.get(name_at), cells.get(base_at))
+        let (Some(index), Some(name), Some(base), Some(radiant)) =
+            (cells.get(index_at), cells.get(name_at), cells.get(base_at), cells.get(radiant_at))
         else {
             problems.push(format!("a row too short to read: {line}"));
             continue;
@@ -382,7 +391,7 @@ pub(super) fn section_eight_rows(note: &str) -> (Vec<(&'static str, &'static Car
             problems.push(format!("#{index} {name}: no catalog entry has this index and name"));
             continue;
         };
-        rows.push((id.as_str(), def, base.clone()));
+        rows.push(SectionEightRow { id: id.as_str(), def, base: base.clone(), radiant: radiant.clone() });
     }
     (rows, problems)
 }
@@ -391,7 +400,8 @@ pub(super) fn section_eight_rows(note: &str) -> (Vec<(&'static str, &'static Car
 /// (`<id>: …`), and rows naming no catalog entry; the label may stand anywhere in the cell.
 fn section_eight_mismatches(note: &str) -> Vec<String> {
     let (rows, mut problems) = section_eight_rows(note);
-    for (id, def, base) in rows {
+    for row in rows {
+        let SectionEightRow { id, def, base, .. } = &row;
         let printed = prints_aura(&def.base.text);
         if printed != base.contains("Aura:") {
             problems.push(format!(
