@@ -14,6 +14,10 @@ import {
   GITHUB_REPOSITORY,
   NO_TOKEN_REASON,
   PIPELINE_CACHE_TTL_SECONDS,
+  SUPER_LINES_SHOWN,
+  TOKEN_REFUSED_STEP,
+  TOKEN_RUNS_LOOKED_AT,
+  TOKEN_STEP,
   forgetPipelineAnswer,
   ledgerMonths,
   pipelineAnswer,
@@ -85,6 +89,39 @@ const LEDGER = [
   { kind: "filing", day: "2026-12-08", version: "0.3.8", site: "staging", folded: 70, read: 70 },
 ].map((line) => JSON.stringify(line));
 
+const SUPER_LINES = [
+  { date: "2026-12-07", run: 500, commit: "4443938", halves: "report-only", gating: "not run", findings: 2, oldest_days: 3 },
+  { date: "2026-12-08", run: 501, commit: "5554049", halves: "gating", gating: "failed", findings: null, oldest_days: null },
+  // A re-run of 500 appends its line again: the last one counts.
+  { date: "2026-12-08", run: 500, commit: "4443938", halves: "report-only", gating: "not run", findings: 1, oldest_days: 4 },
+  { date: "2026-12-08" },
+].map((line) => JSON.stringify(line));
+const WAITING = {
+  at: iso(NOW - 2 * HOUR),
+  waiting: [
+    { number: 31, title: "CI: production promotion failed", url: `https://github.com/${GITHUB_REPOSITORY}/issues/31`, days: 6, assignees: ["ann"] },
+    { number: 35, title: "Gather: a gather run failed", url: `https://github.com/${GITHUB_REPOSITORY}/issues/35`, days: 0, assignees: [] },
+    { title: "no number" },
+  ],
+};
+
+/** A completed spec-fold run and the steps of its one job, as the jobs API answers them. */
+const foldRun = (id: number, at: number): unknown => ({ id, updated_at: iso(at), html_url: `https://github.com/${GITHUB_REPOSITORY}/actions/runs/${String(id)}` });
+const foldJobs = (check: string | null, refusedStep = "skipped", at = NOW - 2 * HOUR): unknown => ({
+  jobs: [
+    {
+      name: "fold the pending paragraphs",
+      steps: [
+        { name: "Run actions/checkout@v7", status: "completed", conclusion: "success" },
+        ...(check === null ? [] : [{ name: TOKEN_STEP, status: "completed", conclusion: check, completed_at: iso(at) }]),
+        { name: TOKEN_REFUSED_STEP, status: "completed", conclusion: refusedStep },
+      ],
+    },
+  ],
+});
+const FOLD_RUNS = repo(`/actions/workflows/spec-fold.yml/runs?branch=main&status=completed&per_page=${String(TOKEN_RUNS_LOOKED_AT)}`);
+const foldRunJobs = (id: number): string => repo(`/actions/runs/${String(id)}/jobs?filter=latest&per_page=100`);
+
 type Routes = Map<string, { status?: number; body: unknown }>;
 
 /** Every GitHub answer the route reads, keyed by the URL it is asked at. */
@@ -140,6 +177,11 @@ function canned(): Routes {
   ]);
   set(raw("hosts/usage.json"), USAGE);
   set(raw("gather/2026-12.jsonl"), LEDGER.join("\n"));
+  set(FOLD_RUNS, { workflow_runs: [foldRun(60, NOW - 2 * HOUR), foldRun(59, NOW - 26 * HOUR)] });
+  set(foldRunJobs(60), foldJobs("success"));
+  set(foldRunJobs(59), foldJobs("success", "skipped", NOW - 26 * HOUR));
+  set(raw("super/2026-12.jsonl"), SUPER_LINES.join("\n"));
+  set(raw("waiting.json"), WAITING);
   return routes;
 }
 
@@ -245,6 +287,110 @@ describe("#6028 what the pipeline route reads", () => {
   });
 });
 
+describe("#6012 the bot's token at its last daily check", () => {
+  const RUN = (id: number): string => `https://github.com/${GITHUB_REPOSITORY}/actions/runs/${String(id)}`;
+
+  async function checks(set: (routes: Routes) => void = () => undefined): Promise<unknown> {
+    const routes = canned();
+    set(routes);
+    const seen = install(routes);
+    const answer = await pipelineAnswer({ GITHUB_READ_TOKEN: SECRET }, NOW);
+    expect(seen.map((request) => request.url)).toContain(FOLD_RUNS);
+    return ok(answer.botToken);
+  }
+
+  it("reads the newest completed run on main whose check passed, and asks for no older run's jobs", async () => {
+    const routes = canned();
+    const seen = install(routes);
+    const answer = await pipelineAnswer({ GITHUB_READ_TOKEN: SECRET }, NOW);
+    const passed = { accepted: true, at: NOW - 2 * HOUR, url: RUN(60) };
+    expect(ok(answer.botToken)).toEqual({ latest: passed, lastAccepted: passed });
+    expect(seen.map((request) => request.url)).not.toContain(foldRunJobs(59));
+  });
+
+  it("reads a refusal from the check's own failure, and names the last run it passed", async () => {
+    expect(await checks((routes) => routes.set(foldRunJobs(60), { body: foldJobs("failure", "failure") }))).toEqual({
+      latest: { accepted: false, at: NOW - 2 * HOUR, url: RUN(60) },
+      lastAccepted: { accepted: true, at: NOW - 26 * HOUR, url: RUN(59) },
+    });
+  });
+
+  it("reads a refusal from the step that fails the run, whatever the check step reads", async () => {
+    // The check carries continue-on-error, so its own conclusion is not trusted alone.
+    const read = (await checks((routes) => routes.set(foldRunJobs(60), { body: foldJobs("success", "failure") }))) as { latest: { accepted: boolean } };
+    expect(read.latest.accepted).toBe(false);
+  });
+
+  it("passes over a run that never reached the check or skipped it, as no answer either way", async () => {
+    for (const jobs of [foldJobs(null), foldJobs("skipped"), foldJobs("cancelled"), { jobs: [] }]) {
+      forgetPipelineAnswer();
+      expect(await checks((routes) => routes.set(foldRunJobs(60), { body: jobs }))).toEqual({
+        latest: { accepted: true, at: NOW - 26 * HOUR, url: RUN(59) },
+        lastAccepted: { accepted: true, at: NOW - 26 * HOUR, url: RUN(59) },
+      });
+    }
+  });
+
+  it("answers no check, not a pass, when no run looked at has one, and no last pass when none passed", async () => {
+    expect(await checks((routes) => routes.set(FOLD_RUNS, { body: { workflow_runs: [] } }))).toEqual({ latest: null, lastAccepted: null });
+    forgetPipelineAnswer();
+    expect(
+      await checks((routes) => {
+        routes.set(foldRunJobs(60), { body: foldJobs("failure") });
+        routes.set(foldRunJobs(59), { body: foldJobs("failure", "failure", NOW - 26 * HOUR) });
+      }),
+    ).toEqual({ latest: { accepted: false, at: NOW - 2 * HOUR, url: RUN(60) }, lastAccepted: null });
+  });
+});
+
+describe("#6077 #6078 what the data branch says of the super runs and of what waits", () => {
+  it("shows each super run's last line, newest run first, and skips a line without its run", async () => {
+    install(canned());
+    const answer = await pipelineAnswer({ GITHUB_READ_TOKEN: SECRET }, NOW);
+    expect(ok(answer.superLines)).toEqual([
+      { date: "2026-12-08", run: 501, url: `https://github.com/${GITHUB_REPOSITORY}/actions/runs/501`, commit: "5554049", halves: "gating", gating: "failed", findings: null, oldestDays: null },
+      { date: "2026-12-08", run: 500, url: `https://github.com/${GITHUB_REPOSITORY}/actions/runs/500`, commit: "4443938", halves: "report-only", gating: "not run", findings: 1, oldestDays: 4 },
+    ]);
+  });
+
+  it("keeps the newest lines alone, across the month before", async () => {
+    const routes = canned();
+    const many = Array.from({ length: SUPER_LINES_SHOWN + 5 }, (_, index) => JSON.stringify({ date: "2026-11-30", run: index + 1, gating: "passed" }));
+    routes.set(raw("super/2026-11.jsonl"), { body: many.join("\n") });
+    install(routes);
+    const lines = ok<{ run: number }[]>((await pipelineAnswer({ GITHUB_READ_TOKEN: SECRET }, NOW)).superLines);
+    expect(lines).toHaveLength(SUPER_LINES_SHOWN);
+    expect(lines.slice(0, 3).map((line) => line.run)).toEqual([501, 500, SUPER_LINES_SHOWN + 5]);
+  });
+
+  it("lists what waits as the daily run wrote it, skipping an entry without its number", async () => {
+    install(canned());
+    const answer = await pipelineAnswer({ GITHUB_READ_TOKEN: SECRET }, NOW);
+    expect(ok(answer.waiting)).toEqual({
+      at: NOW - 2 * HOUR,
+      issues: [
+        { number: 31, title: "CI: production promotion failed", url: `https://github.com/${GITHUB_REPOSITORY}/issues/31`, days: 6, assignees: ["ann"] },
+        { number: 35, title: "Gather: a gather run failed", url: `https://github.com/${GITHUB_REPOSITORY}/issues/35`, days: 0, assignees: [] },
+      ],
+    });
+  });
+
+  it("says which file the data branch does not have yet, and reads the rest", async () => {
+    const routes = canned();
+    routes.delete(raw("super/2026-12.jsonl"));
+    routes.delete(raw("waiting.json"));
+    install(routes);
+    const answer = await pipelineAnswer({ GITHUB_READ_TOKEN: SECRET }, NOW);
+    expect(answer.superLines).toEqual({ available: false, reason: "the data branch has no super run lines yet" });
+    expect(answer.waiting).toEqual({ available: false, reason: "the data branch has no list of what waits yet" });
+    expect(answer.usage.available).toBe(true);
+
+    forgetPipelineAnswer();
+    routes.set(raw("waiting.json"), { body: "not json" });
+    expect((await pipelineAnswer({ GITHUB_READ_TOKEN: SECRET }, NOW)).waiting).toEqual({ available: false, reason: "the list of what waits is not JSON" });
+  });
+});
+
 describe("#6028 the ten-minute cache", () => {
   it("issues no request for a second call inside ten minutes, and reads again after", async () => {
     const seen = install(canned());
@@ -272,11 +418,10 @@ describe("#6028 a part that cannot be read", () => {
     const seen = install(canned());
     const answer = await pipelineAnswer({}, NOW);
 
-    for (const part of [answer.branches, answer.stagingDeploy, answer.productionDeploy, answer.mainSuperRuns, answer.stagingSuperRuns, answer.alerts]) {
+    for (const part of [answer.branches, answer.stagingDeploy, answer.productionDeploy, answer.mainSuperRuns, answer.stagingSuperRuns, answer.alerts, answer.botToken]) {
       expect(part).toEqual({ available: false, reason: NO_TOKEN_REASON });
     }
-    expect(answer.usage.available).toBe(true);
-    expect(answer.gather.available).toBe(true);
+    for (const part of [answer.usage, answer.gather, answer.superLines, answer.waiting]) expect(part.available).toBe(true);
     expect(seen.every((request) => request.url.startsWith(GITHUB_RAW) && request.authorization === undefined)).toBe(true);
     expect(seen.some((request) => request.url.startsWith(GITHUB_API))).toBe(false);
   });
