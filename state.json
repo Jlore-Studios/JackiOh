@@ -50580,7 +50580,7 @@
       "verdict_rounds": 1
     },
     "7498": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-15T12:29:22Z",
@@ -50614,25 +50614,24 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7498/apps/web/src/shell/QueueBanner.tsx\"}\n- Grep: {\"pattern\": \"errorOf|Refusal\", \"path\": \"/home/runner/work/_temp/work/item-7498/apps/web/src/routes/play.tsx\", \"output_mode\": \"content\"}\n- Glob: {\"pattern\": \"apps/web/src/shell/QueueBanner*\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7498/apps/web/src/routes/play.tsx\", \"offset\": 215, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7498/apps/web/src/routes/play.tsx\", \"offset\": 470, \"limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7498/apps/web/src/routes/play.tsx\", \"offset\": 695, \"limit\": 70}\n- Grep: {\"pattern\": \"QueueBanner|queueLeave\", \"path\": \"/home/runner/work/_temp/work/item-7498/apps/web/src\", \"output_mode\": \"files_with_matches\"}\n- Grep: {\"pattern\": \"messageOf\", \"path\": \"/home/runner/work/_temp/work/item-7498/apps/web/src\", \"output_mode\": \"content\", \"head_limit\": 15}\n- Grep: {\"pattern\": \"queue|Queue\", \"path\": \"/home/runner/work/_temp/work/item-7498/apps/web/src/shell/MenuShell.test.tsx\", \"output_mode\": \"content\", \"head_limit\": 50}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7498/apps/web/src/routes/GameBanner.tsx\"}\n- Grep: {\"pattern\": \"export function messageOf|export async function attempt|export function attempt\", \"path\": \"/home/runner/work/_temp/work/item-7498/apps/web/src/net/errors.ts\", \"output_mode\": \"content\", \"\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7498/apps/web/src/shell/testids.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7498/apps/web/src/shell/MenuShell.test.tsx\", \"offset\": 370, \"limit\": 90}\n- Grep: {\"pattern\": \"queue-leave|menuShellTestid|queueLeave\", \"path\": \"/home/runner/work/_temp/work/item-7498/e2e\", \"output_mode\": \"content\", \"head_limit\": 10}\n- Grep: {\"pattern\": \"It could not be abandoned, and it is still on\", \"path\": \"/home/runner/work/_temp/work/item-7498/apps/web/src\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"setLocale|setLanguage|zh-CN|\\\"zh\\\"\", \"path\": \"/home/runner/work/_temp/work/item-7498/apps/web/src/shell\", \"output_mode\": \"content\", \"head_limit\": 10}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7498/apps/web/src/routes/GameBanner.test.tsx\", \"offset\": 280, \"limit\": 40}\n- Grep: {\"pattern\": \"cannot be reached|could not reach|Failed to fetch|network\", \"path\": \"/home/runner/work/_temp/work/item-7498/apps/web/src/net/api.ts\", \"output_mode\": \"content\", \"-i\": true, \"head_limit\": \u2026\n- Grep: {\"pattern\": \"setLocale|useLocale|zh-CN\", \"path\": \"/home/runner/work/_temp/work/item-7498/apps/web/src/shell/MenuShell.test.tsx\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7498/apps/web/src/net/api.ts\", \"offset\": 70, \"limit\": 70}\n- Grep: {\"pattern\": \"setLanguage|setLocale|activateLocale|localStorage.*lang\", \"path\": \"/home/runner/work/_temp/work/item-7498/apps/web/src\", \"glob\": \"*.test.tsx\", \"output_mode\": \"content\", \"head_limit\": 8}\n- Grep: {\"pattern\": \"Couldn't reach JackiOh|It could not be abandoned\", \"path\": \"/home/runner/work/_temp/work/item-7498/apps/web/src/i18n/zh-CN.json\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"game-banner__failed\", \"path\": \"/home/runner/work/_temp/work/item-7498/apps/web/src\", \"output_mode\": \"content\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7498/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Reuse `messageOf` + `t()`, not `play.tsx`'s `errorOf`/`Refusal`.** `errorOf` and `Refusal` are pri\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Line 3 (design across crates) doesn't apply: the change is one web component, its testid, a zh-CN string and its test, with no engine, AI, migration or large-diff lines.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-4",
-      "owner_since": "2026-12-15T12:24:33Z",
-      "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-6",
+      "owner_since": "2026-12-15T14:08:55Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-15T12:29:28Z",
       "planned_by": "`claude-4` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-4",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-4",
+      "provider": "claude-6",
       "queued_at": "2026-12-15T12:22:13Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49539330028",
+      "run_id": "pending:459afbd5-1797343684",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T12:24:33Z",
+      "started_at": "2026-12-15T14:08:55Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -51470,9 +51469,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T14:07:50Z",
+    "at": "2026-12-15T14:08:55Z",
     "url": "",
-    "what": "spot-check #7499 on claude-7"
+    "what": "build #7498 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-15T13:49:23Z",
