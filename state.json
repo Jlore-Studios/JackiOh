@@ -52629,9 +52629,9 @@
       "question": "The single shared table breaks clippy's dead-code gate in the two test binaries that do not need every pin. Which scoping do you approve?",
       "queued_at": "2026-12-15T20:28:46Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49628394050",
+      "run_id": "pending:b618de60-1797366523",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T19:32:07Z",
+      "started_at": "2026-12-15T20:29:20Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -53149,9 +53149,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T20:22:49Z",
+    "at": "2026-12-15T20:29:20Z",
     "url": "",
-    "what": "plan #7566 on claude-3"
+    "what": "build #7555 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-15T20:25:18Z",
