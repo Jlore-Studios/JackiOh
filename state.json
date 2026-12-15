@@ -45082,8 +45082,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-7",
-      "owner_since": "2026-12-15T07:33:05Z",
-      "owner_why": "its approval shipped `a3ff3eade0bf`, and the last approver owns the merge, so it fixes what CI found",
+      "owner_since": "2026-12-15T10:20:51Z",
+      "owner_why": "its turn came (it conflicts with `main` now), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-14T23:08:38Z",
       "planned_by": "`claude-6` (claude, `opus`, strong)",
@@ -47169,14 +47169,14 @@
       "forced": false,
       "interruptions": 0,
       "issue": 7358,
-      "kind": "review",
+      "kind": "revise",
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-7",
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
-      "queued_at": "2026-12-15T09:02:35Z",
+      "queued_at": "2026-12-15T10:20:51Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
@@ -47200,10 +47200,17 @@
         "provider": "claude-7",
         "run": "49503742818"
       },
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-15T09:04:16Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-7",
+        "since": "2026-12-15T10:20:51Z",
+        "until": "2026-12-15T10:50:51Z",
+        "why": "it conflicts with `main` now"
+      },
       "verdict_rounds": 2,
       "votes": {
         "approvals": [
@@ -47224,17 +47231,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          7397
-        ],
-        "ends": "2026-12-15T12:19:49Z",
-        "from_run": "49503742818",
-        "head": "937c6286cac5ca1526e929773455e99b93d26cd5",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-15T10:19:49Z"
       }
     },
     "7429": {
