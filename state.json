@@ -78957,12 +78957,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7554": {
-        "at": "2026-12-15T18:55:31Z",
-        "why": "Confirmed on main: both error handlers clear the pending send unconditionally (net.ts:874, socket.ts:332) while acks match by nonce and every action error carries its nonce (protocol.rs:348), so a rejection for an older send wrongly retires the newer one."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-14T19:02:09Z",
       "2026-12-14T19:12:01Z",
@@ -79041,7 +79036,8 @@
       "2026-12-15T17:53:19Z",
       "2026-12-15T18:23:45Z",
       "2026-12-15T18:54:24Z",
-      "2026-12-15T18:54:24Z"
+      "2026-12-15T18:54:24Z",
+      "2026-12-15T18:55:35Z"
     ],
     "decided": [
       {
