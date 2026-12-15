@@ -52361,9 +52361,11 @@
         "by": "`muse` (medium)",
         "sha": "28937c7410e5c7600f8dc7a732503a8f8044181b"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T17:54:50Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-15T18:16:41Z",
         "family": "muse",
@@ -52373,6 +52375,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the craft ghost follows the pointer with translate, not left/top\"} -->\n- The craft drag ghost now rides the CSS `translate` property instead of `left`/`top`, matching the board's drag ghost (#7502).\n- **What changed**\n- - [CraftEditor.tsx](/home/runner/work/_temp/work/item-7542/apps/web/src/game/craft/CraftEditor.tsx:744) \u2014 ghost style is now `style={{ translate: \\`${drag.x}px ${drag.y}px\\` }}`; the 8 px threshold, `onMove` logic, and drop path are untouched.\n- - [craft.css](/home/runner/work/_temp/work/item-7542/apps/web/src/game/craft/craft.css:305) \u2014 `.craft-ghost` pins the `left: 0; top: 0` origin (same as `.drag-ghost`), keeps the `transform: translate(-50%, -130%)` centering, and transitions `translate var(--motion-instant) linear`. The reduced-moti\u2026\n- - [CraftEditor.test.tsx](/home/runner/work/_temp/work/item-7542/apps/web/src/game/craft/CraftEditor.test.tsx:457) \u2014 new `#7542 a moved craft drag writes translate and never left/top`: a within-threshold move shows no ghost, a past-threshold move writes `translate: \"60px 60px\"` with empty `left`/`to\u2026\n- **Testing**\n- - `pnpm --dir apps/web test src/game/craft/CraftEditor.test.tsx` \u2014 39/39 pass (38 existing + 1 new).\n- - `eslint` on both touched tsx files \u2014 clean. `git status` shows only the 3 intended files.\n- - No ruling and no SPEC change: presentation-only motion under \u00a710.10, already covered by the `motion.css` vocabulary.\n- **Decisions the issue did not settle**\n- - Did not add `will-change: translate` \u2014 kept to the one-rule CSS change per the plan; the property transition alone matches the issue's scope.\n- - Left the coach ring, meter fills, and one-shot placements untouched as the issue's audit requires.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7542 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7542/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7542,
       "kind": "review",
       "live": "reviewing",
