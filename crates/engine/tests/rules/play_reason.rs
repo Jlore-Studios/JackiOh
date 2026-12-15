@@ -63,6 +63,46 @@ fn pair_face() -> Script {
     }
 }
 
+/// #7334: a (1) 1/1 Stack Unit (§6.2), which may be played onto an occupied units zone.
+fn stacker() -> CardDef {
+    stack_unit("pr-stack", "4702", "stack (playReason)")
+}
+
+/// #7334: the same Stack Unit with one needed enemy unit pick (R703).
+fn stack_needed() -> CardDef {
+    stack_unit("pr-stack-needed", "4703", "stack-needed (playReason)")
+}
+
+fn stack_unit(id: &str, index: &str, name: &str) -> CardDef {
+    json_as(json!({
+        "id": id,
+        "index": index,
+        "name": name,
+        "set": "Core",
+        "type": "Unit",
+        "tags": [],
+        "rarity": "Common",
+        "token": false,
+        "cost": 1,
+        "base": { "attack": 1, "health": 1, "keywords": [{ "kind": "Stack" }], "text": "Stack" },
+        "radiant": { "attack": 2, "health": 2, "keywords": [{ "kind": "Stack" }], "text": "Stack" },
+    }))
+}
+
+fn stack_needed_face() -> Script {
+    Script {
+        targets: json_as(json!([
+            { "kind": "target", "min": 1, "max": 1, "filter": { "side": "enemy", "of": ["unit"] }, "required": true },
+        ])),
+        cry: Some(hook(|_ctx| {
+            vec![effects::damage(json_as(
+                json!({ "to": { "of": "chosen" }, "amount": 1 }),
+            ))]
+        })),
+        ..Script::default()
+    }
+}
+
 fn scripts() -> IndexMap<String, CardScripts> {
     IndexMap::from([(
         needed().id.clone(),
@@ -99,6 +139,8 @@ fn playing(seed: &str) -> GameState {
     let mut catalog = registered_catalog().clone();
     catalog.insert(needed().id.clone(), needed());
     catalog.insert(pair().id.clone(), pair());
+    catalog.insert(stacker().id.clone(), stacker());
+    catalog.insert(stack_needed().id.clone(), stack_needed());
     register_catalog(catalog);
     let mut all = registered_scripts().clone();
     all.extend(scripts());
@@ -107,6 +149,13 @@ fn playing(seed: &str) -> GameState {
         CardScripts {
             base: pair_face(),
             radiant: pair_face(),
+        },
+    );
+    all.insert(
+        stack_needed().id.clone(),
+        CardScripts {
+            base: stack_needed_face(),
+            radiant: stack_needed_face(),
         },
     );
     register_scripts(all);
@@ -413,5 +462,47 @@ mod r979000_r2975000_every_listed_choice_refused_says_why {
             play_reason_violations(&theirs, P1, &silent, &legal_actions(&theirs, P1)),
             Vec::<String>::new()
         );
+    }
+}
+
+/// #7334: on a full units row a Stack Unit still has its Stack zones (§6.2), so R979000's reason probes one of
+/// them, as the listing offers it, rather than saying the row is full.
+mod r979000_a_stack_unit_on_a_full_row_probes_its_stack_zone {
+    use super::*;
+
+    fn full_row(seed: &str) -> GameState {
+        let mut state = playing(seed);
+        for lane in 1..=5 {
+            put_at(&mut state, &grave_unit().id, slot(P1, Row::Units, lane));
+        }
+        state
+    }
+
+    #[test]
+    fn r979000_a_playable_stack_unit_on_a_full_row_says_nothing() {
+        let mut state = full_row("r979000-stack-playable");
+        let stack = hand_card(&mut state, &stacker().id, P1);
+
+        assert!(!has_no_plays(&state, P1, &stack.id));
+        assert_eq!(
+            jackioh_engine::why_hand_card_unplayable(&state, P1, &stack),
+            None,
+            "a Stack unit with a Stack zone open is not refused for want of a units zone"
+        );
+        assert_eq!(reason_of(&state, P1, &stack.id), None);
+    }
+
+    #[test]
+    fn r979000_an_unplayable_stack_unit_on_a_full_row_says_the_reason_that_holds() {
+        let mut state = full_row("r979000-stack-target");
+        let stack = hand_card(&mut state, &stack_needed().id, P1);
+        let said = "stack-needed (playReason) cannot be played without 1 legal target";
+
+        assert!(has_no_plays(&state, P1, &stack.id));
+        assert_eq!(
+            jackioh_engine::why_hand_card_unplayable(&state, P1, &stack),
+            Some(said.to_string())
+        );
+        assert_eq!(reason_of(&state, P1, &stack.id), Some(said.to_string()));
     }
 }
