@@ -53685,12 +53685,15 @@
     "what": "suggestions (ai) on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-15T20:59:23Z",
+    "at": "2026-12-15T21:08:33Z",
     "notes": [
-      "delivered build #7565 on muse-2 (run 49637826475): built",
-      "started review #7573 on muse-2 (run 49646476310)",
+      "delivered review #7574 on claude-8 (run 49646961679): approved",
+      "delivered review #7573 on muse-2 (run 49646476310): approved",
+      "delivered review #7559 on muse-3 (run 49642953853): approved",
+      "started suggest on muse-2 (run 49649894246)",
+      "started suggest on muse-3 (run 49650039288)",
       "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7556 behind #7550 (being built now) (`crates/tools/tests/acceptance.rs`), until 15:33 at most",
-      "runner gate: started 0 of 2 waiting run(s); 2 wait for room (95 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "runner gate: started 0 of 3 waiting run(s); 3 wait for room (59 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -54394,7 +54397,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-15T20:59:23Z",
+  "loop_tick": "2026-12-15T21:08:33Z",
   "machine_disk": {
     "issue": null,
     "reading": {
