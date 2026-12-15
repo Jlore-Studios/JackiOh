@@ -75899,7 +75899,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7470": {
+        "at": "2026-12-15T08:30:30Z",
+        "why": "Confirmed: stage_trap_event casts only as the opponent (evaluate.rs:4930-4935) while Auctioneer answers only its controller's plays (c038_jackiestan_auctioneer.rs:27-33), so its reveal never prices and no ai trap test names it."
+      }
+    },
     "auto_approved": [
       "2026-12-14T08:29:05Z",
       "2026-12-14T08:38:47Z",
