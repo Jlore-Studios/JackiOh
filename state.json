@@ -47104,7 +47104,8 @@
     "7424": {
       "owner": "muse-2",
       "owner_since": "2026-12-15T03:30:01Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -73557,13 +73558,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T01:10:12Z",
-        "number": 4534,
-        "title": "Patch: pin probe-heavy AI positions as node-budget regression tests",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T22:21:17Z",
         "number": 7355,
         "title": "Patch: the corpus replay proves it uses the pinned Glitch boards",
@@ -74955,6 +74949,13 @@
         "at": "2026-12-15T03:19:11Z",
         "number": 7422,
         "title": "Patch: screen the AI's unscreened Fragile health weight on the improve-dev set",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T03:30:10Z",
+        "number": 7424,
+        "title": "Patch: Recently played pages past ranked games instead of going empty",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
