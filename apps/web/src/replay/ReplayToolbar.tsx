@@ -88,7 +88,14 @@ export function ReplayToolbar({ at, last, playing, onPlaying, onGoTo, onTurn, re
   const atEnd = at >= last;
   return (
     <div className="replay-controls" role="toolbar" aria-label={t("Replay controls")} data-testid={replayTestid.controls}>
-      <button type="button" data-testid={replayTestid.start} aria-label={t("To the start")} disabled={atStart} onClick={() => onGoTo(0)}>
+      <button
+        type="button"
+        data-testid={replayTestid.start}
+        aria-label={t("To the start")}
+        title={t("To the start")}
+        disabled={atStart}
+        onClick={() => onGoTo(0)}
+      >
         ⏮
       </button>
       <button
@@ -117,6 +124,7 @@ export function ReplayToolbar({ at, last, playing, onPlaying, onGoTo, onTurn, re
         type="button"
         data-testid={replayTestid.play}
         aria-label={playing ? t("Pause") : t("Play")}
+        title={playing ? t("Pause") : t("Play")}
         aria-pressed={playing}
         disabled={atEnd}
         onClick={() => onPlaying(!playing)}
@@ -145,7 +153,14 @@ export function ReplayToolbar({ at, last, playing, onPlaying, onGoTo, onTurn, re
       >
         ⏩
       </button>
-      <button type="button" data-testid={replayTestid.end} aria-label={t("To the end")} disabled={atEnd} onClick={() => onGoTo(last)}>
+      <button
+        type="button"
+        data-testid={replayTestid.end}
+        aria-label={t("To the end")}
+        title={t("To the end")}
+        disabled={atEnd}
+        onClick={() => onGoTo(last)}
+      >
         ⏭
       </button>
       <input

@@ -1,9 +1,10 @@
-// Holds every hover `title=` in the board's and the card faces' code to a registered touch path (#7106).
+// Holds every hover `title=` in the client's code to a registered touch path (#7106 for the board and the card faces,
+// #7501 for every other screen: the replay toolbar, Duos, the menus, the collection, stats, assault and the rest).
 // A `title` is words a finger never reads, and the same miss shipped three times, each found by a survey and fixed
 // in its own patch: the modifier badges (#2321), the +n keyword fold (#6943) and the title-only badges (#6988). So the
 // suite names each tooltip once, in touchTitles.registry.ts, with the way a touch player reads the same words.
 //
-// Upkeep: a new `title=` on a lowercase element under `game/` or `cards/` fails this test until it gets one line in
+// Upkeep: a new `title=` on a lowercase element anywhere under `src/` fails this test until it gets one line in
 // TITLES (the failure prints it, ready to fill in). The paths and the rest of the table's rules are in the registry's
 // header. A `title=` on a `BadgeBubble` needs no line, only its `note`, since the bubble is what the element is. A
 // `title=` on another capitalised tag is that component's prop, listed in COMPONENT_TITLES with where it goes; one
@@ -23,7 +24,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { COMPONENT_TITLES, TITLES, type TitleEntry, type TouchPath } from "./touchTitles.registry.ts";
 
 const SRC = dirname(dirname(fileURLToPath(import.meta.url)));
-const ROOTS = ["game", "cards"];
+// Every source root: `src/` whole, so a screen added tomorrow is held to the registry without a line here. Files
+// under a `test/` folder and `*.test.tsx` are skipped (`sources`).
+const ROOTS = ["."];
 const PATHS: readonly TouchPath[] = ["bubble", "press", "printed", "sheet", "desktop-only"];
 
 type Site = {
@@ -138,7 +141,7 @@ function hoverSites(): Site[] {
   return parsed().sites.filter((site) => !/^[A-Z]/.test(site.tag) || FORWARDING.has(site.tag));
 }
 
-describe("touch paths for the hover titles of the board and the card faces", () => {
+describe("touch paths for the hover titles of the client", () => {
   // The one pass over the sources is setup, not an assertion: it runs here, once.
   beforeAll(() => {
     parsed();
@@ -149,11 +152,20 @@ describe("touch paths for the hover titles of the board and the card faces", () 
     expect(parsed().sites.some((site) => site.tag === "BadgeBubble")).toBe(true);
   });
 
-  it("every board and card title= has a registry entry", () => {
+  it("every title= has a registry entry", () => {
     const lonely = hoverSites().filter((site) => entryFor(site) === undefined);
     expect(
       lonely.map((site) => `${at(site)}: title={${site.expr}} has no touch path; add to TITLES in touchTitles.registry.ts: ${suggestion(site)}`),
     ).toEqual([]);
+  });
+
+  it("scans every root, the replay toolbar and the screens outside game/ and cards/ among them", () => {
+    const roots = new Set(parsed().sites.map((site) => site.file.split("/")[0]));
+    // A root that renders a hover title today; the scan reads all of src/, so each must turn up.
+    for (const root of ["replay", "duos", "routes", "collection", "stats", "assault", "practice", "lobby", "together", "inbox", "rank", "emotes", "audio", "shell", "tabs"]) {
+      expect(roots.has(root), `${root}/ holds a title= the scan found`).toBe(true);
+    }
+    expect(hoverSites().some((site) => site.file === "replay/ReplayToolbar.tsx" && site.expr.includes("Back a turn"))).toBe(true);
   });
 
   it("every BadgeBubble title= comes with the note its bubble shows", () => {

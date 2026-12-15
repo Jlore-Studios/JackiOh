@@ -277,6 +277,18 @@ function keyHandlerCount(path: string): number {
   return count;
 }
 
+/** #7501: the transport buttons with no shortcut still show their name on hover, as their four siblings do. */
+describe("the replay toolbar's hover titles", () => {
+  it("#7501 every transport button carries a hover title naming its action", () => {
+    toolbar();
+    for (const id of [replayTestid.start, replayTestid.play, replayTestid.end]) {
+      const button = screen.getByTestId(id);
+      expect(button.getAttribute("title")).toBe(button.getAttribute("aria-label"));
+    }
+    expect(screen.getByTestId(replayTestid.play).getAttribute("title")).toBe("Play");
+  });
+});
+
 describe("R2126000 no new key handler", () => {
   it("R2126000 no new key handler is added on a board route", () => {
     const counts: Record<string, number> = {};
