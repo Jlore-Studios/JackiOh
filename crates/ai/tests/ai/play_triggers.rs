@@ -51,7 +51,7 @@ fn r7404000_double_header_counts_the_copy_of_the_first_play() {
     let worth = scored(
         &state,
         &Prices {
-            triggers: prices,
+            play_triggers: prices,
             ..Prices::default()
         },
     );
@@ -105,8 +105,8 @@ fn r7404000_a_decision_passes_it_beside_the_trigger_prices() {
     );
     let prices = decision_prices_at(&state, AI);
     assert!(
-        price_of(&prices.triggers, DOUBLE_HEADER).is_some_and(|price| price > 0.0),
+        price_of(&prices.play_triggers, DOUBLE_HEADER).is_some_and(|price| price > 0.0),
         "{:?}",
-        prices.triggers
+        prices.play_triggers
     );
 }

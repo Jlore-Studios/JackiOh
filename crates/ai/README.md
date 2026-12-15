@@ -375,14 +375,17 @@ triggers name: a Mr. Vanilla summoned on either side, one destroyed on either si
 Vanilla Rapid Replenish cast by the unit's opponent, and 1 damage dealt to the unit, each beside the same
 event with the unit as its hookless twin. It prices the controller's evaluation after the one less after
 the other, each crystal gained at `next_turn_mana`, summed over the events; `unit_worth` adds
-`AI_EVAL.trigger` of it for both sides' units, inside the Brittle share. A trigger on any other event, a card
+`AI_EVAL.trigger` of it for both sides' units, inside the Brittle share. R7471000: after them, each awake
+non-Unit, non-Trap card the seat can read in either backrow (Warp Disruptor) and each such Field Spell in
+its hand, set first, staged alike but for the hit, and `material` adds it once to the backrow card, inside
+its Brittle share. A trigger on any other event, a card
 that can still evolve (R4648000), a hit that would kill the unit and the enemy's hand are never probed, and
 `GREEDY_EVAL` keeps 0.
 A Field Spell of the seat's own whose text answers a play counts by its first play of a turn (R7404000):
 `play_trigger_prices` takes each one acting face-up in its backrow and each one in its hand it could play now,
 set first, and on a sandbox copy within `AI_PLAY_TRIGGER_PROBE_NODES` casts a Mr. Vanilla for the seat on a
-fresh turn's log beside the same cast with the Field Spell as its hookless twin. The price joins the trigger
-prices, and `material` adds `AI_EVAL.trigger` of it, never below 0, over the Field Spell's stay (R7319000).
+fresh turn's log beside the same cast with the Field Spell as its hookless twin. The price is kept apart from
+the trigger prices, which can key the same card (R7471000), and `material` adds `AI_EVAL.trigger` of it, never below 0, over the Field Spell's stay (R7319000).
 A face-down Trap of the seat's own counts by what one reveal gives it (R7322000): `trap_prices` takes each
 of its set Traps and Field Traps whose triggers answer an event it can stage, and each such card in its hand
 it could set now, set first (R923001), and on a sandbox copy within `AI_TRAP_PROBE_NODES` stages each one:

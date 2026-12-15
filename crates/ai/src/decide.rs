@@ -570,9 +570,9 @@ pub fn decision_prices(probe: &GameState, seat: PlayerId, counter: &dyn NodeCoun
     let attack_hooks = attack_hook_prices(probe, seat, counter);
     let awakenings = awaken_prices(probe, seat, counter);
     let evolutions = evolve_prices(probe, seat, counter);
-    let mut triggers = trigger_prices(probe, seat, counter);
+    let triggers = trigger_prices(probe, seat, counter);
     let traps = trap_prices(probe, seat, counter);
-    triggers.extend(play_trigger_prices(probe, seat, counter));
+    let play_triggers = play_trigger_prices(probe, seat, counter);
     Prices {
         deaths,
         turn_hooks,
@@ -581,6 +581,7 @@ pub fn decision_prices(probe: &GameState, seat: PlayerId, counter: &dyn NodeCoun
         awakenings,
         evolutions,
         triggers,
+        play_triggers,
         traps,
         pool_loss: None,
         infinite_freed: PLAYER_IDS
