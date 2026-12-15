@@ -49494,6 +49494,13 @@
     "7602": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49674615793",
+        "model": "muse-spark-1.3-contributor",
+        "provider": "muse-2",
+        "since": "2026-12-15T23:37:53Z",
+        "until": "2026-12-16T00:07:53Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
