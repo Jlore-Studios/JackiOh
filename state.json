@@ -45970,6 +45970,15 @@
       "failures": 0,
       "feedback_since": "2026-12-15T03:11:23Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-15T03:58:43Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-6",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"sed -n '/## State/,/## Log/p' .bot-notes.md | head -60; git status --short | head\"}\n- Bash: {\"command\": \"grep -n \\\"daily size\\\" -B3 -A30 .github/workflows/ci.yml | head -90\"}\n- Bash: {\"command\": \"sed -n 874,930p .github/workflows/ci.yml; ls target/release/jackioh 2>&1\"}\n- tool error: Exit code 2 uses: actions/download-artifact@v8 with: name: rust-release-jackioh path: ${{ runner.temp }} - name: unpack the binary if: ${{ steps.scope.outputs.on == 'true' }} run: tar -xzf \"$RUNNER_T\u2026\n- Bash: {\"command\": \"(time cargo build --release -p jackioh-tools 2>&1 | tail -3) 2>&1 | tail -8\", \"timeout\": 600000}\n- Bash: {\"command\": \"cp target/release/jackioh /tmp/jackioh-branch; for s in 11375 12414; do /tmp/jackioh-branch fuzz --from $s --seeds 1 2>&1 | tail -6; done\", \"timeout\": 300000}\n- Bash: {\"command\": \"ls target/release | head; cargo metadata --format-version 1 --no-deps 2>/dev/null | python3 -c \\\"import sys,json;print(json.load(sys.stdin)['target_directory'])\\\"\"}\n- Bash: {\"command\": \"B=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; ls -la $B; cp $B /tmp/jackioh-branch; for s in 11375 12414; do /tmp/jackioh-branch fuzz --from $s --seeds 1 2>&1 | tail -6; do\u2026\n- Bash: {\"command\": \"echo $CARGO_TARGET_DIR; git worktree add /tmp/basewt d4648f48288a47dd86ece0741ae3d223970dc910 >/dev/null 2>&1; cd /tmp/basewt && git log --oneline -1 && (CARGO_TARGET_DIR=/tmp/basetarget\u2026\n- Bash: {\"command\": \"cd /tmp/basewt; for s in 11375 12414; do /tmp/basetarget/release/jackioh fuzz --from $s --seeds 1 2>&1 | grep -E \\\"^\\\\s+\\\\[invariant\\\\]|I1[24]|seeds failed\\\"; done; cd /home/runner/work/\u2026\n- Bash: {\"command\": \"git worktree remove --force /tmp/basewt; git worktree list; git status --short | head\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: golden record and check learn the gate's non-plain starts\"} --> I changed nothing. The CI failure is on `main` too, not in this branch. **CI failure.** The job `rust (fuzz, daily size 3/4)` failed on two plain-wave seeds. They lie outside the 1\u2013240 rang\u2026"
+      },
       "interruptions": 0,
       "issue": 7332,
       "kind": "revise",
