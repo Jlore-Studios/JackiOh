@@ -48697,6 +48697,36 @@
     "7457": {
       "action": "build",
       "asks": [],
+      "decision": {
+        "asked_at": "2026-12-15T08:29:42Z",
+        "assigned": [
+          "jgoetzmann",
+          "MaxGoetzmann"
+        ],
+        "default": 1,
+        "ends": "2026-12-16T08:29:42Z",
+        "hours": 24,
+        "kind": "build",
+        "model": "opus",
+        "options": [
+          {
+            "change": "Stand down: no pull request from this branch. #7463 closes #7457 when it merges, and the next green super run on _staging confirms it.",
+            "tradeoff": "The plan's small comment changes (naming spec 57 in the opening line of e2e/support/refusals.ts and in the refusals row of e2e/README.md) are not made unless someone adds them to #7463 or does them later."
+          },
+          {
+            "change": "After #7463 merges, deliver only those comment changes (refusals.ts opening line and the e2e/README.md refusals row name spec 57, #7457).",
+            "tradeoff": "A second pull request for two comment lines. If it merged before #7463, the comments would describe code main does not have yet."
+          },
+          {
+            "change": "Build the plan as written (seat one over p3/p4/p1, an after() hook that unfriends p2 from p3 and p4) on top of #7463, or in its place.",
+            "tradeoff": "Rewrites the spec #7463 just fixed, conflicts with it, and fixes the same test twice, which the issue forbids. Its only gain is not leaving p3 and p4 as friends, which does not look like it matters."
+          }
+        ],
+        "problem": "The only failed job, e2e (2/8), is spec 57 hitting R109's limit of 300 requests a minute per account (a 429 on GET /api/friends). The maintainer has already opened a fix for exactly this: PR #7463, with auto-merge on. I fetched its head, ab95ce311 on branch claude/zealous-carson-1nnjpp-super-7457. It changes e2e/cypress/e2e/57-inbox.cy.ts so the sizes take turns between the pairs p1\u2190p2 and p3\u2190p4, with watchRefusals/expectNoRefusal in each test. It also adds support/refusals.ts to spec 57's entry in e2e/scripts/spec-map.json. It is not on main yet, as of 92175d62e.\n\nThe issue says to build on an open pull request that already fixes a job rather than fix the same test twice. The plan's version (seat one rotating over p3/p4/p1) would rewrite the same lines of the same spec, so it would conflict with #7463 and close the issue twice. I built nothing, so this branch has no changes.\n\nI also checked one side effect of #7463: it leaves p3 and p4 as friends. Specs 38 and 51 open p3's and p4's friends drawer, but they only run axe on it or open and close it, and assert nothing about it being empty. Spec 55 has no friend logic. That state looks harmless.",
+        "provider": "claude-4",
+        "question": "Should the night bot stand down on #7457 and let the maintainer's PR #7463 close it, or still deliver a pull request of its own?",
+        "why": "#7463 already fixes the only failed job and is set to merge on its own. A second fix to the same spec would only conflict with it, and nothing else is left to fix."
+      },
       "handoff": {
         "at": "2026-12-15T08:10:03Z",
         "family": "claude",
@@ -48718,6 +48748,7 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-4",
+      "question": "Should the night bot stand down on #7457 and let the maintainer's PR #7463 close it, or still deliver a pull request of its own?",
       "run_id": "49495952322",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-15T08:17:46Z",
