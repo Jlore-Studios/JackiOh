@@ -51611,6 +51611,7 @@
       "queued_at": "2026-12-15T14:44:30Z",
       "run_id": "49567075601",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 985,
       "started_at": "2026-12-15T14:46:17Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -78582,9 +78583,33 @@
         "title": "Patch: a practice game's lost earning check offers Try again",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "a2e1828d548c6d6aa8c94072aa519cec13324fa2",
+        "issue": 7506,
+        "merged_at": "2026-12-15T15:41:58Z",
+        "n": 985,
+        "pr": 7515,
+        "queued_at": "2026-12-15T15:41:58Z",
+        "sha": "445dedd0c88c7190ed832b579c9c83e719d8bcf8",
+        "status": "queued",
+        "title": "Patch: replay-check's boundary pins the uncarried-catalog refusal",
+        "tries": 0
       }
     ],
-    "count": 984
+    "count": 985
   },
   "statistics": {
     "at": "2026-12-15T15:32:32Z"
