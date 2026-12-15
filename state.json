@@ -72615,25 +72615,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7408": {
-        "at": "2026-12-15T01:49:43Z",
-        "why": "Confirmed the three release_room loops at auth.rs:268-270 and friends.rs:421-423,475-477 with unjoined-only release in rooms.rs:869-878, so one helper keeps each site's selection behavior-neutral."
-      },
-      "7409": {
-        "at": "2026-12-15T01:49:47Z",
-        "why": "Confirmed the per-row finds at replays.rs:541-545 over a 10-row page and friends.rs:154 with map siblings at ranked.rs:511, so approve with byte-identical output measured before and after."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-13T23:50:23Z",
-      "2026-12-13T23:50:23Z",
-      "2026-12-14T00:37:51Z",
-      "2026-12-14T00:37:51Z",
-      "2026-12-14T00:46:27Z",
-      "2026-12-14T01:22:05Z",
-      "2026-12-14T01:36:21Z",
-      "2026-12-14T01:36:21Z",
       "2026-12-14T01:49:58Z",
       "2026-12-14T02:52:01Z",
       "2026-12-14T02:52:01Z",
@@ -72689,7 +72672,9 @@
       "2026-12-14T23:25:41Z",
       "2026-12-14T23:37:55Z",
       "2026-12-14T23:37:54Z",
-      "2026-12-14T23:37:54Z"
+      "2026-12-14T23:37:54Z",
+      "2026-12-15T01:49:49Z",
+      "2026-12-15T01:49:49Z"
     ],
     "decided": [
       {
