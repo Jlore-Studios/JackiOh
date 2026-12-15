@@ -46697,12 +46697,16 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7412
+          7412,
+          7415
         ],
-        "building": [],
+        "building": [
+          7415
+        ],
         "ends": "2026-12-15T04:26:46Z",
         "paths": [
-          "apps/web/src/i18n/zh-CN.json"
+          "apps/web/src/i18n/zh-CN.json",
+          "apps/web/src/game/touchTitles.registry.ts"
         ],
         "since": "2026-12-15T02:26:46Z"
       },
