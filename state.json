@@ -79251,7 +79251,8 @@
       "2026-12-15T11:05:34Z,claude-1,stream,call,49524053420,70,2026-12-15T12:50:00Z,,,allowed,100,,"
     ],
     "runs": [
-      "2026-12-15T11:07:13Z,49524670621,muse-1,muse-spark-1.3-contributor,plan,7486,medium,planned,,4.7,0,0,0,,2,2,11,11,17.6,,none,other,1,,,"
+      "2026-12-15T11:07:13Z,49524670621,muse-1,muse-spark-1.3-contributor,plan,7486,medium,planned,,4.7,0,0,0,,2,2,11,11,17.6,,none,other,1,,,",
+      "2026-12-15T11:05:46Z,49524053420,claude-1,sonnet+opus,review,7442,medium,approved,,5.9,28,6236,753241,0.6776,68,70,,,2.9,claude-1,none,,1,,,"
     ]
   },
   "version": 1
