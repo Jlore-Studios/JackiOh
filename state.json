@@ -51610,15 +51610,6 @@
       "failures": 0,
       "feedback_since": "2026-12-15T18:20:17Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-15T18:39:29Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nConflict pass: main already widened the guard (#7461 moved the registry to test/ and ROOTS to \".\"). Took main's touchTitles.test.ts and registry, re-added only 3 registry lines for the new ReplayToolbar titles. Kept ReplayToolbar titles, shortcuts/wording/StreakFlame tests. Tests, eslint, typecheck pass. Not committed.\n",
-        "provider": "claude-6",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"git status --short | head -20; git log --oneline -3; grep -n '^<<<<<<<\\\\|^=======\\\\|^>>>>>>>' apps/web/src/game/touchTitles.test.ts apps/web/src/test/touchTitles.registry.ts apps/web/src\u2026\n- Bash: {\"command\": \"cd apps/web/src/game; sed -n 1,45p touchTitles.test.ts; sed -n 150,165p touchTitles.test.ts\"}\n- Bash: {\"command\": \"cd apps/web/src/test; sed -n 1,10p touchTitles.registry.ts; sed -n 98,110p touchTitles.registry.ts | cut -c1-200; sed -n 164,172p touchTitles.registry.ts | cut -c1-200; sed -n 224,295p t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7530; git log --oneline -1 origin/main; git log origin/main --oneline -3 -- apps/web/src/test/touchTitles.registry.ts; git diff --stat origin/main --\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7530; git checkout origin/main -- apps/web/src/game/touchTitles.test.ts apps/web/src/test/touchTitles.registry.ts 2>&1|tail -2; git status --short | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7530; sed -n 116,121p apps/web/src/test/touchTitles.registry.ts; ls apps/web/src/wasm/pkg | head -2; git diff origin/main --stat | tail -2\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7530; python3 - <<'E'\\np='apps/web/src/test/touchTitles.registry.ts'\\nL=open(p).read().split('\\\\n')\\ni=next(k for k,l in enumerate(L) if 'Forward a t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7530; grep -rln '^<<<<<<<\\\\|^>>>>>>>' apps crates spec 2>/dev/null | head; pnpm exec eslint apps/web/src/test/touchTitles.registry.ts apps/web/src/ga\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: every hover title outside game/ and cards/ is held to a registered touch path\"} --> ## What changed `main` moved while this was open, and the merge conflicted in `touchTitles.test.ts` and the registry. #7461 (merged on `main`) has already done the main \u2026"
-      },
       "interruptions": 0,
       "issue": 7501,
       "kind": "review",
