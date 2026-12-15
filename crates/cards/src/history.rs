@@ -2531,6 +2531,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:prepare-for-liftoff-reveals-only-when-a-starship-piece-dies",
         prepare_for_liftoff_before_7373,
     ),
+    // R7407000.
+    (
+        crate::scripts::classic_plus::c027_zephrys_zealotism::ID,
+        "fragment:zephrys-zealotism-deals-only-cards-its-caster-can-play",
+        crate::scripts::classic_plus::c027_zephrys_zealotism::script_before_7407,
+    ),
 ];
 
 /// R767000, R7373000: S #144 before #7373, a card made to fuse revealing it too, here to keep its file under

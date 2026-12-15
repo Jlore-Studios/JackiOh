@@ -1148,8 +1148,8 @@ pub enum GameEvent {
         credits: i32,
     },
     /// R1852000 (Stinkyscape's Starship, §6.1): `player`'s Starship Piece `piece_id` died and a copy fused
-    /// into their Dormant Starship `instance_id`, now of `pieces` pieces. `fresh` when no death made the
-    /// fusion, a card made to fuse (R7373000), never `false`. Public, each card judged where it is (R97).
+    /// into their Dormant Starship `instance_id`, now of `pieces` pieces. `fresh`: a card made it
+    /// fuse, no death (R7373000). Public, each card judged where it is (R97).
     StarshipFused {
         player: PlayerId,
         instance_id: String,
