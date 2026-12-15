@@ -43111,7 +43111,7 @@
       "queued_at": "2026-12-15T11:33:57Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
-      "run_id": "49497267339",
+      "run_id": "pending:6407ddd2-1797334424",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -43131,7 +43131,7 @@
         "run": "49497267339"
       },
       "source": "conflict",
-      "started_at": "2026-12-15T08:25:47Z",
+      "started_at": "2026-12-15T11:34:36Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 5,
@@ -50384,9 +50384,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T11:30:53Z",
+    "at": "2026-12-15T11:34:36Z",
     "url": "",
-    "what": "build #7483 on muse-1"
+    "what": "revise #7284 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-15T11:27:17Z",
