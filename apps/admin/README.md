@@ -46,8 +46,9 @@ status line (`role="status"`). Every number shown is one the server sent. Rule 9
 no server number; its timeouts and renewal margins are the server's, from the generated
 `apps/web/src/wire/serverConfig.ts`, and the set tracks it offers are `SHIPPED_SETS`
 (`apps/web/src/wire/catalog.ts`), the list the web's Dev tools read. Those two modules, both data with no
-imports, are all it takes from `apps/web` (`src/wire.ts`), plus the hidden and idle waits from the web's
-import-free `apps/web/src/together/quiet.ts` (R3576000 R4691001). Its own numbers are named constants.
+imports, are all the data it takes from `apps/web` (`src/wire.ts`), plus the hidden and idle waits from the web's
+import-free `apps/web/src/together/quiet.ts` (R3576000 R4691001) and the trailing-slash trim from the web's
+import-free `apps/web/src/wire/trailingSlashes.ts` (#4009). Its own numbers are named constants.
 
 Titles, summaries, usernames and audit entries are React text, never markup: no source uses
 `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML` or a document write (`src/no-raw-html.test.ts`).
