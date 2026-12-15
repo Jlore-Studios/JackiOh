@@ -47,7 +47,8 @@
 }
 
 /* A word or two in a pill (Back, Sign in and Account, the invite screen's Sign out): no underline, and
-   no blue. */
+   no blue. R7326000: one size on every menu screen, the page's body size, which a wide screen's smaller
+   body (`.app-shell--wide`, `--type-md`) no longer shrinks; a board's rail keeps its own. */
 :is(.screen-nav, .landing-corner) .top-bar-button--text {
   display: inline-flex;
   align-items: center;
@@ -57,16 +58,22 @@
   white-space: nowrap;
 }
 
-/* The layout (#3218, R3218000): BackLink's nav has fixed slots, in this order, and only this sheet
-   places the controls in them (no other sheet sets a margin or an `order` on the gear, the language
-   button, the Jlore pill or Friends inside `.screen-nav`):
-     1. start: Back, the first child;
+:is(.screen-nav, .landing-corner):not(.board-rail *) .top-bar-button--text {
+  font-size: var(--type-lg);
+}
+
+/* The layout (#3218, R3218000): BackLink's nav, the page header (R7326000), has fixed slots, in this order,
+   and only this sheet places the controls in them (no other sheet sets a margin or an `order` on the gear,
+   the language button, the Jlore pill or Friends inside `.screen-nav`):
+     1. start: Back, the first child, on a screen with somewhere to go back to; a screen the menus' shell's
+        navigation holds (Home, Play, Collection, Shop, Friends' page) has none, and its title starts the bar;
      2. the title: `.screen-nav__line` takes the room between Back and the end group, the screen's
         title (an `h1`, when the bar holds it) first and its extras (`.screen-nav__extra`, the
         workshop's save status, the invite screen's Sign out) after it, pushed to the line's end;
      3. the flexible spacer: the line's `flex: 1 1 0`, and the end group's `margin-left: auto` when the
         screen has no line;
-     4. the end group, `.screen-nav__end`: the Jlore pill, Friends, the language button, the gear, in
+     4. the end group, `.screen-nav__end`: the page-level tools (R7326000: Home's corner holds the Dev
+        button and the account link there), the Jlore pill, Friends, the language button, the gear, in
         this order, a missing one dropping out (R1651000, R1916000), the gear always last; inside the
         menus' shell Friends is the shell's navigation's (R3728000);
      5. the status row, `.screen-nav__status`, inside the menus' shell alone (R3728002): the live game
@@ -116,7 +123,8 @@
   display: none;
 }
 
-/* A phone, 320 to 600 px: the line takes a row of its own. A fifth control in the bar left no room for
+/* A phone, 320 to 600 px: the line takes a row of its own under Back (a bar with no Back keeps it on the
+   first row, R7326000). A fifth control in the bar left no room for
    Back, the pill, the button and the gear on one row, so the language button steps aside (the gear's
    Gameplay tab holds Language, #785), the gaps close, and Back and the landing's link give up some of
    their side padding. */
@@ -124,6 +132,20 @@
   .screen-nav__line {
     order: 1;
     flex: 1 1 100%;
+  }
+
+  /* R7326000: a bar with no Back (a screen the shell's navigation holds) has the room Back took, so its
+     line keeps the first row, at its start, beside the end group, the title ellipsized rather than wrapped. */
+  .screen-nav > .screen-nav__line:first-child {
+    order: 0;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .screen-nav > .screen-nav__line:first-child .page-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   /* #3223: a board's rail (the replay player's) carries the screen's title too, and its height budget

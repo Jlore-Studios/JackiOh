@@ -845,7 +845,7 @@ export default function DeckWorkshop(props: DeckWorkshopProps): ReactElement {
           {main}
         </main>
       </div>
-      <UndoToast held={held} onUndo={undoDeletion} />
+      <UndoToast held={held} onUndo={undoDeletion} onSend={sendNow} />
     </WorkshopFrame>
   );
 }

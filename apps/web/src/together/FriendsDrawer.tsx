@@ -30,6 +30,7 @@ import { noteFriends, onFriendsPush } from "./socialPoll.ts";
 import { friendsTestid } from "./testids.ts";
 import { useFriendActions } from "./useFriendActions.ts";
 import { attempt } from "../net/errors.ts";
+import { ToastScope } from "../toast/Toast.tsx";
 import { UndoToast } from "../undo/UndoToast.tsx";
 
 /** What the server says to a challenge from a player in a game (`in_game`, `crates/server/src/api/decks.rs`), by kind of game. */
@@ -163,8 +164,10 @@ function FriendsPanel({
       >
         {t("See all friends")}
       </a>
-      {/* Inside the dialog, so Undo is a stop of its Tab order (the toast sits at the window's foot, fixed). */}
-      <UndoToast held={actions.held} onUndo={actions.undo} />
+      {/* R7325000: the dialog's own stack, so Undo shows over the scrim and is a stop of its Tab order. */}
+      <ToastScope>
+        <UndoToast held={actions.held} onUndo={actions.undo} onSend={actions.sendNow} />
+      </ToastScope>
     </Dialog>
   );
 }
