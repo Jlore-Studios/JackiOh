@@ -602,6 +602,9 @@ const KEPT_IN_HAND_OR_LIBRARY: [&str; 8] = [
     "tipsy",
 ];
 
+/// R5865939: Mighty progress a hand card holds (R5865401).
+const KEPT_IN_HAND: [&str; 1] = ["heroic"];
+
 /// R5262000, R3546002: a graveyard card's all-GIGA grants (FvH #100), made there since R78's reset drops
 /// field ones; an exiled card keeps them (R215 resets only one from a hand or library).
 const KEPT_BY_A_GIGA_GRANT: [&str; 1] = ["grantedKeywords"];
@@ -702,6 +705,7 @@ fn field_state_held(card: &CardInstance, zone: &Zone) -> Vec<String> {
     }
     let (held, clean) = (card_fields(card), card_fields(&reset));
     let in_hand_or_library = matches!(zone, Zone::Hand { .. } | Zone::Library { .. });
+    let in_hand = matches!(zone, Zone::Hand { .. });
     let evolved_here =
         matches!(zone, Zone::Graveyard { .. } | Zone::Exile { .. }) && card.evolved == Some(true);
     let giga_granted_here = matches!(zone, Zone::Graveyard { .. } | Zone::Exile { .. })
@@ -713,6 +717,7 @@ fn field_state_held(card: &CardInstance, zone: &Zone) -> Vec<String> {
     let lawful = |field: &str| {
         KEPT_IN_EVERY_PILE.contains(&field)
             || (in_hand_or_library && KEPT_IN_HAND_OR_LIBRARY.contains(&field))
+            || (in_hand && KEPT_IN_HAND.contains(&field))
             || (evolved_here && KEPT_BY_AN_EVOLVE.contains(&field))
             || (giga_granted_here && KEPT_BY_A_GIGA_GRANT.contains(&field))
     };

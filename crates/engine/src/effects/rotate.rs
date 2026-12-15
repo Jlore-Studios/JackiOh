@@ -125,7 +125,6 @@ pub fn stack_onto(args: StackOntoArgs) -> Effect {
 /// R5865992: the running card's pile turns once, its top to the bottom; `rotatePileDecl` adds the Charge.
 pub fn rotate_pile() -> Effect {
     Effect::new("rotatePile", move |ctx| {
-        // The card itself, by id: a stack move is no new stay.
         let id = ctx.self_.as_ref().map(|card| card.id.clone()).unwrap_or_default();
         let Some(this) = crate::state::find_instance(ctx.state, &id).cloned() else {
             return;
@@ -141,6 +140,9 @@ pub fn rotate_pile() -> Effect {
             && pile[0].id == this.id
         {
             pile.rotate_left(1);
+            // R5865938: the card it uncovers is sick (R1829000).
+            let top = pile[0].id.clone();
+            crate::zones::stamp_uncovered(ctx.state, &top);
         }
     })
 }
