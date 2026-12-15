@@ -2,7 +2,9 @@
 // (title, labels, email, idempotency key): a server that cannot boot tells nobody itself. Operational, so no
 // SPEC row, as #3595. One event, `server.unreachable`, told two optional ways:
 // - An issue in `ALERT_REPO` (`CREATE_ISSUES_TOKEN`). The repo is public, so it never holds the alert's
-//   fields. While open, the next notice comments; once closed, the next opens another.
+//   fields. While open, the next notice comments; once closed, the next opens another. Anyone may open an
+//   issue with the title, so only one the token's own account opened counts (`tokenLogin`); another's is
+//   passed by, and the notice opens its own and emails.
 // - An email via Resend to `ALERT_EMAILS` with every field, sent unless a comment carried the notice.
 //   `emailKey` caps it at one per new issue or per site a day, sparing the sign-in mail's 100 a day.
 // When to tell is `Server`'s call (index.ts). A failed notice is only logged, so it cannot loop.
@@ -198,19 +200,38 @@ function urlOf(answer: unknown): string {
   return isRecord(answer) && typeof answer.html_url === "string" ? answer.html_url : "";
 }
 
+/**
+ * The login of the account `token` belongs to (`GET /user`, which a fine-grained token may read with no
+ * permission): the author of every issue `fileIssue` opens.
+ */
+async function tokenLogin(token: string): Promise<string> {
+  const user = await github(token, "/user");
+  if (!isRecord(user) || typeof user.login !== "string" || user.login === "") {
+    throw new Error("GitHub answered no login for the token");
+  }
+  return user.login;
+}
+
+/** An open issue that is the alert's: exactly its title, opened by the token's own account. */
+function isOwnIssue(item: unknown, title: string, login: string): boolean {
+  return isRecord(item) && item.title === title && isRecord(item.user) && item.user.login === login;
+}
+
 /** Never raises: a failure is logged. */
 async function fileIssue(token: string, site: string, build: string | undefined, alert: Alert): Promise<Issue> {
   try {
     const title = issueTitle(site);
+    // The repository is public: an issue anyone else opened with this title is not the alert's.
+    const login = await tokenLogin(token);
     const query = new URLSearchParams({
-      q: `repo:${ALERT_REPO} is:issue is:open in:title "${title}"`,
+      q: `repo:${ALERT_REPO} is:issue is:open in:title "${title}" author:${login}`,
       per_page: "10",
     });
     const found = await github(token, `/search/issues?${query.toString()}`);
     // Stryker disable next-line ArrayDeclaration: an item that is no record is never the open issue, so a fallback holding a string finds none, as [] does.
     const items = isRecord(found) && Array.isArray(found.items) ? (found.items as unknown[]) : [];
-    // The search matches words, not exact titles.
-    const open = items.find((item) => isRecord(item) && item.title === title);
+    // The search matches words, not exact titles, and its author filter is checked again here.
+    const open = items.find((item) => isOwnIssue(item, title, login));
     let issue: Issue;
     if (isRecord(open)) {
       if (typeof open.number !== "number") throw new Error("GitHub answered an issue with no number");
