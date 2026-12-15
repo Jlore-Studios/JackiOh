@@ -54297,15 +54297,8 @@
       }
     },
     "7588": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49658990130",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-3",
-        "since": "2026-12-15T22:09:57Z",
-        "until": "2026-12-15T22:39:57Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T22:09:47Z",
         "difficulty": "medium",
@@ -54324,10 +54317,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No hard-rule line holds: single-app web change in two files, not engine rules, AI, cross-crate design, migration, or big.\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7588 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7588/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-3",
       "owner_since": "2026-12-15T22:04:59Z",
       "owner_why": "it plans it",
@@ -54340,10 +54332,10 @@
       "provider": "muse-3",
       "queued_at": "2026-12-15T22:03:13Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49658990130",
+      "run_id": "pending:f7c81364-1797372790",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 7573,
-      "started_at": "2026-12-15T22:04:59Z",
+      "started_at": "2026-12-15T22:13:38Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -54524,9 +54516,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T22:12:55Z",
+    "at": "2026-12-15T22:13:38Z",
     "url": "",
-    "what": "review #7589 on claude-8"
+    "what": "build #7588 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-15T22:01:27Z",
