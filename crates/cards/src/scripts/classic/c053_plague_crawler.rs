@@ -167,7 +167,7 @@ mod tests {
             fn an_immutable_permanent_takes_tokens_too_a_token_is_a_counter_not_a_change_of_text() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [CRAWLER, ANCHOR] },
-                    "p2": { "hand": [ANCHOR], "field": [{ "def": MENACE, "radiant": true }] },
+                    "p2": { "hand": [ANCHOR], "field": [card_spec(MENACE, true)] },
                 }));
 
                 let menace = s.card(MENACE).clone();
@@ -293,7 +293,7 @@ mod tests {
             #[test]
             fn once_per_placement_however_many_tokens_a_radiant_crawlers_placement_of_2_on_it_draws_1() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": CRAWLER, "radiant": true }, ANCHOR], "field": [CRAWLER], "library": lib(3) },
+                    "p1": { "hand": [card_spec(CRAWLER, true), ANCHOR], "field": [CRAWLER], "library": lib(3) },
                     "p2": { "hand": [ANCHOR] },
                 }));
                 let on_field = s.unit(P1, 1).expect("a Crawler on the field");
@@ -427,7 +427,7 @@ mod tests {
             #[test]
             fn is_a_4_4_and_its_cry_places_2_plague_counters_on_another_permanent_as_one_placement() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": CRAWLER, "radiant": true }, ANCHOR] },
+                    "p1": { "hand": [card_spec(CRAWLER, true), ANCHOR] },
                     "p2": { "hand": [ANCHOR], "field": [VANILLA] },
                 }));
                 let vanilla = s.card(VANILLA).clone();
@@ -441,7 +441,7 @@ mod tests {
             #[test]
             fn whenever_plague_counters_are_placed_on_it_it_draws_2() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [CRAWLER, ANCHOR], "field": [{ "def": CRAWLER, "radiant": true }], "library": lib(3) },
+                    "p1": { "hand": [CRAWLER, ANCHOR], "field": [card_spec(CRAWLER, true)], "library": lib(3) },
                     "p2": { "hand": [ANCHOR] },
                 }));
                 let on_field = s.unit(P1, 1).expect("a Crawler on the field");
@@ -455,7 +455,7 @@ mod tests {
             #[test]
             fn r177_a_face_down_enemy_trap_takes_its_2_tokens_without_being_named_to_you() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": CRAWLER, "radiant": true }, ANCHOR] },
+                    "p1": { "hand": [card_spec(CRAWLER, true), ANCHOR] },
                     "p2": { "hand": [ANCHOR], "backrow": [{ "def": UNLICENSED, "faceUp": false }] },
                 }));
                 let trap = s.card(UNLICENSED).clone();
@@ -469,7 +469,7 @@ mod tests {
             #[test]
             fn r386_a_degrade_of_its_draw_draws_1_of_its_tokens_places_1() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [CRAWLER, { "def": CRAWLER, "radiant": true }, ANCHOR], "library": lib(4) },
+                    "p1": { "hand": [CRAWLER, card_spec(CRAWLER, true), ANCHOR], "library": lib(4) },
                     "p2": { "hand": [ANCHOR], "field": [VANILLA] },
                 }));
                 let radiant_one =

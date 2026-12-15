@@ -416,14 +416,14 @@ mod tests {
         #[test]
         fn r402_an_enemy_permanent_is_exiled_with_no_prompt() {
             let mut s = scenario(json!({
-                "p1": { "hand": [FILLER, TIMMY], "field": [MENACE], "backrow": [{ "def": MUTATE, "radiant": true }] },
+                "p1": { "hand": [FILLER, TIMMY], "field": [MENACE], "backrow": [card_spec(MUTATE, true)] },
                 "p2": { "hand": [FILLER], "field": [{ "def": VANILLA, "counters": { "plague": 1 } }] }
             }));
             let vanilla = s.card(VANILLA).clone();
 
             s.activate(MUTATE, json!({ "targets": pick::instance(&vanilla) }));
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.expect_in_zone(&vanilla, "exile");
             assert!(!s.last_events().iter().any(|event| matches!(event, GameEvent::Fused { .. })));
         }
@@ -431,7 +431,7 @@ mod tests {
         #[test]
         fn r384_r402_again_and_again_in_one_turn_while_tokens_remain_and_not_a_play() {
             let mut s = scenario(json!({
-                "p1": { "hand": [FILLER], "backrow": [{ "def": MUTATE, "radiant": true }] },
+                "p1": { "hand": [FILLER], "backrow": [card_spec(MUTATE, true)] },
                 "p2": {
                     "hand": [FILLER],
                     "field": [
@@ -460,7 +460,7 @@ mod tests {
         #[test]
         fn r384_at_most_activate_unlimited_cap_uses_per_turn() {
             let mut s = scenario(json!({
-                "p1": { "hand": [FILLER], "backrow": [{ "def": MUTATE, "radiant": true }] },
+                "p1": { "hand": [FILLER], "backrow": [card_spec(MUTATE, true)] },
                 "p2": { "hand": [FILLER], "field": [{ "def": VANILLA, "counters": { "plague": 1 } }] }
             }));
             let mutate = s.card(MUTATE).id.clone();
@@ -491,7 +491,7 @@ mod tests {
         #[test]
         fn r53_your_unit_attacks_a_random_enemy_twice_when_it_survives_the_first() {
             let mut s = scenario(json!({
-                "p1": { "hand": [FILLER], "field": [{ "def": VANILLA, "counters": { "plague": 1 } }], "backrow": [{ "def": MUTATE, "radiant": true }] },
+                "p1": { "hand": [FILLER], "field": [{ "def": VANILLA, "counters": { "plague": 1 } }], "backrow": [card_spec(MUTATE, true)] },
                 "p2": { "hand": [FILLER], "health": 30 }
             }));
             let vanilla = s.card(VANILLA).clone();
@@ -508,7 +508,7 @@ mod tests {
             for seed in 0..16 {
                 let mut s = scenario(json!({
                     "seed": format!("mutate-twice-{seed}"),
-                    "p1": { "hand": [FILLER], "field": [{ "def": TIMMY, "counters": { "plague": 1 } }], "backrow": [{ "def": MUTATE, "radiant": true }] },
+                    "p1": { "hand": [FILLER], "field": [{ "def": TIMMY, "counters": { "plague": 1 } }], "backrow": [card_spec(MUTATE, true)] },
                     "p2": { "hand": [FILLER], "field": [MENACE], "health": 30 }
                 }));
                 let timmy = s.card(TIMMY).clone();

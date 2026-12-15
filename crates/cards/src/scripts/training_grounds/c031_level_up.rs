@@ -279,7 +279,7 @@ mod tests {
 
         #[test]
         fn r74_an_already_radiant_unit_is_unchanged() {
-            let mut s = board(false, json!({ "field": [{ "def": VANILLA, "radiant": true }] }), json!({ "field": [prey(0)] }));
+            let mut s = board(false, json!({ "field": [card_spec(VANILLA, true)] }), json!({ "field": [prey(0)] }));
             swing(&mut s, 1);
             assert!(radiant_at(&s, 1));
             assert!(!radiant_set(&s));

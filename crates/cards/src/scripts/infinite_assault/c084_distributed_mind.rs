@@ -136,7 +136,7 @@ mod tests {
 
         #[test]
         fn r4588002_two_of_three_deaths_draw() {
-            let mut s = board(json!([{ "def": ID, "radiant": true }, UNIT, UNIT, UNIT]));
+            let mut s = board(json!([card_spec(ID, true), UNIT, UNIT, UNIT]));
             assert_eq!(kill(&mut s), 3, "the first death draws");
             assert_eq!(kill(&mut s), 3, "the second death draws");
             assert_eq!(kill(&mut s), 2, "the third this turn draws nothing");

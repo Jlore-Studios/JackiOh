@@ -60,8 +60,8 @@ mod tests {
     fn holding(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(4), "mana": 10 },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(4), "mana": 10 },
+            "p2": idle(),
         }))
     }
 
@@ -80,13 +80,13 @@ mod tests {
         let mut s = scenario(json!({
             "seed": "starflight-full",
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "field": field,
                 "backrow": backrow,
                 "library": filler(4),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         let before = s.state().rng_cursor;
         s.play(ID, json!({}));

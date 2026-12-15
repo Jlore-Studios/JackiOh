@@ -69,14 +69,14 @@ mod tests {
 
     fn vagabonding(radiant: bool) -> Scenario {
         let hand = if radiant {
-            json!([{ "def": VAGABOND, "radiant": true }])
+            json!([card_spec(VAGABOND, true)])
         } else {
             json!([VAGABOND])
         };
         scenario(json!({
             "seed": "vagabond",
             "p1": { "hand": hand, "library": filler(4), "mana": 10 },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -144,7 +144,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": format!("vagabond-{at}"),
                     "p1": { "hand": [VAGABOND], "library": filler(4), "mana": 10 },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.play(VAGABOND, json!({}));
                 let ship = dormant_starship_of(s.state(), P1).cloned().expect("a Terminus Starship");

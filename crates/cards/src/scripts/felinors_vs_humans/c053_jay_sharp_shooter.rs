@@ -69,7 +69,7 @@ mod tests {
     fn shooter(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, SPELL],
+                "hand": [card_spec(ID, radiant), SPELL],
                 "field": [FRIEND],
                 "mana": MANA,
                 "library": filler(6),

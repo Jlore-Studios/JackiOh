@@ -152,7 +152,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "tree-grow",
                     "p1": { "hand": [TREE, FILLER], "library": filler(3) },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.play(TREE, json!({}));
                 let tree = s.card(TREE).id.clone();
@@ -174,7 +174,7 @@ mod tests {
                     let mut s = scenario(json!({
                         "seed": "tree-choose",
                         "p1": { "hand": [FILLER], "backrow": [TREE], "library": filler(3) },
-                        "p2": { "hand": [FILLER], "library": filler(4) },
+                        "p2": idle(),
                     }));
                     let tree = s.card(TREE).id.clone();
                     s.activate(tree.as_str(), json!({}));
@@ -200,7 +200,7 @@ mod tests {
                 let mut s = narrowed("tree-empty", &[]);
                 let tree = s.card(TREE).id.clone();
                 s.activate(tree.as_str(), json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert!(!fused(&s));
                 assert_eq!(s.card(&tree).def_id, TREE);
             }
@@ -210,7 +210,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "tree-round-trip",
                     "p1": { "hand": [TREE, FILLER], "library": filler(3) },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.play(TREE, json!({}));
                 grow(&mut s, TREE);
@@ -225,7 +225,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "tree-once",
                     "p1": { "hand": [FILLER], "backrow": [TREE], "library": filler(3) },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 let tree = s.card(TREE).id.clone();
                 s.end_turn();
@@ -365,10 +365,10 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "tree-radiant",
                     "p1": {
-                        "hand": [{ "def": TREE, "radiant": true }, FILLER],
+                        "hand": [card_spec(TREE, true), FILLER],
                         "library": filler(3),
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.play(TREE, json!({}));
                 let tree = s.card(TREE).id.clone();

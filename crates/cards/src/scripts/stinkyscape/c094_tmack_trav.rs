@@ -128,7 +128,7 @@ mod tests {
 
     fn board(radiant: bool, p2_field: Value) -> Scenario {
         crate::scenario(json!({
-            "p1": { "hand": [FILLER], "field": [{ "def": ID, "radiant": radiant }], "library": crate::filler(4) },
+            "p1": { "hand": [FILLER], "field": [card_spec(ID, radiant)], "library": crate::filler(4) },
             "p2": { "hand": [FILLER], "field": p2_field, "library": crate::filler(4) },
         }))
     }
@@ -136,7 +136,7 @@ mod tests {
     /// p1 holds Tmack Trav (`radiant` its face) to play this turn; p2 has two Big D-fenders, in lanes 1 and 2.
     fn in_hand(radiant: bool) -> Scenario {
         crate::scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": crate::filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": crate::filler(4) },
             "p2": { "hand": [FILLER], "field": [GRUNT, GRUNT], "library": crate::filler(4) },
         }))
     }

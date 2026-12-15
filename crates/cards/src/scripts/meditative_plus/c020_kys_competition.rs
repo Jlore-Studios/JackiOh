@@ -36,7 +36,7 @@ mod tests {
     fn cast(seed: &str, radiant: bool) -> Scenario {
         let mut s = crate::scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER] },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER] },
             "p2": { "hand": [FILLER] },
         }));
         s.play(ID, json!({}));

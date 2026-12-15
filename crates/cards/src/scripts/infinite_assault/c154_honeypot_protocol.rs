@@ -71,7 +71,7 @@ mod tests {
             "seed": "honeypot",
             "active": "p2",
             "p1": {
-                "backrow": [{ "def": HONEYPOT, "radiant": radiant }],
+                "backrow": [card_spec(HONEYPOT, radiant)],
                 "field": [VANILLA],
                 "hand": filler(1),
                 "library": filler(6),

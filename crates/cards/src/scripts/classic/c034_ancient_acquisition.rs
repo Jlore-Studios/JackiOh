@@ -81,7 +81,7 @@ mod tests {
                 crate::register_all();
                 let mut s = acquire(false, json!({}));
                 s.play(ACQUIRE, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(s.hand(PlayerId::P1).len(), 3);
                 let grave = def_ids(&s.pile(PlayerId::P1, "graveyard"));
                 assert_eq!(grave.len(), 4);
@@ -136,7 +136,7 @@ mod tests {
                 crate::register_all();
                 let mut s = acquire(false, json!({ "graveyard": [SEVEN] }));
                 s.play(ACQUIRE, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 s.expect_in_zone(SEVEN, "hand");
             }
 
@@ -145,7 +145,7 @@ mod tests {
                 crate::register_all();
                 let mut s = acquire(false, json!({ "graveyard": [] }));
                 s.play(ACQUIRE, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 let grave = def_ids(&s.pile(PlayerId::P1, "graveyard"));
                 assert_eq!(grave, vec![ACQUIRE]);
             }
@@ -155,7 +155,7 @@ mod tests {
                 crate::register_all();
                 let mut s = acquire(false, json!({ "graveyard": [VANILLA] }));
                 s.play(ACQUIRE, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 s.expect_in_zone(VANILLA, "hand");
                 s.expect_in_zone(ACQUIRE, "graveyard");
             }
@@ -209,7 +209,7 @@ mod tests {
                     "p2": { "hand": [FILLER], "graveyard": [SEVEN, FELINORS] },
                 }));
                 s.play(ACQUIRE, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 s.expect_in_zone(MENACE, "hand");
                 assert_eq!(s.pile(PlayerId::P2, "graveyard").len(), 2);
                 let exile = def_ids(&s.pile(PlayerId::P1, "exile"));
@@ -221,7 +221,7 @@ mod tests {
                 crate::register_all();
                 let mut s = acquire(false, json!({}));
                 s.play(ACQUIRE, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert!(s.view(PlayerId::P2).pending.is_none());
             }
 
@@ -231,7 +231,7 @@ mod tests {
                 let mut s = acquire(false, json!({}));
                 step_param(s.card_mut(ACQUIRE), "cards", 1);
                 s.play(ACQUIRE, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(s.hand(PlayerId::P1).len(), 4);
                 assert_eq!(s.pile(PlayerId::P1, "graveyard").len(), 3);
             }
@@ -242,7 +242,7 @@ mod tests {
                 let mut s = acquire(false, json!({}));
                 step_param(s.card_mut(ACQUIRE), "cards", -1);
                 s.play(ACQUIRE, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(s.hand(PlayerId::P1).len(), 2);
                 assert_eq!(s.pile(PlayerId::P1, "graveyard").len(), 5);
             }
@@ -254,7 +254,7 @@ mod tests {
                     "p2": { "hand": [FILLER] },
                 }));
                 s.play(RECURRING, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 let mut got = def_ids(&s.hand(PlayerId::P1));
                 got.sort();
                 let mut want = vec![FILLER, MENACE, VANILLA];
@@ -274,7 +274,7 @@ mod tests {
                     json!({ "graveyard": [MENACE, SEVEN, FELINORS], "exile": [VANILLA, ECLIPSE, MANA_WELL] }),
                 );
                 s.play(ACQUIRE, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(s.hand(PlayerId::P1).len(), 5);
                 assert_eq!(s.pile(PlayerId::P1, "graveyard").len() + s.pile(PlayerId::P1, "exile").len(), 3);
             }
@@ -284,7 +284,7 @@ mod tests {
                 crate::register_all();
                 let mut s = acquire(true, json!({ "graveyard": [MENACE, SEVEN], "exile": [VANILLA, MANA_WELL] }));
                 s.play(ACQUIRE, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(s.hand(PlayerId::P1).len(), 5);
                 let grave = def_ids(&s.pile(PlayerId::P1, "graveyard"));
                 assert_eq!(grave, vec![ACQUIRE]);
@@ -296,7 +296,7 @@ mod tests {
                 crate::register_all();
                 let mut s = acquire(true, json!({ "graveyard": [], "exile": [ECLIPSE] }));
                 s.play(ACQUIRE, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 s.expect_in_zone(ECLIPSE, "hand");
                 assert!(s.pile(PlayerId::P1, "exile").is_empty());
             }
@@ -304,11 +304,11 @@ mod tests {
             #[test]
             fn only_your_own_piles_the_opponents_piles_are_untouched() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": ACQUIRE, "radiant": true }, FILLER], "graveyard": [MENACE], "exile": [VANILLA] },
+                    "p1": { "hand": [card_spec(ACQUIRE, true), FILLER], "graveyard": [MENACE], "exile": [VANILLA] },
                     "p2": { "hand": [FILLER], "graveyard": [SEVEN], "exile": [FELINORS] },
                 }));
                 s.play(ACQUIRE, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 s.expect_in_zone(MENACE, "hand");
                 s.expect_in_zone(VANILLA, "hand");
                 assert_eq!(s.pile(PlayerId::P2, "graveyard").len(), 1);
@@ -320,7 +320,7 @@ mod tests {
                 crate::register_all();
                 let mut s = acquire(true, json!({ "graveyard": [], "exile": [] }));
                 s.play(ACQUIRE, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 s.expect_in_zone(ACQUIRE, "graveyard");
             }
 
@@ -329,7 +329,7 @@ mod tests {
                 crate::register_all();
                 let mut s = acquire(true, json!({ "graveyard": [], "exile": [MANA_WELL] }));
                 s.play(ACQUIRE, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 let well = s.card(MANA_WELL).id.clone();
                 s.expect_in_zone(&well, "hand");
                 let theirs = serde_json::to_string(&s.view(PlayerId::P2)).expect("a view serializes");
@@ -343,7 +343,7 @@ mod tests {
                 let mut s = acquire(true, json!({ "graveyard": [MENACE, SEVEN, FELINORS], "exile": [VANILLA, ECLIPSE] }));
                 step_param(s.card_mut(ACQUIRE), "cards", -1);
                 s.play(ACQUIRE, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(s.hand(PlayerId::P1).len(), 4);
             }
         }

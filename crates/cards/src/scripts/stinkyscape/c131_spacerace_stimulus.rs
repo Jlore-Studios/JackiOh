@@ -182,7 +182,7 @@ mod tests {
 
     #[test]
     fn r1859003_radiant_a_piece_set_face_down_or_its_own_play_reveals_nothing() {
-        let (mut s, _ship, id) = setup("r1859003-face-down", true, json!([{ "def": ID, "radiant": true }]));
+        let (mut s, _ship, id) = setup("r1859003-face-down", true, json!([card_spec(ID, true)]));
         let mine = s
             .state()
             .players

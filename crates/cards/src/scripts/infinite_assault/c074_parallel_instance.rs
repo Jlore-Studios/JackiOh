@@ -35,7 +35,7 @@ mod tests {
     use crate::testing::*;
 
     fn instances_after(radiant: bool) -> (Scenario, Vec<CardInstance>) {
-        let mut s = scenario(json!({ "p1": { "hand": [{ "def": ID, "radiant": radiant }] } }));
+        let mut s = scenario(json!({ "p1": { "hand": [card_spec(ID, radiant)] } }));
         s.play(ID, json!({}));
         let instances = active_units_of(s.state(), P1)
             .into_iter()

@@ -195,7 +195,7 @@ mod tests {
         #[test]
         fn r1867005_the_neighbours_die_too_a_9_attack_one_included() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": PAIN, "radiant": true }, FILLER] },
+                "p1": { "hand": [card_spec(PAIN, true), FILLER] },
                 "p2": {
                     "hand": [FILLER],
                     "field": [

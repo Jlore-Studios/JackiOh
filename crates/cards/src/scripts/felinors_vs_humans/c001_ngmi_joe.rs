@@ -33,7 +33,7 @@ mod tests {
     /// NGMI Joe on p1's side on p1's turn.
     fn standing(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [FILLER], "field": [{ "def": ID, "radiant": radiant }], "library": filler(4) },
+            "p1": { "hand": [FILLER], "field": [card_spec(ID, radiant)], "library": filler(4) },
             "p2": { "hand": [FILLER], "field": [VANILLA], "library": filler(4) },
         }))
     }

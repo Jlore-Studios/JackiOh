@@ -216,7 +216,7 @@ mod tests {
             #[test]
             fn r682_a_prompt_answer_naming_it_pays_the_2_random_cards_at_once_with_no_follow_up_prompt() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": ECHO, "radiant": true }, WILDFIRE, SPARE, SPARE] },
+                    "p1": { "hand": [card_spec(ECHO, true), WILDFIRE, SPARE, SPARE] },
                     "p2": { "field": [GHOST, MENACE] },
                 }));
                 s.play(WILDFIRE, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
@@ -226,7 +226,7 @@ mod tests {
                 let spare_ids = spares(&s, P1);
                 let ghost = s.card(GHOST).clone();
                 s.answer(json!([at(&ghost)]));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 let discarded = discarded_ids(s.events());
                 assert_eq!(discarded.len(), 2);
                 for id in &discarded {
@@ -242,7 +242,7 @@ mod tests {
             #[test]
             fn a_prompt_never_offers_it_to_a_chooser_with_fewer_than_2_other_cards() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": ECHO, "radiant": true }, WILDFIRE, SPARE] },
+                    "p1": { "hand": [card_spec(ECHO, true), WILDFIRE, SPARE] },
                     "p2": { "field": [GHOST, MENACE] },
                 }));
                 s.play(WILDFIRE, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
@@ -333,7 +333,7 @@ mod tests {
                 s.play(MID_RUNNER, json!({ "zone": 1 }));
                 s.expect_in_zone(GHOST, "hand");
                 assert!(!s.events().iter().any(|event| matches!(event, GameEvent::Discarded { .. })));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
             }
 
             #[test]
@@ -478,7 +478,7 @@ mod tests {
 
             #[test]
             fn is_a_10_12_with_divine_shield_and_reborn() {
-                let mut s = scenario(json!({ "p1": { "hand": [{ "def": GHOST, "radiant": true }, FILLER] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [card_spec(GHOST, true), FILLER] } }));
                 s.play(GHOST, json!({}))
                     .expect_stats(GHOST, json!({ "attack": 10, "health": 12 }));
                 assert_eq!(keyword_kinds(&s.stats(GHOST).keywords), vec!["Divine Shield", "Reborn"]);
@@ -488,7 +488,7 @@ mod tests {
             fn s4_5_reborn_destroyed_it_returns_at_1_health_and_targeting_it_still_costs_2_random_cards() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [NETHER, WILDFIRE, SPARE, SPARE], "mana": 9 },
-                    "p2": { "field": [{ "def": GHOST, "radiant": true }] },
+                    "p2": { "field": [card_spec(GHOST, true)] },
                 }));
                 s.play(NETHER, json!({}));
                 s.expect_in_zone(GHOST, "field")
@@ -507,7 +507,7 @@ mod tests {
             fn the_same_cost_binds_on_the_radiant_face_too_few_other_cards_no_target() {
                 let s = scenario(json!({
                     "p1": { "hand": [WILDFIRE, SPARE] },
-                    "p2": { "field": [{ "def": GHOST, "radiant": true }] },
+                    "p2": { "field": [card_spec(GHOST, true)] },
                 }));
                 let targets: Vec<Option<Selection>> = s.plays_of(WILDFIRE).iter().map(first_target).collect();
                 assert!(!targets.contains(&Some(at(s.card(GHOST)))));

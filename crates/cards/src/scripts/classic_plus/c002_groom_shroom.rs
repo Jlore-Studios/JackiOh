@@ -228,7 +228,7 @@ mod tests {
                 }
                 // R1: no Cry ran (Big Felinor's would destroy, Felinor Fuser's open a Discover, Flagbearer's give armor).
                 assert_eq!(s.count("destroyed"), 0);
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(s.state().players.p1.hero.armor, 0);
                 assert_eq!(
                     defs.iter().cloned().collect::<IndexSet<_>>().len(),

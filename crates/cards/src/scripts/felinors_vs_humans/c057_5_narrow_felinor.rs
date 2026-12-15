@@ -22,7 +22,7 @@ mod tests {
 
     fn charged(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER] },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER] },
             "p2": { "hand": [FILLER] },
         }));
         s.play(ID, json!({}));
@@ -34,7 +34,7 @@ mod tests {
     /// Played this turn, it attacks the enemy Unit `WALL` at once: the Wall's Health after the hit.
     fn charges_a_unit(radiant: bool) -> i32 {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER] },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER] },
             "p2": { "hand": [FILLER], "field": [WALL] },
         }));
         s.play(ID, json!({}));

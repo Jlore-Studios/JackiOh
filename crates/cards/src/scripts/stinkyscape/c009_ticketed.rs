@@ -105,7 +105,7 @@ mod tests {
     const BRINGER: &str = "classic-076";
 
     fn board(radiant: bool, hand: Value, field: Value, backrow: Value) -> Scenario {
-        let mut cards = vec![json!({ "def": ID, "radiant": radiant }), json!(FILLER)];
+        let mut cards = vec![json!(card_spec(ID, radiant)), json!(FILLER)];
         cards.extend(hand.as_array().cloned().unwrap_or_default());
         let mut s = crate::scenario(json!({
             "seed": "ticketed",
@@ -150,7 +150,7 @@ mod tests {
         let mut s = crate::scenario(json!({
             "seed": "ticketed-facing",
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, JAMMED, FILLER],
+                "hand": [card_spec(ID, radiant), JAMMED, FILLER],
                 "field": [{ "def": VANILLA, "lane": 1 }],
                 "library": crate::filler(8),
                 "mana": 10,
@@ -377,7 +377,7 @@ mod tests {
         /// Radiant Guy Att, with the set Trap.
         #[test]
         fn r4665000_a_backrow_sweep_destroys_it_and_the_unit_beneath_resumes() {
-            let (mut s, [_, pawn, ticketed, under]) = stacked(json!([{ "def": GUY_ATT, "radiant": true }]));
+            let (mut s, [_, pawn, ticketed, under]) = stacked(json!([card_spec(GUY_ATT, true)]));
             s.play(GUY_ATT, json!({ "zone": 1 }));
             s.expect_in_zone(pawn.as_str(), "graveyard");
             s.expect_in_zone(ticketed.as_str(), "graveyard");
@@ -444,7 +444,7 @@ mod tests {
         fn r4665000_the_permanents_beside_a_pick_take_it_and_the_unit_beneath_resumes() {
             let mut s = board(
                 false,
-                json!([{ "def": COLLATERAL, "radiant": true }]),
+                json!([card_spec(COLLATERAL, true)]),
                 json!([{ "def": VANILLA, "lane": 2 }, { "def": VANILLA, "lane": 3 }]),
                 json!([]),
             );
@@ -463,7 +463,7 @@ mod tests {
         fn r4665000_a_spells_cleave_on_a_board_pick_reaches_it() {
             let mut s = board(
                 false,
-                json!([{ "def": BEAN, "radiant": true }]),
+                json!([card_spec(BEAN, true)]),
                 json!([{ "def": VANILLA, "lane": 2 }, { "def": VANILLA, "lane": 3 }]),
                 json!([]),
             );
@@ -666,7 +666,7 @@ mod tests {
 
         /// A face-up Drone Hanger in backrow lane 2, Ticketed played onto it.
         fn on_the_hanger(radiant: bool, hand: Value) -> (Scenario, CardInstance) {
-            let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
+            let mut cards = vec![json!(card_spec(ID, radiant))];
             cards.extend(hand.as_array().cloned().unwrap_or_default());
             cards.extend([json!(FILLER), json!(FILLER), json!(FILLER)]);
             let mut s = crate::scenario(json!({

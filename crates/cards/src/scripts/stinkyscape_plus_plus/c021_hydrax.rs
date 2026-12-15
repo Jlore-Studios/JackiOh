@@ -62,7 +62,7 @@ mod tests {
             "seed": "hydrax",
             "active": "p2",
             "turn": 10,
-            "p1": merged(json!({ "hand": [FILLER], "library": filler(4) }), p1),
+            "p1": merged(json!(idle()), p1),
             "p2": { "field": [GROUND, FLYER], "hand": [FILLER], "library": filler(4) },
         }))
     }
@@ -70,13 +70,13 @@ mod tests {
     fn p2_turn_coming(p1: Value) -> Scenario {
         scenario(json!({
             "seed": "hydrax-p1",
-            "p1": merged(json!({ "hand": [FILLER], "library": filler(4) }), p1),
+            "p1": merged(json!(idle()), p1),
             "p2": { "field": [GROUND], "hand": [FILLER], "library": filler(4) },
         }))
     }
 
     fn fielded(radiant: bool) -> Value {
-        json!({ "field": [{ "def": ID, "radiant": radiant }] })
+        json!({ "field": [card_spec(ID, radiant)] })
     }
 
     fn spices(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
@@ -90,8 +90,8 @@ mod tests {
     fn in_hand(radiant: bool, field: Value) -> Scenario {
         scenario(json!({
             "seed": "hydrax-play",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "field": field, "mana": 10, "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant)], "field": field, "mana": 10, "library": filler(4) },
+            "p2": idle(),
         }))
     }
 

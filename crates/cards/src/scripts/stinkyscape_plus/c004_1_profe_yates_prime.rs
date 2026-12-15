@@ -49,7 +49,7 @@ mod tests {
             "seed": seed,
             "p1": {
                 "mana": 10,
-                "hand": [{ "def": ID, "radiant": radiant }],
+                "hand": [card_spec(ID, radiant)],
                 "field": mine,
                 "library": filler(4),
             },
@@ -253,7 +253,7 @@ mod tests {
                 "seed": "s004-1-mouse-none",
                 "p1": {
                     "mana": 10,
-                    "hand": [{ "def": ID, "radiant": radiant }],
+                    "hand": [card_spec(ID, radiant)],
                     "field": [{ "def": LAR, "lane": 2 }],
                     "library": filler(4),
                 },

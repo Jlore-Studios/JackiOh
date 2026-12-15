@@ -56,7 +56,7 @@ mod tests {
     const SEEDS: usize = 30;
 
     fn setup(seed: &str, radiant: bool, p1_field: &[Value]) -> Scenario {
-        let mut field = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut field = vec![json!(card_spec(ID, radiant))];
         field.extend(p1_field.iter().cloned());
         // R2248000: a Flying Unit of the pool stands in the backrow when the unit row is full.
         let backrow: Vec<Value> = if field.len() == UNIT_ZONES as usize {

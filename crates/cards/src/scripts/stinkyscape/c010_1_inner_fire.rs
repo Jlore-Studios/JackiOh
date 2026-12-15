@@ -136,7 +136,7 @@ mod tests {
         fn s8_10_a_unit_immune_to_spells_cannot_be_chosen() {
             let s = scenario(json!({
                 "p1": { "hand": [INNER_FIRE, FILLER], "field": [VANILLA] },
-                "p2": { "hand": [FILLER], "field": [{ "def": IMMUNE, "radiant": true }] },
+                "p2": { "hand": [FILLER], "field": [card_spec(IMMUNE, true)] },
             }));
             let immune = s.card(IMMUNE).id.clone();
             let offered: Vec<String> = legal_actions(s.state(), P1)
@@ -194,7 +194,7 @@ mod tests {
         fn r1867002_a_friendly_2_6_becomes_10_6() {
             let mut s = scenario(json!({
                 "p1": {
-                    "hand": [{ "def": INNER_FIRE, "radiant": true }, FILLER],
+                    "hand": [card_spec(INNER_FIRE, true), FILLER],
                     "field": [{ "def": VANILLA, "lane": 1, "statsOverride": stats_override(2, 6) }],
                 },
                 "p2": { "hand": [FILLER] },
@@ -209,7 +209,7 @@ mod tests {
         #[test]
         fn r1867002_an_enemy_7_3_becomes_0_3() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": INNER_FIRE, "radiant": true }, FILLER], "mana": 9 },
+                "p1": { "hand": [card_spec(INNER_FIRE, true), FILLER], "mana": 9 },
                 "p2": {
                     "hand": [FILLER, FILLER],
                     "field": [
@@ -227,7 +227,7 @@ mod tests {
         #[test]
         fn r1867002_an_enemy_2_6_stays_2_6_attack_never_below_0() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": INNER_FIRE, "radiant": true }, FILLER] },
+                "p1": { "hand": [card_spec(INNER_FIRE, true), FILLER] },
                 "p2": {
                     "hand": [FILLER],
                     "field": [{ "def": VANILLA, "lane": 2, "statsOverride": stats_override(2, 6) }],
@@ -244,7 +244,7 @@ mod tests {
         fn r1867002_a_friendly_unit_below_0_attack_gains_health_plus_shift() {
             let mut s = scenario(json!({
                 "p1": {
-                    "hand": [{ "def": INNER_FIRE, "radiant": true }, FILLER],
+                    "hand": [card_spec(INNER_FIRE, true), FILLER],
                     "field": [{ "def": SMALL, "lane": 1 }, { "def": PILLOW, "lane": 3 }],
                 },
                 "p2": { "hand": [FILLER] },

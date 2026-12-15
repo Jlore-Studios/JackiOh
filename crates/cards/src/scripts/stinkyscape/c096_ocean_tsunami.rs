@@ -69,11 +69,11 @@ mod tests {
     fn tsunami(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER, FILLER, FILLER, REKNITE, REKNITE],
+                "hand": [card_spec(ID, radiant), FILLER, FILLER, FILLER, REKNITE, REKNITE],
                 "field": [BODY, SECOND],
                 "library": filler(4),
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -82,8 +82,8 @@ mod tests {
     fn issue_3837_with_no_unit_to_tribute_it_cant_be_played() {
         for radiant in [false, true] {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(4) },
-                "p2": { "hand": [FILLER], "library": filler(4) },
+                "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(4) },
+                "p2": idle(),
             }));
             s.expect_refused_with(|s| s.play(ID, json!({})), "Tribute");
             s.expect_in_zone(ID, "hand");

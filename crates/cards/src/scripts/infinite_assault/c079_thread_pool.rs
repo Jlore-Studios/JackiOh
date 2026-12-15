@@ -48,7 +48,7 @@ mod tests {
     const UNIT: &str = "stand-in (1) 2/2";
 
     fn drones_after(radiant: bool, field: Value) -> (Scenario, Vec<CardInstance>) {
-        let mut s = scenario(json!({ "p1": { "hand": [{ "def": ID, "radiant": radiant }], "field": field } }));
+        let mut s = scenario(json!({ "p1": { "hand": [card_spec(ID, radiant)], "field": field } }));
         s.play(ID, json!({}));
         let drones = active_units_of(s.state(), P1)
             .into_iter()

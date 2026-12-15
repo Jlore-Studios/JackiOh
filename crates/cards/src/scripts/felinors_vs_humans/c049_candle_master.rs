@@ -37,7 +37,7 @@ mod tests {
     fn master(radiant: bool, backrow: Value) -> Scenario {
         scenario(json!({
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, SPELL],
+                "hand": [card_spec(ID, radiant), SPELL],
                 "backrow": backrow,
                 "library": filler(6),
             },

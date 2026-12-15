@@ -59,7 +59,7 @@ mod tests {
         crate::scenario(json!({
             "seed": "m+001-6",
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "field": mine,
                 "library": crate::filler(4),
             },
@@ -107,7 +107,7 @@ mod tests {
         fn r5720000_needs_no_target_and_is_fine_on_an_empty_board() {
             let mut s = casting(false, json!([]), json!([]));
             s.play(ID, json!({}));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.expect_in_zone(ID, "graveyard");
         }
     }

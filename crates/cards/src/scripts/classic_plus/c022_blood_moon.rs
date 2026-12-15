@@ -285,7 +285,7 @@ mod tests {
             #[test]
             fn its_face_is_a_field_trap_in_hand_too() {
                 let s = scenario(json!({
-                    "p1": { "hand": [{ "def": MOON, "radiant": true }, MOON, FILLER] },
+                    "p1": { "hand": [card_spec(MOON, true), MOON, FILLER] },
                     "p2": { "hand": [FILLER] },
                 }));
                 let moons: Vec<CardInstance> = s.hand(P1).into_iter().filter(|card| card.def_id == MOON).collect();

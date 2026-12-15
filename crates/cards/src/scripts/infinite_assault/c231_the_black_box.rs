@@ -70,7 +70,7 @@ mod tests {
                 "seed": "blackbox-empty",
                 "active": "p1",
                 "p1": { "field": [{ "def": ID }], "hand": [STOCKPILE], "library": crate::filler(4) },
-                "p2": { "hand": [STOCKPILE], "library": crate::filler(4) },
+                "p2": idle(),
             }));
             s.start_turn();
             assert_eq!(health_of(&s), 30 + 5);
@@ -95,7 +95,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "blackbox-radiant",
                 "active": "p1",
-                "p1": { "field": [{ "def": ID, "radiant": true }], "hand": [STOCKPILE], "library": crate::filler(4) },
+                "p1": { "field": [card_spec(ID, true)], "hand": [STOCKPILE], "library": crate::filler(4) },
                 "p2": { "field": [VICTIM], "backrow": [SET], "hand": [STOCKPILE], "library": crate::filler(4) },
             }));
             s.start_turn();

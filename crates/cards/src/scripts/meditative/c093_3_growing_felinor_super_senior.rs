@@ -105,7 +105,7 @@ mod tests {
 
             #[test]
             fn s4_1_the_radiant_face_cannot_switch_to_defense_either() {
-                let mut s = game(json!([{ "def": ID, "radiant": true }]), 0);
+                let mut s = game(json!([card_spec(ID, true)]), 0);
                 let card = s.unit_at(P1, 1);
                 s.expect_stats(&card, json!({ "attack": 8, "maxHealth": 8 }));
                 assert_eq!(

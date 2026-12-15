@@ -38,12 +38,12 @@ mod tests {
     const CORE: &str = "stinkyscape-027";
 
     fn cast(radiant: bool, hand: Value, field: Value) -> Scenario {
-        let mut cards = vec![json!({ "def": CORE, "radiant": radiant })];
+        let mut cards = vec![json!(card_spec(CORE, radiant))];
         cards.extend(hand.as_array().cloned().unwrap_or_default());
         let mut s = scenario(json!({
             "seed": "drone-core-i",
             "p1": { "hand": cards, "field": field, "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.play(CORE, json!({}));
         s

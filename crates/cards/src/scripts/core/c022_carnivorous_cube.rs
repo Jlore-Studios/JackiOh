@@ -215,7 +215,7 @@ mod tests {
     fn issue_3136_costs_2_and_enters_as_a_4_6_radiant_an_8_12_since_issue_6510() {
         for (radiant, attack, health) in [(false, 4, 6), (true, 8, 12)] {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": CUBE, "radiant": radiant }, FILLER], "field": [TIMMY] },
+                "p1": { "hand": [card_spec(CUBE, radiant), FILLER], "field": [TIMMY] },
                 "p2": { "hand": [FILLER] },
             }));
             let meal = s.card(TIMMY).id.clone();
@@ -263,7 +263,7 @@ mod tests {
                 s.play(CUBE, json!({ "targets": [{ "pick": "instance", "instanceId": meal.id }] }));
 
                 // R81: a declared choice never pauses resolution.
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(row(&s, P1), lanes([None, Some(CUBE), None, None, None]));
                 s.expect_in_zone(&meal, "graveyard");
                 s.expect_events(json!(["cardPlayed", "destroyed", "enteredGraveyard"]));
@@ -357,7 +357,7 @@ mod tests {
             fn r41_r57_copies_keep_the_eaten_card_s_radiant_flag_and_stats_override() {
                 let mut s = scenario(json!({
                     "seed": "cube-stats",
-                    "p1": { "hand": [CUBE, FILLER], "field": [{ "def": TIMMY, "radiant": true }] },
+                    "p1": { "hand": [CUBE, FILLER], "field": [card_spec(TIMMY, true)] },
                     "p2": { "hand": [FILLER], "field": [HITTER] },
                 }));
                 // HARNESS GAP: §7 stats, which R41 says the copies inherit.
@@ -423,7 +423,7 @@ mod tests {
             fn r41_r64_death_fills_your_board_with_copies() {
                 let mut s = scenario(json!({
                     "seed": "cube-radiant-fill",
-                    "p1": { "hand": [{ "def": CUBE, "radiant": true }, FILLER], "field": [TIMMY] },
+                    "p1": { "hand": [card_spec(CUBE, true), FILLER], "field": [TIMMY] },
                     // 7 + 6 = 13 gets through the radiant Cube's 12 health in one turn.
                     "p2": { "hand": [FILLER], "field": [HITTER, { "def": SPECIESIST, "statsOverride": { "attack": 6, "health": 1 } }] },
                 }));
@@ -453,7 +453,7 @@ mod tests {
                     "seed": "cube-radiant-animated",
                     "active": "p2",
                     "p1": {
-                        "hand": [{ "def": CUBE, "radiant": true }, FILLER],
+                        "hand": [card_spec(CUBE, true), FILLER],
                         "backrow": [{ "def": TESLA, "faceUp": false, "lane": 3 }],
                         "library": [FILLER, FILLER],
                     },
@@ -485,7 +485,7 @@ mod tests {
             fn r428_the_radiant_cube_cannot_eat_a_backrow_permanent_either() {
                 let mut s = scenario(json!({
                     "seed": "cube-radiant-backrow",
-                    "p1": { "hand": [{ "def": CUBE, "radiant": true }, FILLER], "backrow": [MANA_WELL], "field": [TIMMY] },
+                    "p1": { "hand": [card_spec(CUBE, true), FILLER], "backrow": [MANA_WELL], "field": [TIMMY] },
                     "p2": { "hand": [FILLER] },
                 }));
 
@@ -502,7 +502,7 @@ mod tests {
             fn r41_nothing_eaten_death_does_nothing() {
                 let mut s = scenario(json!({
                     "seed": "cube-radiant-hungry",
-                    "p1": { "hand": [{ "def": CUBE, "radiant": true }, FILLER] },
+                    "p1": { "hand": [card_spec(CUBE, true), FILLER] },
                     "p2": { "hand": [FILLER], "field": [HITTER, { "def": SPECIESIST, "statsOverride": { "attack": 6, "health": 1 } }] },
                 }));
                 s.play(CUBE, json!({}));
@@ -521,7 +521,7 @@ mod tests {
             fn the_cry_is_kept_the_radiant_face_still_eats_and_remembers_s8_conventions() {
                 let mut s = scenario(json!({
                     "seed": "cube-radiant-eat",
-                    "p1": { "hand": [{ "def": CUBE, "radiant": true }, FILLER], "field": [TIMMY] },
+                    "p1": { "hand": [card_spec(CUBE, true), FILLER], "field": [TIMMY] },
                     "p2": { "hand": [FILLER] },
                 }));
                 let meal = s.card(TIMMY).clone();
@@ -543,7 +543,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = scenario(json!({
                 "seed": "cube-preview",
-                "p1": { "hand": [{ "def": CUBE, "radiant": radiant }, FILLER], "field": [{ "def": TIMMY, "radiant": true }] },
+                "p1": { "hand": [card_spec(CUBE, radiant), FILLER], "field": [card_spec(TIMMY, true)] },
                 "p2": { "hand": [FILLER] },
             }));
             let cube = s.card(CUBE).id.clone();

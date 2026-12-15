@@ -219,7 +219,7 @@ mod tests {
             const FENG_SHUI: &str = "meditative-040"; // Feng Shui: "You have Luck 1" through v0.5.11r
             crate::under_kept(FENG_SHUI, crate::scripts::meditative::c040_feng_shui::script_v0_5_11o(), || {
                 let cast = |seed: &str, radiant: bool, luck: bool| -> (Vec<String>, u32) {
-                    let mut hand = vec![json!({ "def": DREAM, "radiant": radiant })];
+                    let mut hand = vec![json!(card_spec(DREAM, radiant))];
                     hand.extend(OTHERS.iter().map(|def| json!(def)));
                     let backrow = if luck { json!([FENG_SHUI]) } else { json!([]) };
                     let mut s = crate::scenario(json!({
@@ -251,7 +251,7 @@ mod tests {
             for radiant in [false, true] {
                 let mut s = scenario(json!({
                     "seed": "dream-empty-hand",
-                    "p1": { "hand": [{ "def": DREAM, "radiant": radiant }], "field": ["core-008"], "library": ["core-008"] },
+                    "p1": { "hand": [card_spec(DREAM, radiant)], "field": ["core-008"], "library": ["core-008"] },
                     "p2": { "hand": ["core-008"], "library": ["core-008"] },
                 }));
                 let before = s.state().rng_cursor;

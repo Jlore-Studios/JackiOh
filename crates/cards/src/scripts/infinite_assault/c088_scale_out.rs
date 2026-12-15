@@ -42,7 +42,7 @@ mod tests {
 
     fn instances_after(radiant: bool, p2_field: Value) -> (Scenario, Vec<CardInstance>) {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }] },
+            "p1": { "hand": [card_spec(ID, radiant)] },
             "p2": { "field": p2_field },
         }));
         s.play(ID, json!({}));

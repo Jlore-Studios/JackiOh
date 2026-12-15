@@ -122,7 +122,7 @@ mod tests {
                     "p1": {
                         "hand": [FILLER],
                         "field": [LOBBYIST],
-                        "backrow": [{ "def": SECOND_WIND, "radiant": true }],
+                        "backrow": [card_spec(SECOND_WIND, true)],
                         "graveyard": [MENACE],
                     },
                 }));
@@ -239,7 +239,7 @@ mod tests {
             #[test]
             fn r65_the_opponent_cant_play_a_3_cost_card_absent_from_their_legal_actions_and_refused() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": LOBBYIST, "radiant": true }] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(LOBBYIST, true)] },
                     "p2": { "hand": [HIT_JOB, FIG, ARMOR, FILLER], "field": [VANILLA] },
                     "active": "p2",
                 }));
@@ -257,7 +257,7 @@ mod tests {
             #[test]
             fn r65_an_x_card_is_banned_for_an_x_of_3_or_more_only_x_of_1_and_2_are_offered() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": LOBBYIST, "radiant": true }] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(LOBBYIST, true)] },
                     "p2": { "hand": [DIVIDEND, FILLER] },
                     "active": "p2",
                 }));
@@ -278,7 +278,7 @@ mod tests {
             #[test]
             fn r65_checked_last_on_the_finished_price_a_4_cost_card_discounted_to_2_may_be_played() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": LOBBYIST, "radiant": true }] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(LOBBYIST, true)] },
                     "p2": { "hand": [{ "def": NETHER, "costMod": -2 }, FILLER] },
                     "active": "p2",
                 }));
@@ -290,10 +290,10 @@ mod tests {
             #[test]
             fn r65_the_ban_reaches_a_graveyard_c_28_second_wind_lets_the_opponent_play_from_a_3_there_is_not_offered() {
                 let s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": LOBBYIST, "radiant": true }] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(LOBBYIST, true)] },
                     "p2": {
                         "hand": [FILLER],
-                        "backrow": [{ "def": SECOND_WIND, "radiant": true }],
+                        "backrow": [card_spec(SECOND_WIND, true)],
                         "graveyard": [MENACE, VANILLA],
                     },
                     "active": "p2",
@@ -308,7 +308,7 @@ mod tests {
             #[test]
             fn your_plays_are_free_of_it_its_controller_plays_a_3_cost_card_at_3() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [HIT_JOB, FILLER], "field": [{ "def": LOBBYIST, "radiant": true }] },
+                    "p1": { "hand": [HIT_JOB, FILLER], "field": [card_spec(LOBBYIST, true)] },
                     "p2": { "field": [VANILLA] },
                 }));
                 assert!(offered(&s, P1, HIT_JOB));
@@ -319,7 +319,7 @@ mod tests {
             #[test]
             fn r70_casts_still_happen_the_opponents_cast_on_draw_card_priced_at_3_is_cast() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": LOBBYIST, "radiant": true }] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(LOBBYIST, true)] },
                     "p2": { "hand": [FILLER], "library": [{ "def": SUPER_VIRUS, "costMod": 2 }, VANILLA] },
                 }));
                 s.end_turn();
@@ -335,7 +335,7 @@ mod tests {
             #[test]
             fn r386_its_declared_threshold_moves_toward_harder_on_a_degrade_4_so_the_opponent_may_play_a_3() {
                 let mut sp = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": LOBBYIST, "radiant": true }, VANILLA] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(LOBBYIST, true), VANILLA] },
                     "p2": { "hand": [HIT_JOB, NETHER, FILLER] },
                     "active": "p2",
                 }));

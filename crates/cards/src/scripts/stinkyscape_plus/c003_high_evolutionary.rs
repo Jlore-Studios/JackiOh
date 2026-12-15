@@ -61,7 +61,7 @@ mod tests {
             "seed": seed,
             "p1": {
                 "mana": 10,
-                "hand": [{ "def": ID, "radiant": radiant }],
+                "hand": [card_spec(ID, radiant)],
                 "field": field,
                 "backrow": backrow,
                 "library": crate::filler(6),
@@ -137,7 +137,7 @@ mod tests {
                 "seed": "s003-enemy-explorer",
                 "p1": {
                     "mana": 10,
-                    "hand": [{ "def": ID, "radiant": radiant }],
+                    "hand": [card_spec(ID, radiant)],
                     "field": [EXPLORER],
                     "library": crate::filler(6),
                 },

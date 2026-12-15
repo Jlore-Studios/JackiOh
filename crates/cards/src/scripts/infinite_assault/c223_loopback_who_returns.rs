@@ -92,7 +92,7 @@ mod tests {
     fn standing(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({
             "seed": seed,
-            "p1": { "field": [{ "def": ID, "radiant": radiant }], "hand": [STOCKPILE], "library": crate::filler(4) },
+            "p1": { "field": [card_spec(ID, radiant)], "hand": [STOCKPILE], "library": crate::filler(4) },
             "p2": { "hand": [HIT_JOB, HIT_JOB, HIT_JOB, HIT_JOB, STOCKPILE], "library": crate::filler(4), "mana": 10 },
         }))
     }

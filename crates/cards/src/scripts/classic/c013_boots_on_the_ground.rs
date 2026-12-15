@@ -182,7 +182,7 @@ mod tests {
         #[test]
         fn r2396000_r44_an_attack_my_pawn_calls_off_runs_neither_face() {
             for radiant in [false, true] {
-                let mut s = pawned(json!({ "def": BOOTS, "radiant": radiant }));
+                let mut s = pawned(json!(card_spec(BOOTS, radiant)));
 
                 s.attack(BOOTS, "hero");
 
@@ -240,7 +240,7 @@ mod tests {
         #[test]
         fn is_a_4_2_with_charge_that_when_it_attacks_recruits_the_first_permanent_from_the_top_of_your_deck_instead_of_drawing() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": BOOTS, "radiant": true }, ANCHOR], "library": [STOCKPILE, TEMPO, VANILLA] },
+                "p1": { "hand": [card_spec(BOOTS, true), ANCHOR], "library": [STOCKPILE, TEMPO, VANILLA] },
                 "p2": { "hand": [ANCHOR] },
             }));
 
@@ -257,7 +257,7 @@ mod tests {
         #[test]
         fn sec6_1_is_a_4_2_with_charge_the_turn_it_is_played_it_may_attack_the_hero() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": BOOTS, "radiant": true }, ANCHOR], "library": [STOCKPILE] },
+                "p1": { "hand": [card_spec(BOOTS, true), ANCHOR], "library": [STOCKPILE] },
                 "p2": { "hand": [ANCHOR] },
             }));
 
@@ -273,7 +273,7 @@ mod tests {
         fn defending_recruits_nothing() {
             let mut s = scenario(json!({
                 "active": "p2",
-                "p1": { "hand": [ANCHOR], "field": [{ "def": BOOTS, "radiant": true }], "library": [TEMPO] },
+                "p1": { "hand": [ANCHOR], "field": [card_spec(BOOTS, true)], "library": [TEMPO] },
                 "p2": { "hand": [ANCHOR], "field": [TEMPO] },
             }));
 
@@ -289,7 +289,7 @@ mod tests {
         #[test]
         fn with_no_permanent_in_the_deck_nothing_happens() {
             let mut s = scenario(json!({
-                "p1": { "hand": [ANCHOR], "field": [{ "def": BOOTS, "radiant": true }], "library": [STOCKPILE] },
+                "p1": { "hand": [ANCHOR], "field": [card_spec(BOOTS, true)], "library": [STOCKPILE] },
                 "p2": { "hand": [ANCHOR] },
             }));
 
@@ -304,7 +304,7 @@ mod tests {
             let mut s = scenario(json!({
                 "p1": {
                     "hand": [ANCHOR],
-                    "field": [{ "def": BOOTS, "radiant": true }, VANILLA, VANILLA, VANILLA, VANILLA],
+                    "field": [card_spec(BOOTS, true), VANILLA, VANILLA, VANILLA, VANILLA],
                     "library": [TEMPO],
                 },
                 "p2": { "hand": [ANCHOR] },
@@ -318,7 +318,7 @@ mod tests {
         #[test]
         fn r33_a_recruited_trap_lands_face_down_in_the_backrow_and_is_never_named_in_the_opponent_s_view() {
             let mut s = scenario(json!({
-                "p1": { "hand": [ANCHOR], "field": [{ "def": BOOTS, "radiant": true }], "library": [SHEEPISH] },
+                "p1": { "hand": [ANCHOR], "field": [card_spec(BOOTS, true)], "library": [SHEEPISH] },
                 "p2": { "hand": [ANCHOR] },
             }));
 
@@ -334,7 +334,7 @@ mod tests {
         #[test]
         fn r2396000_recruits_though_it_dies() {
             let mut s = scenario(json!({
-                "p1": { "hand": [ANCHOR], "field": [{ "def": BOOTS, "radiant": true }], "library": [TEMPO] },
+                "p1": { "hand": [ANCHOR], "field": [card_spec(BOOTS, true)], "library": [TEMPO] },
                 "p2": { "hand": [ANCHOR], "field": [MENACE] },
             }));
 
@@ -347,7 +347,7 @@ mod tests {
         #[test]
         fn r2396000_r33_a_recruited_trap_lands_face_down_before_the_damage() {
             let mut s = scenario(json!({
-                "p1": { "hand": [ANCHOR], "field": [{ "def": BOOTS, "radiant": true }], "library": [SHEEPISH] },
+                "p1": { "hand": [ANCHOR], "field": [card_spec(BOOTS, true)], "library": [SHEEPISH] },
                 "p2": { "hand": [ANCHOR], "field": [MENACE] },
             }));
 
@@ -367,7 +367,7 @@ mod tests {
         #[test]
         fn r53_a_forced_attack_recruits_too() {
             let mut s = scenario(json!({
-                "p1": { "hand": [ANCHOR], "field": [{ "def": BOOTS, "radiant": true }], "library": [TEMPO, VANILLA] },
+                "p1": { "hand": [ANCHOR], "field": [card_spec(BOOTS, true)], "library": [TEMPO, VANILLA] },
                 "p2": { "hand": [ANCHOR], "field": [MOTHS], "library": [VANILLA] },
             }));
 
@@ -380,7 +380,7 @@ mod tests {
         #[test]
         fn r386_an_upgrade_of_recruits_makes_two_scans() {
             let mut s = scenario(json!({
-                "p1": { "hand": [ANCHOR], "field": [{ "def": BOOTS, "radiant": true }], "library": [TEMPO, STOCKPILE, VANILLA] },
+                "p1": { "hand": [ANCHOR], "field": [card_spec(BOOTS, true)], "library": [TEMPO, STOCKPILE, VANILLA] },
                 "p2": { "hand": [ANCHOR] },
             }));
             step_param(s.card_mut(BOOTS), "recruits", 1);

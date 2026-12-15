@@ -53,7 +53,7 @@ mod tests {
         let mut s = scenario(json!({
             "p1": {
                 "hand": [HIT_JOB, HIT_JOB, HIT_JOB],
-                "field": [{ "def": ID, "radiant": radiant }, PAWN],
+                "field": [card_spec(ID, radiant), PAWN],
                 "library": crate::filler(4),
                 "mana": 10,
             },
@@ -112,7 +112,7 @@ mod tests {
             let mut s = scenario(json!({
                 "p1": {
                     "hand": [HIT_JOB, HIT_JOB, HIT_JOB],
-                    "field": [{ "def": ID, "radiant": true }, PLAIN],
+                    "field": [card_spec(ID, true), PLAIN],
                     "library": crate::filler(4),
                     "mana": 10,
                 },

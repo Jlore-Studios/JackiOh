@@ -67,7 +67,7 @@ mod tests {
     fn added_def(seed: &str, radiant: bool) -> String {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": MOONBERRY, "radiant": radiant }, FILLER] },
+            "p1": { "hand": [card_spec(MOONBERRY, radiant), FILLER] },
             "p2": { "hand": [FILLER] },
         }));
         s.play(MOONBERRY, json!({}));
@@ -77,7 +77,7 @@ mod tests {
     fn added_card(seed: &str, radiant: bool) -> CardInstance {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": MOONBERRY, "radiant": radiant }, FILLER] },
+            "p1": { "hand": [card_spec(MOONBERRY, radiant), FILLER] },
             "p2": { "hand": [FILLER] },
         }));
         s.play(MOONBERRY, json!({}));
@@ -226,7 +226,7 @@ mod tests {
         fn discount_reads_through_param() {
             let mut s = scenario(json!({
                 "seed": "moonberry-param",
-                "p1": { "hand": [{ "def": MOONBERRY, "radiant": true }, FILLER] },
+                "p1": { "hand": [card_spec(MOONBERRY, true), FILLER] },
                 "p2": { "hand": [FILLER] },
             }));
             let discount = crate::upgrade_number(&mut s, MOONBERRY, "discount");

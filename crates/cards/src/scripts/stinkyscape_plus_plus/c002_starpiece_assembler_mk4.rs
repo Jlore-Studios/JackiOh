@@ -84,7 +84,7 @@ mod tests {
     const POOL_SEEDS: usize = 24;
 
     fn assembler(radiant: bool) -> Value {
-        json!({ "def": ID, "radiant": radiant })
+        json!(card_spec(ID, radiant))
     }
 
     fn board(seed: &str, p1_field: Value, p2_field: Value) -> Scenario {

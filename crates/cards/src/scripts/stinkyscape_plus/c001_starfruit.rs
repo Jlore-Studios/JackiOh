@@ -65,7 +65,7 @@ mod tests {
 
     fn board(radiant: bool, hero_health: i32) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "health": hero_health },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "health": hero_health },
             "p2": { "hand": [FILLER], "field": [ARMORED, ARMORED, ARMORED, ARMORED] },
         }))
     }
@@ -124,7 +124,7 @@ mod tests {
     fn both_sides(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "field": [VANILLA, VANILLA, VANILLA],
                 "health": 10,
             },
@@ -180,7 +180,7 @@ mod tests {
     fn echoed(radiant: bool) -> Scenario {
         const ECHO: &str = "classic-057";
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, ECHO, FILLER], "health": 10 },
+            "p1": { "hand": [card_spec(ID, radiant), ECHO, FILLER], "health": 10 },
             "p2": { "hand": [FILLER], "field": [ARMORED, ARMORED, ARMORED, ARMORED] },
         }));
         let (first, fourth) = (s.unit_at(P2, 1), s.unit_at(P2, 4));

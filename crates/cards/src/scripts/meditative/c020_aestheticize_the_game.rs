@@ -91,7 +91,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "aestheticize-trade",
                 "p1": {
-                    "hand": [{ "def": GAME, "radiant": radiant }, { "def": GAME, "radiant": radiant }, FILLER],
+                    "hand": [card_spec(GAME, radiant), card_spec(GAME, radiant), FILLER],
                     "library": [FILLER, FILLER, FILLER, FILLER],
                     "mana": 0,
                 },
@@ -259,7 +259,7 @@ mod tests {
         #[test]
         fn r850_it_wins_only_once_its_effect_list_closes() {
             crate::register_all();
-            let mut s = board(json!([{ "def": GAME, "radiant": true }]));
+            let mut s = board(json!([card_spec(GAME, true)]));
             s.state_mut().players.p1.hero.health = 90;
             let library = s.state().players.p1.library.len();
             play_mode(&mut s, HEALTH_MODE);
@@ -381,7 +381,7 @@ mod tests {
                 let param = def.params.as_ref().expect("params").iter().find(|entry| entry.key == key).expect("the param");
                 assert_eq!((param.base, param.radiant), (100, 90), "for {key}");
             }
-            let mut s = board(json!([{ "def": GAME, "radiant": true }]));
+            let mut s = board(json!([card_spec(GAME, true)]));
             let hand = s.hand(P1).len();
             play_mode(&mut s, HEALTH_MODE);
             assert_eq!(conditions(&s), vec![("health".to_string(), 90)]);

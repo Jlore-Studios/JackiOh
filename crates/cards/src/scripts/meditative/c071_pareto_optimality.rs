@@ -141,7 +141,7 @@ mod tests {
     /// p1 plays Pareto on its own turn (its Cry summons the Cane) and hands over; p2 holds the good and bad plays and a Scarab.
     fn pareto_game(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
-            "p1": { "mana": 10, "hand": [{ "def": ID, "radiant": radiant }, SPARE] },
+            "p1": { "mana": 10, "hand": [card_spec(ID, radiant), SPARE] },
             "p2": { "mana": 10, "hand": [GOOD, BAD], "field": ["core-007"] },
         }));
         s.play(ID, json!({}));

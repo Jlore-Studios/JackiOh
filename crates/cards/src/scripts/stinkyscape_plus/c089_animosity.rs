@@ -56,7 +56,7 @@ mod tests {
     fn game(seed: &str, radiant: bool) -> Scenario {
         scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "library": filler(10), "mana": 4 },
+            "p1": { "hand": [card_spec(ID, radiant)], "library": filler(10), "mana": 4 },
             "p2": { "library": filler(10) },
         }))
     }
@@ -134,11 +134,11 @@ mod tests {
             "seed": seed,
             "p1": {
                 "hand": [FILLER],
-                "library": [FILLER, FILLER, { "def": ID, "radiant": radiant }, FILLER],
+                "library": [FILLER, FILLER, card_spec(ID, radiant), FILLER],
                 "exile": exile,
                 "backrow": backrow,
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.end_turn();
         s
@@ -188,7 +188,7 @@ mod tests {
                     "seed": format!("animosity-deck-enemy-exile-{radiant}"),
                     "p1": {
                         "hand": [FILLER],
-                        "library": [FILLER, FILLER, { "def": ID, "radiant": radiant }, FILLER],
+                        "library": [FILLER, FILLER, card_spec(ID, radiant), FILLER],
                     },
                     "p2": { "hand": [FILLER], "library": filler(4), "exile": exile },
                 }));

@@ -178,7 +178,7 @@ mod tests {
     #[test]
     fn radiant_the_stolen_card_costs_0() {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": GRIFTER, "radiant": true }, FILLER] },
+            "p1": { "hand": [card_spec(GRIFTER, true), FILLER] },
             "p2": { "hand": [MENACE], "library": [VANILLA, VANILLA] },
         }));
         s.play(GRIFTER, json!({ "zone": 1 }));

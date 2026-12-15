@@ -81,7 +81,7 @@ mod tests {
     fn casting(radiant: bool, seed: &str, library: Value) -> Scenario {
         weapon_board(
             seed,
-            json!({ "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": library, "mana": 10 }),
+            json!({ "hand": [card_spec(ID, radiant), FILLER], "library": library, "mana": 10 }),
             json!({}),
         )
     }
@@ -111,7 +111,7 @@ mod tests {
                 ]),
             );
             s.play(ID, json!({}));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             // The 5, the 4 and the 2: never a Spell, never the 1.
             assert_eq!(
                 def_ids(&s.hand(P1)),

@@ -106,7 +106,7 @@ mod tests {
     fn volatile(seed: &str, zone: &str, radiant: bool, keywords: &[Keyword]) -> (Scenario, String) {
         crate::register_all();
         let mut p1 = json!({ "hand": [FILLER], "library": filler(3) });
-        let entry = json!({ "def": VOLATILITY, "radiant": radiant });
+        let entry = json!(card_spec(VOLATILITY, radiant));
         match zone {
             "library" => p1["library"] = json!([entry, FILLER, FILLER]),
             "field" => p1["field"] = json!([entry]),
@@ -115,7 +115,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": p1,
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         let id = s.state().players[P1]
             .hand
@@ -142,9 +142,9 @@ mod tests {
             "p1": {
                 "hand": [FILLER],
                 "library": filler(3),
-                "field": [{ "def": VOLATILITY, "radiant": radiant }, ARMORED],
+                "field": [card_spec(VOLATILITY, radiant), ARMORED],
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         let kept = s.unit(P1, 1).unwrap();
         let other = s.unit(P1, 2).unwrap();
@@ -218,7 +218,7 @@ mod tests {
                         "hand": [OUTFITTER, { "def": VOLATILITY }],
                         "library": filler(4),
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.play(OUTFITTER, json!({}));
                 let ups = upgrades(s.events());
@@ -429,7 +429,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "vol-constant",
                 "p1": { "hand": [KY_CONSTANT, VOLATILITY, FILLER], "library": filler(3) },
-                "p2": { "hand": [FILLER], "library": filler(4) },
+                "p2": idle(),
             }));
             let id = s.card(VOLATILITY).id.clone();
             s.play(
@@ -483,10 +483,10 @@ mod tests {
                     "seed": format!("vol-radiant-{seed}"),
                     "p1": {
                         "mana": 10,
-                        "hand": [OUTFITTER, { "def": VOLATILITY, "radiant": true }],
+                        "hand": [OUTFITTER, card_spec(VOLATILITY, true)],
                         "library": filler(4),
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.play(OUTFITTER, json!({}));
                 let ups = upgrades(s.events());
@@ -523,8 +523,8 @@ mod tests {
             for seed in 1..=20 {
                 let mut s = scenario(json!({
                     "seed": format!("vol-cry-{radiant}-{seed}"),
-                    "p1": { "hand": [{ "def": VOLATILITY, "radiant": radiant }, FILLER], "library": filler(3) },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p1": { "hand": [card_spec(VOLATILITY, radiant), FILLER], "library": filler(3) },
+                    "p2": idle(),
                 }));
                 let id = s.card(VOLATILITY).id.clone();
                 s.play(VOLATILITY, json!({}));

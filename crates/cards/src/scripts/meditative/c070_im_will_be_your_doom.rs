@@ -92,7 +92,7 @@ mod tests {
     #[test]
     fn radiant_also_a_radiant_one_for_you() {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": DOOM, "radiant": true }, FILLER] },
+            "p1": { "hand": [card_spec(DOOM, true), FILLER] },
             "p2": { "hand": [FILLER] },
         }));
         s.play(DOOM, json!({ "zone": 1 }));

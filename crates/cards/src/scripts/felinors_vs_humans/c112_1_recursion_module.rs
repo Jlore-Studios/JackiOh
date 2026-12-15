@@ -30,7 +30,7 @@ mod tests {
     const HAYWIRE: &str = "felinorsvshumans-112-3";
 
     fn on_field(radiant: bool) -> Scenario {
-        scenario(json!({ "p1": { "hand": ["core-005"], "field": [{ "def": ID, "radiant": radiant }] } }))
+        scenario(json!({ "p1": { "hand": ["core-005"], "field": [card_spec(ID, radiant)] } }))
     }
 
     fn quiet(s: &Scenario) -> Option<bool> {

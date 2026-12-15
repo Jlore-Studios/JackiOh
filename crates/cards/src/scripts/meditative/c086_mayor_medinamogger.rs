@@ -124,7 +124,7 @@ mod tests {
         fn r5414000_a_nerfed_mayor_nets_its_lucky_less_its_unlucky() {
             for (radiant, net) in [(false, -1), (true, 0)] {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": MAYOR, "radiant": radiant }] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(MAYOR, radiant)] },
                     "p2": { "hand": [FILLER] },
                 }));
                 let luck = |s: &Scenario, player: PlayerId| jackioh_engine::random_targets::mayor_luck(s.state(), player);
@@ -182,7 +182,7 @@ mod tests {
             #[test]
             fn the_radiant_mayor_flags_random_targets_too() {
                 let s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": MAYOR, "radiant": true }] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(MAYOR, true)] },
                     "p2": { "hand": [FILLER] },
                 }));
                 assert_eq!(s.view(P1).random_targets, Some(true));

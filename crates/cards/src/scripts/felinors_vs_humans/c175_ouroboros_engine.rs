@@ -58,7 +58,7 @@ mod tests {
     fn ground(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "p1": {
-                "field": [{ "def": ID, "radiant": radiant }],
+                "field": [card_spec(ID, radiant)],
                 "graveyard": [FILLER, FILLER],
                 "library": crate::filler(4),
             },

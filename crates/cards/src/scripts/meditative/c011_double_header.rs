@@ -297,7 +297,7 @@ mod tests {
         fn r826_the_copy_is_radiant() {
             let mut s = scenario(json!({
                 "p1": side(json!({
-                    "backrow": [{ "def": ID, "radiant": true }],
+                    "backrow": [card_spec(ID, true)],
                     "hand": [STOCKPILE, SPARE],
                 })),
                 "p2": side(json!({})),

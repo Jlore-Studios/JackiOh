@@ -84,7 +84,7 @@ mod tests {
                 "hand": [{ "def": MAESTRO, "radiant": radiant_face }, FILLER, FILLER, FILLER, FILLER],
                 "library": filler(4),
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -217,7 +217,7 @@ mod tests {
                     "hand": [FILLER, FILLER],
                     "library": filler(4),
                 },
-                "p2": { "hand": [FILLER], "library": filler(4) },
+                "p2": idle(),
             }));
             let maestro = s.unit("p1", 1).expect("the Maestro");
             let power = s.card(HEROIC_POWER).id.clone();
@@ -408,7 +408,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": "maestro-copied",
             "p1": { "hand": [TNACK_TRAV, FILLER], "library": filler(4), "mana": 10 },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         let mut events: Vec<GameEvent> = vec![];
         let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);

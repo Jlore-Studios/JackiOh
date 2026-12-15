@@ -62,7 +62,7 @@ mod tests {
     fn drawn(seed: &str, radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [FILLER, FILLER, FILLER], "library": [{ "def": ID, "radiant": radiant }, FILLER, FILLER], "field": ["core-019"] },
+            "p1": { "hand": [FILLER, FILLER, FILLER], "library": [card_spec(ID, radiant), FILLER, FILLER], "field": ["core-019"] },
             "p2": { "hand": [FILLER], "field": ["core-019"], "library": filler(4) },
         }));
         s.start_turn();
@@ -156,7 +156,7 @@ mod tests {
         fn the_radiant_face_casts_a_radiant_spell() {
             crate::register_all();
             let s = drawn("r3557005-radiant", true);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             let cast: Vec<CardInstance> = s
                 .events()
                 .iter()

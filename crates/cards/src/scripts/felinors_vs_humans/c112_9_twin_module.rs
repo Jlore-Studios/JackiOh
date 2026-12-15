@@ -22,8 +22,8 @@ mod tests {
 
     fn copies_nothing_alone(radiant: bool) {
         let mut s = scenario(json!({
-            "p1": { "hand": ["core-005"], "field": [{ "def": ID, "radiant": radiant }], "library": filler(4) },
-            "p2": { "hand": ["core-005"], "library": filler(4) },
+            "p1": { "hand": ["core-005"], "field": [card_spec(ID, radiant)], "library": filler(4) },
+            "p2": idle(),
         }));
         s.end_turn();
         s.end_turn();

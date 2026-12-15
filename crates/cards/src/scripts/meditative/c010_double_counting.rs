@@ -248,7 +248,7 @@ mod tests {
             // The triggered Cry's declared target is asked once (R467); the extra run reuses it.
             assert!(s.state().pending.is_some());
             s.answer(json!("hero:p2"));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.expect_health(P2, 22);
         }
 
@@ -285,7 +285,7 @@ mod tests {
     /// R4154211: p1's Double Counting on its backrow, with `mana`.
     fn tallying(radiant: bool, mana: i32) -> Scenario {
         let mut s = scenario(json!({
-            "p1": side(json!({ "backrow": [{ "def": ID, "radiant": radiant }], "mana": mana })),
+            "p1": side(json!({ "backrow": [card_spec(ID, radiant)], "mana": mana })),
             "p2": side(json!({})),
         }));
         s.state_mut().players.p1.auto_end_turn = Some(false);
@@ -372,7 +372,7 @@ mod tests {
         fn r823_three_runs_in_all() {
             let mut s = scenario(json!({
                 "p1": side(json!({
-                    "backrow": [{ "def": ID, "radiant": true }],
+                    "backrow": [card_spec(ID, true)],
                     "hand": [ARMOR, FILLER],
                     "library": [VANILLA, VANILLA, VANILLA, VANILLA],
                 })),

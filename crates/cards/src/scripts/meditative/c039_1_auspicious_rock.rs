@@ -120,7 +120,7 @@ mod tests {
                 scenario(json!({ "seed": seed, "p1": { "hand": [ID, FILLER] }, "p2": { "hand": [FILLER] } }));
             base.play(ID, json!({}));
             let mut lucky = scenario(
-                json!({ "seed": seed, "p1": { "hand": [{ "def": ID, "radiant": true }, FILLER] }, "p2": { "hand": [FILLER] } }),
+                json!({ "seed": seed, "p1": { "hand": [card_spec(ID, true), FILLER] }, "p2": { "hand": [FILLER] } }),
             );
             lucky.play(ID, json!({}));
             let (plain, gifted) = (rank(&rolled(&base)), rank(&rolled(&lucky)));

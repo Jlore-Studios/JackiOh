@@ -99,7 +99,7 @@ mod tests {
         fn board(radiant: bool, seed: &str, field: Value) -> Scenario {
             scenario(json!({
                 "seed": seed,
-                "p1": { "hand": [{ "def": MISSILES, "radiant": radiant }, FILLER], "field": [VANILLA] },
+                "p1": { "hand": [card_spec(MISSILES, radiant), FILLER], "field": [VANILLA] },
                 "p2": { "hand": [FILLER], "field": field },
             }))
         }
@@ -312,7 +312,7 @@ mod tests {
         fn six_hits_of_1_each_drawn_anew() {
             let mut s = scenario(json!({
                 "seed": "missiles-radiant",
-                "p1": { "hand": [{ "def": MISSILES, "radiant": true }, FILLER], "field": [VANILLA] },
+                "p1": { "hand": [card_spec(MISSILES, true), FILLER], "field": [VANILLA] },
                 "p2": { "hand": [FILLER], "field": [{ "def": VANILLA, "lane": 1 }] },
             }));
             let theirs = s.unit_at(P2, 1).id.clone();

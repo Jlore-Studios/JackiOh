@@ -43,7 +43,7 @@ mod tests {
 
     /// p1 holds Bulk Booster and `others` fillers. Assertions hold for whatever the pool rolls, so the seed is only a label, save the searched one.
     fn holding(seed: &str, radiant: bool, others: usize) -> Scenario {
-        let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(ID, radiant))];
         hand.extend((0..others).map(|_| json!(FILLER)));
         crate::scenario(json!({
             "seed": seed,

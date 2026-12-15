@@ -19,7 +19,7 @@ mod tests {
 
     fn guard(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }] },
+            "p1": { "hand": [card_spec(ID, radiant)] },
             "p2": { "library": crate::filler(2) },
         }));
         s.play(ID, json!({ "zone": 1 }));

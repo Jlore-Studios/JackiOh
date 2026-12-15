@@ -379,7 +379,7 @@ mod tests {
             #[test]
             fn r65_their_hand_card_is_read_at_its_hand_cost_a_2_trap_under_their_toe_cracker_costs_0_and_goes() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": LAG, "radiant": true }, FELINORS] },
+                    "p1": { "hand": [card_spec(LAG, true), FELINORS] },
                     "p2": { "hand": [TWO_TRAP, STOCKPILE], "field": [TOE_CRACKER], "library": [FELINORS] },
                 }));
                 s.play(LAG, json!({}));
@@ -391,7 +391,7 @@ mod tests {
             #[test]
             fn r396_an_x_card_in_their_hand_or_deck_costs_0_and_goes() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": LAG, "radiant": true }, FELINORS] },
+                    "p1": { "hand": [card_spec(LAG, true), FELINORS] },
                     "p2": { "hand": [DIVIDEND, FELINORS], "library": [BILLY] },
                 }));
                 s.play(LAG, json!({}));

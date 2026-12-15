@@ -74,7 +74,7 @@ mod tests {
 
     fn launcher_on(radiant: bool, p1: Value) -> Scenario {
         let mut p1 = p1;
-        p1["field"] = json!([{ "def": ID, "radiant": radiant }]);
+        p1["field"] = json!([card_spec(ID, radiant)]);
         weapon_board("s142", p1, json!({ "field": [VANILLA] }))
     }
 
@@ -110,7 +110,7 @@ mod tests {
             s.activate(ID, at(&target));
             assert_eq!(hits(s.last_events()), vec![(target, DAMAGE)]);
             assert_eq!(rewards(&s.hand(P1)).len(), 1, "{:?}", def_ids(&s.hand(P1)));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.expect_health(P1, HERO_HEALTH);
         }
 

@@ -122,7 +122,7 @@ mod tests {
 
         #[test]
         fn r4594013_only_the_enemy_hero_grows() {
-            let mut s = standing("critical-radiant", json!([{ "def": ID, "radiant": true }]), json!([STOCKPILE]));
+            let mut s = standing("critical-radiant", json!([card_spec(ID, true)]), json!([STOCKPILE]));
             s.start_turn();
             assert_eq!(s.state().players[P1].hero.health, 30, "its own hero spared");
             assert_eq!(s.state().players[P2].hero.health, 30 - 2);

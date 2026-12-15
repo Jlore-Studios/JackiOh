@@ -24,7 +24,7 @@ mod tests {
     /// p1 plays the Wall into lane 1; p2 holds a 3/3 on the field.
     fn walled(radiant: bool) -> (Scenario, String) {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, SPELL], "library": filler(6) },
+            "p1": { "hand": [card_spec(ID, radiant), SPELL], "library": filler(6) },
             "p2": { "hand": [SPELL], "field": [ATTACKER], "library": filler(6) },
         }));
         s.play(ID, json!({ "zone": 1 }));

@@ -44,12 +44,12 @@ mod tests {
     const PROBE_MK2: &str = "stinkyscape-167";
 
     fn cast(radiant: bool, fillers: usize) -> Scenario {
-        let mut hand = vec![json!({ "def": RELAY, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(RELAY, radiant))];
         hand.extend((0..fillers).map(|_| json!(FILLER)));
         let mut s = scenario(json!({
             "seed": "probe-relay",
             "p1": { "hand": hand, "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.play(RELAY, json!({}));
         s

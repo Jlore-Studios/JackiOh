@@ -23,7 +23,7 @@ mod tests {
     fn fielded(radiant: bool, foe: &str) -> Scenario {
         scenario(json!({
             "seed": "broadside-ready",
-            "p1": { "field": [{ "def": ID, "radiant": radiant }], "hand": [FILLER], "library": filler(4) },
+            "p1": { "field": [card_spec(ID, radiant)], "hand": [FILLER], "library": filler(4) },
             "p2": { "field": [foe], "hand": [FILLER], "library": filler(4) },
         }))
     }
@@ -31,7 +31,7 @@ mod tests {
     fn holding(radiant: bool) -> Scenario {
         scenario(json!({
             "seed": "broadside-ready-played",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(4), "mana": 10 },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(4), "mana": 10 },
             "p2": { "field": [FOE], "hand": [FILLER], "library": filler(4) },
         }))
     }

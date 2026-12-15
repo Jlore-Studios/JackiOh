@@ -58,7 +58,7 @@ mod tests {
     fn secure_board(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         scenario(json!({
             "p1": {
-                "hand": [{ "def": SECURE, "radiant": radiant }, BOOK_OF_STATS, FILLER],
+                "hand": [card_spec(SECURE, radiant), BOOK_OF_STATS, FILLER],
                 "field": mine,
                 "mana": 10,
                 "library": filler(4),

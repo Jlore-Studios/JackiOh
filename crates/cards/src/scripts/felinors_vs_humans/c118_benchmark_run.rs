@@ -64,7 +64,7 @@ mod tests {
 
     fn benchmarked(radiant: bool, enemies: Value) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "field": [MINE] },
+            "p1": { "hand": [card_spec(ID, radiant)], "field": [MINE] },
             "p2": { "field": enemies },
         }));
         let mine = s.unit_at(P1, 1);

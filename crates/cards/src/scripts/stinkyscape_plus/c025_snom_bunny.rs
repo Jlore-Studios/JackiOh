@@ -83,7 +83,7 @@ mod tests {
             json!({
                 "mana": 10,
                 "hand": [HIT_JOB],
-                "field": [{ "def": ID, "radiant": radiant }],
+                "field": [card_spec(ID, radiant)],
                 "library": filler(4),
             }),
             json!({ "field": enemies, "library": filler(4) }),
@@ -110,7 +110,7 @@ mod tests {
             json!({
                 "mana": 10,
                 "hand": [HIT_JOB],
-                "field": [{ "def": ID, "radiant": radiant }],
+                "field": [card_spec(ID, radiant)],
                 "backrow": backrow,
                 "library": filler(4),
             }),
@@ -141,7 +141,7 @@ mod tests {
             json!({
                 "mana": 10,
                 "hand": [HIT_JOB],
-                "field": [{ "def": ID, "radiant": false }],
+                "field": [card_spec(ID, false)],
                 "library": filler(4),
             }),
             json!({

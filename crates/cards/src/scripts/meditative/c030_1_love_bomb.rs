@@ -48,7 +48,7 @@ mod tests {
                 "hand": [FILLER],
                 "library": [{ "def": BOMB, "radiant": radiant_face }, FILLER, FILLER, FILLER],
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -105,7 +105,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "bomb-played",
                     "p1": { "hand": [BOMB, FILLER], "library": filler(3) },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
 
                 s.play(BOMB, json!({}));
@@ -121,7 +121,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "bomb-param",
                     "p1": { "hand": [FILLER], "library": [BOMB, FILLER, FILLER, FILLER] },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 set_param(s.card_mut(BOMB), "heal", 3);
 

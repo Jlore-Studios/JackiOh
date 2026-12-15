@@ -37,7 +37,7 @@ mod tests {
     use super::ID;
 
     fn board(radiant: bool, p1_field: Value, p2_field: Value) -> Scenario {
-        let mut field = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut field = vec![json!(card_spec(ID, radiant))];
         field.extend(p1_field.as_array().cloned().unwrap_or_default());
         crate::scenario(json!({
             "p1": { "hand": [FILLER], "field": field, "library": crate::filler(4) },

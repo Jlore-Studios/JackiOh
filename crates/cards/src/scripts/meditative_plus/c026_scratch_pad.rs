@@ -78,7 +78,7 @@ mod tests {
 
     fn coding(cost: i32, radiant: bool) -> Scenario {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "mana": 10, "library": [VANILLA] },
+            "p1": { "hand": [card_spec(ID, radiant)], "mana": 10, "library": [VANILLA] },
             "p2": { "hand": [VANILLA], "library": [VANILLA, VANILLA] },
         }));
         s.play(ID, json!({}));
@@ -151,7 +151,7 @@ mod tests {
         fn r1182002_a_valid_recipe_adds_its_card_and_scratch_pad_goes_to_exile() {
             let mut s = coding(2, false);
             s.answer(json!([{ "pick": "craft", "recipe": unit_recipe() }]));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             let card = coded(s.state());
             assert!(!card.radiant, "the base face codes it plain");
             // The card M #17 would make of the same recipe: the canvas is all that differs.

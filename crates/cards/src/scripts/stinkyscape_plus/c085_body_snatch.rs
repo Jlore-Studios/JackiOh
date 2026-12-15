@@ -64,7 +64,7 @@ mod tests {
     fn board(radiant: bool, target: Value) -> Scenario {
         scenario(json!({
             "seed": "body-snatch",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(3), "mana": 10 },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(3), "mana": 10 },
             "p2": { "hand": [FILLER], "field": [target], "library": filler(4) },
         }))
     }
@@ -101,12 +101,12 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "body-snatch-own",
                 "p1": {
-                    "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                    "hand": [card_spec(ID, radiant), FILLER],
                     "field": [{ "def": BODY, "lane": 1 }],
                     "library": filler(3),
                     "mana": 10,
                 },
-                "p2": { "hand": [FILLER], "library": filler(4) },
+                "p2": idle(),
             }));
             let own = s.unit_at(P1, 1).id;
             let before = s.card(&own).position;

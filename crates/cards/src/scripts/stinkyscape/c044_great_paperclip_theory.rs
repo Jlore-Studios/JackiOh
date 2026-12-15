@@ -256,7 +256,7 @@ mod tests {
 
     #[test]
     fn r1863000_radiant_every_card_it_adds_is_radiant() {
-        let mut s = setup(json!([{ "def": THEORY, "radiant": true }]), json!({}));
+        let mut s = setup(json!([card_spec(THEORY, true)]), json!({}));
         s.play(THEORY, json!({}));
         assert_eq!(held(&s, P1, TIERS[0]), vec![true]);
         s.play(TIERS[0], json!({}));

@@ -72,7 +72,7 @@ mod tests {
             fn r275_the_radiant_face_is_a_14_14_with_armor_7_and_reborn() {
                 let mut s = scenario(json!({
                     "seed": "big-radiant-face",
-                    "p1": { "hand": [FILLER], "field": [{ "def": BIG, "radiant": true }] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(BIG, true)] },
                     "p2": { "hand": [FILLER] },
                 }));
 
@@ -88,7 +88,7 @@ mod tests {
             fn s4_4_step_2_its_armor_7_zeroes_a_7_hit_and_its_14_back_kills_a_base_7_7_through_that_one_s_armor() {
                 let mut s = scenario(json!({
                     "seed": "big-radiant-armor",
-                    "p1": { "hand": [FILLER], "field": [{ "def": BIG, "radiant": true }] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(BIG, true)] },
                     "p2": { "hand": [FILLER], "field": [BIG] },
                 }));
                 let (Some(mine), Some(theirs)) = (s.unit(P1, 1), s.unit(P2, 1)) else {
@@ -128,7 +128,7 @@ mod tests {
             fn s6_3_a_tribute_is_a_death_too_so_reborn_brings_it_back_from_that_as_well() {
                 let mut s = scenario(json!({
                     "seed": "big-sacrifice",
-                    "p1": { "hand": [CUBE, FILLER], "field": [{ "def": BIG, "radiant": true }] },
+                    "p1": { "hand": [CUBE, FILLER], "field": [card_spec(BIG, true)] },
                     "p2": { "hand": [FILLER] },
                 }));
                 let big = s.card(BIG).clone();
@@ -145,7 +145,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "big-exile",
                     "p1": { "hand": [EXILER, FILLER], "field": ["core-008"] },
-                    "p2": { "hand": [FILLER], "field": [{ "def": BIG, "radiant": true }] },
+                    "p2": { "hand": [FILLER], "field": [card_spec(BIG, true)] },
                 }));
                 let big = s.card(BIG).clone();
                 s.play(EXILER, json!({ "targets": [{ "pick": "instance", "instanceId": big.id }] }));

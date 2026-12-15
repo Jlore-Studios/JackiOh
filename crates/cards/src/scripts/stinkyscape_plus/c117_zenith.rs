@@ -41,7 +41,7 @@ mod tests {
     const HEALTH: [i32; 2] = [2, 4];
 
     fn on_field(radiant: bool, enemies: Value) -> Scenario {
-        crate::weapon_board("s117", json!({ "field": [{ "def": ID, "radiant": radiant }] }), json!({ "field": enemies }))
+        crate::weapon_board("s117", json!({ "field": [card_spec(ID, radiant)] }), json!({ "field": enemies }))
     }
 
     fn burn_of(s: &Scenario, id: &str) -> i32 {

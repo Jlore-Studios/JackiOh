@@ -57,12 +57,12 @@ mod tests {
     fn board(hand: Value) -> Scenario {
         scenario(json!({
             "p1": { "hand": hand, "library": crate::filler(4) },
-            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            "p2": idle(),
         }))
     }
 
     fn overdrive(radiant: bool) -> Value {
-        json!({ "def": ID, "radiant": radiant })
+        json!(card_spec(ID, radiant))
     }
 
     mod base {

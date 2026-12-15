@@ -42,7 +42,7 @@ mod tests {
     /// The module attacks the enemy `target`: the game after, and the target as it stood.
     fn strike(radiant: bool, target: &str) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
-            "p1": { "hand": ["core-005"], "field": [{ "def": ID, "radiant": radiant }] },
+            "p1": { "hand": ["core-005"], "field": [card_spec(ID, radiant)] },
             "p2": { "hand": ["core-005"], "field": [target] },
         }));
         let module = s.unit_at(P1, 1);

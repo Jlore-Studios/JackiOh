@@ -20,7 +20,7 @@ mod tests {
 
     fn played(radiant: bool, lane: i32) -> Scenario {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": WARAXE, "radiant": radiant }, FILLER, FILLER] },
+            "p1": { "hand": [card_spec(WARAXE, radiant), FILLER, FILLER] },
             "p2": { "hand": [FILLER], "field": [VANILLA] },
         }));
         s.play(WARAXE, json!({ "zone": lane }));
@@ -84,7 +84,7 @@ mod tests {
         crate::register_all();
         // It attacks from its next start of turn (R1062, R1420).
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": WARAXE, "radiant": true }, FILLER], "library": [FILLER, FILLER] },
+            "p1": { "hand": [card_spec(WARAXE, true), FILLER], "library": [FILLER, FILLER] },
             "p2": { "hand": [FILLER], "library": [FILLER, FILLER], "armor": 3 },
         }));
         s.play(WARAXE, json!({ "zone": 1 }));

@@ -102,7 +102,7 @@ mod tests {
     fn r1838000_both_faces_trade_into_the_deck_for_a_draw_at_no_mana() {
         for radiant in [false, true] {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": MELT, "radiant": radiant }, FILLER], "library": [FILLER, FILLER] },
+                "p1": { "hand": [card_spec(MELT, radiant), FILLER], "library": [FILLER, FILLER] },
                 "p2": { "hand": THEIR_HAND, "library": [FILLER] },
             }));
             let melt = s.card(MELT).clone();
@@ -163,7 +163,7 @@ mod tests {
             s.answer(json!(menace.id));
             s.expect_in_zone(&menace, "exile");
             assert_eq!(def_ids(&s.hand(P2)), [SEVEN, FELINORS, VANILLA, REPLENISH]);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.expect_in_zone(MELT, "graveyard");
             s.expect_events(json!(["promptOpened", "promptAnswered", "exiled"]));
         }
@@ -172,7 +172,7 @@ mod tests {
         fn an_empty_hand_opens_no_prompt_and_the_spell_still_resolves() {
             let mut s = melt(false, json!([]));
             s.play(MELT, json!({}));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert!(!s.events().iter().any(|event| event.event_type() == GameEventType::PromptOpened));
             s.expect_in_zone(MELT, "graveyard");
         }
@@ -300,7 +300,7 @@ mod tests {
         fn an_empty_hand_opens_no_prompt() {
             let mut s = melt(true, json!([]));
             s.play(MELT, json!({}));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.expect_in_zone(MELT, "graveyard");
         }
 

@@ -169,12 +169,12 @@ mod tests {
         scenario(json!({
             "seed": SEED,
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, SPELL, FILLER],
+                "hand": [card_spec(ID, radiant), SPELL, FILLER],
                 "field": [BODY],
                 "library": filler(3),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -188,13 +188,13 @@ mod tests {
         scenario(json!({
             "seed": "r3557001-echo",
             "p1": {
-                "hand": [{ "def": ID, "radiant": true }, FILLER],
+                "hand": [card_spec(ID, true), FILLER],
                 "field": [BODY],
                 "backrow": [{ "def": PROJECTOR, "faceUp": true }],
                 "library": filler(3),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -263,7 +263,7 @@ mod tests {
         scenario(json!({
             "seed": SEED,
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "field": [BODY],
                 "backrow": [{ "def": FIELD_SPELL, "faceUp": true, "lane": 1 }],
                 "library": filler(3),
@@ -345,12 +345,12 @@ mod tests {
         let mut s = scenario(json!({
             "seed": SEED,
             "p1": {
-                "hand": [{ "def": ID, "radiant": true }, { "def": ID, "radiant": true }, FILLER],
+                "hand": [card_spec(ID, true), card_spec(ID, true), FILLER],
                 "field": [BODY],
                 "library": filler(3),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         let body = s.unit_at(P1, 1).id;
         s.play(ID, pick::targets(pick::id(&body)));
@@ -365,7 +365,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": SEED,
             "p1": { "hand": [ID, FILLER], "library": filler(3), "mana": 10 },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         let fused = fused_in_hand(&mut s, &[BODY, SPELL]);
         let before = s.state().players[P1].library.len();

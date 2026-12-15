@@ -33,7 +33,7 @@ mod tests {
 
     fn in_hand(radiant: bool, health: i32) -> Scenario {
         scenario(
-            json!({ "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "health": health } }),
+            json!({ "p1": { "hand": [card_spec(ID, radiant), FILLER], "health": health } }),
         )
     }
 

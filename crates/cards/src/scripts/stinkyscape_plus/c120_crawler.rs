@@ -203,7 +203,7 @@ mod tests {
     fn played_from_the_graveyard(seed: &str, radiant: bool) -> (bool, i32, bool) {
         let mut s = weapon_board(
             seed,
-            json!({ "mana": 1, "graveyard": [{ "def": ID, "radiant": radiant }], "library": filler(4) }),
+            json!({ "mana": 1, "graveyard": [card_spec(ID, radiant)], "library": filler(4) }),
             json!({ "field": [{ "def": BIG, "lane": 1 }], "library": filler(4) }),
         );
         let buried = in_graveyard(&s);
@@ -286,7 +286,7 @@ mod tests {
         let mut s = doomed(
             "s120-reduce",
             false,
-            json!([TOXOPID, "core-005", { "def": TOXOPID, "radiant": true }]),
+            json!([TOXOPID, "core-005", card_spec(TOXOPID, true)]),
         );
         let held = toxopids(&s);
         assert_eq!(held.len(), 2);
@@ -390,7 +390,7 @@ mod tests {
                         "s120-kept-arrival",
                         json!({
                             "mana": 10,
-                            "hand": [{ "def": ID, "radiant": radiant }, { "def": ID, "radiant": radiant }],
+                            "hand": [card_spec(ID, radiant), card_spec(ID, radiant)],
                             "library": filler(4),
                         }),
                         json!({ "library": filler(4) }),

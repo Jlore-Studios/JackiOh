@@ -47,7 +47,7 @@ mod tests {
 
     fn book(radiant: bool, seed: Option<&str>) -> Scenario {
         let mut options = json!({
-            "p1": { "hand": [{ "def": BOOK, "radiant": radiant }, UNIT, FILLER], "field": [UNIT] },
+            "p1": { "hand": [card_spec(BOOK, radiant), UNIT, FILLER], "field": [UNIT] },
             "p2": { "hand": [FILLER], "field": [MROW, UNIT], "backrow": [TRAP] }
         });
         if let Some(seed) = seed {
@@ -134,7 +134,7 @@ mod tests {
 
         #[test]
         fn r4353001_r386_an_immutable_unit_in_play_may_be_its_target_and_stays_unchanged() {
-            let mut s = scenario(json!({ "p1": { "hand": [BOOK, FILLER] }, "p2": { "hand": [FILLER], "field": [{ "def": MENACE, "radiant": true }] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [BOOK, FILLER] }, "p2": { "hand": [FILLER], "field": [card_spec(MENACE, true)] } }));
             let menace = s.unit(P2, 1).expect("Midrange Menace");
             // Immutable bars no aim (R4353001); it still stops every Degrade, so none is drawn (R386).
             assert!(offered(&s).contains(&menace.id));
@@ -199,7 +199,7 @@ mod tests {
             for n in 0..8 {
                 let mut s = scenario(json!({
                     "seed": format!("nerf-empty-{n}"),
-                    "p1": { "hand": [{ "def": BOOK, "radiant": true }, { "def": BOOK, "radiant": true }, FILLER], "mana": 10 },
+                    "p1": { "hand": [card_spec(BOOK, true), card_spec(BOOK, true), FILLER], "mana": 10 },
                     "p2": { "hand": [FILLER], "field": [UNIT] }
                 }));
                 let unit = s.unit(P2, 1).expect("Mr. Vanilla");

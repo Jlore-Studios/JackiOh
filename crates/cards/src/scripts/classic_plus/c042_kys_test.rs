@@ -323,7 +323,7 @@ mod tests {
         fn r420_a_wrong_answer_gives_nothing_and_the_spell_was_still_played() {
             let mut s = rolled("Easy", "coins", false, &[FILLER], "");
             take(&mut s, "Easy", false);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(gained(&s), Vec::<Value>::new());
             s.expect_in_zone(TEST, "graveyard").expect_events(json!(["cardPlayed", "cardResolved"]));
         }

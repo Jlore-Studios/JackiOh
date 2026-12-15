@@ -39,7 +39,7 @@ mod tests {
     fn table(seed: &str, radiant: bool, played: bool) -> Scenario {
         let (hand, backrow) = if played {
             (
-                json!([{ "def": ID, "radiant": radiant }, FILLER, FILLER]),
+                json!([card_spec(ID, radiant), FILLER, FILLER]),
                 json!([]),
             )
         } else {

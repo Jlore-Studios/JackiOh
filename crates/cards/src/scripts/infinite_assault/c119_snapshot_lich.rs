@@ -53,7 +53,7 @@ mod tests {
     fn shrunk(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FODDER, HIT_JOB],
+                "hand": [card_spec(ID, radiant), FODDER, HIT_JOB],
                 "field": [],
                 "library": crate::filler(4),
                 "mana": 10,

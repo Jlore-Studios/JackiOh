@@ -244,7 +244,7 @@ mod tests {
             for (radiant, (attack, health)) in [(false, BASE), (true, RADIANT)] {
                 let mut s = scenario(json!({
                     "seed": "taotie-enters",
-                    "p1": { "hand": [{ "def": TAOTIE, "radiant": radiant }, FILLER], "library": [FILLER] },
+                    "p1": { "hand": [card_spec(TAOTIE, radiant), FILLER], "library": [FILLER] },
                     "p2": { "hand": [FILLER], "library": [FILLER] },
                 }));
                 s.play(TAOTIE, json!({ "zone": 1 }));
@@ -814,7 +814,7 @@ mod tests {
 
                     // The eaten Wormhole never answers from 饕餮's unit zone, not even p2's Spell aimed at its own Unit
                     // (R2271000): no counter, no prompt; the Book's +5/+5 lands on p2's 4/4.
-                    assert!(s.state().pending.is_none());
+                    assert_no_prompt(&s);
                     assert!(!s
                         .events()
                         .iter()

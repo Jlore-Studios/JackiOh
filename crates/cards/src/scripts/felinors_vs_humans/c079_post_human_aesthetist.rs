@@ -85,7 +85,7 @@ mod tests {
 
     fn gallery(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "field": [HUMAN] },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "field": [HUMAN] },
             "p2": { "hand": [FILLER], "field": [OTHER] },
         }))
     }
@@ -114,7 +114,7 @@ mod tests {
     /// R5653000: aimed at The Rock, only the tag lands.
     fn gift_the_rock(radiant: bool) -> (Scenario, String, String) {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "field": [ROCK] },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "field": [ROCK] },
             "p2": { "hand": [FILLER], "field": [OTHER] },
         }));
         let (rock, theirs) = gift_own_human(&mut s);
@@ -213,7 +213,7 @@ mod tests {
         #[test]
         fn it_cannot_attack() {
             let s = scenario(json!({
-                "p1": { "field": [{ "def": ID, "radiant": true }], "hand": [FILLER] },
+                "p1": { "field": [card_spec(ID, true)], "hand": [FILLER] },
                 "p2": { "field": [OTHER], "hand": [FILLER] },
             }));
             assert!(s.attacks_of(ID).is_empty());
@@ -249,7 +249,7 @@ mod tests {
         fn with_no_room_the_steal_destroys_it() {
             let mut s = scenario(json!({
                 "p1": {
-                    "hand": [{ "def": ID, "radiant": true }, FILLER],
+                    "hand": [card_spec(ID, true), FILLER],
                     "field": [HUMAN, OTHER, OTHER, OTHER],
                 },
                 "p2": { "hand": [FILLER], "field": [OTHER] },

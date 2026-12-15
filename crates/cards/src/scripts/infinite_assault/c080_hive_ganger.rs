@@ -81,7 +81,7 @@ mod tests {
 
         #[test]
         fn r4588004_attack_follows_the_other_units() {
-            let mut s = board(json!([{ "def": ID, "radiant": true }, UNIT, UNIT]));
+            let mut s = board(json!([card_spec(ID, true), UNIT, UNIT]));
             s.expect_stats(ganger(&s), json!({ "attack": 6 + 4 }));
         }
     }

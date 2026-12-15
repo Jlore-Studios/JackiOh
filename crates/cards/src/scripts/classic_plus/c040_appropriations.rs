@@ -189,7 +189,7 @@ mod tests {
         scenario(json!({
             "p1": merged(
                 json!({
-                    "hand": [{ "def": APPROPRIATIONS, "radiant": radiant }, VANILLA, ECLIPSE],
+                    "hand": [card_spec(APPROPRIATIONS, radiant), VANILLA, ECLIPSE],
                     "field": [TIMMY],
                     "library": [MENACE, FILLER],
                 }),
@@ -674,7 +674,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": format!("culture-step-{n}"),
                 "p1": {
-                    "hand": [{ "def": APPROPRIATIONS, "radiant": radiant }, VANILLA, ECLIPSE],
+                    "hand": [card_spec(APPROPRIATIONS, radiant), VANILLA, ECLIPSE],
                     "field": [TIMMY],
                     "library": [MENACE, FILLER],
                     "mana": x,
@@ -818,7 +818,7 @@ mod tests {
                 let mut s = appropriations(
                     true,
                     json!({
-                        "hand": [{ "def": APPROPRIATIONS, "radiant": true }, { "def": VANILLA, "radiant": hand_radiant }, ECLIPSE],
+                        "hand": [card_spec(APPROPRIATIONS, true), { "def": VANILLA, "radiant": hand_radiant }, ECLIPSE],
                         "field": [TIMMY],
                         "library": [MENACE, FILLER],
                     }),

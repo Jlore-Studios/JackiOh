@@ -50,7 +50,7 @@ mod tests {
                 "hand": [{ "def": IRIS, "radiant": radiant_face }, FILLER],
                 "library": filler(3),
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.play(IRIS, json!({}));
         s
@@ -113,7 +113,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "iris-param",
                     "p1": { "hand": [IRIS, FILLER], "library": filler(3) },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 assert_eq!(crate::upgrade_number(&mut s, IRIS, "curses"), 2);
 

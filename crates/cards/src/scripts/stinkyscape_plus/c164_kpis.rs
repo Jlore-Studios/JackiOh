@@ -67,7 +67,7 @@ mod tests {
         scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, "core-005"],
+                "hand": [card_spec(ID, radiant), "core-005"],
                 "field": [
                     { "def": HIGH, "lane": 1 },
                     { "def": LOW, "lane": 2 },

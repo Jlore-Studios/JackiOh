@@ -89,7 +89,7 @@ mod tests {
         let (mut s, ship) = built_starship(
             seed,
             json!([{ "def": CHASSIS, "lane": 1 }, { "def": CAPACITOR, "lane": 2 }]),
-            json!({ "hand": [{ "def": ID, "radiant": radiant }] }),
+            json!({ "hand": [card_spec(ID, radiant)] }),
             json!({ "field": [{ "def": VANILLA, "lane": 1 }] }),
         );
         let mana = s.state().players.p1.mana.current;
@@ -262,7 +262,7 @@ mod tests {
         built_starship(
             seed,
             json!([{ "def": CHASSIS, "lane": 1 }, { "def": CAPACITOR, "lane": 2 }]),
-            json!({ "hand": [{ "def": ID, "radiant": radiant }] }),
+            json!({ "hand": [card_spec(ID, radiant)] }),
             json!({ "field": [{ "def": VANILLA, "lane": 1 }] }),
         )
     }
@@ -290,7 +290,7 @@ mod tests {
             let mut s = crate::scenario(json!({
                 "seed": format!("r4189000-dark-{radiant}"),
                 "active": "p1",
-                "p1": { "hand": [{ "def": ID, "radiant": radiant }, VANILLA], "mana": 10, "library": crate::filler(4) },
+                "p1": { "hand": [card_spec(ID, radiant), VANILLA], "mana": 10, "library": crate::filler(4) },
                 "p2": { "hand": crate::filler(1), "library": crate::filler(4) },
             }));
             let commander = s.card(ID).id.clone();

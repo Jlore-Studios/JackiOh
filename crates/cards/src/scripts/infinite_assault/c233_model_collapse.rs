@@ -63,7 +63,7 @@ mod tests {
             "seed": seed,
             "active": "p1",
             "p1": {
-                "field": [{ "def": ID, "radiant": radiant }, FRIEND],
+                "field": [card_spec(ID, radiant), FRIEND],
                 "hand": [STOCKPILE],
                 "library": crate::filler(4),
             },

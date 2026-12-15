@@ -75,7 +75,7 @@ mod tests {
 
     fn board(radiant: bool, opp_library: Value) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "mana": 10 },
+            "p1": { "hand": [card_spec(ID, radiant)], "mana": 10 },
             "p2": { "hand": [FILLER], "library": opp_library },
         }))
     }
@@ -98,7 +98,7 @@ mod tests {
             assert!(s.state().pending.is_some());
             let pick = first_option(&s);
             s.answer(json!(pick));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.hand(P1).len(), 1);
             assert_eq!(s.state().players[P2].library.len(), 2);
         }
@@ -107,7 +107,7 @@ mod tests {
         fn with_empty_deck_discover_fizzles() {
             let mut s = board(false, json!([]));
             s.play(ID, json!({}));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.hand(P1).len(), 0);
         }
     }
@@ -125,7 +125,7 @@ mod tests {
             assert!(s.state().pending.is_some());
             let pick2 = first_option(&s);
             s.answer(json!(pick2));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.hand(P1).len(), 2);
             assert_eq!(s.state().players[P2].library.len(), 2);
         }
@@ -139,7 +139,7 @@ mod tests {
                 let pick = first_option(&s);
                 s.answer(json!(pick));
             }
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.hand(P1).len(), 3);
         }
     }

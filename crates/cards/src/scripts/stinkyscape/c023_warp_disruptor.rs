@@ -235,7 +235,7 @@ mod tests {
         let mut s = crate::scenario(json!({
             "seed": "warp-disruptor",
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "field": mine,
                 "library": crate::filler(6),
                 "mana": 10,

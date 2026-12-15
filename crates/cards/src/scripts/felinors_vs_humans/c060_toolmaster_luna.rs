@@ -50,7 +50,7 @@ mod tests {
     fn luna_played(radiant: bool, mode: &str, backrow: Value) -> Scenario {
         let mut s = weapon_board(
             "fvh060",
-            json!({ "hand": [{ "def": ID, "radiant": radiant }], "backrow": backrow, "mana": 10 }),
+            json!({ "hand": [card_spec(ID, radiant)], "backrow": backrow, "mana": 10 }),
             json!({}),
         );
         s.play(ID, json!({ "modes": [mode] }));

@@ -39,11 +39,11 @@ mod tests {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, STOCKPILE],
+                "hand": [card_spec(ID, radiant), STOCKPILE],
                 "field": field,
                 "library": crate::filler(4),
             },
-            "p2": { "hand": [STOCKPILE], "library": crate::filler(4) },
+            "p2": idle(),
         }));
         s.play(ID, json!({}));
         s

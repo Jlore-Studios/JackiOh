@@ -94,7 +94,7 @@ mod tests {
     fn decreed(seed: &str, radiant: bool, mine: Value, theirs: Value) -> Scenario {
         crate::scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": [FILLER, FILLER], "field": mine },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": [FILLER, FILLER], "field": mine },
             "p2": { "hand": [FILLER], "library": [FILLER, FILLER], "field": theirs },
         }))
     }
@@ -193,7 +193,7 @@ mod tests {
                 let mut s = decreed(
                     "mandate-immune",
                     false,
-                    json!([{ "def": TOP_LOSER, "radiant": true }, VANILLA]),
+                    json!([card_spec(TOP_LOSER, true), VANILLA]),
                     json!([]),
                 );
                 let immune = s.unit(P1, 1).expect("the immune unit");
@@ -306,7 +306,7 @@ mod tests {
                     let mut s = decreed(
                         "mandate-immune",
                         false,
-                        json!([{ "def": TOP_LOSER, "radiant": true }, VANILLA]),
+                        json!([card_spec(TOP_LOSER, true), VANILLA]),
                         json!([]),
                     );
                     let immune = s.unit(P1, 1).expect("the immune unit");
@@ -425,7 +425,7 @@ mod tests {
                     let mut s = decreed(
                         "mandate-immune",
                         false,
-                        json!([{ "def": TOP_LOSER, "radiant": true }, VANILLA]),
+                        json!([card_spec(TOP_LOSER, true), VANILLA]),
                         json!([]),
                     );
                     let immune = s.unit(P1, 1).expect("the immune unit");

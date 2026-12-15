@@ -145,7 +145,7 @@ mod tests {
         #[test]
         fn freezes_every_enemy_unit_and_no_friendly_one() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": RAY, "radiant": true }], "field": [VANILLA, VANILLA] },
+                "p1": { "hand": [card_spec(RAY, true)], "field": [VANILLA, VANILLA] },
                 "p2": { "field": [VANILLA, VANILLA, VANILLA] },
             }));
 
@@ -162,7 +162,7 @@ mod tests {
         #[test]
         fn declares_no_target() {
             let s = scenario(json!({
-                "p1": { "hand": [{ "def": RAY, "radiant": true }, FILLER] },
+                "p1": { "hand": [card_spec(RAY, true), FILLER] },
                 "p2": { "hand": [FILLER] },
             }));
             let plays: Vec<Value> = legal_actions(s.state(), P1)

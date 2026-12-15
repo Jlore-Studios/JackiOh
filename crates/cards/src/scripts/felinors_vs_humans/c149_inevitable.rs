@@ -47,12 +47,12 @@ mod tests {
             "seed": seed,
             "p1": {
                 "field": [VANILLA],
-                "backrow": [{ "def": ID, "radiant": radiant }],
+                "backrow": [card_spec(ID, radiant)],
                 "hand": [FILLER],
                 "library": crate::filler(6),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            "p2": idle(),
         }))
     }
 

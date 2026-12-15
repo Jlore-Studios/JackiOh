@@ -54,7 +54,7 @@ mod tests {
     fn cast(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, STOCKPILE], "field": [KEEP], "library": crate::filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant), STOCKPILE], "field": [KEEP], "library": crate::filler(4) },
             // A Unit for the Rush to hit: Rush hits no hero on its summon turn.
             "p2": { "hand": [STOCKPILE], "field": [{ "def": "stand-in (1) 1/9", "lane": 1 }], "library": crate::filler(4) },
         }));

@@ -46,7 +46,7 @@ mod tests {
     fn full_board(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
-                "hand": [{ "def": CORE_SYSTEM, "radiant": radiant }, FILLER],
+                "hand": [card_spec(CORE_SYSTEM, radiant), FILLER],
                 "field": [VANILLA, { "def": WEAPONS, "lane": 2 }],
                 "library": filler(4),
             },

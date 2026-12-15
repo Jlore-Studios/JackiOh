@@ -348,7 +348,7 @@ mod tests {
         #[test]
         fn s10_4_the_0_is_set_after_every_other_layer_a_buffed_unit_under_an_attack_aura_still_reads_0() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": SIPHON, "radiant": true }, ANCHOR] },
+                "p1": { "hand": [card_spec(SIPHON, true), ANCHOR] },
                 "p2": { "hand": [ANCHOR], "field": [MENACE], "backrow": [WEAPONS] }
             }));
             let menace = s.card(MENACE).id.clone();
@@ -399,7 +399,7 @@ mod tests {
         #[test]
         fn r386_the_multiplier_changes_nothing_on_the_radiant_face() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": SIPHON, "radiant": true }, ANCHOR] },
+                "p1": { "hand": [card_spec(SIPHON, true), ANCHOR] },
                 "p2": { "hand": [ANCHOR], "field": [MENACE] }
             }));
             step_param(s.card_mut(SIPHON), "multiplier", 1);

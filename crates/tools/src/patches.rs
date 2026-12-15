@@ -3453,6 +3453,11 @@ mod tests {
         use crate::patches::js::{Json, Object};
         use crate::patches::patches_io::*;
 
+        #[track_caller]
+        fn assert_clean(root: &std::path::Path) {
+            assert_eq!(crate::patches::check_patches(root).unwrap(), Vec::<String>::new());
+        }
+
         pub(super) fn card(id: &str, cost: i32) -> Object {
             object(vec![
                 ("id", Json::from(id)),
@@ -4017,7 +4022,7 @@ mod tests {
                 let mut with_card = base.clone();
                 with_card.insert("boss".to_string(), in_set(card("boss", 2), "Boss"));
                 write_files(root, &[("crates/cards/catalog.json", json(&with_card))]);
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
                 git(root, &["add", "-A"], None);
                 git(
                     root,
@@ -4031,7 +4036,7 @@ mod tests {
                 let written =
                     write_fragment(root, &fragment_args("Patch v0.2.0", "issue #496", "aaa", None)).unwrap();
                 assert_eq!(written.fragment.cards, strings(&["aaa"]));
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
                 git(root, &["add", "-A"], None);
                 git(
                     root,
@@ -4062,7 +4067,7 @@ mod tests {
                     entry.insert("flavor".to_string(), Json::from("Fire"));
                 }
                 write_files(root, &[("crates/cards/catalog.json", json(&flavored))]);
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
                 commit_at(root, "flavors", "2026-10-01T12:00:00+00:00");
                 let mut changed = flavored.clone();
                 changed
@@ -4072,7 +4077,7 @@ mod tests {
                 write_files(root, &[("crates/cards/catalog.json", json(&changed))]);
                 let written = write_fragment(root, &fragment_args("t", "s", "n", None)).unwrap();
                 assert_eq!(written.fragment.cards, ids(0, 1));
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
                 commit_at(root, "fragment", "2026-10-02T12:00:00+00:00");
                 assert_eq!(ship_patches(root).unwrap(), shipped_of(&["v0.1.1b"]));
                 let changes: Vec<String> = shipped_patch(&dir, "v0.1.1b")
@@ -4243,7 +4248,7 @@ mod tests {
                 );
                 let c2 = git(root, &["rev-parse", "HEAD"], None).trim().to_string();
 
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
                 assert_eq!(ship_patches(root).unwrap(), shipped_of(&["v0.1.1b", "v0.1.1c"]));
 
                 let patches = read_patches(&dir.join("patches.json")).unwrap();
@@ -4338,7 +4343,7 @@ mod tests {
                 let working: Catalog =
                     serde_json::from_str(&read(&root.join("crates/cards/catalog.json"))).unwrap();
                 assert_eq!(working, after_b);
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
 
                 let patches_bytes = read(&dir.join("patches.json"));
                 assert_eq!(ship_patches(root).unwrap(), shipped_of(&[]));
@@ -4460,7 +4465,7 @@ mod tests {
                     &["commit", "-q", "-m", "a micro fragment"],
                     Some("2026-10-05T12:00:00+00:00"),
                 );
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
                 assert_eq!(ship_patches(root).unwrap(), shipped_of(&["v0.1.1b"]));
                 let patches = read_patches(&dir.join("patches.json")).unwrap();
                 let first = patches
@@ -4556,7 +4561,7 @@ mod tests {
                 commit_at(root, "looks one", "2026-10-01T12:00:00+00:00");
                 write_fragment(root, &visual("Patch: looks two")).unwrap();
                 commit_at(root, "looks two", "2026-10-02T12:00:00+00:00");
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
                 assert_eq!(ship_patches(root).unwrap(), shipped_of(&["v0.1.1z", "v0.1.1aa"]));
                 let patches = read_patches(&dir.join("patches.json")).unwrap();
                 let versions: Vec<&str> = patches.iter().map(|patch| patch.version.as_str()).collect();
@@ -4722,7 +4727,7 @@ mod tests {
                 };
                 write_fragment(root, &args).unwrap();
                 commit_at(root, "many cards", "2026-10-02T12:00:00+00:00");
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
 
                 assert_eq!(ship_patches(root).unwrap(), shipped_of(&["v0.1.1b", "v0.1.1c"]));
                 let micro = shipped_patch(&dir, "v0.1.1b");
@@ -4871,7 +4876,7 @@ mod tests {
                     (written.fragment.cards.clone(), written.fragment.plays.clone()),
                     (Vec::new(), ids(0, bar))
                 );
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
                 commit_at(root, "many scripts", "2026-10-01T12:00:00+00:00");
                 assert_eq!(ship_patches(root).unwrap(), shipped_of(&["v0.1.1b"]));
                 let micro = shipped_patch(&dir, "v0.1.1b");
@@ -4975,7 +4980,7 @@ mod tests {
                     (last.version.as_str(), last.commit.as_str()),
                     ("v0.1.2", head.as_str())
                 );
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
                 commit_at(root, "cut", "2026-10-03T03:41:00+00:00");
 
                 assert_eq!(
@@ -5078,7 +5083,7 @@ mod tests {
                     (Some(Tier::Major), Some(strings(&["v0.1.1b"])))
                 );
                 assert_eq!(shipped_patch(&dir, "v0.1.1b").includes, None);
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
                 commit_at(root, "ship", "2026-10-02T13:00:00+00:00");
                 assert_eq!(
                     cut_patch(root, None).unwrap(),
@@ -5180,7 +5185,7 @@ mod tests {
                 assert_eq!(written.name, "c00-costs-2.json");
                 let text = read(&dir.join("pending/c00-costs-2.json"));
                 assert!(!text.contains("\"version\""), "{text}");
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
                 fs::remove_file(dir.join("pending/c00-costs-2.json")).unwrap();
 
                 let mut legacy: IndexMap<String, Json> = serde_json::from_str(&text).unwrap();
@@ -5190,7 +5195,7 @@ mod tests {
                     root,
                     &[("crates/cards/patches/pending/v0.3.X.json", json(&legacy))],
                 );
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
                 commit_at(root, "an older build's fragment", "2026-10-01T12:00:00+00:00");
                 assert_eq!(ship_patches(root).unwrap(), shipped_of(&["v0.1.1b"]));
             }
@@ -5231,7 +5236,7 @@ mod tests {
                 let third = base_with(&second, vec![card("aaa", 3)]);
                 write_files(root, &[("crates/cards/catalog.json", json(&third))]);
                 commit_at(root, "aaa again", "2026-10-03T12:00:00+00:00");
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
 
                 assert_eq!(ship_patches(root).unwrap(), shipped_of(&["v0.1.1b", "v0.1.1c"]));
                 let v25 = read_snapshot("v0.1.1b", &dir).unwrap();
@@ -5268,7 +5273,7 @@ mod tests {
                 let shipped = read_shipped(&dir.join("shipped.json")).unwrap();
                 assert_eq!(shipped[1].blob, git_blob_hash(&text_at(&dir, "v0.1.1b")));
                 assert!(read(&root.join("crates/server/.env.example")).contains("CATALOG_VERSION=v0.1.1c"));
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
             }
 
             // Each ships what it claims, the two one commit added in the order of their files.
@@ -5303,7 +5308,7 @@ mod tests {
                 write_fragment(root, &fragment_args("b second", "s", "n", Some(&["ddd"][..]))).unwrap();
                 write_fragment(root, &fragment_args("a first", "s", "n", Some(&["ccc"][..]))).unwrap();
                 commit_at(root, "two fragments", "2026-10-03T12:00:00+00:00");
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
                 assert_eq!(
                     ship_patches(root).unwrap(),
                     shipped_of(&["v0.1.1b", "v0.1.1c", "v0.1.1d"])
@@ -5383,7 +5388,7 @@ mod tests {
                     "the fragment claims no table"
                 );
                 commit_at(root, "fragment t", "2026-10-01T12:00:00+00:00");
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
                 assert_eq!(ship_patches(root).unwrap(), shipped_of(&["v0.1.1b"]));
                 assert!(!dir.join("win_rates/v0.1.1b.json").exists(), "no table shipped");
                 assert_eq!(
@@ -5400,7 +5405,7 @@ mod tests {
                     shipped.last().and_then(|entry| entry.win_rates_blob.clone()),
                     None
                 );
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
             }
 
             // R3882000: a fragment that carries win rates of record and claims no card ships as a micro, its
@@ -5431,7 +5436,7 @@ mod tests {
                     )],
                 );
                 commit_at(root, "fragment t", "2026-10-01T12:00:00+00:00");
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
                 assert_eq!(ship_patches(root).unwrap(), shipped_of(&["v0.1.1b"]));
                 assert!(!dir.join("pending/t.json").exists(), "the fragment shipped");
                 let text = read(&records_path("v0.1.1b", &dir).unwrap());
@@ -5452,7 +5457,7 @@ mod tests {
                     shipped.last().and_then(|entry| entry.records_blob.clone()),
                     Some(git_blob_hash(&text))
                 );
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
 
                 write_files(
                     root,
@@ -5503,7 +5508,7 @@ mod tests {
                 );
                 write_fragment(root, &fragment_args("t2", "s", "n", Some(&["rrr"][..]))).unwrap();
                 commit_at(root, "fragment t2", "2026-10-02T12:00:00+00:00");
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
 
                 let shipped_names = ship_patches(root).unwrap().shipped;
                 assert_eq!(shipped_names.len(), 2, "{shipped_names:?}");
@@ -5530,7 +5535,7 @@ mod tests {
                     crate::json_layout::layout(&text, crate::format_json::CARD_LISTS_DEPTH),
                     text
                 );
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
             }
 
             // R5558000: a tree that states the level and simple bounds ships them all.
@@ -5571,7 +5576,7 @@ mod tests {
                         simple: Some(strings(&["bbb"])),
                     }
                 );
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
             }
 
             const LEVELS_CONFIG: &str = "pub const BUSTED_CODE_LINES: usize = 100;\npub const COMPLICATED_CODE_LINES: usize = 60;\npub const SIMPLE_CODE_LINES: usize = 10;\npub const SIMPLE_LEVEL_CODE_LINES: usize = 20;\npub const STANDARD_LEVEL_CODE_LINES: usize = 40;\n";
@@ -5652,7 +5657,7 @@ mod tests {
                 );
                 assert_eq!(backfill_simple(root, &version).unwrap(), Vec::<String>::new());
                 assert_eq!(read(&lists_path), text, "a second run writes nothing");
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
                 let shipped = read_shipped(&dir.join("shipped.json")).unwrap();
                 let blob = shipped
                     .iter()
@@ -5779,7 +5784,7 @@ mod tests {
                     ])
                 );
                 write_fragment(root, &fragment_args("t", "s", "n", None)).unwrap();
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
             }
 
             fn note() -> PlayerNote {
@@ -5848,7 +5853,7 @@ mod tests {
                         "changes"
                     ]
                 );
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
             }
 
             #[test]
@@ -5879,12 +5884,12 @@ mod tests {
                 let mut fragment: PendingFragment = serde_json::from_str(&read(&path)).unwrap();
                 fragment.player = note();
                 write_files(root, &[("crates/cards/patches/pending/t.json", json(&fragment))]);
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
                 changed.insert("bbb".to_string(), card("bbb", 2));
                 write_files(root, &[("crates/cards/catalog.json", json(&changed))]);
                 let again = write_fragment(root, &blank).unwrap().fragment;
                 assert_eq!((again.player, again.cards), (note(), strings(&["aaa", "bbb"])));
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
             }
 
             #[test]
@@ -5892,7 +5897,7 @@ mod tests {
                 let base = catalog_of(vec![card("aaa", 1)]);
                 let temp = shipped_repo("jackioh-check-note-", &base);
                 let root = temp.path();
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
                 let mut patch = base_patch("n", Vec::new());
                 patch.player = None;
                 write_files(
@@ -5922,7 +5927,7 @@ mod tests {
                 let base = catalog_of(vec![card("aaa", 1)]);
                 let temp = shipped_repo("jackioh-check-technical-", &base);
                 let root = temp.path();
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
                 let log = |entries: serde_json::Value| {
                     write_files(
                         root,
@@ -5934,7 +5939,7 @@ mod tests {
                     "player": "Duos games load faster."
                 });
                 log(serde_json::json!([entry.clone()]));
-                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                assert_clean(root);
                 let mut moved = entry.clone();
                 moved["version"] = serde_json::json!("v9");
                 log(serde_json::json!([entry.clone(), moved]));

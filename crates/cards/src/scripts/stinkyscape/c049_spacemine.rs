@@ -72,7 +72,7 @@ mod tests {
             "p1": {
                 "hand": [HIT_JOB, WARP, ANCHOR],
                 "mana": 10,
-                "field": [{ "def": SPACEMINE, "radiant": radiant }],
+                "field": [card_spec(SPACEMINE, radiant)],
                 "library": filler(4),
             },
             "p2": { "hand": [ANCHOR], "field": field, "library": filler(4) },
@@ -265,7 +265,7 @@ mod tests {
                 "p1": {
                     "hand": [HIT_JOB, ANCHOR],
                     "mana": 10,
-                    "field": [{ "def": SPACEMINE, "radiant": true }],
+                    "field": [card_spec(SPACEMINE, true)],
                     "library": filler(4),
                 },
                 "p2": {
@@ -292,7 +292,7 @@ mod tests {
                 "p1": {
                     "hand": [HIT_JOB, ANCHOR],
                     "mana": 10,
-                    "field": [{ "def": SPACEMINE, "radiant": true }],
+                    "field": [card_spec(SPACEMINE, true)],
                     "library": filler(4),
                 },
                 "p2": { "hand": [ANCHOR], "library": filler(4) },

@@ -41,7 +41,7 @@ mod tests {
     fn arms(radiant: bool, pool: &[&str]) -> (Scenario, String, String) {
         let mut s = weapon_board(
             "s060",
-            json!({ "hand": [{ "def": ID, "radiant": radiant }], "field": [VANILLA] }),
+            json!({ "hand": [card_spec(ID, radiant)], "field": [VANILLA] }),
             json!({ "field": [VANILLA] }),
         );
         s.play(ID, json!({ "zone": 2 }));

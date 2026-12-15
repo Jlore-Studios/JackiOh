@@ -65,7 +65,7 @@ mod tests {
             "seed": seed,
             "p1": {
                 "field": [VANILLA, { "def": VANILLA, "lane": 2 }],
-                "hand": [{ "def": ID, "radiant": radiant }],
+                "hand": [card_spec(ID, radiant)],
                 "library": crate::filler(4),
             },
             "p2": {},

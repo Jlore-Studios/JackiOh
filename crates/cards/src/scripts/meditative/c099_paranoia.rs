@@ -183,7 +183,7 @@ mod tests {
             let paranoia = in_hand(&s, PARANOIA);
             s.play(&paranoia.id, json!({}));
             assert_eq!(s.hand(P1).len(), before);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
         }
 
         #[test]
@@ -290,7 +290,7 @@ mod tests {
             let eclipse = set(&mut s, ECLIPSE);
             answer_hero(&mut s);
             s.end_turn().end_turn().end_turn().end_turn();
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.expect_in_zone(&eclipse, "field");
             reveal(&mut s, &eclipse);
             assert_eq!(open_kind(&s), Some(PromptKind::Target));
@@ -315,7 +315,7 @@ mod tests {
             // Cloaked by a Buff with no Paranoia out, it is set, resolving nothing; its Reveal waits.
             let mut s = buffed("paranoia-fizzle-buffed", json!([SURGERY, VANILLA]), &[SURGERY]);
             let surgery = set(&mut s, SURGERY);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert!(!reveal_offered(&s, &surgery));
             s.expect_refused(|s| s.activate(surgery.as_str(), json!({ "ability": CLOAKED_REVEAL })));
             s.expect_in_zone(&surgery, "field");
@@ -541,7 +541,7 @@ mod tests {
                     .count()
             };
             let comet = set(&mut s, CATALYST_COMET);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(others(&s), 1);
             assert_eq!(s.backrow(P1, 2).map(|card| card.id), Some(comet.clone()));
             assert_eq!(in_library(&s), 0);
@@ -588,7 +588,7 @@ mod tests {
             answer_hero(&mut s);
             assert_eq!(open_kind(&s), Some(PromptKind::Target));
             answer_hero(&mut s);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.state().players.p2.hero.health, health - 9);
         }
 

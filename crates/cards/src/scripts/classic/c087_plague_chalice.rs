@@ -213,7 +213,7 @@ mod tests {
             }));
 
             s.end_turn(); // p2 draws Hinder and casts it, paying 0; its discard is random (R682), no prompt
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
 
             assert!(countered(s.events()).is_empty());
             assert!(s.events().iter().any(|event| matches!(event, GameEvent::Discarded { .. })));
@@ -233,7 +233,7 @@ mod tests {
             s.end_turn(); // Countered as announced: no prompt ever opens (R682 asks nothing either).
 
             assert_eq!(countered(s.events()), vec![hinder.id.clone()]);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.expect_in_zone(&hinder, "graveyard");
             assert!(!s.events().iter().any(|event| matches!(event, GameEvent::Discarded { .. })));
             assert!(!s.events().iter().any(
@@ -361,7 +361,7 @@ mod tests {
 
         #[test]
         fn it_enters_with_x_tokens_too() {
-            let mut s = scenario(json!({ "p1": { "hand": [{ "def": CHALICE, "radiant": true }, ANCHOR] }, "p2": { "hand": [ANCHOR] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [card_spec(CHALICE, true), ANCHOR] }, "p2": { "hand": [ANCHOR] } }));
             s.play(CHALICE, json!({ "x": 2 }));
             assert_eq!(s.card(CHALICE).counters.plague, Some(2));
         }

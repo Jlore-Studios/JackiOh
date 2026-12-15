@@ -53,8 +53,8 @@ mod tests {
 
     fn cast(radiant: bool, field: Value) -> Scenario {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": CORE, "radiant": radiant }, FILLER], "field": field, "library": filler(4), "mana": 10 },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p1": { "hand": [card_spec(CORE, radiant), FILLER], "field": field, "library": filler(4), "mana": 10 },
+            "p2": idle(),
         }));
         s.play(CORE, json!({}));
         s
@@ -106,7 +106,7 @@ mod tests {
         const HOLE: &str = "stinkyscapeplus-077";
         let mut s = scenario(json!({
             "p1": { "hand": [HOLE, CORE, FILLER], "library": filler(4), "mana": 10 },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         if hole {
             s.play(HOLE, json!({}));

@@ -76,7 +76,7 @@ mod tests {
                 "field": [{ "def": VANILLA, "lane": 1 }],
                 "library": filler(4),
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -162,7 +162,7 @@ mod tests {
                         "field": [{ "def": BROTHER, "lane": 1 }],
                         "library": filler(4),
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.expect_refused(|s| s.play(RCTA, json!({})));
             }

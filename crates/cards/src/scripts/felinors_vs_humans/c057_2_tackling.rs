@@ -93,7 +93,7 @@ mod tests {
 
     fn tackled(radiant: bool, library: Value) -> Scenario {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": library },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": library },
             "p2": { "hand": [FILLER] },
         }));
         s.play(ID, json!({}));
@@ -226,7 +226,7 @@ mod tests {
         #[test]
         fn an_empty_deck_asks_nothing() {
             let s = tackled(false, json!([]));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert!(kept(&s).is_empty());
         }
     }

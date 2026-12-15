@@ -53,7 +53,7 @@ mod tests {
     /// p1's hand: the Essence (`radiant` its face) first or second, beside a (2) neighbour.
     fn holding(seed: &str, essence_first: bool, radiant: bool) -> Scenario {
         crate::register_all();
-        let essence = json!({ "def": ID, "radiant": radiant });
+        let essence = json!(card_spec(ID, radiant));
         let hand = if essence_first {
             json!([essence, NEIGHBOUR])
         } else {
@@ -62,7 +62,7 @@ mod tests {
         scenario(json!({
             "seed": seed,
             "p1": { "hand": hand, "library": filler(4) },
-            "p2": { "hand": ["core-005"], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -115,7 +115,7 @@ mod tests {
         let hand: Vec<Value> = (0..size)
             .map(|at| {
                 if at == essence_at {
-                    json!({ "def": ID, "radiant": radiant })
+                    json!(card_spec(ID, radiant))
                 } else {
                     json!(NEIGHBOUR)
                 }
@@ -124,7 +124,7 @@ mod tests {
         scenario(json!({
             "seed": seed,
             "p1": { "hand": hand, "library": filler(4) },
-            "p2": { "hand": ["core-005"], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 

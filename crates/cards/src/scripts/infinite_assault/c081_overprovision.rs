@@ -65,7 +65,7 @@ mod tests {
 
     fn after_play(radiant: bool, field: Value) -> Scenario {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "field": field, "library": crate::filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant)], "field": field, "library": crate::filler(4) },
             "p2": { "library": crate::filler(2) },
         }));
         s.play(ID, json!({}));
@@ -118,7 +118,7 @@ mod tests {
     #[test]
     fn r7239000_a_buffed_radiant_cast_summons_three_and_draws_three() {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": true }], "field": [UNIT], "library": crate::filler(4) },
+            "p1": { "hand": [card_spec(ID, true)], "field": [UNIT], "library": crate::filler(4) },
             "p2": { "library": crate::filler(2) },
         }));
         step_param(s.card_mut(ID), "instances", 1);

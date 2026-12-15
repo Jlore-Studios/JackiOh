@@ -70,7 +70,7 @@ mod tests {
         scenario(json!({
             "p1": {
                 "hand": [SPELL],
-                "field": [{ "def": ID, "radiant": radiant }, ALLY],
+                "field": [card_spec(ID, radiant), ALLY],
                 "library": filler(6),
             },
             "p2": { "hand": [SPELL], "field": [ENEMY], "library": filler(6) },
@@ -141,7 +141,7 @@ mod tests {
         #[test]
         fn r385_its_brittle_3_crumbles_it_and_its_death_runs_on_the_enemies_only() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": ID, "radiant": true }, SPELL], "field": [{ "def": ALLY, "lane": 2 }], "library": filler(8) },
+                "p1": { "hand": [card_spec(ID, true), SPELL], "field": [{ "def": ALLY, "lane": 2 }], "library": filler(8) },
                 "p2": { "hand": [SPELL], "field": [ENEMY], "library": filler(8) },
             }));
             s.play(ID, json!({ "zone": 1 }));
@@ -158,7 +158,7 @@ mod tests {
         #[test]
         fn r385_its_brittle_3_outlasts_the_base_faces_two_turns() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": ID, "radiant": true }, SPELL], "library": filler(6) },
+                "p1": { "hand": [card_spec(ID, true), SPELL], "library": filler(6) },
                 "p2": { "hand": [SPELL], "library": filler(6) },
             }));
             s.play(ID, json!({ "zone": 1 }));

@@ -145,7 +145,7 @@ mod tests {
     ) -> (Scenario, String) {
         let mut s = weapon_board(
             "s083",
-            json!({ "hand": [{ "def": ID, "radiant": radiant }] }),
+            json!({ "hand": [card_spec(ID, radiant)] }),
             json!({ "field": [VANILLA] }),
         );
         let mut card = s.card(ID).clone();
@@ -191,7 +191,7 @@ mod tests {
             assert_eq!(fused_count(&s), fusions + copies as usize, "{}", offered[0]);
             held.push(offered[0].clone());
         }
-        assert!(s.state().pending.is_none());
+        assert_no_prompt(&s);
         (s, host)
     }
 
@@ -265,7 +265,7 @@ mod tests {
         fn its_death_fuses_nothing_it_is_no_starship_piece() {
             let mut s = crate::scenario(json!({
                 "p1": { "hand": [HIT_JOB, FILLER], "field": [ID], "library": crate::filler(4) },
-                "p2": { "hand": [FILLER], "library": crate::filler(4) },
+                "p2": idle(),
             }));
             let me = s.card(ID).clone();
             assert!(!unit_has(s.state(), &me, KeywordKind::StarshipPiece));
@@ -288,7 +288,7 @@ mod tests {
         #[test]
         fn r4285006_it_is_a_6_1() {
             let mut s = crate::scenario(json!({
-                "p1": { "field": [{ "def": ID, "radiant": true }], "library": crate::filler(4) },
+                "p1": { "field": [card_spec(ID, true)], "library": crate::filler(4) },
                 "p2": { "library": crate::filler(4) },
             }));
             s.expect_stats(ID, json!({ "attack": 6, "health": 1 }));

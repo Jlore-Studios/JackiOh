@@ -156,7 +156,7 @@ mod tests {
 
             s.answer(json!(filler));
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.card(&filler).cost_mod, -1);
             assert_eq!(s.card(ANCHOR).cost_mod, 0);
             s.expect_mana(P1, 4);
@@ -167,7 +167,7 @@ mod tests {
         fn r831009_reduce_with_an_empty_hand_does_nothing() {
             let mut s = standing(false, json!({ "hand": [] }));
             s.activate(THRIVE, json!({ "modes": ["reduce"] }));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.expect_mana(P1, 4);
         }
 

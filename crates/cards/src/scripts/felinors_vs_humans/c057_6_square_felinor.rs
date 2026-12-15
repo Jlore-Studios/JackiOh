@@ -45,7 +45,7 @@ mod tests {
 
     fn squared(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [FILLER], "field": [{ "def": ID, "radiant": radiant }, BODY] },
+            "p1": { "hand": [FILLER], "field": [card_spec(ID, radiant), BODY] },
             "p2": { "hand": [FILLER], "field": [BODY] },
         }))
     }

@@ -61,7 +61,7 @@ mod tests {
     /// Buff Billy played into lane 1 for `x`.
     fn billy(x: i32, radiant: bool, seed: Option<&str>) -> (Scenario, CardInstance) {
         let mut options = json!({
-            "p1": { "hand": [{ "def": BILLY, "radiant": radiant }, FILLER], "mana": 10 },
+            "p1": { "hand": [card_spec(BILLY, radiant), FILLER], "mana": 10 },
             "p2": { "hand": [FILLER] }
         });
         if let Some(seed) = seed {

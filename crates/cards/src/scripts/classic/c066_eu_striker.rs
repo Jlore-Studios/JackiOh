@@ -336,7 +336,7 @@ mod tests {
             #[test]
             fn is_a_10_8_with_rush_summoned_from_your_hand_after_a_unit_and_may_attack_a_unit_at_once() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": STRIKER, "radiant": true }, VANILLA, FILLER] },
+                    "p1": { "hand": [card_spec(STRIKER, true), VANILLA, FILLER] },
                     "p2": { "field": [VANILLA], "hand": [FILLER] },
                 }));
                 s.play(VANILLA, json!({}));
@@ -354,7 +354,7 @@ mod tests {
             #[test]
             fn r401_r548_the_same_two_triggers_after_you_play_a_card_it_returns_to_your_hand_and_its_own_play_doesnt() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": STRIKER, "radiant": true }, STOCKPILE, FILLER], "library": [VANILLA, VANILLA] },
+                    "p1": { "hand": [card_spec(STRIKER, true), STOCKPILE, FILLER], "library": [VANILLA, VANILLA] },
                 }));
                 s.play(STRIKER, json!({}));
                 s.expect_in_zone(STRIKER, "field");

@@ -94,7 +94,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = weapon_board(
                 "s124-tribute",
-                json!({ "hand": [{ "def": ID, "radiant": radiant }], "field": vec![FODDER; TRIBUTE as usize] }),
+                json!({ "hand": [card_spec(ID, radiant)], "field": vec![FODDER; TRIBUTE as usize] }),
                 json!({}),
             );
             assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE, "radiant {radiant}");
@@ -119,7 +119,7 @@ mod tests {
     fn sei_on(radiant: bool, p2: Value) -> Scenario {
         weapon_board(
             "s124",
-            json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+            json!({ "field": [card_spec(ID, radiant)] }),
             p2,
         )
     }
@@ -147,7 +147,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = weapon_board(
                 "s124-friendly",
-                json!({ "field": [{ "def": ID, "radiant": radiant }, VANILLA] }),
+                json!({ "field": [card_spec(ID, radiant), VANILLA] }),
                 json!({ "field": [MENACE] }),
             );
             let own = [s.unit_at(P1, 1).id, s.unit_at(P1, 2).id];

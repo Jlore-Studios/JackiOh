@@ -73,7 +73,7 @@ mod tests {
 
     /// p1 holds `hats` Top Hats, Hit Job and a filler; each side has a Wall in lane 1.
     fn board(radiant: bool, hats: usize) -> Scenario {
-        let mut hand: Vec<Value> = (0..hats).map(|_| json!({ "def": ID, "radiant": radiant })).collect();
+        let mut hand: Vec<Value> = (0..hats).map(|_| json!(card_spec(ID, radiant))).collect();
         hand.extend([json!(KILL), json!(FILLER)]);
         scenario(json!({
             "seed": "top-hat",

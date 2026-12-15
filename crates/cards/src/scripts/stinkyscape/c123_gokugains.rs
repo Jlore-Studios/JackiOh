@@ -46,7 +46,7 @@ mod tests {
     fn board(radiant: bool, seed: &str, theirs: Value) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(6), "mana": 10 },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(6), "mana": 10 },
             "p2": { "hand": theirs, "library": filler(6) },
         }));
         s.state_mut().players.p1.auto_end_turn = Some(false);

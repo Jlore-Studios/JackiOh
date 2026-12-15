@@ -40,7 +40,7 @@ mod tests {
     const PROGRAM: &str = "stinkyscape-130";
 
     fn holding(radiant: bool, seed: &str, fillers: usize) -> Scenario {
-        let mut hand = vec![json!({ "def": PROGRAM, "radiant": radiant }), json!(HIT_JOB)];
+        let mut hand = vec![json!(card_spec(PROGRAM, radiant)), json!(HIT_JOB)];
         hand.extend((0..fillers).map(|_| json!(FILLER)));
         scenario(json!({
             "seed": seed,

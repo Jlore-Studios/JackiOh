@@ -180,7 +180,7 @@ mod tests {
 
             #[test]
             fn r1181_r1828003_the_radiant_face_summons_base_bodies_15_15_down_to_3_3() {
-                let mut s = game(json!([{ "def": ID, "radiant": true }]), 6);
+                let mut s = game(json!([card_spec(ID, true)]), 6);
                 let start = s.unit(P1, 1).unwrap_or_else(|| panic!("the card"));
                 s.expect_stats(&start, json!({ "attack": 18, "maxHealth": 18 }));
                 assert_eq!(
@@ -209,7 +209,7 @@ mod tests {
 
             #[test]
             fn r386_the_radiant_attack_shrink_is_never_tuned_below_1() {
-                let mut s = game(json!([{ "def": ID, "radiant": true }]), 1);
+                let mut s = game(json!([card_spec(ID, true)]), 1);
                 let id = unit_id(&s);
                 assert_eq!(crate::upgrade_number(&mut s, &id, "shrinkAttack"), 2);
                 assert_eq!(crate::upgrade_number(&mut s, &id, "shrinkAttack"), 1);
@@ -226,7 +226,7 @@ mod tests {
             {
                 crate::register_all();
                 jackioh_engine::with_shipped(crate::catalog_at("v0.4.9"), || {
-                    let mut s = game(json!([{ "def": ID, "radiant": true }]), 1);
+                    let mut s = game(json!([card_spec(ID, true)]), 1);
                     let start = s.unit(P1, 1).unwrap_or_else(|| panic!("the card"));
                     s.expect_stats(&start, json!({ "attack": 18, "maxHealth": 22 }));
                     let next = shrink(&mut s).unwrap_or_else(|| panic!("the next body"));

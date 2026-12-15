@@ -42,7 +42,7 @@ mod tests {
     fn board(radiant: bool, mana: i32) -> Scenario {
         let mut s = scenario(json!({
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, HELD_UNIT],
+                "hand": [card_spec(ID, radiant), HELD_UNIT],
                 "field": [UNIT, UNIT],
                 "backrow": [{ "def": FIELD_SPELL, "faceUp": true }],
                 "library": filler(4),

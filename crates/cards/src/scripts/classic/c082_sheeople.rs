@@ -293,7 +293,7 @@ mod tests {
         #[test]
         fn is_a_2_2_worth_3_alone_it_pays_a_tribute_3_and_tributing_it_draws_3() {
             let mut s = scenario(json!({
-                "p1": { "hand": [GOLEM, ANCHOR], "field": [{ "def": SHEEOPLE, "radiant": true }], "library": lib(4) },
+                "p1": { "hand": [GOLEM, ANCHOR], "field": [card_spec(SHEEOPLE, true)], "library": lib(4) },
                 "p2": { "hand": [ANCHOR] }
             }));
             let sheeople = s.card(SHEEOPLE).clone();
@@ -312,7 +312,7 @@ mod tests {
             let mut s = scenario(json!({
                 "p1": {
                     "hand": [CUBE, FLOOD, ANCHOR],
-                    "field": [{ "def": SHEEOPLE, "radiant": true }, VANILLA],
+                    "field": [card_spec(SHEEOPLE, true), VANILLA],
                     "library": lib(4),
                     "mana": 10
                 },
@@ -331,7 +331,7 @@ mod tests {
         fn r386_a_degrade_of_its_draw_draws_2() {
             let mut s = scenario(json!({
                 "active": "p2",
-                "p1": { "hand": [FILLER], "field": [{ "def": SHEEOPLE, "radiant": true }], "library": lib(4) },
+                "p1": { "hand": [FILLER], "field": [card_spec(SHEEOPLE, true)], "library": lib(4) },
                 "p2": { "hand": [HIT_JOB, ANCHOR] }
             }));
             step_param(s.card_mut(SHEEOPLE), "draw", -1);

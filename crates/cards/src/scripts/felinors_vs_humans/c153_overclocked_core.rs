@@ -99,7 +99,7 @@ mod tests {
         #[test]
         fn your_spells_still_cost_1_less() {
             let mut s = scenario(json!({
-                "p1": { "hand": [SPELL], "field": [{ "def": ID, "radiant": true }] },
+                "p1": { "hand": [SPELL], "field": [card_spec(ID, true)] },
             }));
             s.play(SPELL, json!({}));
             s.expect_mana(P1, 3);
@@ -108,7 +108,7 @@ mod tests {
         #[test]
         fn your_units_have_1_attack_itself_included_and_its_end_of_turn_deals_1_to_your_hero() {
             let mut s = scenario(json!({
-                "p1": { "hand": [SPELL], "field": [{ "def": ID, "radiant": true }, UNIT], "library": crate::filler(2) },
+                "p1": { "hand": [SPELL], "field": [card_spec(ID, true), UNIT], "library": crate::filler(2) },
                 "p2": { "hand": [SPELL], "library": crate::filler(2) },
             }));
             let (core, unit) = (s.unit_at(P1, 1), s.unit_at(P1, 2));

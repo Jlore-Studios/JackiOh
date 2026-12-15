@@ -50,7 +50,7 @@ mod tests {
         let mut s = weapon_board(
             "fvh060-1",
             json!({
-                "backrow": [{ "def": ID, "radiant": radiant }],
+                "backrow": [card_spec(ID, radiant)],
                 "hand": vec![SPELL; hand],
                 "library": filler(8),
             }),
@@ -80,7 +80,7 @@ mod tests {
         let mut s = weapon_board(
             "fvh060-1-cast",
             json!({
-                "backrow": [{ "def": ID, "radiant": radiant }],
+                "backrow": [card_spec(ID, radiant)],
                 "hand": [SPELL],
                 "library": [HINDER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER],
             }),

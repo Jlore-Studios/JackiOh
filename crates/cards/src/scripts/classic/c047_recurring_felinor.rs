@@ -119,7 +119,7 @@ mod tests {
                 let played: Vec<String> = collect_events!(s.events(), GameEvent::CardPlayed { def_id, .. } => def_id.clone());
                 assert_eq!(played, vec![FELINOR, ACQUISITION]);
 
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(s.hand(P1).len(), 3);
                 assert_eq!(graveyard(&s, P1).len(), 2);
 
@@ -133,7 +133,7 @@ mod tests {
             fn cry_with_an_empty_graveyard_the_cast_asks_nothing_and_still_lands_in_your_graveyard() {
                 let mut s = scenario(json!({ "p1": { "hand": [FELINOR, FILLER] }, "p2": { "hand": [FILLER] } }));
                 s.play(FELINOR, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 let defs: Vec<String> = graveyard(&s, P1).into_iter().map(|card| card.def_id).collect();
                 assert_eq!(defs, vec![ACQUISITION]);
             }
@@ -304,11 +304,11 @@ mod tests {
             #[test]
             fn r70_cry_casts_ancient_acquisition_on_its_base_face_2_random_returns_not_the_radiants_4() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": FELINOR, "radiant": true }, FILLER], "graveyard": [LUNAR, GARY, VANILLA] },
+                    "p1": { "hand": [card_spec(FELINOR, true), FILLER], "graveyard": [LUNAR, GARY, VANILLA] },
                     "p2": { "hand": [FILLER] },
                 }));
                 s.play(FELINOR, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(s.hand(P1).len(), 3);
                 assert_eq!(
                     graveyard(&s, P1).into_iter().find(|card| card.def_id == ACQUISITION).map(|card| card.radiant),
@@ -320,7 +320,7 @@ mod tests {
             #[test]
             fn returns_when_one_of_your_traps_fires_and_costs_0() {
                 crate::register_all();
-                let mut s = sheepish_fires(json!({ "def": FELINOR, "radiant": true }), vec![FILLER]);
+                let mut s = sheepish_fires(json!(card_spec(FELINOR, true)), vec![FILLER]);
                 let felinor = s.card(FELINOR).clone();
                 s.expect_in_zone(&felinor, "hand");
                 assert_eq!(felinor.cost_override, Some(0));
@@ -330,7 +330,7 @@ mod tests {
             #[test]
             fn r97_r177_back_in_your_hand_at_0_the_opponent_reads_neither_the_card_nor_its_new_cost() {
                 crate::register_all();
-                let s = sheepish_fires(json!({ "def": FELINOR, "radiant": true }), vec![FILLER]);
+                let s = sheepish_fires(json!(card_spec(FELINOR, true)), vec![FILLER]);
                 let theirs = js(&s.view(P2)).to_string();
                 assert!(!theirs.contains(FELINOR));
                 assert!(!theirs.contains(s.card(FELINOR).id.as_str()));
@@ -339,7 +339,7 @@ mod tests {
             #[test]
             fn r78_the_0_persists_it_is_played_for_nothing_and_keeps_its_0_on_the_field() {
                 crate::register_all();
-                let mut s = sheepish_fires(json!({ "def": FELINOR, "radiant": true }), vec![FILLER]);
+                let mut s = sheepish_fires(json!(card_spec(FELINOR, true)), vec![FILLER]);
                 let felinor = s.card(FELINOR).clone();
                 s.end_turn(); // p2's turn ends; p1's begins.
                 let mana = s.state().players.p1.mana.current;
@@ -351,7 +351,7 @@ mod tests {
             #[test]
             fn your_opponents_trap_does_not_return_it() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [VANILLA, FILLER], "graveyard": [{ "def": FELINOR, "radiant": true }] },
+                    "p1": { "hand": [VANILLA, FILLER], "graveyard": [card_spec(FELINOR, true)] },
                     "p2": { "hand": [FILLER], "backrow": [{ "def": SHEEPISH, "faceUp": false }] },
                 }));
                 s.play(VANILLA, json!({}));
@@ -364,7 +364,7 @@ mod tests {
                     "p1": {
                         "hand": [FILLER],
                         "backrow": [{ "def": SHEEPISH, "faceUp": false }],
-                        "graveyard": [{ "def": FELINOR, "radiant": true }],
+                        "graveyard": [card_spec(FELINOR, true)],
                     },
                     "p2": { "hand": [VANILLA, FILLER] },
                     "active": "p2",

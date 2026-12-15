@@ -76,7 +76,7 @@ mod tests {
     }
 
     fn with_fruit(radiant: bool, figs: Option<usize>) -> Scenario {
-        let mut hand = vec![json!({ "def": MULCH, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(MULCH, radiant))];
         hand.extend((0..figs.unwrap_or(2)).map(|_| json!(FIG)));
         hand.push(json!(FILLER));
         scenario(json!({
@@ -88,7 +88,7 @@ mod tests {
     /// R1837000: Fruit Tree and Organic Produce played before a Fig of Life; only the Fig takes (1) off.
     fn after_the_field_spells_and_a_fig(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": MULCH, "radiant": radiant }, TREE, PRODUCE, FIG, FILLER], "mana": 30 },
+            "p1": { "hand": [card_spec(MULCH, radiant), TREE, PRODUCE, FIG, FILLER], "mana": 30 },
             "p2": { "hand": [FILLER] },
         }));
         s.play(TREE, json!({ "zone": 1 }));

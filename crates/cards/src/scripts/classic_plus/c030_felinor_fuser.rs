@@ -197,7 +197,7 @@ mod tests {
 
     fn fused(radiant: bool, seed: Option<&str>) -> (Scenario, Vec<String>) {
         let mut options = json!({
-            "p1": { "hand": [{ "def": FUSER, "radiant": radiant }, FILLER] },
+            "p1": { "hand": [card_spec(FUSER, radiant), FILLER] },
             "p2": { "hand": [FILLER], "field": [TIMMY] },
         });
         if let Some(seed) = seed {
@@ -215,7 +215,7 @@ mod tests {
     }
 
     fn stands_at(radiant: bool, size: i32) {
-        let mut s = scenario(json!({ "p1": { "field": [{ "def": FUSER, "radiant": radiant }] } }));
+        let mut s = scenario(json!({ "p1": { "field": [card_spec(FUSER, radiant)] } }));
         let fuser = s.unit(P1, 1).expect("the Fuser in lane 1");
         s.expect_stats(&fuser, json!({ "attack": size, "health": size, "maxHealth": size }));
     }
@@ -273,7 +273,7 @@ mod tests {
             fn r352_the_first_answer_is_carried_in_the_second_prompt_and_the_second_answer_fuses_both() {
                 crate::register_all();
                 let (s, picks) = fused(false, None);
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 let fuser = s.unit(P1, 2).expect("the Fuser left its zone");
                 let mut want = picks.clone();
                 want.push(FUSER.to_string());
@@ -434,7 +434,7 @@ mod tests {
                 for n in 0..20 {
                     let mut s = scenario(json!({
                         "seed": format!("fuser-radiant-cheap-{n}"),
-                        "p1": { "hand": [{ "def": FUSER, "radiant": true }, FILLER] },
+                        "p1": { "hand": [card_spec(FUSER, true), FILLER] },
                     }));
                     s.play(FUSER, json!({}));
                     for id in s.prompt_modes() {
