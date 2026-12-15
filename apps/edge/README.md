@@ -141,7 +141,9 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   tells nobody itself, so the Worker raises `server.unreachable` (`src/alerts.ts`) when a request's start
   threw or outran `START_WAIT_MS`, and when the daily `/readyz` fails. It tells people as the server's own
   alerts do (`crates/server/README.md`, Alerts): an issue `Patch: alert server.unreachable on <site>`
-  (`architecture`, `human`) through `CREATE_ISSUES_TOKEN`, or a comment while one is open, and an email through
+  (`architecture`, `human`) through `CREATE_ISSUES_TOKEN`, or a comment while one is open that the token's own
+  account opened (its login from GitHub's `GET /user`, in the search's `author:` and checked on the answer;
+  another account's issue with the title is passed by, as the server's alerts do), and an email through
   Resend to `ALERT_EMAILS` with the same `Idempotency-Key` (one per new issue, else one per site a day), so it
   never spends the 100 emails a day the sign-in mail shares. The `Server` object keeps when it last told in its
   storage, so a server failing on every request tells once an hour (`ALERT_WINDOW_MS`), not once a request, and

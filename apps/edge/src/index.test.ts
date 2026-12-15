@@ -1769,7 +1769,9 @@ describe("#3618 server.unreachable", () => {
       const handle = alerting();
       await failingRequest(handle);
       network.calls.length = 0;
-      network.openIssues = [{ number: 1, title: TITLE, html_url: FakeNetwork.issueUrl(1) }];
+      network.openIssues = [
+        { number: 1, title: TITLE, html_url: FakeNetwork.issueUrl(1), user: { login: FakeNetwork.TOKEN_LOGIN } },
+      ];
 
       vi.setSystemTime(T0 + ALERT_WINDOW_MS);
       await failingRequest(handle);
