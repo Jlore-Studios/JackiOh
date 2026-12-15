@@ -1505,20 +1505,20 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-3",
-      "owner_since": "2026-12-15T09:35:17Z",
-      "owner_why": "a person answered its question, so the lane that asked carries the answer out",
+      "owner": "claude-6",
+      "owner_since": "2026-12-15T09:40:14Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-14T10:44:49Z",
       "planned_by": "`claude-6` (claude, `opus`, strong)",
       "planned_by_id": "claude-6",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-6",
       "question": "How should the comment-density ratchet treat a cut of test code that removes no comments?",
       "queued_at": "2026-12-15T09:35:17Z",
       "requested_by": "jgoetzmann",
-      "run_id": "49299619992",
+      "run_id": "pending:45c15c50-1797327559",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -1537,7 +1537,7 @@
         "provider": "claude-3",
         "run": "49299619992"
       },
-      "started_at": "2026-12-14T13:40:22Z",
+      "started_at": "2026-12-15T09:40:14Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -50220,9 +50220,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T09:39:04Z",
+    "at": "2026-12-15T09:40:14Z",
     "url": "",
-    "what": "build #7457 on claude-4"
+    "what": "build #5320 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-15T09:19:57Z",
