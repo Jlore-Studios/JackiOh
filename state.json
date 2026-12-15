@@ -51835,11 +51835,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-15T16:31:43Z",
+        "at": "2026-12-15T17:02:23Z",
         "difficulty": "hard",
-        "provider": "muse-1",
-        "tier": "medium",
-        "why": "Rule 1 (Engine rules: crates/engine/src/) decides it: the change edits catalog.rs, choose.rs and hero_power.rs inside crates/engine/src/"
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "Rule line 1 (Engine rules) applies: the change edits crates/engine/src/catalog.rs, effects/choose.rs and subsystems/hero_power.rs, and the earlier rating was already hard"
       },
       "failures": 0,
       "forced": false,
