@@ -46749,13 +46749,16 @@
         ],
         "building": [],
         "ends": "2026-12-15T04:26:55Z",
+        "lifted": true,
+        "lifted_at": "2026-12-15T04:04:12Z",
         "paths": [
           "apps/web/src/cards/inspect/StateNotes.tsx",
           "apps/web/src/cards/inspect/InspectSheet.tsx",
           "apps/web/src/cards/inspect/inspect.test.tsx",
           "apps/web/src/game/touchTitles.registry.ts"
         ],
-        "since": "2026-12-15T02:26:55Z"
+        "since": "2026-12-15T02:26:55Z",
+        "why": "#7413, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
