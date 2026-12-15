@@ -9,7 +9,7 @@ import { CLIENT_ERROR_MESSAGE_MAX_CHARS, CLIENT_ERROR_STACK_MAX_CHARS } from "@j
 import { catalogVersion, wasmLoaded } from "../wasm/index.ts";
 import { apiRequest } from "./api.ts";
 import { messageOf } from "./errors.ts";
-import { currentPath, paths } from "./navigate.ts";
+import { currentPath, onNavigated, paths } from "./navigate.ts";
 import { readSession } from "./session.ts";
 
 /** So a render loop cannot flood the server. */
@@ -30,6 +30,17 @@ export type ClientErrorTrigger = "boundary" | "error" | "unhandledrejection";
 let sent = 0;
 const seen = new Set<string>();
 let installed = false;
+/** The pathname the budget was last reset for; a query or fragment alone is the same screen. */
+let lastPath: string | null = null;
+let stopNavigation: (() => void) | null = null;
+
+/** Each screen gets its own budget of three; a repeated identical error still sends only once. */
+function handleNavigationChange(): void {
+  const now = currentPath();
+  if (now === lastPath) return;
+  lastPath = now;
+  sent = 0;
+}
 
 export function isChunkLoadFailure(cause: unknown): boolean {
   return CHUNK_LOAD_FAILURE.test(messageOf(cause));
@@ -100,6 +111,8 @@ export function reportClientError(trigger: ClientErrorTrigger, cause: unknown): 
 export function installClientErrorReports(): void {
   if (installed) return;
   installed = true;
+  lastPath = currentPath();
+  stopNavigation = onNavigated(handleNavigationChange);
   window.addEventListener("error", (event) => {
     reportClientError("error", event.error);
   });
@@ -112,4 +125,7 @@ export function resetClientErrorReportsForTests(): void {
   sent = 0;
   seen.clear();
   installed = false;
+  stopNavigation?.();
+  stopNavigation = null;
+  lastPath = null;
 }
