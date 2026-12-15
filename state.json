@@ -52632,6 +52632,13 @@
     "7550": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T18:33:34Z",
+        "difficulty": "hard",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Big: about 40 files or more changed \u2014 132+34 script files in scope and precedent waves fixed drift across dozens of files"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
