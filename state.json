@@ -44963,15 +44963,17 @@
       "ci_sha": "b059cec62bee1c14fa694d430e4ebf21ef5b07d4",
       "cleared": {
         "approver": {
-          "family": "claude",
-          "model": "sonnet",
-          "provider": "claude-1",
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse-3",
           "tier": "medium"
         },
-        "at": "2026-12-15T02:02:31Z",
-        "built_by": "muse-4",
+        "at": "2026-12-15T03:00:29Z",
+        "built_by": "muse-3",
         "by": "`claude` (medium)",
-        "sha": "96874686f4ccce6f2d981c3343f3af6fc10fc0cc"
+        "carried_from": "96874686f4ccce6f2d981c3343f3af6fc10fc0cc",
+        "resolved_by": "`muse` (medium)",
+        "sha": "b81266182a11ec85fb4fafd53f9f96ac525f88cf"
       },
       "cross_rounds": 0,
       "died": 0,
@@ -44984,7 +44986,7 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-1",
+      "merge_owner": "muse-3",
       "pending_request": false,
       "provider": "muse-3",
       "question": "",
