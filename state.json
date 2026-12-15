@@ -47859,11 +47859,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-15T04:52:34Z",
+        "at": "2026-12-15T05:09:22Z",
         "difficulty": "medium",
-        "provider": "claude-7",
-        "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #7353, a medium change"
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Web-only follow-up (a ruling note, zh-CN entries, a guard test, test renames) with no engine, AI, migration or cross-crate change, and about 8 files, so none of the five hard lines holds."
       },
       "failures": 0,
       "forced": false,
