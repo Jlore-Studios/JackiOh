@@ -46216,7 +46216,8 @@
     "7408": {
       "owner": "muse-2",
       "owner_since": "2026-12-15T01:49:41Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7409": {
       "owner": "muse-2",
@@ -72675,13 +72676,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-17T20:03:26Z",
-        "number": 1128,
-        "title": "Patch: record Duos matches in player and card statistics",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
         "at": "2026-10-16T18:58:13Z",
         "number": 1077,
         "title": "Patch: the AI's redacted worlds keep a Rollback's history and a Glitch's boards",
@@ -74076,6 +74070,13 @@
         "title": "Patch: the hourly daily-games sweep reads the server's answer, so the Worker stops counting it as open forever",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T01:49:51Z",
+        "number": 7408,
+        "title": "Patch: account teardown, unfriend and block share one challenge-room release",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
