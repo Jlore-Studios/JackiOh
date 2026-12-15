@@ -49010,7 +49010,7 @@
       "provider": "claude-4",
       "question": "Should the night bot stand down on #7457 and let the maintainer's PR #7463 close it, or still deliver a pull request of its own?",
       "queued_at": "2026-12-15T09:35:36Z",
-      "run_id": "49495952322",
+      "run_id": "pending:49caba12-1797327491",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -49029,7 +49029,7 @@
         "provider": "claude-4",
         "run": "49495952322"
       },
-      "started_at": "2026-12-15T08:17:46Z",
+      "started_at": "2026-12-15T09:39:04Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -50220,9 +50220,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T09:37:57Z",
+    "at": "2026-12-15T09:39:04Z",
     "url": "",
-    "what": "review #7477 on claude-3"
+    "what": "build #7457 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-15T09:19:57Z",
