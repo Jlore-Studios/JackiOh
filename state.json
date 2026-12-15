@@ -45957,14 +45957,14 @@
       "cleared": {
         "approver": {
           "family": "claude",
-          "model": "sonnet",
+          "model": "opus",
           "provider": "claude-6",
-          "tier": "medium"
+          "tier": "strong"
         },
-        "at": "2026-12-15T01:07:25Z",
-        "built_by": "claude-4",
-        "by": "`claude` (medium)",
-        "sha": "bf9c2fa622a79631774374a7b17f5fc89160d9d1"
+        "at": "2026-12-15T04:12:39Z",
+        "built_by": "claude-6",
+        "by": "`claude` (strong)",
+        "sha": "39a9cd37c24129943d1e7d5ba4eb60aaf59baec2"
       },
       "cross_rounds": 0,
       "died": 0,
