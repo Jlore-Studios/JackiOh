@@ -9,7 +9,7 @@ import { useSetting } from "../settings/store.ts";
 
 import "./skeleton.css";
 
-export type SkeletonVariant = "grid" | "rows" | "table" | "panel";
+export type SkeletonVariant = "grid" | "rows" | "table" | "panel" | "control";
 
 /** Card tiles: two rows at most in a phone's region, so a skeleton fits one screen (R1581000). */
 export const SKELETON_TILES = 8;
@@ -45,6 +45,8 @@ export type SkeletonProps = {
   variant: SkeletonVariant;
   /** The status line's testid: the one the panel's loading line had. */
   testId?: string;
+  /** R7482000: a `control`'s own word, drawn unseen so its pill takes the control's width. */
+  word?: string;
 };
 
 function times(count: number): number[] {
@@ -61,8 +63,14 @@ function tableRow(key: string): ReactElement {
   );
 }
 
-function blocksOf(variant: SkeletonVariant): ReactNode {
+function blocksOf(variant: SkeletonVariant, word: string): ReactNode {
   switch (variant) {
+    case "control":
+      return (
+        <span className="skeleton__block skeleton__control">
+          <span className="skeleton__word">{word}</span>
+        </span>
+      );
     case "grid":
       return times(SKELETON_TILES).map((tile) => <span key={tile} className="skeleton__block skeleton__tile" />);
     case "rows":
@@ -82,7 +90,7 @@ function blocksOf(variant: SkeletonVariant): ReactNode {
   }
 }
 
-export function Skeleton({ label, variant, testId = skeletonTestid.status }: SkeletonProps): ReactElement {
+export function Skeleton({ label, variant, testId = skeletonTestid.status, word = "" }: SkeletonProps): ReactElement {
   const panelReduces = useSetting("reduceMotion");
   const osReduces = useOsReducedMotion();
   const reduced = panelReduces || osReduces;
@@ -100,7 +108,7 @@ export function Skeleton({ label, variant, testId = skeletonTestid.status }: Ske
         {label}
       </p>
       <div className="skeleton__blocks" aria-hidden="true" data-testid={skeletonTestid.blocks}>
-        {blocksOf(variant)}
+        {blocksOf(variant, word)}
       </div>
     </div>
   );

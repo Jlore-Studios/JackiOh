@@ -26,8 +26,8 @@ use jackioh_engine::zones::{MoveToZoneOptions, OffFieldZone, PlaceOnFieldOptions
 
 use super::fixtures::combat::stacker;
 use super::fixtures::harness::{
-    Bench, act, act_result, both, ids, in_hand, live, live_mut, new_game, put as put_with, put_at as put,
-    set_library, slot, spread,
+    Bench, act, act_result, back_slot, both, ids, in_hand, live, live_mut, new_game, put as put_with,
+    put_at as put, set_library, spread, unit_slot,
 };
 
 const P1: PlayerId = PlayerId::P1;
@@ -1040,7 +1040,7 @@ fn playing(seed: &str) -> GameState {
     state = act_as(&state, P1, ActionBody::Mulligan { keep });
     let keep = state.players.p2.hand.iter().map(|card| card.id.clone()).collect();
     state = act_as(&state, P2, ActionBody::Mulligan { keep });
-    put(&mut state, LOG_CARD, slot(P1, Row::Backrow, NOTE_LANE));
+    put(&mut state, LOG_CARD, back_slot(P1, NOTE_LANE));
     state
 }
 
@@ -1130,7 +1130,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
     #[test]
     fn r91_does_nothing_when_a_unit_is_switched_to_the_position_it_already_holds() {
         let mut state = game("r91-noop");
-        let unit = put(&mut state, BODY, slot(P1, Row::Units, 1));
+        let unit = put(&mut state, BODY, unit_slot(P1, 1));
         assert_eq!(live(&state, &unit).position, Some(Position::Atk));
 
         // Switching to the current position: no event, no exertion.
@@ -1195,7 +1195,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
 
         // #48's "switch every unit" reaches units already in position (R20's path spends no exertion).
         let mut sweep_events = Bench::new(&state);
-        let already = put(&mut state, BODY, slot(P1, Row::Units, 2));
+        let already = put(&mut state, BODY, unit_slot(P1, 2));
         assert_eq!(
             refusal(sweep_events.run(&mut state, |sink| {
                 combat::switch_position(
@@ -1216,7 +1216,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
     #[test]
     fn r91_is_not_an_error_even_for_a_unit_that_has_already_acted_this_turn() {
         let mut state = game("r91-spent");
-        let unit = put(&mut state, BODY, slot(P1, Row::Units, 1));
+        let unit = put(&mut state, BODY, unit_slot(P1, 1));
         live_mut(&mut state, &unit).exertion.attacked = true; // it attacked this turn, so it has no switch left (§4.1, R6)
 
         // R91: "Does nothing: no error, no event and no exertion spent."
@@ -1260,7 +1260,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
         );
         assert_eq!(live(&state, &held).position, None);
 
-        let under = put(&mut state, BODY, slot(P1, Row::Units, 1));
+        let under = put(&mut state, BODY, unit_slot(P1, 1));
         assert_eq!(
             refusal(with_sink(&mut state, |sink| {
                 combat::switch_position(sink, &under, SwitchPositionOptions::default())
@@ -1279,7 +1279,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
         assert!(zones::place_on_field(
             &mut state,
             &mut top,
-            slot(P1, Row::Units, 1),
+            unit_slot(P1, 1),
             PlaceOnFieldOptions { stack: Some(true) },
         ));
         let mut dormant_events = Bench::new(&state);
@@ -1303,7 +1303,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
         );
 
         // Off the field: refused, though the instance keeps a position.
-        let mut left = put(&mut state, BODY, slot(P1, Row::Units, 3));
+        let mut left = put(&mut state, BODY, unit_slot(P1, 3));
         zones::remove_from_any_zone(&mut state, &mut left);
         left.zone = Zone::Graveyard { player: P1 };
         assert_eq!(
@@ -1321,8 +1321,8 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
      {
         // First Strike against a survivor: one hit each, not two for the attacker.
         let mut state = game("r93-attacker");
-        let attacker = put(&mut state, QUICK, slot(P1, Row::Units, 1)); // 2/20 First Strike
-        let defender = put(&mut state, BODY, slot(P2, Row::Units, 1)); // 4/20
+        let attacker = put(&mut state, QUICK, unit_slot(P1, 1)); // 2/20 First Strike
+        let defender = put(&mut state, BODY, unit_slot(P2, 1)); // 4/20
         let mut events = Bench::new(&state);
         assert_eq!(
             refusal(events.run(&mut state, |sink| combat::declare_attack(
@@ -1343,8 +1343,8 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
         assert_eq!(live(&state, &attacker).damage, 4);
 
         let mut other = game("r93-defender");
-        let plain_attacker = put(&mut other, BODY, slot(P1, Row::Units, 1));
-        let quick_defender = put(&mut other, QUICK, slot(P2, Row::Units, 1));
+        let plain_attacker = put(&mut other, BODY, unit_slot(P1, 1));
+        let quick_defender = put(&mut other, QUICK, unit_slot(P2, 1));
         let mut other_events = Bench::new(&other);
         assert_eq!(
             refusal(other_events.run(&mut other, |sink| {
@@ -1362,8 +1362,8 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
 
         // R93: a First Strike DEFENDER killing its attacker in step 1 takes nothing back.
         let mut lethal = game("r93-defender-kills");
-        let attacking = put(&mut lethal, DOOMED, slot(P1, Row::Units, 1));
-        let point = put(&mut lethal, POINTMASTER, slot(P2, Row::Units, 1));
+        let attacking = put(&mut lethal, DOOMED, unit_slot(P1, 1));
+        let point = put(&mut lethal, POINTMASTER, unit_slot(P2, 1));
         let mut lethal_events = Bench::new(&lethal);
         assert_eq!(
             refusal(lethal_events.run(&mut lethal, |sink| combat::declare_attack(
@@ -1382,8 +1382,8 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
 
         // Two First Strikers trade in step 1: two hits, not four.
         let mut trade = game("r93-trade");
-        let left = put(&mut trade, QUICK, slot(P1, Row::Units, 1));
-        let right = put(&mut trade, QUICK, slot(P2, Row::Units, 1));
+        let left = put(&mut trade, QUICK, unit_slot(P1, 1));
+        let right = put(&mut trade, QUICK, unit_slot(P2, 1));
         let mut trade_events = Bench::new(&trade);
         assert_eq!(
             refusal(trade_events.run(&mut trade, |sink| combat::declare_attack(
@@ -1402,9 +1402,9 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
     #[test]
     fn r94_reads_the_attackers_attack_once_per_combat_before_a_first_strike_defenders_hit_lands() {
         let mut state = game("r94-attacker");
-        put(&mut state, WEAKENER, slot(P1, Row::Backrow, 1));
-        let attacker = put(&mut state, BODY, slot(P1, Row::Units, 1)); // 4/20, undamaged
-        let defender = put(&mut state, QUICK, slot(P2, Row::Units, 1)); // 2/20 First Strike
+        put(&mut state, WEAKENER, back_slot(P1, 1));
+        let attacker = put(&mut state, BODY, unit_slot(P1, 1)); // 4/20, undamaged
+        let defender = put(&mut state, QUICK, unit_slot(P2, 1)); // 2/20 First Strike
         assert_eq!(layers::unit_view(&state, &live(&state, &attacker)).attack, 4);
 
         let mut events = Bench::new(&state);
@@ -1437,9 +1437,9 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
     fn r94_reads_the_defenders_attack_once_per_combat_so_a_first_strike_survivor_is_struck_back_with_the_attack_it_had_before_the_hit()
      {
         let mut state = game("r94-defender");
-        put(&mut state, WEAKENER, slot(P1, Row::Backrow, 1));
-        let attacker = put(&mut state, QUICK, slot(P1, Row::Units, 1)); // 2/20 First Strike
-        let defender = put(&mut state, BODY, slot(P2, Row::Units, 1)); // 4/20, undamaged
+        put(&mut state, WEAKENER, back_slot(P1, 1));
+        let attacker = put(&mut state, QUICK, unit_slot(P1, 1)); // 2/20 First Strike
+        let defender = put(&mut state, BODY, unit_slot(P2, 1)); // 4/20, undamaged
         assert_eq!(layers::unit_view(&state, &live(&state, &defender)).attack, 4);
 
         let mut events = Bench::new(&state);
@@ -1472,15 +1472,15 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
     #[test]
     fn r95_lands_cleave_on_the_attackers_own_hit_never_on_the_strike_back_and_never_on_a_hero_target() {
         let mut state = game("r95-cleave");
-        let attacker = put(&mut state, CLEAVER, slot(P1, Row::Units, 3)); // 3/20 Cleave
+        let attacker = put(&mut state, CLEAVER, unit_slot(P1, 3)); // 3/20 Cleave
         // The attacker's own neighbours: adjacency never crosses sides (§3.1).
         let mine = [
-            put(&mut state, BODY, slot(P1, Row::Units, 2)),
-            put(&mut state, BODY, slot(P1, Row::Units, 4)),
+            put(&mut state, BODY, unit_slot(P1, 2)),
+            put(&mut state, BODY, unit_slot(P1, 4)),
         ];
-        let left = put(&mut state, BODY, slot(P2, Row::Units, 1));
-        let defender = put(&mut state, BODY, slot(P2, Row::Units, 2));
-        let right = put(&mut state, BODY, slot(P2, Row::Units, 3));
+        let left = put(&mut state, BODY, unit_slot(P2, 1));
+        let defender = put(&mut state, BODY, unit_slot(P2, 2));
+        let right = put(&mut state, BODY, unit_slot(P2, 3));
 
         let mut events = Bench::new(&state);
         assert_eq!(
@@ -1510,12 +1510,12 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
 
         // A Cleave *defender* cleaves nothing: Cleave rides the attacker's hit.
         let mut back = game("r95-strike-back");
-        let plain_attacker = put(&mut back, BODY, slot(P1, Row::Units, 2));
+        let plain_attacker = put(&mut back, BODY, unit_slot(P1, 2));
         let my_neighbours = [
-            put(&mut back, BODY, slot(P1, Row::Units, 1)),
-            put(&mut back, BODY, slot(P1, Row::Units, 3)),
+            put(&mut back, BODY, unit_slot(P1, 1)),
+            put(&mut back, BODY, unit_slot(P1, 3)),
         ];
-        let cleave_defender = put(&mut back, CLEAVER, slot(P2, Row::Units, 2));
+        let cleave_defender = put(&mut back, CLEAVER, unit_slot(P2, 2));
         let mut back_events = Bench::new(&back);
         assert_eq!(
             refusal(back_events.run(&mut back, |sink| {
@@ -1540,10 +1540,10 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
 
         // A hero target cleaves nothing: no unit is adjacent to a hero (§4.4 step 10, R63).
         let mut hero = game("r95-hero");
-        let hero_cleaver = put(&mut hero, CLEAVER, slot(P1, Row::Units, 1));
+        let hero_cleaver = put(&mut hero, CLEAVER, unit_slot(P1, 1));
         let bystanders = [
-            put(&mut hero, BODY, slot(P2, Row::Units, 1)),
-            put(&mut hero, BODY, slot(P2, Row::Units, 2)),
+            put(&mut hero, BODY, unit_slot(P2, 1)),
+            put(&mut hero, BODY, unit_slot(P2, 2)),
         ];
         let mut hero_events = Bench::new(&hero);
         assert_eq!(
@@ -1570,9 +1570,9 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
     #[test]
     fn r96_skips_a_forced_attacker_that_is_already_gone_in_silence_and_stops_once_the_game_has_a_result() {
         let mut state = game("r96-gone");
-        let mut gone = put(&mut state, BODY, slot(P1, Row::Units, 1));
-        let present = put(&mut state, BODY, slot(P1, Row::Units, 2));
-        let victim = put(&mut state, BODY, slot(P2, Row::Units, 1));
+        let mut gone = put(&mut state, BODY, unit_slot(P1, 1));
+        let present = put(&mut state, BODY, unit_slot(P1, 2));
+        let victim = put(&mut state, BODY, unit_slot(P2, 1));
 
         // The first attacker is gone when the sequence reaches it (R53 is about *targets*).
         zones::remove_from_any_zone(&mut state, &mut gone);
@@ -1600,9 +1600,9 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
 
         // The sequence stops once the game has a result.
         let mut over = game("r96-over");
-        let first = put(&mut over, BODY, slot(P1, Row::Units, 1));
-        let second = put(&mut over, BODY, slot(P1, Row::Units, 2));
-        let target = put(&mut over, BODY, slot(P2, Row::Units, 1));
+        let first = put(&mut over, BODY, unit_slot(P1, 1));
+        let second = put(&mut over, BODY, unit_slot(P1, 2));
+        let target = put(&mut over, BODY, unit_slot(P2, 1));
         over.result = Some(GameResult {
             winner: Winner::Draw,
             reason: GameOverReason::TurnCap,
@@ -1632,7 +1632,7 @@ mod spec_11_r99_r101_traps_and_tribute_m3_gate {
     fn r99_fires_a_trap_only_when_its_when_admits_the_event_spends_it_on_an_empty_effect_list_and_answers_either_side_without_a_predicate()
      {
         let mut state = game("r99-predicate");
-        let trap = put(&mut state, PICKY_TRAP, slot(P1, Row::Backrow, 1));
+        let trap = put(&mut state, PICKY_TRAP, back_slot(P1, 1));
 
         // `on` matches p1's event but the predicate refuses it: not fired, spent or turned up (R61).
         assert_eq!(
@@ -1651,7 +1651,7 @@ mod spec_11_r99_r101_traps_and_tribute_m3_gate {
         );
         assert!(trap_fired_ids(&mine_sink.events).is_empty());
         assert_eq!(
-            zones::card_at(&state, slot(P1, Row::Backrow, 1)).map(|card| card.id.clone()),
+            zones::card_at(&state, back_slot(P1, 1)).map(|card| card.id.clone()),
             Some(trap.id.clone())
         );
         assert_ne!(live(&state, &trap).face_up, Some(true));
@@ -1666,12 +1666,12 @@ mod spec_11_r99_r101_traps_and_tribute_m3_gate {
         );
         assert_eq!(trap_fired_ids(&theirs_sink.events), vec![trap.id.clone()]);
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 1);
-        assert!(zones::card_at(&state, slot(P1, Row::Backrow, 1)).is_none());
+        assert!(zones::card_at(&state, back_slot(P1, 1)).is_none());
         assert_eq!(ids(&state.players.p1.graveyard), vec![trap.id.clone()]);
 
         // A met predicate and empty effect list still spend the trap (R61).
         let mut empty = game("r99-empty");
-        let spent = put(&mut empty, EMPTY_TRAP, slot(P1, Row::Backrow, 2));
+        let spent = put(&mut empty, EMPTY_TRAP, back_slot(P1, 2));
         let mut empty_sink = Bench::new(&empty);
         assert_eq!(
             empty_sink
@@ -1680,12 +1680,12 @@ mod spec_11_r99_r101_traps_and_tribute_m3_gate {
             vec![spent.id.clone()]
         );
         assert_eq!(trap_fired_ids(&empty_sink.events), vec![spent.id.clone()]);
-        assert!(zones::card_at(&empty, slot(P1, Row::Backrow, 2)).is_none());
+        assert!(zones::card_at(&empty, back_slot(P1, 2)).is_none());
         assert_eq!(ids(&empty.players.p1.graveyard), vec![spent.id.clone()]);
 
         // With no predicate a trap answers either side.
         let mut bare = game("r99-bare");
-        let unconditional = put(&mut bare, BARE_TRAP, slot(P1, Row::Backrow, 3));
+        let unconditional = put(&mut bare, BARE_TRAP, back_slot(P1, 3));
         assert_eq!(
             with_sink(&mut bare, |sink| traps::fire_traps_for(sink, &played(P1))).fired,
             vec![unconditional.id.clone()]
@@ -1696,7 +1696,7 @@ mod spec_11_r99_r101_traps_and_tribute_m3_gate {
     #[test]
     fn r100_gives_the_end_of_turn_window_its_own_events_so_a_turnended_trap_fires_once_per_turn_end() {
         let mut state = game("r100-window");
-        let trap = put(&mut state, WINDOW_TRAP, slot(P1, Row::Backrow, 1));
+        let trap = put(&mut state, WINDOW_TRAP, back_slot(P1, 1));
         let turn_ended = GameEvent::TurnEnded {
             player: P1,
             turn: state.turn,
@@ -1731,7 +1731,7 @@ mod spec_11_r99_r101_traps_and_tribute_m3_gate {
 
         // A Field Trap stays armed; the immediate check fires nothing.
         assert_eq!(
-            zones::card_at(&state, slot(P1, Row::Backrow, 1)).map(|card| card.id.clone()),
+            zones::card_at(&state, back_slot(P1, 1)).map(|card| card.id.clone()),
             Some(trap.id.clone())
         );
         assert!(
@@ -1743,7 +1743,7 @@ mod spec_11_r99_r101_traps_and_tribute_m3_gate {
 
         // Every other event still goes to the immediate check.
         let mut other = game("r100-immediate");
-        let bare = put(&mut other, BARE_TRAP, slot(P1, Row::Backrow, 1));
+        let bare = put(&mut other, BARE_TRAP, back_slot(P1, 1));
         assert!(!traps::is_trap_window_event(&played(P2)));
         assert_eq!(
             with_sink(&mut other, |sink| traps::fire_traps_for(sink, &played(P2))).fired,
@@ -1781,14 +1781,14 @@ mod spec_11_r99_r101_traps_and_tribute_m3_gate {
             catalog::def_of(Some(&state), &card.def_id).name
         );
         assert_eq!(play(&state, vec![]), Some(needs.clone()));
-        let one = put(&mut state, BODY, slot(P1, Row::Units, 1));
+        let one = put(&mut state, BODY, unit_slot(P1, 1));
         assert_eq!(play(&state, vec![one.id.clone()]), Some(needs.clone()));
 
-        let two = put(&mut state, BODY, slot(P1, Row::Units, 2));
+        let two = put(&mut state, BODY, unit_slot(P1, 2));
         assert_eq!(play(&state, vec![one.id.clone(), two.id.clone()]), None);
 
         // Minimal: a third body is refused, as one could be dropped.
-        let three = put(&mut state, BODY, slot(P1, Row::Units, 4));
+        let three = put(&mut state, BODY, unit_slot(P1, 4));
         assert!(
             must(
                 play(&state, vec![one.id.clone(), two.id.clone(), three.id.clone()]),
@@ -1798,7 +1798,7 @@ mod spec_11_r99_r101_traps_and_tribute_m3_gate {
         );
 
         // The Sheep counts 2: alone it pays Tribute 2 minimally.
-        let woolly = put(&mut state, SHEEP, slot(P1, Row::Units, 5));
+        let woolly = put(&mut state, SHEEP, unit_slot(P1, 5));
         assert_eq!(play_choices::tribute_value_of(&state, &woolly), 2);
         assert_eq!(play_choices::tribute_value_of(&state, &one), 1);
         assert_eq!(play(&state, vec![woolly.id.clone()]), None);
@@ -1819,13 +1819,13 @@ mod spec_11_r99_r101_traps_and_tribute_m3_gate {
         let mut state = game("r101-enemies");
         // Two of p1's own: the refusal is about *whose* units were named.
         let mine = vec![
-            put(&mut state, BODY, slot(P1, Row::Units, 1)),
-            put(&mut state, BODY, slot(P1, Row::Units, 2)),
+            put(&mut state, BODY, unit_slot(P1, 1)),
+            put(&mut state, BODY, unit_slot(P1, 2)),
         ];
         let theirs = vec![
-            put(&mut state, BODY, slot(P2, Row::Units, 1)),
-            put(&mut state, BODY, slot(P2, Row::Units, 2)),
-            put(&mut state, SHEEP, slot(P2, Row::Units, 3)),
+            put(&mut state, BODY, unit_slot(P2, 1)),
+            put(&mut state, BODY, unit_slot(P2, 2)),
+            put(&mut state, SHEEP, unit_slot(P2, 3)),
         ];
 
         // An ordinary Tribute reaches only its controller's units.
@@ -1900,7 +1900,7 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
     fn r102_caps_the_fused_cost_and_drops_every_ingredients_cost_hook_so_the_cap_wins_over_a_cost_rewriting_hook()
      {
         let mut capped = game("r102-cost-cap");
-        let target = put(&mut capped, FUSE_PRICEY, slot(P1, Row::Units, 1)); // cost 4
+        let target = put(&mut capped, FUSE_PRICEY, unit_slot(P1, 1)); // cost 4
         let food = must(
             in_hand(&mut capped, FUSE_DEAR, P1, 1).into_iter().next(),
             "a second ingredient",
@@ -1918,7 +1918,7 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
 
         // The hook is dropped: 1 + 1 = 2, not the hook's 1.
         let mut hooked = game("r102-cost-hook");
-        let hook_target = put(&mut hooked, FUSE_HOOKED, slot(P1, Row::Units, 1));
+        let hook_target = put(&mut hooked, FUSE_HOOKED, unit_slot(P1, 1));
         assert_eq!(mana::printed_cost(&hooked, &live(&hooked, &hook_target)), 1); // the hook, not the printed 3
         let cheap = must(
             in_hand(&mut hooked, FUSE_CHEAP, P1, 1).into_iter().next(),
@@ -1953,7 +1953,7 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
     #[test]
     fn r102_r5359003_sums_the_ingredients_staticflags_tribute() {
         let mut state = game("r102-r5359003-tribute-sum");
-        let target = put(&mut state, FUSE_TRIBUTE_TWO, slot(P1, Row::Units, 1)); // Tribute 2
+        let target = put(&mut state, FUSE_TRIBUTE_TWO, unit_slot(P1, 1)); // Tribute 2
         let food = must(
             in_hand(&mut state, FUSE_TRIBUTE_THREE, P1, 1).into_iter().next(),
             "a Tribute 3 ingredient",
@@ -1982,7 +1982,7 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
     #[test]
     fn r102_namespaces_trigger_ids_by_ingredient_so_two_ingredients_that_share_an_id_stay_two_conditions() {
         let mut state = game("r102-trigger-ids");
-        let target = put(&mut state, FUSE_TRAP_MINE, slot(P1, Row::Backrow, 1));
+        let target = put(&mut state, FUSE_TRAP_MINE, back_slot(P1, 1));
         let food = must(
             in_hand(&mut state, FUSE_TRAP_THEIRS, P1, 1).into_iter().next(),
             "a second trap",
@@ -2043,9 +2043,9 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
     fn r102_resolves_a_multi_target_fuses_ingredients_once_and_reuses_them_since_a_consumed_one_cannot_be_re_found()
      {
         let mut state = game("r102-multi-target");
-        let host_a = put(&mut state, FUSE_HOST_A, slot(P1, Row::Units, 1)); // 1/1
-        let host_b = put(&mut state, FUSE_HOST_B, slot(P1, Row::Units, 2)); // 2/2
-        let mut shared = put(&mut state, FUSE_SHARED, slot(P1, Row::Units, 3)); // 7/3, the played permanent
+        let host_a = put(&mut state, FUSE_HOST_A, unit_slot(P1, 1)); // 1/1
+        let host_b = put(&mut state, FUSE_HOST_B, unit_slot(P1, 2)); // 2/2
+        let mut shared = put(&mut state, FUSE_SHARED, unit_slot(P1, 3)); // 7/3, the played permanent
         let mut sink = Bench::new(&state);
 
         let first = must(
@@ -2059,7 +2059,7 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
         assert_eq!((first_base.attack, first_base.health), (Some(8), Some(4)));
 
         assert!(find_instance(&state, &shared.id).is_none());
-        assert!(zones::card_at(&state, slot(P1, Row::Units, 3)).is_none());
+        assert!(zones::card_at(&state, unit_slot(P1, 3)).is_none());
 
         // R102: the ingredients resolved once, so it fuses again (radiant #85). The copy is gone (R86).
         shared.zone = Zone::Gone { player: P1 };
@@ -2086,8 +2086,8 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
     fn r102_makes_every_consumed_ingredient_cease_to_exist_no_graveyard_no_death_trigger_no_destroyed_counter()
      {
         let mut state = game("r102-consumed");
-        let target = put(&mut state, FUSE_TRIBUTE_TWO, slot(P1, Row::Units, 1));
-        let eaten = put(&mut state, FUSE_DYING, slot(P1, Row::Units, 2)); // a Death hook worth 7 to the hero
+        let target = put(&mut state, FUSE_TRIBUTE_TWO, unit_slot(P1, 1));
+        let eaten = put(&mut state, FUSE_DYING, unit_slot(P1, 2)); // a Death hook worth 7 to the hero
         let before = state.counters.destroyed;
 
         let mut sink = Bench::new(&state);
@@ -2103,7 +2103,7 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
         assert_eq!(result.id, target.id);
         // R86: gone, not moved.
         assert!(find_instance(&state, &eaten.id).is_none());
-        assert!(zones::card_at(&state, slot(P1, Row::Units, 2)).is_none());
+        assert!(zones::card_at(&state, unit_slot(P1, 2)).is_none());
         assert!(!ids(&state.players.p1.graveyard).contains(&eaten.id));
         assert!(!ids(&state.players.p1.exile).contains(&eaten.id));
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH);
@@ -2153,7 +2153,7 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
         );
 
         let mut state = game("r103-unrolled");
-        let card = put(&mut state, HEROIC, slot(P1, Row::Backrow, 1));
+        let card = put(&mut state, HEROIC, back_slot(P1, 1));
         assert!(!live(&state, &card).memory.contains_key(POWER_KEY));
         assert_eq!(mana::printed_cost(&state, &live(&state, &card)), 0);
         assert!(power_ability_of(&state, &live(&state, &card)).is_none());
@@ -2184,7 +2184,7 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
     #[test]
     fn r103_refuses_as_activate_does_the_turn_and_the_phase_before_the_uses_then_the_price() {
         let mut state = game("r103-order");
-        let card = put(&mut state, HEROIC, slot(P1, Row::Backrow, 1));
+        let card = put(&mut state, HEROIC, back_slot(P1, 1));
         live_mut(&mut state, &card)
             .memory
             .insert(POWER_KEY.to_string(), json!("recruit")); // X 3
@@ -2231,7 +2231,7 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
         // A power paused on a prompt has spent the turn's activation.
         let mut state = game("r103-marked");
         let mut sink = Bench::new(&state);
-        let card = put(&mut state, HEROIC, slot(P1, Row::Backrow, 1));
+        let card = put(&mut state, HEROIC, back_slot(P1, 1));
         live_mut(&mut state, &card)
             .memory
             .insert(POWER_KEY.to_string(), json!("discover"));
@@ -2265,7 +2265,7 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
         assert!(catalog::def_by_index(SetName::Core, RUSH_TOKEN_INDEX).is_none());
 
         let mut token_sink = Bench::new(&missing);
-        let rusher = put(&mut missing, HEROIC, slot(P1, Row::Backrow, 1));
+        let rusher = put(&mut missing, HEROIC, back_slot(P1, 1));
         live_mut(&mut missing, &rusher)
             .memory
             .insert(POWER_KEY.to_string(), json!("rush"));
@@ -2394,8 +2394,8 @@ mod spec_11_r114_r116_the_damage_pipeline_and_the_stat_layers_m3_gate {
     #[test]
     fn r114_deals_nothing_to_a_unit_already_at_0_health_and_sends_the_whole_trample_amount_to_its_hero() {
         let mut state = game("r114-zero-health");
-        let source = put(&mut state, TRAMPLER, slot(P1, Row::Units, 1)); // 5/5 Trample, Lifesteal, Poisonous
-        let victim = put(&mut state, FRAIL, slot(P2, Row::Units, 1)); // 1/3
+        let source = put(&mut state, TRAMPLER, unit_slot(P1, 1)); // 5/5 Trample, Lifesteal, Poisonous
+        let victim = put(&mut state, FRAIL, unit_slot(P2, 1)); // 1/3
 
         assert!(layers::unit_has(
             &state,
@@ -2415,8 +2415,8 @@ mod spec_11_r114_r116_the_damage_pipeline_and_the_stat_layers_m3_gate {
 
         // The control: into a *healthy* unit it deals, marks and heals.
         let mut control = game("r114-control");
-        let control_source = put(&mut control, TRAMPLER, slot(P1, Row::Units, 1));
-        let control_victim = put(&mut control, FRAIL, slot(P2, Row::Units, 1));
+        let control_source = put(&mut control, TRAMPLER, unit_slot(P1, 1));
+        let control_victim = put(&mut control, FRAIL, unit_slot(P2, 1));
         control.players.p1.hero.health -= 20; // room for the Lifesteal to show
         let mut control_events = Bench::new(&control);
         let control_before = control.players.p1.hero.health;
@@ -2467,7 +2467,7 @@ mod spec_11_r114_r116_the_damage_pipeline_and_the_stat_layers_m3_gate {
         assert_eq!(live(&state, &victim).damage, 3);
         assert_eq!(layers::unit_view(&state, &live(&state, &victim)).health, 0);
         assert_eq!(
-            zones::card_at(&state, slot(P2, Row::Units, 1)).map(|card| card.id.clone()),
+            zones::card_at(&state, unit_slot(P2, 1)).map(|card| card.id.clone()),
             Some(victim.id.clone())
         );
         assert_ne!(live(&state, &victim).marked_destroyed, Some(true));
@@ -2524,8 +2524,8 @@ mod spec_11_r114_r116_the_damage_pipeline_and_the_stat_layers_m3_gate {
     fn r115_stops_a_vanillad_permanent_projecting_its_aura_and_setting_its_own_stats_while_it_still_receives_other_cards_auras()
      {
         let mut state = game("r115-vanilla");
-        let source = put(&mut state, PROJECTOR, slot(P1, Row::Units, 1)); // aura +2/+2 to allies, sets +5/+5
-        let ally = put(&mut state, MEASURED, slot(P1, Row::Units, 2)); // 3/4
+        let source = put(&mut state, PROJECTOR, unit_slot(P1, 1)); // aura +2/+2 to allies, sets +5/+5
+        let ally = put(&mut state, MEASURED, unit_slot(P1, 2)); // 3/4
         let view = |state: &GameState, card: &CardInstance| layers::unit_view(state, &live(state, card));
 
         assert_eq!(view(&state, &ally).attack, 3 + 2);
@@ -2542,7 +2542,7 @@ mod spec_11_r114_r116_the_damage_pipeline_and_the_stat_layers_m3_gate {
         assert_eq!(view(&state, &source).max_health, 2);
 
         // It still *receives* another card's aura.
-        let giver = put(&mut state, PROJECTOR, slot(P2, Row::Units, 1));
+        let giver = put(&mut state, PROJECTOR, unit_slot(P2, 1));
         assert_eq!(view(&state, &giver).attack, 2 + PROJECTOR_SETS); // the second card is not Vanilla'd
         live_mut(&mut state, &source).controller = P2; // inside the giver's "your units"
         assert_eq!(view(&state, &source).attack, 2 + 2);
@@ -2558,12 +2558,12 @@ mod spec_11_r114_r116_the_damage_pipeline_and_the_stat_layers_m3_gate {
         let view = |state: &GameState, card: &CardInstance| layers::unit_view(state, &live(state, card));
         let buffed =
             |state: &GameState, card: &CardInstance| layers::stats_with_buffs(state, &live(state, card));
-        let one = put(&mut state, SETTER, slot(P1, Row::Units, 1)); // printed 2/6
+        let one = put(&mut state, SETTER, unit_slot(P1, 1)); // printed 2/6
         assert_eq!(view(&state, &one).attack, 2); // nothing to measure yet
         assert_eq!(view(&state, &one).max_health, 6);
 
         // A delta: the other card's layer-4 attack, *added* to 2/6.
-        let two = put(&mut state, OTHER_SETTER, slot(P1, Row::Units, 2)); // printed 4/8
+        let two = put(&mut state, OTHER_SETTER, unit_slot(P1, 2)); // printed 4/8
         assert_eq!(buffed(&state, &two).attack, 4);
         assert_eq!(view(&state, &one).attack, 2 + 4);
         assert_eq!(view(&state, &one).max_health, 6 + 4);
@@ -2579,7 +2579,7 @@ mod spec_11_r114_r116_the_damage_pipeline_and_the_stat_layers_m3_gate {
 
         // Each component floors at 0 alone: a negative return never eats the printed face.
         let mut floored = game("r116-floor");
-        let lone = put(&mut floored, PROJECTOR, slot(P1, Row::Units, 1)); // sets +5/+5
+        let lone = put(&mut floored, PROJECTOR, unit_slot(P1, 1)); // sets +5/+5
         let mut all = scripts::registered_scripts();
         all.insert(
             PROJECTOR.to_string(),
@@ -2648,7 +2648,7 @@ mod spec_11_r117_r118_pausing_the_play_pipeline_m3_gate {
 
         // A trap prompts mid-play: one owed item, the pipeline's.
         let mut state = playing("r117-pause");
-        put(&mut state, ASK_TRAP, slot(P2, Row::Backrow, 1));
+        put(&mut state, ASK_TRAP, back_slot(P2, 1));
         let card = must(
             in_hand(&mut state, CRIER, P1, 1).into_iter().next(),
             "a Cry unit in hand",
@@ -2701,7 +2701,7 @@ mod spec_11_r117_r118_pausing_the_play_pipeline_m3_gate {
     #[test]
     fn r118_lets_a_traps_prompt_interrupt_a_play_without_eating_its_cry_which_still_fires_exactly_once() {
         let mut state = playing("r118-cry-survives");
-        put(&mut state, ASK_TRAP, slot(P2, Row::Backrow, 1));
+        put(&mut state, ASK_TRAP, back_slot(P2, 1));
         let card = must(
             in_hand(&mut state, CRIER, P1, 1).into_iter().next(),
             "a Cry unit in hand",
@@ -2723,7 +2723,7 @@ mod spec_11_r117_r118_pausing_the_play_pipeline_m3_gate {
         assert_eq!(notes(&answered), vec!["answered", "cry"]);
         assert!(answered.work.is_empty());
         assert_eq!(
-            zones::card_at(&answered, slot(P1, Row::Units, 1)).map(|placed| placed.def_id.clone()),
+            zones::card_at(&answered, unit_slot(P1, 1)).map(|placed| placed.def_id.clone()),
             Some(CRIER.to_string())
         );
         assert!(act_result_as(&answered, P1, ActionBody::EndTurn).error.is_none());
@@ -2739,7 +2739,7 @@ mod spec_11_r117_r118_pausing_the_play_pipeline_m3_gate {
 
         // R17's "the Cry is lost" is only when the card left the field.
         let mut eaten = playing("r118-cry-lost");
-        put(&mut eaten, EAT_TRAP, slot(P2, Row::Backrow, 1));
+        put(&mut eaten, EAT_TRAP, back_slot(P2, 1));
         let doomed = must(
             in_hand(&mut eaten, CRIER, P1, 1).into_iter().next(),
             "a Cry unit in hand",
@@ -2752,7 +2752,7 @@ mod spec_11_r117_r118_pausing_the_play_pipeline_m3_gate {
         assert!(after.error.is_none());
         assert!(after.state.pending.is_none());
         assert_eq!(notes(&after.state), vec!["eaten"]);
-        assert!(zones::card_at(&after.state, slot(P1, Row::Units, 1)).is_none());
+        assert!(zones::card_at(&after.state, unit_slot(P1, 1)).is_none());
         assert!(after.state.work.is_empty());
     }
 }
@@ -2765,7 +2765,7 @@ mod spec_11_r122_r123_answering_a_prompt_and_a_declared_tribute_m3_gate {
     #[test]
     fn r122_has_the_answering_action_finish_what_the_prompt_interrupted_even_driven_without_the_reducer() {
         let mut state = playing("r122-answer-drains");
-        put(&mut state, ASK_ON_PLAY, slot(P2, Row::Backrow, 1));
+        put(&mut state, ASK_ON_PLAY, back_slot(P2, 1));
         let spell = must(
             in_hand(&mut state, SPELL_CRIER, P1, 1).into_iter().next(),
             "a Spell in hand",
@@ -2855,8 +2855,8 @@ mod spec_11_r122_r123_answering_a_prompt_and_a_declared_tribute_m3_gate {
         );
         assert_eq!(play(&state, json!({})), Some(needs.clone()));
 
-        let one = put(&mut state, BODY, slot(P1, Row::Units, 1));
-        let two = put(&mut state, BODY, slot(P1, Row::Units, 2));
+        let one = put(&mut state, BODY, unit_slot(P1, 1));
+        let two = put(&mut state, BODY, unit_slot(P1, 2));
 
         // Both halves travel: `tributes` the cost, `targets` the choice.
         assert_eq!(
@@ -2904,7 +2904,7 @@ mod spec_11_r122_r123_answering_a_prompt_and_a_declared_tribute_m3_gate {
         assert_eq!(offered_picks, expected_picks);
 
         // A Sheep counts 2 (§3.2): one pays the cost, the pick a single unit.
-        let woolly = put(&mut state, SHEEP, slot(P1, Row::Units, 3));
+        let woolly = put(&mut state, SHEEP, unit_slot(P1, 3));
         assert_eq!(play_choices::tribute_value_of(&state, &woolly), 2);
         assert!(play_choices::legal_tribute_sets(&state, P1, &card).contains(&vec![woolly.id.clone()]));
         assert_eq!(
@@ -2917,9 +2917,9 @@ mod spec_11_r122_r123_answering_a_prompt_and_a_declared_tribute_m3_gate {
 
         // The script reads `ctx.targets[0]`, as #22 does.
         let mut running = game("r123-script-reads");
-        put(&mut running, LOG_CARD, slot(P1, Row::Backrow, NOTE_LANE));
-        let eater = put(&mut running, CUBE, slot(P1, Row::Units, 1));
-        let eaten = put(&mut running, BODY, slot(P1, Row::Units, 2));
+        put(&mut running, LOG_CARD, back_slot(P1, NOTE_LANE));
+        let eater = put(&mut running, CUBE, unit_slot(P1, 1));
+        let eaten = put(&mut running, BODY, unit_slot(P1, 2));
         let cry = scripts::scripts_for(&running, CUBE).base.cry.clone();
         with_sink(&mut running, |sink| {
             let mut ctx = resolve::make_context(
@@ -2999,9 +2999,9 @@ mod spec_11_r124_r125_hero_armor_m3_gate {
         // Step 3's cap is a *ceiling*: two such cards give the smaller.
         let mut capped = game("r124-cap-mins");
         capped.players.p2.hero.armor = 0;
-        put(&mut capped, GUARD, slot(P2, Row::Backrow, 1)); // base: cap 4
+        put(&mut capped, GUARD, back_slot(P2, 1)); // base: cap 4
         assert_eq!(damage::hero_damage_cap(&capped, P2), Some(ANTI_ONESHOT_CAP.base));
-        put_radiant(&mut capped, GUARD, slot(P2, Row::Backrow, 2)); // radiant: cap 3
+        put_radiant(&mut capped, GUARD, back_slot(P2, 2)); // radiant: cap 3
         assert_eq!(
             damage::hero_damage_cap(&capped, P2),
             Some(ANTI_ONESHOT_CAP.radiant)
@@ -3020,9 +3020,9 @@ mod spec_11_r124_r125_hero_armor_m3_gate {
             let mut state = game(seed);
             state.players.p2.hero.armor = 0;
             if radiant {
-                put_radiant(&mut state, GUARD, slot(P2, Row::Backrow, 1));
+                put_radiant(&mut state, GUARD, back_slot(P2, 1));
             } else {
-                put(&mut state, GUARD, slot(P2, Row::Backrow, 1));
+                put(&mut state, GUARD, back_slot(P2, 1));
             }
             assert_eq!(damage::hero_damage_cap(&state, P2), Some(cap));
             for (hit, dealt) in [(cap - 1, cap - 1), (cap, cap), (cap + 1, cap)] {
@@ -3093,7 +3093,7 @@ mod spec_11_r124_r125_hero_armor_m3_gate {
         // Step 3's cap clamps fatigue too.
         let mut capped = game("r125-capped");
         capped.players.p1.library = vec![];
-        put_radiant(&mut capped, GUARD, slot(P1, Row::Backrow, 1)); // cap 3
+        put_radiant(&mut capped, GUARD, back_slot(P1, 1)); // cap 3
         let mut capped_sink = Bench::new(&capped);
         capped.players.p1.fatigue_count = 8; // the next empty draw is the 9th
         let before_cap = capped.players.p1.hero.health;
@@ -3128,7 +3128,7 @@ mod spec_11_r126_r127_delayed_continuations_m3_gate {
     /// The note log and a delayed effect due at p1's next turn start.
     fn scheduled(seed: &str, resume: Resume) -> (GameState, Bench) {
         let mut state = game(seed);
-        put(&mut state, LOG_CARD, slot(P1, Row::Backrow, NOTE_LANE));
+        put(&mut state, LOG_CARD, back_slot(P1, NOTE_LANE));
         let mut sink = Bench::new(&state);
         sink.run(&mut state, |engine| {
             modifiers::schedule_delayed(
@@ -3157,7 +3157,7 @@ mod spec_11_r126_r127_delayed_continuations_m3_gate {
             data: IndexMap::new(),
         };
         let (mut state, mut sink) = scheduled("r126-hook", card.clone());
-        let holder = put(&mut state, DELAYED_HOOK_CARD, slot(P1, Row::Units, 1));
+        let holder = put(&mut state, DELAYED_HOOK_CARD, unit_slot(P1, 1));
         let delay = must(state.delayed.first().cloned(), "the delay");
         state.delayed[0] = DelayedEffect {
             resume: Resume {
@@ -3184,7 +3184,7 @@ mod spec_11_r126_r127_delayed_continuations_m3_gate {
             data: IndexMap::new(),
         };
         let (mut state, mut sink) = scheduled("r126-step", card.clone());
-        let holder = put(&mut state, DELAYED_STEP_CARD, slot(P1, Row::Units, 1));
+        let holder = put(&mut state, DELAYED_STEP_CARD, unit_slot(P1, 1));
         let delay = must(state.delayed.first().cloned(), "the delay");
         state.delayed[0] = DelayedEffect {
             resume: Resume {
@@ -3227,7 +3227,7 @@ mod spec_11_r126_r127_delayed_continuations_m3_gate {
 
         // The work path resolves it alike (R127, §9.3).
         let mut other = game("r127-work-path");
-        put(&mut other, LOG_CARD, slot(P1, Row::Backrow, NOTE_LANE));
+        put(&mut other, LOG_CARD, back_slot(P1, NOTE_LANE));
         let mut work_sink = Bench::new(&other);
         assert!(work_sink.run(&mut other, |engine| {
             prompts::run_resume(
@@ -3245,9 +3245,9 @@ mod spec_11_r126_r127_delayed_continuations_m3_gate {
     #[test]
     fn r127_resolves_a_delayed_continuation_whose_instance_has_since_ceased_to_exist() {
         let mut state = game("r127-instance-gone");
-        put(&mut state, LOG_CARD, slot(P1, Row::Backrow, NOTE_LANE));
+        put(&mut state, LOG_CARD, back_slot(P1, NOTE_LANE));
         let mut sink = Bench::new(&state);
-        let mut scheduler = put(&mut state, GHOST_CARD, slot(P1, Row::Backrow, 1));
+        let mut scheduler = put(&mut state, GHOST_CARD, back_slot(P1, 1));
         let mut data = IndexMap::new();
         data.insert("carried".to_string(), json!("payload"));
         let resume = Resume {
@@ -3296,12 +3296,12 @@ mod spec_11_r128_r130_sweeps_fizzles_and_lucky_m3_gate {
     {
         let mut state = game("r128-sweep");
         let mine = vec![
-            put(&mut state, BODY, slot(P1, Row::Units, 1)),
-            put(&mut state, BODY, slot(P1, Row::Units, 3)),
+            put(&mut state, BODY, unit_slot(P1, 1)),
+            put(&mut state, BODY, unit_slot(P1, 3)),
         ];
         let theirs = vec![
-            put(&mut state, BODY, slot(P2, Row::Units, 2)),
-            put(&mut state, BODY, slot(P2, Row::Units, 4)),
+            put(&mut state, BODY, unit_slot(P2, 2)),
+            put(&mut state, BODY, unit_slot(P2, 4)),
         ];
 
         let mut sink = Bench::new(&state);
@@ -3323,8 +3323,8 @@ mod spec_11_r128_r130_sweeps_fizzles_and_lucky_m3_gate {
         // With p2 active the order reverses (R68).
         let mut flipped = game("r128-sweep-flipped");
         flipped.active = P2;
-        let flipped_mine = vec![put(&mut flipped, BODY, slot(P1, Row::Units, 1))];
-        let flipped_theirs = vec![put(&mut flipped, BODY, slot(P2, Row::Units, 2))];
+        let flipped_mine = vec![put(&mut flipped, BODY, unit_slot(P1, 1))];
+        let flipped_theirs = vec![put(&mut flipped, BODY, unit_slot(P2, 2))];
         let mut flipped_sink = Bench::new(&flipped);
         apply_as(
             &mut flipped_sink,
@@ -3341,8 +3341,8 @@ mod spec_11_r128_r130_sweeps_fizzles_and_lucky_m3_gate {
 
         // Targets fix as the effect begins: a unit swept to 0 still gets its instance; the check waits (R59).
         let mut lethal = game("r128-sweep-lethal");
-        let doomed = put(&mut lethal, FRAIL, slot(P1, Row::Units, 1)); // 1/3
-        let after = put(&mut lethal, BODY, slot(P1, Row::Units, 2));
+        let doomed = put(&mut lethal, FRAIL, unit_slot(P1, 1)); // 1/3
+        let after = put(&mut lethal, BODY, unit_slot(P1, 2));
         let mut lethal_sink = Bench::new(&lethal);
         apply_as(
             &mut lethal_sink,
@@ -3358,7 +3358,7 @@ mod spec_11_r128_r130_sweeps_fizzles_and_lucky_m3_gate {
         );
         assert!(layers::unit_view(&lethal, &live(&lethal, &doomed)).health <= 0);
         assert_eq!(
-            zones::card_at(&lethal, slot(P1, Row::Units, 1)).map(|card| card.id.clone()),
+            zones::card_at(&lethal, unit_slot(P1, 1)).map(|card| card.id.clone()),
             Some(doomed.id.clone())
         ); // still there: no state check yet
     }
@@ -3418,7 +3418,7 @@ mod spec_11_r128_r130_sweeps_fizzles_and_lucky_m3_gate {
 
         // R130 and R32: a coin-stat effect pays on both faces, so Lucky does nothing: one draw per coin.
         let mut state = game("r130-coins");
-        let target = put(&mut state, BODY, slot(P1, Row::Units, 1));
+        let target = put(&mut state, BODY, unit_slot(P1, 1));
         let mut sink = Bench::new(&state);
         let before = sink.rng.cursor();
         apply_as(
@@ -3454,7 +3454,7 @@ mod spec_11_r131_r136_layer_2_pools_grades_and_event_windows_m3_gate {
     #[test]
     fn r131_never_counts_felinor_fiender_itself_even_when_it_carries_the_felinor_tag() {
         let mut state = game("r131-self");
-        let me = put(&mut state, FIENDER, slot(P1, Row::Units, 1)); // 5/7
+        let me = put(&mut state, FIENDER, unit_slot(P1, 1)); // 5/7
 
         // The premise: its def carries the tag.
         assert!(
@@ -3467,7 +3467,7 @@ mod spec_11_r131_r136_layer_2_pools_grades_and_event_windows_m3_gate {
         assert_eq!(view(&state, &me).max_health, 7);
 
         // A second Fiender counts its printed and buffed stats, never its layer-2 total.
-        let second = put(&mut state, FIENDER, slot(P1, Row::Units, 2)); // 5/7
+        let second = put(&mut state, FIENDER, unit_slot(P1, 2)); // 5/7
         assert_eq!(buffed_attack(&state, &second), 5);
         assert_eq!(view(&state, &me).attack, 5 + 5);
         assert_eq!(view(&state, &second).attack, 5 + 5);
@@ -3475,16 +3475,16 @@ mod spec_11_r131_r136_layer_2_pools_grades_and_event_windows_m3_gate {
         assert_ne!(view(&state, &me).attack, 5 + 10);
 
         // An enemy Felinor is not "your Felinors".
-        put(&mut state, FELINOR, slot(P2, Row::Units, 1));
+        put(&mut state, FELINOR, unit_slot(P2, 1));
         assert_eq!(view(&state, &me).attack, 5 + 5);
     }
 
     #[test]
     fn r132_applies_r39s_floor_to_each_stats_combined_total_not_per_felinor_and_not_across_the_two_stats() {
         let mut state = game("r132-floor");
-        let me = put(&mut state, FIENDER, slot(P1, Row::Units, 1)); // 5/7
-        let plus = put(&mut state, FELINOR, slot(P1, Row::Units, 2)); // 3/10
-        let minus = put(&mut state, FELINOR, slot(P1, Row::Units, 3)); // 3/10
+        let me = put(&mut state, FIENDER, unit_slot(P1, 1)); // 5/7
+        let plus = put(&mut state, FELINOR, unit_slot(P1, 2)); // 3/10
+        let minus = put(&mut state, FELINOR, unit_slot(P1, 3)); // 3/10
         live_mut(&mut state, &plus).buffs = AttackHealth { attack: 4, health: 0 };
         live_mut(&mut state, &minus).buffs = AttackHealth {
             attack: -5,
@@ -3514,8 +3514,8 @@ mod spec_11_r131_r136_layer_2_pools_grades_and_event_windows_m3_gate {
     #[test]
     fn r133_weights_a_card_played_twice_in_one_turn_once_because_the_pool_is_the_set_of_cards_played() {
         let mut state = game("r133-pool");
-        let card = put(&mut state, BODY, slot(P1, Row::Units, 1));
-        let mut other = put(&mut state, FRAIL, slot(P1, Row::Units, 2));
+        let card = put(&mut state, BODY, unit_slot(P1, 1));
+        let mut other = put(&mut state, FRAIL, unit_slot(P1, 2));
 
         // The premise: `playedIds` has one entry per play.
         state.players.p1.turn_log.played_ids = vec![card.id.clone(), other.id.clone(), card.id.clone()];
@@ -3548,7 +3548,7 @@ mod spec_11_r131_r136_layer_2_pools_grades_and_event_windows_m3_gate {
     fn r134_keeps_a_grade_counter_on_the_instance_through_a_change_of_control_and_reads_the_new_controllers_turn_log()
      {
         let mut state = game("r134-grade");
-        let index = put(&mut state, LOG_CARD, slot(P1, Row::Backrow, 1));
+        let index = put(&mut state, LOG_CARD, back_slot(P1, 1));
         live_mut(&mut state, &index).counters.grade = Some(2); // grade D: it needs 2 plays to rise
 
         assert_eq!(grade_of(&live(&state, &index)), 2);
@@ -3637,8 +3637,8 @@ mod spec_11_r131_r136_layer_2_pools_grades_and_event_windows_m3_gate {
     fn r136_gives_a_script_its_own_event_window_so_an_earlier_event_in_the_same_action_is_not_its_own() {
         // Control: with no `summoned` listed the filter compels nobody; the event causes the failure below.
         let mut quiet = game("r136-control");
-        put(&mut quiet, BODY, slot(P1, Row::Units, 1));
-        let quiet_victim = put(&mut quiet, BODY, slot(P2, Row::Units, 1));
+        put(&mut quiet, BODY, unit_slot(P1, 1));
+        let quiet_victim = put(&mut quiet, BODY, unit_slot(P2, 1));
         let mut quiet_sink = Bench::new(&quiet);
         apply_as(
             &mut quiet_sink,
@@ -3652,8 +3652,8 @@ mod spec_11_r131_r136_layer_2_pools_grades_and_event_windows_m3_gate {
         assert!(attackers_declared(&quiet_sink.events).is_empty());
 
         let mut state = game("r136-window");
-        let earlier = put(&mut state, BODY, slot(P1, Row::Units, 1));
-        let victim = put(&mut state, BODY, slot(P2, Row::Units, 1));
+        let earlier = put(&mut state, BODY, unit_slot(P1, 1));
+        let victim = put(&mut state, BODY, unit_slot(P2, 1));
         let mut sink = Bench::new(&state);
 
         // An earlier effect summoned a unit, so its `summoned` is listed.
@@ -3729,7 +3729,7 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
     /// P1's trap in backrow zone 3, fired by P2's play, recorded as `reduce` would: state, trap, `trapFired`.
     fn fired_bare_trap(seed: &str) -> (GameState, CardInstance, GameEvent) {
         let mut state = game(seed);
-        let trap = put(&mut state, BARE_TRAP, slot(P1, Row::Backrow, 3));
+        let trap = put(&mut state, BARE_TRAP, back_slot(P1, 3));
         let mut sink = Bench::new(&state);
         assert_eq!(
             sink.run(&mut state, |engine| traps::fire_traps_for(engine, &played(P2)))
@@ -3747,7 +3747,7 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
     /// P1's Field Trap in backrow 1, fired at P1's turn end; face-up already if `face_up` (R2657001).
     fn fired_window_trap(seed: &str, face_up: bool) -> (GameState, CardInstance, GameEvent) {
         let mut state = game(seed);
-        let trap = put(&mut state, WINDOW_TRAP, slot(P1, Row::Backrow, 1));
+        let trap = put(&mut state, WINDOW_TRAP, back_slot(P1, 1));
         if face_up {
             live_mut(&mut state, &trap).face_up = Some(true);
         }
@@ -3778,8 +3778,8 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
     #[test]
     fn r150_keeps_a_stat_floor_off_each_contributor_of_a_summing_read_leaving_it_on_the_combined_total() {
         let mut state = game("r150-contributor-floor");
-        let summer = put(&mut state, FIENDER, slot(P1, Row::Units, 1)); // 5/7
-        let donor = put(&mut state, FELINOR, slot(P1, Row::Units, 2)); // printed 3/10
+        let summer = put(&mut state, FIENDER, unit_slot(P1, 1)); // 5/7
+        let donor = put(&mut state, FELINOR, unit_slot(P1, 2)); // printed 3/10
         let view = |state: &GameState, card: &CardInstance| layers::unit_view(state, &live(state, card));
 
         // The control: layer 4 sees permanent buffs.
@@ -3816,7 +3816,7 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
     fn r154_r2734000_carries_the_traps_row_and_lane_on_trapfired_and_names_it_to_both_seats_in_its_graveyard()
     {
         let mut state = game("r154-trap-lane");
-        let trap = put(&mut state, BARE_TRAP, slot(P1, Row::Backrow, 3));
+        let trap = put(&mut state, BARE_TRAP, back_slot(P1, 3));
         let mut sink = Bench::new(&state);
         assert_eq!(
             sink.run(&mut state, |engine| traps::fire_traps_for(engine, &played(P2)))
@@ -3857,7 +3857,7 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
     #[test]
     fn r763_r2734000_hides_a_fired_trap_from_both_seats_once_it_is_shuffled_into_a_library() {
         let mut state = game("r763-trap-to-library");
-        let trap = put(&mut state, BARE_TRAP, slot(P1, Row::Backrow, 3));
+        let trap = put(&mut state, BARE_TRAP, back_slot(P1, 3));
         let mut sink = Bench::new(&state);
         assert_eq!(
             sink.run(&mut state, |engine| traps::fire_traps_for(engine, &played(P2)))
@@ -3939,7 +3939,7 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
     #[test]
     fn r2734000_r227_a_fired_field_trap_gone_back_face_down_reads_as_the_sentinel_to_the_other_seat_again() {
         let mut state = game("r2734000-face-down-again");
-        let trap = put(&mut state, WINDOW_TRAP, slot(P1, Row::Backrow, 1));
+        let trap = put(&mut state, WINDOW_TRAP, back_slot(P1, 1));
         record_board_snapshot(&mut state);
         let raw = fire_at_turn_end(&mut state, &trap, "r2734000-fired");
         // Face-up in its zone, it is named to both seats.
@@ -3950,7 +3950,7 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
         let mut sink = Bench::new(&state);
         sink.run(&mut state, |engine| restore_board(engine, P1, 1, &[P1]));
         let back = must(
-            zones::card_at(&state, slot(P1, Row::Backrow, 1)).cloned(),
+            zones::card_at(&state, back_slot(P1, 1)).cloned(),
             "the trap, back face-down",
         );
         assert_ne!(back.id, trap.id);
@@ -4001,7 +4001,7 @@ mod spec_11_r138_r140_and_r152_plays_limits_and_lockouts_m3_gate {
     fn r138_counts_a_cast_permanent_with_no_zone_as_played_resolves_it_and_sends_it_to_the_graveyard() {
         // The control: with a free zone the cast lands.
         let mut roomy = game("r138-control");
-        put(&mut roomy, LOG_CARD, slot(P1, Row::Backrow, NOTE_LANE));
+        put(&mut roomy, LOG_CARD, back_slot(P1, NOTE_LANE));
         let mut roomy_sink = Bench::new(&roomy);
         let lands = must(
             in_hand(&mut roomy, CRIER, P1, 1).into_iter().next(),
@@ -4014,9 +4014,9 @@ mod spec_11_r138_r140_and_r152_plays_limits_and_lockouts_m3_gate {
         assert_eq!(notes(&roomy), vec!["cry"]);
 
         let mut state = game("r138-no-zone");
-        put(&mut state, LOG_CARD, slot(P1, Row::Backrow, NOTE_LANE));
+        put(&mut state, LOG_CARD, back_slot(P1, NOTE_LANE));
         for lane in [1, 2, 3, 4, 5] {
-            put(&mut state, BODY, slot(P1, Row::Units, lane));
+            put(&mut state, BODY, unit_slot(P1, lane));
         }
         assert_eq!(zones::active_units_of(&state, P1).len(), 5);
 
@@ -4043,7 +4043,7 @@ mod spec_11_r138_r140_and_r152_plays_limits_and_lockouts_m3_gate {
     #[test]
     fn r139_lapses_a_once_per_turn_limit_at_the_turn_boundary_so_a_later_turn_is_told_whose_turn_it_is() {
         let mut state = game("r139-lapse");
-        let card = put(&mut state, HEROIC, slot(P1, Row::Backrow, 1));
+        let card = put(&mut state, HEROIC, back_slot(P1, 1));
         live_mut(&mut state, &card)
             .memory
             .insert(POWER_KEY.to_string(), json!("burn")); // X 1
@@ -4107,7 +4107,7 @@ mod spec_11_r138_r140_and_r152_plays_limits_and_lockouts_m3_gate {
         // Fill every unit zone; a named occupied zone is still legal, the refusal Stack lifts (§3.2, R64).
         let occupants: Vec<CardInstance> = [1, 2, 3, 4, 5]
             .into_iter()
-            .map(|lane| put(&mut state, BODY, slot(P1, Row::Units, lane)))
+            .map(|lane| put(&mut state, BODY, unit_slot(P1, lane)))
             .collect();
         assert_eq!(occupants.len(), 5);
         assert_eq!(play(&state, Some(2)), None);
@@ -4129,10 +4129,10 @@ mod spec_11_r138_r140_and_r152_plays_limits_and_lockouts_m3_gate {
         // Lane 1 accepts a *named* Stack play; the convenience path does not.
         assert_eq!(
             zones::first_free_zone(&state, P1, Row::Units),
-            Some(slot(P1, Row::Units, 4))
+            Some(unit_slot(P1, 4))
         );
         assert_eq!(
-            zones::card_at(&state, slot(P1, Row::Units, 1)).map(|card| card.def_id.clone()),
+            zones::card_at(&state, unit_slot(P1, 1)).map(|card| card.def_id.clone()),
             Some(BODY.to_string())
         );
     }
@@ -4243,7 +4243,7 @@ mod spec_11_r151_and_r153_arrivals_and_zone_gated_hooks_m3_gate {
         let mut state = game("r153-zone-hooks");
 
         // The control: on the field all three hooks answer.
-        let on_field = put(&mut state, ZONE_HOOKS, slot(P1, Row::Backrow, 1));
+        let on_field = put(&mut state, ZONE_HOOKS, back_slot(P1, 1));
         let holders = |state: &GameState, hook: HookName| -> Vec<String> {
             triggers::trigger_holders_with_hook(state, hook, None)
                 .iter()
@@ -4296,7 +4296,7 @@ mod spec_11_r155_the_return_to_hand_flag_m3_gate {
     #[test]
     fn r155_flags_a_spell_that_asks_to_return_as_step_7_lands_it_in_the_graveyard_and_clears_it_that_turn() {
         let mut state = game("r155-flag");
-        put(&mut state, LOG_CARD, slot(P1, Row::Backrow, NOTE_LANE));
+        put(&mut state, LOG_CARD, back_slot(P1, NOTE_LANE));
         let mut sink = Bench::new(&state);
 
         // A cast lands as a play does (R70), so §10.5 step 7 flags it.

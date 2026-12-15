@@ -23,6 +23,7 @@ import {
   edgeCachedRead,
   endBody,
   forServer,
+  isAdminPath,
   isEdgeCachedRead,
   isLoadingCheck,
   isModulePath,
@@ -83,6 +84,7 @@ interface LibraryClock {
 }
 
 function finiteOrNull(value: unknown): number | null {
+  // Stryker disable next-line ConditionalExpression: Number.isFinite never converts its argument, so it is false for every value that is no number and the typeof test as true answers the same; the typeof is there to narrow value for the type checker. The awake tests hold the rest of the condition.
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
@@ -270,7 +272,8 @@ export class Server extends Container<Env> {
   async sweepDaily(): Promise<number | null> {
     if (!this.ctx.container?.running) {
       const at = await this.keptNextDue();
-      if (at !== undefined && (at === null || at > Date.now())) {
+      // A time still to come, or nothing due until a request (null); none kept (undefined) wakes it.
+      if (typeof at === "number" ? at > Date.now() : at === null) {
         console.log("server.daily_sweep.asleep", at);
         return null;
       }
@@ -485,13 +488,14 @@ function ownAnswer(body: string, status: number): Response {
   return new Response(body, { status, headers });
 }
 
-/** #6022: `AWAKE_PATH` only `viaAdmin`. */
+/** The dashboard's API (`ADMIN_PREFIX`, `AWAKE_PATH` among it) only `viaAdmin`. */
 async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmin: boolean): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (isModulePath(pathname)) return precompressedModule(await env.ASSETS.fetch(request));
+  // Only through the dashboard's binding, behind Cloudflare Access; the public hostnames start nothing for it.
+  if (!viaAdmin && isAdminPath(pathname)) return notFound();
   // #6022: no server route, so before the gate.
   if (pathname === AWAKE_PATH) {
-    if (!viaAdmin) return notFound();
     if (request.method !== "GET") {
       const refusal = ownAnswer("Method not allowed", 405);
       refusal.headers.set("Allow", "GET");
@@ -523,7 +527,7 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmi
   return server(env).fetch(forServer(request));
 }
 
-/** #6022: only the dashboard's binding reaches a named entrypoint; it adds `AWAKE_PATH`. */
+/** #6022: only the dashboard's binding reaches a named entrypoint; it adds the dashboard's API (`ADMIN_PREFIX`), `AWAKE_PATH` among it. */
 export class Admin extends WorkerEntrypoint<Env> {
   override fetch(request: Request): Promise<Response> {
     return handle(request, this.env, this.ctx, true);

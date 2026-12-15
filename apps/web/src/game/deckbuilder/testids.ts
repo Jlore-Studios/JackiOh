@@ -52,6 +52,12 @@ export const DECK_PATCH_BADGE = "deck-patch-badge";
 
 export const DECK_PATCH_CARDS = "deck-patch-cards";
 
+/** R2097000: the notice that the newest patch's changes didn't load (`role=alert`), on a row or in the editor; `data-deck`. */
+export const DECK_PATCH_ERROR = "deck-patch-error";
+
+/** Its Try again button; `data-deck`. */
+export const DECK_PATCH_RETRY = "deck-patch-retry";
+
 /** R2097000: one card the newest patch changed of a deck, `data-card` its id. */
 export function deckPatchCardId(cardId: string): string {
   return `deck-patch-card-${cardId}`;

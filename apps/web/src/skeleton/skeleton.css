@@ -121,6 +121,33 @@
   width: 60%;
 }
 
+/* R7482000: a control's, one pill a hit target high and as wide as its word, which it holds unseen; no mark,
+   which would crowd a pill. The bar it stands in gives it its control's padding and type (top-bar.css). */
+.skeleton[data-variant="control"] {
+  flex: none;
+  width: auto;
+}
+
+.skeleton[data-variant="control"] .skeleton__blocks {
+  padding: 0;
+}
+
+.skeleton[data-variant="control"] .skeleton__blocks::before {
+  content: none;
+}
+
+.skeleton__control {
+  display: flex;
+  align-items: center;
+  min-height: var(--hit-min);
+  border-radius: var(--radius-pill);
+}
+
+.skeleton__word {
+  visibility: hidden;
+  white-space: nowrap;
+}
+
 /* The sheen is one band, drawn once on each block's `::after` and slid across it by transform alone
    (R3608000); the block clips it. The blocks are positioned for that, so the mark above (`.skeleton`
    isolates its layers) takes a layer of its own to stay over them. */

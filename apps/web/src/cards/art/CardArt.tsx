@@ -84,6 +84,14 @@ export type CardArtProps = {
   /** Avoid parsing art for grid cards scrolled past (near.ts); use the theme sky until near. */
   lazy?: boolean;
   /**
+   * #7458: an in-play face's delivered file loads with the board (`loading="eager"`) instead of as the
+   * window scrolls near. Off by default, so a grid, dialog, preview, sheet or log face keeps today's
+   * `loading="lazy"` without touching it.
+   */
+  eagerArt?: boolean;
+  /** #7458: the fetch priority of the delivered file, alongside `loading="eager"`; absent by default. */
+  fetchPriority?: "high" | "low" | "auto";
+  /**
    * R2249000: a Starship in play (`FaceModel.starship`) wears its own art, never its fused definition's; R3333000: drawn
    * from the pieces it lists, oldest first.
    */
@@ -164,6 +172,8 @@ export function CardArt({
   manifest = ART_MANIFEST,
   className,
   lazy = false,
+  eagerArt = false,
+  fetchPriority,
   starship = null,
   anomaly: held = null,
   motion = null,
@@ -231,7 +241,8 @@ export function CardArt({
           className="cf-art-img"
           src={src}
           alt=""
-          loading="lazy"
+          loading={eagerArt ? "eager" : "lazy"}
+          fetchPriority={fetchPriority}
           decoding="async"
           draggable={false}
           onError={() => setFailedSrc(src)}

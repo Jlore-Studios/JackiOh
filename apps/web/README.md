@@ -220,9 +220,10 @@ The dungeon map's node icons are drawn SVGs (`dungeon/map/NodeIcon.tsx`): single
 anywhere under `dungeon/`, held by `dungeon/noEmoji.test.ts`; add a node kind's glyph there, never a
 character.
 
-A menu panel waiting on a read draws a skeleton, `skeleton/Skeleton.tsx` (R2115000), in one of four
-shapes: a card `grid`, list `rows`, `table` rows or a generic `panel`, each a fixed number of blocks
-and never a count from the read. The sentence it printed stays as a visually hidden `role="status"`
+A menu panel waiting on a read draws a skeleton, `skeleton/Skeleton.tsx` (R2115000), in one of five
+shapes: a card `grid`, list `rows`, `table` rows, a generic `panel` or a top-bar `control`'s pill, each a fixed number of blocks
+and never a count from the read. The `control` is Home's Account while the account loads (R7482000): one pill, no mark,
+as wide as its word, which it holds unseen, and sized by `routes/top-bar.css` as the text pill it stands for. The sentence it printed stays as a visually hidden `role="status"`
 line with the same testid, and the blocks are `aria-hidden`. The blocks shimmer only under
 `data-motion="full"` (the OS's preference and the settings panel's both stop it) and sit inside a
 root that clips them, so the one-screen rule holds. Over them the blocks' layer draws the JackiOh
@@ -379,6 +380,14 @@ within `FX_PHONE_LAYER_BUDGET_MB` (`budgetTakeover`, from `layers.ts`'s tables).
 that fits: merged, then without its art, then without its stage, and at the least its dark and its sweep. No other cue is
 reduced. `fx/layerBudget.test.ts` estimates every DOM cue kind from `fx.css` (`src/test/layerEstimate.ts`) and holds the
 tables to it per pull request; `e2e/cypress/component/fx-phone-layers.cy.tsx` measures the phone scenes at 3x daily.
+
+**Win pieces** (R7053000, R7053001): every card whose effect wins the game (or makes its controller lose) has a piece of
+its own in `fx/wins/`, its key in `winCards.json` (catalog id to key), its shape and colors in `WIN_PIECES` and its
+planner in `WIN_PLANNERS`, no two alike. When `gameOver` names the card (`wonBy`), `winClaim` (first in `Game.tsx`'s claim
+chain) holds the `gameOver` entry for the piece as a beat of its own (`ownBeat`, outside `SET_PIECES_PER_ACTION`) and
+`WIN_LAND_MS` more, `planWin` (in `planFx`) draws it, and the result overlay shows when the queue settles after it. Big
+moments "short" shortens it; "off", Reduce motion and the effects off hold nothing, so the overlay shows at once. The
+tools' acceptance test fails when a card script's code can win and its id is not in `winCards.json`.
 
 ## Three flows at the table
 
@@ -654,7 +663,9 @@ its own host, since the server shares the site's origin. Beyond those the CSP le
 Identity Services, Google's own sign-in button on `/login` (R2983000): its script
 (`https://accounts.google.com/gsi/client`) and, under `https://accounts.google.com/gsi/`, its frames,
 styles and requests (`connect-src` names it beside Supabase). `scripts/check-production-bundle.mjs`
-(`--staging` for staging's) refuses a bundle that would deploy without its settings or that CSP.
+(`--staging` for staging's) refuses a bundle that would deploy without its settings or that CSP, or
+that holds what only a development build carries: a Cypress handle on `window` (`__jackioh…`) or an e2e
+storage key (`jackioh.e2e.…`, the fixtures' session among them, R632).
 
 The tests share their support in `src/test/`: `setup.ts` patches jsdom's gaps (`matchMedia`,
 `scrollTo` and a `PointerEvent` that keeps `pointerType`) and loads the engine before any test file;
@@ -1183,7 +1194,8 @@ snapshot's `watchers`). While any modifier is live on either side, the rail carr
   screen while both boards show, and below 600px the toggle hides and the board falls back to one
   with the portal flipping: the rail rides whichever board the portal names, so the one drawn
   always carries it;
-- the ping wheel on a hovered or inspected card offers the five pings; a received ping plays its
+- the ping wheel on a hovered or inspected card offers the five pings, each printing what it sends on a
+  touch screen (#7433); a received ping plays its
   sound, marks its card for `PING_SHOW_MS` on either view and flashes the portal when the card is on
   the other view (SPEC §13.10). A Duos board deals no emote hand and draws no aim arrow.
 - on a live game's result, Play again (`duos-result-again`, R2092000) sends this seat's offer
@@ -1583,6 +1595,8 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   so a screen that does not wait for it (the landing, the shop, `/replays`) draws a face only through
   `useEngineReady` or `WhenEngineReady` (`src/wasm/`), the way the landing's fan, "Your table" showcase and
   the shop's pack reveal do; `routes/engine-gate.test.tsx` holds the landing to it with a played game's stats.
+  A failed load shows `EngineFailedNotice` in the face's place, whose Try again asks again in every reader
+  (`useEngineLoad`, #7429); a reader with a plain stand-in (`useEngineReady`) keeps it.
   The scene kits and both recipe tables load in a chunk beside the module (#4222:
   `src/cards/art/sceneLoader.ts`): `EngineGate` and `useEngineReady` wait for both before a face draws,
   and `test/setup.ts` installs the tables synchronously. The cosmetic offers (`COSMETIC_OFFERS`, each

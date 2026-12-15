@@ -2708,6 +2708,44 @@ mod tests {
         );
     }
 
+    /// `.github/workflows/sweep.yml`'s three `sed` readers parse the `Run …` header `report`
+    /// prints: the `/^Run /p` step summary keeps the line, the `s/^Run \([0-9-]*\) (UTC).*/\1/p`
+    /// date names `training/history/sweep-<date>.md`, and the `s/^Run [0-9-]* (UTC): .*;
+    /// \([0-9]* banned, [0-9]* watched, [0-9]* unswept\).*/\1/p` counts fill the pull request
+    /// summary. Pin only those fixed fragments (R1678000, read-only): the `passes` middle, the
+    /// suspect count and the elapsed suffix stay free to change with sweep tuning.
+    #[test]
+    fn report_run_line_matches_the_workflow_sed_readers() {
+        jackioh_cards::register_all();
+        let printed = fixture_report(FIXTURE_DATE);
+        let line = printed
+            .lines()
+            .find(|line| line.starts_with("Run "))
+            .unwrap_or_else(|| panic!("no `Run ` header line: {printed}"));
+        assert!(line.starts_with(&format!("Run {FIXTURE_DATE} (UTC):")), "{line}");
+        // The fixture's true `sweep_verdict` counts: 2 banned, 2 watched, 0 unswept.
+        let counts = "2 banned, 2 watched, 0 unswept";
+        assert!(line.contains(&format!("; {counts}")), "{line}");
+        // Reader 1 (`/^Run /p`) keeps the line; reader 2 takes the date between
+        // `Run ` and ` (UTC)`.
+        let after_run = line
+            .strip_prefix("Run ")
+            .unwrap_or_else(|| panic!("header lost its `Run ` prefix: {line}"));
+        let (date, _) = after_run
+            .split_once(" (UTC)")
+            .unwrap_or_else(|| panic!("header lost its ` (UTC)`: {line}"));
+        assert_eq!(date, FIXTURE_DATE, "{line}");
+        // Reader 3 takes the counts between `; ` and the end of ` unswept`.
+        let (_, after_semi) = line
+            .split_once("; ")
+            .unwrap_or_else(|| panic!("header lost its `; ` before the counts: {line}"));
+        let end = after_semi
+            .find(" unswept")
+            .unwrap_or_else(|| panic!("header lost its ` unswept`: {line}"));
+        let captured = &after_semi[..end + " unswept".len()];
+        assert_eq!(captured, counts, "{line}");
+    }
+
     #[test]
     fn the_line_diff_names_each_changed_line_once_in_file_order() {
         let old = ["a", "b", "c", "d", "e"];

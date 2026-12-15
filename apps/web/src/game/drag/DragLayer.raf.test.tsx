@@ -4,7 +4,7 @@
 // or validity change still re-renders, and settle/release/return keep their behaviour.
 
 import type { ActionBody, PlayerView } from "@jackioh/shared";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, createEvent, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Profiler, useState, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -306,5 +306,243 @@ describe("#7125 the pointer rides the frame tick, not a render per move", () => 
     expect(document.documentElement).not.toHaveAttribute("data-dragging");
     // The flight is gone: either fully, or springing home when motion allows it.
     expect(screen.queryByTestId("drag-ghost") === null || screen.queryByTestId("drag-returning") !== null).toBe(true);
+  });
+});
+
+/** Lays `element` out at this box: jsdom gives every element a zero box. */
+function boxed(element: Element, left: number, top: number, width: number, height: number): void {
+  element.getBoundingClientRect = () => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) });
+}
+
+/** A pointermove the page sends outside React's `act`, so React renders it later, as a browser may after the next frame. */
+function moveUnbatched(x: number, y: number): void {
+  const event = createEvent.pointerMove(window, { pointerId: POINTER, clientX: x, clientY: y });
+  window.dispatchEvent(event);
+}
+
+describe("#7125 the frame tick and the renders take turns", () => {
+  it("#7125 an arrow locked on a target stays on its reticle while the pointer moves within it", () => {
+    render(<Harness view={dragView()} onCommit={() => undefined} />);
+    boxed(el("card-u1"), 100, 500, 80, 100);
+    boxed(el("hero-opponent"), 300, 20, 120, 160);
+    over(el("card-u1"));
+    press(el("card-u1"));
+    over(el("board"));
+    move(200, 392);
+    over(el("hero-opponent"));
+    move(360, 100);
+    const shaft = (): string | null | undefined => el("drag-arrow").querySelector(".drag-arrow-shaft")?.getAttribute("d");
+    const locked = shaft();
+
+    for (let step = 1; step <= 5; step += 1) move(360 + step, 100 + step);
+    expect(frames.size).toBe(1);
+    flushFrames();
+
+    // The tick redraws the arrow onto the reticle, as the render did: still no head past it.
+    expect(shaft()).toBe(locked);
+    expect(el("drag-arrow").querySelector(".drag-arrow-head")).toBeNull();
+    expect(el("drag-reticle")).toHaveAttribute("data-target", "hero-opponent");
+  });
+
+  it("#7125 a render drops the frame an older move scheduled, so the ghost is not set back", () => {
+    const nowSpy = vi.spyOn(performance, "now").mockImplementation(() => 1000);
+    try {
+      render(<Harness view={dragView()} onCommit={() => undefined} />);
+      over(el("hand-card-h1"));
+      press(el("hand-card-h1"));
+      over(el("board"));
+      move(200, 392);
+      move(200, 380);
+      expect(frames.size).toBe(1);
+
+      // Onto a glowing zone: a render, which draws the ghost at the latest pointer itself.
+      over(el("zone-you-units-4"));
+      move(420, 180);
+      expect(frames.size).toBe(0);
+      flushFrames();
+      expect(el("drag-ghost").style.left).toBe("420px");
+      expect(el("drag-ghost").style.top).toBe("180px");
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
+  it("#7125 a release leaves no frame scheduled", () => {
+    render(<Harness view={dragView()} onCommit={() => undefined} />);
+    over(el("hand-card-h1"));
+    press(el("hand-card-h1"));
+    over(el("board"));
+    move(200, 392);
+    move(200, 380);
+    expect(frames.size).toBe(1);
+    release(200, 380);
+    expect(frames.size).toBe(0);
+  });
+
+  it("#7125 without a frame clock a move onto a new spot still renders", () => {
+    render(<Harness view={dragView()} onCommit={() => undefined} />);
+    const frame = window.requestAnimationFrame;
+    const cancel = window.cancelAnimationFrame;
+    Object.defineProperty(window, "requestAnimationFrame", { value: undefined, configurable: true, writable: true });
+    Object.defineProperty(window, "cancelAnimationFrame", { value: undefined, configurable: true, writable: true });
+    try {
+      over(el("hand-card-h1"));
+      press(el("hand-card-h1"));
+      over(el("board"));
+      move(200, 392);
+      move(200, 380);
+      over(el("zone-you-units-4"));
+      move(420, 180);
+      expect(el("drag-reticle")).toHaveAttribute("data-target", "zone-you-units-4");
+      expect(el("drag-ghost").style.left).toBe("420px");
+    } finally {
+      Object.defineProperty(window, "requestAnimationFrame", { value: frame, configurable: true, writable: true });
+      Object.defineProperty(window, "cancelAnimationFrame", { value: cancel, configurable: true, writable: true });
+    }
+  });
+
+  it("#7125 a frame that comes before the drag's first render writes nothing, and the drag goes on", async () => {
+    const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    const wasAct = env.IS_REACT_ACT_ENVIRONMENT;
+    for (const source of ["hand-card-h1", "card-u1"]) {
+      render(<Harness view={dragView()} onCommit={() => undefined} />);
+      over(el(source));
+      press(el(source));
+      over(el("board"));
+      env.IS_REACT_ACT_ENVIRONMENT = false;
+      try {
+        // The lift and a move after it, neither rendered yet when the frame comes.
+        moveUnbatched(200, 392);
+        moveUnbatched(200, 380);
+        expect(screen.queryByTestId("drag-layer")).toBeNull();
+        expect(frames.size).toBe(1);
+        expect(() => {
+          flushFrames();
+        }).not.toThrow();
+      } finally {
+        env.IS_REACT_ACT_ENVIRONMENT = wasAct;
+      }
+      await waitFor(() => {
+        expect(screen.getByTestId("drag-layer")).toBeInTheDocument();
+      });
+      over(el("zone-you-units-4"));
+      move(420, 180);
+      expect(screen.getByTestId("drag-layer")).toBeInTheDocument();
+      cleanup();
+    }
+  });
+
+  it("#7125 a frame that comes between a move onto or off a target and its render leaves the arrow's head as drawn", async () => {
+    const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    const wasAct = env.IS_REACT_ACT_ENVIRONMENT;
+    render(<Harness view={dragView()} onCommit={() => undefined} />);
+    over(el("card-u1"));
+    press(el("card-u1"));
+    over(el("board"));
+    move(200, 392);
+    const head = (): Element | null => el("drag-arrow").querySelector(".drag-arrow-head");
+    const points = head()?.getAttribute("points");
+    expect(points).toMatch(/^200,392 /);
+
+    // Onto the hero, not drawn yet when the frame comes: the head still drawn keeps its points.
+    env.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      over(el("hero-opponent"));
+      moveUnbatched(360, 100);
+      moveUnbatched(361, 101);
+      expect(frames.size).toBe(1);
+      flushFrames();
+      expect(head()?.getAttribute("points")).toBe(points);
+    } finally {
+      env.IS_REACT_ACT_ENVIRONMENT = wasAct;
+    }
+    await waitFor(() => {
+      expect(head()).toBeNull();
+    });
+
+    // And off it again: no head is drawn yet when the frame comes, and none is looked for.
+    env.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      over(el("board"));
+      moveUnbatched(200, 300);
+      moveUnbatched(201, 300);
+      expect(frames.size).toBe(1);
+      expect(() => {
+        flushFrames();
+      }).not.toThrow();
+    } finally {
+      env.IS_REACT_ACT_ENVIRONMENT = wasAct;
+    }
+    await waitFor(() => {
+      expect(head()).not.toBeNull();
+    });
+  });
+});
+
+describe("#3347 the ghost's lean settles once the pointer rests", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("#3347 each move that leans the ghost restarts its settle wait", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    let now = 1000;
+    const nowSpy = vi.spyOn(performance, "now").mockImplementation(() => now);
+    try {
+      render(<Harness view={dragView()} onCommit={() => undefined} />);
+      over(el("hand-card-h1"));
+      press(el("hand-card-h1"));
+      over(el("board"));
+      move(200, 392);
+      now += 16;
+      move(260, 392);
+      flushFrames();
+      expect(el("drag-ghost").style.getPropertyValue("--drag-tilt")).toBe("14deg");
+
+      // Most of the wait, then another fast step: the wait starts over from it.
+      now += DRAG_TILT_SETTLE_MS - 10;
+      act(() => {
+        vi.advanceTimersByTime(DRAG_TILT_SETTLE_MS - 10);
+      });
+      now += 16;
+      move(320, 392);
+      act(() => {
+        vi.advanceTimersByTime(20);
+      });
+      // Past the first step's wait, but not the second's: still leaning.
+      expect(el("drag-ghost").style.getPropertyValue("--drag-tilt")).not.toBe("0deg");
+      act(() => {
+        vi.advanceTimersByTime(DRAG_TILT_SETTLE_MS);
+      });
+      expect(el("drag-ghost").style.getPropertyValue("--drag-tilt")).toBe("0deg");
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
+  it("#3347 a ghost that never leaned waits on no settle timer", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    let commits = 0;
+    render(
+      <Harness
+        view={dragView()}
+        onCommit={() => {
+          commits += 1;
+        }}
+      />,
+    );
+    const before = vi.getTimerCount();
+    over(el("hand-card-h1"));
+    press(el("hand-card-h1"));
+    over(el("board"));
+    move(200, 392);
+    // Straight up: no horizontal speed, so no lean.
+    for (let step = 1; step <= 5; step += 1) move(200, 392 - step);
+    expect(vi.getTimerCount()).toBe(before);
+    commits = 0;
+    act(() => {
+      vi.advanceTimersByTime(DRAG_TILT_SETTLE_MS * 2);
+    });
+    expect(commits).toBe(0);
   });
 });

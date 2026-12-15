@@ -21,14 +21,7 @@ import {
 } from "./api.ts";
 import { AuthError, authConfig, refreshSession, revokeSession, sessionNearExpiry } from "./auth.ts";
 import { cachedRead, forgetRead, freshRead, keepRead } from "./readCache.ts";
-import {
-  E2E_SESSION_STORAGE_KEY,
-  SESSION_STORAGE_KEY,
-  clearSession,
-  readSession,
-  writeSession,
-  type Session,
-} from "./session.ts";
+import { clearSession, isSessionStorageKey, readSession, writeSession, type Session } from "./session.ts";
 import { messageOf } from "./errors.ts";
 
 export type Account =
@@ -437,7 +430,7 @@ export function useAccount(): Account {
 
     // Another tab changed the session: read again, keeping the screen so it does not flash "Checking…".
     const onStorage = (event: StorageEvent): void => {
-      if (event.key !== null && event.key !== SESSION_STORAGE_KEY && event.key !== E2E_SESSION_STORAGE_KEY) return;
+      if (event.key !== null && !isSessionStorageKey(event.key)) return;
       setAttempt((count) => count + 1);
     };
     const onChanged = (): void => {

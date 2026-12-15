@@ -976,16 +976,45 @@ where
     )
 }
 
-/// Seeds `from..from + ran`, in parallel, read back in seed order, watched for a stalled seed (#3158).
 pub(crate) fn play_duos_wave(from: u32, ran: u32, forcing: &Forcing) -> Vec<DuosSeedOutcome> {
     register_all();
-    crate::seed_watch::watched(
+    let owned = forcing.clone();
+    let outcome = crate::seed_watch::watched(
         "fuzz-duos",
         from,
         ran,
         |seed| duos_reproduce_command(seed, forcing),
-        |seed| fuzz_duos_seed_forced(seed, forcing),
-    )
+        move |seed| fuzz_duos_seed_forced(seed, &owned),
+    );
+    // #7192: a seed past the bound is a stall; one the stall stopped short of it has no outcome (`not_run`).
+    outcome
+        .results
+        .into_iter()
+        .zip(from..)
+        .filter_map(|(result, seed)| match result {
+            Some(result) => Some(result),
+            None if outcome.stalled.contains(&seed) => Some(DuosSeedOutcome {
+                seed,
+                reason: None,
+                error: Some(crate::fuzz::stall_message(
+                    seed,
+                    &duos_reproduce_command(seed, forcing),
+                )),
+                heaviest: Heaviest::default(),
+                checkpoint_paused: false,
+                checkpoint_ms: 0,
+                played: IndexSet::new(),
+            }),
+            None => None,
+        })
+        .collect()
+}
+
+/// #7192: the seeds of `from..from + ran` with no outcome, which a stall stopped before they finished.
+fn not_run(from: u32, ran: u32, outcomes: &[DuosSeedOutcome]) -> Vec<u32> {
+    (from..from + ran)
+        .filter(|seed| !outcomes.iter().any(|outcome| outcome.seed == *seed))
+        .collect()
 }
 
 /// The command that plays Duos seed `seed` alone, with the wave's forced cards (#4369), as a stalled seed's
@@ -1086,6 +1115,10 @@ pub(crate) fn summary(from: u32, ran: u32, outcomes: &[DuosSeedOutcome], forcing
         channel_seeds(outcomes),
         duos_heaviest_lines(&passed_heaviest(outcomes)),
     );
+    let stopped = not_run(from, ran, outcomes);
+    if !stopped.is_empty() {
+        text.push_str(&crate::fuzz::not_run_line(&stopped));
+    }
     // Without `--cards` the summary is as it always was.
     if let Some(line) = forcing.summary_line_duos() {
         text.push_str(&line);
@@ -1131,13 +1164,14 @@ pub(crate) fn duos_coverage_line(outcomes: &[DuosSeedOutcome], forcing: &Forcing
     )
 }
 
-/// A Duos failure's stage, read off its message's prefix (#6342); `duos` when it names none.
 fn duos_stage(message: &str) -> &'static str {
     let invariant = message.strip_prefix("at step ").is_some_and(|rest| {
         let digits = rest.chars().take_while(char::is_ascii_digit).count();
         digits > 0 && rest[digits..].starts_with(": ")
     });
-    if message.starts_with("panic: ") {
+    if message.contains("SEED_STALL_BOUND_SECS") {
+        "stall"
+    } else if message.starts_with("panic: ") {
         "panic"
     } else if message.starts_with("growth: ") {
         "growth"
@@ -1172,7 +1206,7 @@ fn wave_json(from: u32, ran: u32, outcomes: &[DuosSeedOutcome], forcing: &Forcin
         .map(|outcome| outcome.checkpoint_ms)
         .max()
         .unwrap_or(0);
-    serde_json::json!({
+    let mut json = serde_json::json!({
         "from": from,
         "ran": ran,
         "passed": passed.len(),
@@ -1197,7 +1231,13 @@ fn wave_json(from: u32, ran: u32, outcomes: &[DuosSeedOutcome], forcing: &Forcin
             "slowestMs": u64::try_from(slowest_ms).unwrap_or(u64::MAX),
             "boundMs": u64::try_from(CHECKPOINT_TIME_BOUND_MS).unwrap_or(u64::MAX),
         },
-    })
+    });
+    // Only when a stall stopped the wave, so every other wave's object is as it was.
+    let stopped = not_run(from, ran, outcomes);
+    if !stopped.is_empty() {
+        json["notRun"] = serde_json::json!(stopped);
+    }
+    json
 }
 
 #[cfg(test)]
@@ -1267,6 +1307,70 @@ mod tests {
         assert_eq!(stage("at step soon: I1"), "duos");
         assert_eq!(stage(""), "duos");
         assert!(duos_signature("").starts_with("[duos]"));
+    }
+
+    /// #7192: a stall files only its own seed; the wave's seeds with no outcome are `notRun`, neither passed
+    /// nor failed, and a wave with none lists no `notRun`.
+    #[test]
+    fn the_seeds_a_stall_stopped_are_not_run_in_the_wave_json() {
+        let forcing = Forcing::default();
+        let stalled = DuosSeedOutcome {
+            seed: 2,
+            reason: None,
+            error: Some(crate::fuzz::stall_message(
+                2,
+                &duos_reproduce_command(2, &forcing),
+            )),
+            heaviest: Heaviest::default(),
+            checkpoint_paused: false,
+            checkpoint_ms: 0,
+            played: IndexSet::new(),
+        };
+        let json = wave_json(1, 3, std::slice::from_ref(&stalled), &forcing);
+        assert_eq!(json["notRun"], serde_json::json!([1, 3]), "{json}");
+        assert_eq!(json["passed"], 0, "{json}");
+        assert_eq!(json["failures"][0]["seed"], 2, "{json}");
+        let text = summary(1, 3, std::slice::from_ref(&stalled), &forcing);
+        assert!(
+            text.contains("not run (the wave stopped at a stall): 2 seed(s): 1, 3"),
+            "{text}"
+        );
+        let whole = wave_json(2, 1, &[stalled], &forcing);
+        assert!(whole.get("notRun").is_none(), "{whole}");
+    }
+
+    #[test]
+    fn a_stalled_seed_is_a_stall_failure_in_the_wave_json() {
+        let forcing = Forcing::default();
+        let error = crate::fuzz::stall_message(9, &duos_reproduce_command(9, &forcing));
+        assert_eq!(duos_stage(&error), "stall");
+        let stalled = DuosSeedOutcome {
+            seed: 9,
+            reason: None,
+            error: Some(error),
+            heaviest: Heaviest::default(),
+            checkpoint_paused: false,
+            checkpoint_ms: 0,
+            played: IndexSet::new(),
+        };
+        let json = wave_json(1, 1, &[stalled], &forcing);
+        let failures = json["failures"].as_array().expect("failures is a list");
+        assert_eq!(failures.len(), 1);
+        assert_eq!(failures[0]["seed"], 9);
+        assert!(
+            failures[0]["message"]
+                .as_str()
+                .is_some_and(|message| message.contains("SEED_STALL_BOUND_SECS")),
+            "{}",
+            failures[0]
+        );
+        assert!(
+            failures[0]["signature"]
+                .as_str()
+                .is_some_and(|signature| signature.starts_with("[stall] ")),
+            "{}",
+            failures[0]
+        );
     }
 
     /// #6342: every failure lists a non-empty signature.

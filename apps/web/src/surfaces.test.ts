@@ -60,7 +60,7 @@ const UNTOKENED_SURFACES: Record<string, number> = {
   "emotes/portrait.css": 13,
   "fx/aura/aura.css": 3,
   "fx/aura/tile.css": 2,
-  "fx/fx.css": 77,
+  "fx/fx.css": 93, // #7053: the win pieces' own art (R7053000), as #7201's figures
   "game/deckbuilder/deckbuilder.css": 38,
   "game/deckbuilder/workshop.css": 10,
   "game/table.css": 35,
@@ -240,6 +240,9 @@ const PILL_RULES: string[] = [
   'fx/fx.css: .fx-figure[data-figure="spirit"]::before',
   'fx/fx.css: .fx-figure[data-figure="turret"]::before',
   'fx/fx.css: .fx-roll-item[data-kind="coin"] .fx-roll-face',
+  "fx/fx.css: .fx-setPiece-escape",
+  "fx/fx.css: .fx-setPiece-fermata",
+  "fx/fx.css: .fx-setPiece-foam",
   "fx/fx.css: .takeover-art-colossus, .takeover-art-bandlight",
   "fx/fx.css: .takeover-art-hall-cane",
   "fx/fx.css: .takeover-art-magma",
@@ -311,6 +314,8 @@ const PILL_RULES: string[] = [
   "routes/stats.css: .tavern.app-shell.stats-page .stats-advanced button.stats-chip[aria-pressed]",
   "routes/top-bar.css: :is(.screen-nav, .landing-corner) .top-bar-button",
   "settings/settings.css: .settings-slider-value",
+  // R7482000: the top bar's pill, while the account loads.
+  "skeleton/skeleton.css: .skeleton__control",
   "together/together.css: .together-badge",
   'tutorial/tutorial.css: .coach[data-coach-mode="discovery"] .coach__eyebrow',
   "tutorial/tutorial.css: .tutorial-lesson__chip",

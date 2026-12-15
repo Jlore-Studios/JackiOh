@@ -5,11 +5,12 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DISCONNECT_GRACE_SECONDS } from "@jackioh/server-config";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { setReducedMotion } from "../test/setup.ts";
 import { MATCH_FOUND_STATUS, useLiveGame } from "../net/liveGame.ts";
 import { __resetWalletForTests } from "../economy/wallet.ts";
 import JlorePill, { jlorePillTestid } from "../economy/JlorePill.tsx";
-import type { AbandonableGame } from "../net/abandon.ts";
+import { ABANDON_REFUSED_REASON, ABANDON_TIMEOUT_REASON, type AbandonableGame } from "../net/abandon.ts";
 import type { Account } from "../net/gate.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { settle } from "../test/settle.ts";
@@ -414,11 +415,15 @@ describe("abandon states 6533", () => {
 
   /** An Abandon the test settles by hand, once per press. */
   function heldAbandon() {
-    const outcomes: { resolve: () => void; reject: () => void }[] = [];
+    const outcomes: { resolve: () => void; reject: () => void; rejectWith: (error: Error) => void }[] = [];
     const abandon = vi.fn(
       () =>
         new Promise<void>((resolve, reject) => {
-          outcomes.push({ resolve, reject: () => reject(new Error("The server did not end the match in time.")) });
+          outcomes.push({
+            resolve,
+            reject: () => reject(new Error("The server did not end the match in time.")),
+            rejectWith: reject,
+          });
         }),
     );
     return { abandon, outcomes };
@@ -487,6 +492,67 @@ describe("abandon states 6533", () => {
     expect(screen.queryByTestId(gameBannerTestid.abandonDialog)).toBeNull();
     expect(screen.queryByTestId(gameBannerTestid.live)).toBeNull();
     expect(abandon).not.toHaveBeenCalled();
+  });
+
+  it("R5381000 a refused or elsewhere socket names why on the failed line", async () => {
+    const abandon = vi.fn(() => Promise.reject(new Error(ABANDON_REFUSED_REASON)));
+    render(<LiveGameBanner game={MATCH} abandon={abandon} />);
+    confirmAbandon();
+    const failed = await screen.findByTestId(gameBannerTestid.abandonFailed);
+    expect(failed).toHaveTextContent("It could not be abandoned, and it is still on.");
+    expect(failed).toHaveTextContent(ABANDON_REFUSED_REASON);
+    expect(failed).not.toHaveTextContent(ABANDON_TIMEOUT_REASON);
+  });
+
+  it("R5381000 a timeout names why on the failed line", async () => {
+    const abandon = vi.fn(() => Promise.reject(new Error(ABANDON_TIMEOUT_REASON)));
+    render(<LiveGameBanner game={MATCH} abandon={abandon} />);
+    confirmAbandon();
+    const failed = await screen.findByTestId(gameBannerTestid.abandonFailed);
+    expect(failed).toHaveTextContent("It could not be abandoned, and it is still on.");
+    expect(failed).toHaveTextContent(ABANDON_TIMEOUT_REASON);
+    expect(failed).not.toHaveTextContent(ABANDON_REFUSED_REASON);
+  });
+
+  it("R5381000 a server-sent reason is not shown, the generic line only", async () => {
+    const abandon = vi.fn(() => Promise.reject(new Error("not your match")));
+    render(<LiveGameBanner game={MATCH} abandon={abandon} />);
+    confirmAbandon();
+    const failed = await screen.findByTestId(gameBannerTestid.abandonFailed);
+    expect(failed).toHaveTextContent("It could not be abandoned, and it is still on.");
+    expect(failed).not.toHaveTextContent("not your match");
+    expect(failed.textContent).toBe("It could not be abandoned, and it is still on.");
+  });
+
+  it("R5381000 the reason goes while Abandon asks again, and the next failure names its own", async () => {
+    const { abandon, outcomes } = heldAbandon();
+    render(<LiveGameBanner game={MATCH} abandon={abandon} />);
+    confirmAbandon();
+    outcomes[0]!.rejectWith(new Error(ABANDON_TIMEOUT_REASON));
+    expect(await screen.findByTestId(gameBannerTestid.abandonFailed)).toHaveTextContent(ABANDON_TIMEOUT_REASON);
+    fireEvent.click(screen.getByTestId(gameBannerTestid.abandon));
+    expect(screen.queryByTestId(gameBannerTestid.abandonFailed)).toBeNull();
+    fireEvent.click(screen.getByTestId(gameBannerTestid.abandonConfirm));
+    outcomes[1]!.rejectWith(new Error("not your match"));
+    const failed = await screen.findByTestId(gameBannerTestid.abandonFailed);
+    expect(failed).not.toHaveTextContent(ABANDON_TIMEOUT_REASON);
+  });
+
+  it("R5381000 the failed line reads in Chinese", async () => {
+    try {
+      await setLocale("zh-CN");
+      for (const reason of [ABANDON_REFUSED_REASON, ABANDON_TIMEOUT_REASON]) {
+        const abandon = vi.fn(() => Promise.reject(new Error(reason)));
+        const { unmount } = render(<LiveGameBanner game={MATCH} abandon={abandon} />);
+        confirmAbandon();
+        const failed = await screen.findByTestId(gameBannerTestid.abandonFailed);
+        expect(failed.textContent).toMatch(/无法放弃.*服务器/u);
+        expect(failed).not.toHaveTextContent(reason);
+        unmount();
+      }
+    } finally {
+      resetLocaleForTests();
+    }
   });
 
   it("R5381000 a failed Abandon can be pressed again: it asks again, and the line goes while it asks", async () => {

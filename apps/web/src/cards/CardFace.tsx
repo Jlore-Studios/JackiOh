@@ -186,6 +186,14 @@ export type CardFaceProps = {
    */
   lazyArt?: boolean;
   /**
+   * #7458: an in-play face's delivered file loads with the board (CardArt `eagerArt`) instead of as the
+   * window scrolls near. Off by default, so a grid, dialog, preview, sheet or log face keeps today's
+   * `loading="lazy"` without touching it.
+   */
+  eagerArt?: boolean;
+  /** #7458: the delivered file's fetch priority (CardArt `fetchPriority`); absent by default. */
+  fetchPriority?: "high" | "low" | "auto";
+  /**
    * Issue #814: the Summit's Ascent level as the view gives it, in a game (faceText); a Summit without
    * one (the Almanac, the deck builder, the inspect overlays) prints the whole text.
    */
@@ -369,6 +377,8 @@ function CardFace({
   layout = "full",
   className,
   lazyArt = false,
+  eagerArt = false,
+  fetchPriority,
   ascentLevel,
   worn = false,
   ownHand = false, onBoard = false, gemDrain = null,
@@ -579,6 +589,8 @@ function CardFace({
               name={face.englishName ?? face.name}
               shape={shape}
               lazy={lazyArt}
+              eagerArt={eagerArt}
+              fetchPriority={fetchPriority}
               starship={starship}
               look={starshipLook}
               anomaly={anomaly}
@@ -599,6 +611,8 @@ function CardFace({
               shape="full"
               className="cf-art--cutout"
               lazy={lazyArt}
+              eagerArt={eagerArt}
+              fetchPriority={fetchPriority}
               starship={starship}
               look={starshipLook}
               anomaly={anomaly}
@@ -618,6 +632,8 @@ function CardFace({
                 shape="full"
                 className="cf-art--near"
                 lazy={lazyArt}
+                eagerArt={eagerArt}
+                fetchPriority={fetchPriority}
                 starship={starship}
                 look={starshipLook}
                 anomaly={anomaly}
@@ -653,6 +669,8 @@ function CardFace({
                       name={face.englishName ?? face.name}
                       shape="plane"
                       lazy={lazyArt}
+                      eagerArt={eagerArt}
+                      fetchPriority={fetchPriority}
                       starship={starship}
                       picture={picture}
                       motion={motion}
@@ -671,6 +689,8 @@ function CardFace({
                       name={face.englishName ?? face.name}
                       shape="plane"
                       lazy={lazyArt}
+                      eagerArt={eagerArt}
+                      fetchPriority={fetchPriority}
                       starship={starship}
                       picture={picture}
                       motion={motion}

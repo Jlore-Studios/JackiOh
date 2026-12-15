@@ -1,6 +1,6 @@
 //! ME-WIN's held wins (SPEC §2.5, R848–R850), Meditative #8 and #20, via fixture-free effects.
 
-use jackioh_engine::effects::{alt_win, win_game};
+use jackioh_engine::effects::{alt_win, flee, win_game};
 use jackioh_engine::resolve::{HookOptions, make_context};
 use jackioh_engine::script::EngineSink;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -150,5 +150,174 @@ mod r850_the_game_end_point {
         let before = serde_json::to_value(&state).expect("a state serializes");
         run_settled(&mut state, &[], P1);
         assert_eq!(before, serde_json::to_value(&state).expect("a state serializes"));
+    }
+}
+
+mod r7053001_the_winning_card {
+    use super::*;
+    use jackioh_engine::replay::hash_state;
+    use jackioh_engine::script::Effect;
+    use jackioh_engine::testkit::golden::{events_text, hashed_state_text, view_texts};
+
+    type Run<'a> = (Option<&'a CardInstance>, Option<&'a str>, PlayerId, Vec<Effect>);
+
+    fn runs(state: &mut GameState, runs: &[Run<'_>]) -> Vec<GameEvent> {
+        let (mut events, mut rng) = events_and_rng(state);
+        {
+            let mut sink = EngineSink::new(state, &mut events, &mut rng);
+            for (card, script, controller, effects) in runs {
+                let mut ctx = make_context(
+                    &mut sink,
+                    *card,
+                    HookOptions {
+                        controller: Some(*controller),
+                        ..Default::default()
+                    },
+                );
+                ctx.def_id = script.map(str::to_string);
+                apply_effects(effects, &mut ctx);
+            }
+            settle(&mut sink, SettleOptions::default());
+        }
+        state.rng_cursor = rng.cursor();
+        events
+    }
+
+    fn won_by(events: &[GameEvent]) -> Option<String> {
+        events.iter().rev().find_map(|event| match event {
+            GameEvent::GameOver { won_by, .. } => Some(won_by.clone()),
+            _ => None,
+        })?
+    }
+
+    fn win() -> Vec<Effect> {
+        vec![win_game(json_as(json!({})))]
+    }
+
+    fn health_win(threshold: i32) -> Vec<Effect> {
+        vec![alt_win(json_as(
+            json!({ "condition": "health", "threshold": threshold }),
+        ))]
+    }
+
+    #[test]
+    fn r7053001_win_game_names_the_card_that_ran_it() {
+        let mut state = new_game("r7053001-win-game", None);
+        let card = put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
+        let events = runs(&mut state, &[(Some(&card), None, P1, win())]);
+        let result = state.result.expect("win_game wins");
+        assert_eq!(
+            (result.winner, result.reason),
+            (Winner::P1, GameOverReason::WonByEffect)
+        );
+        assert_eq!(won_by(&events).as_deref(), Some("fx-1"));
+
+        let mut state = new_game("r7053001-lose-game", None);
+        let card = put_at(&mut state, "fx-2", slot(P1, Row::Units, 1));
+        let lose = vec![win_game(json_as(json!({ "player": "enemy" })))];
+        let events = runs(&mut state, &[(Some(&card), None, P1, lose)]);
+        assert_eq!(state.result.map(|result| result.winner), Some(Winner::P2));
+        assert_eq!(won_by(&events).as_deref(), Some("fx-2"));
+    }
+
+    #[test]
+    fn r7053001_alt_win_names_its_modifiers_card() {
+        // The met modifier's card wins, not the first held.
+        let mut state = new_game("r7053001-alt-win", None);
+        let unmet = put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
+        let met = put_at(&mut state, "fx-2", slot(P1, Row::Units, 2));
+        runs(&mut state, &[(Some(&unmet), None, P1, health_win(100))]);
+        assert!(state.result.is_none(), "an unmet condition wins nothing");
+        let events = runs(&mut state, &[(Some(&met), None, P1, health_win(30))]);
+        let result = state.result.expect("a met condition wins");
+        assert_eq!(
+            (result.winner, result.reason),
+            (Winner::P1, GameOverReason::AltWin)
+        );
+        assert_eq!(won_by(&events).as_deref(), Some("fx-2"));
+    }
+
+    #[test]
+    fn r7053001_flee_names_its_card() {
+        let mut state = new_game("r7053001-flee", None);
+        let card = put_at(&mut state, "fx-3", slot(P2, Row::Units, 1));
+        let events = runs(
+            &mut state,
+            &[(Some(&card), None, P2, vec![flee(json_as(json!({})))])],
+        );
+        let result = state.result.expect("a flight wins");
+        assert_eq!((result.winner, result.reason), (Winner::P2, GameOverReason::Fled));
+        assert_eq!(won_by(&events).as_deref(), Some("fx-3"));
+    }
+
+    #[test]
+    fn r7053001_a_resumed_win_names_its_script() {
+        // No instance left: the resumed script (R127).
+        let mut state = new_game("r7053001-resumed", None);
+        let events = runs(&mut state, &[(None, Some("fx-4"), P1, win())]);
+        assert_eq!(won_by(&events).as_deref(), Some("fx-4"));
+
+        let mut state = new_game("r7053001-watched", None);
+        let watched = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
+        let events = runs(&mut state, &[(Some(&watched), Some("fx-4"), P1, win())]);
+        assert_eq!(won_by(&events).as_deref(), Some("fx-4"));
+    }
+
+    #[test]
+    fn r7053001_two_holders_draw_naming_no_card() {
+        let mut state = new_game("r7053001-draw", None);
+        let mine = put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
+        let theirs = put_at(&mut state, "fx-2", slot(P2, Row::Units, 1));
+        let events = runs(
+            &mut state,
+            &[
+                (Some(&mine), None, P1, health_win(30)),
+                (Some(&theirs), None, P2, win()),
+            ],
+        );
+        let result = state.result.expect("two winners draw");
+        assert_eq!(result.winner, Winner::Draw);
+        assert_eq!(won_by(&events), None);
+        assert_eq!(state.win_cards.len(), 2, "both claims were recorded");
+    }
+
+    #[test]
+    fn r7053001_a_hero_at_0_loses_first_naming_no_card() {
+        let mut state = new_game("r7053001-loss-first", None);
+        state.players.p1.hero.health = 0;
+        let card = put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
+        let events = runs(&mut state, &[(Some(&card), None, P1, win())]);
+        let result = state.result.expect("a hero at 0 ends the game");
+        assert_eq!(
+            (result.winner, result.reason),
+            (Winner::P2, GameOverReason::HeroDeath)
+        );
+        assert_eq!(won_by(&events), None);
+    }
+
+    #[test]
+    fn r7053001_the_record_moves_no_hash_or_golden_text() {
+        let mut state = new_game("r7053001-unhashed", None);
+        let card = put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
+        let events = runs(&mut state, &[(Some(&card), None, P1, win())]);
+        assert!(!state.win_cards.is_empty());
+        let mut bare = state.clone();
+        bare.win_cards.clear();
+        assert_eq!(hash_state(&state), hash_state(&bare));
+        assert_eq!(hashed_state_text(&state), hashed_state_text(&bare));
+        assert_eq!(view_texts(&state), view_texts(&bare));
+        let stripped: Vec<GameEvent> = events
+            .iter()
+            .map(|event| match event {
+                GameEvent::GameOver { winner, reason, .. } => GameEvent::GameOver {
+                    winner: *winner,
+                    reason: *reason,
+                    won_by: None,
+                },
+                other => other.clone(),
+            })
+            .collect();
+        assert_ne!(stripped, events, "the event named a card");
+        assert_eq!(events_text(&events), events_text(&stripped));
     }
 }

@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACCESS_CERTS_URL, ACCESS_TEAM, ACCESS_TOKEN_HEADER, forgetAccessCerts } from "./access.ts";
 import worker, { type Env } from "./index.ts";
 import {
+  ALERT_AUTHOR,
   ALERT_TITLES,
   DATA_BRANCH,
   GITHUB_API,
@@ -63,6 +64,7 @@ const issue = (number: number, title: string, extra: Record<string, unknown> = {
   title,
   html_url: `https://github.com/${GITHUB_REPOSITORY}/issues/${String(number)}`,
   created_at: iso(NOW - HOUR),
+  user: { login: ALERT_AUTHOR, type: "Bot" },
   ...extra,
 });
 
@@ -174,6 +176,9 @@ function canned(): Routes {
     issue(41, "Something else entirely"),
     issue(42, "CI: daily super run failed", { pull_request: {} }),
     issue(43, "Gather: a day of gather games was not filed"),
+    issue(44, "CI: daily super run failed", { user: { login: "someone-else", type: "User" } }),
+    issue(45, "CI: production promotion failed", { user: { login: "github-actions", type: "User" } }),
+    issue(46, "CI: staging deploy rolled back", { user: null }),
   ]);
   set(raw("hosts/usage.json"), USAGE);
   set(raw("gather/2026-12.jsonl"), LEDGER.join("\n"));
@@ -279,6 +284,16 @@ describe("#6028 what the pipeline route reads", () => {
   it("names every alert title once, and compares it whole", () => {
     expect(new Set(ALERT_TITLES).size).toBe(ALERT_TITLES.length);
     expect(ALERT_TITLES).toContain("CI: daily super run failed");
+  });
+
+  it("lists only the alerts the workflows' own token opened, whatever else carries an alert's title", async () => {
+    install(canned());
+    const answer = await pipelineAnswer({ GITHUB_READ_TOKEN: SECRET }, NOW);
+
+    expect(ALERT_AUTHOR).toBe("github-actions[bot]");
+    const listed = ok<{ number: number }[]>(answer.alerts).map((alert) => alert.number);
+    expect(listed).toEqual([40, 43]);
+    for (const other of [44, 45, 46]) expect(listed).not.toContain(other);
   });
 
   it("reads the ledger's month and the one before it", () => {

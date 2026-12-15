@@ -100,6 +100,33 @@ describe("B6: CardArt", () => {
     expect(art.textContent).toBe("");
   });
 
+  it("B6 an eager face renders its delivered art img with loading eager", () => {
+    const manifest: ArtManifest = { "core-002": { base: true } };
+    const eager = renderArt("core-002", { manifest, eagerArt: true });
+    expect(eager.getAttribute("data-art")).toBe("real");
+    const img = eager.querySelector<HTMLImageElement>("img");
+    expect(img).not.toBeNull();
+    expect(img?.getAttribute("loading")).toBe("eager");
+    expect(img?.getAttribute("decoding")).toBe("async");
+    expect(img?.getAttribute("alt")).toBe("");
+    // Same file as the lazy default: only the load timing changes.
+    cleanup();
+    const lazySrc = renderArt("core-002", { manifest }).querySelector("img")?.getAttribute("src");
+    expect(img?.getAttribute("src")).toBe(lazySrc);
+    expect(img?.getAttribute("fetchpriority")).toBeNull();
+  });
+
+  it("B6 fetchPriority high rides only on the eager hand img", () => {
+    const manifest: ArtManifest = { "core-002": { base: true } };
+    const hand = renderArt("core-002", { manifest, eagerArt: true, fetchPriority: "high" });
+    expect(hand.querySelector("img")?.getAttribute("loading")).toBe("eager");
+    expect(hand.querySelector("img")?.getAttribute("fetchpriority")).toBe("high");
+    cleanup();
+    const plain = renderArt("core-002", { manifest, eagerArt: true });
+    expect(plain.querySelector("img")?.getAttribute("loading")).toBe("eager");
+    expect(plain.querySelector("img")?.getAttribute("fetchpriority")).toBeNull();
+  });
+
   it("B6 a radiant request with only the base listed shows the base img plus the gold tint", () => {
     const manifest: ArtManifest = { "core-002": { base: true } };
     const art = renderArt("core-002", { radiant: true, manifest });
