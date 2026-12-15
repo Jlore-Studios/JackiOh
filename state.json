@@ -52657,17 +52657,16 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7558
+          7550
         ],
-        "building": [],
+        "building": [
+          7550
+        ],
         "ends": "2026-12-15T21:33:03Z",
-        "lifted": true,
-        "lifted_at": "2026-12-15T20:44:27Z",
         "paths": [
           "crates/tools/tests/acceptance.rs"
         ],
-        "since": "2026-12-15T19:33:03Z",
-        "why": "#7558, which it waited behind, no longer shares a file with it, so it may be built"
+        "since": "2026-12-15T19:33:03Z"
       },
       "forced": false,
       "handoff": {
