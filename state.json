@@ -49494,6 +49494,13 @@
       "queued_at": "2026-12-15T23:28:43Z",
       "requested_by": "MaxGoetzmann",
       "stop_requested": false
+    },
+    "7604": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-15T23:08:21Z",
+      "issue": 7595,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
