@@ -13883,8 +13883,8 @@ vainglorious-072: # Ringo
     death: Out of ammo.
   zh:
     name: "林戈"
-    base: "突袭，远程，暴击25\n每回合可以攻击{attacks}次。其暴击会冻结目标。\n加码(+1)：耐久1。激活：对一个生命值为{burn}或更低的敌人施加燃烧{burn}。"
-    radiant: "突袭，远程，暴击25\n每回合可以攻击{attacks}次。其暴击会冻结目标。\n加码(+1)：耐久1。激活：对一个生命值为{burn}或更低的敌人施加燃烧{burn}。"
+    base: "突袭，远程，暴击25\n每回合可以攻击{attacks}次。其暴击会冻结目标。\n加码(+1)：耐久1。还拥有“激活：对一个生命值为{burn}或更低的敌人施加燃烧{burn}。”"
+    radiant: "突袭，远程，暴击25\n每回合可以攻击{attacks}次。其暴击会冻结目标。\n加码(+1)：耐久1。还拥有“激活：对一个生命值为{burn}或更低的敌人施加燃烧{burn}。”"
 vainglorious-073: # Baptiste
   flavour: Every bottle a surprise, even to him.
   voice:
