@@ -559,9 +559,9 @@ describe("R3127000 the 404 page", () => {
     expect(shell?.querySelector("section.panel.panel--auth")).not.toBeNull();
     const home = shell?.querySelector('a.button-secondary[href="/"]');
     expect(home?.textContent).toBe("Back to the start");
-    // The logo's file and size are the client's own (main.tsx SHELL_LOGO).
-    const main = readFileSync(join(HERE, "main.tsx"), "utf8");
-    const shellLogo = /const SHELL_LOGO = \{ src: "([^"]+)", width: (\d+), height: (\d+) \}/u.exec(main);
+    // The logo's file and size are the client's own (shell/Loading.tsx SHELL_LOGO).
+    const loading = readFileSync(join(HERE, "shell", "Loading.tsx"), "utf8");
+    const shellLogo = /const SHELL_LOGO = \{ src: "([^"]+)", width: (\d+), height: (\d+) \}/u.exec(loading);
     expect([logo?.getAttribute("src"), logo?.getAttribute("width"), logo?.getAttribute("height")]).toEqual(shellLogo?.slice(1));
     const fonts = readFileSync(join(HERE, "fonts.css"), "utf8");
     const preloads = [...doc.querySelectorAll('link[rel="preload"][as="font"]')].map((link) => link.getAttribute("href") ?? "");

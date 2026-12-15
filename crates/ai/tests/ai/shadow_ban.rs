@@ -78,18 +78,22 @@ mod the_shadow_ban_b24 {
         }
     }
 
+    /// R7323000: a flagged card of a set the ban never takes is watched under its flags' reason; every other
+    /// watch row is an at-risk one.
     #[test]
-    fn r186_b24_every_shadow_watch_entry_is_a_real_non_token_card_sorted_with_an_at_risk_reason() {
+    fn r186_b24_r7323000_every_watch_row_is_a_sorted_real_card_at_risk_or_flagged_unbannable() {
         jackioh_cards::register_all();
         let pool: IndexSet<String> = ai_pool().into_iter().collect();
         for &(def_id, reason) in SHADOW_WATCH {
             assert!(pool.contains(def_id), "{def_id} is not a non-token card");
-            assert!(
-                reason
-                    .strip_prefix("at risk: ")
-                    .is_some_and(|rest| !rest.trim().is_empty()),
-                "{def_id}: {reason}"
-            );
+            let at_risk = reason
+                .strip_prefix("at risk: ")
+                .is_some_and(|rest| !rest.trim().is_empty());
+            let unbannable_flagged = matches_reason(reason)
+                && jackioh_engine::set_row(def_of(None, def_id).set)
+                    .shadow_ban_share
+                    .is_none();
+            assert!(at_risk || unbannable_flagged, "{def_id}: {reason}");
         }
         for pair in SHADOW_WATCH.windows(2) {
             assert!(pair[0].0 < pair[1].0, "{} is not before {}", pair[0].0, pair[1].0);
@@ -1702,9 +1706,28 @@ mod the_retime_margin_and_capped_games_r5248000 {
         );
         record.first_sim_panic = None;
         assert_eq!(first_error_of(&record, PlayerId::P1), None);
-        // A fallback has no message, and an empty record no error.
+        // A fallback names its action; without rows there is nothing to name.
         record.rejected = vec![];
         record.fallbacks = 2;
+        assert_eq!(first_error_of(&record, PlayerId::P1), None);
+        record.decision_rows = vec![MatchDecisionRow {
+            at: 1,
+            seat: PlayerId::P1,
+            action: Some(ActionBody::EndTurn),
+            reason: None,
+            stats: None,
+            fallback: true,
+            sim_panics: 0,
+        }];
+        assert_eq!(
+            first_error_of(&record, PlayerId::P1),
+            Some(ThrownError {
+                seat: PlayerId::P1,
+                message: format!("fallback \"{}\"", action.as_str()),
+            })
+        );
+        // A fallback row with no action names nothing, and an empty record no error.
+        record.decision_rows[0].action = None;
         assert_eq!(first_error_of(&record, PlayerId::P1), None);
         assert_eq!(first_error_of(&empty_record(), PlayerId::P1), None);
     }
@@ -2696,19 +2719,32 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         }
     }
 
-    /// R3575000: fullsend 3 lifts S+ #81 Doomsayer and S+ #157 Phantom Shipyard through the unban lane
-    /// (`neverPlayed` at Hard alone after their fixes; the owner chose to deal them anyway).
+    /// R3575000: fullsend 3 lifted S+ #81 Doomsayer and S+ #157 Phantom Shipyard through the unban lane
+    /// (`neverPlayed` at Hard alone after their fixes; the owner chose to deal them anyway). R7563000: a later
+    /// sweep of record swept both again, banned Doomsayer again and watches the Shipyard, so neither stays
+    /// lifted.
     #[test]
-    fn r3575000_the_unban_lane_lifts_doomsayer_and_phantom_shipyard() {
+    fn r3575000_r7563000_a_later_sweep_ends_doomsayers_and_phantom_shipyards_lift() {
         jackioh_cards::register_all();
         for def_id in ["stinkyscapeplus-081", "stinkyscapeplus-157"] {
             assert_eq!(def_of(None, def_id).set, SetName::StinkyscapePlus, "{def_id}");
             assert!(
-                SHADOW_UNBANNED.contains(&def_id),
-                "{def_id}: lifted by the unban lane"
+                !SHADOW_UNBANNED.contains(&def_id),
+                "{def_id}: swept again, so no longer lifted"
             );
-            assert!(!SHADOW_BAN_IDS.contains(&def_id), "{def_id}: out of SHADOW_BAN");
         }
+        assert!(
+            SHADOW_BAN_IDS.contains(&"stinkyscapeplus-081"),
+            "Doomsayer: banned again"
+        );
+        assert!(
+            !SHADOW_BAN_IDS.contains(&"stinkyscapeplus-157"),
+            "Phantom Shipyard: watched"
+        );
+        assert!(
+            SHADOW_WATCH.iter().any(|(id, _)| *id == "stinkyscapeplus-157"),
+            "Phantom Shipyard: watched"
+        );
     }
 
     /// R5678002: wave 2's sweep banned 6 of the set's 43 cards, within its fifth; the gate holds none of it.
@@ -2728,10 +2764,11 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         assert!(!AI_DECK_GATED_SETS.contains(&SetName::StinkyscapePlusPlus));
     }
 
-    /// R5679005: wave 3's unban lane lifts S++ #5, #16, #18 and #37 (`neverPlayed` at Hard on one face
-    /// alone), so the shadow ban holds no Stinkyscape++ card.
+    /// R5679005: wave 3's unban lane lifted S++ #5, #16, #18 and #37 (`neverPlayed` at Hard on one face
+    /// alone), so the shadow ban holds no Stinkyscape++ card. R7563000: a later sweep of record watches the
+    /// four, so they leave the unban lane and stay out of the ban.
     #[test]
-    fn r5679005_the_unban_lane_lifts_the_four_stinkyscape_plus_plus_cards_never_played_at_hard() {
+    fn r5679005_r7563000_no_stinkyscape_plus_plus_card_is_banned_after_the_four_were_swept_again() {
         jackioh_cards::register_all();
         for def_id in [
             "stinkyscapeplusplus-005",
@@ -2741,12 +2778,45 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         ] {
             assert_eq!(def_of(None, def_id).set, SetName::StinkyscapePlusPlus, "{def_id}");
             assert!(
-                SHADOW_UNBANNED.contains(&def_id),
-                "{def_id}: lifted by the unban lane"
+                !SHADOW_UNBANNED.contains(&def_id),
+                "{def_id}: swept again, so no longer lifted"
             );
             assert!(!SHADOW_BAN_IDS.contains(&def_id), "{def_id}: out of SHADOW_BAN");
+            assert!(
+                SHADOW_WATCH.iter().any(|(id, _)| id == &def_id),
+                "{def_id}: watched by the 2026-12-15 sweep"
+            );
         }
         assert_eq!(banned_in(SetName::StinkyscapePlusPlus), 0, "{SHADOW_BAN_IDS:?}");
+    }
+
+    /// R7563000: the 2026-12-15 sweep of record swept every lifted card again, so the unban lane is empty and
+    /// the ban is that report's 14 rows, Doomsayer's among them.
+    #[test]
+    fn r7563000_a_sweep_of_record_that_sweeps_every_lifted_card_empties_the_unban_lane() {
+        jackioh_cards::register_all();
+        assert!(SHADOW_UNBANNED.is_empty(), "{SHADOW_UNBANNED:?}");
+        assert_eq!(SHADOW_BAN.len(), 14, "{SHADOW_BAN_IDS:?}");
+        for def_id in [
+            "meditative-021",
+            "meditative-033",
+            "meditative-092",
+            "stinkyscape-149",
+            "traininggrounds-025",
+        ] {
+            assert!(
+                !SHADOW_BAN_IDS.contains(&def_id),
+                "{def_id}: cleared or watched, not banned"
+            );
+        }
+        assert!(
+            !SHADOW_WATCH.iter().any(|(id, _)| *id == "meditative-021"),
+            "Meditative #21: cleared, so no row"
+        );
+        assert!(
+            SHADOW_BAN_IDS.contains(&"stinkyscapeplus-081"),
+            "Doomsayer: banned again"
+        );
     }
 
     #[test]
