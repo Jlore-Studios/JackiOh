@@ -449,6 +449,7 @@ describe("R4582001 a kept fight is picked up, and Menu asks before leaving", () 
     const dialog = await screen.findByTestId(assaultFightTestid.leaveDialog);
     expect(dialog).toHaveAttribute("role", "alertdialog");
     expect(dialog).toHaveTextContent("It waits here and picks up where you left it.");
+    expect(dialog).toHaveTextContent("Leave this fight?");
     expect(screen.getByTestId(assaultFightTestid.leaveStay)).toHaveFocus();
 
     fireEvent.click(screen.getByTestId(assaultFightTestid.leaveStay));
