@@ -51125,13 +51125,24 @@
       "taken_asks": [],
       "verdict_rounds": 3,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-6",
         "rejections": [],
-        "reviews": [],
-        "sha": "a2d7fc9ffe090b19c304a76b5d3baef56ae08f16",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-6",
+            "run": "49584569558",
+            "tier": "strong"
+          }
+        ],
+        "sha": "dfa99578c2ac80337aa7c78b6cd9dc1d5b890b21",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "7519": {
