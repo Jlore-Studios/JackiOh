@@ -21,6 +21,7 @@ import { useCardSettings } from "../cards/settings.ts";
 import JlorePill from "../economy/JlorePill.tsx";
 import LanguageButton from "../i18n/LanguageButton.tsx";
 import { InboxBell } from "../inbox/InboxBell.tsx";
+import { Icon } from "../icons/Icon.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { useAccount, type Account } from "../net/gate.ts";
 import { BackLayer } from "../net/backLayers.ts";
@@ -288,12 +289,14 @@ function Corner({ account }: { account: Account }): ReactElement | null {
   if (account.kind === "ready" || holdsSession) {
     return (
       <a
-        className="landing-corner-link top-bar-button top-bar-button--text"
+        className="landing-corner-link top-bar-button top-bar-button--text top-bar-button--compact"
         href={paths.account}
         data-testid={landingTestid.account}
         onClick={followInApp(paths.account)}
       >
-        {t("Account")}
+        {/* R7362000: under 360 px the account's glyph stands alone and the word is the link's hidden name. */}
+        <Icon name="account" className="top-bar-button__glyph" />
+        <span className="top-bar-button__word">{t("Account")}</span>
       </a>
     );
   }

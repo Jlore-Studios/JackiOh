@@ -29,6 +29,8 @@ use jackioh_shared::economy::rewards::{pay_game, starting_rewards};
 use super::grants::{Writing, store_refusal, write_grants};
 use super::proficiency::{add_plays, counts_proficiency};
 use super::quests::fresh_seed;
+use super::store::GameJloreTotals;
+use crate::config::JLORE_GAMES_DAILY_CAP;
 use crate::db::store::{StoreResult, Tx};
 
 /// Pays one finished game's rewards in the caller's transaction ([[R1483000]], [[R1304001]]); a bot's
@@ -65,6 +67,10 @@ pub async fn pay_game_rewards(tx: &mut Tx<'_>, summary: &GameSummary) -> StoreRe
         add_plays(tx, &summary.profile_id, &summary.proficiency, summary.at).await?;
     }
     Ok(payout.economy)
+}
+
+pub fn jlore_cap_held_back(totals: GameJloreTotals, rate: i32) -> bool {
+    totals.reference < i64::from(rate) && totals.day >= JLORE_GAMES_DAILY_CAP
 }
 
 /// A new account's tracks' first rewards (§14.12, [[R1310000]]), in the caller's transaction: the

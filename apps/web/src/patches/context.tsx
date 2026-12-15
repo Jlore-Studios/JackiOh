@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useEffectEvent, useState, type ReactElement, type ReactNode } from "react";
 
+import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { realPatchSource, type PatchSource } from "./source.ts";
 
 const PatchSourceContext = createContext<PatchSource>(realPatchSource);
@@ -17,9 +18,9 @@ export function usePatchSource(): PatchSource {
 export type Loaded<T> =
   | { readonly status: "loading" }
   | { readonly status: "ready"; readonly value: T }
-  | { readonly status: "error"; readonly retry: () => void };
+  | { readonly status: "error"; readonly retry: () => void; readonly failure: ReadFailure };
 
-type Settled<T> = { key: string; attempt: number } & ({ ok: true; value: T } | { ok: false });
+type Settled<T> = { key: string; attempt: number } & ({ ok: true; value: T } | { ok: false; failure: ReadFailure });
 
 /** A read that settles after its key has moved on is dropped, never shown. */
 export function useLoaded<T>(key: string, load: () => Promise<T>): Loaded<T> {
@@ -37,7 +38,7 @@ export function useLoaded<T>(key: string, load: () => Promise<T>): Loaded<T> {
       (error: unknown) => {
         // Kept for whoever opens the console; the screen says it didn't load and offers a retry.
         console.error("The patch history did not load", error);
-        if (live) setSettled({ key, attempt, ok: false });
+        if (live) setSettled({ key, attempt, ok: false, failure: readFailureOf(error) });
       },
     );
     return () => {
@@ -49,6 +50,7 @@ export function useLoaded<T>(key: string, load: () => Promise<T>): Loaded<T> {
   if (settled.ok) return { status: "ready", value: settled.value };
   return {
     status: "error",
+    failure: settled.failure,
     retry: () => {
       setAttempt((count) => count + 1);
     },

@@ -250,7 +250,7 @@ export function DungeonStats(): ReactElement {
   return (
     <div className="app-shell tavern one-screen" data-testid={dungeonStatsTestid.root}>
       <BackLink to={paths.dungeon} title={t("Dungeon run stats")} />
-      <main className="one-screen__body">
+      <div className="one-screen__body">
         <div className="dungeon-stats">
           {history.length === 0 ? (
             <EmptyState
@@ -304,7 +304,7 @@ export function DungeonStats(): ReactElement {
             </>
           )}
         </div>
-      </main>
+      </div>
       {open === null ? null : <RunDetails record={open} onClose={closeDetails} />}
     </div>
   );

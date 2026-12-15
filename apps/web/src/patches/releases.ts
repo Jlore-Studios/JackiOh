@@ -140,6 +140,9 @@ export const RELEASES: readonly Release[] = [
       "Every notification, from a friend's challenge to Undo, arrives in one stack in one corner, as the same card each time.",
       "Every menu screen shares one header, and Practice sits in the menus beside the navigation.",
       "The board's side column says whose turn it is once, keeps End turn on its own and moves Concede into the ⋯ menu.",
+      "Every screen fits a phone down to 320 pixels wide: page titles wrap whole, tab rows fit, and Replays matches the other menus.",
+      "The keyboard keeps its place on the board after a play or End turn, every focused control shows a ring, and screen readers find one main region and a heading on every screen.",
+      "A screen whose data didn't load says what is missing and why, in plain words, with Try again; an empty list says what would be there and what to do.",
     ],
   },
 ];

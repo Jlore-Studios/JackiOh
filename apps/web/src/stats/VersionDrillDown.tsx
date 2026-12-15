@@ -7,6 +7,7 @@ import { useEffect, type ReactElement } from "react";
 import type { CardDef, CardDefs } from "@jackioh/shared";
 
 import { RefsInteractive } from "../cards/refContext.tsx";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { Dialog } from "../game/Dialog.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import type { PublicPlayVersion, PublicStatsVersionsResponse } from "../net/api.ts";
@@ -42,12 +43,7 @@ function Loaded({
   if (read === undefined) return <Skeleton variant="rows" label={t("Loading this version's card…")} />;
   if (read === null) {
     return (
-      <div className="stats-error" data-testid={statsTestid.versionFailed}>
-        <p>{t("This version's card didn't load.")}</p>
-        <button type="button" className="stats-retry-btn" onClick={onRetry}>
-          {t("Retry")}
-        </button>
-      </div>
+      <LoadFailed compact alert what={t("This version's card didn't load.")} testId={statsTestid.versionFailed} onRetry={onRetry} />
     );
   }
   return draw(read);

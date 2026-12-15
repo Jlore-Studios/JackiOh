@@ -15,7 +15,7 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 
-use crate::actor::rooms::release_room;
+use crate::actor::rooms::release_rooms;
 use crate::api::consent::{age_check_owed, terms_owed};
 use crate::api::http::{
     ApiError, ApiErrorCode, ApiResult, Caller, Req, address_key, caller_of, json, log_info, now_ms,
@@ -265,9 +265,12 @@ pub(crate) async fn remove_account(app: &Arc<App>, caller: &Caller) -> Result<()
     let mut tx = app.db.begin(Some(&profile.id)).await?;
     // R1689000: the deletion ends every friendship, so each open challenge's unjoined room is freed,
     // as an unfriend frees it, not left open to anyone with its code (#5005).
-    for challenge in tx.challenges_open_of(&profile.id, now).await? {
-        release_room(&mut tx, &challenge.room_code).await?;
-    }
+    let open = tx.challenges_open_of(&profile.id, now).await?;
+    release_rooms(
+        &mut tx,
+        open.into_iter().map(|challenge| challenge.room_code).collect(),
+    )
+    .await?;
     // R3730000: the lobbies it hosts or sits in go with it (0090's cascade), so their members are told.
     let lobbies = tx.lobbies_of_member(&profile.id, now).await?;
     tx.profiles_remove(&profile.id).await?;

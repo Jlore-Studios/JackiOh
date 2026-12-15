@@ -7,6 +7,7 @@
 
 import { useEffect, type ReactElement } from "react";
 
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { navigate } from "../net/navigate.ts";
 import { agoWords } from "../together/friendGroups.ts";
@@ -36,9 +37,17 @@ export function RecentSection({ now, onClose }: RecentSectionProps): ReactElemen
   return (
     <div className="inbox-recent" data-testid={inboxTestid.recent}>
       {feed.error === null ? null : (
-        <p className="notice" data-testid={inboxTestid.recentError} role="alert">
-          {t(feed.error)}
-        </p>
+        <LoadFailed
+          compact
+          alert
+          what={t("Your recent activity didn't load.")}
+          failure={feed.error}
+          testId={inboxTestid.recentError}
+          retryTestId={inboxTestid.recentRetry}
+          onRetry={() => {
+            void openFeed();
+          }}
+        />
       )}
       {feed.loaded && feed.rows.length === 0 ? (
         <p className="inbox-recent__empty" data-testid={inboxTestid.recentEmpty}>

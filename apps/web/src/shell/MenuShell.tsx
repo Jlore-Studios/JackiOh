@@ -7,6 +7,7 @@
 // - R3728001: Friends opens the friends panel as a drawer.
 // - R3728002: the status row: the live game, else this tab's queue search (R3729001, on every menu screen).
 // - R7327000: the Dev button (R3156000), made once here. R7326000: a destination's header draws no Back.
+// - R7363000: the screen's column is the page's one `main` landmark, the navigation beside it a `nav`.
 //
 // Rule 7: nothing here is a rule; the server still refuses whatever it would.
 
@@ -167,7 +168,7 @@ export function MenuShell({ path, children }: { path: string; children: ReactNod
   return (
     <MenuShellContext.Provider value={{ status, dev, destination }}>
       <div className="menu-shell" data-testid={menuShellTestid.root} {...(board ? { "data-board": "" } : {})}>
-        <div className="menu-shell__main">{children}</div>
+        <main className="menu-shell__main">{children}</main>
         {board ? null : <ShellNav path={path} />}
       </div>
     </MenuShellContext.Provider>
