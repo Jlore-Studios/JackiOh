@@ -74999,41 +74999,6 @@
           "provider": "claude-8"
         },
         "difficulty": "hard",
-        "done_at": "2026-11-24T02:29:25Z",
-        "every": 5,
-        "findings": 0,
-        "head": "9fdfafeb762f9ddfc5ce4787f9e7048a452735b1",
-        "issue": 4608,
-        "merged_at": "2026-11-24T01:16:22Z",
-        "n": 485,
-        "pr": 4656,
-        "queued_at": "2026-11-24T01:16:22Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/45311702558",
-        "sha": "6b3a6e17e6f12b35530df31cce4dedf79b77301e",
-        "started_at": "2026-11-24T02:20:51Z",
-        "status": "done",
-        "title": "Patch: the AI goes for a lethal that only its searched world shows once another sampled world confirms it",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-8"
-        },
-        "difficulty": "hard",
         "done_at": "2026-11-24T07:14:59Z",
         "every": 5,
         "findings": 0,
@@ -78501,7 +78466,9 @@
           "provider": "claude-4"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-15T15:53:47Z",
         "every": 5,
+        "findings": 0,
         "head": "a2e1828d548c6d6aa8c94072aa519cec13324fa2",
         "issue": 7506,
         "merged_at": "2026-12-15T15:41:58Z",
@@ -78514,12 +78481,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:dbb69895-1797349514",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49580260920",
         "sha": "445dedd0c88c7190ed832b579c9c83e719d8bcf8",
         "started_at": "2026-12-15T15:46:04Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: replay-check's boundary pins the uncarried-catalog refusal",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 985
