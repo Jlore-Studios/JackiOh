@@ -51870,9 +51870,11 @@
         "by": "`claude` (strong)",
         "sha": "32b1971388c475d7a56be48a445b861310a1c1e4"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T15:09:27Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-15T15:25:35Z",
         "family": "claude",
@@ -51882,6 +51884,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; cat apps/web/src/game/ConfirmLeaveMatch.tsx; cat apps/web/src/assault/fight/ConfirmLeave.tsx; grep -n \\\"ConfirmLeave\\\" -B2 -A8 apps/web/src/assault/fight/Fi\u2026\n- Bash: {\"command\": \"cd apps/web/src && python3 - <<'E'\\np=\\\"game/ConfirmLeaveMatch.tsx\\\"\\ns=open(p).read()\\ns=s.replace('''// \\\"Leave the match?\\\": what every way off a live online match opens (R2479000). I\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7517 && sed -i 's#^import Game from \\\"../../game/Game.tsx\\\";#import ConfirmLeaveMatch from \\\"../../game/ConfirmLeaveMatch.tsx\\\";\\\\n&#' apps/web/src/a\u2026\n- Bash: {\"command\": \"sed -n 435,460p apps/web/src/assault/fight/FightScreen.test.tsx\"}\n- Bash: {\"command\": \"sed -i '451a\\\\ expect(dialog).toHaveTextContent(\\\"Leave this fight?\\\");' apps/web/src/assault/fight/FightScreen.test.tsx\\n(pnpm --dir apps/web test src/assault/fight/FightScreen.test.tsx\u2026\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -5; cargo jackioh comments check 2>&1 | tail -5; git status --short; grep -rn \\\"ConfirmLeave\\\\b\\\\|Copies ConfirmLeaveFight\\\" apps docs e2e --include=\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the assault leave confirm reuses the shared leave-match dialog\"} --> The assault fight screen's leave dialog now uses the shared `ConfirmLeaveMatch`. The duplicate `assault/fight/ConfirmLeave.tsx` is deleted. Players see no change. ## What changed - `ga\u2026"
       },
+      "interruptions": 0,
       "issue": 7517,
       "kind": "review",
       "live": "reviewing",
