@@ -47487,9 +47487,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T04:09:32Z",
+    "at": "2026-12-15T04:10:47Z",
     "url": "",
-    "what": "suggestions (ui) on muse-3"
+    "what": "suggestions (tests) on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-15T03:43:11Z",
@@ -73930,62 +73930,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-26T00:47:41Z",
-        "number": 4979,
-        "title": "Patch: the Duos gate holds the Medium and Hard AI teams, not just Easy",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-26T00:47:45Z",
-        "number": 4970,
-        "title": "Patch: check-fixtures reads MAX_COPIES from engine config and accepts valid handicap fields",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-25T02:04:31Z",
-        "number": 4830,
-        "title": "Patch: the perf budgets hold a Duos seat's view size, as they hold a 1v1 seat's",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-25T02:04:29Z",
-        "number": 4829,
-        "title": "Patch: the C module's tests preview a set that has not shipped, pinning the accept and refusal paths",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-25T02:18:47Z",
-        "number": 4819,
-        "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-24T18:57:51Z",
-        "number": 4769,
-        "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-24T18:42:59Z",
-        "number": 4767,
-        "title": "Patch: seedGame checks the route resolved its fixture decks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-24T13:50:10Z",
-        "number": 4730,
-        "title": "Patch: a banned account's open queue tickets pair with no one",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T22:52:34Z",
         "number": 7357,
         "reason": "R4008000 kept the code-guess limits in memory per server and rejected exactly this code_attempts-table migration (spec/rulings/R4008000.md; crates/server/src/api/guesses.rs:14), so persisting them undoes a decision made on purpose",
@@ -75330,57 +75274,65 @@
         "title": "Patch: the fuzz plays practice sandbox games, using the sandbox's tools at random mid-game",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
-      }
-    ],
-    "declined": [
+      },
+      {
+        "at": "2026-11-23T08:12:32Z",
+        "number": 4567,
+        "title": "Patch: the run fuzz fails a run that holds a card, artifact, blessing or curse its content does not know",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T08:12:38Z",
+        "number": 4566,
+        "title": "Patch: the arena reports the AI's search health beside its wins",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T07:55:29Z",
+        "number": 4565,
+        "title": "Patch: the matchmaker pairs from light ticket stubs and reads the full tickets only for the pair it starts",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T08:12:45Z",
+        "number": 4564,
+        "title": "Patch: the replay listing reads its counts, ticket modes and series flags without a subquery per row",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T07:55:24Z",
+        "number": 4563,
+        "title": "Patch: the Duos host builds each seat's view once per change, as the 1v1 host already does",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T08:12:51Z",
+        "number": 4561,
+        "title": "Patch: filter the game log by side and card",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T07:55:18Z",
+        "number": 4560,
+        "title": "Patch: every e2e spec carries a measured shard weight",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
       {
         "at": "2026-11-23T07:55:21Z",
         "number": 4559,
         "title": "Patch: handicap-wave fuzz failures are pinned in the regression corpus",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-23T22:57:14Z",
-        "number": 4640,
-        "title": "Patch: every daily-only test's named per-PR stand-in must exist",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-23T22:57:11Z",
-        "number": 4639,
-        "title": "Patch: a fused-pair skip that stops failing fails the sweep",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-23T22:57:07Z",
-        "number": 4638,
-        "title": "Patch: a pull request replays the pinned fuzz failures its cards appear in",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-23T22:57:04Z",
-        "number": 4637,
-        "title": "Patch: the fuzz gate fails a wave that leaves too many dealt cards unplayed",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-23T19:38:30Z",
-        "number": 4613,
-        "title": "Patch: the daily pair, era, run and gate sweeps name the unit they stall on, as the fuzz waves do",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-23T19:38:38Z",
-        "number": 4612,
-        "title": "Patch: fuzz private lobbies with random operations and invariant checks",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-23T19:18:14Z",
-        "number": 4611,
-        "title": "Patch: the generations notebook shows a dash past the gate's retired random leg",
-        "why": "closed unbuilt by a person (not planned)"
-      },
+      }
+    ],
+    "declined": [
       {
         "at": "2026-11-24T14:41:06Z",
         "number": 4693,
@@ -76534,11 +76486,59 @@
         "number": 4425,
         "title": "Patch: the fuzz plays practice sandbox games, using the sandbox's tools at random mid-game",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T08:12:32Z",
+        "number": 4567,
+        "title": "Patch: the run fuzz fails a run that holds a card, artifact, blessing or curse its content does not know",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T08:12:38Z",
+        "number": 4566,
+        "title": "Patch: the arena reports the AI's search health beside its wins",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T07:55:29Z",
+        "number": 4565,
+        "title": "Patch: the matchmaker pairs from light ticket stubs and reads the full tickets only for the pair it starts",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T08:12:45Z",
+        "number": 4564,
+        "title": "Patch: the replay listing reads its counts, ticket modes and series flags without a subquery per row",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T07:55:24Z",
+        "number": 4563,
+        "title": "Patch: the Duos host builds each seat's view once per change, as the 1v1 host already does",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T08:12:51Z",
+        "number": 4561,
+        "title": "Patch: filter the game log by side and card",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T07:55:18Z",
+        "number": 4560,
+        "title": "Patch: every e2e spec carries a measured shard weight",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T07:55:21Z",
+        "number": 4559,
+        "title": "Patch: handicap-wave fuzz failures are pinned in the regression corpus",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-15T04:09:32Z",
-    "last_area": "ui",
-    "last_run": "2026-12-15T04:09:32Z",
+    "idle_since": "2026-12-15T04:10:47Z",
+    "last_area": "tests",
+    "last_run": "2026-12-15T04:10:47Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -76560,9 +76560,18 @@
         "rejudge": [],
         "run_id": "49460776657",
         "taken_asks": []
+      },
+      "3": {
+        "area": "tests",
+        "count": 4,
+        "last_run": "2026-12-15T04:10:47Z",
+        "provider": "muse-4",
+        "rejudge": [],
+        "run_id": "pending:06e05adb-1797307786",
+        "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-15T04:09:32Z",
+    "survey_on_at": "2026-12-15T04:10:47Z",
     "taken_asks": []
   },
   "usage": null,
