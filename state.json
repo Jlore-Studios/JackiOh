@@ -52077,6 +52077,8 @@
       }
     },
     "7525": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T15:49:58Z",
@@ -52090,8 +52092,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; grep -n \\\"almanac\\\\|^import\\\\|friendsDrawerChunk\\\\|TEST_MS\\\\|SLOW\\\" apps/web/src/together/FriendsButton.test.tsx | head -60\"}\n- Bash: {\"command\": \"cd apps/web; sed -n 34,40p src/together/FriendsButton.test.tsx; sed -n 200,222p src/together/FriendsButton.test.tsx; grep -n \\\"privacy\\\\|almanac\\\" src/routes/chunks.tsx | head; grep -n \\\u2026\n- Bash: {\"command\": \"cd apps/web; sed -n 715,735p src/main.tsx; grep -n \\\"menuShellOn\\\" -r src --include=*.ts* | head -5; grep -n \\\"privacy\\\" src/shell/*.ts* | head\"}\n- said: Now edit. Warm the privacy chunk via the already-imported `App`? Plan says import `routeChunks`.\n- Bash: {\"command\": \"python3 - <<'E'\\np='src/together/FriendsButton.test.tsx'\\ns=open(p).read()\\ns=s.replace('import { navTestid } from \\\"../routes/nav.tsx\\\";','import { routeChunks } from \\\"../routes/chunks\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7522 && (pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm exec eslint apps/web/src/together/FriendsButton.test.tsx 2>&1 | tail -10)\", \"timeout\": 60\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7522/e5ad637a-37dc-4922-bbf1-e43535982f4c/tasks/bc3dmxq2i.output | tail -20\", \"timeout\": 200000}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-7522/e5ad637a-37dc-4922-bbf1-e43535982f4c/tasks/bc3dmxq2i.output tail -20. To wait for a conditi\u2026\n- Monitor: {\"command\": \"until grep -q \\\"Duration\\\\|ELIFECYCLE\\\\|rror\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7522/e5ad637a-37dc-4922-bbf1-e43535982f4c/tasks/bc3dmxq2i.output; do sleep 5; done; tail\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-7522/e5ad637a-37dc-4922-bbf1-e43535982f4c/tasks/bc3dmxq2i.output; for i in $(seq 1 100); do grep -q \\\"Duration\\\\|ELIFECYCLE\\\" $f && b\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm exec eslint apps/web/src/together/FriendsButton.test.tsx 2>&1 | tail -10; cd apps/web && pnpm exec vitest run src/together/FriendsButto\u2026\n- Bash: {\"command\": \"sed -i 's|at(\\\"/privacy\\\");|at(\\\"/almanac\\\");|' src/together/FriendsButton.test.tsx && pnpm exec vitest run src/together/FriendsButton.test.tsx -t \\\"R3728000 signed out\\\" --reporter=verb\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: FriendsButton's R3728000 signed-out test stops timing out in the bots' whole web run\"} --> The signed-out Friends test now draws `/privacy` instead of `/almanac`. I did not run the whole web suite, so I have no whole-run time before or after. The test c\u2026"
       },
       "issue": 7522,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T16:13:44Z",
         "from_run": "49581112454",
         "gates": [
           {
@@ -52215,7 +52220,11 @@
         "source": "build",
         "until": "2026-12-15T16:41:56Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-15T16:11:56Z",
+      "run_id": "pending:b91995f9-1797351171",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16902063907,
@@ -52233,6 +52242,9 @@
         "provider": "claude-4",
         "run": "49581112454"
       },
+      "started_at": "2026-12-15T16:13:44Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -52246,9 +52258,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T16:08:46Z",
+    "at": "2026-12-15T16:13:44Z",
     "url": "",
-    "what": "suggestions (rules) on muse-1"
+    "what": "review #7525 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-15T15:55:11Z",
