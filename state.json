@@ -49980,6 +49980,8 @@
       "taken_asks": []
     },
     "7487": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-15T09:40:14Z",
@@ -49993,8 +49995,11 @@
         "trail": "{\"command\": \"cd /home/runner/work/_temp/work/item-5320/crates/engine/tests/rules; grep -n \\\"units(\\\\|backrow(\\\" locked_entries.rs; sed -i 's/^use crate::rules::fixtures::harness::{ids, live};/use cra\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320/crates/engine/tests/rules; grep -n \\\"fn slot\\\\|pub use\\\" fixtures/harness.rs; grep -rn \\\"pub fn slot\\\" ../../src/testkit/ | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320/crates/engine; sed -n 66,80p tests/rules/fixtures/harness.rs; grep -rn \\\"fn slot\\\" src/testkit/ src/ | head -3; grep -rlE \\\"^\\\\s*(pub )?fn (unit\u2026\n- Bash: {\"command\": \"cat > /tmp/b5320s/rw.py <<'EOF'\\nimport re, sys\\npat = re.compile(r'(^|[^A-Za-z0-9_.])slot\\\\((\\\\s*(?:P1|P2|PlayerId::P[12]|[a-z_][a-z_0-9.]*(?:\\\\(\\\\))?|\\\\*[a-z_]+)\\\\s*),\\\\s*Row::(Units|B\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320/crates/engine/tests/rules; grep -nE \\\"(^|[^A-Za-z0-9_.])slot\\\\b\\\" locked_entries.rs | head; grep -c \\\"back_slot\\\" locked_entries.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320/crates/engine/tests/rules; sed -i '16s/set_library, slot,/back_slot, set_library, unit_slot,/' locked_entries.rs; sed -n 15,17p locked_entries.r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; cargo fmt --check 2>&1 | head -20; cat rustfmt.toml .rustfmt.toml 2>/dev/null\"}\n- tool error: Exit code 1 max_width = 110 edition = \"2024\"\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320/crates/engine/tests/rules; python3 - <<'EOF'\\ns=open('/tmp/b5320s/rw.py').read()\\ns=s.replace(\\\" new = '{'\\\", \\\" items.sort(key=lambda x: (x != \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320/crates/engine/tests/rules; python3 /tmp/b5320s/rw.py rulings_c.rs animated.rs invariants.rs ranged_flying.rs replacements.rs activate.rs mb22.rs\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320/crates/engine/tests/rules; python3 /tmp/b5320s/rw.py card_on_card.rs combat_forecast.rs; cd ../..; cargo fmt -p jackioh-engine; echo $(( 8446175\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; grep -n '\\\"put_at\\\"' crates/tools/tests/acceptance.rs; sed -n 2200,2240p crates/tools/tests/acceptance.rs | grep -n \\\"names\\\\|\\\\]\\\" | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; sed -i '2205s/.*/ \\\"put_at\\\",\\\\n \\\"unit_slot\\\",\\\\n \\\"back_slot\\\",/' crates/tools/tests/acceptance.rs; sed -n 2200,2214p crates/tools/tests/acce\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; cargo clippy -p jackioh-engine -p jackioh-tools --features jackioh-engine/testkit --all-targets --message-format short -- -D warnings 2>&1 | gr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; cargo clippy -p jackioh-engine -p jackioh-tools --features jackioh-engine/testkit --all-targets -- -D warnings 2>&1 | tail -3\", \"timeout\": 1200\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; cargo clippy -p jackioh-engine --features testkit --all-targets --color never -- -D warnings 2>&1 | grep -A12 \\\"^error\\\" | head -60\", \"timeout\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320/crates/engine/tests/rules; sed -i '30s/ slot, / /' rulings_c.rs; sed -i '39s/ slot, / /' invariants.rs; sed -i '10s/ slot, / /' mb22.rs; cd /hom\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; echo \\\"- Run 3: clippy clean (3 leftover slot imports removed). Running engine tests + --list.\\\" >> .bot-notes.md; cargo test -p jackioh-engine\u2026\n- said: All of the engine's tests pass (3,560 / 699 / 957 in the rules binaries, plus the lib and golden tests). Next I'm checking the `--list` diff, the acceptance scans, the density and `spec check`.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; cargo test -p jackioh-engine --features testkit -- --list 2>/dev/null | sort > /tmp/b5320s/list_after.txt; wc -l < /tmp/b5320s/list_after.txt; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; cargo jackioh comments report --json 2>/dev/null | python3 -c \\\"import json,sys;print(json.load(sys.stdin)['units']['crates/engine'])\\\"; cargo \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; cargo jackioh spec check 2>/dev/null | cut -d: -f1 | sort | uniq -c\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; git diff --stat MERGE_HEAD | tail -1; git diff --name-only MERGE_HEAD | grep -v '^crates/engine/tests/' ; echo ---; target/release/jackioh spec\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; J=$CARGO_TARGET_DIR/release/jackioh; rm -rf /tmp/b5320s/main && mkdir -p /tmp/b5320s/main && git archive MERGE_HEAD | tar -x -C /tmp/b5320s/mai\u2026\n- Bash: {\"command\": \"cd /tmp/b5320s/main && $CARGO_TARGET_DIR/release/jackioh spec check 2>&1 | grep -c \\\"^crates/\\\"; $CARGO_TARGET_DIR/release/jackioh spec check 2>&1 | grep -v \\\"^crates/\\\" | tail -3; cd /h\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; timeout 300 sh scripts/mutants.sh --in-diff 2>&1 | tail -8; echo \\\"rc=$?\\\"\", \"timeout\": 400000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; git rev-parse origin/main 2>&1 | head -1; timeout 900 cargo jackioh classify --base origin/main --claims 2>&1 | tail -6\", \"timeout\": 1000000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; find crates/engine/tests -name '*.rs' -exec cat {} + | wc -c; git status --short | grep -E '^(U.|.U)'; grep -c '^<<<<<<<' crates/engine/tests/r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; python3 - <<'EOF'\\np='.bot-notes.md'; s=open(p).read()\\ni=s.index('## Log')\\nstate='''## State\\n\\n- **Decision (jgoetzmann, 2026-12-15):** opti\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch (part 9 of 14): test setup helpers for crates/engine/tests\"} --> Part of #5320 (a further slice). This doesn't close the issue: most of the 1.4 MB target is still left. ## What changed @jgoetzmann's answer was option 1: land only what fits under today's \u2026"
       },
       "issue": 5320,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T11:07:13Z",
         "from_run": "49510151254",
         "gates": [
           {
@@ -50136,7 +50141,11 @@
         "source": "build",
         "until": "2026-12-15T11:34:20Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-15T11:04:20Z",
+      "run_id": "pending:3c21f87b-1797332778",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16869643613,
@@ -50154,6 +50163,9 @@
         "provider": "claude-6",
         "run": "49510151254"
       },
+      "started_at": "2026-12-15T11:07:13Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -50338,9 +50350,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T11:01:53Z",
+    "at": "2026-12-15T11:07:13Z",
     "url": "",
-    "what": "build #7430 on muse-3"
+    "what": "review #7487 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-15T10:49:27Z",
