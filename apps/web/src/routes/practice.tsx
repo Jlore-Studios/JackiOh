@@ -49,6 +49,7 @@ import { PRACTICE_EARNING_API, type PracticeEarningApi } from "../net/practice.t
 import { readFailureOf, useAccount, type Account } from "../net/gate.ts";
 import { useLiveGame } from "../net/liveGame.ts";
 import { navigate, paths, playSoloPath } from "../net/navigate.ts";
+import { useMenuShell } from "../shell/context.ts";
 import { GameBanner, LiveGameBanner, gameBannerTestid } from "./GameBanner.tsx";
 import { BackLink } from "./nav.tsx";
 import { PageTitle } from "./PageTitle.tsx";
@@ -417,6 +418,9 @@ export type PracticeRouteProps = {
 
 type ScreenProps = Omit<PracticeRouteProps, "account"> & { account: Account };
 
+/** R7326001: inside the shell, whose status row has the live game. */
+const NO_ACCOUNT: Account = { kind: "anonymous" };
+
 function defaultHostFactory(): PracticeHost {
   return createPracticeHost();
 }
@@ -516,8 +520,11 @@ function PracticeScreen({
   const [saveUnkept, setSaveUnkept] = useState(false);
   /** R7047000: the game whose start the device could not remember; held by its game, so no other inherits it. */
   const [unkeptStart, setUnkeptStart] = useState<PracticeStartConfig | null>(null);
-  /** The live online game, for the banner beside the practice one (R765). */
-  const liveGame = useLiveGame(account, loadMe ?? getMe);
+  /** The live online game, for the banner beside the practice one (R765); the shell's status row has it (R3728002). */
+  const inShell = useMenuShell() !== null;
+  const liveGame = useLiveGame(inShell ? NO_ACCOUNT : account, loadMe ?? getMe);
+  /** R7326001: the setup's dock for Start game. */
+  const [startDock, setStartDock] = useState<HTMLDivElement | null>(null);
   const [controller, setController] = useState<PracticeController | null>(null);
   /** A lesson's coach, fed by the controller from its first snapshot on; null for a practice game. */
   const [tracker, setTracker] = useState<CoachTracker | null>(null);
@@ -1073,8 +1080,11 @@ function PracticeScreen({
             defsFailed={lobbyCatalog.failed}
             onRetryDefs={lobbyCatalog.retry}
             onStart={onStart}
+            dock={startDock}
           />
         </div>
+        {/* R7326001: under the scrolling region, so it never covers the setup */}
+        <div className="practice-dock" ref={setStartDock} />
       </Shell>
     );
   }
@@ -1162,7 +1172,8 @@ function PracticeScreen({
     </>
   );
   const modifierCount = (snapshot.view.you.modifiers?.length ?? 0) + (snapshot.view.opponent.modifiers?.length ?? 0);
-  const showStatus = state.thinking || modifierCount > 0;
+  // R7329000: "AI is thinking…" is the turn plate's, so the status line is the modifiers' alone.
+  const showStatus = modifierCount > 0;
   const unearned =
     earning !== null && earning.game === game && earning.earning.kind === "unearned" && unearnedAckedFor !== game
       ? earning.earning
@@ -1196,14 +1207,8 @@ function PracticeScreen({
         lethalHint={lethalHintOn && snapshot.lethal === true}
         enemyLabel={config.lesson === undefined ? enemyLabel : undefined}
         controlExtras={config.lesson === undefined ? menuButtons : undefined}
-        matchStatus={
-          config.lesson === undefined && showStatus ? (
-            <>
-              <ModifierList view={snapshot.view} opponentLabel={t("AI")} />
-              <ThinkIndicator thinking={state.thinking} />
-            </>
-          ) : undefined
-        }
+        matchStatus={config.lesson === undefined && showStatus ? <ModifierList view={snapshot.view} opponentLabel={t("AI")} /> : undefined}
+        turnNote={config.lesson === undefined && state.thinking ? <ThinkIndicator thinking /> : undefined}
         boardNotice={
           config.lesson === undefined && (unearned !== null || startUnkept) ? (
             <>

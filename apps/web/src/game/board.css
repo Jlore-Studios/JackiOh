@@ -2389,17 +2389,18 @@ button.modifier-badge[data-open="true"] {
   min-width: 0;
 }
 
-/* The Friends button (together/FriendsButton.tsx, #1831), as the language button before it: a button
-   of the bar at its natural size. */
+/* The Friends button (together/FriendsButton.tsx, #1831): a button of the bar at its natural size, and
+   one of the row of icon buttons under End turn wherever the controls have a column (R7329000, below). */
 .board .control-bar .friends-button--game {
   flex: 0 0 auto;
 }
 
-/* The match menu (game/MatchMenu.tsx, #2645), on the two phone layouts where Board.tsx draws it: ⋯ is a
-   square icon button of the bar, like the gear and the log toggle, and its menu opens upward from the
-   bar's top edge, Offer draw, Concede and Friends each a full-width 44px row with its whole label, so
-   nothing wraps and nothing is squeezed out of the one row. Never set `display` on the menu's items:
-   practice.css and duos.css hide them by selector, and a `display` here would override that. */
+/* The match menu (game/MatchMenu.tsx, #2645), on every layout since R7329000: ⋯ is a square icon button
+   of the bar, like the gear and the log toggle, and its menu opens upward from the bar's top edge (down
+   from its foot in the desktop sidebar, below), Offer draw, the route's extras, Friends (a phone's) and
+   Concede each a full-width 44px row with its whole label, so nothing wraps and nothing that ends the
+   game sits beside End turn. Never set `display` on the menu's items: practice.css and duos.css hide
+   them by selector, and a `display` here would override that. */
 .board .control-bar .match-menu-toggle {
   position: relative;
   display: inline-grid;
@@ -2733,8 +2734,15 @@ button.modifier-badge[data-open="true"] {
 /* Whose turn, on a plate at the top of the controls wherever they have a column of their own: the
    desktop sidebar, a tablet's controls beside the log, and the right-hand column of a phone held
    landscape. On a phone held upright the control bar is one row of buttons with no room for it,
-   and the shell's banner says it instead (below). */
+   and the shell's banner says it instead (below). R7329000: the plate's note (practice's "AI is
+   thinking…") is its last line, and on a phone held upright, where the plate draws nothing, the
+   note alone stands in the bar's row: the plate's box steps aside (`contents`), not the note. */
 .turn-plate {
+  display: contents;
+}
+
+.turn-plate-number,
+.turn-plate-whose {
   display: none;
 }
 
@@ -2753,14 +2761,24 @@ button.modifier-badge[data-open="true"] {
   }
 
   .turn-plate-number {
+    display: block;
     color: var(--text-dim);
     font-size: var(--type-xs-em);
     font-weight: 700;
   }
 
   .turn-plate-whose {
+    display: block;
     font-size: inherit;
     font-weight: 750;
+  }
+
+  /* R7329000: the turn's own note, under whose turn it is, in the plate rather than a second box. */
+  .turn-plate-note {
+    display: flex;
+    justify-content: center;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .turn-plate[data-side="you"] {
@@ -2977,13 +2995,25 @@ button.modifier-badge[data-open="true"] {
     border-radius: var(--radius-lg);
   }
 
-  /* Offer draw and Concede share a row, and the mute and the gear the one below (integration):
-     at 40% each, the mute cannot squeeze in beside them and leave the gear on a row of its own. */
-  .board .control-bar .control-offer-draw,
-  .board .control-bar .control-concede {
-    flex: 1 1 40%;
-    padding-inline: var(--space-4);
-    white-space: nowrap;
+  /* R7329000: under End turn one row of icon buttons of one size, ⋯, the mute, Friends and the gear,
+     sharing the sidebar's width as a phone's row shares its own. Offer draw, Concede and the route's
+     extras are ⋯'s rows, so nothing that ends the game sits beside End turn. */
+  .board .control-bar .match-menu-toggle,
+  .board .control-bar .audio-toggle,
+  .board .control-bar .friends-button--game,
+  .board .control-bar [data-testid="settings-open-game"] {
+    flex: 1 1 0;
+    min-width: var(--hit-min);
+    min-height: var(--hit-min);
+    padding: 0;
+  }
+
+  /* ⋯ is the column's last row, so its menu opens down from the bar's foot, over the log, the width of
+     the column, rather than up over the turn plate and End turn. */
+  .board .control-bar .match-menu {
+    top: calc(100% + 6px);
+    bottom: auto;
+    left: 0;
   }
 }
 
@@ -3087,11 +3117,14 @@ button.modifier-badge[data-open="true"] {
     align-self: start;
   }
 
-  /* The buttons fill the width the turn plate above them sets, End turn the most. */
+  /* The buttons fill the width the turn plate above them sets, End turn the most, and the icon
+     buttons (R7329000) share the rest in equal parts. */
   .board .control-bar .control,
+  .board .control-bar .match-menu-toggle,
+  .board .control-bar .friends-button--game,
   .board .control-bar [data-testid="settings-open-game"],
   .board .control-bar .audio-toggle {
-    flex: 1 1 auto;
+    flex: 1 1 0;
   }
 
   .board .control-bar .turn-mechanism,
@@ -3165,6 +3198,36 @@ button.modifier-badge[data-open="true"] {
 
   .seat .hero-portrait .hero-health {
     right: -10px;
+  }
+
+  /* R7329000: the health badge stands 10px past the oval, over the plate's 6px gap, and covered the
+     label's first letter ("AI · Easy" read "I · Easy"): the label starts clear of the badge. */
+  .seat .hero-seat {
+    margin-inline-start: var(--space-4);
+  }
+
+  /* R7329000: the mana reads at a glance from across the board: its count as large as the health's, and
+     its crystals a size up, on a sunken plate of its own at the seat's end, rounded as the hero's. */
+  .seat > .mana {
+    padding: var(--space-2) var(--space-5);
+    border: 1px solid color-mix(in srgb, var(--mana) 45%, var(--line));
+    border-radius: var(--radius-lg);
+    background: var(--bg-sunken);
+  }
+
+  .seat > .mana .mana-crystal {
+    width: 12px;
+    height: 12px;
+  }
+
+  .seat > .mana .crystals {
+    gap: var(--space-2);
+    max-width: 160px;
+  }
+
+  .seat > .mana .mana-text {
+    font-size: var(--type-xl-em);
+    line-height: 1;
   }
 
   /* Your hand's cards are drawn 1.3 to 1.5 times the field's here, so their type comes up to
@@ -3449,10 +3512,9 @@ button.modifier-badge[data-open="true"] {
    that gives the field and your hand the rest of the screen. */
 @media (max-width: 600px) {
   /* The control bar is one row here, and a sixth button squeezed End turn to a stub: the mute
-     steps aside, and the gear beside it holds Mute with the rest of the sound controls. The
-     language button steps aside too (#785): the gear's Gameplay tab holds Language. */
-  .board .control-bar .audio-toggle,
-  .board .control-bar .language-button--game {
+     steps aside, and the gear beside it holds Mute with the rest of the sound controls. The board
+     draws no language button (R7329000): the gear's Gameplay tab holds Language (#785). */
+  .board .control-bar .audio-toggle {
     display: none;
   }
 
@@ -4085,14 +4147,10 @@ button.modifier-badge[data-open="true"] {
 
   /* A rail tops the column: Back and chat fill its width, so the rank line takes a line of its own
      under them. Under the opponent's hand the column had no height for it, and the opponent's backs
-     were drawn over Back and chat, so the column gives up a row: the language button steps aside
-     (the gear's Gameplay tab holds Language, #785), and the turn plate says its two lines on one. */
+     were drawn over Back and chat, so the column gives up a row: the turn plate says its two lines
+     on one (the board draws no language button since R7329000; the gear's Gameplay tab holds it). */
   .match-ranks {
     flex-basis: 100%;
-  }
-
-  .board .control-bar:has(> .board-rail) .language-button--game {
-    display: none;
   }
 
   .board .control-bar:has(> .board-rail) .turn-plate {

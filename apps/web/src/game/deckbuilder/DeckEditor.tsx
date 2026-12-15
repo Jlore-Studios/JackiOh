@@ -17,6 +17,8 @@ import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { navigate } from "../../net/navigate.ts";
 import type { Loaded } from "../../patches/context.tsx";
 import type { NewestChanges } from "../../patches/deckChanges.ts";
+import { TOAST_ECHO_MS } from "../../toast/stack.ts";
+import { Toast } from "../../toast/Toast.tsx";
 import CardBrowser, { type BrowserDetail } from "./CardBrowser.tsx";
 import { encodeDeckCode } from "./deckCode.ts";
 import { DeckPatchSlot } from "./DeckPatchBadge.tsx";
@@ -63,8 +65,8 @@ import {
   type Holder,
 } from "./workshop.ts";
 
-/** How long the status line shows what the last add, removal or refusal did. */
-export const DECK_STATUS_MS = 2600;
+/** How long the status line shows what the last add, removal or refusal did (R7325000). */
+export const DECK_STATUS_MS = TOAST_ECHO_MS;
 
 /** What the status line says once a deck reaches `DECK_SIZE` and the server has it (R256). */
 export const DECK_COMPLETE_SAVED = "Deck complete and saved";
@@ -515,12 +517,6 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
             refusedCardId,
             onAdd: add,
           }}
-          status={
-            // A non-blocking, polite toast keeps pool-side changes audible on phones (deckbuilder.css).
-            <p className="db-deck-status" data-testid={DECK_STATUS} role="status" aria-live="polite">
-              {shown ?? ""}
-            </p>
-          }
           onInspect={openDetail}
           detail={detail}
           showStats
@@ -531,6 +527,8 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
           virtual
         />
       </div>
+      {/* R7325000: a card of the one stack that takes no pointer */}
+      {shown === null ? null : <Toast kind="status" testid={DECK_STATUS} title={shown} />}
     </section>
   );
 }
