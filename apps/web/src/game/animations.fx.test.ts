@@ -515,7 +515,7 @@ const KEPT: Record<GameEventType, readonly [string, number, string]> = {
   hookResolving: ["jk-loss-pop", 0, "hero-<side>"],
   heroicOption: ["jk-loss-pop", 0, "hero-<side>"],
   unlucky: ["jk-loss-pop", 0, "hero-<side>"],
-  unitMoved: ["jk-lane-slide", 400, "zone-<side>-<row>-<lane>"],
+  unitMoved: ["jk-lane-slide", 400, "card-<instanceId>"],
 };
 
 describe("B1 the fx column of ANIMATIONS", () => {
