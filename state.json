@@ -46382,7 +46382,7 @@
       "verdict_rounds": 1
     },
     "7409": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-15T01:57:11Z",
@@ -46416,10 +46416,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium. It changes two files in one crate and trips none of the five hard lines. I'll read the code before writing the plan.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7409/crates/server/src/api/replays.rs\", \"offset\": 495, \"limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7409/crates/server/src/social/friends.rs\", \"offset\": 125, \"limit\": 60}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7409/crates/server && grep -rn \\\"lobbies_open_of_hosts\\\" src | head; grep -n \\\"HashMap\\\\|BTreeMap\\\\|^use\\\" src/social/friends.rs | head -30; grep -n \u2026\n- Bash: {\"command\": \"sed -n 120,160p src/lobby/store.rs; grep -n \\\"fn profiles_by_id\\\" -A12 src/social/mod.rs; grep -n \\\"fn challenge_of\\\" -B2 -A12 src/social/challenges.rs | head -30; grep -n \\\"fn profiles_\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7409/crates/server; grep -n \\\"fn open_of_hosts\\\" -A22 src/lobby/*.rs | head -60; grep -n \\\"lobby\\\\|lobbies\\\" tests/api/friends.rs | head; grep -rn \\\"\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7409/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Keep the first match for lobbies.** `lobbies_open_of_hosts` returns rows `order by created_at desc\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Two in-memory lookup maps in the server crate (replays.rs, friends.rs) with no engine, AI, cross-crate, migration or 40-file change.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-15T01:52:34Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -46432,9 +46431,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-15T01:50:00Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49441993616",
+      "run_id": "pending:16591225-1797307559",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T01:52:34Z",
+      "started_at": "2026-12-15T04:06:54Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -47484,9 +47483,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T04:05:42Z",
+    "at": "2026-12-15T04:06:54Z",
     "url": "",
-    "what": "review #7397 on claude-6"
+    "what": "build #7409 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-15T03:43:11Z",
