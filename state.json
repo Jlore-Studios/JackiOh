@@ -48448,15 +48448,6 @@
       "failures": 0,
       "feedback_since": "2026-12-15T16:48:23Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-15T16:41:06Z",
-        "family": "muse",
-        "kind": "work",
-        "notes": "## State\nCI fix (round 1): web unit 3/5/6 failed on spacing/typescale (duos.css new fixed px) and wording/StreakFlame scans (registry file is a non-test source mentioning UpgradeTray/StreakFlame paths).\nDone: duos.css uses --space-*/--type-xs tokens; registry moved to apps/web/src/test/touchTitles.registry.ts (test dirs are skipped by the scans). Six affected test files pass locally.\n\n## Log (pass 3)\n- Only red check was FriendsButton.test.tsx 15s timeout (first cold `<App/>` render at /almanac). Solo+3 runs of the same 50 files pass (1 of 5 full runs timed out). Changed nothing. wasm build fails here on a stale shared target (crates/shared vs engine mismatch), not on this diff.\n",
-        "provider": "muse-1",
-        "reason": "used its 3 review rounds with this owner; the work is kept for its final audit, another subscription's when one is free",
-        "trail": ""
-      },
       "interruptions": 0,
       "issue": 7434,
       "kind": "revise",
