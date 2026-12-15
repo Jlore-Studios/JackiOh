@@ -48112,7 +48112,16 @@
       "failures": 0,
       "feedback_since": "2026-12-15T05:04:03Z",
       "issue": 7439,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "cd63e7088fc169dd6f5b6f48ebd384e00222ab5a",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
