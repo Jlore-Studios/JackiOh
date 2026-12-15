@@ -53445,12 +53445,13 @@
       "merge_owner": "muse-2",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-2",
+      "provider": "claude-1",
       "queued_at": "2026-12-15T21:00:35Z",
-      "run_id": "49646476310",
+      "run_id": "pending:4b771838-1797371535",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1010,
-      "started_at": "2026-12-15T21:01:41Z",
+      "started_at": "2026-12-15T21:52:44Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -54181,9 +54182,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T21:52:02Z",
+    "at": "2026-12-15T21:52:44Z",
     "url": "",
-    "what": "build #7582 on claude-8"
+    "what": "spot-check #7573 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-15T21:26:24Z",
@@ -80569,7 +80570,15 @@
         "n": 1010,
         "pr": 7573,
         "queued_at": "2026-12-15T21:46:50Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:4b771838-1797371535",
         "sha": "f770a9af15fdafb22e73cc9bb75560a8fd7f841a",
+        "started_at": "2026-12-15T21:52:44Z",
         "status": "queued",
         "title": "Patch: the client-error report budget restarts on each screen",
         "tries": 0
