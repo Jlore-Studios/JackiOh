@@ -9,8 +9,9 @@ use serde_json::{Value, json};
 use crate::catalog::CatalogQueryArgs;
 use crate::config::{
     CALL_TO_CHAOS_CHAIN_CAP, CALL_TO_CHAOS_RADIANT_EFFECTS, CHAOS_ADDED_CARDS, CHAOS_BACKROW_CARDS,
-    CHAOS_COST_DISCOUNT, CHAOS_HEAL, CHAOS_HEAL_BEFORE_5700, CHAOS_MANA, CHAOS_RUSH_TOKENS,
-    CHAOS_RUSH_TOKENS_BEFORE_5700, CHAOS_UNIT_COST, CHAOS_UNIT_COUNT, DECK_SIZE,
+    CHAOS_COST_DISCOUNT, CHAOS_HEAL, CHAOS_HEAL_BEFORE_5700, CHAOS_HEAL_BEFORE_7203, CHAOS_MANA,
+    CHAOS_RUSH_TOKENS, CHAOS_RUSH_TOKENS_BEFORE_5700, CHAOS_RUSH_TOKENS_BEFORE_7203, CHAOS_UNIT_COST,
+    CHAOS_UNIT_COUNT, DECK_SIZE,
 };
 use crate::prelude::json_as;
 use crate::rng::Rng;
@@ -133,6 +134,10 @@ pub fn heal_hero_thirty() -> Effect {
     heal_hero_by(CHAOS_HEAL_BEFORE_5700)
 }
 
+pub fn heal_hero_before_7203() -> Effect {
+    heal_hero_by(CHAOS_HEAL_BEFORE_7203)
+}
+
 /// 3. The count is fixed at the start (R58) against cast-on-draw; an empty library takes no fatigue (§2.4,
 ///    R3). R5700053: then a new deck of `DECK_SIZE` random Core cards, never this one (R387).
 fn draw_library(refill: bool) -> Effect {
@@ -199,6 +204,10 @@ pub fn summon_rush_tokens() -> Effect {
 
 pub fn summon_rush_tokens_before_5700() -> Effect {
     rush_tokens(CHAOS_RUSH_TOKENS_BEFORE_5700)
+}
+
+pub fn summon_rush_tokens_before_7203() -> Effect {
+    rush_tokens(CHAOS_RUSH_TOKENS_BEFORE_7203)
 }
 
 /// 7. Cards there as it resolves, each a travelling `costMod` (R78, R766).
@@ -379,7 +388,7 @@ pub const CHAOS_EFFECTS: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "heal",
         group: ChaosGroup::Unique,
-        label: "Heal your hero 50",
+        label: "Heal your hero 35",
         build: heal_hero,
     },
     ChaosEffectDef {
@@ -403,8 +412,72 @@ pub const CHAOS_EFFECTS: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "tokens",
         group: ChaosGroup::Unique,
-        label: "Summon 3 Radiant Rush Tokens",
+        label: "Summon 2 Radiant Rush Tokens",
         build: summon_rush_tokens,
+    },
+    ChaosEffectDef {
+        name: "discount",
+        group: ChaosGroup::Unique,
+        label: "Cards in your hand and deck cost (2) less",
+        build: discount_hand_and_library,
+    },
+    ChaosEffectDef {
+        name: "golem",
+        group: ChaosGroup::Golem,
+        label: "Summon a Chaos Golem",
+        build: summon_chaos_golem,
+    },
+    ChaosEffectDef {
+        name: "backrow",
+        group: ChaosGroup::Unique,
+        label: "Summon 5 random Field Spells or Traps into your backrow, Traps face-down",
+        build: summon_random_backrow,
+    },
+    ChaosEffectDef {
+        name: "recast",
+        group: ChaosGroup::Other,
+        label: "Cast a random Call to Chaos",
+        build: cast_random_call_to_chaos,
+    },
+];
+
+/// R767000, R7203008: the entries before issue #7203, for `script_before_7203`'s replays.
+pub const CHAOS_EFFECTS_BEFORE_7203: &[ChaosEffectDef] = &[
+    ChaosEffectDef {
+        name: "units",
+        group: ChaosGroup::Unique,
+        label: "Summon 3 random (3) Cost Units",
+        build: summon_random_three_cost_units,
+    },
+    ChaosEffectDef {
+        name: "heal",
+        group: ChaosGroup::Unique,
+        label: "Heal your hero 50",
+        build: heal_hero_before_7203,
+    },
+    ChaosEffectDef {
+        name: "draw",
+        group: ChaosGroup::Unique,
+        label: "Draw your whole deck and gain 4 mana, then shuffle 25 random Core cards into your deck",
+        build: draw_library_gain_mana_and_refill,
+    },
+    ChaosEffectDef {
+        name: "add",
+        group: ChaosGroup::Unique,
+        label: "Add 3 random cards to your hand, which cost (0)",
+        build: add_random_zero_cost_cards,
+    },
+    ChaosEffectDef {
+        name: "radiant",
+        group: ChaosGroup::Unique,
+        label: "Make your hand Radiant",
+        build: make_hand_radiant,
+    },
+    ChaosEffectDef {
+        name: "tokens",
+        group: ChaosGroup::Unique,
+        label: "Summon 3 Radiant Rush Tokens",
+        build: summon_rush_tokens_before_7203,
     },
     ChaosEffectDef {
         name: "discount",

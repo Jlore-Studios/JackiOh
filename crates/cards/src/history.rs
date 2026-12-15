@@ -2484,6 +2484,47 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:stinkyscape-balance-changes-iii",
         crate::scripts::core::c091_fed_fauci::script_before_7203,
     ),
+    // #7203's second part (R767000), R7203006 to R7203012.
+    (
+        crate::scripts::stinkyscape::c089_spice::ID,
+        "fragment:stinkyscape-balance-changes-iii-part-2",
+        crate::scripts::stinkyscape::c089_spice::script_before_7203,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c093_twin_tyrant::ID,
+        "fragment:stinkyscape-balance-changes-iii-part-2",
+        crate::scripts::felinors_vs_humans::c093_twin_tyrant::script_before_7203,
+    ),
+    (
+        crate::scripts::core::c095_call_to_chaos::ID,
+        "fragment:stinkyscape-balance-changes-iii-part-2",
+        crate::scripts::core::c095_call_to_chaos::script_before_7203,
+    ),
+    (
+        crate::scripts::stinkyscape::c173_abandoned_spice_tower::ID,
+        "fragment:stinkyscape-balance-changes-iii-part-2",
+        crate::scripts::stinkyscape::c173_abandoned_spice_tower::script_before_7203,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c097_selective_enrollment::ID,
+        "fragment:stinkyscape-balance-changes-iii-part-2",
+        crate::scripts::stinkyscape_plus::c097_selective_enrollment::script_before_7203,
+    ),
+    (
+        crate::scripts::core::c052_silly_silas::ID,
+        "fragment:stinkyscape-balance-changes-iii-part-2",
+        crate::scripts::core::c052_silly_silas::script_before_7203,
+    ),
+    (
+        crate::scripts::stinkyscape_plus_plus::c015_strip_miner_mk4::ID,
+        "fragment:stinkyscape-balance-changes-iii-part-2",
+        crate::scripts::stinkyscape_plus_plus::c015_strip_miner_mk4::script_before_7203,
+    ),
+    (
+        crate::scripts::stinkyscape_plus_plus::c016_strip_miner_mk5::ID,
+        "fragment:stinkyscape-balance-changes-iii-part-2",
+        crate::scripts::stinkyscape_plus_plus::c016_strip_miner_mk5::script_before_7203,
+    ),
 ];
 
 /// R767000, R6510012: S+ #157 before #6510, here to keep its file under 40 code lines (R5558000).

@@ -1868,6 +1868,7 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("stinkyscape-149", DISCOUNT_UNFOUND),
     ("stinkyscape-151", DISCOUNT_UNFOUND),
     ("stinkyscape-154", DISCOUNT_UNFOUND),
+    ("stinkyscape-173", DISCOUNT_OFF_PLAY),
     ("stinkyscape-t-ai-03", DISCOUNT_UNFOUND),
     ("stinkyscape-t-ai-05", DISCOUNT_LAUNCH),
     ("stinkyscape-t-ai-06", DISCOUNT_UNFOUND),
@@ -2437,7 +2438,8 @@ pub struct AiReply {
     pub close_steps: i32,
     /// Nodes `decide` reserves per reply when it splits the budget (a typical reply, not the most).
     pub reserve_steps: i32,
-    /// Plays of cards the line put in the opponent's hand that one reply step tries, in move order.
+    /// Plays of cards the line put in the opponent's hand, or of a hand the seat's Ground Truth reveals
+    /// (R7235000), that one reply step tries, in move order.
     pub known_plays: i32,
     /// Activations of cards the seat can see on the field that one reply step tries, in reply.rs
     /// `ordered_tries`' order.
