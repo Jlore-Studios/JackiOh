@@ -45610,24 +45610,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
-        "builder": "claude",
-        "built_by": "claude-1",
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-6",
-            "run": "49433029666",
-            "tier": "medium"
-          }
-        ],
-        "sha": "7c9b7359d81eb1842c9408002a182496c7dd187f",
-        "tiers": {
-          "claude": "medium"
-        }
+        "reviews": [],
+        "sha": "9bd8aede16cdf1311eeb31a24c182353b684772a",
+        "tiers": {}
       }
     },
     "7387": {
