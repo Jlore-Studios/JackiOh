@@ -50665,12 +50665,13 @@
       "merge_owner": "claude-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-7",
       "queued_at": "2026-12-15T12:39:02Z",
-      "run_id": "49542638070",
+      "run_id": "pending:2d432363-1797343626",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 980,
-      "started_at": "2026-12-15T12:42:56Z",
+      "started_at": "2026-12-15T14:07:50Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -51469,9 +51470,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T14:06:47Z",
+    "at": "2026-12-15T14:07:50Z",
     "url": "",
-    "what": "revise #7505 on muse-1"
+    "what": "spot-check #7499 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-15T13:49:23Z",
@@ -77857,7 +77858,15 @@
         "n": 980,
         "pr": 7499,
         "queued_at": "2026-12-15T14:07:40Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:2d432363-1797343626",
         "sha": "ad439da8009623c44d0a83e7f7c9e38e5e74b5de",
+        "started_at": "2026-12-15T14:07:50Z",
         "status": "queued",
         "title": "Patch: a practice game's lost earning check offers Try again",
         "tries": 0
