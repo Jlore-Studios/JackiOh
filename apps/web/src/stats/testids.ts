@@ -3,6 +3,13 @@
 export const statsTestid = {
   screen: "stats-screen",
   tabCards: "stats-tab-cards",
+  /** R7364000. */
+  cardsFailed: "stats-cards-failed",
+  setsFailed: "stats-sets-failed",
+  playersFailed: "stats-players-failed",
+  experimentalFailed: "stats-experimental-failed",
+  clearFilters: "stats-clear-filters",
+  clearPlayerSearch: "stats-clear-player-search",
   tabPlayers: "stats-tab-players",
   /** R1966000: the Sets tab. */
   tabSets: "stats-tab-sets",
@@ -43,7 +50,6 @@ export const statsTestid = {
   setsTable: "stats-sets-table",
   setsOutliers: "stats-sets-outliers",
   setsRetry: "stats-sets-retry",
-  summaryTiles: "stats-summary-tiles",
   /** R1994000: the Games panel. */
   gamesPanel: "stats-games-panel",
   gamesFew: "stats-games-few",
@@ -71,7 +77,13 @@ export const statsTestid = {
   lastUpdated: "stats-last-updated",
   /** R5274000: a dev account's Fetch live. */
   fetchLive: "stats-fetch-live",
-  summaryTotalGames: "stats-summary-total-games",
+  /** R7324000: the patch the figures were collected on, while another (R3447000). */
+  collectedOn: "stats-collected-on",
+  /** R7324000: a dev account's Advanced. */
+  advancedToggle: "stats-advanced-toggle",
+  advancedCount: "stats-advanced-count",
+  advancedPanel: "stats-advanced-panel",
+  advancedReset: "stats-advanced-reset",
   searchInput: "stats-search-input",
   cardsTable: "stats-cards-table",
   cardsGrid: "stats-cards-grid",
@@ -90,8 +102,10 @@ export const statsTestid = {
   createdDecisivenessCell: "stats-created-decisiveness-cell",
   decisivenessCell: "stats-decisiveness-cell",
   cardStatsDecisiveness: "inspect-stats-decisiveness",
-  /** R3324003: the Columns toggles. */
+  /** R3324003: the Columns switches. */
   columnGames: "stats-column-games",
+  columnDecisiveness: "stats-column-decisiveness",
+  columnWinRate: "stats-column-win-rate",
   columnPlayRate: "stats-column-play-rate",
   /** R5694002: the Traits filter's row and each of its buttons (`data-trait` names which). */
   traitsRow: "stats-traits-row",
@@ -117,6 +131,10 @@ export const statsTestid = {
   cardStatsPatch: "inspect-stats-patch",
   /** R6823000: the card detail's Statistics panel's AI competence. */
   cardStatsAiCompetence: "inspect-stats-ai-competence",
+  /** R7324001: a row's AI competence, the table's header, and the drill-down's. */
+  aiCompetenceCell: "stats-ai-competence-cell",
+  aiCompetenceHeader: "stats-ai-competence-header",
+  drillDownCompetence: "stats-drill-down-competence",
   /** R3022000: a card's tier (a table row's or a grid item's). */
   tierCell: "stats-tier-cell",
   /** R3184001: under a tier, with the ranges shown, the share of the card's Adjusted range inside it. */

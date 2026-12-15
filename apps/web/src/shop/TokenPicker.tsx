@@ -5,6 +5,7 @@
 import { useEffect, useState, type ReactElement } from "react";
 
 import FillBar from "../economy/FillBar.tsx";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { getTokens, keptPaths, type OpeningBarsAnswer, type TokenBarsResponse } from "../net/api.ts";
 import { paths } from "../net/navigate.ts";
@@ -12,7 +13,7 @@ import { cachedRead } from "../net/readCache.ts";
 import { followInApp } from "../routes/nav.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { nextStepWords, shopTestid, withOpeningBars } from "./shop.ts";
-import { messageOf } from "../net/errors.ts";
+import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import "./cosmetics-tokens.css";
 
 /** The cards' own ids (#5821); the rest keep `shopTestid`'s. */
@@ -39,7 +40,7 @@ export default function TokenPicker({
   const [bars, setBars] = useState<TokenBarsResponse | null>(
     () => cachedRead<TokenBarsResponse>(token, keptPaths.tokens) ?? null,
   );
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<ReadFailure | null>(null);
   const [attempt, setAttempt] = useState(0);
   const readKey = JSON.stringify([token, revision, attempt]);
   const [readDone, setReadDone] = useState<string | null>(null);
@@ -61,7 +62,7 @@ export default function TokenPicker({
           // R2125000: a read that fails behind kept answers leaves them and says nothing; only a first visit says why.
           const keptBars = cachedRead<TokenBarsResponse>(token, keptPaths.tokens);
           if (keptBars === undefined) {
-            setLoadError(messageOf(cause));
+            setLoadError(readFailureOf(cause));
           } else {
             setBars(keptBars);
             setLoadError(null);
@@ -88,23 +89,16 @@ export default function TokenPicker({
     <div className="shop-section token-panel" data-testid={shopTestid.tokenPanel}>
       <h2 className="shop-heading">{t("Card and cosmetic tokens")}</h2>
       {loadError === null ? null : (
-        <>
-          <p className="notice" role="alert" data-testid={shopTestid.tokenLoadError}>
-            {t(loadError)}
-          </p>
-          <div className="account-actions">
-            <button
-              type="button"
-              data-testid={shopTestid.tokenRetry}
-              disabled={reading}
-              onClick={() => {
-                setAttempt((before) => before + 1);
-              }}
-            >
-              {t("Try again")}
-            </button>
-          </div>
-        </>
+        <LoadFailed
+          what={t("Your tokens didn't load.")}
+          failure={loadError}
+          busy={reading}
+          testId={shopTestid.tokenLoadError}
+          retryTestId={shopTestid.tokenRetry}
+          onRetry={() => {
+            setAttempt((before) => before + 1);
+          }}
+        />
       )}
       {bars === null ? (
         loadError === null ? (

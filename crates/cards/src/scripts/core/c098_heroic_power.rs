@@ -364,7 +364,7 @@ mod tests {
         }
 
         #[test]
-        fn r3134002_both_faces_wire_the_cry_the_arrival_roll_the_thirteen_abilities_and_the_discover_step_no_cost_hook() {
+        fn r3134002_both_faces_wire_the_cry_the_arrival_roll_the_fourteen_abilities_and_the_discover_step_no_cost_hook() {
             crate::register_all();
             let scripts = script();
             let wanted = sorted(vec!["staticFlags", "cry", "startOfGame", "endOfTurn", "activations", "resume"]);
@@ -671,7 +671,7 @@ mod tests {
         }
 
         #[test]
-        fn r753_1_life_tap_draws_1_then_deals_2_damage_to_your_own_hero() {
+        fn r753_0_life_tap_draws_1_then_deals_2_damage_to_your_own_hero() {
             crate::register_all();
             let (mut s, card) = on_field(
                 "draw",
@@ -690,7 +690,7 @@ mod tests {
         }
 
         #[test]
-        fn r754_1_steady_shot_deals_shot_2_to_the_enemy_hero() {
+        fn r754_0_steady_shot_deals_shot_2_to_the_enemy_hero() {
             crate::register_all();
             let (mut s, card) = on_field("burn", OnField::default());
             s.activate(&card, json!({}));
@@ -698,7 +698,7 @@ mod tests {
         }
 
         #[test]
-        fn r752_2_ranching_summons_a_rush_token() {
+        fn r752_1_ranching_summons_a_rush_token() {
             crate::register_all();
             let (mut s, card) = on_field("rush", OnField::default());
             s.activate(&card, json!({}));
@@ -709,7 +709,7 @@ mod tests {
         }
 
         #[test]
-        fn r755_1_cat_cafe_summons_a_felinor_token() {
+        fn r755_0_cat_cafe_summons_a_felinor_token() {
             crate::register_all();
             let (mut s, card) = on_field("felinor", OnField::default());
             s.activate(&card, json!({}));
@@ -720,7 +720,7 @@ mod tests {
         }
 
         #[test]
-        fn r756_1_ping_deals_1_pierce_damage_to_the_unit_or_hero_declared_with_it() {
+        fn r756_0_ping_deals_1_pierce_damage_to_the_unit_or_hero_declared_with_it() {
             crate::register_all();
             let (mut s, card) = on_field("ping", OnField::default());
             s.activate(&card, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
@@ -750,7 +750,7 @@ mod tests {
         }
 
         #[test]
-        fn r352_2_stitching_discovers_two_units_that_cost_2_or_less_and_fuses_them_into_your_hand() {
+        fn r352_1_stitching_discovers_two_units_that_cost_2_or_less_and_fuses_them_into_your_hand() {
             crate::register_all();
             let (mut s, card) = on_field("stitching", OnField::default());
             let before = s.hand(P1).len();
@@ -803,7 +803,7 @@ mod tests {
         }
 
         #[test]
-        fn r758_2_die_insect_deals_8_damage_to_a_random_enemy() {
+        fn r758_1_die_insect_deals_8_damage_to_a_random_enemy() {
             crate::register_all();
             let (mut s, card) = on_field("insect", OnField { p2: Some(json!({ "field": [MENACE] })), ..OnField::default() });
             s.activate(&card, json!({}));
@@ -815,7 +815,7 @@ mod tests {
         }
 
         #[test]
-        fn r759_2_ky_brainstorm_adds_a_random_ky_card_then_every_spell_in_your_hand_costs_1_less() {
+        fn r759_1_ky_brainstorm_adds_a_random_ky_card_then_every_spell_in_your_hand_costs_1_less() {
             crate::register_all();
             let brainstorm = |seed: &str| {
                 let (mut s, card) = on_field(
@@ -849,7 +849,7 @@ mod tests {
         }
 
         #[test]
-        fn r760_2_pluck_adds_a_random_fruit_to_your_hand_costing_0() {
+        fn r760_1_pluck_adds_a_random_fruit_to_your_hand_costing_0() {
             crate::register_all();
             let (mut s, card) = on_field("pluck", OnField::default());
             s.activate(&card, json!({}));
@@ -861,7 +861,7 @@ mod tests {
         }
 
         #[test]
-        fn r761_3_terminus_tricks_discovers_a_trap_and_summons_it_face_down_into_your_backrow() {
+        fn r761_2_terminus_tricks_discovers_a_trap_and_summons_it_face_down_into_your_backrow() {
             crate::register_all();
             let (mut s, card) = on_field("tricks", OnField::default());
             s.activate(&card, json!({}));

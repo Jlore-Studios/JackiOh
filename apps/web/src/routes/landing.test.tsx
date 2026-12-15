@@ -240,19 +240,41 @@ describe("B37 the corner slot", () => {
     await expectLeadsTo(account, paths.account);
   });
 
-  it("R3156000 a dev account on a computer gets the Dev button beside Account", async () => {
+  it("R7362000 Account is compact: the account's glyph, hidden from the reader, and its word as the link's name", async () => {
+    signIn();
+    render(<LandingRoute />);
+
+    const account = await screen.findByTestId(landingTestid.account, undefined, SLOW);
+    expect(account).toHaveClass("top-bar-button--compact");
+    expect(account.querySelector("svg.top-bar-button__glyph[aria-hidden='true']")).not.toBeNull();
+    expect(account.querySelector(".top-bar-button__word")?.textContent).toBe("Account");
+    expect(screen.getByRole("link", { name: "Account" })).toBe(account);
+  });
+
+  it("R3156000 R7327000 a dev account on a computer gets the shell's one Dev button, before Account", async () => {
     onComputer();
     serve("dev");
     signIn();
-    render(<LandingRoute />);
-    await screen.findByTestId(landingTestid.account, undefined, SLOW);
-    expect(await screen.findByTestId(devButtonTestid.button, undefined, SLOW)).toHaveTextContent("Dev");
+    render(
+      <MenuShell path={paths.landing}>
+        <LandingRoute />
+      </MenuShell>,
+    );
+    const account = await screen.findByTestId(landingTestid.account, undefined, SLOW);
+    const button = await screen.findByTestId(devButtonTestid.button, undefined, SLOW);
+    expect(button).toHaveTextContent("Dev");
+    expect(screen.getAllByTestId(devButtonTestid.button)).toHaveLength(1);
+    expect(button.nextElementSibling).toBe(account);
   });
 
   it("R3156000 a player the server does not call a dev account gets no Dev button, on a computer too", async () => {
     onComputer();
     signIn();
-    render(<LandingRoute />);
+    render(
+      <MenuShell path={paths.landing}>
+        <LandingRoute />
+      </MenuShell>,
+    );
     await screen.findByTestId(landingTestid.account, undefined, SLOW);
     expect(screen.queryByTestId(devButtonTestid.button)).toBeNull();
   });

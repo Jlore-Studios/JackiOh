@@ -32,8 +32,8 @@
 // The presence heartbeat and the challenge toast (#936, B47, B57) are this file's, so neither waits on a screen's gate nor restarts with it.
 // Ctrl+K opens the command menu (R2118000) on every menu screen, never over a board (`game/boardShown.ts`), keyed by the path so a move closes it.
 //
-// THE MENUS' SHELL (R3728000): every menu screen renders inside `MenuShell` (`shell/MenuShell.tsx`); a board's path, the series screen and the dev
-// screens do not (`menuShellOn`). The shell stays mounted from one menu to the next; the screen's boundary, keyed by the path, still remounts inside it.
+// THE MENUS' SHELL (R3728000): every menu screen renders inside `MenuShell` (`shell/MenuShell.tsx`); a board's path
+// (but practice's, R7326001), the series screen and the dev screens do not (`menuShellOn`). The shell stays mounted from one menu to the next; the screen's boundary, keyed by the path, still remounts inside it.
 
 import {
   Component,
@@ -48,7 +48,7 @@ import {
 import { createRoot } from "react-dom/client";
 
 import { GATE_SLOW_NOTICE_SECONDS } from "@jackioh/server-config";
-import { AccountError } from "./auth/AccountError.tsx";
+import { LoadFailed } from "./failed/LoadFailed.tsx";
 import { adoptAuthRedirect, sessionKeyOf } from "./auth/redirect.ts";
 import { dropStaleSignUpConsent } from "./auth/consent.ts";
 import ConsentPrompt from "./auth/ConsentPrompt.tsx";
@@ -98,6 +98,7 @@ import { ASSAULT_OPEN } from "./assault/config.ts";
 import LandingRoute from "./routes/landing.tsx";
 import { followInApp } from "./routes/nav.tsx";
 import { readSettings } from "./settings/store.ts";
+import { windowToastStack } from "./toast/stack.ts";
 import { MenuShell, menuShellOn } from "./shell/MenuShell.tsx";
 import { Skeleton, useShownAfterDelay, type SkeletonVariant } from "./skeleton/Skeleton.tsx";
 import { loadSceneData, sceneDataReady } from "./cards/art/sceneLoader.ts";
@@ -278,9 +279,9 @@ export function Loading({ what, slow = false, testId, children, skeleton }: Load
 function GateError({ account }: { account: Extract<Account, { kind: "error" }> }): ReactElement {
   return (
     <ShellPanel>
-      <AccountError
-        message={account.message}
-        retryAfterMs={account.retryAfterMs}
+      <LoadFailed
+        what={t("Your account didn't load.")}
+        failure={account}
         onRetry={() => {
           account.retry?.();
         }}
@@ -289,7 +290,7 @@ function GateError({ account }: { account: Extract<Account, { kind: "error" }> }
       >
         <HomeLink testId={shellTestid.home} />
         <SignOutButton />
-      </AccountError>
+      </LoadFailed>
     </ShellPanel>
   );
 }
@@ -904,8 +905,10 @@ export function App(): ReactElement {
   return (
     <>
       {/* R3728000: see THE MENUS' SHELL above. */}
-      {menuShellOn(path) ? <MenuShell path={path}>{boundary}</MenuShell> : boundary}
+      {/* R7363000: the shell's column is the `main`, else this. */}
+      {menuShellOn(path) ? <MenuShell path={path}>{boundary}</MenuShell> : <main className="app-main">{boundary}</main>}
       <QueueFound game={found} />
+      {/* R7325000: toast/stack.ts */}
       {signedIn ? <ChallengeToast /> : null}
       {signedIn ? <LobbyInviteToast /> : null}
       {/* R4039001: the newest row of the notification feed, and its desktop notification. */}
@@ -934,6 +937,8 @@ if (import.meta.env.MODE !== "test") {
   });
   // The settings store's first read puts `data-reduce-motion` on <html> (index.css), so "Reduce motion" holds from the first paint.
   readSettings();
+  // R7325000: in the page before its first card, so a screen reader hears each one.
+  windowToastStack();
   // R757000: a sign-up's held birth answer past its time leaves this browser.
   dropStaleSignUpConsent();
   // The language's dictionary is in before the first paint, so a Chinese reader never sees English flash by (#711).

@@ -27,6 +27,7 @@ import RewardReveal from "../economy/RewardReveal.tsx";
 import "../economy/spend.css";
 import { EmptyState } from "../empty/EmptyState.tsx";
 import { Dialog } from "../game/Dialog.tsx";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import {
   buyChase,
@@ -60,6 +61,7 @@ import {
   type RegistryCosmetic,
 } from "./shop.ts";
 import { messageOf } from "../net/errors.ts";
+import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import "./cosmetics-tokens.css";
 
 /** The chase tiles' grid (#5821); every other id here is `shopTestid`'s. */
@@ -100,7 +102,7 @@ export default function CosmeticPacks({
   const [grants, setGrants] = useState<GrantItem[] | null>(null);
   // R3349000: a bought chase, revealed before the choice closes.
   const [chaseGrant, setChaseGrant] = useState<GrantItem | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<ReadFailure | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [cardFor, setCardFor] = useState<Record<string, string>>({});
@@ -134,7 +136,7 @@ export default function CosmeticPacks({
           const keptCollection = cachedRead<CollectionResponse>(token, keptPaths.collection);
           const keptOwned = cachedRead<OwnedCosmeticsResponse>(token, keptPaths.cosmetics);
           if (keptInfo === undefined || keptCollection === undefined || keptOwned === undefined) {
-            setLoadError(messageOf(cause));
+            setLoadError(readFailureOf(cause));
           } else {
             setInfo(keptInfo);
             setCollection(keptCollection);
@@ -245,23 +247,16 @@ export default function CosmeticPacks({
     <div className="shop-section cosmetic-packs-panel" data-testid={shopTestid.packsPanel}>
       <h2 className="shop-heading">{t("Cosmetic packs")}</h2>
       {loadError === null ? null : (
-        <>
-          <p className="notice" role="alert" data-testid={shopTestid.packsLoadError}>
-            {t(loadError)}
-          </p>
-          <div className="account-actions">
-            <button
-              type="button"
-              data-testid={shopTestid.packsRetry}
-              disabled={reading}
-              onClick={() => {
-                setAttempt((before) => before + 1);
-              }}
-            >
-              {t("Try again")}
-            </button>
-          </div>
-        </>
+        <LoadFailed
+          what={t("The cosmetic packs didn't load.")}
+          failure={loadError}
+          busy={reading}
+          testId={shopTestid.packsLoadError}
+          retryTestId={shopTestid.packsRetry}
+          onRetry={() => {
+            setAttempt((before) => before + 1);
+          }}
+        />
       )}
       {info === null || collection === null || owned === null ? (
         loadError === null ? (

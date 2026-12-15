@@ -132,7 +132,12 @@ function errorBodyOf(value: unknown, status: number): ApiErrorBody {
       }
     }
   }
-  return { code: "internal", message: `the server answered ${String(status)}` };
+  return { code: "internal", message: bodylessMessage(status) };
+}
+
+/** A bodyless refusal's message, never shown by a failed read (R7364000). */
+export function bodylessMessage(status: number): string {
+  return `the server answered ${String(status)}`;
 }
 
 const signedInListeners = new Set<() => void>();

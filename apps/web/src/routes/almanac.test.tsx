@@ -100,7 +100,9 @@ describe("R630 the /almanac route", SLOW_GRID, () => {
     expect(canonicalUrlFor(paths.almanac)).toBe(`${SITE_ORIGIN}/almanac`);
     render(<AlmanacRoute />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Almanac");
-    expect(screen.getByRole("main")).toHaveAccessibleName("Almanac");
+    // R7363000: the shell draws the page's one `main`; the screen's own body is a region the title names.
+    expect(screen.getByRole("region", { name: "Almanac" })).toBeInTheDocument();
+    expect(screen.queryByRole("main")).toBeNull();
     expect(screen.getByTestId("nav-back")).toBeInTheDocument();
   });
 
@@ -129,10 +131,10 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
     expect(almanacPool(currentCatalog(), DEFAULT_FILTER, DEFAULT_SORT)).not.toContain(GLITCH_DEF_ID);
   });
 
-  it("R3223000 the screen has one visible h1, the PageTitle, which names its main region", () => {
+  it("R3223000 R7363000 the screen has one visible h1, the PageTitle, which names its region inside the shell's main", () => {
     render(<AlmanacRoute />);
     const title = expectOnePageTitle("Almanac");
-    expect(screen.getByRole("main")).toHaveAttribute("aria-labelledby", title.id);
+    expect(screen.getByRole("region", { name: "Almanac" })).toHaveAttribute("aria-labelledby", title.id);
   });
 
   it("R630 renders the deck builder's own filter bar, pool and look", () => {

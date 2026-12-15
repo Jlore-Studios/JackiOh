@@ -73,4 +73,21 @@ mod tests {
         s.expect_stats(ROUNDS, json!({ "attack": 6, "health": 2 }));
         assert!(live_kinds(&s, ROUNDS).contains(&"Pierce".to_string()));
     }
+
+    #[test]
+    fn r1852000_played_alone_its_death_fuses_a_copy_into_a_dormant_starship() {
+        let mut s = scenario(json!({
+            "p1": { "hand": [HIT_JOB, ANCHOR], "mana": 10, "field": [ROUNDS], "library": filler(4) },
+            "p2": { "hand": [ANCHOR], "library": filler(4) },
+        }));
+        let me = s.card(ROUNDS).clone();
+        s.play(HIT_JOB, json!({ "targets": pick::instance(&me) }));
+
+        s.expect_in_zone(ROUNDS, "graveyard");
+        let ship = dormant_starship_of(s.state(), PlayerId::P1).cloned().expect("a piece that died fuses a copy into a Dormant Starship");
+        assert_eq!(
+            starship_pieces_of(&ship).iter().map(|piece| piece.def_id.as_str()).collect::<Vec<_>>(),
+            vec![ROUNDS]
+        );
+    }
 }

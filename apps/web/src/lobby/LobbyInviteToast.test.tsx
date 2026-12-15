@@ -60,12 +60,13 @@ describe("the lobby invite toast", () => {
     expect(screen.queryByTestId(lobbyTestid.inviteToast)).toBeNull();
     invite("K7Q2XM", "duel");
     invite("COOPCD", "coop");
+    // R7325000: the newest first, in the one stack.
     const toasts = screen.getAllByTestId(lobbyTestid.inviteToast);
     expect(toasts.map((toast) => toast.textContent)).toEqual([
-      expect.stringContaining("Ana#1 invites you to a 1v1 lobby"),
       expect.stringContaining("Ana#1 invites you to a co-op lobby"),
+      expect.stringContaining("Ana#1 invites you to a 1v1 lobby"),
     ]);
-    fireEvent.click(screen.getAllByTestId(lobbyTestid.inviteDismiss)[1] as HTMLElement);
+    fireEvent.click(screen.getAllByTestId(lobbyTestid.inviteDismiss)[0] as HTMLElement);
     expect(screen.getAllByTestId(lobbyTestid.inviteToast)).toHaveLength(1);
     fireEvent.click(screen.getByTestId(lobbyTestid.inviteOpen));
     expect(window.location.pathname).toBe("/lobby/K7Q2XM");
@@ -83,7 +84,8 @@ describe("the lobby invite toast", () => {
     invite("COOPCD", "coop");
     expect(screen.getAllByTestId("held-invite").map((held) => held.getAttribute("data-toast-hidden"))).toEqual(["false", "false"]);
 
-    fireEvent.click(screen.getAllByTestId(lobbyTestid.inviteDismiss)[0] as HTMLElement);
+    // R7325000: the newest first, so the older invite's card is the second.
+    fireEvent.click(screen.getAllByTestId(lobbyTestid.inviteDismiss)[1] as HTMLElement);
     expect(screen.getAllByTestId(lobbyTestid.inviteToast)).toHaveLength(1);
     expect(screen.getAllByTestId("held-invite").map((held) => [held.getAttribute("data-code"), held.getAttribute("data-toast-hidden")])).toEqual([
       ["K7Q2XM", "true"],

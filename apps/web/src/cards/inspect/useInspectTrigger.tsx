@@ -8,8 +8,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } fro
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactElement } from "react";
 import type { FaceModel } from "../model.ts";
 import { startsOnTermTip } from "../TermTip.tsx";
-import { readCardSettings, useCardSettings } from "../settings.ts";
-import { readSettings as readPanelSettings, useSetting as usePanelSetting } from "../../settings/store.ts";
+import { useCardSettings } from "../settings.ts";
+import { useSetting as usePanelSetting } from "../../settings/store.ts";
+import { hoverAllowed, hoverPointer, isCoarsePointer } from "./hoverGate.ts";
 import type { Shortcut } from "../../shortcuts/shortcuts.ts";
 import { CLICK_SUPPRESS_MS, HOVER_DELAY_MS, LONG_PRESS_MS, LONG_PRESS_SLOP_PX } from "./constants.ts";
 import { HoverPreview } from "./HoverPreview.tsx";
@@ -17,6 +18,9 @@ import { InspectSheet } from "./InspectSheet.tsx";
 import { rectOf, type PreviewPrefer, type Rect } from "./placement.ts";
 import { closeHoverFor, closeInspect, inspectSnapshot, openInspect, subscribeInspect } from "./store.ts";
 import "./inspect.css";
+
+/** Kept so existing importers (fullArtBoard.test.tsx) keep working; the implementation lives in hoverGate.ts. */
+export { isCoarsePointer };
 
 export type InspectOverlayState = { mode: "hover" | "sheet"; anchor: Rect; close: () => void };
 
@@ -80,12 +84,6 @@ type Timer = ReturnType<typeof setTimeout>;
 
 type Press = { x: number; y: number; pointerId: number; pointerType: string };
 
-/** R3339000: whether the active device uses a coarse pointer (phone, touchscreen). */
-export function isCoarsePointer(): boolean {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
-  return window.matchMedia("(pointer: coarse)").matches;
-}
-
 /** idle; pending: a touch is down and its timer runs; fired: the long-press happened. */
 type PressState = "idle" | "pending" | "fired";
 
@@ -103,15 +101,6 @@ const NOOP_HANDLERS: InspectHandlers = {
   onContextMenu: noop,
   onClickCapture: noop,
 };
-
-/** Both switches that govern the hover preview, read now (handlers and timers outlive a render). */
-function hoverAllowed(): boolean {
-  return readCardSettings().hoverPreviews && readPanelSettings().hoverPreviews;
-}
-
-function hoverPointer(pointerType: string | undefined): boolean {
-  return pointerType === undefined || pointerType === "" || pointerType === "mouse" || pointerType === "pen";
-}
 
 export function useInspectTrigger(
   subject: InspectSubject | InspectRenderSubject | null,
