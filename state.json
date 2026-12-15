@@ -50608,6 +50608,13 @@
     "7498": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49539330028",
+        "model": "sonnet",
+        "provider": "claude-4",
+        "since": "2026-12-15T12:29:34Z",
+        "until": "2026-12-15T12:59:34Z"
+      },
       "difficulty_by": {
         "at": "2026-12-15T12:29:22Z",
         "difficulty": "medium",
