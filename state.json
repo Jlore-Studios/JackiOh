@@ -48788,15 +48788,8 @@
       "taken_asks": []
     },
     "7460": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49488810071",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-15T07:38:54Z",
-        "until": "2026-12-15T08:08:54Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T07:38:42Z",
         "difficulty": "medium",
@@ -48815,10 +48808,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating needs a quick look at the call sites.\n- Bash: {\"command\": \"sed -n 95,135p apps/web/src/together/ChallengeDialog.tsx; sed -n 255,280p apps/web/src/together/ChallengeDialog.tsx; sed -n 150,215p apps/web/src/routes/play.tsx; sed -n 100,150p apps/we\u2026\n- Bash: {\"command\": \"sed -n 1,120p apps/web/src/auth/AccountError.tsx; sed -n 40,110p apps/web/src/practice/PracticeSetup.tsx; grep -n \\\"decksRetry\\\\|DecksFailed\\\\|useLobbyData\\\" -r apps/web/src --include=*.\u2026\n- Bash: {\"command\": \"cd apps/web/src; grep -n \\\"readFailureOf\\\" -r . | grep -v test | head; grep -n \\\"export function readFailureOf\\\" -A22 net/gate.ts; grep -n \\\"lobby\\\\.\\\\|decksRetry\\\\|retryLobby\\\" routes/p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7460/apps/web/src; sed -n 160,195p routes/QueuePanel.tsx; sed -n 760,780p routes/play.tsx; grep -n \\\"failed\\\" routes/QueuePanel.tsx | head; sed -n 31\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7460/apps/web/src; sed -n 2855,2900p routes/practice.test.tsx; grep -n \\\"useCountdown\\\" -B2 -A25 auth/cooldown.ts | head -60; grep -n \\\"TryAgainButto\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7460/.bot-plan.md\", \"content\": \"## Goal\\n\\nOne narrowing: the issue says the retries \\\"re-read on their own\\\" after the countdown. The precedent it po\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule 3 does not apply: four web call sites and their tests, all in apps/web, copying an existing TryAgainButton precedent; no engine, AI, migration or ~40 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-15T07:31:51Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -48831,9 +48823,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-15T07:25:00Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49488810071",
+      "run_id": "pending:ff1d8ced-1797320568",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T07:31:51Z",
+      "started_at": "2026-12-15T07:43:51Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -48841,9 +48833,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T07:42:31Z",
+    "at": "2026-12-15T07:43:51Z",
     "url": "",
-    "what": "build #7459 on claude-3"
+    "what": "build #7460 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-15T07:27:00Z",
