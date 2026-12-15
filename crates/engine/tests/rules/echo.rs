@@ -1048,3 +1048,28 @@ mod r3556001_spells_gain_echo {
         assert_eq!(played.state.players.p2.hero.health, HERO_HEALTH - 6);
     }
 }
+
+mod r216_nothing_resolves_once_the_game_is_over {
+    use super::*;
+    use jackioh_engine::prompts::{HookResumableOptions, run_hook_resumable};
+
+    #[test]
+    fn r216_a_cry_asked_to_resolve_after_the_game_ended_runs_nothing() {
+        let mut state = playing("r216-after-game-over");
+        let card = hand_card(&mut state, &pinger().id, P1);
+        state.result = Some(GameResult {
+            winner: Winner::P1,
+            reason: GameOverReason::HeroDeath,
+        });
+        let mut bench = Bench::new(&state);
+        let ran = run_hook_resumable(
+            &mut bench.sink(&mut state),
+            &card,
+            "cry",
+            HookResumableOptions::default(),
+        );
+        assert!(ran, "nothing is left owed");
+        assert_eq!(bench.events, Vec::<GameEvent>::new(), "no hookResolving, no hit");
+        assert_eq!(state.players.p2.hero.health, HERO_HEALTH);
+    }
+}
