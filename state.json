@@ -78463,7 +78463,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7532": {
+        "at": "2026-12-15T16:55:56Z",
+        "why": "Confirmed dev_deck takes seat:&str at crates/ai/src/dev_run.rs:70 with only p1/p2 calls at :104,:114 while PlayerId maps to the same spellings at crates/engine/src/wire/catalog_types.rs:13-16 and gate.rs:248-250 shows the typed pattern, so the refactor stays byte-identical under pinned tests."
+      }
+    },
     "auto_approved": [
       "2026-12-14T19:02:09Z",
       "2026-12-14T19:12:01Z",
