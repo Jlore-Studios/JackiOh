@@ -48979,9 +48979,11 @@
         "by": "`muse` (medium)",
         "sha": "beff6f48ceb39b95a0b8309b5f2675c4917466b3"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T21:42:09Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-15T22:34:05Z",
         "family": "muse",
@@ -48991,6 +48993,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- The full tools-crate suite is still running; probe tests, fmt, and clippy are green so far, with the JSON test and spec check still to go once it lands.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Duos fuzz probes impossible choices and prompt-blocked actions inside duels\"} -->\n- ## What changed\n- `probe_duos_state` in [crates/tools/src/duos_fuzz.rs](/home/runner/work/_temp/work/item-7578/crates/tools/src/duos_fuzz.rs) now forges the two 1v1 probe families inside duels, closing the asymmetry with `probe_state` in `fuzz.rs`. When the applied action is a `DuosActionBody::Duel`, it calls `promp\u2026\n- ## How it was tested\n- - New `duos_probe_stage` tests: a tamper reducer accepting prompt-open forgeries fails the `prompt-open` probe (asserts the `prompt-open-*` variant, `to duel N`, and the trace line); a forgiving reducer playing the first listed Duel play fails the `malformed-action` probe (asserts duel naming and t\u2026\n- - `cargo test -p jackioh-tools --features jackioh-engine/testkit`: full crate suite green; `duos_probe_stage` 9/9 pass.\n- - `fuzz_json` tests: 4/4 pass, including the Duos wave test.\n- - `cargo run -p jackioh-tools -- fuzz --duos --seeds 10`: 0 failed, slowest checkpoint 68ms of the 5000ms bound \u2014 no blow-up.\n- - `cargo fmt --check`, `cargo clippy -p jackioh-tools --all-targets` (with the testkit feature), and `spec check` (3378 rulings) all clean.\n- ## Decisions and reviewer notes\n- - Followed the plan verbatim, including the 1v1 mulligan carve-out (no Duos-level skip) and reusing the 1v1 variant lists and probe-name constants. No extra decisions were needed.\n- - Watch point for review: a forged `Duel` body the wrapper refuses before the duel sees it would pass vacuously. This is mitigated as the plan describes, and each family's tamper test proves its probe fires rather than passing silently.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7578 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7578/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7578,
       "kind": "review",
       "live": "reviewing",
