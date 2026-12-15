@@ -49134,6 +49134,13 @@
         "sha": "beff6f48ceb39b95a0b8309b5f2675c4917466b3",
         "tiers": {}
       }
+    },
+    "7594": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-15T22:04:22Z",
+      "issue": 5324,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
