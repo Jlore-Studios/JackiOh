@@ -417,11 +417,22 @@ trait HullKeyed {
 /// R5156000: the entry of `entries` priced for `card`: its exact definition's first, then, for a Starship
 /// hull holding fused pieces (R3539004) that none keys, the first whose definition maps to the same hull,
 /// its other keys alike. So a shipyard whose piece fused in at a turn start the reply played still reads
-/// its root's prices. Every other card reads its exact entry or none.
+/// its root's prices. A fusion reads an ingredient's entry (R7405000); every other card its exact one or none.
 fn priced_entry<'a, T: HullKeyed>(state: &GameState, entries: &'a [T], card: &CardInstance) -> Option<&'a T> {
     let exact = |entry: &&T| entry.def_id() == card.def_id && entry.same_but_def(card);
     if let Some(entry) = entries.iter().find(exact) {
         return Some(entry);
+    }
+    // R7405000: a card a use fused into reads its own ingredient's entry.
+    if card.starship.is_none()
+        && let Some(parts) = subsystems::fuse::fused_ingredients(state, &card.def_id)
+    {
+        let kept = entries
+            .iter()
+            .find(|entry| entry.same_but_def(card) && parts.iter().any(|part| part == entry.def_id()));
+        if kept.is_some() {
+            return kept;
+        }
     }
     card.starship.as_ref()?;
     let hull = hull_def_of(state, &card.def_id);
@@ -756,10 +767,12 @@ enum Staged {
     PlayedSpell,
     /// The unit itself takes `AI_TRIGGER_PROBE_DAMAGE`.
     Hit,
+    /// R7404000: a vanilla Unit cast by its controller as a fresh turn's first play.
+    PlayedOwn,
 }
 
 impl Staged {
-    const ALL: [Staged; 7] = [
+    const ALL: [Staged; 8] = [
         Self::SummonedOwn,
         Self::SummonedEnemy,
         Self::DestroyedOwn,
@@ -767,6 +780,7 @@ impl Staged {
         Self::PlayedUnit,
         Self::PlayedSpell,
         Self::Hit,
+        Self::PlayedOwn,
     ];
 
     /// The event types its staging emits that a trigger may name: `cardPlayed` and, once resolved,
@@ -775,7 +789,9 @@ impl Staged {
         match self {
             Self::SummonedOwn | Self::SummonedEnemy => &[GameEventType::Summoned],
             Self::DestroyedOwn | Self::DestroyedEnemy => &[GameEventType::Destroyed],
-            Self::PlayedUnit | Self::PlayedSpell => &[GameEventType::CardPlayed, GameEventType::CardResolved],
+            Self::PlayedUnit | Self::PlayedSpell | Self::PlayedOwn => {
+                &[GameEventType::CardPlayed, GameEventType::CardResolved]
+            }
             Self::Hit => &[GameEventType::Damage],
         }
     }
@@ -783,7 +799,7 @@ impl Staged {
     /// The side the staged card arrives on, dies on or is played by, for the unit's `controller`.
     fn side(self, controller: PlayerId) -> PlayerId {
         match self {
-            Self::SummonedOwn | Self::DestroyedOwn | Self::Hit => controller,
+            Self::SummonedOwn | Self::DestroyedOwn | Self::Hit | Self::PlayedOwn => controller,
             Self::SummonedEnemy | Self::DestroyedEnemy | Self::PlayedUnit | Self::PlayedSpell => {
                 controller.opponent()
             }
@@ -791,12 +807,13 @@ impl Staged {
     }
 }
 
-/// R5247000: whether `card`'s face has a trigger on an event `staged` emits.
+/// R5247000: whether `card`'s face has a trigger on an event `staged` emits; R7404000: a hit, a Unit's only.
 fn answers_staged(state: &GameState, card: &CardInstance, staged: Staged) -> bool {
-    script_of(state, card)
-        .triggers
-        .iter()
-        .any(|trigger| staged.answers().iter().any(|event| trigger.on.contains(event)))
+    (staged != Staged::Hit || card_type_of_face(state, &card.def_id, card.radiant) == CardType::Unit)
+        && script_of(state, card)
+            .triggers
+            .iter()
+            .any(|trigger| staged.answers().iter().any(|event| trigger.on.contains(event)))
 }
 
 /// R5247000: the `Staged::ALL` events `card`'s triggers answer; none while it `can_evolve`, since R4648000
@@ -2072,6 +2089,11 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
                 let hooks = stay_hook_value(state, card, w, prices);
                 if hooks != 0.0 {
                     value += w.turn_hook * hooks;
+                }
+                // R7404000: its triggers, each turn it stays.
+                let triggers = trigger_price(state, card, w, prices);
+                if triggers != 0.0 {
+                    value += kept * w.trigger * triggers * stay_firings(state, card, None, w, prices);
                 }
                 // R2687000: its Death, outside the Brittle share as a unit's (R2424000): a crumble destroys.
                 value += w.death * death_price(state, card, w, prices);
@@ -4050,7 +4072,12 @@ fn in_own_main(state: &GameState, player: PlayerId) -> bool {
 /// R2564000: what the use of `unit`'s Activate that took `turn` to `after` gives its controller (its
 /// evaluation's rise plus `AI_EVAL.next_turn_mana` per net crystal gained); `None` when the use prompts, ends
 /// the game, takes the card off the field, or gives nothing.
-fn use_price(turn: &GameState, after: &GameState, unit: &CardInstance) -> Option<f64> {
+fn use_price(
+    turn: &GameState,
+    after: &GameState,
+    unit: &CardInstance,
+    counter: &dyn NodeCounter,
+) -> Option<f64> {
     if after.pending.is_some() || after.result.is_some() {
         return None;
     }
@@ -4060,8 +4087,86 @@ fn use_price(turn: &GameState, after: &GameState, unit: &CardInstance) -> Option
     if !wakes && !find_instance(after, &unit.id).is_some_and(|card| card.zone.z() == ZoneName::Field) {
         return None;
     }
-    let price = gain_over(after, turn, unit.controller);
+    let price = gain_over(after, turn, unit.controller) + gained_text_price(turn, after, unit, counter);
     (price > 0.0).then_some(price)
+}
+
+/// R7405000: the best of `uses` whose own prompt's answer changes `unit`'s text (`use_price`, which adds the
+/// text gained), each answer tried, a node each; `None`: counter spent; `Some(None)`: none gains.
+fn fusing_use_price(
+    turn: &GameState,
+    controller: PlayerId,
+    uses: &[ActionBody],
+    unit: &CardInstance,
+    counter: &dyn NodeCounter,
+) -> Option<Option<f64>> {
+    let mut best: Option<f64> = None;
+    for action in uses {
+        if !counter.take() {
+            return None;
+        }
+        let Ok(next) = crate::reply::reduce_for(turn, controller, action, counter)? else {
+            continue;
+        };
+        if next
+            .pending
+            .as_ref()
+            .is_none_or(|pending| pending.player_id != controller)
+        {
+            continue;
+        }
+        for answer in legal_actions(&next, controller) {
+            let Ok(after) = simulate(&next, controller, &answer, counter, Prices::NONE)? else {
+                continue;
+            };
+            let fused = find_instance(&after, &unit.id).is_some_and(|card| card.def_id != unit.def_id);
+            if let Some(price) = use_price(turn, &after, unit, counter).filter(|_| fused) {
+                best = Some(best.map_or(price, |kept: f64| kept.max(price)));
+            }
+        }
+    }
+    Some(best)
+}
+
+/// R7405000: what a use gave `unit` by changing its text (a fusion, R77), probed on `after`: one firing of
+/// its turn hooks beyond those it had (`turn_hook_probe`), plus the best use of an Activate it gained, as
+/// `price_uses` reads one; 0 when its definition stands or the counter is spent.
+fn gained_text_price(
+    turn: &GameState,
+    after: &GameState,
+    unit: &CardInstance,
+    counter: &dyn NodeCounter,
+) -> f64 {
+    let changed = find_instance(after, &unit.id).is_some_and(|card| card.def_id != unit.def_id);
+    if !changed {
+        return 0.0;
+    }
+    let own = |probed: Option<(f64, f64)>| probed.map_or(0.0, |(own, opponent)| own + opponent);
+    let hooks = if AI_EVAL.turn_hook == 0.0 {
+        0.0
+    } else {
+        let before = turn_hook_probe(turn, unit.controller, &unit.id, counter).flatten();
+        own(turn_hook_probe(after, unit.controller, &unit.id, counter).flatten()) - own(before)
+    };
+    let uses: Vec<ActionBody> = legal_actions(after, unit.controller)
+        .into_iter()
+        .filter(
+            |action| matches!(action, ActionBody::Activate { instance_id, .. } if *instance_id == unit.id),
+        )
+        .collect();
+    let hidden = IndexSet::new();
+    let gained = match answered_activation(
+        after,
+        unit.controller.opponent(),
+        &uses,
+        &hidden,
+        counter,
+        Prices::NONE,
+    ) {
+        Known::Played(used) => gain_over(&used, after, unit.controller).max(0.0),
+        _ => 0.0,
+    };
+    hooks + gained
 }
 
 /// R2564000, R2603000: prices into `priced` the best use of each of `controller`'s `activate_sources` on
@@ -4095,9 +4200,16 @@ fn price_uses(
         }
         match answered_activation(turn, controller.opponent(), &uses, hidden, counter, Prices::NONE) {
             Known::Cut => return false,
-            Known::Nothing => {}
+            Known::Nothing => match fusing_use_price(turn, controller, &uses, unit, counter) {
+                None => return false,
+                Some(None) => {}
+                Some(Some(price)) => priced.push(ActivationPrice {
+                    price,
+                    ..ActivationPrice::key(unit)
+                }),
+            },
             Known::Played(after) => {
-                if let Some(price) = use_price(turn, &after, unit) {
+                if let Some(price) = use_price(turn, &after, unit, counter) {
                     priced.push(ActivationPrice {
                         price,
                         ..ActivationPrice::key(unit)
@@ -4829,6 +4941,13 @@ fn stage_event(
             cast_probe(sink, side, AI_TRIGGER_PROBE_SPELL, true);
         }),
         Staged::Hit => settled_charged(state, counter, |sink| hit_unit(sink, &unit.id)),
+        Staged::PlayedOwn => {
+            let mut fresh = state.clone();
+            fresh.players[side].turn_log = Default::default();
+            settled_charged(&fresh, counter, |sink| {
+                cast_probe(sink, side, AI_TRIGGER_PROBE_UNIT, false);
+            })
+        }
     }
 }
 
@@ -4897,7 +5016,7 @@ fn spawned_trigger_probe(
     card: &CardInstance,
     counter: &dyn NodeCounter,
 ) -> Option<Option<f64>> {
-    let Some((placed, unit)) = spawn_hand_unit(world, seat, card, counter)? else {
+    let Some((placed, unit)) = spawn_hand_card(world, seat, card, counter)? else {
         return Some(None);
     };
     trigger_probe(&placed, seat, &unit, counter)
@@ -4917,13 +5036,19 @@ pub fn trigger_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCount
         .into_iter()
         .chain(active_units_of(world, seat.opponent()))
         .map(|unit| (unit, false));
+    // R7404000: a readable Field Spell or Field Trap on either side, then the seat's hand Field Spells.
+    let backrow = [seat, seat.opponent()]
+        .into_iter()
+        .flat_map(|player| world.players[player].backrow.iter().flatten())
+        .filter(|card| stays_on_field(world, card) && readable_by(world, card, seat))
+        .map(|card| (card, false));
     let hand = world.players[seat]
         .hand
         .iter()
-        .filter(|card| card_type_of_face(world, &card.def_id, card.radiant) == CardType::Unit)
+        .filter(|card| stays_once_played(world, card))
         .map(|card| (card, true));
     let mut candidates: Vec<(TriggerPrice, &CardInstance, bool)> = Vec::new();
-    for (card, in_hand) in field.chain(hand) {
+    for (card, in_hand) in field.chain(backrow).chain(hand) {
         if has_staged_trigger(world, card) && !candidates.iter().any(|(key, _, _)| key.is_for(card)) {
             candidates.push((TriggerPrice::key(card), card, in_hand));
         }
