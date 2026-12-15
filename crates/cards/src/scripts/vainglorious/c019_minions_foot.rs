@@ -119,4 +119,26 @@ mod tests {
             assert_eq!(crit(&s, P1), Some(CRIT), "on either turn");
         }
     }
+
+    #[test]
+    fn r5237008_a_card_its_controller_is_resolving_has_the_auras_crit() {
+        const POTION: &str = "vainglorious-075";
+        let crits = |seed: &str, with_foot: bool| {
+            let backrow = if with_foot { json!([{ "def": ID, "faceUp": true }]) } else { json!([]) };
+            let mut s = scenario(json!({
+                "seed": seed,
+                "p1": { "hand": [POTION, SPELL], "backrow": backrow, "library": filler(4), "mana": 10 },
+                "p2": { "hand": [SPELL], "library": filler(4) },
+            }));
+            let potion = s.card(POTION).id.clone();
+            s.card_mut(&potion).stamped = Some(IndexMap::from([("effect".to_string(), 0)]));
+            s.play(POTION, pick::targets(pick::hero(P2)));
+            s.events().iter().any(|event| {
+                let event = serde_json::to_value(event).unwrap_or_default();
+                event["type"] == "damage" && event["crit"] == true && event["sourceId"] == potion.as_str()
+            })
+        };
+        let seed = seed_where("foot-resolving", |seed| crits(seed, true));
+        assert!(!crits(&seed, false), "without the aura the Spell has no Crit");
+    }
 }

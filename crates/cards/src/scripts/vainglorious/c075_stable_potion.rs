@@ -218,8 +218,14 @@ mod tests {
         for effect in [FREEZE, NERF, ALLURE] {
             let mut s = potion(false, effect);
             let before = s.state().players[P2].hero.health;
+            let delayed = s.state().delayed.len();
             at_hero(&mut s);
             assert_eq!(s.state().players[P2].hero.health, before - 2);
+            let unit = s.unit(P2, 1).expect("the Unit beside it").id.clone();
+            assert!(s.card(unit.as_str()).frozen.is_none(), "no Unit frozen in the hero's place");
+            assert!(!s.events().iter().any(|event| matches!(event, GameEvent::Degraded { .. })), "no Nerf");
+            assert!(marks_on(s.state(), &unit).is_empty(), "no Allure mark");
+            assert_eq!(s.state().delayed.len(), delayed, "no Allure scheduled");
         }
     }
 
@@ -229,5 +235,64 @@ mod tests {
         let before = s.state().players[P2].hero.health;
         at_hero(&mut s);
         assert_eq!(s.state().players[P2].hero.health, before - 3);
+    }
+
+    fn effects_seen(s: &Scenario, unit: &str) -> Vec<&'static str> {
+        let card = s.card(unit).clone();
+        let mut seen = Vec::new();
+        if card.frozen.is_some() {
+            seen.push("freeze");
+        }
+        if jackioh_engine::afflictions::burn_on(&card) > 0 {
+            seen.push("burn");
+        }
+        if jackioh_engine::afflictions::toxic_on(&card) > 0 {
+            seen.push("toxic");
+        }
+        if damage_taken(s, unit) == 3 {
+            seen.push("lifesteal");
+        }
+        if s.events().iter().any(|event| matches!(event, GameEvent::Degraded { .. })) {
+            seen.push("nerf");
+        }
+        if marks_on(s.state(), unit).iter().any(|mark| mark.mark == jackioh_engine::effects::ALLURE_MARK) {
+            seen.push("allure");
+        }
+        seen
+    }
+
+    #[test]
+    fn r5865304_an_unstamped_potion_draws_one_effect_as_it_resolves() {
+        for seed in ["unstamped-a", "unstamped-b", "unstamped-c", "unstamped-d", "unstamped-e"] {
+            let mut s = scenario(json!({
+                "seed": seed,
+                "p1": { "hand": [ID, SPELL], "library": filler(6), "mana": 10 },
+                "p2": { "hand": [SPELL], "field": [TARGET], "library": filler(6) },
+            }));
+            assert!(stamped_number(s.card(ID), EFFECT).is_none());
+            let unit = at_unit(&mut s);
+            assert!(damage_taken(&s, &unit) >= 2, "{seed}");
+            let seen = effects_seen(&s, &unit);
+            assert_eq!(seen.len(), 1, "{seed}: exactly one effect: {seen:?}");
+        }
+    }
+
+    #[test]
+    fn r5865935_a_unit_the_first_hit_destroyed_takes_nothing_more() {
+        const FRAIL: &str = "stand-in (1) 2/2";
+        for effect in [BURN, LIFESTEAL] {
+            let mut s = scenario(json!({
+                "p1": { "hand": [ID, SPELL], "library": filler(6), "mana": 10 },
+                "p2": { "hand": [SPELL], "field": [FRAIL], "library": filler(6) },
+            }));
+            let id = s.card(ID).id.clone();
+            s.card_mut(&id).stamped = Some(IndexMap::from([(EFFECT.to_string(), effect)]));
+            s.state_mut().players[P1].hero.health -= 5;
+            let healed_from = s.state().players[P1].hero.health;
+            let unit = at_unit(&mut s);
+            s.expect_in_zone(unit.as_str(), "graveyard");
+            assert_eq!(jackioh_engine::afflictions::burn_on(s.card(unit.as_str())), 0, "no Burn on it");
+            assert_eq!(s.state().players[P1].hero.health, healed_from, "no Lifesteal off it");
+        }
     }
 }
