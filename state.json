@@ -49548,7 +49548,8 @@
     "7472": {
       "owner": "muse-4",
       "owner_since": "2026-12-15T08:30:38Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -76008,13 +76009,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-19T05:36:39Z",
-        "number": 1268,
-        "title": "Patch: a friend's challenge shows its time left, and the challenger is told when it was declined or lapsed",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
         "at": "2026-10-19T18:00:17Z",
         "number": 1265,
         "title": "Patch: the AI prices a hand card at the cost it was set to, so an \"It costs (0)\" card counts",
@@ -77406,6 +77400,13 @@
         "at": "2026-12-15T08:30:53Z",
         "number": 7471,
         "title": "Patch: the AI prices a Field Spell's event triggers",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T08:31:00Z",
+        "number": 7472,
+        "title": "Patch: one predicate answers whether a unit's triggers are staged",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
