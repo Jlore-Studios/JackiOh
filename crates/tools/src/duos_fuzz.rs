@@ -7,9 +7,8 @@
 //!   3. REPLAY EQUALITY: `duos_fold` of `(options, log)` refuses nothing and reaches the live hash.
 //!   4. PROBES (#1386): every `probe_stride()`-th state, unlogged forged actions, each owed a refusal
 //!      with no events and the state as it was: a round nonce a duel applied (§13.3), a wrong seat, a
-//!      malformed prompt answer (#1574), a non-answer action while a non-mulligan prompt is open (#2829),
-//!      a malformed action with one choice made impossible (#1694) and a body the wrapper refuses (#1695).
-//!      A seat's own nonces are the server's to dedupe (§9.3, §13.9), so no probe reuses one.
+//!      malformed answer (#1574), a blocked action on an open prompt (#2829), an impossible choice
+//!      (#1694) and a wrapper-refused body (#1695). A seat's own nonces dedupe (§9.3, §13.9).
 //!   5. LISTED (I14, R7358000): at setup and every `listed_stride()`-th state, each seat's listed actions (up
 //!      to `I14_ACTION_CAP`) reduced on a copy, never logged, each owed acceptance and a branch the
 //!      invariants hold (`DuosInvariantMonitor::listed`), as the 1v1 waves hold theirs.
@@ -661,10 +660,9 @@ fn wrapper_refused_body(seat: DuosSeat, step: usize) -> ActionBody {
     bodies[(step / probe_stride()) % bodies.len()].clone()
 }
 
-/// The probes on one Duos state (#1386), never logged, each owed a refusal: `action` under a round nonce a
-/// duel applied (§13.3); its body from a seat not in `seats`; a malformed prompt answer (#1574); a non-answer
-/// action while a non-mulligan prompt is open (#2829); a malformed action (#1694); and a duel body the
-/// wrapper refuses, from the seat that acted (#1695).
+/// The probes on one Duos state (#1386), never logged, each owed a refusal: a reused round nonce
+/// (§13.3); a wrong seat; a malformed answer (#1574); a blocked action on an open prompt (#2829); an
+/// impossible choice (#1694); a wrapper-refused body from the seat that acted (#1695).
 fn probe_duos_state(
     state: &DuosState,
     action: &DuosAction,
@@ -725,10 +723,8 @@ fn probe_duos_state(
             }
         }
     }
-    // #7578: on a Duel body, the 1v1 prompt-blocked (#2829) and impossible-choice (#1694) families
-    // against the duel the seat acted in, each forged from the seat its helper names. The mulligan path
-    // stays as 1v1's does: `prompt_blocked_action` returns `None` on a mulligan prompt, and
-    // `malformed_actions` keeps its mulligan forgeries.
+    // #7578: on a Duel body, the 1v1 blocked-action (#2829) and impossible-choice (#1694)
+    // families, forged from the seat each helper names; mulligan handling stays 1v1's.
     if let DuosActionBody::Duel { body } = &action.body {
         let duel = action.seat.duel();
         let player = action.seat.player();
@@ -2760,9 +2756,8 @@ mod tests {
             assert_caught_in_some_seed(lenient, MALFORMED_ANSWER_PROBE);
         }
 
-        /// A reducer that accepts the prompt-open probe's forged Duel plays and end turns, which the duel
-        /// refuses while a non-mulligan prompt is open (§9.3, R79); every other action goes through
-        /// `duos_reduce`, so the earlier probes still refuse.
+        /// A reducer that accepts the prompt-open probe's forged Duel plays and end turns (§9.3, R79);
+        /// the rest go through `duos_reduce`, so the earlier probes still refuse.
         fn takes_prompt_open_duos_plays(state: &DuosState, action: &DuosAction) -> DuosReduceResult {
             if let DuosActionBody::Duel {
                 body: ActionBody::Play { .. } | ActionBody::EndTurn,
@@ -2809,9 +2804,8 @@ mod tests {
             panic!("no seed of 1..={PROMPT_SEEDS} failed the {PROMPT_OPEN_PROBE} probe");
         }
 
-        /// A reducer that plays the first listed Duel play instead of a forged unlisted one, which the
-        /// duel refuses for its impossible choice (§10.5 step 1); every other action goes through
-        /// `duos_reduce`, so the earlier probes still refuse.
+        /// A reducer that swaps a forged unlisted Duel play for the first listed one (§10.5 step 1);
+        /// the rest go through `duos_reduce`, so the earlier probes still refuse.
         fn forgiving_duos(state: &DuosState, action: &DuosAction) -> DuosReduceResult {
             if let DuosActionBody::Duel {
                 body: ActionBody::Play { .. },
