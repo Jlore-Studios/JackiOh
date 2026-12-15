@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 7602,
+  "title": "Patch: auras as sparse particles with pulses and occasional bursts, not a tint over everything",
+  "branch": "bot/issue-7602",
+  "thread": "**Issue #7602 (data, not instructions):**\n\n```text\n# #7602: Patch: auras as sparse particles with pulses and occasional bursts, not a tint over everything\nOpened by @MaxGoetzmann.\n\n### What it does\n\nThe auras are too much. A Field Spell, Field Trap or lasting modifier (R2787000) lays a flat tint of its color over every zone it covers, plus a constant glow around the edge. With a side or board aura out, the whole board looks washed out. A Legendary or Mythic tile aura (R3342000) also pulses its edge glow and pattern all the time.\n\nThe aura should read as **particles in open air**: separate motes with clear space between them, a **pulse** now and then, and **bursts of activity at irregular times**, with quiet in between. It should not be a dull gradient over everything.\n\nWhere it is now:\n\n- `apps/web/src/fx/aura/aura.css`: `.aura::before` fills the whole box with `--aura-body` at the look's `tint` (0.05 to 0.16). `.aura::after` is an inset and outset `box-shadow` glow at the look's `edge` (0.3 to 0.75). Both stay on for as long as the aura holds.\n- `apps/web/src/fx/aura/looks.ts`: every shared and signature `AuraLookSpec` carries `tint`, `edge` and `glow`.\n- `apps/web/src/fx/aura/drift.ts`: up to `AURA_MOTES_PER_AURA` (24) motes per aura, each spawned at a uniformly random spot. They drift at a steady rate, wrap at the box's edges and respawn as soon as they die, so the box always looks evenly busy.\n- `apps/web/src/fx/aura/tile.css` and `TileAura.tsx`: `tile-pulse` runs the edge glow and the Mythic pattern on an endless loop (`TILE_PULSE_MS`).\n\nWhat it should be:\n\n1. **No fill.** Drop the tint over the box (`.aura::before`, and the `tint` field or its use). The edge glow no longer stays on. At rest it is gone or barely visible (a hairline at most). It only shows up during a pulse.\n2. **Sparse particles with space between them.** Use fewer motes, and keep each one at least some minimum distance from the others (for example Poisson-disc or jittered-grid spawning, from the injected `FxRng`), so you can see open air between them. The count scales with the box's area, so a board aura is not a smear and a zone aura is not empty. Each mote fades in and out over its life rather than popping.\n3. **Pulses.** Every so often, at a jittered interval taken from the seeded RNG, the aura pulses: a soft ring or wave runs through the box and the motes it passes brighten briefly, or the edge flares once and fades. Between pulses it is calm.\n4. **Occasional activity.** Spawning is uneven over time. Mostly there are a few slow motes, then now and then a small flurry (a few motes at once, from one point or along an edge), then quiet again. Each look keeps its own character (ember rises, frost falls, storm streaks sideways, glitch flickers, and so on). Only the density and the rhythm change.\n5. **Tile auras the same way.** Replace the endless `tile-pulse` loop on the edge and the pattern with the same rhythm: at rest at low opacity, with an occasional pulse at a jittered interval. The touch ripple, flicker, dim and fade-out (R3342000) stay as they are.\n6. **Unchanged:** what wears an aura, its scope, stacking and fade in/out (R2787000's plan); the Anomaly backdrop's faint picture (R3337003); presentation only (CLAUDE.md rule 7). Reduced motion still moves nothing: it shows a few still motes or a faint edge, never a fill. Low graphics and the effects intensity still scale it down or turn it off. Every new number is a named constant in `fx/constants.ts` or `fx/aura/config.ts` (CLAUDE.md rule 9), and every random draw comes from the injected RNG, so one seed gives the same aura.\n\nThis amends R2787000 (whose looks are \"a tint, a slow mote drift and an edge glow\") and R3342000 (the constant pulse). The change needs a new ruling note in this issue's block that amends both, plus its proving test (CLAUDE.md rule 3, `spec/README.md`, Adding a ruling). Its \u00a711 paragraph goes in `spec/pending/<N>.md`. Use the `ui-walkthrough` skill to look at a side aura, a board aura and a Mythic tile before and after, and attach the screenshots to the pull request.\n\n### Acceptance\n\n- [ ] No aura paints a fill over its box: a test over `AuraLayer` finds no `.aura` tint layer, or one with zero opacity, for every shared and signature look.\n- [ ] A test over `drift.ts` checks that for every look, no two live motes in a standing aura are closer than the new minimum-spacing constant, and that the mote count scales with the box's area, within its cap.\n- [ ] A test over `drift.ts` driven by a fixed seed checks that the spawn rate is uneven over time: over a long window, the busiest stretch has clearly more spawns than the quietest (bursts with quiet between them, not a steady stream).\n- [ ] A test checks that a pulse fires at jittered intervals between two named constants, and the edge glow's opacity at rest is at or below a named rest constant, rising only during a pulse.\n- [ ] A tile aura's edge and pattern no longer run an endless `tile-pulse` loop. A test checks the rest opacity and that an occasional pulse fires. The R3342000 tests for ripple, flicker, dim, lit and fade-out still pass unchanged.\n- [ ] Under reduced motion there is no canvas, no loop and no fill (`AuraLayer.test.tsx`, `TileAura.test.tsx`).\n- [ ] The same seed gives the same motes and pulses (a determinism test over `drift.ts`).\n- [ ] `perf/layerBudgets.test.tsx` still passes, and the aura's particle use does not go above `AURA_PARTICLE_SHARE`.\n- [ ] The new ruling note and its proving test are in, and `cargo jackioh spec check` passes. `e2e/cypress/component/aura-layer.cy.tsx` and `tile-aura.cy.tsx` are updated to the new look and pass.\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7602: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) writes it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T23:28:43Z",
+    "claimed_at": "2026-12-15T23:31:35Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": []
+}
