@@ -53155,15 +53155,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "7569": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49640359260",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-15T20:37:58Z",
-        "until": "2026-12-15T21:07:58Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T20:37:48Z",
         "difficulty": "medium",
@@ -53182,10 +53175,9 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"z-index\", \"path\": \"/home/runner/work/_temp/work/item-7569/apps/web/src/duos/duos.css\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"UNTOKENED_SURFACES|duos/duos.css|z-toast\", \"path\": \"/home/runner/work/_temp/work/item-7569/apps/web/src/surfaces.test.ts\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7569/apps/web/src/surfaces.test.ts\", \"offset\": 440, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7569/apps/web/src/duos/duos.css\", \"offset\": 312, \"limit\": 20}\n- Grep: {\"pattern\": \"z-toast\", \"path\": \"/home/runner/work/_temp/work/item-7569/apps/web/src\", \"glob\": \"*.test.ts\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"function offSurface|const offSurface|function codeOf|const codeOf|z-index\", \"path\": \"/home/runner/work/_temp/work/item-7569/apps/web/src/surfaces.test.ts\", \"output_mode\": \"content\", \"-n\"\u2026\n- Grep: {\"pattern\": \"z-index\", \"path\": \"/home/runner/work/_temp/work/item-7569/apps/web/src/game/trade.css\", \"output_mode\": \"content\", \"-n\": true, \"-B\": 8}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7569/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Count.** `offSurface` (`apps/web/src/surfaces.test.ts:324`) counts every `z-index` whose value is \u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of rules 1-5 holds: it changes one CSS declaration and one pinned count in a test, all in apps/web, with no engine, AI, cross-crate, migration or 40-file change.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-15T20:30:52Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -53198,9 +53190,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-15T20:28:15Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49640359260",
+      "run_id": "pending:1713ad90-1797367167",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T20:30:52Z",
+      "started_at": "2026-12-15T20:39:56Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -53208,9 +53200,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T20:35:03Z",
+    "at": "2026-12-15T20:39:56Z",
     "url": "",
-    "what": "build #7567 on claude-7"
+    "what": "build #7569 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-15T20:32:10Z",
