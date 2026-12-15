@@ -49340,15 +49340,8 @@
       "taken_asks": []
     },
     "7600": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49673577606",
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2026-12-15T23:46:42Z",
-        "until": "2026-12-16T00:16:42Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -49360,10 +49353,9 @@
         "reason": "planned on opus",
         "trail": "-rn \\\"\\\\.dispatch\\\\.push\\\\|dispatch: vec\\\\|state\\\\.dispatch\\\\.extend\\\\|DispatchItem {\\\" crates/engine/src --include=*.rs | grep -v testkit | head -10; grep -rn \\\"fn query_played_lef\u2026\n- Bash: {\"command\": \"sed -n 1595,1640p crates/engine/src/triggers.rs; grep -rn \\\"event: GameEvent\\\\|: GameEvent,\\\\|Vec<GameEvent>\\\" crates/engine/src/state.rs crates/engine/src/work.rs 2>/dev/null | head -20\u2026\n- Bash: {\"command\": \"grep -n \\\"pub fn as_rules_read\\\\|pub fn without_record\\\\|pub fn \\\\w*(&self) -> GameEvent\\\\|pub(crate) fn \\\\w*(&self) -> GameEvent\\\" crates/engine/src/wire/events.rs; sed -n 1440,1475p cr\u2026\n- Bash: {\"command\": \"sed -n 1418,1432p crates/engine/src/wire/events.rs; cat spec/rulings/R1360.md 2>/dev/null | sed -n 1,8p | cut -c1-800; ls spec/rulings/R136*.md | head\", \"description\": \"Read as_rules_rea\u2026\n- Bash: {\"command\": \"sed -n 405,440p crates/engine/src/effects/fuse.rs; sed -n 505,560p crates/engine/src/effects/fuse.rs\", \"description\": \"Read asText fuse effect and gained record writing\"}\n- Bash: {\"command\": \"grep -n \\\"fromHand\\\\|from_hand\\\\|onDraw\\\" docs/v0.3.0/SURFACE.md BUILD.md | head; grep -rn \\\"fromHand\\\" spec/10-engine-guide/10.8-viewfor.md | cut -c1-200 | head -3\", \"description\": \"Che\u2026\n- Bash: {\"command\": \"grep -n \\\"^- \\\\*\\\\*\\\" docs/v0.3.0/SURFACE.md | tail -5 | cut -c1-250; wc -l docs/v0.3.0/SURFACE.md\", \"description\": \"See last SURFACE.md entries\"}\n- Bash: {\"command\": \"sed -n 1,15p crates/tools/src/classify.rs\", \"description\": \"Read classify stage 1 description\"}\n- Bash: {\"command\": \"grep -n \\\"R4440006\\\" crates/tools/ruling-notes-unrewritten.txt; head -5 crates/tools/ruling-notes-unrewritten.txt; grep -rl \\\"amended by R\\\" spec/rulings | head -3; grep -h \\\"^title:.*am\u2026\n- Bash: {\"command\": \"sed -n 1,3p spec/rulings/R0763.md | cut -c1-200; grep -o \\\"Amended by.\\\\{0,200\\\\}\\\" spec/rulings/R0154.md spec/rulings/R0097.md 2>/dev/null | head; grep -l \\\"Amended by \\\\[\\\\[R\\\" spec/ru\u2026\n- Bash: {\"command\": \"grep -h -o \\\"Amended by \\\\[\\\\[R.\\\\{0,160\\\\}\\\" spec/rulings/R2529000.md spec/rulings/R0763.md spec/rulings/R1365000.md | head\", \"description\": \"Read sample amendment lines\"}\n- Bash: {\"command\": \"grep -n \\\"UNREWRITTEN_MAX\\\\|UNREWRITTEN_NEWEST\\\\|BODY_CAP\\\\|4096\\\\|4 \\\\* 1024\\\" crates/tools/src/spec.rs | head\", \"description\": \"Check ruling body cap constants\"}\n- Bash: {\"command\": \"sed -n 1,80p apps/web/src/game/showcase/CardShowcase.test.tsx; grep -n \\\"showcaseTestid\\\" -A16 apps/web/src/game/showcase/constants.ts | head -30\", \"description\": \"Read CardShowcase test\u2026\n- Bash: {\"command\": \"ls apps/web/src/wire/generated/ | grep -i \\\"PlayRecord\\\\|CopiedText\\\"; grep -n \\\"PlayRecord\\\" apps/web/src/wire/index.ts | head -3\", \"description\": \"Check PlayRecord TS export\"}\n- Bash: {\"command\": \"grep -n \\\"as_rules_read\\\\|modes\\\\|R4672000\\\\|absorbed\\\" spec/10-engine-guide/10.3-events-triggers.md | cut -c1-300 | head; grep -n \\\"R4672000\\\\|R2783001\\\\|cardPlayed\\\" spec/10-engine-gui\u2026\n- Bash: {\"command\": \"sed -n 3,4p spec/10-engine-guide/10.3-events-triggers.md | grep -o \\\"cardPlayed.\\\\{0,400\\\\}\\\" | tail -2; grep -n \\\"Hidden information in the event\\\\|R97\\\\b\\\" spec/10-engine-guide/10.8-vi\u2026\n- Bash: {\"command\": \"grep -n \\\"fn .*leak\\\\|hidden.*def_id\\\\|leaks\\\" crates/engine/src/testkit/invariants.rs | head -20; grep -rn \\\"fn .*leak\\\" crates/tools/src/fuzz.rs | head\", \"description\": \"Look for view \u2026\n- Bash: {\"command\": \"grep -n \\\"view_for\\\\|redaction\\\\|names no\\\\|hidden\\\" crates/engine/src/testkit/invariants.rs | head -40\", \"description\": \"Find view redaction invariants\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7600/crates/engine/src/testkit/invariants.rs\", \"offset\": 2730, \"limit\": 300}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7600/crates/engine/src/testkit/invariants.rs\", \"offset\": 2627, \"limit\": 105}\n- Bash: {\"command\": \"grep -n \\\"fn lineage_of\\\" -A60 crates/engine/src/testkit/invariants.rs | grep -n \\\"ties\\\\|defId\\\\|def_id\\\" | head -20\", \"description\": \"Inspect lineage ties construction in invariants\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7600/crates/engine/src/testkit/invariants.rs\", \"offset\": 250, \"limit\": 75}\n- Bash: {\"command\": \"cd apps/web/src/wire/generated && grep -ln \\\"\\\\bruns[?]*:\\\" *.ts | head; grep -ln \\\"\\\\bfruits[?]*:\\\\|\\\\brevealed[?]*:\\\\|\\\\bgainedText[?]*:\\\\|\\\\bparts[?]*:\\\" *.ts | head\", \"description\": \u2026\n- Bash: {\"command\": \"grep -n \\\"\\\\bfruits[?]*:\\\\|\\\\brevealed[?]*:\\\\|\\\\bgainedText[?]*:\\\\|\\\\bparts[?]*:\\\" CardInstance.ts SecretRecord.ts SetAs.ts | cut -c1-200; grep -ln \\\"\\\\bruns\\\\b\\\" *.ts | head\", \"descript\u2026\n- Bash: {\"command\": \"grep -n \\\"\\\\bruns[?]*:\\\" *.ts | cut -c1-200 | head\", \"description\": \"Check whether any wire type has a field named runs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7600 && sed -n 1,30p crates/tools/src/comments.rs | cut -c1-200\", \"description\": \"Read comments check purpose\"}\n- Bash: {\"command\": \"sed -n 300,318p crates/engine/tests/rules/trap_cardresolved.rs; sed -n 858,870p crates/engine/src/triggers.rs; sed -n 316,328p crates/engine/src/query.rs; sed -n 700,716p crates/engine/s\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7600/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue is right about the cast reveal, but its premise for \\\"the resolving card\\\" does not hold in the c\u2026\n- Bash: {\"command\": \"grep -n \\\"\\\\[\\\\[test\\\\]\\\\]\\\" -A4 crates/ai/Cargo.toml | head -20; grep -n \\\"mod redact\\\" crates/ai/tests/ai/*.rs crates/ai/tests/*.rs 2>/dev/null | head; grep -n \\\"testkit\\\" crates/cards\u2026\n- Bash: {\"command\": \"grep -n \\\"pub mod\\\\|pub use\\\" crates/engine/src/testkit/mod.rs | head -20; grep -n \\\"#\\\\[cfg(test)\\\\]\\\" crates/engine/src/wire/events.rs | head -3\", \"description\": \"Confirm testkit modul\u2026\n- Bash: {\"command\": \"wc -w -c .bot-plan.md\", \"description\": \"Count plan words and characters\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7600/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue is right about the cast reveal, but its premise for \\\"the resolving card\\\" does not hold in the c\u2026\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-15T23:25:21Z",
       "owner_why": "it plans it",
@@ -49376,9 +49368,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-15T23:24:30Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "49673577606",
+      "run_id": "pending:607d91f2-1797378536",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T23:25:21Z",
+      "started_at": "2026-12-15T23:49:23Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -49744,9 +49736,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T23:48:43Z",
+    "at": "2026-12-15T23:49:23Z",
     "url": "",
-    "what": "review #7607 on muse-4"
+    "what": "build #7600 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-15T23:40:13Z",
