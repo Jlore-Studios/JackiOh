@@ -109,4 +109,29 @@ mod tests {
         assert!(!countered(&s), "the second is not");
         s.expect_health(P2, HERO_HEALTH - 3);
     }
+
+    /// The Radiant counter re-arms: the opponent's first Spell of their next turn is Countered again.
+    #[test]
+    fn radiant_the_counter_re_arms_each_turn() {
+        let mut s = crate::scenario(json!({
+            "active": "p2",
+            "p1": {
+                "hand": [FILLER],
+                "backrow": [{ "def": ID, "radiant": true, "faceUp": true }],
+                "library": filler(4),
+            },
+            "p2": { "hand": [ECLIPSE, ECLIPSE, ECLIPSE, FILLER], "mana": 10, "library": filler(4) },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        s.play(ECLIPSE, own_hero());
+        assert!(countered(&s), "this turn's first");
+        s.play(ECLIPSE, own_hero());
+        assert!(!countered(&s), "this turn's second");
+        s.end_turn().end_turn();
+        assert_eq!(s.state().active, P2);
+        s.play(ECLIPSE, own_hero());
+        assert!(countered(&s), "the next turn's first is Countered again");
+    }
 }
