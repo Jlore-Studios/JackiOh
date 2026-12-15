@@ -3367,3 +3367,15 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-15T18:51:51Z,49617965648,muse-2,muse-spark-1.3-contributor,suggest,,,suggested,,8.2,0,0,0,,0,0,13,13,,,none,,2,1,1,4
 2026-12-15T19:01:06Z,49621600666,claude-4,opus,plan,7554,medium,planned,,0.4,12,2667,169585,0.1437,17,17,,,3.5,,fresh,other,1,,,
 2026-12-15T18:56:38Z,49617722628,claude-4,opus,plan,7550,hard,planned,,14,114,46168,6352381,3.3828,10,17,,,16.4,muse-3,fresh,other,1,,,
+2026-12-15T19:02:30Z,49621396117,muse-2,muse-spark-1.3-contributor,plan,7553,medium,planned,,2.1,0,0,0,,0,1,13,13,3.5,,none,other,1,,,
+2026-12-15T19:01:29Z,49621192397,muse-3,muse-spark-1.3-contributor,plan,7552,medium,planned,,1.6,0,0,0,,0,0,13,13,2.6,,none,,1,,,
+2026-12-15T19:02:30Z,49620200735,muse-4,muse-spark-1.3-contributor,suggest,,,suggested,,7,0,0,0,,0,1,13,13,,,none,,1,0,0,4
+2026-12-15T19:02:32Z,49619958814,muse-1,muse-spark-1.3-contributor,suggest,,,suggested,,9.1,0,0,0,,0,1,13,13,,,none,,2,2,2,4
+2026-12-15T19:04:34Z,49615284091,claude-1,opus,build,7546,hard,built,,16.7,48,15900,1474961,1.1415,6,8,,,27.8,claude-1,fresh,,1,,,
+2026-12-15T19:12:30Z,49619720231,claude-6,sonnet+opus,review,7530,medium,approved,,7.3,48,11848,884667,0.9595,31,1,,,2.9,claude-6,fresh,,3,,,
+2026-12-15T19:13:21Z,49596514862,claude-8,opus,build,7512,hard,built,,96,182,48282,11424170,5.3476,9,21,,,159.8,claude-7,fresh,other,1,,,
+2026-12-15T19:21:23Z,49625566133,muse-4,muse-spark-1.3-contributor,plan,7556,medium,planned,,1.5,0,0,0,,1,1,13,13,7.1,,none,other,1,,,
+2026-12-15T19:19:56Z,49625357580,muse-1,muse-spark-1.3-contributor,plan,7555,medium,planned,,1.1,0,0,0,,1,1,13,13,6.3,,none,,1,,,
+2026-12-15T19:21:57Z,49624654842,claude-1,opus,review,7557,hard,approved,,5.2,16,6776,325623,0.5082,9,10,,,1.7,,none,,1,,,
+2026-12-15T19:35:28Z,49626592564,claude-8,opus,review,7558,hard,approved,,9.1,32,8771,1145306,0.9608,21,23,,,1.8,,none,,1,,,
+2026-12-15T19:37:36Z,49625136908,muse-2,muse-spark-1.3-contributor,build,7553,medium,built,,13.6,0,0,0,,1,1,13,13,21.5,muse-2,none,,1,,,
