@@ -923,16 +923,23 @@ fn strike_back(
     via: Option<KeywordKind>,
 ) {
     let source = live_or(sink.state, defender);
-    let target = live_or(sink.state, attacker);
-    deal_damage(
+    let target = DamageTarget::Unit {
+        instance: live_or(sink.state, attacker),
+    };
+    let dealt = deal_damage(
         sink,
         DamageArgs {
             source: Some(source),
-            target: DamageTarget::Unit { instance: target },
+            target: target.clone(),
             amount: attack,
             flags: with_via(combat_flags(), via),
         },
     );
+    // R5865857: a strike back's damage chains too.
+    if dealt > 0 {
+        let source = live_or(sink.state, defender);
+        crate::items::chain_attack_damage(sink, &source, &target, attack);
+    }
 }
 
 /// R783000: always, unless `attacker` is Ranged and the defender is not; read once per combat, beside R94's.
