@@ -48473,11 +48473,9 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7578
+          7593
         ],
-        "building": [
-          7578
-        ],
+        "building": [],
         "ends": "2026-12-15T23:59:41Z",
         "paths": [
           "crates/tools/src/duos_fuzz.rs"
