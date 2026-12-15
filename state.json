@@ -47904,15 +47904,6 @@
       "failures": 0,
       "feedback_since": "2026-12-15T10:13:35Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-15T10:49:10Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "",
-        "provider": "claude-1",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cd e2e/cypress/e2e; grep -n \\\"R3218000\\\" -A60 13-practice-vs-ai.cy.ts | head -110; grep -rn \\\"GameBanner\\\\|LiveGameBanner\\\\|abandon\\\" 13-practice-vs-ai.cy.ts | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7442; grep -rn \\\"concede\\\" e2e/cypress/support/*.ts | head; grep -rln \\\"GameBanner\\\" apps/web/src --include=*.tsx | grep -v test | head; git diff ori\u2026\n- Bash: {\"command\": \"grep -rn \\\"GameBanner\\\" apps/web/src/routes/practice.tsx | head -5; grep -rn \\\"concede\\\" e2e/cypress --include=*.ts -l | head; \"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7442; ls e2e/node_modules/.bin 2>/dev/null | grep -c cypress; ls ~/.cache/Cypress 2>/dev/null; (pnpm --dir apps/web build:e2e > /tmp/build.log 2>&1; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7442; (pnpm --dir apps/web exec vite preview --port 5173 --strictPort > /tmp/preview.log 2>&1 &) ; sleep 6; curl -sI localhost:5173 | head -1; cd e2e\u2026\n- tool error: Permission to use Bash with command cd /home/runner/work/_temp/work/item-7442; (pnpm --dir apps/web exec vite preview --port 5173 --strictPort > /tmp/preview.log 2>&1 &) ; sleep 6; curl -sI localhost\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a failed Abandon and a refused match socket say why, in the player's language\"} --> I changed nothing for this CI failure, and I could not reproduce it locally. I recommend re-running CI on this head. **The failure.** `e2e smoke (3/3)` failed in `13-pra\u2026"
-      },
       "interruptions": 0,
       "issue": 7411,
       "kind": "review",
