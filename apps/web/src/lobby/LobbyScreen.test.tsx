@@ -678,7 +678,8 @@ describe("the lobby screen", () => {
 
 describe("#1568 decks that could not be read", () => {
   const LIMITED: Reply = { status: 429, body: { error: { code: "rate_limited", message: "Too many requests.", details: { retryAfterMs: 60_000 } } } };
-  const FAILED = "Your decks could not be loaded: The decks are out of reach.";
+  // #7497 R3846000: the stubbed 500 never reached the server, so the notice is worded unreachable.
+  const FAILED = "Your decks could not be loaded: Can't reach the server. Still trying…";
 
   /** A server whose first read of the decks is refused, counting the reads. */
   function serveFailingDecks(reads: readonly (LobbyRead | Reply)[], count: { decks: number }, special?: (call: Call) => Reply | undefined): StubServer {
