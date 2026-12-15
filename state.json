@@ -78636,12 +78636,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7544": {
-        "at": "2026-12-15T17:53:16Z",
-        "why": "Confirmed all seven p1/p2 matches (e.g. activate.rs:1169) duplicate is_player_id at wire/aim.rs:50, with no open issue or PR doing the reuse."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-14T19:02:09Z",
       "2026-12-14T19:12:01Z",
@@ -78716,7 +78711,8 @@
       "2026-12-15T17:11:00Z",
       "2026-12-15T17:11:00Z",
       "2026-12-15T17:11:00Z",
-      "2026-12-15T17:45:57Z"
+      "2026-12-15T17:45:57Z",
+      "2026-12-15T17:53:19Z"
     ],
     "decided": [
       {
