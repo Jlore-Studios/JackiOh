@@ -1,14 +1,16 @@
-//! S #24 Warp Disruptor II (SPEC §8.10 row 24; R1849006, R1849007, R1875003, R783005, R767000, R6510002).
+//! S #24 Warp Disruptor II (SPEC §8.10 row 24; R1849006, R1849007, R1875003, R783005, R767000, R6510002,
+//! R7167002).
 //! S #23's, with Brittle 5 (R638) and, after a Unit arrives on the opponent's side (a played one once it
 //! resolves, R1875003), a forced attack on it by every one of its controller's Units that may attack it,
 //! in lane order, each its own combat and state check, stopping once the arrival has left the field
 //! (`forced_attacks` without `random`, R1849007, R53). The end (REVIEW A3.6, R3800004): as S #23's, it
-//! answers each card once a turn. R6510002: Dormant as S #23.
+//! answers each card once a turn, and (R7167002) no arrival later in the action than any Disruptor's answer.
+//! R6510002: Dormant as S #23.
 
 use jackioh_engine::effects::forced_attacks;
 use jackioh_engine::prelude::*;
 
-use crate::scripts::stinkyscape::c023_warp_disruptor::{remember_answered, unanswered};
+use crate::scripts::stinkyscape::c023_warp_disruptor::{after_a_disruptor_answer, remember_answered, unanswered};
 
 pub const ID: &str = "stinkyscape-024";
 
@@ -79,8 +81,11 @@ fn disruptor_aura(radiant: bool) -> AuraHook {
 const DORMANT_TURNS: i32 = 1;
 
 /// `once` (R3800004) answers each card once a turn; without it, as through v0.6.3. `first_strike`: before
-/// #6510.
-fn disruptor_with(first_strike: bool, once: bool, dormant: Option<i32>) -> Script {
+/// #6510. `ends_chains`: R7167002.
+fn disruptor_with(first_strike: bool, once: bool, dormant: Option<i32>, ends_chains: bool) -> Script {
+    let arrival = move |ctx: &EffectContext<'_>, event: &GameEvent| {
+        arrival(ctx, event).filter(|_| !(ends_chains && after_a_disruptor_answer(ctx, event)))
+    };
     let answer = TriggerDef::new(
         "warp-disruptor-ii",
         &[GameEventType::Summoned, GameEventType::CardResolved],
@@ -121,24 +126,32 @@ fn disruptor_with(first_strike: bool, once: bool, dormant: Option<i32>) -> Scrip
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: disruptor_with(false, true, Some(DORMANT_TURNS)),
-        radiant: disruptor_with(false, true, None),
+        base: disruptor_with(false, true, Some(DORMANT_TURNS), true),
+        radiant: disruptor_with(false, true, None, true),
+    }
+}
+
+/// R767000, R7167002: as before #7167.
+pub fn script_before_7167() -> CardScripts {
+    CardScripts {
+        base: disruptor_with(false, true, Some(DORMANT_TURNS), false),
+        radiant: disruptor_with(false, true, None, false),
     }
 }
 
 /// R767000, R6510002: as before #6510.
 pub fn script_before_6510() -> CardScripts {
     CardScripts {
-        base: disruptor_with(false, true, None),
-        radiant: disruptor_with(true, true, None),
+        base: disruptor_with(false, true, None, false),
+        radiant: disruptor_with(true, true, None, false),
     }
 }
 
 /// R767000, R3800004: through v0.6.3 it answered every arrival, repeats included.
 pub fn script_v0_6_3() -> CardScripts {
     CardScripts {
-        base: disruptor_with(false, false, None),
-        radiant: disruptor_with(true, false, None),
+        base: disruptor_with(false, false, None, false),
+        radiant: disruptor_with(true, false, None, false),
     }
 }
 
@@ -396,6 +409,85 @@ mod tests {
             assert_eq!(forced(&s), vec![mine.clone()]);
             s.expect_in_zone(body.as_str(), "field");
             assert!(s.state().result.is_none());
+        }
+    }
+    /// R7167002: seed 14788's chain, IA #92 Hive Overseer summoning a Drone for each Unit the answer kills.
+    mod r7167002_no_disruptor_answers_what_an_answer_brings {
+        use super::*;
+
+        const OVERSEER: &str = "infiniteassault-092";
+        const DRONE: &str = "infiniteassault-004-1";
+        const ONE: &str = "stand-in (1) 1/1";
+
+        fn chain(radiant: bool) -> Scenario {
+            let mut s = crate::scenario(json!({
+                "seed": "warp-disruptor-ii",
+                "p1": {
+                    "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                    "field": [TANK],
+                    "library": crate::filler(8),
+                    "mana": 10,
+                },
+                "p2": { "hand": [ONE], "field": [OVERSEER], "library": crate::filler(8), "mana": 10 },
+            }));
+            for player in [P1, P2] {
+                s.state_mut().players[player].auto_end_turn = Some(false);
+            }
+            s.play(ID, json!({ "zone": 1 }));
+            let disruptor = s.backrow(P1, 1).expect("played").id;
+            let live = s.card_mut(disruptor.as_str());
+            live.slumber = None;
+            live.awakened = Some(true);
+            their_turn(&mut s);
+            s.play(ONE, json!({ "zone": 2 }));
+            s
+        }
+
+        /// Whether a forced attack hit a Drone this action summoned.
+        fn drone_attacked(s: &Scenario) -> bool {
+            let mut drones = Vec::new();
+            for event in s.last_events() {
+                match event {
+                    GameEvent::Summoned { instance_id, def_id, .. } if def_id == DRONE => {
+                        drones.push(instance_id.clone());
+                    }
+                    GameEvent::AttackDeclared {
+                        target_id,
+                        forced: true,
+                        ..
+                    } if drones.contains(target_id) => return true,
+                    _ => {}
+                }
+            }
+            false
+        }
+
+        fn ends(radiant: bool) {
+            let s = chain(radiant);
+            assert!(!forced(&s).is_empty(), "the played Unit is answered");
+            assert!(!drone_attacked(&s), "the Drone its kill brought is not");
+            let drones = active_units_of(s.state(), P2)
+                .into_iter()
+                .filter(|unit| unit.def_id == DRONE)
+                .count();
+            assert_eq!(drones, 1, "one Drone stands");
+        }
+
+        #[test]
+        fn r7167002_base_a_drone_its_kill_brings_is_not_answered() {
+            ends(false);
+        }
+
+        #[test]
+        fn r7167002_radiant_a_drone_its_kill_brings_is_not_answered() {
+            ends(true);
+        }
+
+        #[test]
+        fn r767000_r7167002_the_kept_script_answers_the_drone_too() {
+            under_kept(ID, super::super::script_before_7167(), || {
+                assert!(drone_attacked(&chain(true)), "before R7167002 the Drone is answered too");
+            });
         }
     }
 }

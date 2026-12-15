@@ -1,13 +1,14 @@
 {
   "title": "Patch: a forced attack counts as its attacker's attack for the turn",
   "sources": "issue #7167",
-  "notes": "Issue #7167 (R7167000, R7167001): a forced attack that happens now spends its attacker's exertion as a declared attack does, one attack of Windfury's two or of 'can attack N times', though one already spent, sickness and position still stop none. So S #140 Rush Token Launcher's Rush Token, and every other forced attacker, cannot declare another attack that turn, nor switch without Deft; Windfast's forced attack spends Windfast's exertion; Rate Limiter counts a forced attacker but never refuses one; a Unit frozen after its forced attack stays frozen through its next turn. The cards claimed are those classify finds playing differently. Bundled with #7249, #7239 and #6554, the plays here are what classify finds for the whole bundle against its base less the other fragments' claims: the engine changes' divergences are not told apart card by card.",
+  "notes": "Issue #7167 (R7167000, R7167001): a forced attack that happens now spends its attacker's exertion as a declared attack does, one attack of Windfury's two or of 'can attack N times', though one already spent, sickness and position still stop none. So S #140 Rush Token Launcher's Rush Token, and every other forced attacker, cannot declare another attack that turn, nor switch without Deft; Windfast's forced attack spends Windfast's exertion; Rate Limiter counts a forced attacker but never refuses one; a Unit frozen after its forced attack stays frozen through its next turn. The cards claimed are those classify finds playing differently. Bundled with #7249, #7239 and #6554, the plays here are what classify finds for the whole bundle against its base less the other fragments' claims: the engine changes' divergences are not told apart card by card. R7167002: no Warp Disruptor answers an arrival later in the action than any Disruptor's answer, the terminator for the Hive Overseer chain the daily fuzz found at seed 14788.",
   "player": {
     "title": "Forced attacks use up the attack",
     "new": [],
     "balance": [],
     "changes": [
-      "A forced attack now counts as the unit's attack for the turn. It still happens even if the unit already attacked or was just summoned."
+      "A forced attack now counts as the unit's attack for the turn. It still happens even if the unit already attacked or was just summoned.",
+      "Warp Disruptors no longer answer a Unit that arrives as a result of a Disruptor's own forced attack, so they can't chain endlessly with Hive Overseer."
     ],
     "text": [],
     "fixes": []
