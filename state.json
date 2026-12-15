@@ -52607,6 +52607,7 @@
         "question": "The single shared table breaks clippy's dead-code gate in the two test binaries that do not need every pin. Which scoping do you approve?",
         "why": "it removes the actual duplication hazard the issue describes (HANDICAP_HASH in two test files, where a half-updated refresh fails the replay test) while keeping every gate green with no new tests and no engine-behavior exploration; the run-start pins have a single use site, so the table buys them nothing"
       },
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-15T19:29:00Z",
         "difficulty": "medium",
