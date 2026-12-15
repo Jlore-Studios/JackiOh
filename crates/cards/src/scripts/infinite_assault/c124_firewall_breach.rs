@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #124 Firewall Breach (R4577000).
+//! SPEC §8.13 IA #124 Firewall Breach (R4577000, R3869003).
 //! Declared enemy backrow pick only a face-down card satisfies (S #9's shape, R1850003: a face-up
 //! Field Spell is never offered), destroyed in place (§6.3); then a draw.
 
