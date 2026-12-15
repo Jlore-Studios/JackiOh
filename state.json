@@ -50151,12 +50151,13 @@
       "merge_owner": "claude-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-4",
       "queued_at": "2026-12-15T11:23:03Z",
-      "run_id": "49528914204",
+      "run_id": "pending:93b55fad-1797339869",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 975,
-      "started_at": "2026-12-15T11:24:34Z",
+      "started_at": "2026-12-15T13:05:23Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -51172,9 +51173,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T12:59:31Z",
+    "at": "2026-12-15T13:05:23Z",
     "url": "",
-    "what": "build #7502 on claude-4"
+    "what": "spot-check #7489 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-15T12:53:09Z",
@@ -77558,7 +77559,15 @@
         "n": 975,
         "pr": 7489,
         "queued_at": "2026-12-15T13:00:57Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:93b55fad-1797339869",
         "sha": "b038c896be9c08b9b902fc93e6144eee830614b4",
+        "started_at": "2026-12-15T13:05:23Z",
         "status": "queued",
         "title": "Patch: card audit wave 3 holds Felinors vs Humans, Infinite Assault and Stinkyscape++ to SPEC \u00a78",
         "tries": 0
