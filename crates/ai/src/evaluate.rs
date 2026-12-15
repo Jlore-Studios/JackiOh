@@ -3715,6 +3715,9 @@ fn turn_hook_probe(
 }
 
 /// R2477000, R2565000, R2689000: `turn_hook_probe` for a hand Field Spell or Unit of `seat`'s, placed first
+/// R7391001: a probe's (own, opponent's-turn) price.
+type HookPrices = (f64, f64);
+
 /// (R923001), a GIGA one at a play's anchor (R5309000); no room or anchor prices nothing.
 fn spawned_turn_hook_probe(
     world: &GameState,
@@ -3722,7 +3725,7 @@ fn spawned_turn_hook_probe(
     card: &CardInstance,
     counter: &dyn NodeCounter,
     chains: &dyn NodeCounter,
-) -> Option<Option<((f64, f64), Vec<f64>)>> {
+) -> Option<Option<(HookPrices, Vec<f64>)>> {
     let Some((placed, spawned)) = spawn_hand_card(world, seat, card, counter)? else {
         return Some(None);
     };
