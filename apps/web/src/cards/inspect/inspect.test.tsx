@@ -16,11 +16,13 @@ import { must } from "../../test/stubServer.ts";
 import { GLOSSARY, type GlossaryTermId } from "../../test/faceData.ts";
 import { glossaryFor } from "../../test/faceWords.ts";
 import { faceModel, type FaceModel } from "../model.ts";
+import { resetLocaleForTests, setLocale, t } from "../../i18n/i18n.ts";
 import { setMarkOf } from "../setMark.ts";
+import { GLITCH_DEF_ID } from "../../wire/engineConfig.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../settings.ts";
 import { CLICK_SUPPRESS_MS, HOVER_DELAY_MS, LONG_PRESS_MS, LONG_PRESS_SLOP_PX } from "./constants.ts";
 import { closeInspect, isInspectKey, useInspectTrigger, type InspectOptions, type InspectSubject } from "./index.ts";
-import { CardDetail } from "./CardDetail.tsx";
+import { CardDetail, detailMetaLine } from "./CardDetail.tsx";
 import {
   INSPECT_CLOSE,
   INSPECT_COMPLEXITY,
@@ -956,6 +958,63 @@ describe("#7349 the sheet spells the face's own hover-only words", () => {
     const label = setMarkOf(set).label;
     expect(must(sheet.querySelector('[data-state="set"]'), "a set line in the sheet").textContent).toContain(label);
     expect(sheet.querySelector('[data-state="tags"]'), "one whole tag prints no tags line").toBeNull();
+  });
+
+  /** The sheet a long press opens for `face`, previews off. */
+  function sheetFor(face: FaceModel, key: string): HTMLElement {
+    previewsOff();
+    render(
+      <Scene>
+        <Trigger id="a" subject={{ key, face }} />
+      </Scene>,
+    );
+    longPress(screen.getByTestId("a"));
+    return screen.getByTestId(INSPECT_SHEET);
+  }
+
+  it("#7415 the sheet's set line holds the set name the collection's detail line prints", () => {
+    const def = defOf("core-002");
+    const set = t(must(def.set, "core-002 has a set"));
+    const sheet = sheetFor(faceOf("core-002"), "7415-base");
+    const line = must(sheet.querySelector('[data-state="set"]'), "a set line in the sheet");
+    expect(line.textContent).toContain(set);
+    expect(detailMetaLine(def)).toContain(set);
+  });
+
+  it("#7415 the Radiant face's sheet prints the card's set too", () => {
+    const def = defOf("core-002");
+    const set = t(must(def.set, "core-002 has a set"));
+    const sheet = sheetFor(faceOf("core-002", true), "7415-radiant");
+    const line = must(sheet.querySelector('[data-state="set"]'), "a set line in the Radiant sheet");
+    expect(line.textContent).toContain(set);
+    expect(line).toHaveAttribute("data-set", def.set ?? "");
+  });
+
+  it("#7415 a Glitch card's sheet and a set-less face print no set line", () => {
+    const glitch = faceModel({ defId: GLITCH_DEF_ID, def: { ...defOf("core-002"), id: GLITCH_DEF_ID }, radiant: false });
+    expect(sheetFor(glitch, "7415-glitch").querySelector('[data-state="set"]')).toBeNull();
+    cleanup();
+    act(() => {
+      closeInspect();
+    });
+    const setless = faceModel({ defId: "core-002", def: defOf("core-002"), radiant: false });
+    expect(setless.set).not.toBeNull();
+    expect(sheetFor({ ...setless, set: null }, "7415-setless").querySelector('[data-state="set"]')).toBeNull();
+  });
+
+  it("#7415 the set line follows the reader's language", async () => {
+    const def = defOf("core-002");
+    expect(def.set).toBe("Core");
+    const sheet = sheetFor(faceOf("core-002"), "7415-lang");
+    const line = must(sheet.querySelector('[data-state="set"]'), "a set line in the sheet");
+    expect(line.textContent).toContain("Core");
+    vi.useRealTimers();
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    expect(line.textContent).toContain("核心");
+    expect(line.textContent).not.toContain("Core");
+    resetLocaleForTests();
   });
 });
 
