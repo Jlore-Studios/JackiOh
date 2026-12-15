@@ -51352,13 +51352,6 @@
     "7511": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49559409117",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-15T14:18:57Z",
-        "until": "2026-12-15T14:48:57Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T14:18:45Z",
         "difficulty": "medium",
@@ -51367,6 +51360,21 @@
         "why": "the planner gave no rating line"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7492,
+          7428,
+          7276,
+          6835
+        ],
+        "building": [],
+        "ends": "2026-12-15T16:22:24Z",
+        "paths": [
+          "crates/engine/src/testkit/invariants.rs",
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-15T14:22:24Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-15T14:11:45Z",
