@@ -65,4 +65,35 @@ mod tests {
     fn r5865604_radiant_an_enemy_spell_gives_it_8_attack_and_summons_a_radiant_tmacktrogg() {
         check(true, 8, 8);
     }
+
+    /// R5865604, R129: with no open unit zone (the GIGA fills lanes 3 and 4) it still gains its Attack and summons nothing.
+    #[test]
+    fn r5865604_with_no_open_zone_it_gains_and_summons_nothing() {
+        for (radiant, printed, gain) in [(false, 4, 4), (true, 8, 8)] {
+            let body = "stand-in (1) 1/1";
+            let mut s = scenario(json!({
+                "p1": {
+                    "field": [
+                        { "def": body, "lane": 1 },
+                        { "def": body, "lane": 2 },
+                        { "def": ID, "radiant": radiant, "lane": 3 },
+                        { "def": body, "lane": 5 },
+                    ],
+                    "hand": [FILLER],
+                    "library": filler(6),
+                },
+                "p2": { "hand": [SPELL, FILLER], "library": filler(6) },
+            }));
+            let saur = s.card(ID).id.clone();
+            s.end_turn();
+            s.play(SPELL, json!({}));
+            assert_eq!(s.stats(&saur).attack, printed + gain, "radiant {radiant}");
+            assert_eq!(s.last_count("summoned"), 0, "radiant {radiant}: no zone, no TmackTrogg");
+            assert!(find_instance_by_def(&s, TROGG).is_none());
+        }
+    }
+
+    fn find_instance_by_def(s: &Scenario, def_id: &str) -> Option<CardInstance> {
+        (1..=5).filter_map(|lane| s.unit(P1, lane)).find(|card| card.def_id == def_id)
+    }
 }

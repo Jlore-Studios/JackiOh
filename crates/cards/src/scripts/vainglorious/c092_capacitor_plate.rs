@@ -101,4 +101,21 @@ mod tests {
     fn radiant_heals_double_and_gives_rush_and_windfury() {
         run(true, STATED * 2);
     }
+
+    /// The Rush (Radiant: and Windfury) a heal gives lasts until the end of the turn.
+    #[test]
+    fn the_granted_keywords_end_with_the_turn() {
+        for radiant in [false, true] {
+            let mut s = plated(radiant);
+            for player in [P1, P2] {
+                s.state_mut().players[player].auto_end_turn = Some(false);
+            }
+            let unit = s.unit_at(P1, 1);
+            s.play(MEND, json!({ "targets": [{ "pick": "instance", "instanceId": unit.id }] }));
+            assert!(holds(&s, &unit, &Keyword::Rush), "radiant {radiant}: Rush this turn");
+            s.end_turn();
+            assert!(!holds(&s, &unit, &Keyword::Rush), "radiant {radiant}: gone at the turn's end");
+            assert!(!holds(&s, &unit, &Keyword::Windfury), "radiant {radiant}: Windfury too");
+        }
+    }
 }
