@@ -53708,6 +53708,13 @@
     "7578": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T21:38:58Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No hard rule fires: not engine rules, AI, cross-crate design, migration, or ~40 files; one probe function plus tests in crates/tools with read-only reuse."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
