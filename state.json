@@ -79431,7 +79431,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7565": {
+        "at": "2026-12-15T20:07:41Z",
+        "why": "Confirmed on main: apps/web/src/net/clientErrors.ts:30,74 caps reports per session with only a test reset, while navigate.ts:129 broadcasts every screen change; keep the per-screen cap of 3 and the seen set."
+      }
+    },
     "auto_approved": [
       "2026-12-14T20:38:36Z",
       "2026-12-14T20:38:36Z",
