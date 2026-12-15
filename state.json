@@ -51403,7 +51403,8 @@
     "7512": {
       "owner": "muse-4",
       "owner_since": "2026-12-15T14:19:43Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -77860,13 +77861,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-20T23:04:02Z",
-        "number": 4338,
-        "title": "Patch: the AI's static attack valuation counts collateral damage and kills from sweeping attacks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-20T23:04:17Z",
         "number": 4337,
         "title": "Patch: a saved trio keeps its earlier versions, and one can be restored",
@@ -79257,6 +79251,13 @@
         "at": "2026-12-15T14:05:17Z",
         "number": 7511,
         "title": "Patch: the fuzz monitor's prose lists name every invariant it runs",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T14:19:49Z",
+        "number": 7512,
+        "title": "Patch: the AI's submission trial and Duos pass count record the panics they swallow",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
