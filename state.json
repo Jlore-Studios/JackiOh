@@ -78543,6 +78543,10 @@
       "7527": {
         "at": "2026-12-15T16:22:15Z",
         "why": "Confirmed three byte-identical TRAP_TYPES lists at choose.rs:1534, hero_power.rs:99 and query.rs:307, with #7477 leaving the two engine copies; one engine home removes the sync risk with no behavior change."
+      },
+      "7528": {
+        "at": "2026-12-15T16:22:21Z",
+        "why": "Confirmed the three JSON-count reads at call_to_chaos.rs:44, twice_forward.rs:46 and draw.rs:579 agree on every input, while choose.rs:509, catalog.rs:1271 and replay.rs:74 parse different things; one helper ends the triplication with no behavior change."
       }
     },
     "auto_approved": [
