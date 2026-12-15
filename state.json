@@ -51872,11 +51872,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-15T16:30:48Z",
+        "at": "2026-12-15T16:56:44Z",
         "difficulty": "hard",
-        "provider": "muse-3",
-        "tier": "medium",
-        "why": "Engine rules: the change touches crates/engine/src/ (call_to_chaos, twice_forward, draw, state helper)"
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule 1, engine rules: the helper and all three call sites (call_to_chaos.rs, twice_forward.rs, draw.rs, state.rs) are in crates/engine/src/, and the R28 and R425 counts that replays rebuild depend on them"
       },
       "failures": 0,
       "forced": false,
