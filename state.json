@@ -53942,13 +53942,6 @@
     "7583": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49655105373",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-15T21:56:17Z",
-        "until": "2026-12-15T22:26:17Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T21:56:07Z",
         "difficulty": "medium",
@@ -53957,6 +53950,22 @@
         "why": "Only testkit code in crates/engine/src/testkit and crates/tools/src/fuzz.rs changes: no engine rules, no AI, no migration, a handful of files, so none of the hard lines holds."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7538,
+          7578
+        ],
+        "building": [
+          7578
+        ],
+        "ends": "2026-12-15T23:59:41Z",
+        "paths": [
+          "crates/engine/src/testkit/invariants.rs",
+          "crates/tools/src/fuzz.rs",
+          "crates/tools/src/duos_fuzz.rs"
+        ],
+        "since": "2026-12-15T21:59:41Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-15T21:47:15Z",
