@@ -61431,13 +61431,6 @@
       ],
       "tokens_spent": [
         {
-          "at": "2026-12-12T01:43:34Z",
-          "cache": 188843,
-          "cost": 0.1664,
-          "input": 12,
-          "output": 3786
-        },
-        {
           "at": "2026-12-12T02:08:30Z",
           "cache": 370713,
           "cost": 0.2147,
@@ -62829,14 +62822,21 @@
           "cost": 0.4851,
           "input": 20,
           "output": 5615
+        },
+        {
+          "at": "2026-12-15T21:55:25Z",
+          "cache": 22136,
+          "cost": 0.064,
+          "input": 2,
+          "output": 305
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-16T00:40:00Z",
-          "utilization": 0.09
+          "utilization": 0.11
         },
-        "observed_at": "2026-12-15T21:32:16Z",
+        "observed_at": "2026-12-15T21:55:25Z",
         "status": "allowed"
       }
     },
@@ -83385,7 +83385,8 @@
       "2026-12-15T20:54:14Z,claude-4,stream,call,49643256856,19,2026-12-16T01:40:00Z,,,allowed,70,,",
       "2026-12-15T20:55:14Z,claude-4,stream,call,49643256856,20,2026-12-16T01:40:00Z,,,allowed,70,,",
       "2026-12-15T20:56:29Z,claude-4,stream,call,49643256856,21,2026-12-16T01:40:00Z,,,allowed,70,,",
-      "2026-12-15T21:12:57Z,claude-4,stream,call,49643256856,22,2026-12-16T01:40:00Z,,,allowed,50,,"
+      "2026-12-15T21:12:57Z,claude-4,stream,call,49643256856,22,2026-12-16T01:40:00Z,,,allowed,50,,",
+      "2026-12-15T21:47:07Z,claude-3,stream,call,49655251404,11,2026-12-16T00:40:00Z,,,allowed,,,"
     ],
     "runs": [
       "2026-12-15T21:18:44Z,49648686479,muse-1,muse-spark-1.3-contributor,review,7576,medium,approved,,3.8,0,0,0,,2,2,14,14,1.7,,none,,1,,,",
