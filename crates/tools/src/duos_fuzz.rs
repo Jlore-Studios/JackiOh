@@ -1275,6 +1275,7 @@ pub(crate) fn play_duos_wave(from: u32, ran: u32, forcing: &Forcing) -> Vec<Duos
                 checkpoint_paused: false,
                 checkpoint_ms: 0,
                 played: IndexSet::new(),
+                at: None,
             })
         })
         .collect()
@@ -1585,6 +1586,7 @@ mod tests {
             checkpoint_paused: false,
             checkpoint_ms: 0,
             played: IndexSet::new(),
+            at: None,
         };
         let json = wave_json(1, 1, &[stalled], &forcing);
         let failures = json["failures"].as_array().expect("failures is a list");
