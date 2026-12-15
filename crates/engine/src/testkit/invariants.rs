@@ -111,10 +111,10 @@ use crate::testkit::played_attack::PlayedAttack;
 use crate::testkit::seams::{GameStep, RunCard, RunLog, RunRecord, SpanBy, TargetDraw, TargetDrawBy};
 use crate::wire::{
     Action, ActionBody, ActivationView, AttackHealth, BackrowView, CardType, CardView, DUOS_DUELS,
-    DUOS_SEATS, DuosActionBody, DuosEvent, DuosSeat, DuosView, Enchantment, GameEvent, GameResult, HandView,
-    Keyword, KeywordKind, PLAYER_IDS, PerPlayer, Phase, PlagueSpend, PlayerId, PlayerView, Position,
-    PromptKind, RedirectWhat, RevealAt, Row, Selection, SwapWhat, Team, Tuning, TuningChange, Zone,
-    ZoneChoice, ZoneName, has_keyword, opponent_of,
+    DUOS_SEATS, DuosActionBody, DuosEvent, DuosSeat, DuosView, Enchantment, GameEvent, GameOverReason,
+    GameResult, HandView, Keyword, KeywordKind, PLAYER_IDS, PerPlayer, Phase, PlagueSpend, PlayerId,
+    PlayerView, Position, PromptKind, RedirectWhat, RevealAt, Row, Selection, SwapWhat, Team, Tuning,
+    TuningChange, Zone, ZoneChoice, ZoneName, has_keyword, opponent_of,
 };
 
 /// I6 in the 1,000-seed gate: every this-many-th state plus setup's and the last (a 25% time budget); the
@@ -2968,6 +2968,10 @@ pub fn hidden_information_violations(
         if let Some(GameEvent::StarshipFused { def_id, .. }) = source {
             drop_fused_piece(&mut shown, def_id);
         }
+        // R7053001: the card that won is public.
+        if let (Some(GameEvent::GameOver { .. }), Some(object)) = (source, shown.as_object_mut()) {
+            object.remove("wonBy");
+        }
         events.push(shown);
     }
     // `defs` (R243) is skipped: copied only for named ids, whose bodies name what the viewer reads (R279).
@@ -3050,6 +3054,76 @@ pub fn hidden_information_violations(
                     entry.id,
                     state.turn,
                 ));
+            }
+        }
+    }
+    found
+}
+
+/// R1714000, R222, R686, R4592003, R419 (#7231): one finding per hand or backrow card, snapshots too, that
+/// `scorer::concealed_copy` blanks where the hidden set shows it, or the reverse. Libraries skipped (R222).
+pub fn concealed_copy_findings(state: &GameState, viewer: PlayerId) -> Vec<String> {
+    use crate::subsystems::scorer::{HIDDEN_CARD_DEF_ID, HIDDEN_TRAP_DEF_ID, concealed_copy};
+    let hidden = hidden_from(state, viewer).ids;
+    let copy = concealed_copy(state, viewer);
+    let mut found: Vec<String> = Vec::new();
+    let mut judge = |where_: String, id: &str, copied: &CardInstance, hides: bool| {
+        let stand_in = copied.def_id == HIDDEN_CARD_DEF_ID || copied.def_id == HIDDEN_TRAP_DEF_ID;
+        if stand_in != hides {
+            found.push(format!(
+                "concealed copy: {viewer}'s copy shows \"{id}\" in {where_} as \"{}\", but the hidden set {} it (R222, R686, R4592003, R1714000)",
+                copied.def_id,
+                if hides { "hides" } else { "shows" },
+            ));
+        }
+    };
+    for player in PLAYER_IDS {
+        let side = &copy.players[player];
+        let live = side
+            .hand
+            .iter()
+            .map(|card| (format!("{player}'s hand"), card))
+            .chain(
+                side.backrow
+                    .iter()
+                    .flatten()
+                    .map(|card| (format!("{player}'s backrow"), card)),
+            )
+            .chain(
+                side.backrow_piles
+                    .iter()
+                    .flatten()
+                    .flatten()
+                    .map(|card| (format!("{player}'s backrow pile"), card)),
+            );
+        for (where_, card) in live {
+            judge(where_, &card.id, card, hidden.contains_key(&card.id));
+        }
+    }
+    let real = state.board_history.iter().flatten();
+    let copied = copy.board_history.iter().flatten();
+    for (at, (real, copied)) in real.zip(copied).enumerate() {
+        for player in PLAYER_IDS {
+            let (real, copied) = (&real.sides[player], &copied.sides[player]);
+            let pairs = real
+                .backrow
+                .iter()
+                .flatten()
+                .zip(copied.backrow.iter().flatten())
+                .chain(
+                    real.backrow_piles
+                        .iter()
+                        .flatten()
+                        .flatten()
+                        .zip(copied.backrow_piles.iter().flatten().flatten()),
+                );
+            for (real, copied) in pairs {
+                judge(
+                    format!("snapshot {at}'s {player} backrow"),
+                    &real.id,
+                    copied,
+                    face_down_to(state, real, viewer),
+                );
             }
         }
     }
@@ -4927,14 +5001,44 @@ impl InvariantMonitor {
         found
     }
 
-    /// I9 on an action's end state: the last `turnStarted` names turn and player, each `gameOver` the result,
-    /// each seat's last `manaChanged` its mana (none read after a Glitch's `reset`, R676).
+    /// I9 on an action's end state: the last `turnStarted` names turn and player, each `gameOver` the result
+    /// and on a held win its card (R7053001), each seat's last
+    /// `manaChanged` its mana (none read after a Glitch's `reset`, R676).
     fn announced_state(events: &[GameEvent], state: &GameState, reset: bool) -> Vec<String> {
         let mut found: Vec<String> = Vec::new();
         for event in events {
-            let GameEvent::GameOver { winner, reason } = event else {
+            let GameEvent::GameOver {
+                winner,
+                reason,
+                won_by,
+            } = event
+            else {
                 continue;
             };
+            let held_win = winner.player().is_some()
+                && matches!(
+                    reason,
+                    GameOverReason::WonByEffect
+                        | GameOverReason::AltWin
+                        | GameOverReason::Fled
+                        | GameOverReason::FledDecisive
+                );
+            match won_by {
+                Some(card) if !held_win => found.push(format!(
+                    "I9 stray wonBy: gameOver names {card} on {winner} by {reason}, turn {}, which no held \
+                     win ended (R7053001)",
+                    state.turn
+                )),
+                Some(card) if crate::catalog::find_def(Some(state), card).is_none() => found.push(format!(
+                    "I9 unknown wonBy: gameOver names {card}, no card, on turn {} (R7053001)",
+                    state.turn
+                )),
+                None if held_win => found.push(format!(
+                    "I9 missing wonBy: gameOver names no card for {winner} by {reason} on turn {} (R7053001)",
+                    state.turn
+                )),
+                _ => {}
+            }
             let announced = GameResult {
                 winner: *winner,
                 reason: *reason,

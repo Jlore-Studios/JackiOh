@@ -116,6 +116,18 @@ mod tests {
         s.expect_refused(|s| s.play(ID, json!({})));
     }
 
+    /// R767000, R101: the kept v0.5.11o script needs its Tribute 3 as the current one does.
+    #[test]
+    fn r767000_the_kept_v0_5_11o_script_needs_its_tribute_3() {
+        crate::under_kept(ID, super::script_v0_5_11o(), || {
+            let mut s = scenario(json!({
+                "p1": { "hand": [ID, FILLER], "field": [VANILLA, VANILLA], "library": filler(4), "mana": 10 },
+                "p2": { "hand": [FILLER], "library": filler(4) },
+            }));
+            s.expect_refused(|s| s.play(ID, json!({})));
+        });
+    }
+
     #[test]
     fn r1850002_every_unit_neither_human_nor_a_starship_piece_is_exiled_on_both_sides() {
         let mut s = board(false);

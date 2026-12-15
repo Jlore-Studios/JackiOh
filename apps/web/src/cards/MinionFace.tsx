@@ -85,6 +85,13 @@ export type MinionFaceProps = {
   foldOpens?: boolean;
   /** R3340000: this unit's `attackDeclared` is playing (Card.tsx): its art swings toward its target and it ranks first for a motion slot. */
   attacking?: boolean;
+  /**
+   * #7458: a unit in play loads its delivered file with the board (CardArt `eagerArt`) instead of as the
+   * window scrolls near. Off by default, so every other face keeps today's `loading="lazy"`.
+   */
+  eagerArt?: boolean;
+  /** #7458: the delivered file's fetch priority (CardArt `fetchPriority`); absent by default. */
+  fetchPriority?: "high" | "low" | "auto";
 };
 
 /** The states the minion's keyword treatments already draw (Brittle's cracks, the Animated cog). */
@@ -168,7 +175,7 @@ function fxAttributesOf(plan: readonly KeywordFxPlan[], kind: Keyword["kind"]): 
   return entry === undefined ? {} : keywordFxAttributes(entry);
 }
 
-function MinionFace({ face, unit, className, worn = false, keywordsOffFace = false, foldOpens = false, attacking = false }: MinionFaceProps): ReactElement {
+function MinionFace({ face, unit, className, worn = false, keywordsOffFace = false, foldOpens = false, attacking = false, eagerArt = false, fetchPriority }: MinionFaceProps): ReactElement {
   useLocale();
   const settings = useCardSettings();
   const stamp = useCardStamp(face, worn);
@@ -259,6 +266,8 @@ function MinionFace({ face, unit, className, worn = false, keywordsOffFace = fal
             tags={face.tags}
             type={face.type}
             shape={artFirst || look !== null ? "full" : "frame"}
+            eagerArt={eagerArt}
+            fetchPriority={fetchPriority}
             starship={face.starship}
             look={starshipLook}
             ship={ship}
