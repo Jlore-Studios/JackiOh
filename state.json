@@ -77707,15 +77707,6 @@
         "run_id": "49479266883",
         "taken_asks": []
       },
-      "2": {
-        "area": "ai",
-        "count": 4,
-        "last_run": "2026-12-15T06:27:33Z",
-        "provider": "muse-4",
-        "rejudge": [],
-        "run_id": "49479416218",
-        "taken_asks": []
-      },
       "3": {
         "area": "server",
         "count": 4,
