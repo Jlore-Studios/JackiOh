@@ -3447,3 +3447,15 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-15T22:49:16Z,49658862235,claude-1,opus,build,5324,hard,built,,15.6,92,31609,3709234,3.8639,12,24,,,1759.7,claude-7,fresh,cap,1,,,
 2026-12-15T22:53:12Z,49666343822,muse-4,muse-spark-1.3-contributor,review,7593,medium,approved,,5.8,0,0,0,,3,3,14,14,0.9,,none,,1,,,
 2026-12-15T22:59:46Z,49667382482,muse-3,muse-spark-1.3-contributor,suggest,,,suggested,,7.9,0,0,0,,3,0,14,14,,,none,,2,1,1,4
+2026-12-15T23:00:29Z,49656462496,claude-8,sonnet+opus,build,7582,medium,built,,19.5,32,7139,522238,0.312,5,7,,,11.1,claude-8,fresh,,2,,,
+2026-12-15T23:02:54Z,49654691625,muse-1,muse-spark-1.3-contributor,revise,7575,medium,built,,47.6,0,0,0,,3,3,14,14,4.8,claude-7,none,other,1,,,
+2026-12-15T23:05:03Z,49669582489,claude-8,opus,plan,7595,medium,planned,,0.7,14,4981,255045,0.2504,7,8,,,1.5,,fresh,other,1,,,
+2026-12-15T23:07:07Z,49668363781,muse-4,muse-spark-1.3-contributor,suggest,,,suggested,,9.7,0,0,0,,0,0,14,14,,,none,,2,1,1,4
+2026-12-15T23:08:59Z,49667991240,claude-1,opus,review,7594,hard,approved,,12.7,20,5154,1189855,9.7841,26,15,,,1,,none,,2,,,
+2026-12-15T23:12:30Z,49670153871,claude-8,sonnet+opus,review,7596,medium,approved,,5.5,6,1980,95849,0.2607,8,9,,,1.8,,none,,1,,,
+2026-12-15T23:13:05Z,49657791548,muse-2,muse-spark-1.3-contributor,build,7581,medium,built,,17,0,0,0,,3,3,14,14,18.9,muse-2,none,,2,,,
+2026-12-15T23:16:39Z,49671351254,muse-4,muse-spark-1.3-contributor,plan,7597,medium,planned,,1.2,0,0,0,,0,0,14,14,1.8,,none,,1,,,
+2026-12-15T23:16:54Z,49670267636,muse-1,muse-spark-1.3-contributor,review,7575,medium,approved,,8.8,0,0,0,,0,0,14,14,1.6,muse-1,none,,1,,,
+2026-12-15T23:18:57Z,49663221943,claude-4,opus,revise,7587,hard,built,,22.1,50,10016,3696291,11.2017,24,28,,,1.2,claude-4,resumed,,1,,,
+2026-12-15T23:28:14Z,49671986430,muse-2,muse-spark-1.3-contributor,review,7598,medium,approved,,10.6,0,0,0,,0,0,14,14,0.9,,none,,1,,,
+2026-12-15T23:28:15Z,49670634335,claude-8,sonnet+opus,build,7595,medium,built,,6.3,26,6964,520794,0.2519,8,9,,,7.4,claude-8,fresh,,1,,,
