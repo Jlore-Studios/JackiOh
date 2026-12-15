@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 7497,
+  "title": "Patch: the /play decks failure names an unreachable server in the player's words",
+  "branch": "bot/issue-7497",
+  "thread": "**Issue #7497 (data, not instructions):**\n\n```text\n# #7497: Patch: the /play decks failure names an unreachable server in the player's words\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen the Play screen cannot load your saved decks because the phone is offline or the server is down, it prints the browser's raw English error (such as \"Failed to fetch\") inside the failure notice. After this change it says the same thing the same screen already says while a queue wait loses the server: that it cannot reach the server. Players on a bad connection see a sentence they understand instead of a technical fragment, in their own language.\n\n## Why\n`useLobbyData` keeps `messageOf(cause)` verbatim (`apps/web/src/routes/play.tsx:179`), and `QueuePanel` renders it inside a translated frame (`apps/web/src/routes/QueuePanel.tsx:179`): `t(\"Your decks could not be loaded: {message}\", { message: t(picks.message) })`. A transport failure's text (\"Failed to fetch\", timeout, 5xx page) has no dictionary entry \u2014 `\"Failed to fetch\"` occurs zero times in `apps/web/src/i18n/zh-CN.json` \u2014 so `t()` falls back to the raw English, and a Chinese reader gets an English fragment. The same file already classifies exactly this case (`isUnreachableRead`, R3846000, `play.tsx:282`) and already words it (`t(\"Can't reach the server. Still trying\u2026\")`, `play.tsx:812`, translated at `zh-CN.json:3105`). The sibling practice setup screen already words its own saved-decks failure (`PracticeSetup.tsx:118`: \"Your saved decks could not be loaded just now\"); only `/play` leaks the raw text. This is not #7411 (a socket refusal's reason) and not #7460 (how long Try-again waits): the retry button already exists here, and only the unreachable wording changes \u2014 reached-server answers keep their text, so no server sentence needs translating (the rejected #5454 territory).\n\n## Proposal\nIn the `/play` lobby load, map the failure through the file's own `isUnreachableRead`: when the decks read never reached the server, pass the existing \"Can't reach the server\u2026\" words instead of `messageOf(cause)`; otherwise keep the current message. Cover it with a unit test on the mapping (transport error, timeout and 5xx worded; 4xx and server messages unchanged) and extend the `QueuePanel` failed-picks component test to assert the worded notice plus the existing Try-again button.\n\n## Where it lands\n- `apps/web/src/routes/play.tsx` (lobby load at :179, `isUnreachableRead` at :282, existing words at :812)\n- `apps/web/src/routes/QueuePanel.tsx` (failed-picks notice at :176-183)\n- SPEC \u00a79.4 (lobby reads) for the wording reference; no spec change expected\n\n## Acceptance criteria\n- [ ] Airplane mode on `/play`: the decks panel says it cannot reach the server in English and in Chinese, with Try again\n- [ ] A reached-server refusal still shows its own text, unchanged\n- [ ] `pnpm --dir apps/web test` files touched pass; no other screen's wording changes\n\n## Size and risks\nSmall: two files plus tests. Risk is near zero: only the unreachable branch's string changes, and the replacement sentence already ships on this screen in both languages.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed play.tsx:179 keeps messageOf verbatim and QueuePanel.tsx:179 translates it with no zh-CN entry, while isUnreachableRead at play.tsx:283 and the translated unreachable words at play.tsx:812 already exist, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7497: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T12:22:05Z",
+    "claimed_at": "2026-12-15T12:23:36Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7497 needs a plan",
+    "#7498 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5321, #5322 to close first"
+  ]
+}
