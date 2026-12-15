@@ -50587,6 +50587,8 @@
       }
     },
     "7495": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T11:30:53Z",
@@ -50600,8 +50602,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the golden and replay-check tests share one table of pinned fixture hashes\"} -->\n- Test-only refactor: the three hard-coded fixture hashes now live in one shared spot, with no change to what runs or passes.\n- What changed:\n- - New [crates/tools/tests/fixtures/hashes.rs](/absolute/path/to/crates/tools/tests/fixtures/hashes.rs): single copy of `HANDICAP_SEED` (`\"224\"`) and `HANDICAP_HASH` (`\"a3eb4b0b\"`).\n- - [crates/tools/tests/golden.rs](/absolute/path/to/crates/tools/tests/golden.rs): imports `DUOS_HASH` from `jackioh_engine::testkit::golden` and interpolates it in the no-file duos assertion; includes the shared module and drops its local `HANDICAP_SEED`/`HANDICAP_HASH`.\n- - [crates/tools/tests/replay_check.rs](/absolute/path/to/crates/tools/tests/replay_check.rs): includes the shared module and drops its local `HANDICAP_HASH`.\n- How I tested it (commands I ran, output I saw):\n- - `cargo test -p jackioh-tools --test golden --test replay_check --test replay`: 16, 6, and 4 tests passed, 0 failed \u2014 same outcome as before.\n- - `cargo fmt --check -p jackioh-tools`: clean.\n- - `cargo clippy -p jackioh-tools --all-targets -- -D warnings`: clean.\n- - Literal sweep over `crates/tools/tests/*.rs` and `fixtures/*.rs`: the only remaining `224`/`a3eb4b0b` literals are the definitions in the shared module; `899b90bf` appears in no test source (it lives in the engine testkit). Untouched on purpose: the pinned `handicap-golden.json` bytes, the `\"224.\u2026\n- Decisions the issue did not settle:\n- - One departure from the plan: the plan had `replay_check.rs` use only `HANDICAP_HASH`, but that left `HANDICAP_SEED` as dead code in that target and clippy `-D warnings` failed. Adding `#[allow(dead_code)]` is forbidden, so instead `handicap_check_input` now asserts the fixture record's seed equal\u2026\n- - Kept the `use hashes::{...}` import style (rather than `hashes::X` paths) so the existing inline-format assertions stay byte-identical.\n- No ruling, catalog, or fixture change: output is identical, so no `spec check` delta.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7483 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7483/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7483,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T12:11:28Z",
         "from_run": "49530013466",
         "gates": [
           {
@@ -50720,7 +50725,14 @@
         "source": "build",
         "until": "2026-12-15T12:40:04Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-15T12:10:04Z",
+      "run_id": "pending:fe14c920-1797336648",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-15T12:11:28Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -50734,9 +50746,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T12:05:57Z",
+    "at": "2026-12-15T12:11:28Z",
     "url": "",
-    "what": "suggestions (client) on muse-4"
+    "what": "review #7495 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-15T11:57:12Z",
