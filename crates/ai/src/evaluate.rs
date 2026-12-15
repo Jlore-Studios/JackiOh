@@ -756,12 +756,9 @@ fn staged_events_of(state: &GameState, card: &CardInstance) -> Vec<Staged> {
         .collect()
 }
 
-/// R5247000: whether `staged_events_of` is non-empty, building nothing.
+/// R5247000: whether `staged_events_of` is non-empty.
 fn has_staged_trigger(state: &GameState, card: &CardInstance) -> bool {
-    !can_evolve(state, card)
-        && Staged::ALL
-            .into_iter()
-            .any(|staged| answers_staged(state, card, staged))
+    !staged_events_of(state, card).is_empty()
 }
 
 /// R5247000: what the events `unit`'s text answers give, by `prices`, while `has_staged_trigger`.
