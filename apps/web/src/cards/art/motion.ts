@@ -535,9 +535,9 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["vainglorious-080", "unit", "note"], // Yile, Mechanical Anomaly
   ["vainglorious-080-1", "unit", "note"], // Yile, Mechanical Anomaly Prime
   ["vainglorious-080-2", "unit", "note"], // Yile, Mechanical Anomaly Prime Prime
-  ["vainglorious-080-3", "spell", "bubble"], // Mechanic Break v1
-  ["vainglorious-080-4", "spell", "bubble"], // Mechanic Break v2
-  ["vainglorious-080-5", "spell", "bubble"], // Mechanic Break v3
+  ["vainglorious-080-3", "spell", "bubble"], // Mechanic Break mk1
+  ["vainglorious-080-4", "spell", "bubble"], // Mechanic Break mk2
+  ["vainglorious-080-5", "spell", "bubble"], // Mechanic Break mk3
   ["vainglorious-080-6", "unit", "ember"], // Fusatron-3000
   ["vainglorious-081", "spell", "bubble"], // The Mimicked Otherworld
   ["vainglorious-081-1", "field", "ember"], // Mimicked Frost Lich

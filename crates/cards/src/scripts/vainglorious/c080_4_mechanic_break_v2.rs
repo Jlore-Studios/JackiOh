@@ -1,20 +1,21 @@
-//! SPEC §8.16 VG #80.4 Mechanic Break v2 (R5865100, R5865304, R5237006, R1840005, R5113001, R81, R90, R5865963,
-//! R5865964, R5865965).
+//! SPEC §8.16 VG #80.4 Mechanic Break mk2 (R5865100, R5865304, R5237006, R1840005, R5113001, R81, R90, R5865963,
+//! R5865964, R5865965, R5865216).
 //! A Spell token of #80.1 printing four effects: (0) a Unit becomes a Field Spell, Animated on your turn; (1) a
 //! Unit gains "End of turn: double this one's Attack and Health" (R5237006, lost leaving the field, R78); (2) a
 //! Unit gains Immune to Spells, Indestructible and Evasive (R5113001); (3) gain 200 credits (R1840005). A Unit
 //! is its controller's (R5865963), picked as it resolves, declared with the Radiant mode (R81, R90).
-//! TODO(A16): (0) waits on Engine A's A16, so `BUILT` (R5865965) holds the rest, for the stamp (R5865304), an
-//! unstamped draw (R5865964) and the Radiant modes.
+//! (0) is A16's `become_animated_field_spell` (R5865216, R5865965); the stamp (R5865304), an unstamped draw
+//! (R5865964) and the Radiant modes reach all four.
 
 use jackioh_engine::effects::{GainMarketCreditsArgs, gain_market_credits};
+use jackioh_engine::items::become_animated_field_spell;
 use jackioh_engine::prelude::*;
 
 use super::c080_3_mechanic_break_v1::{chosen_effect, fixed_effect};
 
 pub const ID: &str = "vainglorious-080-4";
 
-/// The printed effects, in order (effect (0) unbuilt, R5865965).
+/// The printed effects, in order.
 const PRINTED: [&str; 4] = [
     "Transform a Unit into an Animated Field Spell",
     "End of turn: Double Attack and Health",
@@ -22,11 +23,11 @@ const PRINTED: [&str; 4] = [
     "Gain Credits",
 ];
 
-/// R5865965: the printed effects built, by index into `PRINTED`; the stamp is an index into this.
-pub(crate) const BUILT: [usize; 3] = [1, 2, 3];
+/// R5865965: every printed effect, by index into `PRINTED`; the stamp is an index into this.
+pub(crate) const BUILT: [usize; 4] = [0, 1, 2, 3];
 
-/// The Radiant face's modes: the built effects' captions.
-const MODES: [&str; 3] = [PRINTED[1], PRINTED[2], PRINTED[3]];
+/// The Radiant face's modes: the effects' captions.
+const MODES: [&str; 4] = PRINTED;
 
 const UNIT_STEP: &str = "unit";
 const GRANT_KEY: &str = "doubleAtEndOfTurn";
@@ -48,6 +49,7 @@ fn hardened(target: &TargetSpec) -> Vec<Effect> {
 
 fn on_unit(printed: usize, target: TargetSpec, radiant: bool) -> Vec<Effect> {
     match printed {
+        0 => vec![become_animated_field_spell(target)],
         1 => vec![double_up(target, radiant)],
         2 => hardened(&target),
         _ => vec![],
@@ -56,8 +58,8 @@ fn on_unit(printed: usize, target: TargetSpec, radiant: bool) -> Vec<Effect> {
 
 fn effect(ctx: &EffectContext<'_>, printed: usize, declared_unit: bool, radiant: bool) -> Vec<Effect> {
     match printed {
-        1 | 2 if declared_unit => on_unit(printed, TargetSpec::Chosen { index: None }, radiant),
-        1 | 2 => vec![choose_target(json_as(json!({
+        0..=2 if declared_unit => on_unit(printed, TargetSpec::Chosen { index: None }, radiant),
+        0..=2 => vec![choose_target(json_as(json!({
             "step": UNIT_STEP,
             "prompt": PRINTED[printed],
             "scope": { "side": "ally", "of": ["unit"] },
@@ -112,7 +114,7 @@ fn face(radiant: bool) -> Script {
     }
     let mut unit = TargetDecl::target(1, 1, json!({ "side": "ally", "of": ["unit"] }));
     unit.aim = Some(TargetAim::Help);
-    unit.for_modes = Some(vec![MODES[0].to_string(), MODES[1].to_string()]);
+    unit.for_modes = Some(vec![MODES[0].to_string(), MODES[1].to_string(), MODES[2].to_string()]);
     Script {
         modes: vec![ModeDecl {
             kind: PromptKind::Mode,
@@ -177,6 +179,13 @@ mod tests {
         }
     }
 
+    /// R5865216: made a Field Spell with Animated on your turn.
+    fn animated(s: &Scenario, id: &str) {
+        let card = s.card(id);
+        assert_eq!(card.became, Some(CardType::FieldSpell));
+        assert!(unit_view(s.state(), card).keywords.contains(&Keyword::AnimatedOnYourTurn));
+    }
+
     fn credits(s: &Scenario) -> i32 {
         jackioh_engine::query::market_credits_of(s.state(), P1)
     }
@@ -185,19 +194,17 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r5865965_the_stamp_reaches_only_the_built_effects() {
-            for seed in 0..12 {
-                let mut s = board(json!(ID), &format!("vg-080-4-{seed}"));
-                let before = credits(&s);
-                s.play(ID, json!({}));
-                let prompted = s.state().pending.is_some();
-                assert!(prompted || credits(&s) == before + 200, "seed {seed}");
-            }
+        fn r5865965_effect_0_makes_the_unit_an_animated_field_spell() {
+            let mut s = stamped(0, "vg-080-4-animate");
+            s.play(ID, json!({}));
+            let id = pawn(&s);
+            s.answer(pick::id(&id));
+            animated(&s, &id);
         }
 
         #[test]
         fn its_double_effect_doubles_the_unit_at_end_of_turn() {
-            let mut s = stamped(0, "vg-080-4-double");
+            let mut s = stamped(1, "vg-080-4-double");
             s.play(ID, json!({}));
             let id = pawn(&s);
             s.answer(pick::id(&id));
@@ -206,7 +213,7 @@ mod tests {
 
         #[test]
         fn its_keyword_effect_gives_the_three_keywords() {
-            let mut s = stamped(1, "vg-080-4-keywords");
+            let mut s = stamped(2, "vg-080-4-keywords");
             s.play(ID, json!({}));
             let id = pawn(&s);
             s.answer(pick::id(&id));
@@ -215,7 +222,7 @@ mod tests {
 
         #[test]
         fn its_credits_effect_gains_200_credits() {
-            let mut s = stamped(2, "vg-080-4-credits");
+            let mut s = stamped(3, "vg-080-4-credits");
             let before = credits(&s);
             s.play(ID, json!({}));
             assert_eq!(credits(&s), before + 200);
@@ -230,10 +237,18 @@ mod tests {
         }
 
         #[test]
+        fn r5865965_the_chosen_unit_becomes_an_animated_field_spell() {
+            let mut s = radiant_board("vg-080-4-ranimate");
+            let id = pawn(&s);
+            s.play(ID, json!({ "modes": [MODES[0]], "targets": pick::id(&id) }));
+            animated(&s, &id);
+        }
+
+        #[test]
         fn the_chosen_double_effect_doubles_the_unit() {
             let mut s = radiant_board("vg-080-4-rdouble");
             let id = pawn(&s);
-            s.play(ID, json!({ "modes": [MODES[0]], "targets": pick::id(&id) }));
+            s.play(ID, json!({ "modes": [MODES[1]], "targets": pick::id(&id) }));
             doubles_at_end_of_turn(&mut s);
         }
 
@@ -241,7 +256,7 @@ mod tests {
         fn the_chosen_keywords_are_given() {
             let mut s = radiant_board("vg-080-4-rkeywords");
             let id = pawn(&s);
-            s.play(ID, json!({ "modes": [MODES[1]], "targets": pick::id(&id) }));
+            s.play(ID, json!({ "modes": [MODES[2]], "targets": pick::id(&id) }));
             hardened(&s);
         }
 
@@ -249,7 +264,7 @@ mod tests {
         fn the_chosen_credits_are_gained() {
             let mut s = radiant_board("vg-080-4-rcredits");
             let before = credits(&s);
-            s.play(ID, json!({ "modes": [MODES[2]] }));
+            s.play(ID, json!({ "modes": [MODES[3]] }));
             assert_eq!(credits(&s), before + 200);
         }
     }

@@ -13989,8 +13989,8 @@ vainglorious-080: # Yile, Mechanical Anomaly
     death: Rebooting...
   zh:
     name: "机械异常·伊勒"
-    base: "战吼：将一张机械故障v1置入你的手牌。\n亡语：将一张机械异常·伊勒·究极洗入你的牌库。"
-    radiant: "战吼：将一张光辉机械故障v1置入你的手牌。\n亡语：将一张光辉机械异常·伊勒·究极洗入你的牌库。"
+    base: "战吼：将一张机械故障mk1置入你的手牌。\n亡语：将一张机械异常·伊勒·究极洗入你的牌库。"
+    radiant: "战吼：将一张光辉机械故障mk1置入你的手牌。\n亡语：将一张光辉机械异常·伊勒·究极洗入你的牌库。"
 vainglorious-080-1: # Yile, Mechanical Anomaly Prime
   flavour: Version two fixed nothing and broke more.
   voice:
@@ -13999,8 +13999,8 @@ vainglorious-080-1: # Yile, Mechanical Anomaly Prime
     death: Rolling back.
   zh:
     name: "机械异常·伊勒·究极"
-    base: "战吼：将一张机械故障v2置入你的手牌。\n亡语：将一张机械异常·伊勒·究极究极洗入你的牌库。"
-    radiant: "战吼：将一张光辉机械故障v2置入你的手牌。\n亡语：将一张光辉机械异常·伊勒·究极究极洗入你的牌库。"
+    base: "战吼：将一张机械故障mk2置入你的手牌。\n亡语：将一张机械异常·伊勒·究极究极洗入你的牌库。"
+    radiant: "战吼：将一张光辉机械故障mk2置入你的手牌。\n亡语：将一张光辉机械异常·伊勒·究极究极洗入你的牌库。"
 vainglorious-080-2: # Yile, Mechanical Anomaly Prime Prime
   flavour: The final build. Nobody tested it.
   voice:
@@ -14009,30 +14009,30 @@ vainglorious-080-2: # Yile, Mechanical Anomaly Prime Prime
     death: Fatal error.
   zh:
     name: "机械异常·伊勒·究极究极"
-    base: "战吼：将一张机械故障v3置入你的手牌。"
-    radiant: "战吼：将一张光辉机械故障v3置入你的手牌。"
-vainglorious-080-3: # Mechanic Break v1
+    base: "战吼：将一张机械故障mk3置入你的手牌。"
+    radiant: "战吼：将一张光辉机械故障mk3置入你的手牌。"
+vainglorious-080-3: # Mechanic Break mk1
   flavour: Turn it off and on again.
   voice:
     cast: It works!
   zh:
-    name: "机械故障v1"
+    name: "机械故障mk1"
     base: "以下效果之一，在制作时随机确定：一个单位获得无视嘲讽；从任一放逐区中发现一张牌并使其变为光辉；你的英雄获得+{armor}点无法降低的护甲；或将一张来自游戏中任何地方的牌置入你的手牌，优先稀有的牌。"
     radiant: "抉择：一个单位获得无视嘲讽；从任一放逐区中发现一张牌并使其变为光辉；你的英雄获得+{armor}点无法降低的护甲；或将一张来自游戏中任何地方的牌置入你的手牌，优先稀有的牌。"
-vainglorious-080-4: # Mechanic Break v2
+vainglorious-080-4: # Mechanic Break mk2
   flavour: Works on my machine.
   voice:
     cast: Compiling!
   zh:
-    name: "机械故障v2"
+    name: "机械故障mk2"
     base: "以下效果之一，在制作时随机确定：将一个单位变形为拥有你的回合活化的场地法术；使一个单位获得“回合结束时：使此单位的攻击力和生命值翻倍。”；使一个单位获得法术免疫、不可摧毁和闪避；或获得{credits}信用点。"
     radiant: "抉择：将一个单位变形为拥有你的回合活化的场地法术；使一个单位获得“回合结束时：使此单位的攻击力和生命值翻倍。”；使一个单位获得法术免疫、不可摧毁和闪避；或获得{credits}信用点。"
-vainglorious-080-5: # Mechanic Break v3
+vainglorious-080-5: # Mechanic Break mk3
   flavour: Ship it on a Friday.
   voice:
     cast: Deploying!
   zh:
-    name: "机械故障v3"
+    name: "机械故障mk3"
     base: "以下效果之一，在制作时随机确定：以守备表示召唤版本现状和巨石强森，它们的嘲讽生效；将API密钥钓鱼和末日骰子置入你的手牌，并在本局对战的剩余时间内拥有无限幸运；召唤一个融合机3000并触发其战吼；或用最强的单位填满你的场面。"
     radiant: "抉择：以守备表示召唤版本现状和巨石强森，它们的嘲讽生效；将API密钥钓鱼和末日骰子置入你的手牌，并在本局对战的剩余时间内拥有无限幸运；召唤一个融合机3000并触发其战吼；或用最强的单位填满你的场面。"
 vainglorious-080-6: # Fusatron-3000
