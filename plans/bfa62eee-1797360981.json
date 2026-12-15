@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 7552,
+  "title": "Patch: the turn clock's fuse spark rides translate, not left/top",
+  "branch": "bot/issue-7552",
+  "thread": "**Issue #7552 (data, not instructions):**\n\n```text\n# #7552: Patch: the turn clock's fuse spark rides translate, not left/top\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen your turn clock burns into its last seconds, the little ember that runs around the clock frame moves smoothly on the graphics chip instead of re-laying-out the page five times a second. On a slow phone with an urgent clock, that is the difference between a steady countdown and a stuttering one. Nobody sees a visual change: the spark travels the same path.\n\n## Why\n\n- `apps/web/src/game/Clock.tsx:37` ticks the clock every `TICK_MS = 200`; `TurnFuse` (`Clock.tsx:351-364`) writes the spark position as `left`/`top` percentages on every tick, and `apps/web/src/game/clock.css:288-299` animates those with `transition: left 200ms linear, top 200ms linear`, so each tick lays the page out.\n- The repository already decided this exact trade the other way for pointer motion: `#7502`/`#7505` (`apps/web/src/game/drag/DragLayer.tsx:300-301,845-875`, `apps/web/src/game/drag/drag.css:105-107,139`) keep ghosts on the standalone `translate` because `left`/`top` cost a layout per write, with `will-change: translate`.\n- No check sees this one: `apps/web/src/compositor-loops.test.ts:1-5` guards only infinite `animation` loops over paint properties, and says plainly it cannot see a motion set from a style attribute, which is exactly what the spark is. Its property list also holds no layout property at all.\n- It is the only timer-driven layout write in match UI. Surveyed and out of scope: the spring-home ghost keeps `left`/`top` on purpose because its `drag-return` keyframes own `translate` (`DragLayer.tsx:872-875`); the blocked mark (`BlockedMark.tsx:38`), Trade bar (`TradeControl.tsx:128`), Duos card bar (`duos/CardActions.tsx:98,114`), lane pads (`LanePick.tsx:156`), hover previews, term tips and card references position once per open or focus, never per tick; `craft.css:314` is the craft ghost already being moved in open issue #7551.\n\n## Proposal\n\n- Compute the spark pixel offset from its fuse box in `fuseGeometry` (or at the `TurnFuse` call site), render it with `left: 0; top: 0` plus `translate`, and retarget the `clock.css` transition from `left`/`top` to `translate`, keeping the margins, flicker and throw animations untouched.\n- Add a focused test beside `Clock.test.tsx` asserting the spark element positions with `translate` (and never `left`/`top`), mirroring how the `#7502` tests pin the ghost, including one re-render past a tick.\n\n## Where it lands\n\n- `apps/web/src/game/Clock.tsx` (`TurnFuse`, around lines 350-365), `apps/web/src/game/clock.css` (`.clock-fuse-spark`, around lines 288-300), `apps/web/src/game/Clock.test.tsx` (or a `clock-spark` test next to it). Presentation only (CLAUDE.md rule 7); no SPEC section changes.\n\n## Acceptance criteria\n\n- [ ] During urgency the spark element's inline style carries its position in `translate` only; computed `left`/`top` stay `0px` across ticks.\n- [ ] The spark travels the same fuse path at the same 200 ms cadence (existing `Clock.test.tsx` and fuse-geometry cases still pass).\n- [ ] `cargo` web-adjacent checks untouched; the web suite files touched pass: the clock tests plus the new spark test.\n- [ ] `compositor-loops`, `motion` and `hidden-tab-ticks` suites still pass unmodified (no weakened check).\n\n## Size and risks\n\n- Small: two files plus one test, an afternoon for the bot. Risk is the percent-to-pixel conversion drifting from the fuse box size on resize or zoom; the test pins the units and the existing fuse-geometry helper owns the math. Rejected alternative: extending the `compositor-loops` guard to transitions and layout properties instead, which would tax every future stylesheet change for one timer-driven instance; the fix carries its own test instead.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed Clock.tsx:362 writes the spark as left/top each 200ms tick (TICK_MS at Clock.tsx:37) with a left/top transition at clock.css:296-298, matching the #7502 translate precedent; the plan should measure layout cost before/after and keep the fuse path identical, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7552: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T18:54:31Z",
+    "claimed_at": "2026-12-15T18:57:09Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7552 needs a plan",
+    "#7553 needs a plan",
+    "#7554 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5322 to close first"
+  ]
+}
