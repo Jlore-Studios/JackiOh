@@ -51904,9 +51904,11 @@
         "by": "`muse` (medium)",
         "sha": "05cf1d3ded85af61c1342ffa7d17c3bbb531a417"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T16:38:18Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-15T17:15:53Z",
         "family": "muse",
@@ -51916,6 +51918,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the handicap fuzz JSON test plays every tier/seat rotation\"} -->\n- ## What changed\n- `crates/tools/tests/fuzz_json.rs` only: the handicap wave test now plays `--handicap --from 1 --seeds 4` instead of 1 seed, with a comment naming `handicap_for_seed`'s Medium/Hard \u00d7 p1/p2 four-cycle and noting the dealt-seats dimension stays with the queue slice and daily run. The file header comme\u2026\n- No change to `crates/tools/src/fuzz.rs` and no spec edit, per the approved plan: the existing `r183_the_rotation_covers_medium_and_hard_on_both_seats` pin already asserts seeds 1\u20134 yield all four (tier, seat) combinations, so a duplicate pin would add a second owner of the same fact.\n- ## How I tested it\n- - `cargo test -p jackioh-tools --test fuzz_json` \u2014 4 passed, 0 failed (handicap test included, ~5s).\n- - `cargo test -p jackioh-tools r183` \u2014 `r183_the_rotation_covers_medium_and_hard_on_both_seats` passes unmodified (1 passed in the `jackioh` bin unittests).\n- - `cargo fmt --check` \u2014 clean.\n- - `cargo clippy -p jackioh-tools --all-targets -- -D warnings` \u2014 clean.\n- ## Decisions\n- - Comment wording mirrors the Duos test's comment (names the rotation, states seeds 1\u20134 are the whole cycle, repeats the dealt-seats scope call) rather than copying it verbatim, since the rotation it describes is different. Rejected alternative: reusing the Duos comment text, which would misname th\u2026\n- - Relied on the existing `play()` helper's `from`/`ran`/`passed`/exit-status assertions for count coverage with no per-seed assertions, as the plan directs; the rotation's content is pinned in-process by `r183`.\n- ## Reviewer notes\n- The diff is 5 insertions, 2 deletions in one test file. The only behavior change is three extra random-policy seeds per pull request (~1s).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7526 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7526/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7526,
       "kind": "review",
       "live": "reviewing",
