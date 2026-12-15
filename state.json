@@ -47836,13 +47836,6 @@
     "7440": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49467371112",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-15T05:09:32Z",
-        "until": "2026-12-15T05:39:32Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T05:09:22Z",
         "difficulty": "medium",
@@ -47851,6 +47844,23 @@
         "why": "Web-only follow-up (a ruling note, zh-CN entries, a guard test, test renames) with no engine, AI, migration or cross-crate change, and about 8 files, so none of the five hard lines holds."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7442,
+          7427,
+          7412,
+          7414
+        ],
+        "building": [
+          7414
+        ],
+        "ends": "2026-12-15T07:13:14Z",
+        "paths": [
+          "apps/web/src/i18n/zh-CN.json",
+          "apps/web/src/i18n/i18n.test.ts"
+        ],
+        "since": "2026-12-15T05:13:14Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-15T05:02:11Z",
