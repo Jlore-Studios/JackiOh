@@ -49158,6 +49158,13 @@
         "sha": "c40b4c481197b050e328be1af89453e8e5974159",
         "tiers": {}
       }
+    },
+    "7466": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-15T07:43:51Z",
+      "issue": 7460,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
