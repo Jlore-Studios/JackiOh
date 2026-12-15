@@ -52055,6 +52055,13 @@
     "7527": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T16:31:43Z",
+        "difficulty": "hard",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Rule 1 (Engine rules: crates/engine/src/) decides it: the change edits catalog.rs, choose.rs and hero_power.rs inside crates/engine/src/"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
