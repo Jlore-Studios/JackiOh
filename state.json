@@ -53057,6 +53057,13 @@
     "7565": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T20:15:39Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "CLAUDE.md rule 11: hard needs engine rules, AI, cross-crate design, migration, or ~40 files; this is two web files plus tests with no spec change, so medium"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
