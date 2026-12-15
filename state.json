@@ -50265,13 +50265,9 @@
     "what": "revise #7284 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-15T11:27:17Z",
+    "at": "2026-12-15T11:39:10Z",
     "notes": [
-      "delivered review #7397 on claude-4 (run 49527836349): reviewed",
-      "delivered build #7486 on muse-1 (run 49527638210): blocked",
-      "started build #7483 on muse-1 (run 49530013466)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7478 behind #7442 (`apps/web/src/i18n/zh-CN.json`), until 05:56 at most",
-      "runner gate: started 1 of 10 waiting run(s) (run 49513967316 on claude/ai-audit-pass3-179732887226916, 34 job(s)); 9 wait for room (55 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "runner gate: started 0 of 10 waiting run(s); 10 wait for room (63 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 500: ), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 500: )"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -50977,7 +50973,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-15T11:27:17Z",
+  "loop_tick": "2026-12-15T11:39:10Z",
   "machine_disk": {
     "issue": null,
     "reading": {
