@@ -52789,7 +52789,16 @@
       "failures": 0,
       "feedback_since": "2026-12-15T16:59:38Z",
       "issue": 7512,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "c0dac529d04fafdb9e591a472724b2433ffd2bc2",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
