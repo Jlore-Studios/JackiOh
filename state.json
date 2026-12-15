@@ -75723,17 +75723,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "ui",
-        "count": 4,
-        "last_run": "2026-12-15T01:55:55Z",
-        "provider": "muse-4",
-        "rejudge": [],
-        "run_id": "49442466387",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-15T01:55:55Z",
     "taken_asks": []
   },
