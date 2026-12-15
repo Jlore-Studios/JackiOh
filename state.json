@@ -78078,13 +78078,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T08:12:38Z",
-        "number": 4566,
-        "title": "Patch: the arena reports the AI's search health beside its wins",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T07:55:29Z",
         "number": 4565,
         "title": "Patch: the matchmaker pairs from light ticket stubs and reads the full tickets only for the pair it starts",
@@ -79477,15 +79470,17 @@
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T14:38:08Z",
+        "number": 7514,
+        "reason": "It carries the #7438 IndexMap lookup to two more lists (admin.rs:850, shares.rs:156), which is the one-more-case carry-over the rules always reject",
+        "title": "Patch: the admin player matches and the shared replays index their joined profile rows",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-22T06:18:47Z",
-        "number": 4467,
-        "title": "Patch: a daily test holds the ladder skill knob's order, full skill over mid over miss",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-22T16:01:54Z",
         "number": 4450,
@@ -80680,6 +80675,13 @@
         "number": 4190,
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T14:38:08Z",
+        "number": 7514,
+        "reason": "It carries the #7438 IndexMap lookup to two more lists (admin.rs:850, shares.rs:156), which is the one-more-case carry-over the rules always reject",
+        "title": "Patch: the admin player matches and the shared replays index their joined profile rows",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-15T14:33:41Z",
