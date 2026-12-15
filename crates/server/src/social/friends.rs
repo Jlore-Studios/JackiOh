@@ -13,6 +13,7 @@
 //! open lobbies, R3732001). R3214000: each change nudges the `/ws/social` sockets of the accounts whose
 //! list it changed, and one that ends a friendship or a challenge pushes both their social reads.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use serde::Serialize;
@@ -146,12 +147,17 @@ pub async fn get_friends(app: &Arc<App>, req: Req) -> ApiResult {
         })
         .map(|profile| profile.id.clone())
         .collect();
-    let lobbies = tx.lobbies_open_of_hosts(&online, now_ms()).await?;
+    let open_lobbies = tx.lobbies_open_of_hosts(&online, now_ms()).await?;
     tx.commit().await?;
+    // The rows come newest first and a host may hold several: the first row per host is the one shown.
+    let mut lobbies = HashMap::new();
+    for lobby in &open_lobbies {
+        lobbies.entry(lobby.host.as_str()).or_insert(lobby);
+    }
     let friends: Vec<Friend> = friend_profiles
         .iter()
         .map(|(profile, since)| {
-            let lobby = lobbies.iter().find(|lobby| lobby.host == profile.id);
+            let lobby = lobbies.get(profile.id.as_str());
             Friend::of(
                 profile,
                 *since,
