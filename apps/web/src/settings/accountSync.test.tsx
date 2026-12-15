@@ -4,18 +4,33 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DEFAULT_AUDIO_SETTINGS, readAudioSettings, resetAudioSettingsForTests, writeAudioSettings } from "../audio/settings.ts";
+import {
+  DEFAULT_AUDIO_SETTINGS,
+  isAudioSettingsUnsaved,
+  readAudioSettings,
+  resetAudioSettingsForTests,
+  retryAudioSettingsPersist,
+  writeAudioSettings,
+} from "../audio/settings.ts";
 import {
   DEFAULT_CARD_COSMETICS,
+  isCosmeticsUnsaved,
   readCardPicks,
   readCosmetics,
   resetCosmeticsForTests,
   resolveCosmetic,
+  retryCosmeticsPersist,
   writeCardFullArt,
   writeCardPick,
   writeCosmetics,
 } from "../cards/cosmetics.ts";
-import { DEVICE_CARD_SETTINGS, readCardSettings, writeCardSettings } from "../cards/settings.ts";
+import {
+  DEVICE_CARD_SETTINGS,
+  isCardSettingsUnsaved,
+  readCardSettings,
+  retryCardSettingsPersist,
+  writeCardSettings,
+} from "../cards/settings.ts";
 import { DEFAULT_FX_SETTINGS, getFxSettings, resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
 import type { PlayerSettingsAccountCopy, PlayerSettingsGroup } from "../net/api.ts";
 import type { Account } from "../net/gate.ts";
@@ -35,7 +50,7 @@ import {
   type SettingsAccountSync,
 } from "./accountSync.ts";
 import type { SettingsGroup } from "./groups.ts";
-import { __resetSettingsForTests, readSettings, writeSettings } from "./store.ts";
+import { __resetSettingsForTests, isSettingsUnsaved, readSettings, retrySettingsPersist, writeSettings } from "./store.ts";
 
 const T0 = 1_800_000_000_000;
 /** How far ahead of the server's clock a fast device's runs. */
@@ -1240,6 +1255,90 @@ describe("R634 a device whose clock runs ahead cannot pin its settings", () => {
     localStorage.setItem(SETTINGS_SYNC_STORAGE_KEY, JSON.stringify({ ...storedClock(), audio: T0 + DAY_AHEAD_MS + 5_000 }));
     setFxSettings({ speed: 2 });
     expect(storedClock()["audio"]).toBe(T0 + DAY_AHEAD_MS + 5_000);
+  });
+});
+
+describe("R6984000 a choice the device refused to keep, as the account sync sees it", () => {
+  function breakWrites(): () => void {
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    return () => {
+      spy.mockRestore();
+    };
+  }
+
+  /** One refused change in each store that says so: game settings, audio, card settings and card looks. */
+  function refusedChanges(): void {
+    writeSettings({ hoverPreviews: false });
+    writeAudioSettings({ master: 0.1 });
+    writeCardSettings({ animatedFoil: false });
+    writeCosmetics({ border: "border-bone" });
+    expect([isSettingsUnsaved(), isAudioSettingsUnsaved(), isCardSettingsUnsaved(), isCosmeticsUnsaved()]).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
+  }
+
+  /** Keeps every refused store again, with storage working, so no refusal outlives the test. */
+  function keepAll(): boolean[] {
+    return [retrySettingsPersist(), retryAudioSettingsPersist(), retryCardSettingsPersist(), retryCosmeticsPersist()];
+  }
+
+  // docs/implicit-states.md M18
+  it("R6984000 a change the device refused to keep still goes up to the account", async () => {
+    const api = fakeApi();
+    start(api);
+    await settleSyncs();
+    await pass(1_000);
+
+    const restore = breakWrites();
+    try {
+      refusedChanges();
+      await pass(SETTINGS_SYNC_DEBOUNCE_MS);
+      expect(api.save).toHaveBeenCalledTimes(1);
+      expect(Object.keys(sentBy(api, 0)).sort()).toEqual(["audio", "cards", "cosmetics", "gameplay"]);
+      expect(api.account["gameplay"]?.values).toMatchObject({ hoverPreviews: false });
+      expect(api.account["audio"]?.values).toMatchObject({ master: 0.1 });
+      expect(api.account["cards"]?.values).toMatchObject({ animatedFoil: false });
+      expect(api.account["cosmetics"]?.values).toMatchObject({ border: "border-bone" });
+      expect(readSettingsSyncState().phase).toBe("saved");
+    } finally {
+      restore();
+    }
+    expect(keepAll()).toEqual([true, true, true, true]);
+  });
+
+  // docs/implicit-states.md M19
+  it("R6984000 a kept Try again is not a change: nothing more goes to the account", async () => {
+    const api = fakeApi();
+    start(api);
+    await settleSyncs();
+    await pass(1_000);
+
+    const restore = breakWrites();
+    try {
+      refusedChanges();
+      await pass(SETTINGS_SYNC_DEBOUNCE_MS);
+    } finally {
+      restore();
+    }
+    expect(api.save).toHaveBeenCalledTimes(1);
+    const clock = storedClock();
+
+    await pass(1_000);
+    expect(keepAll()).toEqual([true, true, true, true]);
+    expect([isSettingsUnsaved(), isAudioSettingsUnsaved(), isCardSettingsUnsaved(), isCosmeticsUnsaved()]).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS * 3);
+    expect(api.save, "the card settings' retry tells its store's subscribers, but the cards group sees no change").toHaveBeenCalledTimes(1);
+    expect(storedClock(), "nothing restamped").toEqual(clock);
   });
 });
 

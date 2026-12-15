@@ -546,3 +546,61 @@ describe("#3347 the ghost's lean settles once the pointer rests", () => {
     expect(commits).toBe(0);
   });
 });
+
+describe("layer states 7207: a pending frame write", () => {
+  // docs/implicit-states.md G30
+  it("a move that re-renders cancels the frame still pending, so no older pointer is written after the render", () => {
+    render(<Harness view={dragView()} onCommit={() => undefined} />);
+    // A stopped clock: no horizontal step leans the ghost, so only the spot change renders.
+    const nowSpy = vi.spyOn(performance, "now").mockImplementation(() => 1000);
+    try {
+      over(el("hand-card-h1"));
+      press(el("hand-card-h1"));
+      over(el("board"));
+      move(200, 392);
+      for (let step = 1; step <= 5; step += 1) move(200, 392 - step);
+      expect(frames.size).toBe(1);
+      expect(window.cancelAnimationFrame).not.toHaveBeenCalled();
+
+      // Onto a glowing zone: a render, which drops the tick holding (200, 387) before any frame runs.
+      over(el("zone-you-units-4"));
+      move(420, 180);
+      expect(window.cancelAnimationFrame).toHaveBeenCalledTimes(1);
+      expect(frames.size).toBe(0);
+      expect(el("drag-reticle")).toHaveAttribute("data-target", "zone-you-units-4");
+      expect(el("drag-ghost").style.left).toBe("420px");
+      expect(el("drag-ghost").style.top).toBe("180px");
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
+  // docs/implicit-states.md G31
+  it("a release or an Escape ends the flight and cancels its pending frame at once, before any frame runs", () => {
+    render(<Harness view={dragView()} onCommit={() => undefined} />);
+    over(el("hand-card-h1"));
+    press(el("hand-card-h1"));
+    over(el("board"));
+    move(200, 392);
+    for (let step = 1; step <= 5; step += 1) move(200, 392 - step);
+    expect(frames.size).toBe(1);
+
+    release(200, 387);
+    expect(window.cancelAnimationFrame).toHaveBeenCalledTimes(1);
+    expect(frames.size).toBe(0);
+    expect(document.documentElement).not.toHaveAttribute("data-dragging");
+
+    // A second drag, ended by Escape with its frame pending: the same.
+    over(el("hand-card-h1"));
+    press(el("hand-card-h1"));
+    over(el("board"));
+    move(200, 392);
+    for (let step = 1; step <= 5; step += 1) move(200, 392 - step);
+    expect(frames.size).toBe(1);
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(window.cancelAnimationFrame).toHaveBeenCalledTimes(2);
+    expect(frames.size).toBe(0);
+    expect(document.documentElement).not.toHaveAttribute("data-dragging");
+  });
+});

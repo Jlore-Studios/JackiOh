@@ -7,9 +7,7 @@
 use std::ops::Index;
 
 use jackioh_engine::config::AI_DIFFICULTY;
-use jackioh_engine::{
-    GameOverReason, Handicap, PerPlayer, PerPlayerOpt, PlayerId, Rng, SetName, Winner, fold, hash_state,
-};
+use jackioh_engine::{Handicap, PerPlayer, PerPlayerOpt, PlayerId, Rng, SetName, fold, hash_state};
 use serde::{Deserialize, Serialize};
 
 use crate::deck::{AiDeckOptions, build_ai_deck};
@@ -286,21 +284,6 @@ fn game_config_with_banned(
     }
 }
 
-/// Plays the listed matchup games, folded to record replay hash and errors against `gate_needed`.
-pub fn run_gate_games(matchup: Matchup, numbers: &[i32], budget: SearchBudget) -> GateReport {
-    run_games(matchup, numbers, budget, AI_GATE.seed_series, game_config)
-}
-
-/// Plays the listed matchup games on the tuning series (`AI_TUNING_SERIES`).
-pub fn run_tuning_gate_games(matchup: Matchup, numbers: &[i32], budget: SearchBudget) -> GateReport {
-    run_games(matchup, numbers, budget, AI_TUNING_SERIES, game_config)
-}
-
-/// #1113: `run_gate_games` using the frozen fixture pool.
-pub fn run_fixture_gate_games(matchup: Matchup, numbers: &[i32], budget: SearchBudget) -> GateReport {
-    run_games(matchup, numbers, budget, AI_GATE.seed_series, fixture_game_config)
-}
-
 /// Plays `config` under `hooks` and folds it back from its log. A hook that only watches (R7024000) leaves
 /// the game as the plain gate plays it.
 pub fn play_gate_game(config: MatchConfig, subject_seat: PlayerId, hooks: &mut MatchHooks) -> GateGame {
@@ -316,47 +299,6 @@ pub fn play_gate_game(config: MatchConfig, subject_seat: PlayerId, hooks: &mut M
         replay_hash: hash_state(&replayed.state),
         replay_errors: replayed.errors.len() as i32,
         record,
-    }
-}
-
-/// The games `config_for` deals, each folded with its handicaps to fill replay_hash/replay_errors.
-fn run_games(
-    matchup: Matchup,
-    numbers: &[i32],
-    budget: SearchBudget,
-    series: &str,
-    config_for: fn(Matchup, i32, SearchBudget, &str) -> MatchConfig,
-) -> GateReport {
-    let mut games: Vec<GateGame> = Vec::new();
-    for &n in numbers {
-        let config = config_for(matchup, n, budget, series);
-        games.push(play_gate_game(
-            config,
-            subject_seat_of(n),
-            &mut MatchHooks::default(),
-        ));
-    }
-
-    let wins = games.iter().filter(|game| game.won).count() as i32;
-    let turn_cap_draws = games
-        .iter()
-        .filter(|game| {
-            game.record.result.is_some_and(|result| {
-                result.winner == Winner::Draw && result.reason == GameOverReason::TurnCap
-            })
-        })
-        .count() as i32;
-    let rate = if !games.is_empty() {
-        f64::from(wins) / games.len() as f64
-    } else {
-        0.0
-    };
-    GateReport {
-        matchup,
-        games,
-        wins,
-        turn_cap_draws,
-        rate,
     }
 }
 
