@@ -52078,6 +52078,13 @@
     "7528": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T16:30:48Z",
+        "difficulty": "hard",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Engine rules: the change touches crates/engine/src/ (call_to_chaos, twice_forward, draw, state helper)"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
