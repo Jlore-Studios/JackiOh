@@ -321,7 +321,8 @@ mod b45_accept_decline_cancel_and_unfriend {
         let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         let request_id = requested(&app, &ada, &bea).await;
 
-        let (status, body) = api(
+        api_expect(
+            204,
             &app,
             "POST",
             &format!("/api/friends/requests/{request_id}/decline"),
@@ -329,8 +330,6 @@ mod b45_accept_decline_cancel_and_unfriend {
             Value::Null,
         )
         .await;
-
-        assert_eq!(status, 204, "{body}");
         for who in [&ada, &bea] {
             let held = lists(&app, who).await;
             assert_eq!(len(&held["friends"]), 0, "{held}");
@@ -345,7 +344,8 @@ mod b45_accept_decline_cancel_and_unfriend {
         let app = empty_test_app().await;
         let bea = account(&app, 2, "Bea").await;
 
-        let (status, body) = api(
+        api_expect(
+            404,
             &app,
             "POST",
             &format!("/api/friends/requests/{}/decline", uuid(777)),
@@ -353,8 +353,6 @@ mod b45_accept_decline_cancel_and_unfriend {
             Value::Null,
         )
         .await;
-
-        assert_eq!(status, 404, "{body}");
     }
 
     #[tokio::test]
@@ -378,10 +376,7 @@ mod b45_accept_decline_cancel_and_unfriend {
         let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         befriend(&app, &ada, &bea).await;
 
-        let (status, body) =
-            api(&app, "DELETE", &format!("/api/friends/{}", bea.id), &ada.token, Value::Null).await;
-
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &app, "DELETE", &format!("/api/friends/{}", bea.id), &ada.token, Value::Null).await;
         assert_eq!(len(&lists(&app, &ada).await["friends"]), 0);
         assert_eq!(len(&lists(&app, &bea).await["friends"]), 0);
         assert_eq!(request(&app, &bea, &ada.name).await.0, 201);

@@ -22,7 +22,7 @@ use jackioh_server::config::API_REQUESTS_PER_MINUTE;
 use jackioh_server::env::load_env;
 
 use crate::support::common::with_ban;
-use crate::support::deps::from_json;
+use crate::support::deps::{env_with, from_json};
 use crate::support::test_app::API_RATE_WINDOW_MS;
 
 // Harness
@@ -156,22 +156,6 @@ fn rules(found: &[Value]) -> Vec<String> {
     found.iter().map(|issue| issue["rule"].as_str().unwrap_or_default().to_string()).collect()
 }
 
-fn valid_env() -> IndexMap<String, String> {
-    let mut source = IndexMap::new();
-    for (name, value) in [
-        ("SUPABASE_URL", "https://project.supabase.test"),
-        ("SUPABASE_SECRET_KEY", "sb_secret_0123456789abcdefghijklmnopqrstuv"),
-        ("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/jackioh"),
-        ("CODE_PEPPER", "a-pepper-of-at-least-thirty-two-characters"),
-        ("PUBLIC_ORIGINS", "https://play.jackioh.test"),
-        ("NODE_ENV", "test"),
-    ] {
-        source.insert(name.to_string(), value.to_string());
-    }
-    source.insert("CATALOG_VERSION".to_string(), jackioh_cards::catalog_version().to_string());
-    source
-}
-
 // catalog (`mod loaded_catalog`: a `mod catalog` inside `catalog.rs` is clippy's module_inception)
 
 mod loaded_catalog {
@@ -206,12 +190,12 @@ mod loaded_catalog {
         let app = test_app().await;
         assert_eq!(app.catalog.version, jackioh_cards::catalog_version());
 
-        let mut stale = valid_env();
+        let mut stale = env_with(&[]);
         stale.insert("CATALOG_VERSION".to_string(), "core-2026-09".to_string());
         let env = load_env(&stale).expect("a stale CATALOG_VERSION must not stop the boot");
         assert_eq!(env.catalog_version, jackioh_cards::catalog_version());
 
-        let mut unset = valid_env();
+        let mut unset = env_with(&[]);
         unset.shift_remove("CATALOG_VERSION");
         let env = load_env(&unset).expect("CATALOG_VERSION is optional");
         assert_eq!(env.catalog_version, jackioh_cards::catalog_version());

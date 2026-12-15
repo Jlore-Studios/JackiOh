@@ -7,6 +7,7 @@ use jackioh_server::config::RUN_FINISHES_PER_HOUR;
 use jackioh_server::runs::{RunDailyCount, RunMode, read_finish};
 use serde_json::{Map, Value, json};
 
+use crate::support::common::api_expect;
 use crate::support::deps::{call, test_app};
 use crate::support::store::q;
 
@@ -50,8 +51,7 @@ async fn r6027000_a_signed_out_bad_or_stale_finish_counts_nothing() {
     let (status, _, _) = call(&app, "POST", PATH, Some(TOKEN), bad).await;
     assert_eq!(status, 400);
     let stale = json!({ "mode": "dungeon", "floor": 1, "won": true, "catalog": "not-this-one" });
-    let (status, _, body) = call(&app, "POST", PATH, Some(TOKEN), stale).await;
-    assert_eq!(status, 409, "{body}");
+    let body = api_expect(409, &app, "POST", PATH, TOKEN, stale).await;
     assert_eq!(body.pointer("/error/code").and_then(Value::as_str), Some("update_required"));
     assert!(rows(&app).await.is_empty());
 }
@@ -66,8 +66,7 @@ async fn r6910000_burst_past_the_hourly_allowance_is_slowed_and_counts_nothing_m
         assert_eq!(status, 204);
     }
     for _ in 0..3 {
-        let (status, _, text) = call(&app, "POST", PATH, Some(TOKEN), body.clone()).await;
-        assert_eq!(status, 429, "{text}");
+        let text = api_expect(429, &app, "POST", PATH, TOKEN, body.clone()).await;
         assert_eq!(text.pointer("/error/code").and_then(Value::as_str), Some("rate_limited"));
         assert!(text.pointer("/error/details/retryAfterMs").is_some_and(Value::is_number), "{text}");
     }
