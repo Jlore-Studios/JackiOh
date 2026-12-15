@@ -77706,7 +77706,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7506": {
+        "at": "2026-12-15T13:28:16Z",
+        "why": "Confirmed crates/tools/tests/replay_check.rs has six tests and zero catalogVersion cases while crates/tools/tests/replay.rs:117 pins the v-gone refusal on the shared crates/tools/src/replay.rs:98 path the browser reads."
+      }
+    },
     "auto_approved": [
       "2026-12-14T15:28:45Z",
       "2026-12-14T15:28:48Z",
