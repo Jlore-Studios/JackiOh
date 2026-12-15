@@ -54076,19 +54076,20 @@
         "reason": "rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating",
         "trail": "- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: it changes `AI_REPLY.reserve_steps` in `crates/ai/src/config.rs`, which sets how the AI's search splits its node budget, so it touches the AI's search.\"} -->"
       },
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-15T21:54:12Z",
-      "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
+      "owner": "claude-1",
+      "owner_since": "2026-12-15T22:06:19Z",
+      "owner_why": "handed off from `claude-3`: its owner `claude-3` cannot take it now",
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-1",
       "queued_at": "2026-12-15T21:49:01Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49656883729",
+      "run_id": "pending:c341b09c-1797372355",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T21:54:12Z",
+      "started_at": "2026-12-15T22:06:19Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -54312,9 +54313,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T22:05:41Z",
+    "at": "2026-12-15T22:06:19Z",
     "url": "",
-    "what": "plan #7585 on claude-6"
+    "what": "plan #7586 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-15T21:38:34Z",
