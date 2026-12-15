@@ -49355,6 +49355,7 @@
     "7470": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-15T09:11:20Z",
         "difficulty": "hard",
