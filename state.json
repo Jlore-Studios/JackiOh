@@ -49243,6 +49243,15 @@
       "failures": 0,
       "feedback_since": "2026-12-15T09:41:29Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-15T10:09:00Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "",
+        "provider": "muse-3",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the decks-read Try-agains wait out a rate limit instead of re-firing at once\", \"ci_local\": \"passed\"} -->\n- ## What CI reported and what I did about it\n- - **The failure is not this branch's doing, so I changed nothing.** `e2e smoke (3/3)` failed on `57-inbox.cy.ts` with `GET /api/friends \u2192 429 Too Many Requests` in a `beforeEach` hook. That 429 comes from the server's per-account limiter (R109, 300 requests/minute, sliding 60 s window in `crates/se\u2026\n- - **I ran the failing check locally and it passed.** I built the release server and the `build:e2e` client on this branch (main merged in), booted both, and replayed the exact failing spec: `57-inbox.cy.ts` passes 8/8 in 16 s, including the reported `R3729002 a friend request is accepted from the i\u2026\n- ## Proof the head is good (all commands I ran, all green)\n- - Web unit tests for every touched surface: `ChallengeDialog`, `play` (77 tests), `LobbyScreen`, `DailyRoute` \u2014 167 passed; plus `AccountError` and `LoadFailed` \u2014 13 passed.\n- - `pnpm --dir apps/web typecheck` and `eslint` on `together`, `routes`, `lobby`, `daily`, `auth` \u2014 clean.\n- - `cargo jackioh spec check` (3358 rulings, 7834 proofs), `patches check`, `comments check` \u2014 all ok. No Rust changed, so no Rust tests owed.\n- ## Decisions the task did not settle\n- - None on the product: the change itself is untouched from its approved head, and no product call was needed for a load flake. The one judgment call was triage (flake vs. regression), decided by the passing local replay plus the no-new-requests argument above; the rejected alternative was editing s\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7466 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7466/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "interruptions": 0,
       "issue": 7460,
       "kind": "revise",
