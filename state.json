@@ -76203,41 +76203,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-24T16:40:30Z",
-        "every": 5,
-        "findings": 0,
-        "head": "069162579ec817911c22144dcb5278ed7a85a01d",
-        "issue": 4725,
-        "merged_at": "2026-11-24T16:25:50Z",
-        "n": 505,
-        "pr": 4753,
-        "queued_at": "2026-11-24T16:25:50Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/45438365644",
-        "sha": "da18e1fcbb489d95202fcf1e061a6a58581b0b66",
-        "started_at": "2026-11-24T16:32:41Z",
-        "status": "done",
-        "title": "Patch: the AI's Taunt walk reads the slash's halves",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-4",
           "tier": "strong"
         },
@@ -79711,7 +79676,9 @@
           "provider": "claude-4"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-15T20:46:32Z",
         "every": 5,
+        "findings": 0,
         "head": "f7543123745345b926be7d674f0e58a12c113c11",
         "issue": 7554,
         "merged_at": "2026-12-15T20:36:43Z",
@@ -79724,12 +79691,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:fa2c7374-1797367210",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49642313159",
         "sha": "7c77c6e99c48749f8c3f35b3a7f2d159fc22dced",
         "started_at": "2026-12-15T20:40:37Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: an error frame answers only the send whose nonce it names, in both match clients",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1007
