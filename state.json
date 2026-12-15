@@ -50020,6 +50020,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "7487": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-15T09:40:14Z",
+      "issue": 5320,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
