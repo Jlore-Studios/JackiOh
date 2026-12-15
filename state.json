@@ -48524,15 +48524,19 @@
       "file_wait": {
         "behind": [
           7587,
-          7579
+          7579,
+          7600
         ],
         "building": [
-          7579
+          7579,
+          7600
         ],
         "ends": "2026-12-16T00:14:15Z",
         "paths": [
           "crates/tools/tests/acceptance.rs",
-          "crates/cards/src/scripts/meditative/c087_tatches_the_totem.rs"
+          "crates/cards/src/scripts/meditative/c087_tatches_the_totem.rs",
+          "crates/engine/src/testkit/invariants.rs",
+          "crates/engine/src/play_steps.rs"
         ],
         "since": "2026-12-15T22:14:15Z"
       },
