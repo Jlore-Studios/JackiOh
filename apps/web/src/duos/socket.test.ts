@@ -14,6 +14,7 @@ import {
 import { MS_PER_SECOND } from "../game/clockConstants.ts";
 import {
   ACTION_UNCONFIRMED_ERROR,
+  NOT_CONNECTED_ERROR,
   RECONNECT_DELAYS_MS,
   RECONNECT_JITTER,
   WAKE_PROBE_MS,
@@ -380,7 +381,7 @@ describe("the co-op socket's reconnect", () => {
     h.runTimers();
     h.socket().open();
     // An open alone proves nothing: `hello` is still unanswered.
-    expect(h.client.snapshot().error).toBe("not connected to the match");
+    expect(h.client.snapshot().error).toBe(NOT_CONNECTED_ERROR);
 
     h.socket().deliver(view(3));
     expect(h.client.snapshot().error).toBeNull();
@@ -955,7 +956,7 @@ describe("R6914000 co-op action sent as the socket drops", () => {
     h.runTimers();
     h.socket().open();
     h.socket().drop(1006);
-    expect(h.client.snapshot().error).toBe("not connected to the match");
+    expect(h.client.snapshot().error).toBe(NOT_CONNECTED_ERROR);
   });
 
   it("R6914000 an offline tap after a drop keeps the may-not-have-gone-through warning through the reconnect", () => {
