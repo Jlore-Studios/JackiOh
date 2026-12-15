@@ -50264,6 +50264,8 @@
       }
     },
     "7492": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T10:46:47Z",
@@ -50277,8 +50279,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; grep -n \\\"fn hole_play_findings\\\\|fn void_play_findings\\\\|fn hole_standing_findings\\\\|fn void_standing_findings\\\" crates/engine/src/testkit/invariants.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7467/crates/engine/src/testkit/invariants.rs\", \"offset\": 3115, \"limit\": 105}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7467/crates/engine/src/testkit/invariants.rs\", \"offset\": 3295, \"limit\": 100}\n- Bash: {\"command\": \"cat > /tmp/edit.py <<'EOF'\\np='crates/engine/src/testkit/invariants.rs'\\ns=open(p).read()\\n\\n# void wrappers\\na=s.index(\\\"pub fn void_play_findings\\\")\\nb=s.index(\\\"/// I13 for one seat a\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-engine --features testkit --test 'rules*' -- i25 i26 i27 i28 2>&1 | grep -E \\\"^test result|FAILED|error|warning\\\" | head -20; cargo fmt --check && cargo clippy -p j\u2026\n- Bash: {\"command\": \"sleep 240; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7467/c2bcb546-0c3c-442a-9830-0e6442bdda91/tasks/bruh8zt3i.output | tail\", \"timeout\": 300000}\n- tool error: <tool_use_error>Blocked: sleep 240 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-7467/c2bcb546-0c3c-442a-9830-0e6442bdda91/tasks/bruh8zt3i.output tail. To wait for a condition, \u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State (build run)\\nDone: added `sealed_lane_play_findings` / `sealed_lane_standing_findings` in invariants.rs, four wrappers repointed, messages unchan\u2026\n- Read: {\"file_path\": \"/tmp/claude-1001/-home-runner-work--temp-work-item-7467/c2bcb546-0c3c-442a-9830-0e6442bdda91/tasks/bruh8zt3i.output\"}\n- said: Clippy is still running; I'll wait for it.\n- Monitor: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-7467/c2bcb546-0c3c-442a-9830-0e6442bdda91/tasks/bruh8zt3i.output ] && ! pgrep -f \\\"cargo clippy\\\" >/dev/null; do sleep 5; do\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"timeout 550 bash -c 'while pgrep -f \\\"cargo clippy\\\" >/dev/null; do sleep 5; done'; tail -8 /tmp/claude-1001/-home-runner-work--temp-work-item-7467/c2bcb546-0c3c-442a-9830-0e6442bdda91/t\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-engine --features testkit --lib 2>&1 | grep -E \\\"^test result|FAILED|error\\\" | head\", \"timeout\": 580000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: share one lane-guard helper between the Black Hole and slash-void fuzz checks\"} --> The Black Hole and void-slash fuzz checks now share two helpers. Both change only `crates/engine/src/testkit/invariants.rs`, a test-only file. - **Play checks:** `sealed\u2026"
       },
       "issue": 7467,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T11:44:36Z",
         "from_run": "49522195282",
         "gates": [
           {
@@ -50409,7 +50414,11 @@
         "source": "build",
         "until": "2026-12-15T12:13:04Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-15T11:43:04Z",
+      "run_id": "pending:f5e9776b-1797335030",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16874087505,
@@ -50427,6 +50436,9 @@
         "provider": "claude-4",
         "run": "49522195282"
       },
+      "started_at": "2026-12-15T11:44:36Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -50440,9 +50452,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T11:34:36Z",
+    "at": "2026-12-15T11:44:36Z",
     "url": "",
-    "what": "revise #7284 on claude-6"
+    "what": "review #7492 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-15T11:39:10Z",
