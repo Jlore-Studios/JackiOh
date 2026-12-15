@@ -51346,7 +51346,8 @@
     "7507": {
       "owner": "muse-1",
       "owner_since": "2026-12-15T13:28:19Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7508": {
       "owner": "muse-1",
@@ -77802,13 +77803,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-23T02:44:16Z",
-        "number": 1692,
-        "title": "Patch: the phone's game-log toggle shows when new lines landed while it was closed",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-23T02:41:27Z",
         "number": 1690,
         "title": "Patch: a block landing while a friend request is accepted can't resurrect the friendship",
@@ -79199,6 +79193,13 @@
         "at": "2026-12-15T13:28:33Z",
         "number": 7506,
         "title": "Patch: replay-check's boundary pins the uncarried-catalog refusal",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T13:28:41Z",
+        "number": 7507,
+        "title": "Patch: the daily fuzz plan's command-line shape is pinned by a test",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
