@@ -341,33 +341,29 @@
 }
 
 .duos-ping-wheel__ping {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
-  min-width: 24px;
-  min-height: 24px;
-  padding: var(--space-1) var(--space-2);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  padding: 0;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-round);
   background: transparent;
   font-size: 14px;
   line-height: 1;
   pointer-events: auto;
 }
 
-/* #7434: the caption prints the ping's words, so a touch sender reads each button before the tap sends it. */
+/* #7434: the caption prints the ping's words, so a touch sender reads each button before the tap sends
+   it. A mouse reads them on the button's title, and the wheel keeps its compact size there; the caption
+   shows on a touch screen only (the coarse-pointer rule below). */
 .duos-ping-wheel__glyph {
   line-height: 1;
 }
 
 .duos-ping-wheel__caption {
-  max-width: 16ch;
-  font-size: var(--type-xs);
-  line-height: 1.15;
-  text-align: center;
-  text-wrap: balance;
+  display: none;
 }
 
 .duos-ping-wheel__ping:hover,
@@ -742,9 +738,26 @@
    screen, where 24px is under a fingertip. */
 @media (pointer: coarse) {
   .duos-ping-wheel__ping {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-1);
+    width: auto;
     min-width: 40px;
+    height: auto;
     min-height: 40px;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
     font-size: 20px;
+  }
+
+  .duos-ping-wheel__caption {
+    display: block;
+    max-width: 16ch;
+    font-size: var(--type-xs);
+    line-height: 1.15;
+    text-align: center;
+    text-wrap: balance;
   }
 
   .duos-pass {
