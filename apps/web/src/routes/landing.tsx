@@ -32,6 +32,7 @@ import { readSession } from "../net/session.ts";
 import { useEngineReady } from "../wasm/useEngineReady.ts";
 import { SettingsButton } from "../settings/index.ts";
 import { useMenuShell } from "../shell/context.ts";
+import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { useSetting } from "../settings/store.ts";
 import { ROTATION_INTERVAL_MS, ROTATION_MIN_GAMES, ROTATION_SWAP_MS } from "../stats/config.ts";
 import { PlayerStatsCard } from "../stats/PlayerStatsCard.tsx";
@@ -281,9 +282,12 @@ function useSlowLoading(account: Account): boolean {
   return loading && slow;
 }
 
-function Corner({ account }: { account: Account }): ReactElement | null {
+function Corner({ account }: { account: Account }): ReactElement {
   const slow = useSlowLoading(account);
-  if (account.kind === "loading" && !slow) return null;
+  if (account.kind === "loading" && !slow) {
+    // R7360000
+    return <Skeleton variant="control" word={t("Account")} label={t("Checking your account…")} testId={landingTestid.accountLoading} />;
+  }
   // A slow or failed read with a local session still offers Account.
   const holdsSession = (account.kind === "loading" || account.kind === "error") && readSession() !== null;
   if (account.kind === "ready" || holdsSession) {
