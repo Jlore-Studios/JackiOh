@@ -49090,6 +49090,13 @@
         "sha": "27fa74ea0e08e3da0355a9ea6e0069d7f9ff4ec3",
         "tiers": {}
       }
+    },
+    "7593": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-15T21:42:09Z",
+      "issue": 7578,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
