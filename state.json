@@ -50873,13 +50873,16 @@
           7511
         ],
         "ends": "2026-12-15T16:55:30Z",
+        "lifted": true,
+        "lifted_at": "2026-12-15T16:58:26Z",
         "paths": [
           "crates/ai/README.md",
           "spec/09-architecture/9.9-practice-ai.md",
           "crates/ai/src/decide.rs",
           "crates/tools/README.md"
         ],
-        "since": "2026-12-15T14:55:30Z"
+        "since": "2026-12-15T14:55:30Z",
+        "why": "it waited 120 minutes behind #7428, #7494, #7503, #7510 and #7511, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
