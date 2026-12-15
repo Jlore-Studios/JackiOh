@@ -78353,6 +78353,10 @@
       "7534": {
         "at": "2026-12-15T17:10:50Z",
         "why": "Worker can answer zone_tag_unconfirmed (traffic.ts:128) but the dashboard type admits only not_configured (types.ts:285) while the tab renders any error generically (Traffic.tsx:39)."
+      },
+      "7535": {
+        "at": "2026-12-15T17:10:57Z",
+        "why": "Local whole_number at series.rs:744 is unbounded with saturating as i32 casts while shared http.rs:666 bounds to 2^53-1, so unifying removes the duplicate helper."
       }
     },
     "auto_approved": [
