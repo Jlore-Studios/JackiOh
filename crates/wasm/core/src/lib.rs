@@ -469,6 +469,11 @@ pub fn seat_played_by(state_json: &str, home: &str) -> Result<String, String> {
     Ok(engine::seat_played_by(&state, player(home)?).as_str().to_string())
 }
 
+pub fn find_instance(state_json: &str, instance_id: &str) -> Result<String, String> {
+    let state = state_of("findInstance", state_json)?;
+    to_json(&engine::find_instance(&state, instance_id))
+}
+
 /// R3100000: `CombatForecast`, `{ attacks: AttackForecast[], lethal }`: what each attack `seat` may declare
 /// would do, as the board shows it, for the tutorial's coach. Reads nothing a seat could not see, and no
 /// clock.
@@ -919,6 +924,25 @@ pub fn bots(call_json: &str) -> Result<String, String> {
     let call: jackioh_shared::bots::boundary::BotCall = parse("bots: the call", call_json)?;
     jackioh_cards::register_all();
     to_json(&jackioh_shared::bots::boundary::apply(call))
+}
+
+/// The move a ladder bot owes: a `DecideCall` in, the `BotChoice` to feed back as `decided` out. Past
+/// `deadline_ms` the search answers with its best so far, its beam wrapped up as `ai_decide`'s is
+/// (R3498000); `deadline_ms <= 0` means no clock.
+pub fn bot_decide(call_json: &str, deadline_ms: f64, now_ms: fn() -> f64) -> Result<String, String> {
+    let clock = SearchClock::begin(deadline_ms, now_ms);
+    let call: jackioh_shared::host::boundary::DecideCall = parse("botDecide: the call", call_json)?;
+    jackioh_cards::register_all();
+    let stop = || clock.as_ref().is_some_and(SearchClock::should_stop);
+    let wrap = || clock.as_ref().is_some_and(SearchClock::wrap_up);
+    let (should_stop, wrap_up) = clocked(clock.as_ref(), &stop, &wrap);
+    match jackioh_shared::host::boundary::decide(&call, should_stop, wrap_up) {
+        Some(choice) => to_json(&choice),
+        None => Err(format!(
+            "botDecide: no bot plays at {} in this host",
+            call.request.home
+        )),
+    }
 }
 
 // The collection economy's decisions (SPEC §14.3 to §14.7)
