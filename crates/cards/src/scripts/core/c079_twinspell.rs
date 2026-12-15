@@ -1,5 +1,5 @@
 //! #79 Twinspell (SPEC §8.3 row 79; §2.2, §6.2 Echo, §10.5 step 6, R384, R3044000, R5236006, R5236005,
-//! R7203003).
+//! R7203003, R386, R5359002).
 //! An Activate, once a turn (R384): it puts a sourceless this-turn `echoNextSpell` rider on its controller,
 //! granting its own amount to the next Spell they play, a cast included (R70); cleanup ends it unused
 //! (§2.2). The base face then goes to the graveyard by a plain move, no death (R3044000), once its
@@ -155,6 +155,16 @@ mod tests {
 
             s.expect_mana(P1, 3 + 1 + 2);
         }
+    }
+
+    #[test]
+    fn r7203003_both_faces_print_tradable_and_only_the_base_durability_1() {
+        let def = crate::card_def(TWINSPELL);
+        for face in [&def.base, &def.radiant] {
+            assert!(face.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Tradable));
+        }
+        assert!(def.base.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Durability));
+        assert!(!def.radiant.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Durability));
     }
 
     mod n79_twinspell_base {

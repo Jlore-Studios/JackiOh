@@ -297,7 +297,7 @@ fn trade_and_play(state: &GameState) -> (usize, usize) {
 }
 
 #[test]
-fn r5888008_old_grum_is_dead_in_hand_and_traded_first_until_a_card_of_the_ais_frees_it() {
+fn r5888008_r7403000_old_grum_is_dead_in_hand_and_traded_first_until_a_card_of_the_ais_frees_it() {
     let state = scene("ai-grum-dead", 3, json!([GRUM, VANILLA]), json!([]), json!([]));
     assert!(dead_in_hand(&state, AI, &grum_of(&state)));
     let (trade, play) = trade_and_play(&state);
@@ -311,8 +311,11 @@ fn r5888008_old_grum_is_dead_in_hand_and_traded_first_until_a_card_of_the_ais_fr
         json!([]),
     );
     assert!(!dead_in_hand(&freed, AI, &grum_of(&freed)));
-    let (trade, play) = trade_and_play(&freed);
-    assert!(trade > play, "after the plays: {trade} vs {play}");
+    // R7403000: once freed it is kept for its play.
+    let grum = ActionBody::Trade {
+        instance_id: grum_of(&freed).id,
+    };
+    assert!(!candidate_actions(&freed, AI, Prices::NONE).contains(&grum));
     assert!(offered(&freed, GRUM));
     let mutate = scene(
         "ai-grum-mutate",

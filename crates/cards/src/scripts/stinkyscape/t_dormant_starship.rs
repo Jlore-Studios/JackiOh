@@ -38,7 +38,7 @@ mod tests {
     use crate::testing::*;
 
     // Stratos (S #68) is no Starship Piece (B9), so a keywords-only piece stands in.
-    const FLAK_V3: &str = "stinkyscape-053"; // Flak mk3: Weapon, Starship Piece; Radiant Lucky 1
+    const FLAK_V3: &str = "stinkyscape-053"; // Flak mk3: Weapon, Starship Piece; no Lucky on either face (R7203003)
     const OVERDRIVE: &str = "stinkyscape-101"; // Overdrive Module: Starship Piece, Brittle 2, Reborn
     const CAPSULE: &str = "stinkyscape-040"; // Poison Capsule: Starship Piece, "Cry: Place 2 Plague Counters."
     const CAPACITOR: &str = "stinkyscape-133"; // Ultra Capacitor: When launched: +attack/+health per other piece.

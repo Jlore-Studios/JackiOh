@@ -39,6 +39,12 @@ const EXCEPTIONS: ReadonlyArray<{ file: string; snippet: string; reason: string 
     snippet: "alert.number",
     reason: "GitHub issue numbers read ungrouped, as GitHub writes them",
   },
+  {
+    file: "Pipeline.tsx",
+    // #6078: an issue that waits on a person, likewise.
+    snippet: "issue.number",
+    reason: "GitHub issue numbers read ungrouped, as GitHub writes them",
+  },
 ];
 
 const shownLines = (path: string, source: string): string[] =>

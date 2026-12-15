@@ -1,0 +1,95 @@
+/* The failed state (LoadFailed.tsx), imported by it only (#7364, R7364000).
+ *
+ * The empty state's anatomy (empty/empty.css): a mark beside the words, full width, wrapping, so a menu
+ * stays one screen (R1581000). A solid lacquer edge where the empty state's is dashed brass, so a failure
+ * never reads as having nothing. The headline in the display face, the reason in the body's, the technical
+ * line quieter and smaller under them. Nothing moves. Palette colors only, as palette.test.ts requires.
+ */
+
+.failed-state {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--space-6) var(--space-7);
+  border: 1px solid color-mix(in srgb, var(--pal-lacquer-400) 70%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--pal-lacquer-900) 45%, transparent);
+  color: var(--pal-parchment);
+  text-align: start;
+}
+
+.failed-state__mark {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  color: var(--pal-lacquer-300);
+}
+
+.failed-state__mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.failed-state__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.failed-state__words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.failed-state__words p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* What didn't load leads: the largest and heaviest of the three lines. */
+.failed-state__title {
+  font-family: var(--font-display);
+  font-size: var(--type-xl);
+  font-weight: 700;
+  color: var(--pal-parchment);
+}
+
+.failed-state__reason {
+  font-size: var(--type-md);
+  color: color-mix(in srgb, var(--pal-parchment) 88%, transparent);
+}
+
+.failed-state__detail {
+  font-size: var(--type-sm);
+  color: color-mix(in srgb, var(--pal-parchment) 72%, transparent);
+}
+
+.failed-state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+/* A panel inside a panel: a smaller mark and headline. */
+.failed-state--compact {
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6);
+}
+
+.failed-state--compact .failed-state__mark {
+  width: 28px;
+  height: 28px;
+}
+
+.failed-state--compact .failed-state__title {
+  font-size: var(--type-lg);
+}

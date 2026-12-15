@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { createRef } from "react";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -154,5 +158,36 @@ describe("#3222 Tabs component", () => {
     const panel = screen.getByTestId("panel-one");
     expect(panel.tagName.toLowerCase()).toBe("section");
     expect(panelsRef.current).toHaveClass("my-panels");
+  });
+});
+
+describe("R7362002 a row of tabs on a phone", () => {
+  const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
+  const sheet = (file: string): string => readFileSync(join(SRC, file), "utf8").replace(/\/\*[\s\S]*?\*\//gu, " ");
+  function phoneBlock(css: string, selector: string): string {
+    const phone = css.indexOf("@media (max-width: 600px) {");
+    expect(phone, "the phone's query").toBeGreaterThanOrEqual(0);
+    const start = css.indexOf(`${selector} {`, phone);
+    expect(start, selector).toBeGreaterThan(phone);
+    return css.slice(css.indexOf("{", start) + 1, css.indexOf("}", start));
+  }
+
+  it("R7362002 a tab's sides come down to --space-3, outweighing the shell's button padding, so four short names fit 320 px", () => {
+    const css = sheet("tabs/tabs.css");
+    expect(phoneBlock(css, ".app-shell .tabs__tab")).toContain("padding-inline: var(--space-3);");
+    // The rule it outweighs.
+    expect(sheet("index.css")).toContain(".app-shell button:where(:not(.dialog__close))");
+  });
+
+  it("R7362002 Friends' five tabs take the stats tabs' phone size, not the tavern's bare-button size, so they make two rows", () => {
+    const css = sheet("together/together.css");
+    const tab = phoneBlock(css, '.tavern.app-shell.lobby.together-screen .together-tablist button.tabs__tab[role="tab"]');
+    expect(tab).toContain("padding-inline: var(--space-6);");
+    expect(tab).toContain("font-size: var(--type-md);");
+    // R3732002
+    expect(css).toMatch(/\.together-tablist \{\s*flex-wrap: wrap;\s*overflow-x: visible;/u);
+    expect(readFileSync(join(SRC, "together/TogetherRoute.tsx"), "utf8")).toContain(
+      'className="app-shell tavern lobby together-screen one-screen"',
+    );
   });
 });

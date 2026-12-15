@@ -396,14 +396,15 @@ mod the_baselines_b27 {
         );
     }
 
-    const PRESTIGE: &str = "meditative-053";
+    /// Felinors vs Humans #37 Old Grum, dead in hand while unfreed, so its Trade is searched (R7403000).
+    const GRUM: &str = "felinorsvshumans-037";
 
     /// R1838000: with no mana, a Trade of the only hand card for a draw from a library of its copies changes
     /// nothing the evaluation reads, so it does not beat standing still.
     #[test]
     fn b27_greedy_action_ends_the_turn_when_its_best_candidate_only_ties_standing_still() {
         let mut state = open_board(
-            json!({ "hand": [PRESTIGE], "library": [PRESTIGE, PRESTIGE], "mana": 0 }),
+            json!({ "hand": [GRUM], "library": [GRUM, GRUM], "mana": 0 }),
             json!({}),
         );
         // R345: the turn does not end by itself once the Trade leaves nothing else (R82).

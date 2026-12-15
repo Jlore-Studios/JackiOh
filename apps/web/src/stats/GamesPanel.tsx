@@ -3,8 +3,10 @@
 // fatigue, nothing of the set traps (R2446000). No data source or gate (R661); never the fixed top (R1646000).
 
 import { useEffect, useState, type ReactElement } from "react";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { getGameStats, type PublicStatsGamesResponse } from "../net/api.ts";
+import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { readSession } from "../net/session.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { askAgain } from "./LoadProgress.tsx";
@@ -19,9 +21,9 @@ export function GamesPanel({ patch, mode }: { patch: string; mode: string }): Re
   const [attempt, setAttempt] = useState(0);
   // Loading until the read asked for now settles; it failed when that read did.
   const asked = `${patch}\n${mode}\n${attempt}`;
-  const [settled, setSettled] = useState<{ asked: string; failed: boolean } | null>(null);
+  const [settled, setSettled] = useState<{ asked: string; failed: ReadFailure | null } | null>(null);
   const loading = settled?.asked !== asked;
-  const error = !loading && settled.failed;
+  const error = loading ? null : settled.failed;
 
   useLocale();
 
@@ -35,7 +37,7 @@ export function GamesPanel({ patch, mode }: { patch: string; mode: string }): Re
       .then((res) => {
         if (canceled) return;
         setData(res);
-        setSettled({ asked, failed: false });
+        setSettled({ asked, failed: null });
       })
       .catch((cause: unknown) => {
         if (canceled) return;
@@ -46,7 +48,7 @@ export function GamesPanel({ patch, mode }: { patch: string; mode: string }): Re
             setAttempt((before) => before + 1);
             return;
           }
-          setSettled({ asked, failed: true });
+          setSettled({ asked, failed: readFailureOf(cause) });
         });
       });
 
@@ -65,18 +67,14 @@ export function GamesPanel({ patch, mode }: { patch: string; mode: string }): Re
       <h2 className="stats-games-title">{t("Game figures")}</h2>
       {loading ? (
         <Skeleton variant="rows" label={t("Loading game figures…")} />
-      ) : error ? (
-        <div className="stats-games-status">
-          <p>{t("Game figures unavailable")}</p>
-          <button
-            type="button"
-            className="stats-retry-btn"
-            data-testid={statsTestid.gamesRetry}
-            onClick={() => setAttempt((before) => before + 1)}
-          >
-            {t("Try again")}
-          </button>
-        </div>
+      ) : error !== null ? (
+        <LoadFailed
+          compact
+          what={t("The game figures didn't load.")}
+          failure={error}
+          retryTestId={statsTestid.gamesRetry}
+          onRetry={() => setAttempt((before) => before + 1)}
+        />
       ) : (
         <>
           {shown === null ? (

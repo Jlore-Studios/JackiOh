@@ -523,6 +523,52 @@ def test_the_sweep_notebook_says_so_when_a_sweep_has_no_pass_2_line(monkeypatch,
     assert "Banned (" not in text
 
 
+def test_the_sweep_notebook_lists_affordable_but_never_playable_lines(monkeypatch, tmp_path):
+    """Zero plays, not unswept and under the sweep's own `min_affordable_turns` playable turns: listed with its
+    counts. A line at the cutoff (flagged `neverPlayed`), one with plays and an unswept one are not."""
+    cutoff = int(ai_sweep()["min_affordable_turns"])
+    path = write_records(
+        tmp_path / "sweep.jsonl",
+        [
+            sweep_line("core-002", "easy", games=7, affordable=5, playable=cutoff - 1, plays=0, draw_cast=2),
+            sweep_line("core-011", "easy", ["neverPlayed"], affordable=5, playable=cutoff, plays=0),
+            sweep_line("classic-020", "easy", affordable=5, playable=cutoff - 2, plays=2),
+            sweep_line("classicplus-005", "easy", drawn=0, affordable=0, playable=0, plays=0, unswept=True),
+        ],
+    )
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_SWEEP": path})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = streams(executed)
+    heading = f"Zero plays, not unswept, under {cutoff} playable turns"
+    assert heading in text
+    header, *after = [line.split() for line in text.split(heading, 1)[1].splitlines()[1:]]
+    assert header == ["name", "tier", "face", "games", "affordable_turns", "playable_turns", "draw_cast_games"]
+    rows = []
+    for fields in after:  # the table ends where the next cell's output begins, with a line that is no row
+        if not (fields and all(field.isdigit() for field in fields[-4:]) and fields[-5] in {"base", "radiant"}):
+            break
+        rows.append(fields)
+    assert len(rows) == 1
+    assert rows[0][-6:] == ["easy", "base", "7", "5", str(cutoff - 1), "2"]
+    assert "none is affordable but never playable" not in text
+
+
+def test_the_sweep_notebook_says_none_found_for_affordable_but_never_playable(monkeypatch, tmp_path):
+    cutoff = int(ai_sweep()["min_affordable_turns"])
+    path = write_records(
+        tmp_path / "sweep.jsonl",
+        [
+            sweep_line("core-011", "easy", ["neverPlayed"], affordable=5, playable=cutoff, plays=0),
+            sweep_line("core-002", "easy", playable=cutoff - 1, plays=1),
+        ],
+    )
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_SWEEP": path})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = streams(executed)
+    assert f"No swept line with zero plays stayed under {cutoff} playable turns" in text
+    assert "Zero plays, not unswept" not in text
+
+
 def streams(executed):
     return "".join(output.text for output in outputs_of(executed) if output.output_type == "stream")
 
@@ -872,3 +918,89 @@ def test_the_sweep_notebook_runs_on_an_empty_duos_gate(monkeypatch, tmp_path):
     text = text_of(executed)
     assert "No game in these Duos gate files: the gate wrote none" in text
     assert text.count("No game in these Duos gate files") == 3
+
+
+def reply_stats(determinizations, lines, replied, worlds_scored, **extra):
+    """A searched row's stats, built from the gate helpers' own (`stats` is theirs, the numbers here are the test's)."""
+    from test_1v1_gate import stats as gate_stats
+
+    return {
+        **gate_stats(),
+        "determinizations": determinizations,
+        "lines": lines,
+        "replied": replied,
+        "worldsScored": worlds_scored,
+        **extra,
+    }
+
+
+def reply_health_lines(text):
+    return [line for line in text.splitlines() if "fell short (" in line or "no searched row" in line]
+
+
+def test_the_sweep_notebook_reports_1v1_reply_health(monkeypatch, tmp_path):
+    # ai-vs-random: a fallback (no stats), a searched row that fell short, and a slowest row that did not.
+    short = gate_row(3, reason="search", sim_panics=1)
+    short["stats"] = reply_stats(4, 4, 1, 2)
+    whole = gate_row(9)
+    whole["stats"] = reply_stats(2, 5, 5, 2)
+    fell_back = gate_row(2, reason="fallback", fallback=True, with_stats=False)
+    first = gate_game("gate:v3:ai-vs-random:1", [fell_back, short], whole, decisionRowsCut=7)
+    # ai-vs-greedy: only a fallback row is kept, so no searched row.
+    second = gate_game("gate:v3:ai-vs-greedy:1", [gate_row(4, reason="fallback", fallback=True, with_stats=False)], None)
+    path = gate_write(
+        tmp_path / "gate.jsonl",
+        ["[gate ai-vs-random game] " + json.dumps(first), "[gate ai-vs-greedy game] " + json.dumps(second)],
+    )
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_GATE": path})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    health = reply_health_lines(streams(executed))
+    assert (
+        "ai-vs-random: 3 kept rows, 7 cut past the cap; 2 searched, 1 fell short (50%); "
+        "mean replied/lines 0.62 over 2 rows; worlds_scored min 2, median 2.0, max 2"
+    ) in health
+    assert "ai-vs-greedy: 1 kept rows, 0 cut past the cap; no searched row" in health
+    markdown = " ".join("".join(cell.source) for cell in executed.cells if cell.cell_type == "markdown")
+    assert markdown.count("triage subset") >= 2 and "R7024000" in markdown and "R6382000" in markdown
+
+
+def test_the_sweep_notebook_reports_duos_reply_health(monkeypatch, tmp_path):
+    short = row(1, reason="search")
+    short["stats"] = reply_stats(3, 2, 1, 1)
+    whole = row(2, reason="prompt")
+    whole["stats"] = reply_stats(3, 4, 4, 3)
+    forced = row(3, reason="forced", with_stats=False)
+    greedy = row(0, reason="fallback", fallback=True, with_stats=False)
+    path = write(
+        tmp_path / "duos.jsonl",
+        [
+            "[gate duos] " + json.dumps(game("duos-gate:v1:7", [short, whole, forced], decisionsCut=5)),
+            "[gate duos] " + json.dumps(game("duos-gate:v1:greedy:8", [greedy], opponent="greedy")),
+        ],
+    )
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_DUOS": path})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    health = reply_health_lines(text_of(executed))
+    assert (
+        "random: 3 kept rows, 5 cut past the cap; 2 searched, 1 fell short (50%); "
+        "mean replied/lines 0.75 over 2 rows; worlds_scored min 1, median 2.0, max 3"
+    ) in health
+    assert "greedy: 1 kept rows, 0 cut past the cap; no searched row" in health
+
+
+def test_the_sweep_notebook_says_so_when_no_kept_row_carries_reply_stats(monkeypatch, tmp_path):
+    old = gate_row(3, with_stats=False)
+    path = gate_write(
+        tmp_path / "gate.jsonl", ["[gate ai-vs-random game] " + json.dumps(gate_game("gate:v3:ai-vs-random:1", [], old))]
+    )
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_GATE": path})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    assert "No kept row is a searched decision with its reply stats" in streams(executed)
+
+
+def test_the_reply_health_cells_run_on_an_empty_1v1_gate(monkeypatch, tmp_path):
+    empty = tmp_path / "empty.jsonl"
+    empty.write_text("", encoding="utf-8")
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_GATE": empty})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    assert "No game in these gate files" in streams(executed)

@@ -1,9 +1,9 @@
 //! Stinkyscape #79 Orca (SPEC §8.10 row 79, R1420, R1086, R77, R1751000, R1175000, R469, R81, R1857001,
 //! R1852001, R4285001, R1841002, R1852000, R5680001, R3869002, R5677000, R1872002, R767000, R5700001,
-//! R6510000). Miners named by id so the pool reaches them whether or not the set ships (R1420): the pick is a
+//! R6510000). The Miners by tag (`query::miners`, R5680001; by id before, R3869002): the pick is a
 //! fresh copy fused straight into this, its Activate with it. Radiant asks twice, the second offer once the
 //! first pick is in and without it. Embiggened, the offer is Radiant (R469), the Cry reading the play's stamp
-//! (R81); its (5) is past `MAX_MANA`, so it is played so only with mana an effect gave (R1857001). No
+//! (R81); its (6) is past `MAX_MANA`, so it is played so only with mana an effect gave (R1857001). No
 //! Starship Piece, so a Miner equipped into it leaves it none and its death fuses nothing. The Miners print
 //! no Equip, which the pick never read.
 

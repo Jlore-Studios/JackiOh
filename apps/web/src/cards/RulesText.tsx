@@ -13,9 +13,12 @@
 // and never become controls.
 
 import { Fragment, type ReactElement, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import type { CardDef, PreviewValue } from "@jackioh/shared";
 
+import { BADGE_BUBBLE_TESTID } from "../game/badgeBubble.tsx";
+import { useBubble } from "../game/useBubble.ts";
 import { useLocale } from "../i18n/i18n.ts";
 import type { Span } from "../wire/generated/Span.ts";
 import { richWords, type RichText } from "./model.ts";
@@ -82,13 +85,54 @@ function draw(spans: readonly Span[], resolve: DefResolver | null, next: () => n
           </span>
         );
       case "value":
-        return (
-          <span key={next()} className="cf-value" data-value={span.value} data-label={span.label} title={span.title}>
-            {span.text}
-          </span>
-        );
+        return <ValueBubble key={next()} span={span} />;
     }
   });
+}
+
+/**
+ * #7349: what a formula comes to now, which the value prints in braces with what it counts in its
+ * hover title only. A tap reads it in a bubble beside the value; the tap stops here, so reading
+ * never selects or plays the card beneath (FoldedKeywords.tsx), and so does a tap on the bubble
+ * itself, which React would send back up through the portal. Mouse hover keeps the title.
+ */
+function ValueBubble({ span }: { span: Extract<Span, { kind: "value" }> }): ReactElement {
+  const { at, open, bubbleId, badge, bubble, toggle } = useBubble<HTMLSpanElement>();
+  return (
+    <>
+      <span
+        ref={badge}
+        className="cf-value"
+        data-value={span.value}
+        data-label={span.label}
+        title={span.title}
+        data-open={open ? "true" : undefined}
+        onClick={(event) => {
+          event.stopPropagation();
+          toggle();
+        }}
+      >
+        {span.text}
+      </span>
+      {at === null
+        ? null
+        : createPortal(
+            <span
+              ref={bubble}
+              id={bubbleId}
+              className="modifier-full"
+              data-testid={BADGE_BUBBLE_TESTID}
+              role="note"
+              tabIndex={-1}
+              style={at}
+              onClick={(event) => event.stopPropagation()}
+            >
+              {span.title}
+            </span>,
+            document.body,
+          )}
+    </>
+  );
 }
 
 /** The ids of the cards `spans` names, in order. */

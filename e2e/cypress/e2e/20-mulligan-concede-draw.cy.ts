@@ -378,6 +378,8 @@ describe("20 — both seats mulligan at once, Concede asks first, and a draw off
   it("§2.5 Concede asks first: Keep playing, Escape and a click outside keep the game, and only Concede ends it", () => {
     openMatchAtTurnOne(SEEDS.concede);
 
+    // R7329000: Concede is a row of ⋯'s menu, so the menu opens first and the focus goes back to ⋯.
+    cy.openMatchMenu();
     cy.get(ts(gameTestid.concede)).should("not.be.disabled").click();
     cy.get(ts(gameTestid.concedeDialog))
       .should("be.visible")
@@ -390,13 +392,15 @@ describe("20 — both seats mulligan at once, Concede asks first, and a draw off
 
     cy.get(ts(gameTestid.concedeCancel)).click();
     cy.get(ts(gameTestid.concedeDialog)).should("not.exist");
-    cy.focused().should("have.attr", "data-testid", gameTestid.concede);
+    cy.focused().should("have.attr", "data-testid", gameTestid.matchMenu);
 
+    cy.openMatchMenu();
     cy.get(ts(gameTestid.concede)).click();
     cy.get(ts(gameTestid.concedeDialog)).should("be.visible");
     cy.get("body").type("{esc}");
     cy.get(ts(gameTestid.concedeDialog)).should("not.exist");
 
+    cy.openMatchMenu();
     cy.get(ts(gameTestid.concede)).click();
     cy.get(ts(gameTestid.concedeDialog)).should("be.visible").parent().click("topLeft");
     cy.get(ts(gameTestid.concedeDialog)).should("not.exist");
@@ -411,6 +415,7 @@ describe("20 — both seats mulligan at once, Concede asks first, and a draw off
     });
     waitForMyTurn();
 
+    cy.openMatchMenu();
     cy.get(ts(gameTestid.concede)).click();
     cy.get(ts(gameTestid.concedeConfirm)).click();
     cy.get(ts(gameTestid.concedeDialog)).should("not.exist");
