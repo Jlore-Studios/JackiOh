@@ -47217,9 +47217,11 @@
         "by": "`muse` (medium)",
         "sha": "466d1e2001cfec0cd8a3beb7800eeed5fdaa7fef"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T03:32:51Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-15T03:42:33Z",
         "family": "muse",
@@ -47229,6 +47231,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- The spec check is still compiling and running in the background with no output yet. The line-24 edits are in place. What remains is the check's terminal result, then `cargo fmt --check`, then the final report.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: SPEC \u00a79.9's Decks paragraph reads the Stinkyscape++ gate as history and lists every ban share\"} -->\n- Changed one line in [spec/09-architecture/9.9-practice-ai.md](/home/runner/work/_temp/work/item-7421/spec/09-architecture/9.9-practice-ai.md), the Decks paragraph of \u00a79.9, and nothing else. The Stinkyscape++ gate clause is now past tense: the gate held S++ alone from its release (issue #5677, R5677\u2026\n- Why it matches: `AI_DECK_GATED_SETS` is empty in `crates/ai/src/config.rs:2573`; the set table gives FvH and S++ `shadow_ban_share: Some((1, 5))` alongside the older rows; R5678002 records the 6-of-43 outcome within 8. No number, rule or code changed, and no ruling note was added since R5678002 alr\u2026\n- How I tested it: `cargo jackioh spec check` passes (`spec check: 3338 rulings, 7794 proofs, 91420 citations in 5714 files, 38412 links: ok`), and `cargo fmt --check` is clean. `git status` shows only the one spec file modified. No Rust or web tests touch this docs-only paragraph, so none were run b\u2026\n- Decisions the issue did not settle: I phrased the outcome as \"banning 6 of the set's 43 non-token cards, within the 8 a fifth allows\", mirroring R5678002's wording, rather than a bare \"emptied the list again\", so the history stays verifiable against the sweep report. I left the gate-mechanism sente\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7421 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7421/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7421,
       "kind": "review",
       "live": "reviewing",
