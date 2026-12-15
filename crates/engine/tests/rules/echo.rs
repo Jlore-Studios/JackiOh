@@ -1048,3 +1048,33 @@ mod r3556001_spells_gain_echo {
         assert_eq!(played.state.players.p2.hero.health, HERO_HEALTH - 6);
     }
 }
+
+mod r216_no_echo_repeat_after_the_game_is_over {
+    use super::*;
+
+    #[test]
+    fn r216_a_repeat_owed_when_the_first_resolution_ends_the_game_never_resolves() {
+        let mut state = playing("echo-game-over");
+        pending_echo(&mut state, P1, 2);
+        state.players.p2.hero.health = 2;
+        let card = hand_card(&mut state, &pinger().id, P1);
+        let played = act_result(
+            &state,
+            json!({ "type": "play", "instanceId": card.id, "playerId": "p1" }),
+        );
+        assert_eq!(played.error, None);
+        assert!(played.state.result.is_some(), "the first hit ends the game");
+        assert_eq!(
+            played.state.players.p2.hero.health, 0,
+            "no repeat hits after the end"
+        );
+        let over = played
+            .events
+            .iter()
+            .position(|event| matches!(event, GameEvent::GameOver { .. }))
+            .expect("a gameOver event");
+        let after: Vec<&GameEvent> = played.events[over + 1..].iter().collect();
+        assert!(after.is_empty(), "nothing after gameOver: {after:?}");
+        assert_eq!(echo_queue(&played.state), Vec::<EchoItem>::new());
+    }
+}
