@@ -53876,15 +53876,8 @@
       "taken_asks": []
     },
     "7582": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49654965441",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-15T21:47:11Z",
-        "until": "2026-12-15T22:17:11Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T21:47:01Z",
         "difficulty": "medium",
@@ -53903,10 +53896,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7582/crates/server/src/api/cors.rs\"}\n- Bash: {\"command\": \"grep -rn \\\"canonical_origin\\\\|same_origin\\\" crates --include=*.rs | grep -v \\\"^crates/server/src/api/cors.rs\\\" | head -20; ls crates/server/tests/api | head -30\"}\n- Bash: {\"command\": \"cd crates/server; grep -n \\\"fn \\\\|same_origin\\\\|use \\\" tests/api/cors.rs | head -50; grep -rn \\\"cfg(test)\\\" src/api/*.rs | head -5; cat clippy.toml 2>/dev/null | head -20\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7582/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Helper shape.** Add a private `fn stripped_origin(value: &str) -> &str` (`trim` then `trim_end_mat\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"A one-function refactor in crates/server/src/api/cors.rs with one test; it touches no engine rules, AI, cross-crate contract, migration or 40+ files, so no line of the hard rule holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-15T21:44:21Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -53919,9 +53911,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-15T21:40:57Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49654965441",
+      "run_id": "pending:75b394fb-1797371490",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T21:44:21Z",
+      "started_at": "2026-12-15T21:52:02Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -54189,9 +54181,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T21:51:15Z",
+    "at": "2026-12-15T21:52:02Z",
     "url": "",
-    "what": "review #7587 on claude-4"
+    "what": "build #7582 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-15T21:26:24Z",
