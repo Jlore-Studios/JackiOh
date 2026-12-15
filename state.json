@@ -45028,6 +45028,7 @@
         "resolved_by": "`muse` (medium)",
         "sha": "b81266182a11ec85fb4fafd53f9f96ac525f88cf"
       },
+      "closed_at": "2026-12-15T04:45:05Z",
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -45040,6 +45041,7 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "muse-3",
+      "merged": true,
       "pending_request": false,
       "provider": "muse-3",
       "question": "",
