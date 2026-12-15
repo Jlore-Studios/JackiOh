@@ -2087,6 +2087,13 @@ impl Tx<'_> {
         dispatch!(self, tickets_open_for_profile(profile_id))
     }
 
+    pub async fn tickets_open_for_many(&mut self, profile_ids: &[&str]) -> StoreResult<Vec<Option<Ticket>>> {
+        if profile_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        dispatch!(self, tickets_open_for_many(profile_ids))
+    }
+
     pub async fn tickets_list_open(&mut self) -> StoreResult<Vec<Ticket>> {
         dispatch!(self, tickets_list_open())
     }
@@ -2416,6 +2423,17 @@ impl Tx<'_> {
         limit: usize,
     ) -> StoreResult<Vec<String>> {
         dispatch!(self, results_recent_opponents(profile_id, limit))
+    }
+
+    pub async fn results_recent_opponents_many(
+        &mut self,
+        profile_ids: &[&str],
+        limit: usize,
+    ) -> StoreResult<Vec<Vec<String>>> {
+        if profile_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        dispatch!(self, results_recent_opponents_many(profile_ids, limit))
     }
 
     /// People only, bots left out.
@@ -3416,6 +3434,15 @@ impl Tx<'_> {
         dispatch!(self, daily_notify_get(profile_id))
     }
 
+    /// [`Tx::daily_notify_get`] for every id: one insert-if-missing and one select. A missing
+    /// profile errors; an id that is no uuid and names no profile is skipped.
+    pub async fn daily_notify_get_many(
+        &mut self,
+        profile_ids: &[String],
+    ) -> StoreResult<IndexMap<String, DailyNotifyRow>> {
+        dispatch!(self, daily_notify_get_many(profile_ids))
+    }
+
     /// Sets whether the account is emailed (writing the default row first if none).
     pub async fn daily_notify_put(
         &mut self,
@@ -3463,6 +3490,15 @@ impl Tx<'_> {
     /// Oldest first (the id breaking a tie).
     pub async fn push_subs_of(&mut self, profile_id: &str) -> StoreResult<Vec<PushSubRow>> {
         dispatch!(self, push_subs_of(profile_id))
+    }
+
+    /// [`Tx::push_subs_of`] for every id in one select; an empty [`Vec`] where none, no entry for an
+    /// id that is no uuid and names no profile.
+    pub async fn push_subs_of_many(
+        &mut self,
+        profile_ids: &[String],
+    ) -> StoreResult<IndexMap<String, Vec<PushSubRow>>> {
+        dispatch!(self, push_subs_of_many(profile_ids))
     }
 
     /// With `Some(profile_id)` only while it is that account's (its own unsubscribe), with `None` whoever's

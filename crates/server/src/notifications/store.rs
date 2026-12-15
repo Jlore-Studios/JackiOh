@@ -192,6 +192,12 @@ pub fn remove_notification_rows(tables: &mut NotificationTables, profile_id: &st
         .retain(|row| row.profile_id != profile_id && row.actor_id.as_deref() != Some(profile_id));
 }
 
+/// R5476000: the profiles holding a `lobbyInvite` about the lobby code `$1`. Its literal `kind` and its `=`
+/// let it read migration 0115's `notifications_lobby_invite_subject_idx`, partial on that literal, in a
+/// generic plan too (`tests/store/notifications_plans.rs`, and CHECK 32 of `tests/sql/`, which copies it).
+pub const INVITEES_SQL: &str = "select distinct profile_id::text as profile_id from public.notifications
+  where kind = 'lobbyInvite' and subject = $1::text";
+
 mod pg {
     use serde_json::Value;
     use sqlx::Row;
@@ -410,13 +416,10 @@ mod pg {
 
     pub async fn invitees(t: &mut PgTx<'_>, subject: &str) -> Result<Vec<String>, StoreError> {
         run_as(t, None).await?;
-        let rows = sqlx::query(
-            "select distinct profile_id::text as profile_id from public.notifications
-              where kind = 'lobbyInvite' and subject is not distinct from $1::text",
-        )
-        .bind(subject)
-        .fetch_all(&mut **t)
-        .await?;
+        let rows = sqlx::query(super::INVITEES_SQL)
+            .bind(subject)
+            .fetch_all(&mut **t)
+            .await?;
         let mut ids: Vec<String> = rows
             .iter()
             .map(|row| row.try_get::<String, _>("profile_id"))

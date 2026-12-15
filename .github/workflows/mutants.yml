@@ -140,14 +140,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           node: "false"
           cache-key: mutants
-      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2
+      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2
         with:
           tool: cargo-mutants@27.1.0
       - name: every area's mutants and shards
@@ -173,14 +173,14 @@ jobs:
         area: ${{ fromJSON(needs.plan.outputs.rust) }}
         shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           node: "false"
           cache-key: mutants
-      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2
+      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2
         with:
           tool: cargo-mutants@27.1.0
       # Five hours, then the steps below still score and keep what it tested.
@@ -191,7 +191,7 @@ jobs:
           SHARD: ${{ matrix.shard }}
           MUTANTS_SHARD_SIZE: ${{ needs.plan.outputs.size }}
         run: sh scripts/mutants.sh "$AREA" "$SHARD"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: mutants-${{ matrix.area }}-${{ matrix.shard }}
@@ -213,7 +213,7 @@ jobs:
         area: ${{ fromJSON(needs.plan.outputs.web) }}
         shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
@@ -230,7 +230,7 @@ jobs:
           AREA: ${{ matrix.area }}
           SHARD: ${{ matrix.shard }}
         run: sh scripts/mutants.sh "$AREA" "$SHARD"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: mutants-${{ matrix.area }}-${{ matrix.shard }}
@@ -251,7 +251,7 @@ jobs:
       actions: read
       issues: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
           # The floor's file, and the card sets its areas are checked against.
@@ -261,7 +261,7 @@ jobs:
             crates/cards/src/scripts
       # Each shard's artifact in a directory of its own (mutants-<area>-<k>/<area>/), since two shards of an
       # area write the same names.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: mutants-*
           path: target/shards

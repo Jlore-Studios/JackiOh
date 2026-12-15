@@ -1,4 +1,5 @@
-//! SPEC §8.12 S+ #143 Fire Beam mk3 (R1420, R3535000, R4285001, R1852000, R430, R767000, R4154000, R4334000).
+//! SPEC §8.12 S+ #143 Fire Beam mk3 (R1420, R3535000, R4285001, R1852000, R430, R767000, R4154000, R4334000,
+//! R7203000).
 //! Equip fuses a piece into a Unit (R1086), which then takes the Activate (R1751000), a piece only if it was
 //! one (R1852001). 1 use a turn (R384, R1857003); the target is a declared enemy Unit, never a hero (R81,
 //! R1862000); the verb adds Burn, no damage (R3540000, R3544000). R3544001: Cleave puts the same Burn on each
@@ -205,10 +206,12 @@ mod tests {
         }
 
         #[test]
-        fn r4154000_the_burn_ticks_at_the_end_of_the_turn() {
+        fn r4154000_r7203000_the_burn_ticks_at_the_end_of_the_enemys_turn() {
             let mut s = beam_on(false, json!({ "field": [TOUGH] }));
             let target = s.unit_at(P2, 1).id;
             s.activate(ID, at(&target));
+            s.end_turn();
+            s.expect_stats(target.as_str(), json!({ "health": 30 }));
             s.end_turn();
             s.expect_stats(target.as_str(), json!({ "health": 30 - BURN }));
         }

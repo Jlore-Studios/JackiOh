@@ -76,6 +76,18 @@ func workflowsLinted(t *testing.T, name string) bool {
 
 var workflowsNextStep = regexp.MustCompile(`(?m)^      - `)
 
+// workflowsUses is the `uses: <action>@<version>` head of the first step in text that runs action,
+// whatever version Dependabot last pinned (#7228), so a test finds the step by the action it runs
+// and a major bump does not break it.
+func workflowsUses(t *testing.T, text, action string) string {
+	t.Helper()
+	head := regexp.MustCompile(`(?m)^      - (uses: ` + regexp.QuoteMeta(action) + `@\S+)$`).FindStringSubmatch(text)
+	if head == nil {
+		t.Fatalf("no step uses: %s", action)
+	}
+	return head[1]
+}
+
 func workflowsStep(t *testing.T, text, head string) string {
 	t.Helper()
 	start := regexp.MustCompile(`(?m)^      - ` + regexp.QuoteMeta(head) + `\n`)
@@ -630,7 +642,7 @@ func TestWorkflows_TheModelJobRestoresAndNeverSaves(t *testing.T) {
 	assertEqual(t, workflowsInput1(t, workflowsInputs(t, work, workflowsRustCache), "save-if"), "false")
 	assertIn(t, "uses: actions/cache/restore@", work)
 	assertNotRegex(t, work, `uses: actions/cache(/save)?@`)
-	for _, head := range []string{"uses: " + workflowsRustCache, "uses: actions/cache/restore@v4",
+	for _, head := range []string{"uses: " + workflowsRustCache, workflowsUses(t, work, "actions/cache/restore"),
 		"name: The night bot's build directories", "name: Only the pinned toolchain"} {
 		assertIn(t, "if: startsWith(env.PLAN_RUNS_ON, 'ubuntu-')",
 			strings.SplitN(workflowsStep(t, work, head), "\n", 2)[0], head)
@@ -1184,7 +1196,7 @@ func TestWorkflows_AQueueBuildCancelsOnlyItsOwnPullRequestsOlderBuilds(t *testin
 // was fine.
 func TestWorkflows_TheSpecFoldsTokenStopsOnlyItsPullRequest(t *testing.T) {
 	text := workflowsRead(t, "spec-fold.yml")
-	checkout := workflowsStep(t, text, "uses: actions/checkout@v4")
+	checkout := workflowsStep(t, text, workflowsUses(t, text, "actions/checkout"))
 	assertIn(t, "persist-credentials: false", checkout)
 	assertNotIn(t, "secrets.", checkout)
 	open := workflowsStep(t, text, "name: open the fold pull request")

@@ -1381,9 +1381,10 @@ fn close_finished_watchers(watchers: Vec<DuosWatcher>) {
 
 impl DuosActor {
     /// B50, R2881000: `profile_id`'s watcher socket on `seat`. A newer socket of the account replaces its
-    /// older one; SPECTATORS_PER_MATCH watchers (both seats counted) is `Full`; an AI team's seat or an
-    /// actor going away is `Closed`. Hellos are answered (R1103000), emotes relayed under `name`
-    /// (R2990000), other frames count against the malformed budget (R2609000).
+    /// older one (closed with `SEAT_TAKEN_CLOSE_CODE`, R7241000); SPECTATORS_PER_MATCH watchers (both seats
+    /// counted) is `Full`; an AI team's seat or an actor going away is `Closed`. Hellos are answered
+    /// (R1103000), emotes relayed under `name` (R2990000), other frames count against the malformed budget
+    /// (R2609000).
     pub fn attach_watcher(
         &self,
         seat: DuosSeat,
@@ -1447,9 +1448,11 @@ impl DuosActor {
         });
         let replacing = replaced.is_some();
         if let Some(previous) = replaced {
+            // R7241000: the replaced watcher stops in `elsewhere` on this code instead of
+            // reopening, as a replaced seat does (R3767000).
             previous
                 .socket
-                .close(Some(CLOSE_NORMAL), Some("replaced by a new socket"));
+                .close(Some(SEAT_TAKEN_CLOSE_CODE), Some(SEAT_TAKEN_CLOSE_REASON));
         }
         // R1107000: a watcher already in may just have had the finished game's last view.
         close_finished_watchers(done);

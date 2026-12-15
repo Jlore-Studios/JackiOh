@@ -22,7 +22,11 @@ const PHONE = { width: 390, height: 844 } as const;
 /** Minimum touch target (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md). */
 const TOUCH_TARGET_PX = 44;
 
-const account = accounts.p1;
+/**
+ * R109 refuses an account past 300 requests a minute. Since R7326001 /practice makes the shell's reads too, and
+ * specs 19 and 26 spend p1's minute just before this one in a shard, so the tutorial's account is p4 (#7360).
+ */
+const account = accounts.p4;
 
 function headers(): Record<string, string> {
   return { authorization: `Bearer ${account().token}` };

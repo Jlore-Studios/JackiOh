@@ -3,6 +3,7 @@
 // game's pools to one format. R2882000: Play today's deal starts the UTC day's deal.
 
 import { useId, useState, type FormEvent, type ReactElement } from "react";
+import { createPortal } from "react-dom";
 
 import {
   AI_DIFFICULTY,
@@ -22,13 +23,14 @@ import { LeanSetPicker } from "../game/LeanNewest.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { paths } from "../net/navigate.ts";
 import { followInApp } from "../routes/nav.tsx";
+import { useToastClearance } from "../toast/Toast.tsx";
 import { DeckPreview } from "./DeckPreview.tsx";
 import {
-  RANDOM_DECK_IDENTITY,
   deckChoiceFromValue,
   deckOptions,
   isPlayableSavedDeck,
   presetById,
+  randomDeckIdentity,
   savedDeckOf,
   savedDeckRefusal,
   type PracticeSavedDeck,
@@ -71,6 +73,8 @@ type PracticeSetupProps = {
   /** #1691: asks for the catalog again. */
   onRetryDefs?: () => void;
   onStart(choice: PracticeSetupChoice): void;
+  /** R7326001: the dock under the scrolling region for Start game; without one Start ends the form. */
+  dock?: HTMLElement | null;
 };
 
 function savedHint(saved: SavedDecks): ReactElement | null {
@@ -129,7 +133,7 @@ function previewFor(
 ): { title: string; identity: string; cards: readonly string[] | null } {
   switch (choice.kind) {
     case "random":
-      return { title: t("Random deck"), identity: t(RANDOM_DECK_IDENTITY), cards: null };
+      return { title: t("Random deck"), identity: randomDeckIdentity(), cards: null };
     case "preset": {
       const preset = presetById(choice.id);
       return preset === undefined
@@ -209,6 +213,7 @@ export function PracticeSetup({
   defsFailed,
   onRetryDefs,
   onStart,
+  dock = null,
 }: PracticeSetupProps): ReactElement {
   const [difficulty, setDifficulty] = useState<Difficulty>(initial.difficulty);
   const [deck, setDeck] = useState<string>(initial.deck);
@@ -216,6 +221,9 @@ export function PracticeSetup({
   const [format, setFormat] = useState<FormatPick>(initial.format ?? FORMAT_ALL);
   const [sandbox, setSandbox] = useState(false);
   const baseId = useId();
+  const formId = `${baseId}-form`;
+  // R7325000: the toasts' stack sits above Start's dock.
+  const clearOfToasts = useToastClearance("bottom");
 
   const savedDecks = saved.kind === "ready" ? saved.decks : null;
   const options = deckOptions(savedDecks);
@@ -239,8 +247,14 @@ export function PracticeSetup({
     onStart({ difficulty, deck: choice, leanSet: lean, format, dailyDeal: true });
   }
 
+  const start = (
+    <button type="submit" form={formId} className="practice-play button-primary" data-testid={practiceTestid.start} ref={clearOfToasts}>
+      {t("Start game")}
+    </button>
+  );
+
   return (
-    <form className="practice-setup" data-testid={practiceTestid.setup} onSubmit={submit}>
+    <form id={formId} className="practice-setup" data-testid={practiceTestid.setup} onSubmit={submit}>
       <fieldset className="practice-setup__difficulties">
         <legend className="practice-setup__legend">
           <h2 className="section-heading">{t("Choose your opponent")}</h2>
@@ -363,9 +377,7 @@ export function PracticeSetup({
           </span>
         </div>
 
-        <button type="submit" className="practice-play button-primary" data-testid={practiceTestid.start}>
-          {t("Start game")}
-        </button>
+        {dock === null ? start : createPortal(start, dock)}
       </div>
     </form>
   );

@@ -24,6 +24,7 @@ import HandHints from "./HandHints.tsx";
 import type { HandHint, HintView } from "./handHints.ts";
 import { testid, type AnimatingMap, type ClickTarget, type Highlight, type Side } from "./contract.ts";
 import { useLanding } from "./drag/landing.ts";
+import { FOCUS_HOME } from "./focusKeeper.ts";
 import { useHandSpring } from "./handSpring.ts";
 import { revealTestid } from "./reveal.ts";
 import { useSetting } from "../settings/index.ts";
@@ -208,6 +209,8 @@ export default function Hand(props: HandProps): ReactElement {
       data-hover-preview={yours ? (hoverPreviews ? "on" : "off") : undefined}
       data-marked={marked}
       aria-label={side === "you" ? t("Your hand") : t("Enemy hand")}
+      // R7363002: the keyboard's focus comes back here after a play.
+      {...(side === "you" ? { [FOCUS_HOME]: "hand" } : {})}
     >
       <span className="pile">
         <span className="pile-label">{t("Hand")}</span>

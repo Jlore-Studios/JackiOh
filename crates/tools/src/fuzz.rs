@@ -6468,6 +6468,82 @@ pub(crate) mod tests {
             assert!(text.contains(&format!("  {}", failure.signature)), "{text}");
         }
 
+        /// #7225: pins the `Wave::json` failure-object keys the queue reads.
+        #[test]
+        fn fuzz_json_failure_object_has_exactly_the_keys_the_queue_reads() {
+            const FAILURE_KEYS: [&str; 13] = [
+                "forced",
+                "handicaps",
+                "marks",
+                "message",
+                "seat",
+                "seed",
+                "signature",
+                "stage",
+                "start",
+                "step",
+                "tier",
+                "trace",
+                "turn",
+            ];
+            let trace = StepTrace::after_step(&log_of(7), &[ended(3)]);
+            let plain = failure_with(None);
+            let run_start = Failure {
+                start: StartKind::Run,
+                rotation: Some(handicap_for_seed(2).who()),
+                ..failure_with(Some(trace))
+            };
+            let wave = Wave {
+                failures: vec![plain, run_start],
+                ..play_handicap_wave(1, 2, &Forcing::default())
+            };
+            let json = wave.json();
+            let failures = json["failures"].as_array().expect("failures is a list");
+            assert_eq!(failures.len(), 2, "{json}");
+            for failure in failures {
+                let mut keys: Vec<&str> = failure
+                    .as_object()
+                    .expect("a failure is an object")
+                    .keys()
+                    .map(String::as_str)
+                    .collect();
+                keys.sort_unstable();
+                assert_eq!(keys, FAILURE_KEYS, "{failure}");
+                assert!(failure["seed"].is_u64(), "{failure}");
+                assert!(
+                    failure["message"]
+                        .as_str()
+                        .is_some_and(|message| !message.is_empty()),
+                    "{failure}"
+                );
+                assert!(
+                    failure["signature"]
+                        .as_str()
+                        .is_some_and(|signature| !signature.is_empty()),
+                    "a null signature is the same silent downgrade: {failure}"
+                );
+                assert_eq!(
+                    failure["signature"],
+                    json!(signature_of(FailureStage::Invariant, "I21 planted")),
+                    "{failure}"
+                );
+            }
+            assert!(failures[0]["trace"].is_null(), "{}", failures[0]);
+            assert!(failures[0]["handicaps"].is_null(), "{}", failures[0]);
+            assert!(failures[0]["marks"].is_null(), "{}", failures[0]);
+            assert!(failures[0]["tier"].is_null(), "{}", failures[0]);
+            assert!(failures[0]["seat"].is_null(), "{}", failures[0]);
+            let traced = &failures[1]["trace"];
+            assert!(traced.is_object(), "{}", failures[1]);
+            for key in ["label", "eventCount", "events", "elided"] {
+                assert!(traced.get(key).is_some(), "no `{key}` in {}", failures[1]);
+            }
+            assert!(!failures[1]["handicaps"].is_null(), "{}", failures[1]);
+            assert!(!failures[1]["marks"].is_null(), "{}", failures[1]);
+            assert!(failures[1]["tier"].is_string(), "{}", failures[1]);
+            assert!(failures[1]["seat"].is_string(), "{}", failures[1]);
+        }
+
         #[test]
         fn the_regress_failure_line_prints_the_trace_when_there_is_one() {
             let record = sound(1);
@@ -7712,6 +7788,51 @@ pub(crate) mod tests {
             assert_ne!(
                 replayed.hash, other.hash,
                 "replay_record ignored the literal pinned last boards"
+            );
+        }
+
+        #[test]
+        fn a_corpus_record_replays_its_pinned_glitch_boards() {
+            register_all();
+            let seed = first_seed_drawing(StartKind::GlitchBoards);
+            let pinned = (
+                vec![LastBoardEntry {
+                    def_id: BOARD_POOL[0].clone(),
+                    radiant: false,
+                }],
+                vec![LastBoardEntry {
+                    def_id: BOARD_POOL[1].clone(),
+                    radiant: true,
+                }],
+            );
+            let record = CorpusRecord {
+                start: StartKind::GlitchBoards,
+                glitch_boards: Some(pinned.clone()),
+                ..super::fuzz_regression_corpus::sound(seed)
+            };
+            assert_eq!(lint_record(&record), Vec::<String>::new());
+            assert_ne!(
+                record.glitch_boards,
+                GameSetup::gate(seed)
+                    .create_options(record.decks.clone())
+                    .glitch_boards,
+                "the fixture must differ from the board this seed draws today"
+            );
+            let replayed = replay_record(&record).unwrap_or_else(|failure| panic!("{}", failure.message));
+            assert_eq!(replayed.start, StartKind::GlitchBoards);
+            assert_eq!(
+                replayed.hash,
+                replay_record(&record)
+                    .unwrap_or_else(|failure| panic!("{}", failure.message))
+                    .hash
+            );
+            let mut other = record.clone();
+            other.glitch_boards = Some((pinned.1, pinned.0));
+            assert_eq!(lint_record(&other), Vec::<String>::new());
+            let other = replay_record(&other).unwrap_or_else(|failure| panic!("{}", failure.message));
+            assert_ne!(
+                replayed.hash, other.hash,
+                "replay_record ignored the literal pinned glitch boards"
             );
         }
     }

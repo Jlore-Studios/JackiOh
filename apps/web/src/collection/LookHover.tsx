@@ -7,8 +7,7 @@ import type { CardDef } from "@jackioh/shared";
 import { readerName } from "../cards/chinese.ts";
 import { HOVER_DELAY_MS } from "../cards/inspect/constants.ts";
 import { placePreview, rectOf, type Rect } from "../cards/inspect/placement.ts";
-import { readCardSettings } from "../cards/settings.ts";
-import { readSettings as readPanelSettings } from "../settings/store.ts";
+import { hoverAllowed, hoverPointer } from "../cards/inspect/hoverGate.ts";
 import { collectionTestid as T } from "./collection.ts";
 import LookViews, { LooksButton, PreviewButton, RadiantToggle } from "./LookViews.tsx";
 
@@ -38,15 +37,6 @@ export type LookHover = {
 };
 
 type Timer = ReturnType<typeof setTimeout>;
-
-/** Both switches that govern the board's hover preview, read now (timers outlive a render). */
-function hoverAllowed(): boolean {
-  return readCardSettings().hoverPreviews && readPanelSettings().hoverPreviews;
-}
-
-function hoverPointer(pointerType: string): boolean {
-  return pointerType === "" || pointerType === "mouse" || pointerType === "pen";
-}
 
 /** Focus the keyboard brought (a click's is not), read in a try/catch for an engine without `:focus-visible`. */
 function focusedByKeyboard(element: Element): boolean {

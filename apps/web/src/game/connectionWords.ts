@@ -26,8 +26,8 @@ export function watchersWords(count: number): string {
   return count === 1 ? t("A friend is watching") : t("{count} friends are watching", { count: formatNumber(count) });
 }
 
-/** The watch socket's states: the match socket's minus the mid-game ones, since a watcher only opens, waits or gives up. */
-export type WatchConnection = "connecting" | "open" | "closed" | "refused";
+/** The watch socket's states: the match socket's minus the mid-game ones, since a watcher only opens, waits or gives up — plus R7241000's `elsewhere`, when another tab or device took the watch. */
+export type WatchConnection = "connecting" | "open" | "closed" | "refused" | "elsewhere";
 
 /**
  * The connection in a watcher's words: `connecting` is the first open until a drop is seen (#7038).
@@ -44,5 +44,7 @@ export function watchConnectionWords(connection: WatchConnection, everDropped: b
       return connectionWords("closed");
     case "refused":
       return t("This game can't be watched");
+    case "elsewhere":
+      return connectionWords("elsewhere");
   }
 }

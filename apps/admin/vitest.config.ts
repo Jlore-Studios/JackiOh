@@ -9,7 +9,8 @@ export default defineConfig({
     globals: false,
     setupFiles: ["./src/test/setup.ts"],
     // The page's tests (src/), the Worker's (worker/, node environment), and wrangler.jsonc's and
-    // the build's (wrangler.test.ts, headers.test.ts, build.test.ts).
+    // the build's (wrangler.test.ts, headers.test.ts, build.test.ts), and the workflows the pipeline route
+    // reads (pipeline-sources.test.ts).
     include: ["src/**/*.test.{ts,tsx}", "worker/**/*.test.ts", "*.test.ts"],
   },
 });

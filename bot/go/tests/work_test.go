@@ -176,12 +176,13 @@ func TestWork_TheCommittedChecks(t *testing.T) {
 		runs[g.Name] = g.Run
 	}
 	assertEqual(t, machine, map[string]bool{"rustfmt": true, "catalog": true, "patches": true,
-		"rulings": true, "clippy": false, "cargo tests": false, "web tests": false})
-	// The night box's checks build only the CLI their three checks share; clippy, the tests and the
-	// WASM module the web's tests load compile far more, on GitHub's runners.
+		"rulings": true, "comments": true, "clippy": false, "cargo tests": false, "web tests": false})
+	// The night box's checks build only the CLI their four checks share; clippy, the tests and the
+	// WASM module the web's tests load compile far more, on GitHub's runners. The comment ratchet is
+	// one of them: in three days to 2026-12-14 it failed 83 CI runs that pushed before running it.
 	assertEqual(t, runs["rustfmt"], "cargo fmt --check")
 	for _, c := range [][2]string{{"catalog", "catalog check"}, {"patches", "patches check"},
-		{"rulings", "spec check"}} {
+		{"rulings", "spec check"}, {"comments", "comments check"}} {
 		assertEqual(t, runs[c[0]], "cargo jackioh "+c[1])
 	}
 	assertEqual(t, runs["clippy"], "cargo clippy --workspace --all-targets -- -D warnings")

@@ -83,14 +83,15 @@ describe("R388 the /patch-notes route", () => {
     expect(screen.getByTestId("nav-back")).toBeInTheDocument();
   });
 
-  it("R3223000 the page has one visible h1, the PageTitle, which names its main region", () => {
+  it("R3223000 R7363000 the page has one visible h1, the PageTitle, which names its region inside the shell's main", () => {
     render(
       <PatchSourceProvider source={fixtureSource()}>
         <PatchNotesRoute />
       </PatchSourceProvider>,
     );
     const title = expectOnePageTitle("Patch notes");
-    expect(screen.getByRole("main")).toHaveAttribute("aria-labelledby", title.id);
+    expect(screen.getByRole("region", { name: "Patch notes" })).toHaveAttribute("aria-labelledby", title.id);
+    expect(screen.queryByRole("main")).toBeNull();
   });
 
   it("R388 the site footer links it on the landing page and the sign-in screen, and opens it in place", async () => {

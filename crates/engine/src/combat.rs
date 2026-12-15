@@ -258,11 +258,18 @@ pub fn exertion_unspent(state: &GameState, unit: &CardInstance, kind: ExertionKi
     exertion_unspent_in(&AuraTable::per_read(state), unit, kind)
 }
 
+/// R636: the attacks a Unit has left this turn, `attacks_per_turn_in` less those made, never below 0 (a
+/// Windfury lost after its second attack leaves none, not minus one).
+pub(crate) fn attacks_left_in(auras: &AuraTable<'_>, unit: &CardInstance) -> i32 {
+    let spent = &unit.exertion;
+    let attacks = spent.attacks.unwrap_or(if spent.attacked { 1 } else { 0 });
+    (attacks_per_turn_in(auras, unit) - attacks).max(0)
+}
+
 pub fn exertion_unspent_in(auras: &AuraTable<'_>, unit: &CardInstance, kind: ExertionKind) -> bool {
     let spent = &unit.exertion;
     if kind == ExertionKind::Attack {
-        let attacks = spent.attacks.unwrap_or(if spent.attacked { 1 } else { 0 });
-        if attacks >= attacks_per_turn_in(auras, unit) {
+        if attacks_left_in(auras, unit) <= 0 {
             return false;
         }
         return has_two_exertions(auras, unit) || !spent.switched;
@@ -509,14 +516,19 @@ pub fn obeys_taunt_wall(state: &GameState, enemy: PlayerId, target: &CardInstanc
     let auras = AuraTable::per_read(state);
     let wall: Vec<&CardInstance> = crate::zones::active_units_of(state, enemy)
         .into_iter()
-        .filter(|unit| {
-            !carried_out_of_combat(state, unit)
-                && !crate::slumber::is_slumbering(unit)
-                && has_keyword(&auras.unit_view(unit).keywords, KeywordKind::Taunt)
-                && !crate::restrictions::no_attack_may_name(&auras, unit)
-        })
+        .filter(|unit| walls_any_attacker(&auras, unit))
         .collect();
     wall.is_empty() || wall.iter().any(|unit| unit.id == target.id)
+}
+
+/// §4.2 step 3, read with no attacker: whether `unit`'s Taunt could bind some attack. Not carried (R446), not
+/// Dormant, Taunt through the layers, and nameable by an attack (R3551003, R3543002). `obeys_taunt_wall` and
+/// the scorer's Charge body read it; `taunt_wall` adds the attacker's own restrictions.
+pub(crate) fn walls_any_attacker(auras: &AuraTable<'_>, unit: &CardInstance) -> bool {
+    !carried_out_of_combat(auras.state(), unit)
+        && !crate::slumber::is_slumbering(unit)
+        && auras.unit_has(unit, KeywordKind::Taunt)
+        && !crate::restrictions::no_attack_may_name(auras, unit)
 }
 
 /// §4.2 steps 1 to 3's refusal, shared by the `attack` action and `attack_targets` so they agree.

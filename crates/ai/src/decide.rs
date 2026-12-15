@@ -28,7 +28,7 @@ use jackioh_engine::{
     PromptOption, Rng, active_units_of, mulligan_prompt_for, reduce_unpiloted,
 };
 
-use crate::candidates::candidate_actions;
+use crate::candidates::{candidate_actions, lethal_candidate_actions};
 use crate::config::{
     AI_EVAL, AI_FINALIST_RESERVE_DIVISOR, AI_KY_COMPETITION_ACCURACY, AI_KY_COMPETITION_RADIANT_ACCURACY,
     AI_KY_TEST_ACCURACY, AI_LOST_EXTRA_WORLDS, AI_MULLIGAN, AI_MULLIGAN_CURVE, AI_REPLY, AI_SEARCH,
@@ -611,14 +611,19 @@ fn plan(
         return Plan::immediate(answer, DecisionReason::Prompt);
     }
 
-    // 4. Forced. Every determinization shares one read-only part (det_ground).
+    // 4. Forced. Every determinization shares one read-only part (det_ground). An owed sale waits for
+    // step 5 (R7234000).
     let ground = det_ground(&public, seat);
     let probe = probe_world(&public, seat, &ground);
     scratch.candidates = candidate_actions(&probe, seat, Prices::NONE);
+    let mut deferred_forced: Option<ActionBody> = None;
     if scratch.candidates.len() == 1
         && let Some(only) = scratch.candidates.first()
     {
-        return Plan::immediate(only.clone(), DecisionReason::Forced);
+        if lethal_candidate_actions(&probe, seat, Prices::NONE).len() == 1 {
+            return Plan::immediate(only.clone(), DecisionReason::Forced);
+        }
+        deferred_forced = Some(only.clone());
     }
 
     // Fat states get fewer nodes (R186); the searched section (solver, beam, replies) shares one
@@ -680,6 +685,10 @@ fn plan(
                 runners_up: Vec::new(),
             };
         }
+    }
+    // R7234000: no lethal, so the owed sale.
+    if let Some(only) = deferred_forced {
+        return Plan::immediate(only, DecisionReason::Forced);
     }
 
     // 6. The beam on determinization 0, keeping back enough to score the finalists on every world.

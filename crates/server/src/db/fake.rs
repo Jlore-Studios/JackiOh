@@ -1763,6 +1763,23 @@ pub fn tickets_open_for_profile(f: &mut FakeTx<'_>, profile_id: &str) -> Result<
         .cloned())
 }
 
+pub fn tickets_open_for_many(
+    f: &mut FakeTx<'_>,
+    profile_ids: &[&str],
+) -> Result<Vec<Option<Ticket>>, StoreError> {
+    call(f, "tickets.openForMany")?;
+    let tickets = &f.tables().tickets;
+    Ok(profile_ids
+        .iter()
+        .map(|profile_id| {
+            tickets
+                .iter()
+                .find(|ticket| ticket.profile_id == *profile_id && ticket.status == TicketStatus::Open)
+                .cloned()
+        })
+        .collect())
+}
+
 pub fn tickets_list_open(f: &mut FakeTx<'_>) -> Result<Vec<Ticket>, StoreError> {
     call(f, "tickets.listOpen")?;
     let mut rows: Vec<Ticket> = f
@@ -4165,6 +4182,39 @@ pub fn results_recent_opponents(
         .collect())
 }
 
+pub fn results_recent_opponents_many(
+    f: &mut FakeTx<'_>,
+    profile_ids: &[&str],
+    limit: usize,
+) -> Result<Vec<Vec<String>>, StoreError> {
+    call(f, "results.recentOpponentsMany")?;
+    let results = &f.tables().results;
+    Ok(profile_ids
+        .iter()
+        .map(|profile_id| {
+            let mut mine: Vec<&ResultRow> = results
+                .iter()
+                .filter(|row| row.players.0 == *profile_id || row.players.1 == *profile_id)
+                .collect();
+            mine.sort_by(|a, b| {
+                b.ended_at
+                    .cmp(&a.ended_at)
+                    .then_with(|| b.match_id.cmp(&a.match_id))
+            });
+            mine.into_iter()
+                .take(limit)
+                .map(|row| {
+                    if row.players.0 == *profile_id {
+                        row.players.1.clone()
+                    } else {
+                        row.players.0.clone()
+                    }
+                })
+                .collect()
+        })
+        .collect())
+}
+
 /// R1454: distinct people (no bot or deleted account) on a result ended at or after `since`.
 pub fn results_count_active_humans(f: &mut FakeTx<'_>, since: i64) -> Result<i64, StoreError> {
     call(f, "results.countActiveHumans")?;
@@ -5163,6 +5213,15 @@ fn check_daily_days(table: &str, days: i32) -> Result<(), StoreError> {
     }
 }
 
+/// The ids Postgres's uuid filter keeps, plus the fake's own non-uuid profile ids.
+fn batch_profile_ids(tables: &FakeTables, profile_ids: &[String]) -> IndexSet<String> {
+    profile_ids
+        .iter()
+        .filter(|id| crate::auth::is_uuid(id) || tables.profiles.iter().any(|row| &row.id == *id))
+        .cloned()
+        .collect()
+}
+
 /// `daily_notify.profile_id` and `push_subscriptions.profile_id` reference the profile.
 fn check_daily_profile(tables: &FakeTables, table: &str, profile_id: &str) -> Result<(), StoreError> {
     if tables.profiles.iter().any(|row| row.id == profile_id) {
@@ -5616,6 +5675,20 @@ pub fn daily_notify_get(f: &mut FakeTx<'_>, profile_id: &str) -> Result<DailyNot
     Ok(daily_notify_row(f.tables(), profile_id)?.clone())
 }
 
+/// [`daily_notify_get`] for every id in one call; a missing profile errors.
+pub fn daily_notify_get_many(
+    f: &mut FakeTx<'_>,
+    profile_ids: &[String],
+) -> Result<IndexMap<String, DailyNotifyRow>, StoreError> {
+    call(f, "dailyNotify.getMany")?;
+    let ids = batch_profile_ids(f.tables(), profile_ids);
+    let mut out = IndexMap::new();
+    for id in &ids {
+        out.insert(id.clone(), daily_notify_row(f.tables(), id)?.clone());
+    }
+    Ok(out)
+}
+
 pub fn daily_notify_put(
     f: &mut FakeTx<'_>,
     profile_id: &str,
@@ -5726,6 +5799,31 @@ pub fn push_subs_of(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Vec<PushSubR
         .collect();
     rows.sort_by(|a, b| (a.created_at, &a.id).cmp(&(b.created_at, &b.id)));
     Ok(rows)
+}
+
+/// [`push_subs_of`] for every kept id in one call.
+pub fn push_subs_of_many(
+    f: &mut FakeTx<'_>,
+    profile_ids: &[String],
+) -> Result<IndexMap<String, Vec<PushSubRow>>, StoreError> {
+    call(f, "pushSubs.ofMany")?;
+    let ids = batch_profile_ids(f.tables(), profile_ids);
+    let mut out: IndexMap<String, Vec<PushSubRow>> = ids.iter().map(|id| (id.clone(), Vec::new())).collect();
+    let mut rows: Vec<PushSubRow> = f
+        .tables()
+        .daily
+        .push_subs
+        .iter()
+        .filter(|row| out.contains_key(row.profile_id.as_str()))
+        .cloned()
+        .collect();
+    rows.sort_by(|a, b| (a.created_at, &a.id).cmp(&(b.created_at, &b.id)));
+    for row in rows {
+        if let Some(entry) = out.get_mut(row.profile_id.as_str()) {
+            entry.push(row);
+        }
+    }
+    Ok(out)
 }
 
 pub fn push_subs_delete(

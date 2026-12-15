@@ -4054,6 +4054,43 @@ pub async fn tickets_open_for_profile(
         .transpose()
 }
 
+pub async fn tickets_open_for_many(
+    t: &mut PgTx<'_>,
+    profile_ids: &[&str],
+) -> Result<Vec<Option<Ticket>>, StoreError> {
+    let known: Vec<String> = profile_ids
+        .iter()
+        .filter(|id| is_uuid(id))
+        .map(|id| id.to_ascii_lowercase())
+        .collect();
+    if known.is_empty() {
+        return Ok(vec![None; profile_ids.len()]);
+    }
+    run_as(t, None).await?;
+    let rows = sqlx::query(concat!(
+        "select ",
+        ticket_columns!(),
+        " from public.tickets
+          where profile_id = any($1::uuid[]) and status = 'queued'"
+    ))
+    .bind(known)
+    .fetch_all(&mut **t)
+    .await
+    .map_err(db_error)?;
+    let open = rows
+        .iter()
+        .map(|row| TicketRow::read(row).and_then(to_ticket))
+        .collect::<Result<Vec<Ticket>, StoreError>>()?;
+    Ok(profile_ids
+        .iter()
+        .map(|id| {
+            open.iter()
+                .find(|ticket| ticket.profile_id.eq_ignore_ascii_case(id))
+                .cloned()
+        })
+        .collect())
+}
+
 pub async fn tickets_list_open(t: &mut PgTx<'_>) -> Result<Vec<Ticket>, StoreError> {
     run_as(t, None).await?;
     let rows = sqlx::query(concat!(
@@ -7615,6 +7652,54 @@ pub async fn results_recent_opponents(
         .collect()
 }
 
+pub async fn results_recent_opponents_many(
+    t: &mut PgTx<'_>,
+    profile_ids: &[&str],
+    limit: usize,
+) -> Result<Vec<Vec<String>>, StoreError> {
+    let known: Vec<String> = profile_ids
+        .iter()
+        .filter(|id| is_uuid(id))
+        .map(|id| id.to_ascii_lowercase())
+        .collect::<BTreeSet<String>>()
+        .into_iter()
+        .collect();
+    if known.is_empty() {
+        return Ok(vec![Vec::new(); profile_ids.len()]);
+    }
+    run_as(t, None).await?;
+    let rows = sqlx::query(
+        "select p.id as profile_id, r.opponent
+           from unnest($1::uuid[]) as p(id)
+          cross join lateral (
+                select case when x.p1_profile_id = p.id then x.p2_profile_id else x.p1_profile_id end
+                         as opponent,
+                       row_number() over (order by x.ended_at desc, x.match_id desc) as rank
+                  from public.results x
+                 where x.p1_profile_id = p.id or x.p2_profile_id = p.id
+                 order by x.ended_at desc, x.match_id desc
+                 limit $2::bigint
+               ) r
+          order by p.id, r.rank",
+    )
+    .bind(known)
+    .bind(i64::try_from(limit).unwrap_or(i64::MAX))
+    .fetch_all(&mut **t)
+    .await
+    .map_err(db_error)?;
+    let mut found: std::collections::BTreeMap<String, Vec<String>> = std::collections::BTreeMap::new();
+    for row in &rows {
+        found
+            .entry(uuid_text(row, "profile_id")?)
+            .or_default()
+            .push(uuid_text_or_null(row, "opponent")?.unwrap_or_default());
+    }
+    Ok(profile_ids
+        .iter()
+        .map(|id| found.get(&id.to_ascii_lowercase()).cloned().unwrap_or_default())
+        .collect())
+}
+
 /// R1454: as `Tx::results_count_active_humans`; a deleted account is no person.
 pub async fn results_count_active_humans(t: &mut PgTx<'_>, since: i64) -> Result<i64, StoreError> {
     run_as(t, None).await?;
@@ -9963,6 +10048,48 @@ pub async fn daily_notify_get(t: &mut PgTx<'_>, profile_id: &str) -> Result<Dail
     daily_notify_of(&row)
 }
 
+/// [`daily_notify_get`] for every id: one insert-if-missing, one select. Non-uuid ids are skipped.
+pub async fn daily_notify_get_many(
+    t: &mut PgTx<'_>,
+    profile_ids: &[String],
+) -> Result<IndexMap<String, DailyNotifyRow>, StoreError> {
+    let seen: IndexSet<String> = profile_ids.iter().filter(|id| is_uuid(id)).cloned().collect();
+    let ids: Vec<String> = seen.into_iter().collect();
+    if ids.is_empty() {
+        return Ok(IndexMap::new());
+    }
+    run_as(t, None).await?;
+    sqlx::query(
+        "insert into public.daily_notify (profile_id) select unnest($1::uuid[])
+         on conflict (profile_id) do nothing",
+    )
+    .bind(&ids)
+    .execute(&mut **t)
+    .await
+    .map_err(db_error)?;
+    let rows = sqlx::query(concat!(
+        "select ",
+        daily_notify_columns!(),
+        " from public.daily_notify where profile_id = any($1::uuid[])"
+    ))
+    .bind(&ids)
+    .fetch_all(&mut **t)
+    .await
+    .map_err(db_error)?;
+    let mut by_id: IndexMap<String, DailyNotifyRow> = IndexMap::new();
+    for row in &rows {
+        let notify = daily_notify_of(row)?;
+        by_id.insert(notify.profile_id.clone(), notify);
+    }
+    let mut out: IndexMap<String, DailyNotifyRow> = IndexMap::new();
+    for id in &ids {
+        if let Some(row) = by_id.shift_remove(id) {
+            out.insert(id.clone(), row);
+        }
+    }
+    Ok(out)
+}
+
 pub async fn daily_notify_put(
     t: &mut PgTx<'_>,
     profile_id: &str,
@@ -10093,6 +10220,36 @@ pub async fn push_subs_of(t: &mut PgTx<'_>, profile_id: &str) -> Result<Vec<Push
     .await
     .map_err(db_error)?;
     rows.iter().map(push_sub_of).collect()
+}
+
+/// [`push_subs_of`] for every uuid in one select; non-uuid ids are skipped.
+pub async fn push_subs_of_many(
+    t: &mut PgTx<'_>,
+    profile_ids: &[String],
+) -> Result<IndexMap<String, Vec<PushSubRow>>, StoreError> {
+    let seen: IndexSet<String> = profile_ids.iter().filter(|id| is_uuid(id)).cloned().collect();
+    let ids: Vec<String> = seen.into_iter().collect();
+    if ids.is_empty() {
+        return Ok(IndexMap::new());
+    }
+    run_as(t, None).await?;
+    let rows = sqlx::query(concat!(
+        "select ",
+        push_sub_columns!(),
+        " from public.push_subscriptions where profile_id = any($1::uuid[]) order by created_at, id"
+    ))
+    .bind(&ids)
+    .fetch_all(&mut **t)
+    .await
+    .map_err(db_error)?;
+    let mut out: IndexMap<String, Vec<PushSubRow>> = ids.iter().map(|id| (id.clone(), Vec::new())).collect();
+    for row in &rows {
+        let sub = push_sub_of(row)?;
+        if let Some(entry) = out.get_mut(&sub.profile_id) {
+            entry.push(sub);
+        }
+    }
+    Ok(out)
 }
 
 pub async fn push_subs_delete(

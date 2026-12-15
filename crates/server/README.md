@@ -391,8 +391,8 @@ takes the seat and the first is closed with `SEAT_TAKEN_CLOSE_CODE` (4412, R3767
 reconnects on; a watcher's replacement stays 1000. A socket already closed when it reaches a seat
 (`/ws/match` or `/ws/duos`) takes none — the seat keeps what it held and no other socket is closed —
 and one that drops while it is being seated starts the seat's grace like any other drop (R744, R3767000). The token comes from an offered
-`jackioh.bearer.` subprotocol, its UTF-8 in base64url without padding (R1379000; `?token=` only when
-none is offered, for the previous day's client); only `jackioh.v1` is echoed, and `/ws/duos`,
+`jackioh.bearer.` subprotocol, its UTF-8 in base64url without padding (R1379000; a `?token=` in the
+address is never read, #7257); only `jackioh.v1` is echoed, and `/ws/duos`,
 `/ws/watch` and `/ws/social` read the token the same way. The message union is `actor/protocol.rs`:
 the client sends `hello` and `action`, the server sends `hello`, `view`, `ack`, `error`, `prompt` and
 `clock` (a seat's `view` carries `forecast`, the engine's forecast of that seat's attacks, R3477000; a
@@ -1736,6 +1736,17 @@ refuses an id this build does not know rather than read it as `'all'`. A daily s
 `daily_invites.choice`, read by the seek's peek and claim. `tests/sql/64_formats.sql` holds the checks and a
 re-apply.
 
+Migration 0115 only adds `notifications_lobby_invite_subject_idx` (#7238, R5476000), `(subject)` partial on
+`kind = 'lobbyInvite'`, for the read that finds a lobby's invited friends when its host closes it or starts its
+game (`notifications::store::INVITEES_SQL`, from `lobby::tell_invite_gone`). 0093's indexes all lead with
+`profile_id`, `actor_id` or `created_at`, so that read walked every account's feed. The index is partial on the
+query's literal `kind`, so a generic plan matches it too, and the query compares with `subject = $1` rather than
+`is not distinct from`, which is no btree operator; the bound lobby code is never null, so both keep the same
+rows. Only lobby-invite inserts pay to write it, and its build holds writes to `notifications` (no
+`concurrently`: the runner applies each file in a transaction) for as long as it takes over those few rows.
+`tests/sql/01_schema_invariants.sql` CHECK 32 holds the index to its shape and the read's plan to a seek on
+`subject`, and `tests/store/notifications_plans.rs` holds the read's generic plan to the same seek.
+
 ## Tests
 
 ```
@@ -1775,6 +1786,7 @@ what `tests/db/run.sh` sets, so a change to the store goes there. RLS and trigge
 real Postgres, so only the three Docker suites check them (CI's `db` job).
 `tests/store/stats_plans.rs` seeds the statistics' tables and holds each read's generic plan to its key (R5369000).
 `tests/store/admin_plans.rs` does the same for the dev dashboard's player search and an account's matches (R6080000).
+`tests/store/notifications_plans.rs` does the same for a lobby's invitees (R5476000).
 
 `actor::perf` (#3429) plays random-policy matches at once through the actor on the in-memory store, on
 a runtime of `SERVER_PERF_WORKER_THREADS` workers. Daily, `perf_server_holds_its_budgets` holds the
@@ -1797,9 +1809,8 @@ the card and deck slot cosmetics, the full arts and the portraits, the registry 
   states a number (CLAUDE.md rule 9).
 - Logs are `tracing` JSON lines to stdout with stable `event` names (`server.listening`,
   `api.forwarded_for`, `match.fold.errors`, `game.record.failed`, …).
-- A socket's address carries no secret in a log: no line holds a request's query. The `?token=` fallback
-  (R1379000) logs `ws.upgrade.query_token` with the path alone, one line per use, which counts what is left
-  of the previous client (#4017).
+- A socket's address carries no secret in a log: no line holds a request's query (#4017), and the server
+  reads no credential from it (R1379000, #7257).
 - Anything the spec does not decide is marked `// NOT IN SPEC:` where it is decided.
 - Symmetric encryption is an AEAD (AES-GCM or ChaCha20-Poly1305, through `ring`), never CBC or another
   bare block mode, whose padding errors decrypt a ciphertext byte by byte; today Web Push's

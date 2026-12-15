@@ -14,6 +14,7 @@ pub mod match_export;
 pub mod migrations_pinned;
 pub mod mint_code;
 pub mod moderate;
+pub mod notifications_plans;
 pub mod payout_race;
 pub mod player_stats_plans;
 pub mod postgres;

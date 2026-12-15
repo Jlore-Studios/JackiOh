@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TOTP_CODE_FORMAT } from "@jackioh/server-config";
+import { formatNumber } from "../i18n/i18n.ts";
 import { AUTH_MESSAGES, AUTH_NOTICES } from "../net/auth.ts";
 import { SESSION_STORAGE_KEY, readSession, writeSession } from "../net/session.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
@@ -162,6 +163,10 @@ describe("R665 turning two-step sign-in on and off", () => {
     const { container } = render(<TwoStepSettings token={TOKEN} />);
     fireEvent.click(await screen.findByTestId(twoStepTestid.start));
     await screen.findByTestId(twoStepTestid.qr);
+    // The setup hint names the code length from the server's TOTP_CODE_FORMAT, not a restated digit.
+    expect(
+      screen.getByText(`Then type the ${formatNumber(TOTP_CODE_FORMAT.length)}-digit code it shows.`, { exact: false }),
+    ).toBeInTheDocument();
 
     expect(container.querySelectorAll("input")).toHaveLength(1);
     const input = screen.getByTestId(twoStepTestid.code);

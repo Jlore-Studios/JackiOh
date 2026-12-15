@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { INSPECT_LIST_CARD, INSPECT_LIST_COUNT, INSPECT_LIST_HOVER, INSPECT_LIST_SHEET, closeInspect } from "../cards/index.ts";
 import { HOVER_DELAY_MS } from "../cards/inspect/index.ts";
 import { DeckPreview } from "../practice/DeckPreview.tsx";
-import { RANDOM_DECK_IDENTITY } from "../practice/decks.ts";
+import { randomDeckIdentity } from "../practice/decks.ts";
 import { practiceTestid } from "../practice/testids.ts";
 import { __resetSettingsForTests } from "../settings/store.ts";
 import { renderBoard } from "../test/board.tsx";
@@ -99,10 +99,10 @@ describe("R433 a dealt deck lists only the cards its owner has been shown", () =
 
   it("R433 before the game, practice's preview of its random deck names no card, however much of the catalog it holds", () => {
     const defs: CardDefs = CATALOG;
-    render(<DeckPreview title="Random deck" identity={RANDOM_DECK_IDENTITY} cards={null} defs={defs} defsFailed={false} />);
+    render(<DeckPreview title="Random deck" identity={randomDeckIdentity()} cards={null} defs={defs} defsFailed={false} />);
     const preview = screen.getByTestId(practiceTestid.deckPreview);
     expect(preview).toHaveTextContent("Random deck");
-    expect(preview).toHaveTextContent(RANDOM_DECK_IDENTITY);
+    expect(preview).toHaveTextContent(randomDeckIdentity());
     expect(screen.queryByTestId(practiceTestid.deckCurve)).toBeNull();
     expect(preview.querySelectorAll('[data-testid^="practice-deck-card-"]')).toHaveLength(0);
     expect(within(preview).queryByRole("list")).toBeNull();

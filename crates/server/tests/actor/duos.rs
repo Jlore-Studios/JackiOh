@@ -22,7 +22,8 @@ use jackioh_server::config::{
     DISCONNECT_GRACE_MS, DUOS_AI_STEP_DELAY_MS, DUOS_MULLIGAN_CLOCK_MS, DUOS_ROUND_CLOCK_MS, JLORE_COOP_LOSS,
     JLORE_GAMES_DAILY_CAP, MALFORMED_FRAMES_PER_WINDOW, MATCH_ACTIONS_PER_SECOND, MATCH_CEILING_MS,
     MATCH_SERVER_ACTION_RETRY_MS, MAX_SAVED_DECKS, PING_RATE_LIMIT, PING_RATE_WINDOW_MS,
-    REJECTION_ALERT_THRESHOLD, REJECTION_ALERT_WINDOW_MS, REMATCH_OFFER_TTL_MS, WATCH_HELLO_INTERVAL_MS,
+    REJECTION_ALERT_THRESHOLD, REJECTION_ALERT_WINDOW_MS, REMATCH_OFFER_TTL_MS, SEAT_TAKEN_CLOSE_CODE,
+    WATCH_HELLO_INTERVAL_MS,
 };
 use jackioh_server::db::store::CollectionEntry;
 use jackioh_server::duos::registry;
@@ -2334,7 +2335,7 @@ mod r835000_r835002_the_abuse_guards {
 
 mod r1379000_the_credential_on_the_handshake {
     //! R1379000: co-op seat offers token as `jackioh.bearer.` subprotocol; answered `jackioh.v1`.
-    //! Missing credential is R148 4401; renewed token seats (R1115000); `?token=` fallback kept.
+    //! Missing credential is R148 4401; renewed token seats (R1115000); a `?token=` is never read (#7257).
     use super::*;
 
     #[tokio::test(start_paused = true)]
@@ -2371,15 +2372,18 @@ mod r1379000_the_credential_on_the_handshake {
         h.seat(&h.host).await;
     }
 
+    /// #7257: a valid `?token=` beside no offered credential seats nothing.
     #[tokio::test(start_paused = true)]
-    async fn r1379000_the_previous_clients_query_token_still_seats_a_socket_that_offers_no_credential() {
+    async fn r1379000_a_query_token_without_an_offered_credential_is_refused_with_4401() {
         let h = duos("easy").await;
         let address = format!("{DUOS_PATH}?token={}", encode_query(&h.host.token));
-        let (client, protocol) = h.served.connect_offering(&address, &[]).await;
-        assert_eq!(protocol, None);
-        client.send_json(hello(&h.match_id)).await;
-        let view = client.wait_for(0, PROMPTLY, |frame| frame["type"] == "view").await;
-        assert!(view.is_some(), "{:?}", client.frames());
+        for offer in [&[][..], &[WS_SUBPROTOCOL][..]] {
+            let (client, protocol) = h.served.connect_offering(&address, offer).await;
+            let echoed = (!offer.is_empty()).then_some(WS_SUBPROTOCOL);
+            assert_eq!(protocol.as_deref(), echoed, "{offer:?}");
+            client.send_json(hello(&h.match_id)).await;
+            assert_refused_for_its_sign_in(&client, &h.host.token).await;
+        }
     }
 }
 
@@ -2756,6 +2760,23 @@ mod r2881000_watching_a_coop_game {
         }
         assert_eq!(counts(&a1).last(), Some(&json!(SPECTATORS_PER_MATCH)));
         assert_eq!(registry(&h.app).watcher_count(&h.match_id), SPECTATORS_PER_MATCH);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r7241000_a_second_watch_socket_of_the_account_closes_the_first_with_seat_taken() {
+        // R7241000: a co-op watcher's replacement closes with `SEAT_TAKEN_CLOSE_CODE`, as a 1v1
+        // watcher's does, so the older tab stops instead of reopening (R3767000's loop).
+        let h = duos("easy").await;
+        let _a1 = h.seat(&h.host).await;
+        let _a2 = h.seat(&h.guest).await;
+        let fan = account(&h.app, 4, "Fay").await;
+        befriend(&h.app, &fan, &h.host).await;
+        let first = watch(&h, &fan, &h.host).await;
+        assert_admitted(&first);
+        let second = watch(&h, &fan, &h.host).await;
+        assert_eq!(first.wait_closed(PROMPTLY).await, Some(SEAT_TAKEN_CLOSE_CODE), "replaced");
+        assert_admitted(&second);
+        assert_eq!(registry(&h.app).watcher_count(&h.match_id), 1, "one socket of the account watches");
     }
 
     #[tokio::test(start_paused = true)]

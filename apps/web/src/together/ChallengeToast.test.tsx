@@ -619,7 +619,8 @@ describe("R3729002 Later and the inbox", () => {
         </>,
       );
       const later = await screen.findByTestId(challengeToastTestid.later, undefined, SOON);
-      expect(later).toHaveTextContent("Later");
+      // R7325000: Later is the card's ✕, named as every toast's.
+      expect(later).toHaveAccessibleName("Dismiss");
       fireEvent.click(later);
       expect(screen.queryAllByTestId(challengeToastTestid.toast)).toHaveLength(0);
       expect(server.to("POST", "/api/challenges/ch-1/decline")).toHaveLength(0);
@@ -649,7 +650,9 @@ describe("R3729002 Later and the inbox", () => {
       await waitFor(() => {
         expect(screen.getAllByTestId(challengeToastTestid.toast)).toHaveLength(2);
       }, SOON);
-      const [first] = screen.getAllByTestId(challengeToastTestid.toast);
+      // R7325000: the newest card first, so ch-1's is the second.
+      const [, first] = screen.getAllByTestId(challengeToastTestid.toast);
+      expect(first).toHaveAttribute("data-challenge-id", "ch-1");
       fireEvent.click(within(first as HTMLElement).getByTestId(challengeToastTestid.later));
       const left = screen.getAllByTestId(challengeToastTestid.toast);
       expect(left).toHaveLength(1);

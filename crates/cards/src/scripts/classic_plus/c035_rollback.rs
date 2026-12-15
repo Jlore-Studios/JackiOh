@@ -1,4 +1,4 @@
-//! C+ #35 Rollback (SPEC §8.7 row 35; R419, R562, R563, R566, R747, R78, R11, R227, R4, R97, R653, R1, R12, R171, R35, R175, R77, R33).
+//! C+ #35 Rollback (SPEC §8.7 row 35; R419, R562, R563, R566, R747, R78, R11, R227, R4, R97, R653, R1, R12, R171, R35, R175, R77, R33, R7203003).
 //! N, declared with the play (R81). The Radiant face also declares the part (your side, the opponent's
 //! or both). The history and the restore are E29's.
 
@@ -142,6 +142,24 @@ mod tests {
 
     fn play_rollback(s: &mut Scenario, modes: &[&str]) {
         s.play(ROLLBACK, json!({ "modes": modes }));
+    }
+
+    /// §8.7 row 35 since #7203: both faces print Tradable, so a Trade swaps it for a draw at no mana.
+    #[test]
+    fn both_faces_print_tradable_and_trade_for_a_draw() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": { "hand": [{ "def": ROLLBACK, "radiant": radiant }, VANILLA], "library": [TIMMY, TIMMY] },
+            }));
+            let rollback = s.card(ROLLBACK).clone();
+            assert!(jackioh_engine::is_tradable(s.state(), &rollback), "radiant {radiant}: the face prints Tradable");
+            let mana = s.state().players.p1.mana.current;
+            s.trade(&rollback.id);
+            s.expect_events(json!(["traded", "shuffledIn", "drawn"]));
+            assert_eq!(s.hand(P1).len(), 2, "radiant {radiant}: one card went in and one came out");
+            assert_eq!(s.state().players.p1.mana.current, mana, "radiant {radiant}: at no mana");
+        }
     }
 
     mod c_n35_rollback_the_script {
@@ -580,11 +598,22 @@ mod tests {
         #[test]
         fn r419_step_2_a_card_transformed_since_is_recreated_as_it_was_and_what_replaced_it_leaves_r35() {
             crate::register_all();
-            let mut s = on_turn_11(json!({ "p1": { "hand": [ROLLBACK], "field": [VANILLA] }, "p2": { "hand": [TRANSMOGULATE], "field": [TIMMY] } }));
-            let timmy = unit(&s, P2, 1);
-            s.end_turn();
-            // Since #2179 only the Embiggened Transmogulate reaches the board.
-            s.play(TRANSMOGULATE, json!({ "embiggen": true }));
+            // #2179: only an Embiggened one lands; R380: a Legend that leaves p1 a turn.
+            let transformed = |seed: &str| {
+                let mut s = on_turn_11(json!({ "seed": seed, "p1": { "hand": [ROLLBACK], "field": [VANILLA] }, "p2": { "hand": [TRANSMOGULATE], "field": [TIMMY] } }));
+                let timmy = unit(&s, P2, 1);
+                s.end_turn();
+                s.play(TRANSMOGULATE, json!({ "embiggen": true }));
+                (s, timmy)
+            };
+            let seed = seed_where("r419-transformed", |seed| {
+                let (mut s, _) = transformed(seed);
+                s.state().pending.is_none() && {
+                    s.end_turn();
+                    s.state().active == P1 && s.state().result.is_none() && s.state().pending.is_none()
+                }
+            });
+            let (mut s, timmy) = transformed(&seed);
             let legend = unit(&s, P2, 1);
             assert_ne!(legend.id, timmy.id);
             s.expect_in_zone(&timmy, "gone");

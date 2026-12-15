@@ -2,6 +2,7 @@
 
 import {
   PIPELINE_BRANCHES,
+  type BotTokenChecks,
   type BranchHead,
   type FailedJob,
   type GatherDay,
@@ -10,8 +11,12 @@ import {
   type PipelineBranch,
   type PipelineResponse,
   type SiteDeploy,
+  type SuperLine,
   type SuperRun,
+  type TokenCheck,
   type UsageRow,
+  type WaitingIssue,
+  type WaitingList,
 } from "../src/types.ts";
 
 export const PIPELINE_CACHE_TTL_SECONDS = 600;
@@ -19,16 +24,25 @@ export const PIPELINE_CACHE_TTL_SECONDS = 600;
 export const GITHUB_REPOSITORY = "Jlore-Studios/JackiOh";
 export const GITHUB_API = "https://api.github.com";
 export const GITHUB_RAW = "https://raw.githubusercontent.com";
+export const GITHUB_WEB = "https://github.com";
 export const GITHUB_API_VERSION = "2022-11-28";
 
 export const DATA_BRANCH = "_pipeline-data";
 export const USAGE_FILE = "hosts/usage.json";
 export const GATHER_LEDGER_DIR = "gather";
+/** #6077: where super.yml's `run-line` job appends each `_staging` run's line. */
+export const SUPER_LINES_DIR = "super";
+/** #6078: spec-fold.yml's daily run replaces this with the issues that wait on a person. */
+export const WAITING_FILE = "waiting.json";
 
 export const SUPER_WORKFLOW = "super.yml";
 export const STAGING_ENVIRONMENT = "staging";
 export const PRODUCTION_WORKFLOW = "promote-production.yml";
 export const PRODUCTION_DEPLOY_JOB = "build and deploy to Cloudflare";
+/** #6012: spec-fold.yml's token check, by step name; a refusal is either step's `failure` (the check goes on past one). */
+export const SPEC_FOLD_WORKFLOW = "spec-fold.yml";
+export const TOKEN_STEP = "BOT_GITHUB_TOKEN is accepted";
+export const TOKEN_REFUSED_STEP = "a refused BOT_GITHUB_TOKEN fails the run";
 
 /** How many of each are read: the newest super runs a branch shows, the staging deployments looked through for a good one. */
 export const SUPER_RUNS_SHOWN = 5;
@@ -41,6 +55,10 @@ export const ISSUES_PER_PAGE = 100;
 export const ISSUE_PAGES_READ = 3;
 export const JOBS_PER_PAGE = 100;
 export const PRODUCTION_CHAIN_STEPS = 30;
+/** The spec-fold runs on `main` looked through for the token's checks. */
+export const TOKEN_RUNS_LOOKED_AT = 10;
+/** The newest super run lines shown. */
+export const SUPER_LINES_SHOWN = 20;
 /** Conclusions that are not a failure (`crates/server/src/api/ci_runs.rs`'s JOB_PASSED); a timed-out job ends `cancelled`. */
 export const JOB_PASSED: readonly string[] = ["success", "skipped", "neutral"];
 const didNotFail = (conclusion: unknown): boolean => typeof conclusion === "string" && JOB_PASSED.includes(conclusion);
@@ -332,6 +350,112 @@ async function alerts(token: string): Promise<PipelineAlert[]> {
   return found;
 }
 
+/** One run's token check, or null when it did not answer. */
+async function tokenCheck(run: Json, token: string): Promise<TokenCheck | null> {
+  const jobs = object(
+    await github(
+      `/repos/${GITHUB_REPOSITORY}/actions/runs/${String(number(run, "id"))}/jobs?filter=latest&per_page=${String(JOBS_PER_PAGE)}`,
+      token,
+    ),
+  );
+  for (const job of list(jobs["jobs"]).map(object)) {
+    const steps = list(job["steps"]).filter((step): step is Json => typeof step === "object" && step !== null);
+    const check = steps.find((step) => step["name"] === TOKEN_STEP);
+    if (check === undefined) continue;
+    if (check["status"] !== "completed" || (check["conclusion"] !== "success" && check["conclusion"] !== "failure")) return null;
+    const refused =
+      check["conclusion"] === "failure" ||
+      steps.some((step) => step["name"] === TOKEN_REFUSED_STEP && step["conclusion"] === "failure");
+    return { accepted: !refused, at: dateMs(check["completed_at"] ?? run["updated_at"]), url: text(run, "html_url") };
+  }
+  return null;
+}
+
+/** #6012: the newest check of the token, and the newest it passed, from the newest completed spec-fold runs on `main`. */
+async function botToken(token: string): Promise<BotTokenChecks> {
+  const runs = list(
+    object(
+      await github(
+        `/repos/${GITHUB_REPOSITORY}/actions/workflows/${SPEC_FOLD_WORKFLOW}/runs?branch=main&status=completed&per_page=${String(TOKEN_RUNS_LOOKED_AT)}`,
+        token,
+      ),
+    )["workflow_runs"],
+  ).map(object);
+  let latest: TokenCheck | null = null;
+  for (const run of runs.slice(0, TOKEN_RUNS_LOOKED_AT)) {
+    const check = await tokenCheck(run, token);
+    if (check === null) continue;
+    latest ??= check;
+    if (check.accepted) return { latest, lastAccepted: check };
+  }
+  return { latest, lastAccepted: null };
+}
+
+const textOr = (from: Json, name: string, otherwise: string): string => {
+  const value = from[name];
+  return typeof value === "string" ? value : otherwise;
+};
+
+/** #6077: `super/<YYYY-MM>.jsonl`, a run's last line winning, newest run first. */
+function superLines(files: string[]): SuperLine[] {
+  const byRun = new Map<number, SuperLine>();
+  for (const file of files) {
+    for (const line of file.split("\n")) {
+      let entry: unknown;
+      try {
+        entry = JSON.parse(line) as unknown;
+      } catch {
+        continue;
+      }
+      if (typeof entry !== "object" || entry === null || Array.isArray(entry)) continue;
+      const row = entry as Json;
+      const run = numberOrNull(row, "run");
+      const date = row["date"];
+      if (run === null || typeof date !== "string") continue;
+      byRun.set(run, {
+        date,
+        run,
+        url: `${GITHUB_WEB}/${GITHUB_REPOSITORY}/actions/runs/${String(run)}`,
+        commit: textOr(row, "commit", ""),
+        halves: textOr(row, "halves", ""),
+        gating: textOr(row, "gating", ""),
+        findings: numberOrNull(row, "findings"),
+        oldestDays: numberOrNull(row, "oldest_days"),
+      });
+    }
+  }
+  return [...byRun.values()].sort((a, b) => b.run - a.run).slice(0, SUPER_LINES_SHOWN);
+}
+
+/** #6078: `waiting.json`; an entry without its number, title or days is skipped. */
+function waitingList(file: string): WaitingList {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(file) as unknown;
+  } catch {
+    throw new Unreadable("the list of what waits is not JSON");
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) throw new Unreadable("the list of what waits is not an object");
+  const held = parsed as Json;
+  const issues: WaitingIssue[] = [];
+  for (const entry of list(held["waiting"])) {
+    if (typeof entry !== "object" || entry === null) continue;
+    const row = entry as Json;
+    const issueNumber = numberOrNull(row, "number");
+    const days = numberOrNull(row, "days");
+    const title = row["title"];
+    if (issueNumber === null || days === null || typeof title !== "string") continue;
+    issues.push({
+      number: issueNumber,
+      title,
+      url: textOr(row, "url", ""),
+      days,
+      assignees: list(row["assignees"]).filter((login): login is string => typeof login === "string"),
+    });
+  }
+  return { at: dateMs(held["at"]), issues };
+}
+
 const FIGURES = {
   databaseMb: "database_mb",
   awakeHours: "awake_hours",
@@ -446,13 +570,14 @@ function viaGithub<T>(token: string | undefined, read: (token: string) => Promis
 async function build(env: PipelineEnv, now: number): Promise<PipelineResponse> {
   const raw = env.GITHUB_READ_TOKEN;
   const token = raw === undefined || raw === "" ? undefined : raw;
-  const [branchesPart, staging, production, mainRuns, stagingRuns, alertsPart, usage, gather] = await Promise.all([
+  const [branchesPart, staging, production, mainRuns, stagingRuns, alertsPart, tokenPart, usage, gather, lines, waiting] = await Promise.all([
     viaGithub(token, branches),
     viaGithub(token, stagingDeploy),
     viaGithub(token, productionDeploy),
     viaGithub(token, (t) => superRuns("main", "schedule", t)),
     viaGithub(token, (t) => superRuns("_staging", "workflow_dispatch", t)),
     viaGithub(token, alerts),
+    viaGithub(token, botToken),
     part(async () => {
       const file = await dataFile(USAGE_FILE, token);
       if (file === null) throw new Unreadable("the data branch has no usage file yet");
@@ -463,6 +588,17 @@ async function build(env: PipelineEnv, now: number): Promise<PipelineResponse> {
       const found = files.filter((file): file is string => file !== null);
       if (found.length === 0) throw new Unreadable("the data branch has no gather ledger yet");
       return gatherDays(found);
+    }),
+    part(async () => {
+      const files = await Promise.all(ledgerMonths(now).map((month) => dataFile(`${SUPER_LINES_DIR}/${month}.jsonl`, token)));
+      const found = files.filter((file): file is string => file !== null);
+      if (found.length === 0) throw new Unreadable("the data branch has no super run lines yet");
+      return superLines(found);
+    }),
+    part(async () => {
+      const file = await dataFile(WAITING_FILE, token);
+      if (file === null) throw new Unreadable("the data branch has no list of what waits yet");
+      return waitingList(file);
     }),
   ]);
   return {
@@ -475,6 +611,9 @@ async function build(env: PipelineEnv, now: number): Promise<PipelineResponse> {
     alerts: alertsPart,
     usage,
     gather,
+    botToken: tokenPart,
+    superLines: lines,
+    waiting,
   };
 }
 

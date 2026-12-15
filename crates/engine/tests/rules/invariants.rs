@@ -556,6 +556,53 @@ fn i12_a_declaration_after_a_noop_kill_hook_does_not_erase_a_spent_switch() {
     assert!(found[0].starts_with("I12 attack after switch"), "{}", found[0]);
 }
 
+/// #7377 (fuzz seed 12414): an attack a step nests after the Unit's chosen switch (My Pawn's autopilot, R84)
+/// is judged by the Deft its declaration was allowed with (R49); a grant for the turn is gone by the step's
+/// end, where the switch and the attack both stand.
+#[test]
+fn i12_a_nested_attack_is_judged_by_the_deft_it_was_declared_with() {
+    use jackioh_engine::testkit::seams::{AttackAllowance, RunStream, push_stream, start_run_record};
+    let (mut state, attacker_id, _) = exertion_state("i12-nested-deft", "fx-1");
+    let switch = ActionBody::SwitchPosition {
+        instance_id: attacker_id.clone(),
+    };
+    let declared = GameEvent::AttackDeclared {
+        attacker_id: attacker_id.clone(),
+        target_id: "hero-p2".to_string(),
+        forced: false,
+        instead_of: None,
+    };
+    for deft in [true, false] {
+        let mut monitor = create_invariant_monitor(&state);
+        let _ = monitor.before(&state, P1, &switch);
+        let _ = monitor.after(
+            &[GameEvent::PositionSwitched {
+                instance_id: attacker_id.clone(),
+                position: Position::Def,
+            }],
+            &state,
+        );
+        find_instance_mut(&mut state, &attacker_id)
+            .expect("the attacker")
+            .exertion
+            .switched = true;
+        // The step's own action is another's (the attack My Pawn cancels); the Unit's attack is nested.
+        let _ = monitor.before(&state, P1, &ActionBody::EndTurn);
+        start_run_record();
+        push_stream(
+            RunStream::new(&state.seed, std::slice::from_ref(&declared))
+                .with_allowances(&[AttackAllowance::new(&attacker_id, 0, 1).with_deft(deft)]),
+        );
+        let found = invariant("I12", monitor.after(std::slice::from_ref(&declared), &state));
+        if deft {
+            assert_eq!(found, Vec::<String>::new());
+        } else {
+            assert_eq!(found.len(), 1, "{found:?}");
+            assert!(found[0].starts_with("I12 attack after switch"), "{}", found[0]);
+        }
+    }
+}
+
 #[test]
 fn i12_a_confirmed_refresh_used_by_an_r1202_substitute_is_clean() {
     let (mut state, declarer_id, defender_id) = exertion_state("i12-r1202-refresh", "fx-1");
@@ -3867,9 +3914,9 @@ mod i19 {
         );
         assert!(ended.state.players[P2].graveyard.iter().any(|card| card.id == id));
 
-        // A Burn waits on a Dormant card past the turn's end, dealt and removed once awake.
+        // A Burn waits on a Dormant card past its controller's turn end (R7203000), dealt once awake.
         let mut burning = playing("r4454004-burn");
-        let id = put_at(&mut burning, "fx-21", slot(P2, Row::Units, 1)).id;
+        let id = put_at(&mut burning, "fx-21", slot(P1, Row::Units, 1)).id;
         find_instance_mut(&mut burning, &id)
             .expect("the card")
             .counters
@@ -3893,7 +3940,7 @@ mod i19 {
         assert_eq!(
             (card.counters.burn, card.damage),
             (None, 1),
-            "awake, it burns (R4154000)"
+            "awake, it burns (R4154000, R7203000)"
         );
     }
 

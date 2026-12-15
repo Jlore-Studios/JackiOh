@@ -342,6 +342,16 @@ One more card shifts every random draw from the pool (R380), so tests and games 
   Trap one the scripts), so a card that only words like one fails too: waive it with what it does instead. A listing is a change of
   its own, with a ruling and beam tests (R7036000, R5858000). A new card has no sweep yet, so waive one that could be listed as
   "unjudged" with its issue, and a card reworded out of a shape fails until its waiver goes.
+- **A card the AI might hold back** (#7209), a token included, fails its hold in `crates/ai/src/config.rs` until it is listed or
+  waived with the reason the hold's premise fails for it: a sentence that draws, exiles, discards or destroys a whole deck, a list's
+  included ("Draw your deck", "Exile your hand, deck, graveyard and board") `every_last_resort_card_is_listed_or_waived` (`AI_LAST_RESORT` or `LAST_RESORT_WAIVED`), and a listed one
+  that empties it undrawn `every_refilled_last_resort_is_listed_or_waived` (`AI_LAST_RESORT_REFILLED` or
+  `LAST_RESORT_REFILLED_WAIVED`); a field glow beside a start-of-turn hook on one face, or a printed start-of-turn Tribute, destroy or
+  exile of itself, `every_doomed_card_is_listed_or_waived` (`AI_HELD_WHILE_DOOMED` or `HELD_WHILE_DOOMED_WAIVED`); a Unit face that
+  can neither attack nor defend and has no Taunt `every_unsupported_card_is_listed_or_waived` (`AI_HELD_UNSUPPORTED` or
+  `HELD_UNSUPPORTED_WAIVED`), and a Tradable one `every_unfreed_card_is_listed_or_waived` (`AI_TRADED_UNFREED` or
+  `TRADED_UNFREED_WAIVED`). A listing changes what the AI plays, so it is a change of its own with a ruling, as R4783040, R5691020,
+  R5691021 and R5888008 were; until then waive a card that could be listed as a listing candidate with why.
 - **A renamed card** (a patch that changes a `name`): run `cargo jackioh names`, which writes the new name into the comment beside its id in `card-audio.json5` (R655), `card-text.yaml` (#2498) and its `fx/cards/` table (R2784000), and into its row in the audit's last section. The audit row of a card older than #3111 still holds its name in its `Card` cell, and `tests/cross/catalog.rs`'s fixture row too: edit those by hand.
 - **A card patched to Legendary or Mythic** (or a token's `printedRarity`) fails `music-assets.test.ts` until it has row 10's intro, and one
   patched down from either until its `intro` is taken out (R1352).
@@ -373,6 +383,10 @@ header says how to install it; the weights, about 330 MB, download on the first 
 that, write the `card-audio.json5` entry and the `card-text.yaml` lines (the text needs no tool but the export, row 7; a Unit has a play, an
 attack and a death line, R1448) and push a commit whose message holds `[gen:voice]`: the `voice` workflow renders the lines on GitHub's
 runners, commits them back to the branch, and runs `node apps/web/scripts/gen-voice.mjs --check` (R1448). Its commits start no CI, so push
-once more afterwards. Without either, say in the PR that the audio is owed. A hook that is only an effect renders nothing, so it is never
+once more afterwards. The workflow starts only for a push that changes one of the files a line is made from or the workflow writes (its
+`paths:` in `.github/workflows/voice.yml`: `card-text.yaml`, `catalog.json`, `apps/web/src/audio/`, `apps/web/public/audio/voice/`,
+`engineConfig.ts`, `gen-voice.mjs` and the scripts it runs, and the workflow itself; #7262). A push that adds a card's `card-audio.json5`
+entry and `card-text.yaml` lines does; a `[gen:voice]` push that touches none of them starts nothing, so a re-render with no file changed
+needs the manual run (Actions → voice → Run workflow). Without either, say in the PR that the audio is owed. A hook that is only an effect renders nothing, so it is never
 owed. A line whose word has no vowel ("Bzzt", "Shh") needs a spoken form in `apps/web/scripts/kokoro-spoken.json5`, or Kokoro spells it
 out; `voice-lines.test.ts` names any that lacks one. The asset tests run in the daily super run, not on a pull request.

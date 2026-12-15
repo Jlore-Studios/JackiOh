@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -724,6 +725,24 @@ func TestSettle_FormatLeavesWhatItCannotFormat(t *testing.T) {
 	assertIn(t, "`rustfmt` failed", got["bad.rs"])
 	assertIn(t, "error: expected item", got["bad.rs"])
 	assertEqual(t, readText(t, filepath.Join(repo.Cwd, "bad.rs")), "fn bad( {}\n")
+}
+
+// A formatter found only on the job's PATH runs, though the harness's own PATH lacks it: exec
+// records its failed lookup on this process's PATH when it builds the command, and that error has
+// to go once the job's PATH found the file (JackiOh-Official#31 failed on a runner whose own PATH
+// held no rustfmt).
+func TestSettle_FormatFindsTheFormatterOnTheJobsPathAlone(t *testing.T) {
+	repo := resolveConflicted(t.TempDir(), map[string]string{"a.rs": "fn a() {}\n"}, map[string]string{"a.rs": "fn b() {}\n"})
+	writeText(t, filepath.Join(repo.Cwd, "ok.rs"), "fn ok() {}\n")
+	env := settleEnv(settleFakeRustfmt(t, false))
+	gitBin, err := exec.LookPath("git")
+	assertTrue(t, err == nil)
+	own := t.TempDir()
+	assertTrue(t, os.Symlink(gitBin, filepath.Join(own, "git")) == nil)
+	t.Setenv("PATH", own) // git alone: no rustfmt on the harness's own PATH
+	got := resolve.Format(repo, []string{"ok.rs"}, env)
+	assertEqual(t, got["ok.rs"], "")
+	assertEqual(t, readText(t, filepath.Join(repo.Cwd, "ok.rs")), "// formatted\nfn ok() {}\n")
 }
 
 // `take: union` keeps both sides' lines of an append-only list, as git's union merge does, and

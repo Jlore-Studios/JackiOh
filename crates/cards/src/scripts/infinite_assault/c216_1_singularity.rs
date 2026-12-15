@@ -1,4 +1,4 @@
-//! IA #216.1 Singularity (SPEC §8.13 row 216.1, R4577000, R4593005).
+//! IA #216.1 Singularity (SPEC §8.13 row 216.1, R4577000, R4593005, R7203003).
 //! "In N turns" starts when the token arrives: its `Summoned` plants the arrival controller's
 //! watched `delay` (R1181000) with a badge (R169), so it drops when the token leaves the field
 //! (R174); due, its controller wins.

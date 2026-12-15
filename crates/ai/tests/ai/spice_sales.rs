@@ -11,6 +11,8 @@ use super::support::{AI, register_cards, scenario};
 const SPICE: &str = "stinkyscape-089";
 const TOWER: &str = "stinkyscape-173";
 const VANILLA: &str = "core-008";
+const TIMMY: &str = "core-011";
+const TRUE_STRIKE: &str = "core-044";
 
 fn library() -> Value {
     json!([
@@ -116,4 +118,104 @@ fn r5347012_the_towers_spices_are_created_and_owed() {
     for action in candidate_actions(&state, AI, Prices::NONE) {
         assert_eq!(played_def(&state, &action).as_deref(), Some(SPICE), "{action:?}");
     }
+}
+
+/// Every Spice in the AI's hand Created.
+fn owed_board(seed: &str, mana: i32, hand: Value, field: Value, health: i32) -> GameState {
+    register_cards();
+    let mut state = scenario(json!({
+        "seed": seed,
+        "p1": { "mana": mana, "hand": hand, "field": field, "library": library() },
+        "p2": { "hand": [VANILLA], "library": library(), "health": health },
+    }))
+    .state()
+    .clone();
+    for card in state.players[AI]
+        .hand
+        .iter_mut()
+        .filter(|card| card.def_id == SPICE)
+    {
+        card.created = Some(true);
+    }
+    state
+}
+
+fn strike_board(seed: &str, health: i32) -> GameState {
+    owed_board(seed, 1, json!([SPICE, TRUE_STRIKE]), json!([]), health)
+}
+
+fn instance_of(state: &GameState, def_id: &str) -> String {
+    state.players[AI]
+        .hand
+        .iter()
+        .find(|card| card.def_id == def_id)
+        .map(|card| card.id.clone())
+        .unwrap_or_default()
+}
+
+fn decide_at(state: &GameState, seed: &str) -> Decision {
+    decide(state, AI, &mut AiOptions::new(create_rng(seed, 0))).expect("the AI acts")
+}
+
+#[test]
+fn r7234000_a_lethal_its_spices_crystal_pays_for_comes_before_the_sale() {
+    let state = strike_board("ai-spice-lethal", 4);
+    assert_eq!(
+        candidate_actions(&state, AI, Prices::NONE).len(),
+        1,
+        "the beam's list is still the sale alone (R5347012)"
+    );
+    let strike = instance_of(&state, TRUE_STRIKE);
+    let decision = decide_at(&state, "ai-spice-lethal");
+    assert_eq!(decision.reason, DecisionReason::Lethal, "{decision:?}");
+    assert!(
+        matches!(
+            &decision.action,
+            ActionBody::Play { instance_id, targets: Some(targets), .. }
+                if *instance_id == strike && targets.as_slice() == [Selection::Hero { player: PlayerId::P2 }]
+        ),
+        "True Strike at the enemy hero: {:?}",
+        decision.action
+    );
+}
+
+/// Selling five Spices first fills the solver's depth
+#[test]
+fn r7234000_a_board_lethal_is_found_while_five_spices_are_owed() {
+    let state = owed_board(
+        "ai-spice-board-lethal",
+        5,
+        json!([SPICE, SPICE, SPICE, SPICE, SPICE]),
+        json!([TIMMY, VANILLA]),
+        7,
+    );
+    for action in candidate_actions(&state, AI, Prices::NONE) {
+        assert_eq!(
+            played_def(&state, &action).as_deref(),
+            Some(SPICE),
+            "the beam sells first: {action:?}"
+        );
+    }
+    let counter = create_node_counter(AI_BUDGET.lethal_nodes, None);
+    let line = find_lethal(
+        std::slice::from_ref(&state),
+        AI,
+        &counter,
+        AI_BUDGET.lethal_nodes,
+        Prices::NONE,
+    );
+    assert!(line.is_some(), "the swings win beside the owed Spices");
+}
+
+#[test]
+fn r7234000_a_single_owed_spice_with_no_lethal_is_still_sold_forced() {
+    let state = strike_board("ai-spice-no-lethal", 30);
+    let spice = instance_of(&state, SPICE);
+    let decision = decide_at(&state, "ai-spice-no-lethal");
+    assert_eq!(decision.reason, DecisionReason::Forced, "{decision:?}");
+    assert!(
+        matches!(&decision.action, ActionBody::Play { instance_id, .. } if *instance_id == spice),
+        "the Spice: {:?}",
+        decision.action
+    );
 }

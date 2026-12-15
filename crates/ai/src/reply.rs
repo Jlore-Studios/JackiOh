@@ -938,11 +938,15 @@ fn lethal_wall(
     best_try(state, opp, &tries, false, counter, prices)
 }
 
-/// The ids of the cards the opponent holds unseen: its hand and its library, as sampled.
+/// The ids of the cards the opponent holds unseen: its hand and its library, as sampled. A hand the seat's
+/// own Ground Truth reveals is seen, not sampled, so it is left out and the reply may play it (R7235000).
 pub fn hidden_card_ids(state: &GameState, seat: PlayerId) -> IndexSet<String> {
-    let side = &state.players[seat.opponent()];
+    let opp = seat.opponent();
+    let side = &state.players[opp];
+    let hand_revealed = jackioh_engine::revealed_hand::hand_revealed_to(state, opp, seat);
     side.hand
         .iter()
+        .filter(|_| !hand_revealed)
         .chain(side.library.iter())
         .map(|card| card.id.clone())
         .collect()

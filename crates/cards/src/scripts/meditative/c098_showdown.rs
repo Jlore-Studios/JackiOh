@@ -429,8 +429,8 @@ mod tests {
                     },
                     "p2": {
                         "mana": 10,
-                        // At (2) by a `costMod` of 1: the Spell Palantir steals and casts (R3139000).
-                        "hand": [{ "def": SHOWDOWN, "costMod": 1 }, FILLER],
+                        // At its printed (1): the Spell Palantir steals and casts (R7203003).
+                        "hand": [SHOWDOWN, FILLER],
                         "field": [
                             { "def": VANILLA, "lane": 2 },
                             { "def": VANILLA, "lane": 3 },

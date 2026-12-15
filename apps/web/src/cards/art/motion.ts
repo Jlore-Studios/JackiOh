@@ -513,7 +513,7 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["stinkyscapeplusplus-014", "unit", "ember"], // Precision Miner mk5
   ["stinkyscapeplusplus-016", "unit", "ember"], // Strip Miner mk5
   ["stinkyscapeplusplus-018", "unit", "drop"], // Ice Miner mk5
-  ["stinkyscapeplusplus-036", "unit", "bubble"], // Above Sky Hangar
+  ["stinkyscapeplusplus-036", "unit", "bubble"], // Starport
   ["stinkyscapeplusplus-037", "unit", "bubble"], // Splicing Matrix
   ["stinkyscapeplusplus-039", "unit", "note"], // Coda Aeterna
   ["stinkyscapeplusplus-041", "spell", "bubble"], // Coercive Compute Build Out

@@ -65,7 +65,8 @@ export const togetherTestid = {
   sharedRow: "together-shared-row",
   sharedOpen: "together-shared-open",
   noShared: "together-no-shared",
-  /** #1568: a failed shared list offers Try again beside the alert. */
+  /** #1568: a failed shared list offers Try again. */
+  sharedError: "together-shared-error",
   sharedRetry: "together-shared-retry",
   friendsError: "together-friends-error",
   friendsRetry: "together-friends-retry",
@@ -146,10 +147,12 @@ export const challengeToastTestid = {
 } as const;
 
 export const watchTestid = {
-  /** `data-connection` (`connecting|open|closed|refused`). */
+  /** `data-connection` (`connecting|open|closed|refused|elsewhere`, R7241000). */
   screen: "watch-screen",
   waiting: "watch-waiting",
   refused: "watch-refused",
+  /** R7241000: the notice that the game is being watched in another tab or on another device. */
+  elsewhere: "watch-elsewhere",
   /** #1599: the sentence that stands in for the wait once the reopens ran out before any view. */
   gone: "watch-gone",
   status: "watch-status",

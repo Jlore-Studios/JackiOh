@@ -8,6 +8,8 @@ import { getLeaderboard, keptPaths, type LeaderboardResponse } from "../net/api.
 import { formatNumber } from "../i18n/i18n.ts";
 import { rememberRead } from "../net/readCache.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
+import { loadFailedTestid } from "../failed/LoadFailed.tsx";
+import { bodyless, expectLoadFailed } from "../test/failed.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
 import LeaderboardRoute, { leaderboardTestid } from "./leaderboard.tsx";
@@ -194,6 +196,17 @@ describe("the leaderboard screen", () => {
     render(<LeaderboardRoute token={TOKEN} />);
 
     expect(await screen.findByTestId("leaderboard-error")).toHaveTextContent("the server refused");
+  });
+
+  it("R7364000 a failed read says the ladder didn't load and why, the status on its quiet line", async () => {
+    vi.mocked(getLeaderboard).mockRejectedValue(bodyless(404));
+    render(<LeaderboardRoute token={TOKEN} />);
+
+    const failed = expectLoadFailed(await screen.findByTestId(leaderboardTestid.error), "The ladder didn't load.");
+    expect(failed).toHaveAttribute("role", "status");
+    expect(within(failed).getByTestId(loadFailedTestid.reason)).toHaveTextContent("Something went wrong on our side. Try again in a moment.");
+    expect(within(failed).getByTestId(loadFailedTestid.detail)).toHaveTextContent(/^Error 404$/);
+    expect(within(failed).getByTestId(leaderboardTestid.retry)).toHaveTextContent("Try again");
   });
 
   it("#1568 a failed read offers Try again, which reads the ladder again and shows it", async () => {
