@@ -49573,7 +49573,16 @@
       "failures": 0,
       "feedback_since": "2026-12-15T23:20:20Z",
       "issue": 7597,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "65a26b543446119c9cfc0d5d546aea88a88b148f",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
