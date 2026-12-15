@@ -51079,15 +51079,6 @@
       "failures": 0,
       "feedback_since": "2026-12-15T15:24:10Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-15T15:58:07Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "",
-        "provider": "claude-6",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7518/apps/web/src/guards; grep -n \\\"EXEMPT\\\\|CASES\\\" refusal-alert.test.tsx | head -40; sed -n 1,80p refusal-alert.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7518/apps/web/src/guards; sed -n 690,900p refusal-alert.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7518; python3 - <<'EOF'\\np='apps/web/src/guards/refusal-alert.test.tsx'\\ns=open(p).read()\\nk=' \\\"routes/QuestsPanel.tsx\\\": ACTION,\\\\n'\\ns=s.replace(k\u2026\n- said: Probably the WASM package isn't built in this fresh worktree; the `pnpm test` script builds it first.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7518; pnpm --dir apps/web test src/guards/refusal-alert.test.tsx src/shell/MenuShell.test.tsx 2>&1 | tail -12\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the shell queue banner's Cancel says why leaving failed\"} --> I fixed the one failing CI check: `web (unit 5/6)` failed in `src/guards/refusal-alert.test.tsx`. Its whole-tree scan found that `shell/QueueBanner.tsx` now clears a refusal and draws an aler\u2026"
-      },
       "interruptions": 0,
       "issue": 7498,
       "kind": "review",
