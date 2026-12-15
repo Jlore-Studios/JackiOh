@@ -45822,6 +45822,8 @@
       }
     },
     "7394": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T23:35:15Z",
@@ -45835,8 +45837,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: every \u00a78 Radiant effect cell prints its card's numbers, as the Base cells do\"} -->\n- Closes #7369. Every \u00a78 Radiant effect cell is now held to its card's numbers, mirroring the Base-cell check from R6216000.\n- ## What changed\n- - `crates/cards/tests/cross/aura_label.rs`: `section_eight_rows` now also yields the Radiant effect cell as a `SectionEightRow` struct (a struct, because clippy's `type_complexity` fired on the 4-tuple and a new allow is forbidden). Both existing callers updated.\n- - `crates/cards/tests/cross/row_numbers.rs`: new `section_eight_radiant_number_mismatches` fills each card's Radiant text with `fill_params` and each row's Radiant cell with `fill_text` on `FaceKind::Radiant`, failing on any card number the cell lacks while reusing `word_value` for paraphrases; plu\u2026\n- - `spec/rulings/R7369000.md` (new) and `spec/pending/7369.md` (new): the ruling note and its \u00a711 paragraph.\n- - No SPEC \u00a78 cells, engine, script, or catalog changes: reading all 281 mismatching rows showed paraphrases only, no cell stating a wrong number.\n- ## How I tested\n- - `cargo test -p jackioh-cards`: 13348 + 1399 passed, including the 3 new tests and all pre-existing Base/aura/radiant-stats tests.\n- - `cargo fmt --check`, `cargo clippy -p jackioh-cards --all-targets -- -D warnings`: clean.\n- - `cargo jackioh catalog check`, `patches check`, `spec check`: all ok (3326 rulings, 7762 proofs, 91012 citations). `spec next 7369` now yields R7369001, confirming R7369000 was the lowest free id.\n- ## Decisions the issue did not settle\n- - Mirrored rather than generalized the Base check, and waived rather than extended `word_value` for `Tripled`/`quartered` (extending the shared reader could mask future Base failures); each carries a quoted reason instead.\n- - Waiver reasons are shared per paraphrase shape (delta-only cells, `Same` cells, counts living in the base face, cost cells, effect-list pointers); I mechanically verified every other waived number also lives in the Base face, so each reason's \"lives in the Base cell\" claim holds.\n- - Departure from the plan: `section_eight_rows` returns a struct, not a 4-tuple, forced by clippy; behavior is identical.\n- Reviewers should look twice at the waiver list's long tail (`PARAPHRASED_RADIANT`) \u2014 its size is the accepted upkeep cost, and the stale-waiver test fails if any entry stops differing.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7369 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7369/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7369,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T00:30:56Z",
         "from_run": "49420830492",
         "gates": [
           {
@@ -45957,7 +45962,14 @@
         "source": "build",
         "until": "2026-12-15T00:58:48Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-15T00:28:48Z",
+      "run_id": "pending:ac66d9d9-1797294619",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-15T00:30:56Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -45971,9 +45983,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T00:30:06Z",
+    "at": "2026-12-15T00:30:56Z",
     "url": "",
-    "what": "review #7393 on muse-2"
+    "what": "review #7394 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-15T00:21:13Z",
