@@ -298,7 +298,8 @@ whatever its root priced its key at (R5223001, R5236001). Durability is no keywo
 counts uses. A Field Spell's Activate that leaves it fused with another definition (Ever Growing Tree,
 R7405000) adds what the fused text brings on the state after the use: one firing of each of its turn hooks
 and one use of its own Activate; a use the reply leaves unplayed for its rise alone is played out for the
-price. A backrow card that stays, a Field Spell or a Field Trap, counts its turn hooks' firing and its
+price. Once used, the fused card reads an ingredient's entry in `priced_entry`, so the lines after the use keep
+the price (R7405001). A backrow card that stays, a Field Spell or a Field Trap, counts its turn hooks' firing and its
 Activate's use once for each turn its decision's root expects the game to run on (R7319000): `decision_prices`
 reads `expected_turns_left` once on its probe world into `Prices::stay_turns` (the fewer of the turns each hero
 lasts at the other board's `face_threat` and of the turns each player has before the turn cap), and

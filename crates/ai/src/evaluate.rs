@@ -417,11 +417,22 @@ trait HullKeyed {
 /// R5156000: the entry of `entries` priced for `card`: its exact definition's first, then, for a Starship
 /// hull holding fused pieces (R3539004) that none keys, the first whose definition maps to the same hull,
 /// its other keys alike. So a shipyard whose piece fused in at a turn start the reply played still reads
-/// its root's prices. Every other card reads its exact entry or none.
+/// its root's prices. A fusion reads an ingredient's entry (R7405001); every other card its exact one or none.
 fn priced_entry<'a, T: HullKeyed>(state: &GameState, entries: &'a [T], card: &CardInstance) -> Option<&'a T> {
     let exact = |entry: &&T| entry.def_id() == card.def_id && entry.same_but_def(card);
     if let Some(entry) = entries.iter().find(exact) {
         return Some(entry);
+    }
+    // R7405001: a card a use fused into reads its own ingredient's entry.
+    if card.starship.is_none()
+        && let Some(parts) = subsystems::fuse::fused_ingredients(state, &card.def_id)
+    {
+        let kept = entries
+            .iter()
+            .find(|entry| entry.same_but_def(card) && parts.iter().any(|part| part == entry.def_id()));
+        if kept.is_some() {
+            return kept;
+        }
     }
     card.starship.as_ref()?;
     let hull = hull_def_of(state, &card.def_id);
