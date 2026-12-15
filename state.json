@@ -47393,6 +47393,13 @@
     "7429": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T04:21:34Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No hard-rule line holds: no engine rules, no AI, one app (no cross-crate design), no migration, ~14 files (not big)."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
