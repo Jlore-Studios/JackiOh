@@ -47894,12 +47894,9 @@
       "file_wait": {
         "behind": [
           7442,
-          7412,
-          7414
+          7412
         ],
-        "building": [
-          7414
-        ],
+        "building": [],
         "ends": "2026-12-15T07:13:14Z",
         "paths": [
           "apps/web/src/i18n/zh-CN.json",
