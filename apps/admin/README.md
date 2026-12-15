@@ -150,7 +150,7 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
   the commit its site's deploy last put live, red past `STALE_HOURS` (a day) behind; the last super runs of
   `main` (the scheduled ones) and of `_staging` (the dispatched ones) apart, a failed run with links to its
   failed jobs; the open issues the pipeline's alerts opened, by their fixed titles
-  (`ALERT_TITLES` in `worker/pipeline.ts`); and a chart each of the databases' size, the containers'
+  (`ALERT_TITLES` in `worker/pipeline.ts`) and only those the workflows' own token opened (`ALERT_AUTHOR`); and a chart each of the databases' size, the containers'
   awake hours (both from `hosts/usage.json` on the `_pipeline-data` branch, `.github/ci/pipeline_data.py`)
   and the gather lane's games played and filed by version and day (the branch's `gather/<YYYY-MM>.jsonl`).
   `GET /api/admin/pipeline` is the Worker's own answer (below). A part the Worker could not read says
@@ -228,7 +228,7 @@ and callers meanwhile share one read. Each part is read on its own and is `{ ava
   deployment and production's last promotion run whose deploy job passed, looked for through up to 300 successful runs since
   most skip the deploy job (a `workflow_run`'s own `head_sha`
   is `main`'s, so production's commit is the newest on `_production`'s first-parent chain dated no later than that deploy job's start); a failed run's failed jobs are every completed job that did not end success, skipped or neutral, a job out of time included; the open issues with
-  the alerts' fixed titles. The merge queue's length is left out, as GitHub's REST API does not return it.
+  the alerts' fixed titles that `github-actions[bot]` opened. The merge queue's length is left out, as GitHub's REST API does not return it.
   Unset, these parts read "Not available" and GitHub is not asked, since the unauthenticated limit is 60
   requests an hour.
 - The data branch, read from `raw.githubusercontent.com` (no API limit; the token is sent when set):
