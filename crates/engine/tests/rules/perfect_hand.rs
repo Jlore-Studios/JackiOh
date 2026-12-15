@@ -721,7 +721,7 @@ mod r7407000_the_hand_is_dealt_from_the_cards_its_player_could_play {
         held
     }
 
-    fn ids(scored: &[Scored]) -> Vec<String> {
+    fn ranked_def_ids(scored: &[Scored]) -> Vec<String> {
         scored.iter().map(|entry| entry.def.id.clone()).collect()
     }
 
@@ -729,13 +729,13 @@ mod r7407000_the_hand_is_dealt_from_the_cards_its_player_could_play {
     fn r7407000_a_card_its_player_could_not_play_after_the_refresh_arrives_after_every_card_they_could() {
         let Holding { state, zealot_id, .. } = dealing("r7407000-dead", true);
         let asked = || json_as(json!({ "selfDefId": zealot().id }));
-        let ranked = ids(&rank_perfect_hand(&state, P1, asked()));
+        let ranked = ranked_def_ids(&rank_perfect_hand(&state, P1, asked()));
         assert_eq!(
             ranked.first(),
             Some(&dear().id),
             "the scorer ranks the 9-cost body first"
         );
-        let dealt = ids(&deal_perfect_hand(&state, P1, asked()));
+        let dealt = ranked_def_ids(&deal_perfect_hand(&state, P1, asked()));
         assert_eq!(sorted(dealt.clone()), sorted(ranked));
         assert_eq!(dealt.first(), Some(&big_body().id));
         assert_eq!(dealt.last(), Some(&dear().id), "every other card is playable");
@@ -762,8 +762,8 @@ mod r7407000_the_hand_is_dealt_from_the_cards_its_player_could_play {
         state.active = P2;
         let asked = || json_as(json!({ "selfDefId": zealot().id }));
         assert_eq!(
-            ids(&deal_perfect_hand(&state, P1, asked())),
-            ids(&rank_perfect_hand(&state, P1, asked()))
+            ranked_def_ids(&deal_perfect_hand(&state, P1, asked())),
+            ranked_def_ids(&rank_perfect_hand(&state, P1, asked()))
         );
     }
 }
