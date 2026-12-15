@@ -1,8 +1,7 @@
 //! SPEC §8.16 VG #13 Ishtar (R5865705, R53, R2396000, R64).
-//! Cry: `BLADES` summons of VG #13.1 (Radiant on the Radiant face) into R64's zones, a Flexible Blade
-//! taking the backrow when the unit row is full. "Whenever this attacks" is `after_attack`, run even for
-//! an Ishtar gone in that combat (R2396000): each friendly Living Blade then attacks its target, lane
-//! order, as a forced attack (R53); the run stops once the target has left (R5865705).
+//! Cry: `BLADES` Living Blades (#13.1) into R64's zones, a Flexible Blade taking the backrow when the unit row
+//! is full. After it attacks, even gone (R2396000), each friendly Living Blade attacks its target in lane
+//! order (R53), stopping once the target has left (R5865705).
 
 use jackioh_engine::combat::{after_attack_of, hero_seat_of};
 use jackioh_engine::effects::{
@@ -14,7 +13,6 @@ use super::c013_1_living_blade::ID as BLADE;
 
 pub const ID: &str = "vainglorious-013";
 
-/// "Summon 4 Living Blades".
 pub const BLADES: i32 = 4;
 
 fn blades_follow() -> Hook {

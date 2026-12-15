@@ -1,8 +1,7 @@
 //! SPEC §8.16 VG #79 Arch Astrologist (R5865100, R380, R4, R80, R172).
-//! M #49's Catalyst shape. The Cry: one `add_random_from_catalog` of an Other-Origins token of the pool's
-//! sets (R380, S #21 Moonberry's pool), a full hand burning it (R4). The Death `shuffle_into`s one VG #79.1
-//! into the deck of the player who controlled it as it died (R172), turned away at the deck cap (R80). The
-//! Radiant faces pass Radiant.
+//! M #49's Catalyst shape. Cry: add a random Other-Origins token of the pool's sets (R380), a full hand
+//! burning it (R4). Death: shuffle a VG #79.1 into its last controller's deck (R172), turned away at the cap
+//! (R80). Radiant passes Radiant.
 
 use jackioh_engine::prelude::*;
 

@@ -1,8 +1,6 @@
 //! SPEC §8.16 VG #81.2 Mimicked Elemental (R5865100, R3550002).
-//! A Unit token (the list prints Field Spell; VG2 reads it a Unit, as it is summoned and has stats), summoned
-//! by VG #81.1 Mimicked Frost Lich. Lifesteal is catalog data. "Damage this deals Freezes" is the static flag
-//! `freezesDamaged` (R3550002): a Unit dealt 1 or more by it is Frozen at §4.4 step 7, never a hero. Both
-//! faces share the script; the Radiant face differs only in stats.
+//! A Unit token (the list prints Field Spell; VG2 reads it a Unit) VG #81.1 summons. "Damage this deals
+//! Freezes" is `freezesDamaged`: a Unit it deals 1 or more is Frozen (§4.4 step 7), never a hero.
 
 use jackioh_engine::prelude::*;
 

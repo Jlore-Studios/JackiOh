@@ -1,8 +1,7 @@
 //! SPEC §8.16 VG #84 SAW (R5865100, R384, R3567004, R4587000, R5865606).
-//! Activate once a turn (R384): `lose_keyword` of Ranged and Windfury (R3567004) and Rush and Pierce on
-//! itself. Base: granted for good, staying while it does (R78). Radiant: for this turn (`buffThisTurn`,
-//! R4587000), and a `delay` watching its stay grants Ranged and Windfury back at the end of its
-//! controller's turn (R5865606).
+//! Activate once a turn (R384): it loses Ranged and Windfury (R3567004) and gains Rush and Pierce, for good
+//! (R78); Radiant: this turn (R4587000), with Ranged and Windfury back at its controller's end of turn
+//! (R5865606).
 
 use jackioh_engine::prelude::*;
 

@@ -1,14 +1,12 @@
 //! SPEC §8.16 VG #86 TmackTroggasaur (R5865100, R64, R5865604).
-//! VG #85's trigger on the opponent's Spell (R5865604): `buff` of the declared `gain` Attack on itself, then
-//! a `summon` of VG #85 into its controller's leftmost open unit zone (R64), Radiant on the Radiant face; no
-//! zone open, none is summoned (R129). GIGA is catalog data.
+//! VG #85's trigger on the opponent's Spell (R5865604): it gains the declared `gain` Attack, then summons a
+//! VG #85 (Radiant on Radiant) into its controller's leftmost open unit zone (R64); none open, none (R129).
 
 use crate::scripts::vainglorious::c085_tmacktrogg::enemy_cast_a_spell;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-086";
 
-/// VG #85 TmackTrogg.
 const TROGG: &str = "vainglorious-085";
 
 fn face(radiant: bool) -> Script {

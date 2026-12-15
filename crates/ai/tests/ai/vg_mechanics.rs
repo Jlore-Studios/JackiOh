@@ -1,13 +1,8 @@
-//! The Vainglorious mechanics the engine has (E2, E3) in the AI, on test-only cards in the Boss set, which no
-//! pool or determinization deals.
-//!
-//! Cast on Discard (E2, R5865010): a discard casts the card for free, so the beam plays a discard of its
-//! own hand for what the cast does, and (R5865502) a Cast on Discard card in hand keeps its whole worth while
-//! Temporary or under a waiting discard of the hand.
-//!
-//! Heroic (E3, R5865020): every option at the normal price and Mighty at the embiggen price are plays
-//! `legal_actions` lists, so the search declares the option the position wants and pays for Mighty when its
-//! every option is worth the premium.
+//! The Vainglorious mechanics the engine has (E2, E3) in the AI, on test-only Boss-set cards no pool deals.
+//! Cast on Discard (E2, R5865010): the beam plays a discard of its own hand for the cast it sets off, and
+//! (R5865502) such a card keeps its worth while Temporary or under a waiting discard. Heroic (E3, R5865020):
+//! each option and Mighty are legal plays, so the search declares the option the position wants and pays for
+//! Mighty when every option is worth the premium.
 
 use jackioh_ai::*;
 use jackioh_engine::heroic::{MIGHTY, heroic_modes, heroic_options};

@@ -1,8 +1,7 @@
 //! SPEC §8.16 VG #51 GIGA Drake (R5865100, R386, R1143, R1438, R987).
-//! One draw from the match rng picks "per card in hand" or "per empty space in it" (the hand size,
-//! `hand_cap_of`, less the cards held, never below 0), then the Drake gains that many times its `gain` in
-//! Attack and Health (layer 4, §10.4). Its Lucky (`lucky_on`, R1438, the Radiant face's printed Lucky 1)
-//! and its controller's Luck (R987) draw again, keeping the larger count (VG2).
+//! One draw picks "per card in hand" or "per empty space in it", then the Drake gains that count times its
+//! `gain` in Attack and Health (§10.4 layer 4). Its Lucky (R1438, Radiant's printed Lucky 1) and its
+//! controller's Luck (R987) draw again, keeping the larger count.
 
 use jackioh_engine::prelude::*;
 

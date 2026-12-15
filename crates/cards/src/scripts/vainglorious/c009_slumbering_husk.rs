@@ -1,7 +1,6 @@
 //! SPEC §8.16 VG #9 Slumbering Husk (R5865100, R5865200).
-//! A Field Spell whose `StaticFlags.hit_cap_percent` (A1, R5865200) caps each hit on its controller's Units
-//! and hero at 60% (Radiant 40%) of the target's max health, rounded down (§4.4 step 3), the declared
-//! `hitCap` (R386). The Radiant face's braces repeat the base's 60% and read as 40% (VG2 #9).
+//! A Field Spell capping each hit on its controller's Units and hero (A1) at 60% (Radiant 40%) of the
+//! target's max health, rounded down (§4.4 step 3), the declared `hitCap` (R386).
 
 use jackioh_engine::prelude::*;
 

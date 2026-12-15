@@ -1,8 +1,7 @@
 //! SPEC §8.16 VG #29 Serpent Mask (R5865100, R5865803).
-//! A Field Spell. Its controller's Units have Lifesteal by an aura. It counts the health their Lifesteal
-//! heals their hero while it acts, what each of their Units' hits deals (R5865803); once the count reaches
-//! 20 (Radiant 10), the declared `heal` (R386), it is Tributed and a random non-Radiant card of its
-//! controller's hand is made Radiant (R60). The Radiant face's "tribute make" reads as the base's.
+//! A Field Spell. Its controller's Units have Lifesteal; it counts what that heals their hero. At 20 (Radiant
+//! 10), the declared `heal` (R386), it is Tributed and a random non-Radiant card in its controller's hand is
+//! made Radiant (R60).
 
 use jackioh_engine::prelude::*;
 
@@ -25,8 +24,8 @@ fn lifesteal_aura() -> AuraHook {
     })
 }
 
-/// R5865803: what a hit by one of its controller's Units, which its aura gives Lifesteal, heals their hero:
-/// what it dealt (§4.4 step 8). The rules read no `healed` cue (R2783001), so the hit is counted.
+/// R5865803: what a hit by one of its controller's Units heals their hero (§4.4 step 8). No `healed` cue is
+/// read (R2783001), so the hit is counted.
 fn lifesteal_healed(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<i32> {
     let GameEvent::Damage {
         source_id: Some(source_id),

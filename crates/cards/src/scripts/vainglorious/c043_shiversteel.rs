@@ -1,8 +1,6 @@
 //! SPEC §8.16 VG #43 Shiversteel (R5865658, R1174000, R1848000).
-//! A trigger on `attackDeclared`: when a Unit its controller controls declares an attack on a Unit, forced
-//! ones included, the defender is Frozen (Radiant: Frozen forever, R1848000) before the fight; Frozen bars
-//! only its next attack or switch (R1174000), so it still strikes back. An attack on the hero freezes
-//! nothing.
+//! When a Unit its controller controls attacks a Unit, forced ones included, the defender is Frozen (Radiant:
+//! forever, R1848000) before the fight; it still strikes back (R1174000).
 
 use jackioh_engine::effects::freeze;
 use jackioh_engine::prelude::*;

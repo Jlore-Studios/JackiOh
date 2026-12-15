@@ -1,7 +1,6 @@
 //! SPEC §8.16 VG #91 Coronation (R5865100, R5865453; §6.3, §10.7, R60).
-//! Quickdraw is catalog data. Its Cry adds a random Heroic card from the §10.7 pool (`add_random_from_catalog`
-//! with the Heroic tag); Radiant adds it Radiant. The assistant that helps it become Mighty is owed by the
-//! designer (#7316): until its design lands, Coronation adds the Heroic card alone (R5865453).
+//! Cry: add a random Heroic card (§10.7; Radiant: Radiant). The assistant that helps it become Mighty is owed
+//! by the designer (#7316); until then it adds the card alone (R5865453).
 
 use jackioh_engine::prelude::*;
 

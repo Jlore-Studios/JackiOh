@@ -1,7 +1,6 @@
 //! SPEC §8.16 VG #74 Unstable Potion (R5865700, R1848000, R3540000, R5238008, R386).
-//! The hit, then one of six riders drawn as it resolves (R5865700), each at the chosen enemy: a Unit the
-//! hit destroyed takes nothing, and a hero is never Frozen, Nerfed or Allured. The Lifesteal rider is a
-//! hit of its own.
+//! The hit, then one of six riders drawn as it resolves (R5865700) at the chosen enemy: a Unit the hit
+//! destroyed takes nothing, and a hero is never Frozen, Nerfed or Allured.
 
 use jackioh_engine::effects::{
     AfflictArgs, AllureUnitArgs, TuneArgs, allure_unit, burn, degrade, instance_of, toxic,
