@@ -73860,6 +73860,10 @@
       "7432": {
         "at": "2026-12-15T04:22:25Z",
         "why": "Approve: the complexity spans at CardDetail.tsx:222 and StateNotes.tsx:321 are still title-only with registry lines 95-96 self-marked desktop-only with no tap path, the leftover gap after #7413 under R2617000s held-touch-is-hover rule."
+      },
+      "7433": {
+        "at": "2026-12-15T04:22:33Z",
+        "why": "Approve: the wheel buttons at CardActions.tsx:117-131 show only glyphs with the meaning in hover title and send on tap, PING_LABEL at pings.ts:18-24, outside the game-only hold, so a sighted touch player gets no preview."
       }
     },
     "auto_approved": [
