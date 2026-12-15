@@ -139,3 +139,37 @@ fn the_ai_plays_midday_drake_after_the_card_that_empties_a_space() {
         "the Vanilla first, one more empty space"
     );
 }
+
+const CATACLYSM: &str = "vainglorious-001";
+const STOCKPILE: &str = "core-005";
+
+/// The sweep's Hard pass never cast the Radiant VG #1 in its games; here, where it spares the AI's board and
+/// clears the enemy's, Hard casts it.
+#[test]
+fn the_ai_casts_radiant_cataclysm_black_that_spares_its_own_board() {
+    let seed = "ai-vg-radiant-cataclysm";
+    let big = "stand-in (5) 8/8";
+    register_cards();
+    let state = scenario(json!({
+        "seed": seed,
+        "p1": {
+            "hand": [{ "def": CATACLYSM, "radiant": true }, STOCKPILE],
+            "field": [big, big],
+            "library": library(),
+            "mana": 6,
+        },
+        "p2": { "hand": [STOCKPILE], "field": [big, big, big], "library": library() },
+    }))
+    .state()
+    .clone();
+    let cataclysm = id_in_hand(&state, CATACLYSM);
+    let line = decide(&state, AI, &mut AiOptions::new(create_rng(seed, 0)))
+        .expect("the AI acts")
+        .line;
+    assert!(
+        line.iter().any(
+            |action| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == cataclysm)
+        ),
+        "three enemy 8/8s for a Stockpile: {line:?}"
+    );
+}
