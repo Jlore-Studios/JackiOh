@@ -47575,6 +47575,13 @@
     "7435": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T04:53:58Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "one unit test in crates/tools, so none of the hard lines (engine, AI, cross-crate, migration, ~40 files) holds"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
