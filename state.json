@@ -48523,6 +48523,8 @@
       }
     },
     "7448": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T04:58:08Z",
@@ -48536,8 +48538,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the sweep due check runs its with-base call through the built binary\"} -->\n- ## What changed and why\n- Added one boundary test, `sweep_due_head_base_reports_nothing_due`, in [crates/tools/tests/sweep_output.rs](/home/runner/work/_temp/work/item-7436/crates/tools/tests/sweep_output.rs), plus a small `due_with_base` helper. It runs the built binary as `sweep --due HEAD` and asserts stdout is one JSON \u2026\n- ## How I tested it\n- - `cargo test -p jackioh-tools --test sweep_output` \u2014 2 passed, 0 failed.\n- - `cargo fmt --check` \u2014 clean; `cargo clippy -p jackioh-tools --all-targets -- -D warnings` \u2014 clean.\n- - Observed live output: `sweep --due HEAD` prints `{\"base\":\"HEAD\",\"baseGeneration\":14,\"generation\":14,\"newSets\":[],\"ids\":[]}`; `sweep --due 0000\u2026` errors out, so git-plumbing failures hit the test's exit-success assertion. Key drop/rename fails on the exact-five-keys assertion, and non-empty `ids` \u2026\n- ## Decisions the issue did not settle\n- - Mirrored the existing shape-check body into a new `due_with_base(base)` helper instead of parameterizing `due_empty_base`. Rejected touching the old helper because the issue requires the existing test untouched.\n- ## For the reviewer\n- Worth a second look: the test assumes a clean checkout with history (working tree matching `HEAD` for `generation.json` and `catalog_types.rs`), which is what CI checks out; on a dirty tree `baseGeneration`/`newSets` could legitimately differ and fail. That matches the issue's stated assumption.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7436 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7436/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7436,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T05:59:32Z",
         "from_run": "49467205490",
         "gates": [
           {
@@ -48656,7 +48661,14 @@
         "source": "build",
         "until": "2026-12-15T06:26:45Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-15T05:56:45Z",
+      "run_id": "pending:f92b64a9-1797314311",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-15T05:59:32Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -48670,9 +48682,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T05:58:16Z",
+    "at": "2026-12-15T05:59:32Z",
     "url": "",
-    "what": "review #7447 on claude-3"
+    "what": "review #7448 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-15T05:45:06Z",
