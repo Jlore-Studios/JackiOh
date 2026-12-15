@@ -50608,13 +50608,6 @@
     "7498": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49539330028",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-15T12:29:34Z",
-        "until": "2026-12-15T12:59:34Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T12:29:22Z",
         "difficulty": "medium",
@@ -50623,6 +50616,19 @@
         "why": "Line 3 (design across crates) doesn't apply: the change is one web component, its testid, a zh-CN string and its test, with no engine, AI, migration or large-diff lines."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7478
+        ],
+        "building": [
+          7478
+        ],
+        "ends": "2026-12-15T14:30:58Z",
+        "paths": [
+          "apps/web/src/i18n/zh-CN.json"
+        ],
+        "since": "2026-12-15T12:30:58Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-15T12:26:48Z",
