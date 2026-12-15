@@ -26,6 +26,7 @@ import worker, {
 import { watched } from "./container.fake.ts";
 import { FakeNetwork } from "./network.fake.ts";
 import {
+  ADMIN_PREFIX,
   AWAKE_PATH,
   DAILY_NEXT_PATH,
   DAILY_SWEEP_CRON,
@@ -41,6 +42,7 @@ import {
   type AwakeReport,
   type Wake,
 } from "./routing.ts";
+import { SERVER_ROUTE_TABLE } from "./serverRoutes.ts";
 
 const library = vi.hoisted(() => ({
   fetch: vi.fn<(request: Request) => Promise<Response>>(),
@@ -2174,16 +2176,82 @@ describe("#6022 whether the server is awake, asked without waking it", () => {
     expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
   });
 
-  it("through the binding hands every other path to the server as the public entrypoint does", async () => {
-    const { env } = awakeEnv(serverWith(true));
+  it("through the binding hands a dashboard route to the server, which the public entrypoint answers 404", async () => {
+    const { env, get } = awakeEnv(serverWith(true));
+    const headers = { "CF-Connecting-IP": "203.0.113.9" };
 
-    const answer = await admin(env).fetch(
-      new Request("https://admin.jackioh.com/api/admin/me", { headers: { "CF-Connecting-IP": "203.0.113.9" } }),
-    );
+    const refused = await worker.fetch(new Request("https://jackioh.com/api/admin/me", { headers }), env, REQUEST_CTX);
+    expect(refused.status).toBe(404);
+    expect(get).not.toHaveBeenCalled();
+    expect(library.fetch).not.toHaveBeenCalled();
+
+    const answer = await admin(env).fetch(new Request("https://admin.jackioh.com/api/admin/me", { headers }));
 
     expect(answer).toBe(LISTENING);
     expect(library.fetch).toHaveBeenCalledOnce();
     expect(library.fetch.mock.calls[0]?.[0].headers.get("X-Forwarded-For")).toBe("203.0.113.9");
+  });
+
+  /** Every dashboard route the server holds, as a request would name it. */
+  const DASHBOARD_ROUTES = SERVER_ROUTE_TABLE.filter(([, pattern]) => pattern.startsWith(ADMIN_PREFIX)).map(
+    ([method, pattern]) => [method, pattern.replace(/:[^/]+/gu, "x1")] as const,
+  );
+
+  it("knows the dashboard's routes: the server holds more than the awake route under the prefix", () => {
+    expect(AWAKE_PATH.startsWith(ADMIN_PREFIX)).toBe(true);
+    expect(DASHBOARD_ROUTES).toContainEqual(["GET", "/api/admin/me"]);
+    expect(DASHBOARD_ROUTES).toContainEqual(["PUT", "/api/admin/rating"]);
+    expect(DASHBOARD_ROUTES).toContainEqual(["GET", "/api/admin/matches/x1"]);
+    expect(DASHBOARD_ROUTES).toContainEqual(["POST", "/api/admin/news"]);
+  });
+
+  it.each(["https://jackioh.com", "https://www.jackioh.com", "https://staging.jackioh.com", "https://jackioh.example.workers.dev"])(
+    "on the public hostname %s answers every dashboard route 404, a preflight included, and never asks the object",
+    async (origin) => {
+      const { env, get } = awakeEnv(serverWith(true));
+
+      for (const [method, path] of DASHBOARD_ROUTES) {
+        const answer = await worker.fetch(new Request(`${origin}${path}`, { method }), env, REQUEST_CTX);
+        expect(answer.status, `${method} ${path}`).toBe(404);
+        for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(answer.headers.get(name), name).toBe(value);
+
+        const preflight = await worker.fetch(
+          new Request(`${origin}${path}`, { method: "OPTIONS", headers: { "Access-Control-Request-Method": method } }),
+          env,
+          REQUEST_CTX,
+        );
+        expect(preflight.status, `OPTIONS ${path}`).toBe(404);
+      }
+      expect(get).not.toHaveBeenCalled();
+      expect(library.fetch).not.toHaveBeenCalled();
+      expect(library.containerFetch).not.toHaveBeenCalled();
+      expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
+    },
+  );
+
+  it("through the binding hands every dashboard route to the server", async () => {
+    const { env } = awakeEnv(serverWith(true));
+
+    for (const [method, path] of DASHBOARD_ROUTES) {
+      const answer = await admin(env).fetch(new Request(`https://admin.jackioh.com${path}`, { method }));
+      expect(answer, `${method} ${path}`).toBe(LISTENING);
+    }
+
+    const reached = library.fetch.mock.calls.map(([sent]) => `${sent.method} ${new URL(sent.url).pathname}`);
+    expect(reached).toEqual(DASHBOARD_ROUTES.map(([method, path]) => `${method} ${path}`));
+  });
+
+  it("on the public hostname still hands the site's own routes to the server, /api/dev/* among them (the web's Dev tools)", async () => {
+    const { env } = awakeEnv(serverWith(true));
+
+    for (const [method, path] of [
+      ["GET", "/api/auth/me"],
+      ["POST", "/api/dev/jlore"],
+    ] as const) {
+      const answer = await worker.fetch(new Request(`https://jackioh.com${path}`, { method }), env, REQUEST_CTX);
+      expect(answer, `${method} ${path}`).toBe(LISTENING);
+    }
+    expect(library.fetch).toHaveBeenCalledTimes(2);
   });
 
   it("a running server: its last start, its last request, the library's deadline and count, and nothing woken", async () => {

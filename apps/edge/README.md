@@ -169,6 +169,12 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   are not on the list and answer 404 from outside, as before; the Worker's cron and object call them.
   `AWAKE_PATH` (#6022, above) is no server route: it is answered before this gate, through the `Admin`
   entrypoint only.
+- **The dashboard's API only through the dashboard.** Every `/api/admin/*` path (`ADMIN_PREFIX`, `AWAKE_PATH`
+  among them) is answered only through the `Admin` entrypoint, which only the dev dashboard's Worker binds,
+  behind Cloudflare Access (`apps/admin/README.md`, Three locks). The public entrypoint answers it 404 on every
+  hostname, the workers.dev address included, before the gate and without asking the object, so a session
+  token alone reaches none of it from the site. `/api/dev/*` is not under it: the web's Dev tools call it on
+  the site.
 - **The caller's address.** The Worker replaces `X-Forwarded-For` with the address Cloudflare saw
   (`CF-Connecting-IP`), and `TRUSTED_PROXY_HOPS` is 1 (R190). Calibrate it once after the first
   deploy: the server's `api.forwarded_for` log line shows the entries it received; if the platform

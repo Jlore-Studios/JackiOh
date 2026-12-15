@@ -14,7 +14,10 @@ Each is enough on its own to keep a player out; the last is the one that decides
    an Access application whose policy lists the devs' emails, so nobody else gets as far as the page.
    `infra/cloudflare.tf` owns both hostnames and their Access applications; this app's `wrangler.jsonc`
    names no route or custom domain, and has no `workers.dev` or preview address, either of which would
-   be a way around Access.
+   be a way around Access. The site's Worker answers `/api/admin/*` only through its `Admin` entrypoint,
+   which only this Worker's binding reaches, and 404 on its public hostnames (`apps/edge/README.md`), so
+   Access stands in front of the API as well as the page. `/api/dev/*` is the exception: the web's Dev
+   tools call it on the site, so there the other two locks hold it.
 2. **The account's own sign-in**, against its Supabase project (`src/auth.ts`): email and password, or a
    code mailed to the address (so an account that signs in with Google alone can sign in here too), then
    the authenticator app's code when the account has one. On a strict server (`strict` in

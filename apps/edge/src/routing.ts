@@ -375,8 +375,20 @@ export function withSecurityHeaders(headers: Headers): void {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value);
 }
 
+/**
+ * The dev dashboard's API (apps/admin), `AWAKE_PATH` among it: answered only through the `Admin` entrypoint,
+ * which only the dashboard's Worker binds, behind Cloudflare Access (apps/admin/README.md, Three locks). The
+ * public entrypoint answers it 404 on every hostname, starting nothing. `/api/dev/*` is not under it: the
+ * web's Dev tools call those routes on the site itself.
+ */
+export const ADMIN_PREFIX = "/api/admin/";
+
+export function isAdminPath(pathname: string): boolean {
+  return pathname.startsWith(ADMIN_PREFIX);
+}
+
 /** #6022: answered by the `Server` object, never the container, through the `Admin` entrypoint only. */
-export const AWAKE_PATH = "/api/admin/awake";
+export const AWAKE_PATH = `${ADMIN_PREFIX}awake`;
 
 /** #6022: a start or stop (epoch ms). */
 export interface Wake {

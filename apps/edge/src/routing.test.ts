@@ -2,7 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { watched } from "./container.fake.ts";
 import {
+  ADMIN_PREFIX,
+  AWAKE_PATH,
   edgeCachedRead,
+  isAdminPath,
   isEdgeCachedRead,
   DAILY_NEXT_PATH,
   DAILY_SWEEP_PATH,
@@ -48,6 +51,17 @@ describe("isServerPath", () => {
   it("leaves the client's screens and files to the assets, the ones that only start alike included", () => {
     for (const path of ["/", "/login", "/watch/abc", "/match/abc", "/apiary", "/wsx", "/api", "/assets/index.js", "/daily/abc"]) {
       expect(isServerPath(path), path).toBe(false);
+    }
+  });
+});
+
+describe("isAdminPath", () => {
+  it("takes the dashboard's API, the awake route among it, and nothing that only starts alike", () => {
+    for (const path of [AWAKE_PATH, `${ADMIN_PREFIX}me`, "/api/admin/matches/m1", "/api/admin/news/p1"]) {
+      expect(isAdminPath(path), path).toBe(true);
+    }
+    for (const path of ["/api/admin", "/api/administrator", "/api/dev/jlore", "/api/auth/me", "/admin/me", "/api/Admin/me"]) {
+      expect(isAdminPath(path), path).toBe(false);
     }
   });
 });
