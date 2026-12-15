@@ -48456,7 +48456,7 @@
       "pending_request": false,
       "provider": "muse-1",
       "question": "",
-      "queued_at": "2026-12-15T16:44:42Z",
+      "queued_at": "2026-12-15T16:46:39Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "",
       "run_id": "49592061392",
@@ -48478,7 +48478,7 @@
         "provider": "claude-7",
         "run": "49561809569"
       },
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-15T16:39:22Z",
       "stop_requested": false,
       "taken_asks": [],
