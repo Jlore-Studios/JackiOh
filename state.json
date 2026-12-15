@@ -48755,6 +48755,23 @@
       "question": "Should the night bot stand down on #7457 and let the maintainer's PR #7463 close it, or still deliver a pull request of its own?",
       "run_id": "49495952322",
       "runs_on": "ubuntu-latest",
+      "session": {
+        "action": "build",
+        "artifact": 16858116131,
+        "artifact_bytes": 103331,
+        "artifact_name": "work",
+        "at": "2026-12-15T08:29:54Z",
+        "bytes": 129948,
+        "cwd": "/home/runner/work/_temp/work/item-7457",
+        "ended": "blocked: the builder needs a person to decide something",
+        "head": "92175d62ef902bdeb7dfb57508b3c12e8e4e5f8f",
+        "id": "b79733d0-ca5f-4ae1-b138-7496ea4e512a",
+        "kind": "build",
+        "model": "opus",
+        "project": "-home-runner-work--temp-work-item-7457",
+        "provider": "claude-4",
+        "run": "49495952322"
+      },
       "started_at": "2026-12-15T08:17:46Z",
       "stop_requested": false,
       "taken_asks": []
