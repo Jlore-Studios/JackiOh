@@ -21,4 +21,6 @@ export const menuShellTestid = {
   queueWait: "menu-shell-queue-wait",
   /** R6371000: in the queue banner, the format badge of an All random search (none for All sets). */
   queueFormat: "menu-shell-queue-format",
+  /** In the queue banner: why Cancel did not leave the search, while the refusal is on screen. */
+  queueFailed: "menu-shell-queue-failed",
 } as const;
