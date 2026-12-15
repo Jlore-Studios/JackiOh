@@ -9,6 +9,9 @@
 //!      with no events and the state as it was: a round nonce a duel applied (§13.3), a wrong seat, a
 //!      malformed prompt answer (#1574) and a body the wrapper refuses (#1695). A seat's own nonces are
 //!      the server's to dedupe (§9.3, §13.9), so no probe reuses one.
+//!   5. LISTED (I14, R7358000): at setup and every `listed_stride()`-th state, each seat's listed actions (up
+//!      to `I14_ACTION_CAP`) reduced on a copy, never logged, each owed acceptance and a branch the
+//!      invariants hold (`DuosInvariantMonitor::listed`), as the 1v1 waves hold theirs.
 //!
 //! A seed fixes the game: its setup rotates as a co-op match is made (§13.7, #1573), some seats on a dealt
 //! deck (R433), the four decks one seeded shuffle of `FUZZ_POOL` at each seat's size (R184), the policy's
@@ -48,7 +51,7 @@ use crate::fuzz::{
     DUOS_GROWTH_NUMBER_BOUND, ENDINGS_ACT_CHANCE, ENDINGS_ANSWER_CHANCE, ENDINGS_SHARE, FUZZ_POOL, Forcing,
     Heaviest, Heavy, MALFORMED_ANSWER_PROBE, MEASURES, REUSED_NONCE_PROBE, WRONG_SEAT_PROBE, blank_message,
     checkpoint_step, duos_acting_card, duos_growth_breach, duos_heaviest_lines, join_state_diff,
-    probe_stride, round_trip, state_paused, verify_round_trip, weigh_duos,
+    listed_stride, probe_stride, round_trip, state_paused, verify_round_trip, weigh_duos,
 };
 use crate::fuzz::{TRACE_EARLIER_ACTIONS, TRACE_EVENTS_HEAD, TRACE_EVENTS_SHOWN, clip, json_of};
 
@@ -607,8 +610,8 @@ fn duos_endings_action(
     rng.pick(&conceding).map(|seat| (*seat, DuosActionBody::Concede))
 }
 
-/// What a probe's forged action or a checkpoint's continuation (#3712) goes through: `duos_reduce`, or a
-/// test's broken (#1386) or slow one.
+/// What a probe's forged action, I14's listed branch (R7358000) or a checkpoint's continuation (#3712) goes
+/// through: `duos_reduce`, or a test's broken (#1386, R7358000) or slow one.
 type DuosReducer = fn(&DuosState, &DuosAction) -> DuosReduceResult;
 
 /// What a probe's `result` did wrong: it owed a refusal with no events and `state` exactly.
@@ -777,8 +780,11 @@ where
     let mut monitor = create_duos_invariant_monitor(&state);
     let stride = if cfg!(test) { 1 } else { I6_GATE_STRIDE };
     let probe_stride = probe_stride();
+    let listed_stride = listed_stride();
     let mut setup = monitor.after(&begun.events, &state);
     setup.extend(monitor.hidden(&state));
+    // I14 (R7358000) after the step's own checks: its branches' run records would close the step's.
+    setup.extend(monitor.listed(&state, probe));
     if let Some(first) = setup.first() {
         return Err(DuosFailure::new(
             format!("at step 0: {first}"),
@@ -902,6 +908,9 @@ where
         let mut broken = monitor.after(&result.events, &state);
         if log.len().is_multiple_of(stride) || state.result.is_some() {
             broken.extend(monitor.hidden(&state));
+        }
+        if log.len().is_multiple_of(listed_stride) {
+            broken.extend(monitor.listed(&state, probe));
         }
         if let Some(first) = broken.first() {
             return Err(DuosFailure::new(
@@ -2750,6 +2759,55 @@ mod tests {
                 .map(|probe| wrapper_refused_body(DuosSeat::B2, probe * probe_stride()))
                 .collect();
             assert_eq!(sent, bodies);
+        }
+    }
+
+    mod duos_listed_stage {
+        use jackioh_engine::EngineError;
+        use jackioh_engine::testkit::I14_NONCE;
+
+        use super::*;
+
+        /// A reducer that refuses I14's branch of a listed concede (R7358000) and plays the rest as
+        /// `duos_reduce` does.
+        fn refuses_probed_concede(state: &DuosState, action: &DuosAction) -> DuosReduceResult {
+            if action.nonce == I14_NONCE && action.body == DuosActionBody::Concede {
+                return DuosReduceResult {
+                    state: state.clone(),
+                    events: Vec::new(),
+                    error: Some(EngineError::new("planted refusal")),
+                };
+            }
+            duos_reduce(state, action)
+        }
+
+        #[test]
+        fn r7358000_a_duos_seed_whose_listed_concede_is_refused_fails_naming_seat_and_action() {
+            let outcome = fuzz_duos_seed_with(7, refuses_probed_concede, |_, _, _, _| {});
+            // The `invariant` stage, as the 1v1 waves file an I14 finding.
+            let error = outcome.error.clone().expect("seed 7 fails");
+            assert!(duos_signature(&error).starts_with("[invariant] "), "{error}");
+            let lines = failure_lines(&[outcome], &Forcing::default());
+            assert_eq!(lines.len(), 1, "{lines:?}");
+            let line = &lines[0];
+            assert!(line.starts_with("seed 7: at step 0: duel "), "{line}");
+            assert!(line.contains("I14 listed action refused: "), "{line}");
+            assert!(line.contains(r#"sent {"kind":"concede"}"#), "{line}");
+            assert!(line.contains("planted refusal"), "{line}");
+            // Setup lists a concede to every seat; the first refused is a1's, in duel 0.
+            assert!(
+                line.starts_with("seed 7: at step 0: duel 0: I14 listed action refused: a1 sent"),
+                "{line}"
+            );
+        }
+
+        #[test]
+        fn r7358000_a_duos_seed_played_through_duos_reduce_passes_the_listed_check() {
+            let outcome = fuzz_duos_seed_with(7, duos_reduce, |_, _, _, _| {});
+            assert_eq!(
+                failure_lines(&[outcome], &Forcing::default()),
+                Vec::<String>::new()
+            );
         }
     }
 
