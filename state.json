@@ -45572,15 +45572,6 @@
       "failures": 0,
       "feedback_since": "2026-12-15T01:51:05Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-15T02:36:43Z",
-        "family": "muse",
-        "kind": "work",
-        "notes": "",
-        "provider": "muse-2",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Duos fuzz wave's failures carry the failing step's trace, as the 1v1 waves' do\"} -->\n- I changed nothing. The CI failure is not this branch's doing: both seeds fail identically on unmodified `origin/main`.\n- - **Reproduced locally on this branch** (`9bd8aede1`, head with the Duos change): `fuzz --from 11375 --seeds 1` fails with the exact CI message (I19 Dormant bounce, turn 28, 140 actions) and `fuzz --from 12414 --seeds 1` fails with the exact CI message (I12 attack-after-switch, turn 37, 178 actions\u2026\n- - **Same failures on unmodified base**: I built `origin/main` (`7cd72f894`, no Duos change) in an isolated worktree and ran the same two replays. Both fail with byte-identical messages, turns, and action counts as on this branch.\n- - **This branch cannot cause them**: the diff is 4 files, and the only 1v1-wave file it touches, `crates/tools/src/fuzz.rs`, is visibility-only (`const`/`fn` to `pub(crate)`, no behavior change; verified in the diff). Everything else (`duos_fuzz.rs`, `fuzz_json.rs`, `spec/13-duos.md`) affects only \u2026\n- - **Cleanup**: the probe worktree is removed and `git status` is clean, so only this worktree is delivered.\n- What this needs instead: per the `rust-fuzz-full` job's own rule (#6014), seeds the daily wave fails belong to an engine fix in some PR or to a per-seed issue a person files. These two (a Dormant-bounce in `classic-057`'s run and an attack-after-switch on `core-052`) are engine-rule findings on `ma\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7386 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7386/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
-      },
       "interruptions": 0,
       "issue": 7331,
       "kind": "review",
