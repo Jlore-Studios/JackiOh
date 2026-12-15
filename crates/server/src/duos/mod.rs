@@ -30,14 +30,15 @@ use crate::actor::protocol::SERVER_NONCE_PREFIX;
 use crate::api::queue::json_list;
 use crate::app::{App, now_ms};
 use crate::config::{
-    DUOS_ROOM_TTL_MS, JLORE_GAMES_DAILY_CAP, MATCH_ACTION_RETENTION_DAYS, MATCH_CEILING_MS,
-    MATCH_REAPER_INTERVAL_SECONDS, MS_PER_DAY,
+    DUOS_ROOM_TTL_MS, MATCH_ACTION_RETENTION_DAYS, MATCH_CEILING_MS, MATCH_REAPER_INTERVAL_SECONDS,
+    MS_PER_DAY,
 };
 use crate::db::store::{StoreError, StoreResult, Tx};
 use crate::duos::store::{DuosActionRow, DuosMatch, action_of};
 use crate::economy::quests::GameTally;
 use crate::economy::rewards::{
-    GameEconomy, GameMode, GameSummary, game_jlore, is_player_action, pay_game_rewards, utc_day_bounds,
+    GameEconomy, GameMode, GameSummary, game_jlore, is_player_action, jlore_cap_held_back, pay_game_rewards,
+    utc_day_bounds,
 };
 use crate::loops::FailingStreak;
 
@@ -121,17 +122,20 @@ pub async fn duos_game_jlore_caps(app: &App, match_id: &str) -> StoreResult<[boo
         return Ok(none);
     }
     let (from, until) = utc_day_bounds(ended_at);
+    // The seats a person holds (an empty seat holds none), read in one statement.
+    let seated: Vec<_> = row
+        .people()
+        .into_iter()
+        .filter(|(_, profile_id)| !profile_id.is_empty())
+        .collect();
+    let ids: Vec<&str> = seated.iter().map(|(_, profile_id)| *profile_id).collect();
+    let totals = tx
+        .economy_game_jlore_totals_many(&ids, from, until, match_id)
+        .await?;
     let mut capped = none;
-    for (seat, profile_id) in row.people() {
-        if profile_id.is_empty() {
-            continue;
-        }
+    for ((seat, _), totals) in seated.into_iter().zip(totals) {
         let won = result.winner.map(|team| team == seat.team());
-        let totals = tx
-            .economy_game_jlore_totals(profile_id, from, until, match_id)
-            .await?;
-        capped[slot(seat)] = totals.reference < i64::from(game_jlore(GameMode::Coop, won))
-            && totals.day >= JLORE_GAMES_DAILY_CAP;
+        capped[slot(seat)] = jlore_cap_held_back(totals, game_jlore(GameMode::Coop, won));
     }
     tx.commit().await?;
     Ok(capped)

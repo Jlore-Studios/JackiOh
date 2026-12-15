@@ -25,7 +25,9 @@ use serde_json::{Value, json};
 use crate::support::common::{default_seat_loadout, seat_loadout};
 use crate::support::deps::{call, test_app};
 use crate::support::socket::{FakeSocket, create_fake_socket};
-use crate::support::store::{advance, assert_match, fake_read, fake_ref, from, store, to_json, uuid};
+use crate::support::store::{
+    advance, assert_match, fake_read, fake_ref, from, record_calls, store, to_json, uuid,
+};
 
 const ALICE: &str = "profile-alice";
 const BOB: &str = "profile-bob";
@@ -1384,5 +1386,72 @@ mod e2e_holds_cancelled_by_a_series_start {
         assert!(store!(&app, |t| t.tickets_open_for_profile(ALICE)).is_none());
         assert_eq!(e2e_seed_count(), seeds_before);
         assert_eq!(e2e_seat_count(), seats_before);
+    }
+
+    /// R333: a series' start cancels the open ticket of each side that holds one, reading both sides in
+    /// one statement; a side with none, and a stranger's ticket, are left as they were.
+    #[tokio::test]
+    async fn r333_start_series_cancels_both_sides_stale_tickets() {
+        let _seeds = SEED_MAP.lock().await;
+        let app = test_app().await;
+        fake_ref(&app).lock().await.reset();
+        for (id, account) in [(ALICE, ALICE_ACCOUNT), (BOB, BOB_ACCOUNT), (STRANGER, STRANGER_ACCOUNT)] {
+            active_profile(&app, id, account, 1000.0).await;
+        }
+        let ticket = |ticket_id: &str, profile_id: &str| -> Value {
+            json!({
+                "id": ticket_id, "profileId": profile_id, "rating": 1000, "mode": "bo1",
+                "deck": cards("alice", 0), "portrait": null, "trio": null,
+                "catalogVersion": catalog_version(), "enqueuedAt": now_ms(), "status": "open",
+                "matchId": null,
+            })
+        };
+        let new_series = |series_id: &str, match_id: &str| -> NewSeriesInput {
+            serde_json::from_value(json!({
+                "seriesId": series_id,
+                "firstMatchId": match_id,
+                "sides": [
+                    { "profileId": ALICE, "trio": trio("alice") },
+                    { "profileId": BOB, "trio": trio("bob") },
+                ],
+                "seedBase": "seed-base",
+                "catalogVersion": catalog_version(),
+                "ranked": true,
+            }))
+            .expect("a NewSeriesInput")
+        };
+        for (ticket_id, profile_id) in
+            [("ticket-alice", ALICE), ("ticket-bob", BOB), ("ticket-stranger", STRANGER)]
+        {
+            let row = from(ticket(ticket_id, profile_id));
+            store!(&app, |t| t.tickets_insert(&row));
+        }
+        let calls = record_calls(&app).await;
+
+        let mut tx = app.db.begin(None).await.expect("store.tx");
+        start_series(&app, new_series("series-stale", "match-stale"), &mut tx)
+            .await
+            .expect("the series starts");
+        tx.commit().await.expect("the series commits");
+
+        let calls = calls.lock().expect("the call log").clone();
+        let count = |method: &str| calls.iter().filter(|call| *call == method).count();
+        assert_eq!(count("tickets.openForMany"), 1, "{calls:?}");
+        assert_eq!(count("tickets.openForProfile"), 0, "{calls:?}");
+        assert_eq!(count("tickets.cancel"), 2, "{calls:?}");
+        assert!(store!(&app, |t| t.tickets_open_for_profile(ALICE)).is_none());
+        assert!(store!(&app, |t| t.tickets_open_for_profile(BOB)).is_none());
+        assert!(store!(&app, |t| t.tickets_open_for_profile(STRANGER)).is_some());
+
+        // One side queued, the other not: only that ticket goes, as the per-side loop did.
+        let row = from(ticket("ticket-alice-2", ALICE));
+        store!(&app, |t| t.tickets_insert(&row));
+        let mut tx = app.db.begin(None).await.expect("store.tx");
+        start_series(&app, new_series("series-stale-2", "match-stale-2"), &mut tx)
+            .await
+            .expect("the series starts");
+        tx.commit().await.expect("the series commits");
+        assert!(store!(&app, |t| t.tickets_open_for_profile(ALICE)).is_none());
+        assert!(store!(&app, |t| t.tickets_open_for_profile(STRANGER)).is_some());
     }
 }

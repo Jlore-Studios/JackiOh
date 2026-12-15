@@ -1307,14 +1307,21 @@ pub async fn kick_off_bot_match(app: &Arc<App>, now: i64) -> Result<Option<Strin
         tx.commit().await?;
         (bots, busy)
     };
-    let mut recent: IndexMap<String, Vec<String>> = IndexMap::new();
-    for grinder in bots.iter().filter(|bot| bot.grinding && bot.retired_at.is_none()) {
-        let faced = one_tx!(app.db, |t| {
-            t.results_recent_opponents(&grinder.profile_id, BOT_RECENT_OPPONENTS)
+    // Every grinder's recents in one statement (and one transaction); with none grinding, none is asked.
+    let grinders: Vec<&str> = bots
+        .iter()
+        .filter(|bot| bot.grinding && bot.retired_at.is_none())
+        .map(|bot| bot.profile_id.as_str())
+        .collect();
+    let faced = if grinders.is_empty() {
+        Vec::new()
+    } else {
+        one_tx!(app.db, |t| {
+            t.results_recent_opponents_many(&grinders, BOT_RECENT_OPPONENTS)
                 .await?
-        })?;
-        recent.insert(grinder.profile_id.clone(), faced);
-    }
+        })?
+    };
+    let recent: IndexMap<String, Vec<String>> = grinders.into_iter().map(str::to_string).zip(faced).collect();
     let Some((grinder, opponent)) =
         choose_bot_pair(&bots, &recent, &busy, hour_of(now), &app.catalog.version)
     else {

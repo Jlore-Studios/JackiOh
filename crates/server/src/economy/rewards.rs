@@ -29,6 +29,8 @@ use jackioh_shared::economy::rewards::{pay_game, starting_rewards};
 use super::grants::{Writing, store_refusal, write_grants};
 use super::proficiency::{add_plays, counts_proficiency};
 use super::quests::fresh_seed;
+use super::store::GameJloreTotals;
+use crate::config::JLORE_GAMES_DAILY_CAP;
 use crate::db::store::{StoreResult, Tx};
 
 /// Pays one finished game's rewards in the caller's transaction ([[R1483000]], [[R1304001]]); a bot's
@@ -65,6 +67,14 @@ pub async fn pay_game_rewards(tx: &mut Tx<'_>, summary: &GameSummary) -> StoreRe
         add_plays(tx, &summary.profile_id, &summary.proficiency, summary.at).await?;
     }
     Ok(payout.economy)
+}
+
+/// R1483000: whether the daily cap held back a seat's pay for a game, given what its `game` rows add up
+/// to (`Tx::economy_game_jlore_totals`) and its mode's `rate` for the seat (`game_jlore`): the game's
+/// own row is below the rate and the UTC day has reached `JLORE_GAMES_DAILY_CAP`. Both caps checks
+/// (`api::results::game_jlore_caps`, `duos::duos_game_jlore_caps`) answer by it.
+pub fn jlore_cap_held_back(totals: GameJloreTotals, rate: i32) -> bool {
+    totals.reference < i64::from(rate) && totals.day >= JLORE_GAMES_DAILY_CAP
 }
 
 /// A new account's tracks' first rewards (§14.12, [[R1310000]]), in the caller's transaction: the

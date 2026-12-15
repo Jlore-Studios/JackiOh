@@ -680,6 +680,23 @@ impl Tx<'_> {
         economy_dispatch!(self, game_jlore_totals(profile_id, from, until, reference))
     }
 
+    /// [`Tx::economy_game_jlore_totals`] for each of `profile_ids` in one statement: the answers are in
+    /// the order asked, a repeated id answered at each place and an id with no rows (or no account)
+    /// answered as zeros. The read is not under any one account's lock; a caller that pays reads the
+    /// singular under it.
+    pub async fn economy_game_jlore_totals_many(
+        &mut self,
+        profile_ids: &[&str],
+        from: i64,
+        until: i64,
+        reference: &str,
+    ) -> StoreResult<Vec<GameJloreTotals>> {
+        if profile_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        economy_dispatch!(self, game_jlore_totals_many(profile_ids, from, until, reference))
+    }
+
     /// §14.3, §14.5, §14.6: the account's packs and tokens, by item and key.
     pub async fn economy_inventory_get(&mut self, profile_id: &str) -> StoreResult<Vec<InventoryEntry>> {
         economy_dispatch!(self, inventory_get(profile_id))
@@ -1304,6 +1321,59 @@ mod pg {
         .fetch_one(&mut **t)
         .await?;
         Ok(GameJloreTotals { day, reference })
+    }
+
+    /// `game_jlore_totals` for every profile at once: one aggregate grouped by profile over the same
+    /// range, answered in the order asked (an id Postgres would refuse as a uuid, or one with no rows,
+    /// as zeros).
+    pub async fn game_jlore_totals_many(
+        t: &mut PgTx<'_>,
+        profile_ids: &[&str],
+        from: i64,
+        until: i64,
+        reference: &str,
+    ) -> Result<Vec<GameJloreTotals>, StoreError> {
+        let known: Vec<String> = profile_ids
+            .iter()
+            .filter(|id| is_uuid(id))
+            .map(|id| id.to_ascii_lowercase())
+            .collect();
+        if known.is_empty() {
+            return Ok(vec![GameJloreTotals::default(); profile_ids.len()]);
+        }
+        run_as(t, None).await?;
+        let rows = sqlx::query(
+            "select profile_id::text as profile_id,
+                    coalesce(sum(delta), 0)::bigint as day,
+                    coalesce(sum(delta) filter (where ref = $5::text), 0)::bigint as reference
+               from public.jlore_grants
+              where profile_id = any($1::uuid[]) and reason = $2::text
+                and at >= to_timestamp($3::double precision / 1000.0)
+                and at < to_timestamp($4::double precision / 1000.0)
+              group by profile_id",
+        )
+        .bind(known)
+        .bind(literal(&JloreReason::Game)?)
+        .bind(from)
+        .bind(until)
+        .bind(reference)
+        .fetch_all(&mut **t)
+        .await?;
+        let mut found: std::collections::BTreeMap<String, GameJloreTotals> =
+            std::collections::BTreeMap::new();
+        for row in &rows {
+            found.insert(
+                row.try_get::<String, _>("profile_id")?,
+                GameJloreTotals {
+                    day: row.try_get("day")?,
+                    reference: row.try_get("reference")?,
+                },
+            );
+        }
+        Ok(profile_ids
+            .iter()
+            .map(|id| found.get(&id.to_ascii_lowercase()).copied().unwrap_or_default())
+            .collect())
     }
 
     pub async fn inventory_get(
@@ -2952,6 +3022,34 @@ mod fake {
             }
         }
         Ok(totals)
+    }
+
+    /// One call for every profile, as Postgres's one statement: each answer as `game_jlore_totals`'s.
+    pub fn game_jlore_totals_many(
+        f: &mut FakeTx<'_>,
+        profile_ids: &[&str],
+        from: i64,
+        until: i64,
+        reference: &str,
+    ) -> Result<Vec<GameJloreTotals>, StoreError> {
+        let tables = call(f, "economy.wallets.gameTotalsMany")?;
+        Ok(profile_ids
+            .iter()
+            .map(|profile_id| {
+                let mut totals = GameJloreTotals::default();
+                for grant in tables.jlore_grants.iter().filter(|grant| {
+                    grant.profile_id == *profile_id
+                        && grant.reason == JloreReason::Game
+                        && (from..until).contains(&grant.at)
+                }) {
+                    totals.day += grant.delta;
+                    if grant.reference.as_deref() == Some(reference) {
+                        totals.reference += grant.delta;
+                    }
+                }
+                totals
+            })
+            .collect())
     }
 
     pub fn inventory_get(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Vec<InventoryEntry>, StoreError> {

@@ -24,8 +24,7 @@ use crate::api::series::{SeriesGameResult, advance_series_in_tx, resume_series};
 use crate::app::{App, now_ms};
 use crate::bug_reports::{Finding, FoundIn, refused_rows};
 use crate::config::{
-    JLORE_GAMES_DAILY_CAP, MATCH_REAPER_INTERVAL_SECONDS, OPEN_MATCH_REAP_GRACE_MS, RATING_START,
-    RESULT_WRITE_ATTEMPTS,
+    MATCH_REAPER_INTERVAL_SECONDS, OPEN_MATCH_REAP_GRACE_MS, RATING_START, RESULT_WRITE_ATTEMPTS,
 };
 use crate::db::store::{
     LastBoardKind, MatchActionRow, MatchRow, MatchSeat, Profile, ProfileKind, RatedGameKind, RatedReason,
@@ -35,7 +34,8 @@ use crate::duos::again::sweep_duos_again_offers;
 use crate::economy::proficiency::proficiency_plays;
 use crate::economy::quests::tally_seat;
 use crate::economy::rewards::{
-    GameEconomy, GameMode, GameSummary, game_jlore, is_player_action, pay_game_rewards, utc_day_bounds,
+    GameEconomy, GameMode, GameSummary, game_jlore, is_player_action, jlore_cap_held_back, pay_game_rewards,
+    utc_day_bounds,
 };
 use crate::loops::FailingStreak;
 use crate::ranked::ladder::Ladder;
@@ -531,24 +531,28 @@ pub async fn game_jlore_caps(app: &App, match_id: &str) -> Result<PerPlayer<bool
         .await
         .map_err(failure)?;
     let (from, until) = utc_day_bounds(result.ended_at);
+    // The seats a person holds, read in one statement; a bot's side holds nothing.
+    let people: Vec<(usize, &String)> = [&first, &second]
+        .into_iter()
+        .enumerate()
+        .filter(|(_, profile_id)| {
+            !profiles
+                .iter()
+                .any(|profile| profile.id == **profile_id && profile.kind == ProfileKind::Bot)
+        })
+        .collect();
+    let ids: Vec<&str> = people.iter().map(|(_, id)| id.as_str()).collect();
+    let totals = tx
+        .economy_game_jlore_totals_many(&ids, from, until, match_id)
+        .await
+        .map_err(failure)?;
     let mut capped = [false, false];
-    for (held_back, profile_id) in capped.iter_mut().zip([&first, &second]) {
-        if profiles
-            .iter()
-            .any(|profile| profile.id == *profile_id && profile.kind == ProfileKind::Bot)
-        {
-            continue;
-        }
+    for ((index, profile_id), totals) in people.into_iter().zip(totals) {
         let won = result
             .winner_profile_id
             .as_ref()
             .map(|winner| winner == profile_id);
-        let totals = tx
-            .economy_game_jlore_totals(profile_id, from, until, match_id)
-            .await
-            .map_err(failure)?;
-        *held_back =
-            totals.reference < i64::from(game_jlore(mode, won)) && totals.day >= JLORE_GAMES_DAILY_CAP;
+        capped[index] = jlore_cap_held_back(totals, game_jlore(mode, won));
     }
     tx.commit().await.map_err(failure)?;
     Ok(PerPlayer::new(capped[0], capped[1]))

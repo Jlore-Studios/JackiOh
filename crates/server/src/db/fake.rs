@@ -1763,6 +1763,24 @@ pub fn tickets_open_for_profile(f: &mut FakeTx<'_>, profile_id: &str) -> Result<
         .cloned())
 }
 
+/// One call for every profile, as Postgres's one statement.
+pub fn tickets_open_for_many(
+    f: &mut FakeTx<'_>,
+    profile_ids: &[&str],
+) -> Result<Vec<Option<Ticket>>, StoreError> {
+    call(f, "tickets.openForMany")?;
+    let tickets = &f.tables().tickets;
+    Ok(profile_ids
+        .iter()
+        .map(|profile_id| {
+            tickets
+                .iter()
+                .find(|ticket| ticket.profile_id == *profile_id && ticket.status == TicketStatus::Open)
+                .cloned()
+        })
+        .collect())
+}
+
 pub fn tickets_list_open(f: &mut FakeTx<'_>) -> Result<Vec<Ticket>, StoreError> {
     call(f, "tickets.listOpen")?;
     let mut rows: Vec<Ticket> = f
@@ -4161,6 +4179,40 @@ pub fn results_recent_opponents(
             } else {
                 row.players.0.clone()
             }
+        })
+        .collect())
+}
+
+/// One call for every profile, as Postgres's one statement: each list as `results_recent_opponents`'s.
+pub fn results_recent_opponents_many(
+    f: &mut FakeTx<'_>,
+    profile_ids: &[&str],
+    limit: usize,
+) -> Result<Vec<Vec<String>>, StoreError> {
+    call(f, "results.recentOpponentsMany")?;
+    let results = &f.tables().results;
+    Ok(profile_ids
+        .iter()
+        .map(|profile_id| {
+            let mut mine: Vec<&ResultRow> = results
+                .iter()
+                .filter(|row| row.players.0 == *profile_id || row.players.1 == *profile_id)
+                .collect();
+            mine.sort_by(|a, b| {
+                b.ended_at
+                    .cmp(&a.ended_at)
+                    .then_with(|| b.match_id.cmp(&a.match_id))
+            });
+            mine.into_iter()
+                .take(limit)
+                .map(|row| {
+                    if row.players.0 == *profile_id {
+                        row.players.1.clone()
+                    } else {
+                        row.players.0.clone()
+                    }
+                })
+                .collect()
         })
         .collect())
 }

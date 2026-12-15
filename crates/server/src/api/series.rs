@@ -112,11 +112,17 @@ pub async fn start_series(
     t.series_create(&series).await?;
     // §9.5: a player in a series is in no queue. A series can end with no game played (R333, R334), so
     // no result would cancel a ticket joined meanwhile. So it goes now.
-    for side in [&series.sides.0, &series.sides.1] {
-        if let Some(stale) = t.tickets_open_for_profile(&side.profile_id).await? {
-            t.tickets_cancel(&stale.id, now).await?;
-            forget_e2e_holds(&stale.id);
+    let stale = t
+        .tickets_open_for_many(&[&series.sides.0.profile_id, &series.sides.1.profile_id])
+        .await?;
+    let mut cancelled: Vec<String> = Vec::new();
+    for stale in stale.into_iter().flatten() {
+        if cancelled.contains(&stale.id) {
+            continue;
         }
+        t.tickets_cancel(&stale.id, now).await?;
+        forget_e2e_holds(&stale.id);
+        cancelled.push(stale.id);
     }
     tracing::info!(
         event = "series.started",

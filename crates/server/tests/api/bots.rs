@@ -1517,6 +1517,33 @@ async fn r1555000_an_empty_queue_starts_one_bot_match_for_the_lowest_grinder() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn r1555000_kick_off_reads_all_grinders_recents_at_once() {
+    let app = app_with_bots(true).await;
+    let low = grinder(&app, 1200.0).await;
+    let mid = grinder(&app, 1230.0).await;
+    let high = grinder(&app, 1260.0).await;
+    let closest = new_bot(&app, BotSpec::rated(1180.0)).await;
+
+    let calls = record_calls(&app).await;
+    let started =
+        kick_off_bot_match(&app, now_ms()).await.expect("a kickoff").expect("a match between two bots");
+    let calls = calls.lock().expect("the call log").clone();
+    let count = |method: &str| calls.iter().filter(|call| *call == method).count();
+    // One statement for the three grinders, not one each.
+    assert_eq!(count("results.recentOpponentsMany"), 1, "{calls:?}");
+    assert_eq!(count("results.recentOpponents"), 0, "{calls:?}");
+
+    // The pair is the one the per-grinder loop chose: the lowest grinder and the closest bot.
+    let row = match_row(&app, &started).await;
+    let low_is_p1 = seat_coin_p1_first(&row.seed);
+    let expected = if low_is_p1 { (low, closest) } else { (closest, low) };
+    assert_eq!(row.players, expected);
+    for id in [&mid, &high] {
+        assert_eq!(bot_row(&app, id).await.in_match_id, None);
+    }
+}
+
+#[tokio::test(start_paused = true)]
 async fn r1555000_a_bot_match_whose_start_fails_lets_both_bots_go() {
     let app = app_with_bots(true).await;
     let one = grinder(&app, 1200.0).await;
