@@ -279,6 +279,12 @@ A hook of a card that prints a `chance` (`rolled_odds`) fires twice instead, a n
 to its floor and to certain (`odds_firing_price`), and prices `(1 − p)·miss + p·hit` at the chance as it
 reads now, a hit that ends the game in its controller's loss at `-AI_EVAL.lethal_threat` (R7388000): one
 firing priced a roll as it came out, so S+ #55 Thorium Reactor's 12% blow-up for 30 never showed.
+A staying card's hooks are also fired in a chain (`chained_firings`, R7391001), up to `AI_STAY_FIRING_PROBES`
+within `AI_STAY_FIRING_PROBE_NODES`; where the second firing's gain differs from the first's by more than
+`AI_STAY_FIRING_REPEAT`, `TurnHookPrice::later` keeps the later gains and `stay_hook_value` counts each
+turn's own firing from those already run since the root (`priced_on`). The Field Spells a hand card names
+in its `refs` are priced the same, set first (`summoned_field_spells`, R7391000): S+ #61 Jayaad's Shawarma
+Law.
 A unit holding an End of turn another card granted it (FvH #79's, R5237006) is priced the same, as the
 engine runs it as the unit's own, its price kept apart from a bare copy's of the same card (R5436000).
 A unit's Activate counts by one use (R2564000), and so does a face-up backrow card's, a Field Spell's
