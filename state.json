@@ -46103,15 +46103,8 @@
       }
     },
     "7408": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49441887442",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-15T01:58:09Z",
-        "until": "2026-12-15T02:28:09Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T01:58:00Z",
         "difficulty": "medium",
@@ -46130,10 +46123,9 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"release_room\", \"path\": \"crates/server/src\", \"output_mode\": \"content\", \"-n\": true, \"-B\": 3, \"-A\": 2}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7408/crates/server/src/actor/rooms.rs\", \"offset\": 865, \"limit\": 25}\n- Grep: {\"pattern\": \"fn challenges_open_of\", \"path\": \"crates/server/src\", \"output_mode\": \"content\", \"-A\": 12}\n- Bash: {\"command\": \"cd crates/server && sed -n 4699,4712p src/db/fake.rs; sed -n 8816,8825p src/db/pg.rs; grep -rn \\\"release_rooms\\\\|fn .*release\\\" src tests --include=*.rs | head; grep -n \\\"R1689000\\\" -r t\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7408/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Signature.** Add `pub async fn release_rooms<'a>(tx: &mut crate::db::store::Tx<'_>, codes: impl In\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No rule from 1 to 5 holds: this is a single-crate server refactor, one helper and three call-site edits in about 3 files, with no engine, AI or migration change.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-15T01:51:49Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -46146,9 +46138,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-15T01:49:53Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49441887442",
+      "run_id": "pending:eb01a621-1797299924",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T01:51:49Z",
+      "started_at": "2026-12-15T01:59:24Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -46207,9 +46199,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T01:55:55Z",
+    "at": "2026-12-15T01:59:24Z",
     "url": "",
-    "what": "suggestions (ui) on muse-4"
+    "what": "build #7408 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-15T01:49:23Z",
