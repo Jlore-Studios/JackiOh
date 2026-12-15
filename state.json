@@ -49083,6 +49083,13 @@
       "owner": "muse-4",
       "owner_since": "2026-12-15T08:07:31Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)"
+    },
+    "7465": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-15T07:42:31Z",
+      "issue": 7459,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
