@@ -54304,6 +54304,8 @@
       }
     },
     "7590": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T21:35:54Z",
@@ -54317,8 +54319,11 @@
         "trail": "r/work/_temp/work/item-7486; sed -n 3725,3790p crates/ai/src/evaluate.rs; sed -n 3846,3880p crates/ai/src/evaluate.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; for s in DeathPrice ActivationPrice AttackHookPrice AwakenPrice EvolvePrice TriggerPrice TrapPrice; do grep -n \\\"pub struct $s \\\" -A14 crates/a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; grep -n \\\"pub struct \\\\(AttackHookPrice\\\\|AwakenPrice\\\\|TriggerPrice\\\\|TrapPrice\\\\)\\\" -A12 crates/ai/src/*.rs | grep -E \\\"struct|pub (def_id|pr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; grep -n \\\"struct AttackHookPrice\\\\|struct AwakenPrice\\\\|struct TriggerPrice\\\\|struct TrapPrice\\\" -A14 crates/ai/src/evaluate.rs | head -80; sed\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; grep -n \\\"rolled_odds\\\" -B14 crates/ai/src/evaluate.rs | grep -E \\\"^[0-9]+[-:](fn |pub fn |.*rolled_odds)\\\" ; sed -n 4215,4225p crates/ai/src/e\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; awk 'NR<=5560 && /^(pub )?fn /{l[NR]=$0} END{}; {if(/^(pub(\\\\(crate\\\\))? )?fn /)last=NR\\\": \\\"$0} NR==4223||NR==5028||NR==5552||NR==3655{print l\u2026\n- said: Now write the test.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7486/crates/ai/tests/ai/chance_odds.rs\", \"content\": \"//! R7388000, R7485000: the cross-test that holds every card declaring a `chance` (R386) to the o\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; time cargo test -p jackioh-ai chance_odds 2>&1 | grep -v \\\"Compiling\\\" | tail -60\", \"timeout\": 900000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; python3 - <<'E'\\np='crates/ai/tests/ai/chance_odds.rs'\\ns=open(p).read()\\ns=s.replace(''' \\\"everySet\\\": true,\\n \\\"past\\\": \\\"also\\\",\\n })))''','\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; sed -i 's/ .map(|def| def.id)$/ .map(|def| def.id.clone())/' crates/ai/tests/ai/chance_odds.rs; sed -n 236,250p crates/ai/tests/ai/chance_odds.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; sed -n 1225,1275p crates/engine/src/testkit/scenario.rs; grep -n \\\"pub enum CardType\\\" -A12 crates/engine/src/*.rs | head -20\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; grep -rn \\\"enum CardType\\\" -A10 crates/engine/src | head -14; grep -n \\\"never on the field\\\" -B12 crates/engine/src/testkit/scenario.rs | head \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; sed -n 745,772p crates/engine/src/testkit/scenario.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; python3 - <<'E'\\np='crates/ai/tests/ai/chance_odds.rs'\\ns=open(p).read()\\na=s.index('/// Where a scene puts the card under test')\\nb=s.index('/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; f=$(grep -rl '\\\"stinkyscape-022\\\"' crates/cards/src/scripts | head -1); sed -n 1,60p $f | cut -c1-220; grep -n \\\"fn trap_reveal_worth\\\" -B6 -A4\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; grep -n \\\"trap_reveal_worth(\\\\|^pub fn evaluate\\\\|^pub fn reveal_chance\\\\|fn reveal_chance\\\\|fn certain_reveal\\\" crates/ai/src/*.rs; grep -n \\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; sed -n 80,110p crates/ai/tests/ai/trap_sets.rs; sed -n 6015,6050p crates/ai/src/evaluate.rs; sed -n 5355,5372p crates/ai/src/evaluate.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; grep -n \\\"fn scored\\\\|fn prices_of\\\\|fn priced\\\" -A12 crates/ai/tests/ai/trap_sets.rs | head -50; sed -n 2100,2120p crates/ai/src/evaluate.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; python3 - <<'E'\\np='crates/ai/tests/ai/chance_odds.rs'\\ns=open(p).read()\\ns=s.replace('''/// The price a probe gave for `def_id`'s AI-controlle\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; python3 - <<'E'\\np='crates/ai/tests/ai/chance_odds.rs'\\ns=open(p).read()\\ns=s.replace('''/// What each probe priced `def_id` at, over the seeds\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; cp crates/ai/src/evaluate.rs /tmp/evaluate.rs.bak\\nrun(){ cargo test -p jackioh-ai chance_odds 2>&1 | grep -E \\\"^(stinky|infinite|meditative|co\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; python3 - <<'E'\\np='crates/ai/tests/ai/chance_odds.rs'\\ns=open(p).read()\\ns=s.replace('''\\\"{def_id}: {} priced it, but its certain hit is never\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; python3 - <<'E'\\np='crates/ai/tests/ai/chance_odds.rs'\\ns=open(p).read()\\ns=s.replace(\\\"fn read(state: &GameState, def_id: &str) -> Reading {\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; python3 - <<'E'\\ns=open('.bot-notes.md').read()\\ni=s.index('## Decisions')\\nnew='''## State\\n\\nRun 4 (sonnet): #7485 is on main (rolled_odds bl\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; wc -c crates/ai/tests/ai/chance_odds.rs; grep -E \\\"^\\\\s*//\\\" crates/ai/tests/ai/chance_odds.rs | wc -c; mv crates/ai/tests/ai/chance_odds.rs /t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; python3 - <<'E'\\nimport re\\np='crates/ai/tests/ai/chance_odds.rs'\\ns=open(p).read()\\n# header\\na=s.index('use std::collections')\\ns='''//! R738\u2026\n- said: Trim the remaining comments to the essentials.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; python3 - <<'E'\\nimport re\\np='crates/ai/tests/ai/chance_odds.rs'\\nL=open(p).read().split('\\\\n')\\ndrop=set()\\n# keep only: header (1-4), line 1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7486; cargo fmt --check && echo fmt-ok; cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -2; cargo test -p jackioh-ai chance 2>&1 \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a cross-test holds every chance-keyed roll a price probe can stage to the odds blend\"} --> I added one cross-test, `r7388000_guard_every_chance_roll_is_priced_at_its_odds`, in the new file `crates/ai/tests/ai/chance_odds.rs`. It makes a card with a `cha\u2026"
       },
       "issue": 7486,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T22:24:45Z",
         "from_run": "49653303585",
         "gates": [
           {
@@ -54446,7 +54451,11 @@
         "source": "build",
         "until": "2026-12-15T22:53:41Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-15T22:23:41Z",
+      "run_id": "pending:d9fe7b31-1797373458",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16937935056,
@@ -54464,6 +54473,9 @@
         "provider": "claude-3",
         "run": "49653303585"
       },
+      "started_at": "2026-12-15T22:24:45Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -54477,9 +54489,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T22:22:07Z",
+    "at": "2026-12-15T22:24:45Z",
     "url": "",
-    "what": "spot-check #7571 on claude-8"
+    "what": "review #7590 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-15T22:13:20Z",
