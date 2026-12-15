@@ -7,8 +7,9 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, TEST_BUDGET, VANILLA, ai_options, register_cards};
+use super::support::{AI, TEST_BUDGET, ai_options, register_cards};
 
+const VANILLA: &str = "core-008";
 /// S+ #83 Offworld Replicant: "Stack. Evolves when this is Stacked on something. Evolve: Add a copy of
 /// this to your hand."
 const REPLICANT: &str = "stinkyscapeplus-083";

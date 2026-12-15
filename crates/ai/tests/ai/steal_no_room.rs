@@ -7,10 +7,11 @@
 use jackioh_ai::{AiOptions, decide};
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, VANILLA, register_cards};
+use super::support::{AI, HUMAN, register_cards};
 
 const MIND_CONTROL: &str = "core-049";
 const ROCK: &str = "core-066";
+const VANILLA: &str = "core-008";
 const STOCKPILE: &str = "core-005";
 const COST: i32 = 6;
 

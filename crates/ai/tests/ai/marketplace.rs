@@ -6,8 +6,9 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, VANILLA, ai_options, clone, close, is_legal, register_cards};
+use super::support::{AI, HUMAN, ai_options, clone, close, is_legal, register_cards};
 
+const VANILLA: &str = "core-008";
 const PRICE: i32 = 40;
 const LIBRARY: &[&str] = &[
     "core-008", "core-005", "core-011", "core-019", "core-025", "core-020",

@@ -5,7 +5,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, act, ai_options, budget_counter, close, det, register_cards};
+use super::support::{AI, act, ai_options, budget_counter, close, det};
 
 /// A won game's score on turn 5.
 const W: f64 = AI_EVAL.win - 5.0;
@@ -74,7 +74,7 @@ fn r4608000_every_other_row_keeps_the_plain_mean_to_the_bit() {
 /// The AI's turn 5 with 2 crystals: the Juggler then the defender throws one knife at a random enemy, the
 /// opponent's hero on 1 health or its Big D-fender (Core #1, 0/7); Guy Att spends the same crystals.
 fn knife_turn() -> GameState {
-    register_cards();
+    jackioh_cards::register_all();
     scenario(json!({
         "seed": "r4608000", "turn": 5, "active": "p1",
         "p1": { "hand": [JUGGLER, DEFENDER, GUY_ATT], "mana": 2,

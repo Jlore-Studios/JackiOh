@@ -6,10 +6,11 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, VANILLA, register_cards, scenario};
+use super::support::{AI, register_cards, scenario};
 
 const SPICE: &str = "stinkyscape-089";
 const TOWER: &str = "stinkyscape-173";
+const VANILLA: &str = "core-008";
 const TIMMY: &str = "core-011";
 const TRUE_STRIKE: &str = "core-044";
 

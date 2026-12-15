@@ -7,7 +7,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, clone, is_legal, register_cards};
+use super::support::{AI, HUMAN, clone, is_legal};
 
 /// The fixture the fleer's prompt resumes into: a token Spell.
 const ESCAPE: &str = "ai-test-escape";
@@ -54,7 +54,7 @@ fn continuations() -> Script {
 }
 
 fn install() {
-    register_cards();
+    jackioh_cards::register_all();
     let mut catalog = registered_catalog().clone();
     catalog.insert(ESCAPE.to_string(), escape_def());
     register_catalog_as(catalog, catalog_version());
@@ -213,7 +213,7 @@ mod r1843003_the_ai_answers_edge_of_the_universe {
 
     #[test]
     fn r1843003_the_ai_answers_edge_of_the_universes_radiant_prompt_and_wins() {
-        register_cards();
+        jackioh_cards::register_all();
         let mut s = scenario(json!({
             "seed": "r1843003-ai-edge",
             "p1": { "hand": [{ "def": "stinkyscape-148-1", "radiant": true }], "library": ["core-053", "core-030"] },

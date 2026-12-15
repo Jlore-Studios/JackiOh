@@ -15,10 +15,11 @@ use jackioh_engine::testkit::{
     json, legal_actions, register_catalog, register_scripts, registered_catalog, registered_scripts,
 };
 
-use super::support::{AI, HUMAN, VANILLA, ai_options, register_cards, run_puzzle, scenario, trace};
+use super::support::{AI, HUMAN, ai_options, register_cards, run_puzzle, scenario, trace};
 
 /// M #45.1 Knowledge Breaker Prime, whose Aura lends its controller's hand Units Cloaked.
 const BREAKER: &str = "meditative-045-1";
+const VANILLA: &str = "core-008";
 const SHEEPISH: &str = "core-041";
 
 fn set_state(seed: &str) -> GameState {

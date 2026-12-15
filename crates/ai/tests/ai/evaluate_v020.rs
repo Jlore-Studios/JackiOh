@@ -9,13 +9,14 @@ use jackioh_engine::testkit::{
     register_scripts, tuning_of, unit_view,
 };
 
-use super::support::{AI, HUMAN, VANILLA, clone, register_cards, scenario};
+use super::support::{AI, HUMAN, clone, register_cards, scenario};
 
 const TESLA: &str = "classic-005"; // Field Trap (2), Animated, unit face 1/4 Lifesteal
 const FROSTSPATULA: &str = "classicplus-012-8"; // Field Spell token (2), Animated on your turn, 10/3 Rush
 const SAME_COST_TRAP: &str = "classic-052"; // Final Gambit: a Trap (2) with no unit face
 const SOLARIUS: &str = "classicplus-038"; // Unit 3/2, Spell Damage +2 (Radiant +4)
 const TOP_LOSER: &str = "classicplus-019-1"; // Unit token; only its Radiant face prints Immune to Spells
+const VANILLA: &str = "core-008";
 
 /// A test-only 4/4 whose text bars it from attacking: E35's static flag, no keyword.
 const IDLE: &str = "ai-test-idle";

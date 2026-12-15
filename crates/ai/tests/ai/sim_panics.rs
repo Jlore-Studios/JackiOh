@@ -8,10 +8,11 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, VANILLA, act, budget_counter, is_legal, random_decks, register_cards};
+use super::support::{AI, HUMAN, act, budget_counter, is_legal, random_decks};
 
 pub const COIN_PANIC: &str = "ai-test #1429: The Coin's play panicked";
 const END_PANIC: &str = "ai-test #1429: Mr. Vanilla's end of turn panicked";
+const VANILLA: &str = "core-008";
 const LIBRARY: &[&str] = &["core-011", "core-020", "core-011", "core-020"];
 const TURN: i32 = 9;
 const MATCH_BUDGET: SearchBudget = SearchBudget {
@@ -22,7 +23,7 @@ const MATCH_BUDGET: SearchBudget = SearchBudget {
 const MATCH_ACTIONS: usize = 60;
 
 fn install_with(def_id: &str, script: Script) {
-    register_cards();
+    jackioh_cards::register_all();
     let mut scripts = registered_scripts();
     scripts.insert(
         def_id.to_string(),
@@ -47,7 +48,7 @@ pub fn install_panicking_coin() {
 
 /// The AI's turn 9 with The Coin and Tempo Timmy in hand and 1 crystal.
 fn coin_in_hand(seed: &str) -> GameState {
-    register_cards();
+    jackioh_cards::register_all();
     let state = scenario(json!({
         "seed": seed,
         "active": "p1",
@@ -111,7 +112,7 @@ fn a_refused_simulation_counts_in_sim_errors_and_not_in_sim_panics() {
 
 #[test]
 fn a_panic_in_the_opponents_reply_is_counted_and_keeps_its_message() {
-    register_cards();
+    jackioh_cards::register_all();
     let s = scenario(json!({
         "seed": "sim-panics-reply",
         "active": "p1",

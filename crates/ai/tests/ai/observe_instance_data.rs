@@ -5,7 +5,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, card_by_id, clone, js, register_cards};
+use super::support::{AI, card_by_id, clone, js};
 
 fn p1_side() -> Value {
     json!({ "hand": ["core-008"], "field": ["core-011"], "library": ["core-020", "core-053"] })
@@ -41,7 +41,7 @@ mod r185_the_ai_never_reads_a_hidden_cards_instance_data {
     /// R185 a hidden card's Brittle count, tuning and enchantments go with its face
     #[test]
     fn r185_a_hidden_cards_brittle_count_tuning_and_enchantments_go_with_its_face() {
-        register_cards();
+        jackioh_cards::register_all();
         let base = scenario(json!({ "seed": "observe-instance", "p1": p1_side(), "p2": p2_side() }))
             .state()
             .clone();
@@ -74,7 +74,7 @@ mod r185_the_ai_never_reads_a_hidden_cards_instance_data {
     /// (R429) and Vanilla mark go with its face
     #[test]
     fn r185_a_hidden_cards_set_x_granted_stats_temporary_count_play_count_and_vanilla_go_with_its_face() {
-        register_cards();
+        jackioh_cards::register_all();
         let base = scenario(json!({ "seed": "observe-instance-marks", "p1": p1_side(), "p2": p2_side() }))
             .state()
             .clone();
@@ -103,7 +103,7 @@ mod r185_the_ai_never_reads_a_hidden_cards_instance_data {
     /// R185 a public card's instance data stays, since the seat reads it
     #[test]
     fn r185_a_public_cards_instance_data_stays_since_the_seat_reads_it() {
-        register_cards();
+        jackioh_cards::register_all();
         let mut state =
             scenario(json!({ "seed": "observe-instance-public", "p1": p1_side(), "p2": p2_side() }))
                 .state()
@@ -146,7 +146,7 @@ mod r2691000_own_library_marks {
     /// or Vanilla mark.
     #[test]
     fn r2691000_a_known_own_library_card_drops_its_set_x_play_count_and_temporary_count() {
-        register_cards();
+        jackioh_cards::register_all();
         let mut base =
             scenario(json!({ "seed": "observe-own-library-marks", "p1": p1_side(), "p2": p2_side() }))
                 .state()
@@ -178,7 +178,7 @@ mod r943_a_hidden_cards_created_flag_goes_with_its_face {
     /// R943: a hidden card's Created flag goes with its face; a public card's stays.
     #[test]
     fn r943_a_hidden_cards_created_flag_goes_with_its_face() {
-        register_cards();
+        jackioh_cards::register_all();
         let base = scenario(json!({ "seed": "observe-created", "p1": p1_side(), "p2": p2_side() }))
             .state()
             .clone();

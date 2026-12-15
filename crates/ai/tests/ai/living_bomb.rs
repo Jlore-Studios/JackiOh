@@ -8,11 +8,12 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, VANILLA, act, on_field, register_cards};
+use super::support::{AI, HUMAN, act, on_field, register_cards};
 
 const BOMB: &str = "classic-062";
 /// Core #25: a (4) 7/7 with Armor 7.
 const BIG: &str = "core-025";
+const VANILLA: &str = "core-008";
 const TIMMY: &str = "core-011";
 /// Four cards a side, so a scenario stays under 20 instances (support.rs's header).
 const LIBRARY: &[&str] = &[VANILLA, TIMMY, VANILLA, TIMMY];

@@ -11,8 +11,9 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, VANILLA, act, register_cards, unit};
+use super::support::{AI, HUMAN, act, register_cards, unit};
 
+const VANILLA: &str = "core-008";
 const ARCHIVIST: &str = "core-030";
 /// A 3/3 Taunt (Tommy Tempo's numbers before #5482; #3486: a stand-in keeps its numbers).
 const TOMMY: &str = "stand-in (3) 3/3 Taunt";

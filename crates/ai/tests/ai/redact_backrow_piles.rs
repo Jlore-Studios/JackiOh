@@ -4,10 +4,10 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{dealt_game, det, face_down_pool, register_cards, trap_pool};
+use super::support::{dealt_game, det, face_down_pool, trap_pool};
 
 fn field_spell() -> String {
-    register_cards();
+    jackioh_cards::register_all();
     query(&json_as(json!({ "set": "Core", "type": ["Field Spell"] })))
         .first()
         .map(|def| def.id.clone())

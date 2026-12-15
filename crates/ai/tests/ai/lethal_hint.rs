@@ -6,7 +6,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{HUMAN, VANILLA, register_cards};
+use super::support::{HUMAN, register_cards};
 
 struct Hidden {
     hand: [&'static str; 2],
@@ -277,6 +277,7 @@ const JUGGLER: &str = "traininggrounds-018";
 const DEFENDER: &str = "core-003";
 const STOCKPILE: &str = "core-005";
 const ECLIPSE: &str = "core-035";
+const VANILLA: &str = "core-008";
 const KNIVES: usize = 3;
 
 struct Unseen {

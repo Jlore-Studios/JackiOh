@@ -11,11 +11,12 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, VANILLA, act, register_cards};
+use super::support::{AI, HUMAN, act, register_cards};
 
 const WRONG_HOUSE: &str = "classicplus-006";
 const MENACE: &str = "core-019";
 const HIT_JOB: &str = "core-016";
+const VANILLA: &str = "core-008";
 const RENO: &str = "core-053";
 const TIMMY: &str = "core-011";
 const BARKER: &str = "classicplus-013";

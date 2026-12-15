@@ -12,8 +12,9 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, VANILLA, act, on_field, register_cards};
+use super::support::{AI, HUMAN, act, on_field, register_cards};
 
+const VANILLA: &str = "core-008";
 const BIG_FELINOR: &str = "core-043";
 const GENN: &str = "classic-086";
 const ANXIETY: &str = "meditative-052";

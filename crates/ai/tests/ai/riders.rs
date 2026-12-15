@@ -7,10 +7,11 @@ use jackioh_ai::*;
 use jackioh_engine::hero_burn_of;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, VANILLA, register_cards};
+use super::support::{AI, HUMAN, register_cards};
 
 const REIGN: &str = "stinkyscapeplus-114";
 const VOLCANIC: &str = "stinkyscapeplus-151";
+const VANILLA: &str = "core-008";
 
 /// AI_EVAL with the damage riders read off: a hit adds no counter (as before #5229).
 const OFF: EvalWeights = EvalWeights {

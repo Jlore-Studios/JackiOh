@@ -8,8 +8,9 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, VANILLA, register_cards, unit};
+use super::support::{AI, HUMAN, register_cards, unit};
 
+const VANILLA: &str = "core-008";
 const MENACE: &str = "core-019";
 const BIG: &str = "core-025";
 const GIGA_WALL: &str = "stinkyscapeplus-t-ai-04";

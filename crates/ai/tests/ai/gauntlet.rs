@@ -5,10 +5,11 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, VANILLA, close, register_cards, unit};
+use super::support::{AI, HUMAN, close, register_cards, unit};
 
 const GAUNTLET: &str = "stinkyscape-157";
 const BIG: &str = "core-025";
+const VANILLA: &str = "core-008";
 
 const OFF: EvalWeights = EvalWeights {
     gauntlet_bars_face_attacks: false,

@@ -9,14 +9,15 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, VANILLA, register_cards};
+use super::support::{AI, HUMAN};
 
 const ROLLBACK: &str = "felinorsvshumans-180";
+const VANILLA: &str = "core-008";
 const FUSED: &str = "t-1:core-008+core-011";
 
 /// The AI's turn: Rollback Point in hand, the fused Unit in its log of deaths and on no zone.
 fn fused_unit_died() -> Scenario {
-    register_cards();
+    jackioh_cards::register_all();
     let mut s = scenario(json!({
         "active": "p1",
         "p1": { "hand": [ROLLBACK], "mana": 10, "library": [VANILLA, VANILLA] },

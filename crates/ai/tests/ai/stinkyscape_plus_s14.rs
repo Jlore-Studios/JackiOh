@@ -6,10 +6,11 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, VANILLA, ai_options, clone, is_legal, register_cards, scenario};
+use super::support::{AI, ai_options, clone, is_legal, register_cards, scenario};
 
 /// S+ #140 Automa Reintegration Plan: (1) Spell, "Discover an Automa Unit, it gains Starship Piece".
 const REINTEGRATION_PLAN: &str = "stinkyscapeplus-140";
+const VANILLA: &str = "core-008";
 
 fn library() -> Value {
     json!([VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA])

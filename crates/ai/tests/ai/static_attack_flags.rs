@@ -9,10 +9,11 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, VANILLA, act, close, register_cards, unit};
+use super::support::{AI, HUMAN, act, close, register_cards, unit};
 
 const SCORCH: &str = "stinkyscapeplus-037";
 const TOXOPID: &str = "stinkyscapeplus-121";
+const VANILLA: &str = "core-008";
 const BIG: &str = "core-025";
 const MENACE: &str = "core-019";
 

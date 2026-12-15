@@ -6,7 +6,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, ai_options, card_by_id, random_policy_states, register_cards};
+use super::support::{AI, HUMAN, ai_options, card_by_id, random_policy_states};
 
 fn text(state: &GameState) -> String {
     serde_json::to_string(state).expect("a GameState serializes")
@@ -15,7 +15,7 @@ fn text(state: &GameState) -> String {
 /// p1 (the AI) faces p2's face-down Siphon Squad, whose aura sleeps until revealed (R1149000) and whose
 /// cost both players see (R351).
 fn facing_a_face_down_trap() -> GameState {
-    register_cards();
+    jackioh_cards::register_all();
     scenario(json!({
         "seed": "redact-twice",
         "active": "p1",

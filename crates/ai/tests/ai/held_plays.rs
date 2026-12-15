@@ -10,10 +10,11 @@ use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
 use super::last_resort::{in_hand, library, offered, plays, turn_plays};
-use super::support::{AI, VANILLA, det, register_cards, scenario};
+use super::support::{AI, det, register_cards, scenario};
 
 const TREATLER: &str = "classicplus-018";
 const GRUM: &str = "felinorsvshumans-037";
+const VANILLA: &str = "core-008";
 /// Core #25: a (4) 7/7 with Armor 7, which 3 mana does not pay for.
 const SEVEN_SEVEN: &str = "core-025";
 /// Core #60 Bear Honeypot: a Trap.

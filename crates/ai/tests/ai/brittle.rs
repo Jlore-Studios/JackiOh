@@ -9,10 +9,9 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{
-    AI, HUMAN, VANILLA, act, ai_options, close, in_graveyard, on_field, register_cards, unit,
-};
+use super::support::{AI, HUMAN, act, ai_options, close, in_graveyard, on_field, register_cards, unit};
 
+const VANILLA: &str = "core-008";
 const BIG: &str = "core-025";
 const ROCK: &str = "core-066";
 const EATER: &str = "core-089";

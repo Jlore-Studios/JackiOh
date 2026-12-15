@@ -8,9 +8,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{
-    AI, HUMAN, act_with_nonce, ai_options, budget_counter, clone, in_graveyard, is_legal, register_cards,
-};
+use super::support::{AI, HUMAN, act_with_nonce, ai_options, budget_counter, clone, in_graveyard, is_legal};
 
 /// Spell (1): the opponent chooses, three times (E18).
 const PICKLE: &str = "classic-008";
@@ -116,7 +114,7 @@ fn continuations() -> Script {
 }
 
 fn install() {
-    register_cards();
+    jackioh_cards::register_all();
     let mut catalog = registered_catalog().clone();
     catalog.insert(E18.to_string(), e18_def());
     register_catalog_as(catalog, catalog_version());

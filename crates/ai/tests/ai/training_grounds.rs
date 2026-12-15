@@ -6,7 +6,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, VANILLA, act, is_legal, register_cards, scenario};
+use super::support::{AI, HUMAN, act, is_legal, register_cards, scenario};
 
 const PERSONAL_TRAINER: &str = "traininggrounds-002";
 const THWOMP: &str = "traininggrounds-011";
@@ -26,6 +26,7 @@ const TUTORIAL_MASTER: &str = "traininggrounds-038";
 const EASTERNER: &str = "traininggrounds-029";
 const CALL_TO_CHAOS: &str = "traininggrounds-039";
 const CLOBBERER: &str = "traininggrounds-008";
+const VANILLA: &str = "core-008";
 const HIT_JOB: &str = "core-016";
 const BIG_FELINOR: &str = "core-043";
 

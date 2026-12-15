@@ -6,10 +6,11 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, VANILLA, act, ai_options, budget_counter, det, ids, register_cards, trace};
+use super::support::{AI, act, ai_options, budget_counter, det, ids, trace};
 
 /// Stockpile (#5): (1) Draw 2, heal 2.
 const STOCKPILE: &str = "core-005";
+const VANILLA: &str = "core-008";
 /// True Strike (#44): (1) Pierce, deal 4 damage, exile this.
 const TRUE_STRIKE: &str = "core-044";
 const STRIKES: usize = 20;
@@ -22,7 +23,7 @@ const FILL: ReplayFill = ReplayFill {
 /// The AI's turn 5 at 2 crystals, Stockpile and Mr. Vanilla in hand over 20 True Strikes, against an empty
 /// board on 4 health (25 instances, the most R73 reads as p1's deck, support.rs).
 fn draw_lethal_turn() -> GameState {
-    register_cards();
+    jackioh_cards::register_all();
     scenario(json!({
         "seed": "r4697000", "turn": 5, "active": "p1",
         "p1": { "hand": [STOCKPILE, VANILLA], "mana": 2, "library": vec![TRUE_STRIKE; STRIKES] },

@@ -5,9 +5,11 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, VANILLA, ai_options, close, is_legal, register_cards, scenario};
+use super::support::{AI, HUMAN, ai_options, close, is_legal, register_cards, scenario};
 
 const SHOWDOWN: &str = "meditative-098";
+
+const VANILLA: &str = "core-008";
 
 const DECK: [&str; 3] = ["core-008", "core-011", "core-020"];
 

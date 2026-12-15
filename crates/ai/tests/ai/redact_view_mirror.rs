@@ -5,7 +5,7 @@ use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 use jackioh_engine::view_for::{HIDDEN_COST, HIDDEN_ID, HIDDEN_OPTION_LABEL, HIDDEN_POSITION};
 
-use super::support::{AI, HUMAN, VANILLA, card_by_id, every_card, register_cards};
+use super::support::{AI, HUMAN, card_by_id, every_card, register_cards};
 
 /// Classic #70 Book of Plague: the (1) Spell whose "counters" mode targets the backrow.
 const BOOK: &str = "classic-070";
@@ -13,6 +13,7 @@ const PAWN: &str = "core-096";
 const HONEYPOT: &str = "core-060";
 const SHEEPISH: &str = "core-041";
 const MANA_WELL: &str = "core-006";
+const VANILLA: &str = "core-008";
 const MENACE: &str = "core-019";
 
 /// A Book of Plague cast whose target prompt offers Vanilla, Sheepish, Menace, Mana Well and the

@@ -3,7 +3,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, VANILLA, ai_options, budget_counter, det, register_cards};
+use super::support::{AI, ai_options, budget_counter, det};
 
 const W: f64 = AI_EVAL.win - 6.0;
 const L: f64 = -AI_EVAL.win + 6.0;
@@ -12,13 +12,14 @@ const L: f64 = -AI_EVAL.win + 6.0;
 const CALL: &str = "infiniteassault-107";
 /// FvH #149 Plagiarized: Inevitable: (3) a Field Spell that buffs Units the AI lacks.
 const INEVITABLE: &str = "felinorsvshumans-149";
+const VANILLA: &str = "core-008";
 /// Core #1 Big D-fender: (2) 0/7, a wall.
 const D_FENDER: &str = "core-001";
 const SEEDS: usize = 100;
 
 /// AI on 8 health, 3 crystals; two 4/4s and a hero on 1: the Call wins one roll in three.
 fn lost_turn(extra_hand: &[&str]) -> GameState {
-    register_cards();
+    jackioh_cards::register_all();
     let mut hand = vec![CALL, INEVITABLE];
     hand.extend_from_slice(extra_hand);
     scenario(json!({

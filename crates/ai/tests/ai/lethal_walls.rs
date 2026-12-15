@@ -3,10 +3,9 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{
-    AI, HUMAN, PuzzleRun, VANILLA, act, all_out_attack, close, register_cards, run_puzzle, trace,
-};
+use super::support::{AI, HUMAN, PuzzleRun, act, all_out_attack, close, register_cards, run_puzzle, trace};
 
+const VANILLA: &str = "core-008";
 const TIMMY: &str = "core-011";
 
 const FLAT: EvalWeights = EvalWeights {

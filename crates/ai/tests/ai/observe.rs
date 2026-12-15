@@ -13,7 +13,7 @@ use jackioh_engine::testkit::*;
 
 use super::support::{
     AI, act, ai_options, ai_pool, card_by_id, clone, dealt_game, det, every_card, face_down_pool, is_legal,
-    js, random_decks, random_policy_states, register_cards, trap_pool,
+    js, random_decks, random_policy_states, trap_pool,
 };
 
 fn p1_side() -> Value {
@@ -55,7 +55,7 @@ fn spread(base: Value, over: Value) -> Value {
 }
 
 fn build(seed: &str, p2: Value, p1: Value) -> GameState {
-    register_cards();
+    jackioh_cards::register_all();
     scenario(json!({ "seed": seed, "p1": p1, "p2": p2 }))
         .state()
         .clone()
@@ -257,7 +257,7 @@ fn view_without_events(state: &GameState, seat: PlayerId) -> Value {
 fn real_states() -> &'static [GameState] {
     static REAL_STATES: OnceLock<Vec<GameState>> = OnceLock::new();
     REAL_STATES.get_or_init(|| {
-        register_cards();
+        jackioh_cards::register_all();
         let mut states = random_policy_states("observe-real-1", 7, 600);
         states.extend(random_policy_states("observe-real-2", 9, 600));
         states.extend(random_policy_states("observe-real-3", 5, 400));
@@ -266,7 +266,7 @@ fn real_states() -> &'static [GameState] {
 }
 
 fn real_game(seed: &str) -> GameState {
-    register_cards();
+    jackioh_cards::register_all();
     let created = create_game(&CreateGameArgs {
         seed: seed.to_string(),
         decks: random_decks(seed),
@@ -497,7 +497,7 @@ mod redact_b9 {
     /// R2739000: a Choose one's options out of a public graveyard too.
     #[test]
     fn r185_r2739000_b9_the_opponents_open_prompt_reaches_the_seat_as_its_count_of_blank_options() {
-        register_cards();
+        jackioh_cards::register_all();
         let mut s = scenario(json!({
             "seed": "observe-their-prompt",
             "active": "p2",
@@ -587,7 +587,7 @@ mod redact_b9 {
     {
         // A cast-on-draw Spell that asks its caster (a fixture): p1's replacement draw casts it; p2's
         // sealed answer waits in setup's owed item (R224, R265).
-        register_cards();
+        jackioh_cards::register_all();
         let asking = "ai-r266-cod-asks";
         let script = Script {
             static_flags: Some(StaticFlags {
@@ -1145,7 +1145,7 @@ mod determinize_b12 {
     #[test]
     fn r762_b12_each_face_down_card_takes_an_unseen_trap_of_the_cost_it_shows_with_none_of_that_cost_left_the_sampler_falls_back_to_the_trap_pool()
      {
-        register_cards();
+        jackioh_cards::register_all();
         let face_down = ["core-018", "core-041", "core-060", "core-071", "core-085"];
         // Every card a hidden backrow card may be (a trap of any set, or one that prints Cloaked, R783009:
         // Cloaked Toe Cracker) is shown but four traps, leaving four unseen for five lanes.
@@ -1214,7 +1214,7 @@ mod determinize_b12 {
 
     #[test]
     fn b12_with_more_hidden_cards_than_the_pool_every_card_is_used_before_any_repeat_and_nothing_throws() {
-        register_cards();
+        jackioh_cards::register_all();
         let pool = ai_pool();
         let mut library = pool.clone();
         library.extend(["core-008", "core-011", "core-019"].map(String::from));
@@ -1514,7 +1514,7 @@ mod r2691000_own_library_as_its_owner_was_shown {
     /// R2691000: Selective Breeding (#42)'s rolls in the AI's own library, on a fixed seed.
     #[test]
     fn r2691000_after_selective_breeding_the_ais_decision_is_the_same_whatever_its_rolls_made_radiant() {
-        register_cards();
+        jackioh_cards::register_all();
         let library = vec!["core-025"; 20];
         let mut s = scenario(json!({
             "seed": "observe-r2691000-selective-breeding",
@@ -1560,7 +1560,7 @@ mod r2691000_own_library_as_its_owner_was_shown {
     /// R2691000, §10.8: #51's prompt; a card it does not offer reads as its owner was shown it.
     #[test]
     fn r2691000_a_library_card_the_seats_own_prompt_offers_keeps_the_face_the_prompt_shows() {
-        register_cards();
+        jackioh_cards::register_all();
         let mut s = scenario(json!({
             "seed": "observe-r2691000-tutor",
             "p1": {
@@ -1657,7 +1657,7 @@ mod r73_hidden_piles_sort_by_minted_number {
     /// so the card is the seat's to read in full.
     #[test]
     fn r177_an_offered_card_that_is_not_face_down_to_the_seat_is_not_hidden() {
-        register_cards();
+        jackioh_cards::register_all();
         let mut s = scenario(json!({
             "seed": "observe-r177-offered",
             "p1": {

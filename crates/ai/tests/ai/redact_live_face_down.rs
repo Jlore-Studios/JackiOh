@@ -4,7 +4,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, ai_options, card_by_id, det, is_legal, register_cards, trap_pool};
+use super::support::{AI, HUMAN, ai_options, card_by_id, det, is_legal, trap_pool};
 
 fn pile_bottoms(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
     state.players[player]
@@ -17,7 +17,7 @@ fn pile_bottoms(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
 
 /// p1 (the AI) swings into p2, whose set, unrevealed face-down Siphon Squad sleeps (R1149000).
 fn siphoned(radiant: bool) -> GameState {
-    register_cards();
+    jackioh_cards::register_all();
     scenario(json!({
         "seed": "redact-live-face-down",
         "active": "p1",
@@ -163,7 +163,7 @@ mod r602_a_determinization_agrees_with_the_board_it_was_dealt_from {
     /// `siphoned`'s board with p2's face-down trap a plain (2) Counterspell, shrinking no unit. It shows
     /// (2); Siphon Squad shows (3), so R762 keeps it out of a (2) sample, R602 any other live-aura trap.
     fn plain() -> GameState {
-        register_cards();
+        jackioh_cards::register_all();
         scenario(json!({
             "seed": "determinize-live-face-down",
             "active": "p1",

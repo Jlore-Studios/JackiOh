@@ -4,10 +4,10 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, card_by_id, det, register_cards, trap_pool};
+use super::support::{AI, HUMAN, card_by_id, det, trap_pool};
 
 fn setting(face_down: bool) -> (GameState, String) {
-    register_cards();
+    jackioh_cards::register_all();
     let mut state = scenario(json!({
         "seed": "redact-announce",
         "p1": { "hand": ["core-008"], "field": ["core-011"], "library": ["core-020", "core-053"] },

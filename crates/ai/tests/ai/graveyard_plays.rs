@@ -10,12 +10,13 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, VANILLA, close, register_cards};
+use super::support::{AI, HUMAN, close, register_cards};
 
 const MOONBERRY: &str = "stinkyscape-021";
 const SANCTUM: &str = "stinkyscape-152";
 const SECOND_WIND: &str = "classic-028";
 const PLANTATION: &str = "classic-074";
+const VANILLA: &str = "core-008";
 const STOCKPILE: &str = "core-005";
 const SHEEPISH: &str = "core-041";
 

@@ -8,9 +8,10 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, VANILLA, act, ai_options, budget_counter, det, ids, js, register_cards};
+use super::support::{AI, HUMAN, act, ai_options, budget_counter, det, ids, js};
 
 const STOCKPILE: &str = "core-005";
+const VANILLA: &str = "core-008";
 const ZEPHRYS: &str = "core-097";
 
 /// The fill the tests replay with: `AI_SEARCH.replay_fill_steps` at its shipped 3 (R4697000).
@@ -21,7 +22,7 @@ const FILL: ReplayFill = ReplayFill {
 
 /// The AI's turn 5 at 3 crystals, Stockpile and `extra` in hand, an enemy 4/4.
 fn draw_turn(extra: &[&str]) -> GameState {
-    register_cards();
+    jackioh_cards::register_all();
     let mut hand = vec![STOCKPILE];
     hand.extend_from_slice(extra);
     scenario(json!({
@@ -273,7 +274,7 @@ fn r7236000_a_replay_short_of_zephryss_surcharge_is_left_unscored() {
 /// unscored. The scene is not determinized: a world resamples the face-down backrow (R762).
 #[test]
 fn r7236000_a_replay_short_of_my_pawns_surcharge_is_left_unscored() {
-    register_cards();
+    jackioh_cards::register_all();
     let world = scenario(json!({
         "seed": "replay-fill-my-pawn",
         "active": "p1",
@@ -296,7 +297,7 @@ fn r7236000_a_replay_short_of_my_pawns_surcharge_is_left_unscored() {
 /// `simulate` catches) still ends the line where it stopped, scored: The Coin is still in hand.
 #[test]
 fn r7236000_an_engine_refusal_still_ends_the_replay_scored() {
-    register_cards();
+    jackioh_cards::register_all();
     let world = scenario(json!({
         "seed": "replay-fill-coin",
         "active": "p1",
