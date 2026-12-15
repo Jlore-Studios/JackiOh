@@ -47569,7 +47569,7 @@
       "taken_asks": []
     },
     "7434": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-15T04:43:14Z",
@@ -47603,25 +47603,24 @@
         "reason": "planned on sonnet",
         "trail": "- said: I'll read the existing hold first, so the rating rests on what the code does.\n- Bash: {\"command\": \"cd apps/web/src/game && wc -l touchTitles.test.ts touchTitles.registry.ts && sed -n 1,80p touchTitles.test.ts && cd ../.. && grep -rlE 'title=' src --include=*.tsx | wc -l\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7434/apps/web/src/game && sed -n 80,208p touchTitles.test.ts && sed -n 1,113p touchTitles.registry.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7434/apps/web/src && grep -rlE '\\\\btitle\\\\s*=' . --include=*.tsx | grep -v '\\\\.test\\\\.tsx' | grep -vE '^\\\\./(game|cards)/' | sed 's|^\\\\./\\\\([^/]*\\\\)/\u2026\n- Bash: {\"command\": \"grep -rhoE '<[A-Z][A-Za-z]*\\\\b[^>]*\\\\btitle=' . --include=*.tsx --exclude='*.test.tsx' | grep -oE '^<[A-Z][A-Za-z]*' | sort | uniq -c; grep -rn 'title' --include=*.tsx -l . | xargs grep \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7434/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Scope of the change.** Pure web test and data: widen `ROOTS` in `apps/web/src/game/touchTitles.tes\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only `apps/web` changes (the hold test, its registry and a handful of touch paths), with no engine, AI, cross-crate, migration or 40-file change, so no rule line holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-4",
-      "owner_since": "2026-12-15T04:29:23Z",
-      "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-1",
+      "owner_since": "2026-12-15T06:52:12Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-15T04:43:17Z",
       "planned_by": "`claude-4` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-4",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-4",
+      "provider": "muse-1",
       "queued_at": "2026-12-15T04:23:04Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49463430818",
+      "run_id": "pending:27575bcb-1797317479",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T04:29:23Z",
+      "started_at": "2026-12-15T06:52:12Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -48623,9 +48622,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T06:51:05Z",
+    "at": "2026-12-15T06:52:12Z",
     "url": "",
-    "what": "plan #7452 on claude-4"
+    "what": "build #7434 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-15T06:22:15Z",
