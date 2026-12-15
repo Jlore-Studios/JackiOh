@@ -82166,21 +82166,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-15T19:48:26Z,muse-4,usage-command,call,49628848162,1,2026-12-15T22:53:00Z,13,2026-12-21T00:00:00Z,allowed,100,100,",
-      "2026-12-15T19:06:17Z,claude-8,ping,before,49622784727,21,2026-12-15T19:50:00Z,,,allowed,100,,",
-      "2026-12-15T19:53:38Z,claude-8,stream,call,49622784727,1,2026-12-16T00:50:00Z,,,allowed,85,,",
-      "2026-12-15T19:56:56Z,muse-2,usage-command,before,49632987329,1,2026-12-15T22:53:00Z,13,2026-12-21T00:00:00Z,allowed,100,100,",
-      "2026-12-15T19:52:59Z,muse-1,usage-command,before,49632122384,1,2026-12-15T22:53:00Z,13,2026-12-21T00:00:00Z,allowed,100,100,"
-    ],
-    "runs": [
-      "2026-12-15T19:53:38Z,49631031467,muse-3,muse-spark-1.3-contributor,review,7560,medium,approved,,5.6,0,0,0,,1,1,13,13,3.9,,none,,1,,,",
-      "2026-12-15T19:52:07Z,49628848162,muse-4,muse-spark-1.3-contributor,suggest,,,suggested,,12.2,0,0,0,,1,1,13,13,,,none,,2,1,1,4",
-      "2026-12-15T19:54:19Z,49622784727,claude-8,sonnet+opus,revise,7538,medium,approved,,9.5,38,6889,780669,0.7065,21,1,,,3.8,claude-8,fresh,,2,,,",
-      "2026-12-15T20:04:13Z,49632987329,muse-2,muse-spark-1.3-contributor,suggest,,,suggested,,7.1,0,0,0,,1,1,13,13,,,none,,2,2,1,4",
-      "2026-12-15T20:01:26Z,49632122384,muse-1,muse-spark-1.3-contributor,suggest,,,suggested,,8.4,0,0,0,,1,1,13,13,,,none,,1,0,0,4"
-    ]
-  },
   "version": 1
 }
