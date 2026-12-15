@@ -978,12 +978,12 @@ export const ANIMATIONS: { [K in GameEventType]: AnimationRow<K> } = {
     testid: "hero-<side>",
     target: (e, view) => testid.hero(sideOf(view, e.player)),
   },
-  // R5865990: a field pile steps whole to another lane of its row; the zone it lands in slides, as `rotated` slides the board.
+  // R5865990: a pile steps to another lane; the Unit slides.
   unitMoved: {
     animation: "jk-lane-slide",
     durationMs: 400,
-    testid: "zone-<side>-<row>-<lane>",
-    target: (e, view) => zoneTestid(view, e.player, e.row, e.toLane),
+    testid: "card-<instanceId>",
+    target: (e, view) => locateInstance(view, e.instanceId),
   },
 };
 

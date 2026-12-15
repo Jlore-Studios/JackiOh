@@ -515,7 +515,7 @@ const KEPT: Record<GameEventType, readonly [string, number, string]> = {
   hookResolving: ["jk-loss-pop", 0, "hero-<side>"],
   heroicOption: ["jk-loss-pop", 0, "hero-<side>"],
   unlucky: ["jk-loss-pop", 0, "hero-<side>"],
-  unitMoved: ["jk-lane-slide", 400, "zone-<side>-<row>-<lane>"],
+  unitMoved: ["jk-lane-slide", 400, "card-<instanceId>"],
 };
 
 describe("B1 the fx column of ANIMATIONS", () => {
@@ -538,7 +538,6 @@ describe("B1 the fx column of ANIMATIONS", () => {
 
   it("B1 the 32 rows without an effect have no fx value at all", () => {
     const bare = GAME_EVENT_TYPES.filter((t) => S4_RECIPES[t] === null);
-    // R5865990: `unitMoved` slides its zone with no recipe, as `rotated` slides the board.
     expect(bare).toHaveLength(32);
     for (const type of bare) expect(ANIMATIONS[type].fx, type).toBeUndefined();
   });
