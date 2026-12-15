@@ -45853,17 +45853,25 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-6",
+        "built_by": "claude-1",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "e2e/cypress/e2e/46-menus-fit-one-screen.cy.ts"
+          ],
+          "from": "e020c3ea2b708ab1c8d0cbdf735f27c7c7ce59a9",
+          "main": "50f48b14e9be57bb349c6c8d3b775277dd1b09cd"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-6",
-            "run": "49430788631",
+            "provider": "claude-1",
+            "run": "49444264247",
             "tier": "strong"
           }
         ],
-        "sha": "e020c3ea2b708ab1c8d0cbdf735f27c7c7ce59a9",
+        "sha": "74533ed9fc9cb3d37854bb02454e00fc9403783b",
         "tiers": {
           "claude": "strong"
         }
