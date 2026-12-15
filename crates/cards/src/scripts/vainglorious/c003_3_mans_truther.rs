@@ -29,6 +29,10 @@ mod tests {
     const CATACLYSM: &str = "vainglorious-001";
     const BODY: &str = "stand-in (1) 1/1";
 
+    /// An enemy Unit the Radiant Cataclysm's Destroy leaves standing, so an attack has a Unit to aim at (it
+    /// stops every hit, so the attack is read off its declaration).
+    const FOE: &str = "stand-in (1) 4/4 Indestructible";
+
     fn discarded(radiant: bool, field: Value) -> Scenario {
         let mut s = scenario(json!({
             "p1": {
@@ -36,7 +40,7 @@ mod tests {
                 "field": field,
                 "library": filler(4),
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": { "hand": [FILLER], "field": [FOE], "library": filler(4) },
         }));
         s.play(CATACLYSM, json!({}));
         s
@@ -51,7 +55,11 @@ mod tests {
             let truther = s.unit_at(P1, 2);
             assert_eq!(truther.def_id, super::super::ID);
             assert_eq!((s.stats(&truther.id).attack, s.stats(&truther.id).health), (9, 9));
+            let foe = s.unit_at(P2, 1);
+            assert_eq!(foe.def_id, FOE, "an enemy Unit stands to be attacked");
             assert!(s.attacks_of(&truther.id).is_empty(), "no Rush on the base face");
+            let mut s = s;
+            s.expect_refused(|s| s.attack(&truther, &foe));
         }
 
         #[test]
@@ -76,17 +84,15 @@ mod tests {
 
         #[test]
         fn r5865652_cast_on_discard_its_rush_lets_it_attack_a_unit_that_turn() {
-            let mut s = scenario(json!({
-                "p1": {
-                    "hand": [{ "def": CATACLYSM, "radiant": true }, { "def": super::super::ID, "radiant": true }],
-                    "library": filler(4),
-                },
-                "p2": { "hand": [FILLER], "field": [], "library": filler(4) },
-            }));
-            s.play(CATACLYSM, json!({}));
+            let mut s = discarded(true, json!([]));
             let truther = s.unit_at(P1, 1);
             assert_eq!((s.stats(&truther.id).attack, s.stats(&truther.id).health), (18, 18));
             assert!(s.stats(&truther.id).keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Rush));
+            let foe = s.unit_at(P2, 1);
+            s.attack(&truther, &foe);
+            let attacks = collect_events!(s.events(), GameEvent::AttackDeclared { attacker_id, target_id, .. }
+                if *attacker_id == truther.id => target_id.clone());
+            assert_eq!(attacks, vec![foe.id.clone()], "it attacked the Unit the turn it was cast");
         }
     }
 }

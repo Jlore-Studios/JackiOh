@@ -19,7 +19,7 @@ fn host(ctx: &EffectContext<'_>) -> Option<String> {
 }
 
 /// The "Choose one" play a weapon Item shares (#22 Sorrow Blade, #23 Bonesaw).
-pub fn choose_one(keywords: &'static [&'static str]) -> Script {
+pub fn choose_one(radiant: bool, keywords: &'static [&'static str]) -> Script {
     Script {
         modes: vec![ModeDecl { kind: PromptKind::Mode, options: vec![STAND.to_string(), EQUIP.to_string()] }],
         targets: vec![TargetDecl::target(0, 1, json!({ "side": "ally", "of": ["unit"], "excludeSelf": true }))],
@@ -34,7 +34,11 @@ pub fn choose_one(keywords: &'static [&'static str]) -> Script {
                         return vec![];
                     };
                     vec![
-                        fuse_cards(json_as(json!({ "instanceIds": [me], "targetInstanceId": host }))),
+                        fuse_cards(json_as(json!({
+                            "instanceIds": [me],
+                            "targetInstanceId": host,
+                            "radiantIngredients": radiant,
+                        }))),
                         become_animated_field_spell(json_as(json!({ "of": "instance", "instanceId": host }))),
                     ]
                 }
@@ -51,8 +55,8 @@ pub fn choose_one(keywords: &'static [&'static str]) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: choose_one(&["First Strike", "Rush"]),
-        radiant: choose_one(&["First Strike", "Rush", "Frenzy"]),
+        base: choose_one(false, &["First Strike", "Rush"]),
+        radiant: choose_one(true, &["First Strike", "Rush", "Frenzy"]),
     }
 }
 
@@ -109,6 +113,24 @@ mod tests {
             let live = s.card(host.id.as_str()).clone();
             assert!(matches!(live.zone, Zone::Field { row: Row::Backrow, .. }), "home at cleanup");
         }
+
+        #[test]
+        fn r5865905_the_host_gains_its_health_and_steps_out_on_its_next_turn() {
+            let mut s = armed(false);
+            let blade = s.card(ID).id.clone();
+            let host = s.unit_at(P1, 1);
+            s.play(blade.as_str(), json!({ "modes": [EQUIP], "zone": 2, "targets": pick::instance(&host) }));
+            assert_eq!(s.stats(host.id.as_str()).health, 2 + 3);
+            s.end_turn();
+            let live = s.card(host.id.as_str()).clone();
+            assert!(matches!(live.zone, Zone::Field { row: Row::Backrow, .. }), "off its turn in the backrow");
+            s.end_turn();
+            let live = s.card(host.id.as_str()).clone();
+            assert!(matches!(live.zone, Zone::Field { row: Row::Units, .. }), "it steps out at its turn start");
+            assert!(is_animated(s.state(), &live));
+            assert_eq!(s.stats(host.id.as_str()).attack, 2 + 9);
+            assert_eq!(s.stats(host.id.as_str()).health, 2 + 3);
+        }
     }
 
     mod radiant {
@@ -121,6 +143,19 @@ mod tests {
             s.play(blade.as_str(), json!({ "modes": [STAND], "zone": 2 }));
             assert!(has(&s, &blade, KeywordKind::Frenzy));
             assert_eq!(s.stats(blade.as_str()).attack, 18);
+        }
+
+        #[test]
+        fn r5865905_equipped_its_host_gains_the_radiant_stats() {
+            let mut s = armed(true);
+            let blade = s.card(ID).id.clone();
+            let host = s.unit_at(P1, 1);
+            s.play(blade.as_str(), json!({ "modes": [EQUIP], "zone": 2, "targets": pick::instance(&host) }));
+            let live = s.card(host.id.as_str()).clone();
+            assert_eq!(face_type_of(s.state(), &live), CardType::FieldSpell);
+            assert_eq!(s.stats(host.id.as_str()).attack, 2 + 18);
+            assert_eq!(s.stats(host.id.as_str()).health, 2 + 6);
+            assert!(!has(&s, &host.id, KeywordKind::Frenzy), "Equip gives no Frenzy");
         }
     }
 }

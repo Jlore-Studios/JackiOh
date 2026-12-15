@@ -2,8 +2,10 @@
 //! The hit, then one of six riders drawn as it resolves (R5865700) at the chosen enemy: a Unit the hit
 //! destroyed takes nothing, and a hero is never Frozen, Nerfed or Allured.
 
+use jackioh_engine::damage::already_killed;
 use jackioh_engine::effects::{
-    AfflictArgs, AllureUnitArgs, TuneArgs, allure_unit, burn, degrade, instance_of, toxic,
+    AfflictArgs, AllureUnitArgs, ForEachCardArgs, TuneArgs, allure_unit, burn, degrade, for_each_card,
+    instance_of, toxic,
 };
 use jackioh_engine::prelude::*;
 
@@ -53,6 +55,22 @@ fn rider(ctx: &mut EffectContext<'_>, roll: i32, radiant: bool) -> Option<Effect
     }
 }
 
+/// R5865700: the rider lands on a hero, or on a Unit the hit left standing, read once the hit has resolved.
+fn unless_destroyed(rider: Effect) -> Effect {
+    for_each_card(ForEachCardArgs {
+        cards: Arc::new(|at: &mut EffectContext<'_>| {
+            if matches!(at.targets.first(), Some(Selection::Hero { .. })) {
+                return vec![String::new()];
+            }
+            match instance_of(at, &chosen()) {
+                Some(unit) if !already_killed(at.state, &unit) => vec![unit.id],
+                _ => Vec::new(),
+            }
+        }),
+        each: Arc::new(move |_id: &str| rider.clone()),
+    })
+}
+
 fn potion(radiant: bool) -> Script {
     Script {
         targets: vec![TargetDecl::target(
@@ -66,7 +84,9 @@ fn potion(radiant: bool) -> Script {
             ));
             let roll = ctx.rng.int(RIDERS);
             let mut effects = vec![hit];
-            effects.extend(rider(ctx, roll, radiant));
+            if let Some(rider) = rider(ctx, roll, radiant) {
+                effects.push(unless_destroyed(rider));
+            }
             effects
         })),
         ..Script::default()
@@ -244,5 +264,66 @@ mod tests {
         }));
         let own = s.unit_at(P1, 1);
         s.expect_refused(|s| s.play(ID, json!({ "targets": pick::instance(&own) })));
+    }
+
+    #[test]
+    fn r5865700_a_hero_passes_freeze_nerf_and_allure_by() {
+        for seed in 0..40 {
+            let mut s = scenario(json!({
+                "seed": format!("vg074-hero-pass-{seed}"),
+                "p1": { "hand": [ID, FILLER], "health": OWN_HEALTH },
+                "p2": { "hand": [FILLER] },
+            }));
+            s.play(ID, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
+            let lost = HERO_HEALTH - s.state().players[P2].hero.health;
+            assert!(lost == 3 || lost == 3 + 1, "seed {seed}: the hit, and Lifesteal's 1 at most: {lost}");
+            assert_eq!(s.count("degraded"), 0, "seed {seed}: no Nerf on a hero");
+            assert!(s.state().delayed.is_empty(), "seed {seed}: no Allure on a hero");
+        }
+    }
+
+    #[test]
+    fn r5865700_a_unit_the_hit_destroyed_takes_no_rider() {
+        for seed in 0..40 {
+            let mut s = scenario(json!({
+                "seed": format!("vg074-dead-{seed}"),
+                "p1": { "hand": [ID, FILLER], "health": OWN_HEALTH },
+                "p2": { "hand": [FILLER], "field": ["stand-in (1) 1/1"] },
+            }));
+            let unit = s.unit_at(P2, 1);
+            s.play(ID, json!({ "targets": pick::instance(&unit) }));
+            s.expect_in_zone(&unit, "graveyard");
+            s.expect_health(P1, OWN_HEALTH);
+            assert_eq!(s.count("degraded"), 0, "seed {seed}");
+            assert!(
+                !s.state().delayed.iter().any(|entry| entry.watch.as_deref() == Some(unit.id.as_str())),
+                "seed {seed}: no Allure on a destroyed Unit"
+            );
+        }
+    }
+
+    #[test]
+    fn r5865700_spell_damage_raises_the_lifesteal_hit() {
+        let amplified = |seed: &str| {
+            let mut s = scenario(json!({
+                "seed": seed,
+                "p1": {
+                    "hand": [ID, FILLER],
+                    "field": ["stand-in (0) 0/1 Spell Damage 1, Temporary"],
+                    "health": OWN_HEALTH,
+                },
+                "p2": { "hand": [FILLER], "field": [TOUGH] },
+            }));
+            let unit = s.unit_at(P2, 1);
+            s.play(ID, json!({ "targets": pick::instance(&unit) }));
+            (s, unit)
+        };
+        let seed = seed_where("vg074-lifesteal-amp", |seed| {
+            let (s, unit) = amplified(seed);
+            rider_of(&s, &unit) == Some(3)
+        });
+        let (mut s, unit) = amplified(&seed);
+        s.expect_stats(&unit, json!({ "health": TOUGH_HEALTH - (3 + 1) - (1 + 1) }));
+        s.expect_health(P1, OWN_HEALTH + 1 + 1);
     }
 }

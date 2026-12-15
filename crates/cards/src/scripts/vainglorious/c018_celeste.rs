@@ -196,4 +196,34 @@ mod tests {
         s.expect_stats(&beside, json!({ "health": WALL_HEALTH - DAMAGE }));
         s.expect_refused(|s| s.activate(ID, zone("units", 4)));
     }
+
+    #[test]
+    fn r5865707_a_backrow_star_hits_the_units_beside_it_in_the_backrow_alone() {
+        let mut s = board(
+            false,
+            json!({
+                "field": [{ "def": WALL, "lane": 3 }],
+                "backrow": [
+                    { "def": STAR, "row": "backrow", "lane": 2 },
+                    { "def": STAR, "row": "backrow", "lane": 3 },
+                    { "def": "stand-in (2) Field Spell", "lane": 4, "faceUp": true },
+                ],
+            }),
+        );
+        let left = s.backrow(P2, 2).expect("a Star in backrow lane 2");
+        let star = s.backrow(P2, 3).expect("a Star in backrow lane 3");
+        let field_spell = s.backrow(P2, 4).expect("a Field Spell in backrow lane 4");
+        let wall = s.unit_at(P2, 3);
+        s.activate(ID, pick::targets(pick::instance(&star)));
+        s.expect_in_zone(&left, "gone");
+        s.expect_in_zone(&field_spell, "field");
+        s.expect_stats(&wall, json!({ "health": WALL_HEALTH }));
+    }
+
+    #[test]
+    fn r5865707_an_occupied_zone_is_no_pick() {
+        let mut s = board(false, json!({ "field": [WALL] }));
+        s.expect_refused(|s| s.activate(ID, zone("units", 1)));
+        assert!(stars(&s).is_empty());
+    }
 }
