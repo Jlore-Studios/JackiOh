@@ -2087,6 +2087,13 @@ impl Tx<'_> {
         dispatch!(self, tickets_open_for_profile(profile_id))
     }
 
+    pub async fn tickets_open_for_many(&mut self, profile_ids: &[&str]) -> StoreResult<Vec<Option<Ticket>>> {
+        if profile_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        dispatch!(self, tickets_open_for_many(profile_ids))
+    }
+
     pub async fn tickets_list_open(&mut self) -> StoreResult<Vec<Ticket>> {
         dispatch!(self, tickets_list_open())
     }
@@ -2416,6 +2423,17 @@ impl Tx<'_> {
         limit: usize,
     ) -> StoreResult<Vec<String>> {
         dispatch!(self, results_recent_opponents(profile_id, limit))
+    }
+
+    pub async fn results_recent_opponents_many(
+        &mut self,
+        profile_ids: &[&str],
+        limit: usize,
+    ) -> StoreResult<Vec<Vec<String>>> {
+        if profile_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        dispatch!(self, results_recent_opponents_many(profile_ids, limit))
     }
 
     /// People only, bots left out.

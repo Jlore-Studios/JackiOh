@@ -65,7 +65,8 @@ export const togetherTestid = {
   sharedRow: "together-shared-row",
   sharedOpen: "together-shared-open",
   noShared: "together-no-shared",
-  /** #1568: a failed shared list offers Try again beside the alert. */
+  /** #1568: a failed shared list offers Try again. */
+  sharedError: "together-shared-error",
   sharedRetry: "together-shared-retry",
   friendsError: "together-friends-error",
   friendsRetry: "together-friends-retry",

@@ -45,6 +45,7 @@ import { packsInfo } from "../packs/fixtures.ts";
 import { SETTINGS_GROUPS } from "../settings/groups.ts";
 import { cosmeticPacksInfo, ownedCosmeticsOf, tokenBars, walletInfo } from "../shop/fixtures.ts";
 import { pressBack } from "../test/history.ts";
+import { bodyless, expectLoadFailed } from "../test/failed.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
 import { navTestid } from "./nav.tsx";
@@ -217,6 +218,22 @@ describe("#1307 the collection route", () => {
     }
     expect(await screen.findByTestId(questsTestid.error)).toHaveTextContent("the server refused");
     expect(screen.getByRole("heading", { name: "Your collection", level: 1 })).toBeInTheDocument();
+  });
+
+  it("R7364000 a bodyless refusal says what didn't load in a player's words, never the client's own words", async () => {
+    for (const read of [getCollection, getDecks, getWallet, getPacks, getCosmeticPacks, getTracks, getQuests]) {
+      vi.mocked(read).mockRejectedValue(bodyless(404));
+    }
+    render(<CollectionRoute token={TOKEN} />);
+
+    expectLoadFailed(await screen.findByTestId(T.error("cards")), "Your cards didn't load.");
+    openTab("decks");
+    expectLoadFailed(await screen.findByTestId(T.error("decks")), "Your decks didn't load.");
+    openTab("progress");
+    expectLoadFailed(await screen.findByTestId(T.error("wallet")), "Your wallet didn't load.");
+    expectLoadFailed(await screen.findByTestId(T.error("tracks")), "Your set tracks didn't load.");
+    expectLoadFailed(await screen.findByTestId(questsTestid.error), "Your quests didn't load.");
+    expect(document.body).not.toHaveTextContent("the server answered");
   });
 
   it("#1691 a panel whose read failed offers Try again, which reads it again", async () => {

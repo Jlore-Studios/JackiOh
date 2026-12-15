@@ -153,25 +153,3 @@
   align-self: center;
   min-height: var(--hit-min);
 }
-
-/* R4039001: the one notification toast, at the bottom right on the toasts' layer (the challenge toasts keep the
-   bottom left), inside the safe-area insets; its card is the challenge toast's (`together/together.css`). */
-.notification-toasts {
-  position: fixed;
-  z-index: var(--z-toast);
-  right: max(var(--space-7), env(safe-area-inset-right));
-  bottom: max(var(--space-7), env(safe-area-inset-bottom));
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  width: min(22.5rem, calc(100vw - var(--space-10)));
-  pointer-events: none;
-}
-
-/* A phone in the menus' shell: above its tab bar, a gap clear of it, as the challenge toasts sit
-   (shell/menu-shell.css; drawn beside the shell, the toast cannot read its `--shell-bottom`). */
-@media (max-width: 600px) {
-  body:has(.menu-shell:not([data-board])) .notification-toasts {
-    bottom: calc(var(--shell-tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--space-7));
-  }
-}

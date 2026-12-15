@@ -40,9 +40,9 @@ TABLES = (
     ("daily-tests-minutes", DAILY_TESTS, "a time limit in minutes", MAX_MINUTES),
 )
 # super.yml's jobs that state their own `timeout-minutes`: `limits` cannot read its own output, the
-# schedule's `daily` runs where `limits` skips, and `report` must run when `limits` failed. Each is
-# one short script that runs no test.
-OWN_MINUTES = ("limits", "daily", "report")
+# schedule's `daily` runs where `limits` skips, `report` must run when `limits` failed, and
+# `run-line` follows `report`. Each is one short script that runs no test.
+OWN_MINUTES = ("limits", "daily", "report", "run-line")
 
 
 class Bad(Exception):

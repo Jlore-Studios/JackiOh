@@ -16,7 +16,7 @@ import { resetProficiencySyncForTests, useProficiencyAccountSync, type Proficien
 import { __resetWalletForTests } from "../economy/wallet.ts";
 import type { Account } from "../net/gate.ts";
 
-import { VOIDED_CLOSE_CODE, type SocketLike } from "../game/net.ts";
+import { NOT_CONNECTED_ERROR, VOIDED_CLOSE_CODE, type SocketLike } from "../game/net.ts";
 import { baseView, card, emptySide, opponentModifiers, pendingFor, yourModifiers } from "../test/fixtures.ts";
 import { formatClock } from "../game/Clock.tsx";
 import { TURN_CLOCK_FINAL_MS, TURN_CLOCK_LAST_MS } from "../game/clockConstants.ts";
@@ -1998,7 +1998,7 @@ describe("Reconnect now", () => {
     drop();
 
     fireEvent.click(screen.getByTestId("end-turn"));
-    expect(screen.getByTestId("action-error")).toHaveTextContent("not connected to the match");
+    expect(screen.getByTestId("action-error")).toHaveTextContent(NOT_CONNECTED_ERROR);
 
     fireEvent.click(screen.getByTestId("match-reconnect"));
     act(() => {
@@ -2006,7 +2006,7 @@ describe("Reconnect now", () => {
       live().onopen?.({});
     });
     // An open alone proves nothing: the alert stays until the server answers.
-    expect(screen.getByTestId("action-error")).toHaveTextContent("not connected to the match");
+    expect(screen.getByTestId("action-error")).toHaveTextContent(NOT_CONNECTED_ERROR);
 
     act(() => {
       live().onmessage?.({

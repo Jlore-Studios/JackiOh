@@ -15,8 +15,15 @@ import type { CostBucket } from "./filters.ts";
 /** The workshop's root; `data-view="list|editor"` says which half a phone shows. */
 export const WORKSHOP = "workshop";
 
-/** The save status line, always on screen: `data-state="saved|saving|offline|error"` (R256). */
+/** The save status line, always on screen: `data-state="saved|saving|offline|error|stale"` (R256, #7340). */
 export const SYNC_STATUS = "sync-status";
+
+/**
+ * #7340: the stale-catalog banner, shown while the server's catalog is newer than this workshop's
+ * build, and the reload behind it. Saves stop until the reload; edits stay on this device.
+ */
+export const STALE_CATALOG_BANNER = "stale-catalog-banner";
+export const STALE_CATALOG_RELOAD = "stale-catalog-reload";
 
 export const WORKSHOP_BACK = "workshop-back";
 
@@ -44,6 +51,12 @@ export function deckRowId(deckId: string): string {
 export const DECK_PATCH_BADGE = "deck-patch-badge";
 
 export const DECK_PATCH_CARDS = "deck-patch-cards";
+
+/** R2097000: the notice that the newest patch's changes didn't load (`role=alert`), on a row or in the editor; `data-deck`. */
+export const DECK_PATCH_ERROR = "deck-patch-error";
+
+/** Its Try again button; `data-deck`. */
+export const DECK_PATCH_RETRY = "deck-patch-retry";
 
 /** R2097000: one card the newest patch changed of a deck, `data-card` its id. */
 export function deckPatchCardId(cardId: string): string {

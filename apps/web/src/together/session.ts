@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 
 import { pollWhileVisible } from "../game/net.ts";
 import { ApiRequestError } from "../net/api.ts";
-import { readFailureOf } from "../net/gate.ts";
+import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { attempt } from "../net/errors.ts";
 import { isSafeKey } from "../wire/json.ts";
 
@@ -31,7 +31,7 @@ export function unreadCountsOf(answer: unknown): Readonly<Record<string, number>
 export type Polled<T> =
   | { kind: "loading" }
   | { kind: "ready"; value: T }
-  | { kind: "failed"; message: string; retryAfterMs?: number };
+  | ({ kind: "failed" } & ReadFailure);
 
 /**
  * A failed read after a good one keeps the good one; an answer older than one already shown

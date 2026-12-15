@@ -49,6 +49,7 @@ import {
 } from "../test/faceWords.ts";
 import { legacyText } from "../test/faceData.ts";
 import { MARK_PALETTES, TEMPORARY_LAST_COLOR, markColorOf, markWords } from "./marks.ts";
+import { setMarkOf } from "./setMark.ts";
 import { closeInspect } from "./inspect/store.ts";
 import {
   INSPECT_GLOSSARY,
@@ -421,8 +422,12 @@ describe("E39 enchantments: a glyph and words on every face that shows the card"
     renderBoard(handView({ defId: "classic-012", cost: 2, enchantments: [{ kind: "castOnDraw" }, { kind: "targetEnemies" }] }));
     const sheet = sheetOf(handRoot());
     const lines = Array.from(within(sheet).getByTestId(INSPECT_STATES).querySelectorAll("li"));
-    expect(lines.map((line) => line.getAttribute("data-state"))).toEqual(["castOnDraw", "targetEnemies"]);
-    expect(lines.map((line) => line.textContent)).toEqual(["Cast on draw", "Targets enemies"]);
+    // #7349: the touch sheet spells the face's own set name first (StateNotes' set line).
+    const set = must(def("classic-012").set, "classic-012 has a set");
+    expect(lines.map((line) => line.getAttribute("data-state"))).toEqual(["set", "castOnDraw", "targetEnemies"]);
+    expect(lines[0]?.textContent).toContain(setMarkOf(set).label);
+    expect(sheet.querySelector('[data-state="tags"]'), "one whole tag prints no tags line").toBeNull();
+    expect(lines.slice(1).map((line) => line.textContent)).toEqual(["Cast on draw", "Targets enemies"]);
     expect(sheet.querySelector('[data-glossary-term="Cast on draw"]')).not.toBeNull();
   });
 

@@ -26,6 +26,7 @@ import {
 import { announceAccountChange } from "../net/gate.ts";
 import { navigate } from "../net/navigate.ts";
 import { SESSION_STORAGE_KEY, readSession } from "../net/session.ts";
+import { bodyless, expectLoadFailed } from "../test/failed.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
 import AccountRoute, { accountTestid, formatWinRate, statusWords } from "./account.tsx";
@@ -254,6 +255,15 @@ describe("the account screen", () => {
     render(<AccountRoute token={TOKEN} />);
 
     expect(await screen.findByTestId("account-error")).toHaveTextContent("the server refused");
+  });
+
+  it("R7364000 a failed account read says the account didn't load and why, never the client's own words", async () => {
+    vi.mocked(getProfile).mockRejectedValue(bodyless(404));
+    render(<AccountRoute token={TOKEN} />);
+
+    const failed = expectLoadFailed(await screen.findByTestId(accountTestid.error), "Your account didn't load.");
+    expect(within(failed).getByTestId(accountTestid.retry)).toHaveTextContent("Try again");
+    expect(failed).toHaveTextContent("Error 404");
   });
 
   it("#1568 a failed read offers Try again, which reads the account again and shows it", async () => {

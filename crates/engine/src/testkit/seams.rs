@@ -18,7 +18,7 @@ use std::rc::Rc;
 
 use crate::script::{EffectContext, EngineSink};
 use crate::state::{CardInstance, GameState, WorkItem};
-use crate::wire::{GameEvent, PlayerId, Selection};
+use crate::wire::{GameEvent, KeywordKind, PlayerId, Selection};
 
 /// Runs one owed item.
 pub type WorkHandler = fn(&mut EngineSink<'_>, &WorkItem);
@@ -235,6 +235,13 @@ pub struct RunCard {
     pub radiant: bool,
     /// Set face-down as its list ended (`set_as`): a Trap's run (R3806000).
     pub face_down: bool,
+    /// R399, R546 (#7345): a copier's copy as it ran, `Some(None)` for none; `None` for other cards.
+    pub copied: Option<Option<String>>,
+}
+
+fn copy_as_run(state: &crate::state::GameState, card: &crate::state::CardInstance) -> Option<Option<String>> {
+    crate::subsystems::copied_text::copies_text(card)
+        .then(|| crate::subsystems::copied_text::copied_text_of(state, card).map(|copy| copy.def_id))
 }
 
 impl RunCard {
@@ -246,12 +253,14 @@ impl RunCard {
                 def_id: card.def_id.clone(),
                 radiant: card.radiant,
                 face_down: card.set_as.is_some(),
+                copied: copy_as_run(&*ctx.sink.state, card),
             },
             None => RunCard {
                 instance_id: None,
                 def_id: ctx.def_id.clone().unwrap_or_default(),
                 radiant: ctx.radiant,
                 face_down: false,
+                copied: None,
             },
         }
     }
@@ -263,6 +272,7 @@ impl RunCard {
             def_id: def_id.to_string(),
             radiant: false,
             face_down: false,
+            copied: None,
         }
     }
 }
@@ -335,12 +345,14 @@ impl DestroyMark {
 }
 
 /// The attacks a turn (`combat::attacks_per_turn`) `declarer` held as `combat::declare_attack` judged its
-/// declaration legal, where the declaration's events begin at event `at`, for I2 (R5646000).
+/// declaration legal, where the declaration's events begin at event `at`, for I2 (R5646000), and its Deft
+/// then, for I12 (R49, #7377).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AttackAllowance {
     pub declarer_id: String,
     pub at: usize,
     pub allowed: i32,
+    pub deft: bool,
 }
 
 impl AttackAllowance {
@@ -349,7 +361,12 @@ impl AttackAllowance {
             declarer_id: declarer_id.to_string(),
             at,
             allowed,
+            deft: false,
         }
+    }
+
+    pub fn with_deft(self, deft: bool) -> AttackAllowance {
+        AttackAllowance { deft, ..self }
     }
 
     fn offset(&self, by: usize) -> AttackAllowance {
@@ -504,6 +521,15 @@ impl RunLog {
             .filter(|allowance| allowance.declarer_id == declarer && allowance.at <= at)
             .max_by_key(|allowance| allowance.at)
             .map(|allowance| allowance.allowed)
+    }
+
+    /// R49: `declarer`'s Deft as its declaration at event `at` was judged, as `allowance_for` reads.
+    pub fn deft_for(&self, declarer: &str, at: usize) -> Option<bool> {
+        self.allowances
+            .iter()
+            .filter(|allowance| allowance.declarer_id == declarer && allowance.at <= at)
+            .max_by_key(|allowance| allowance.at)
+            .map(|allowance| allowance.deft)
     }
 }
 
@@ -726,12 +752,14 @@ pub fn close_source_span(sink: &EngineSink<'_>, from: Option<usize>, source: Opt
             def_id: card.def_id.clone(),
             radiant: card.radiant,
             face_down: card.set_as.is_some(),
+            copied: copy_as_run(&*sink.state, card),
         },
         None => RunCard {
             instance_id: None,
             def_id: String::new(),
             radiant: false,
             face_down: false,
+            copied: None,
         },
     };
     with_stream(sink, |open| {
@@ -776,18 +804,21 @@ pub fn forget_destroy_mark(sink: &EngineSink<'_>, instance_id: &str) {
 }
 
 /// R5646000: `declarer`'s `combat::attacks_per_turn` as `combat::declare_attack` judges its declaration
-/// legal, where the declaration's events begin on `sink`'s step, for I2.
+/// legal, where the declaration's events begin on `sink`'s step, for I2, and its Deft then, for I12.
 pub fn record_attack_allowance(sink: &EngineSink<'_>, declarer: &CardInstance) {
     if !recording() {
         return;
     }
     let at = sink.events.len();
     with_stream(sink, |open| {
-        open.allowances.push(AttackAllowance::new(
-            &declarer.id,
-            at,
-            crate::combat::attacks_per_turn(sink.state, declarer),
-        ));
+        open.allowances.push(
+            AttackAllowance::new(
+                &declarer.id,
+                at,
+                crate::combat::attacks_per_turn(sink.state, declarer),
+            )
+            .with_deft(crate::layers::unit_has(sink.state, declarer, KeywordKind::Deft)),
+        );
     });
 }
 
@@ -976,6 +1007,7 @@ mod tests {
             def_id: mine.def_id.clone(),
             radiant: false,
             face_down: false,
+            copied: None,
         };
         // Every event lies in the Unit's list, the state check's `destroyed` too.
         assert!(
