@@ -1,7 +1,5 @@
-//! SPEC §8.16 VG #66 Baron (R5865100, R5865213). Ranged and Cleave (Radiant also Pierce) are catalog data.
-//! The damage its attacks deal, its strike and Cleave's splash, is set aside and dealt at the start of its
-//! controller's next turn to whatever stands then (`StaticFlags.delays_attack_damage`); it takes the
-//! defender's strike back as usual.
+//! SPEC §8.16 VG #66 Baron (R5865100, R5865213). The damage its attacks deal, strike and Cleave splash, is
+//! dealt at the start of its controller's next turn to whatever stands then; it takes strikes back as usual.
 
 use jackioh_engine::prelude::*;
 

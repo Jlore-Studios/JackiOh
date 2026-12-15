@@ -1,7 +1,6 @@
 //! SPEC §8.16 VG #12 Atlas Pauldron (R5865653, R384, R3557002).
-//! The hero's Armor is `StaticFlags.hero_armor` at its declared {armor} (#84's grant, R124); its Units' is
-//! an Armor aura of the same number on its controller's Units. Activate: one declared Unit, either side, is
-//! Frozen; base once a turn, Radiant twice ("Activate 2"), its "permanent" a Unit (R3557002).
+//! Its hero (`hero_armor`, R124) and Units (an aura) have Armor {armor}. Activate: Freeze a declared Unit,
+//! either side; once a turn, Radiant twice, its "permanent" a Unit (R3557002).
 
 use jackioh_engine::effects::freeze;
 use jackioh_engine::prelude::*;

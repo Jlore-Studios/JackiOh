@@ -1,9 +1,7 @@
 //! SPEC §8.16 VG #24 Breaking Point (R5865100, R2199000, R5865602).
-//! The aura is §10.4 layer 5: Frenzy on its controller's Units (R12). The gain is a `buff` of the declared
-//! `gain` Attack and a granted Armor of `gain`, which sums with any other (§6.1); both stay while the Unit
-//! does (R78). Base, "after one attacks": the `allyAttack` hook (R2199000), after each combat's closing check,
-//! to a survivor only. Radiant, "when one attacks": an `attackDeclared` trigger (R5865602), answered once
-//! the attack's step is done, so the gain raises its later attacks, not that combat.
+//! Aura: Frenzy on its controller's Units (§10.4 layer 5, R12). The gain: +`gain` Attack and Armor `gain`,
+//! kept while the Unit stays (R78). Base, after one attacks: `allyAttack`, to a survivor. Radiant, when one
+//! attacks: an `attackDeclared` trigger, answered after the attack's step, so it raises later attacks only.
 
 use jackioh_engine::combat::ally_attack_of;
 use jackioh_engine::prelude::*;

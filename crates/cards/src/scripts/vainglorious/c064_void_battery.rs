@@ -1,8 +1,7 @@
 //! SPEC §8.16 VG #64 Void Battery (R5865660, R384, R1748001, R1859005, R5236000).
-//! Activate once a turn (R384): a Discover (§10.6) among the Spells the catalog marks `dealsDamage`
-//! (R1748001, R1859005's pool) of the pool's sets (R380) whose printed cost is no more than the mana its
-//! controller holds as it activates; the pick is added to the hand (Radiant: made Radiant). An empty pool
-//! offers nothing. Each use spends one Durability (R5236000).
+//! Activate once a turn (R384), spending a Durability (R5236000): Discover (§10.6) a damaging Spell
+//! (R1748001, R1859005's pool) of the pool's sets (R380) costing at most its controller's mana; the pick goes
+//! to the hand (Radiant: made Radiant).
 
 use jackioh_engine::effects::{add_to_hand, discover_from_catalog};
 use jackioh_engine::prelude::*;

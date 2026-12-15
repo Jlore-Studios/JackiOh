@@ -1,7 +1,6 @@
 //! SPEC §8.16 VG #77 Potion of Madness (R5865702, R81, R171, R174, R803, R4205000).
-//! The Unit's Attack is read as it is declared (`attack` its limit); `steal` takes it (no open zone
-//! destroys it), it gains Rush for good, and a `delay` to the end of the running turn, watching its stay,
-//! gives it back to its owner (R5865702).
+//! Steal a Unit whose Attack is at most `attack` (no open zone destroys it); it gains Rush for good, and goes
+//! back to its owner at the end of the turn (R5865702).
 
 use jackioh_engine::effects::{DelayArgs, delay, give_control, instance_of, steal};
 use jackioh_engine::prelude::*;

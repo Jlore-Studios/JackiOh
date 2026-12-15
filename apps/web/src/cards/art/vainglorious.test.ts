@@ -1,8 +1,7 @@
-// R5865552: the held Vainglorious set's placeholder art (vaingloriousRecipes.ts), drawn as the held Infinite Assault's
-// (R4577009), Felinors vs Humans' (R5264000) and Stinkyscape++'s (#5689) are. The table holds a row for each entry of
-// the set the catalog has landed, its rank the rarity the card prints; every template at every rank draws only kit
-// parts, in every layer, none turned and none gold, in Classic's family, and clears the detail floor of the rarities it
-// stands for (R3331001) under the ceiling; no id outside the set reaches the recipes (R503).
+// R5865552: the held Vainglorious set's placeholder art (vaingloriousRecipes.ts), as Infinite Assault's (R4577009),
+// Felinors vs Humans' (R5264000) and Stinkyscape++'s (#5689): a row per landed entry at its printed rarity; every
+// template draws only kit parts, none turned or gold, and clears its rarities' floor (R3331001); no other id reaches
+// the recipes (R503).
 
 import { describe, expect, it } from "vitest";
 

@@ -1,6 +1,6 @@
 //! SPEC §8.16 VG #45 Twilight Drake (R5865100, R386).
-//! The Cry counts its controller's hand as it resolves (`zone_count`; the Drake is on the field by then,
-//! VG2) and buffs the Drake that many times its `gain` (layer 4, §10.4); an empty hand gains nothing.
+//! Cry: the Drake gains its `gain` per card in its controller's hand (it is on the field by then), §10.4
+//! layer 4.
 
 use jackioh_engine::prelude::*;
 

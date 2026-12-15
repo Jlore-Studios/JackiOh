@@ -1,7 +1,6 @@
-// R5865550: a critical strike's damage number shows a "!" after it (`damage.crit`, R5865000). The effects layer's
-// splat prints it and pops harder in a molten colour (fx/dom.ts, fx.css); the classic `.damage-pop` prints it too
-// (game/Card.tsx's PopLayer, read off the burst's events by game/Board.tsx's `popsFrom`), so a reader with the
-// layer off sees it; under reduced motion neither moves. The planner's half is in cues.test.ts.
+// R5865550: a critical strike's damage number shows a "!" (`damage.crit`, R5865000): the effects layer's splat pops
+// harder in a molten colour (fx/dom.ts, fx.css), and the classic `.damage-pop` (game/Card.tsx, game/Board.tsx's
+// `popsFrom`) prints it too; under reduced motion neither moves. The planner's half is cues.test.ts.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";

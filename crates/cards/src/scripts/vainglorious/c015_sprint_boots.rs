@@ -1,7 +1,6 @@
 //! SPEC §8.16 VG #15 Sprint Boots (R5865655, R384, R5236000).
-//! Activate once a turn (R384): one declared Unit, either side, is granted Rush (Radiant: Charge) for good
-//! (`grant_keyword`, §10.4 layer 4). Each use spends one Durability, the engine's keyword (R5236000), and
-//! at 0 the Boots go to the graveyard.
+//! Activate once a turn (R384), spending a Durability (R5236000): a declared Unit, either side, gains Rush
+//! (Radiant: Charge) for good (§10.4 layer 4).
 
 use jackioh_engine::effects::grant_keyword;
 use jackioh_engine::prelude::*;
