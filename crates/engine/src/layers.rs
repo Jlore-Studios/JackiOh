@@ -522,8 +522,8 @@ impl<'a> AuraTable<'a> {
     }
 }
 
-/// R1859007, R5237008, R1194000: whether `player`'s live lends or own auras could give an unlanded Unit `kind`.
-/// No `applies` and no R4508000 exception is read: both can only overstate the grant.
+/// R1859007, R5237008, R1194000: whether `player`'s live lends or own auras could give a Unit not yet landed
+/// `kind`. No entry's `applies` nor R4508000 is read: both only overstate the grant.
 pub(crate) fn player_may_grant(auras: &AuraTable<'_>, player: PlayerId, kind: KeywordKind) -> bool {
     let state = auras.state;
     let lent = state.players[player]
