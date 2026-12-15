@@ -28,7 +28,11 @@ fn aegis(counters: bool) -> Script {
             ..StaticFlags::default()
         }),
         aura: Some(immune_aura()),
-        triggers: if counters { vec![counter_first_enemy_spell()] } else { Vec::new() },
+        triggers: if counters {
+            vec![counter_first_enemy_spell()]
+        } else {
+            Vec::new()
+        },
         ..Script::default()
     }
 }
@@ -77,12 +81,21 @@ mod tests {
     fn base_its_units_and_hero_are_immune_to_spells() {
         let mut s = shielded(false);
         let wall = s.unit_at(P1, 1);
-        let immune = s.stats(&wall).keywords.iter().any(|keyword| matches!(keyword, Keyword::ImmuneToSpells));
+        let immune = s
+            .stats(&wall)
+            .keywords
+            .iter()
+            .any(|keyword| matches!(keyword, Keyword::ImmuneToSpells));
         assert!(immune);
         assert!(hero_immune_to_spells(s.state(), P1));
         let at_wall = json!({ "targets": [{ "pick": "instance", "instanceId": wall.id }] });
         s.expect_refused(|s| s.play(ECLIPSE, at_wall.clone()));
-        s.expect_refused(|s| s.play(ECLIPSE, json!({ "targets": [{ "pick": "hero", "player": "p1" }] })));
+        s.expect_refused(|s| {
+            s.play(
+                ECLIPSE,
+                json!({ "targets": [{ "pick": "hero", "player": "p1" }] }),
+            )
+        });
         s.play(ECLIPSE, own_hero());
         assert!(!countered(&s), "the base face counters nothing");
     }

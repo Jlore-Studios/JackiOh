@@ -1,6 +1,6 @@
 //! SPEC §8.16 VG #29 Serpent Mask (R5865100, R5865803).
-//! A Field Spell. Its controller's Units have Lifesteal by an aura. It counts the health Lifesteal heals
-//! its controller's hero while it acts (the `healed` cue R2783001 marks, R5865803); once the count reaches
+//! A Field Spell. Its controller's Units have Lifesteal by an aura. It counts the health their Lifesteal
+//! heals their hero while it acts, what each of their Units' hits deals (R5865803); once the count reaches
 //! 20 (Radiant 10), the declared `heal` (R386), it is Tributed and a random non-Radiant card of its
 //! controller's hand is made Radiant (R60). The Radiant face's "tribute make" reads as the base's.
 
@@ -25,21 +25,25 @@ fn lifesteal_aura() -> AuraHook {
     })
 }
 
-/// R5865803: what a Lifesteal heal of its controller's hero adds to the count.
+/// R5865803: what a hit by one of its controller's Units, which its aura gives Lifesteal, heals their hero:
+/// what it dealt (§4.4 step 8). The rules read no `healed` cue (R2783001), so the hit is counted.
 fn lifesteal_healed(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<i32> {
-    let GameEvent::Healed {
-        target_id,
+    let GameEvent::Damage {
+        source_id: Some(source_id),
         amount,
-        via: Some(KeywordKind::Lifesteal),
+        ..
     } = event
     else {
         return None;
     };
-    (*target_id == format!("hero-{}", ctx.controller) && *amount > 0).then_some(*amount)
+    let ours = find_instance(ctx.state, source_id).is_some_and(|card| {
+        card.controller == ctx.controller && card_type_of(ctx.state, card) == CardType::Unit
+    });
+    (ours && *amount > 0).then_some(*amount)
 }
 
 fn watcher() -> TriggerDef {
-    TriggerDef::new("serpent-mask", &[GameEventType::Healed], |ctx, event| {
+    TriggerDef::new("serpent-mask", &[GameEventType::Damage], |ctx, event| {
         let (Some(healed), Some(me)) = (lifesteal_healed(ctx, event), ctx.live_self()) else {
             return Vec::new();
         };
@@ -48,7 +52,9 @@ fn watcher() -> TriggerDef {
         let mut effects = vec![remember(json_as(json!({ "key": HEALED_KEY, "value": total })))];
         if total >= param(ctx, "heal") {
             effects.push(sacrifice(json_as(json!({ "target": { "of": "self" } }))));
-            effects.push(set_radiant_random(json_as(json!({ "zones": "hand", "count": CARDS }))));
+            effects.push(set_radiant_random(json_as(
+                json!({ "zones": "hand", "count": CARDS }),
+            )));
         }
         effects
     })
@@ -106,8 +112,18 @@ mod tests {
         let wall = s.unit_at(P2, 1);
         for lane in 1..=4 {
             let striker = s.unit_at(P1, lane);
-            assert!(s.stats(&striker).keywords.iter().any(|keyword| matches!(keyword, Keyword::Lifesteal)));
+            assert!(
+                s.stats(&striker)
+                    .keywords
+                    .iter()
+                    .any(|keyword| matches!(keyword, Keyword::Lifesteal))
+            );
             s.attack(&striker, &wall);
+            eprintln!(
+                "DEBUG {:?} mem {:?}",
+                s.last_events(),
+                s.backrow(P1, 1).map(|c| c.memory)
+            );
             if !mask_stands(s) {
                 return lane as usize;
             }
@@ -136,7 +152,11 @@ mod tests {
     fn r5865803_a_heal_that_is_not_lifesteal_counts_nothing() {
         let mut s = masked(true);
         let target = json!({ "of": "selfHero" });
-        run_as(&mut s, jackioh_engine::effects::heal(json_as(json!({ "target": target, "amount": 15 }))), P1);
+        run_as(
+            &mut s,
+            jackioh_engine::effects::heal(json_as(json!({ "target": target, "amount": 15 }))),
+            P1,
+        );
         assert!(mask_stands(&s));
         assert_eq!(radiant_in_hand(&s), 0);
     }

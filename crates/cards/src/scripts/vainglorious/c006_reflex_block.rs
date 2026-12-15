@@ -14,7 +14,10 @@ const AGAIN: &str = "armorAgain";
 const UNITS_KEY: &str = "units";
 
 fn damaging_spell(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
-    let GameEvent::CardAnnounced { player, instance_id, .. } = event else {
+    let GameEvent::CardAnnounced {
+        player, instance_id, ..
+    } = event
+    else {
         return false;
     };
     *player != ctx.controller
@@ -36,7 +39,10 @@ fn reveal(ctx: &EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     let armor = param(ctx, "armor");
     let turn = ctx.state.turn;
     let expiry = if radiant {
-        ModifierExpiry::NextTurnOf { player: ctx.controller, from_turn: turn }
+        ModifierExpiry::NextTurnOf {
+            player: ctx.controller,
+            from_turn: turn,
+        }
     } else {
         ModifierExpiry::ThisTurn { turn }
     };
@@ -65,9 +71,17 @@ fn reveal(ctx: &EffectContext<'_>, radiant: bool) -> Vec<Effect> {
 fn block(radiant: bool) -> Script {
     Script {
         triggers: vec![
-            TriggerDef::new("reflex-block", &[GameEventType::CardAnnounced], move |ctx, event| {
-                if damaging_spell(ctx, event) { reveal(ctx, radiant) } else { Vec::new() }
-            })
+            TriggerDef::new(
+                "reflex-block",
+                &[GameEventType::CardAnnounced],
+                move |ctx, event| {
+                    if damaging_spell(ctx, event) {
+                        reveal(ctx, radiant)
+                    } else {
+                        Vec::new()
+                    }
+                },
+            )
             .with_when(|ctx, event| damaging_spell(ctx, event)),
         ],
         delayed: radiant.then(|| {
@@ -76,15 +90,20 @@ fn block(radiant: bool) -> Script {
                     .data
                     .get(UNITS_KEY)
                     .and_then(Value::as_array)
-                    .map(|ids| ids.iter().filter_map(|id| id.as_str().map(str::to_string)).collect())
+                    .map(|ids| {
+                        ids.iter()
+                            .filter_map(|id| id.as_str().map(str::to_string))
+                            .collect()
+                    })
                     .unwrap_or_default();
                 let armor = ctx.data.get("armor").and_then(Value::as_i64).unwrap_or(0) as i32;
                 // R5865804: only those still standing on their controller's side.
                 let standing: Vec<String> = units
                     .into_iter()
                     .filter(|id| {
-                        find_instance(ctx.state, id)
-                            .is_some_and(|card| card.zone.z() == ZoneName::Field && card.controller == ctx.controller)
+                        find_instance(ctx.state, id).is_some_and(|card| {
+                            card.zone.z() == ZoneName::Field && card.controller == ctx.controller
+                        })
                     })
                     .collect();
                 armored(&standing, armor)
@@ -135,7 +154,10 @@ mod tests {
 
     fn eclipse_at_wall(s: &mut Scenario) {
         let wall = s.unit_at(P1, 1);
-        s.play(LUNAR, json!({ "targets": [{ "pick": "instance", "instanceId": wall.id }] }));
+        s.play(
+            LUNAR,
+            json!({ "targets": [{ "pick": "instance", "instanceId": wall.id }] }),
+        );
     }
 
     #[test]

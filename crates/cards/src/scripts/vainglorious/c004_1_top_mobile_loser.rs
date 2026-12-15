@@ -45,9 +45,12 @@ mod tests {
     }
 
     fn may_attack(s: &Scenario, attacker: &str, target: &str) -> bool {
-        s.attacks_of(attacker)
-            .into_iter()
-            .any(|attack| serde_json::to_value(&attack).unwrap().to_string().contains(target))
+        s.attacks_of(attacker).into_iter().any(|attack| {
+            serde_json::to_value(&attack)
+                .unwrap()
+                .to_string()
+                .contains(target)
+        })
     }
 
     #[test]
