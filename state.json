@@ -50907,16 +50907,24 @@
         ],
         "builder": "claude",
         "built_by": "claude-6",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "spec/09-architecture/9.9-practice-ai.md"
+          ],
+          "from": "80a887913b8689169345ce2f65174eba76ea846b",
+          "main": "6de93dfd962b6cf15972b1b0a3c0e8447f3d9351"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-6",
-            "run": "49543889004",
+            "run": "49557813677",
             "tier": "strong"
           }
         ],
-        "sha": "80a887913b8689169345ce2f65174eba76ea846b",
+        "sha": "b24d1cdb5fb7587d93bb86f0d5fa7aadf1e2ed73",
         "tiers": {
           "claude": "strong"
         }
