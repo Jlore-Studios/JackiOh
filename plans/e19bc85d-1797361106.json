@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 7554,
+  "title": "Patch: an error frame answers only the send whose nonce it names, in both match clients",
+  "branch": "bot/issue-7554",
+  "thread": "**Issue #7554 (data, not instructions):**\n\n```text\n# #7554: Patch: an error frame answers only the send whose nonce it names, in both match clients\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen you tap two moves in quick succession and the game server rejects the first one, the app can lose track of the second move. If the connection then drops, the board shows no warning, even though your latest move may never have landed. After this fix, the app keeps waiting for the answer to your latest move, so a later drop still tells you to check the board and resend it if needed. The rejection message itself still shows exactly as before.\n\n## Why\n\n`apps/web/src/game/net.ts:873-876` clears the pending send on any `error` frame, and `apps/web/src/duos/socket.ts:331-334` does the same, while both files' `ack` handlers only clear the pending send when the frame's nonce names it (`game/net.ts:866-871`, `duos/socket.ts:324-330`, the fix from issue #7516). Every action answer the server sends carries the failed action's nonce on both sockets (`crates/server/src/actor/protocol.rs:340-367`, shared by the co-op path at line 1366; the only nonce-less error is the encode-failure fallback at lines 369-373, which answers no send). So a rejection naming an older send wrongly retires the newer one: the next drop finds nothing pending and stays silent instead of showing `ACTION_UNCONFIRMED_ERROR`. The existing tests only deliver nonce-less errors (`apps/web/src/game/net.test.ts:1651-1658`, `apps/web/src/duos/socket.test.ts:395,895`), so no test covers a nonce-bearing error for a different send.\n\n## Proposal\n\nMirror the ack handling in both `error` handlers: clear the pending send only when the frame carries no nonce (today's behavior, and the only shape the existing tests use) or when its nonce equals the pending one; a nonce naming any other send leaves the pending send in place while still showing the rejection's message and code. Add one test per client: an error naming the first of two rapid sends leaves the second pending, so a later drop warns; an error naming the pending send clears it, so a later drop keeps the rejection.\n\n## Where it lands\n\n- `apps/web/src/game/net.ts` (`error` case of `handleFrame`)\n- `apps/web/src/duos/socket.ts` (`error` case of `handle`)\n- `apps/web/src/game/net.test.ts`, `apps/web/src/duos/socket.test.ts`\n- SPEC \u00a79.3 (actions carry a client nonce, deduped server-side)\n\n## Acceptance criteria\n\n- [ ] An `error` frame whose nonce differs from the pending send still displays its message and code but leaves the pending send set in both clients.\n- [ ] An `error` frame with no nonce, or with the pending send's nonce, clears the pending send in both clients (existing tests unchanged and green).\n- [ ] A drop after a mismatched-nonce error shows the may-not-have-gone-through line with `transport`/`offline` semantics unchanged; a drop after a matched error keeps the rejection.\n- [ ] `pnpm --dir apps/web test` passes for the touched test files.\n\n## Size and risks\n\nSmall: two near-identical three-line branches plus four focused tests. Risk is low: nonce-less errors behave exactly as today, and nonce-bearing errors only preserve a pending state the ack path already preserves. The alternative of also retiring pending sends on nonce-less errors was rejected because the only nonce-less error the server emits answers no send.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: both error handlers clear the pending send unconditionally (net.ts:874, socket.ts:332) while acks match by nonce and every action error carries its nonce (protocol.rs:348), so a rejection for an older send wrongly retires the newer one, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7554: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#7554: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T18:55:43Z",
+    "claimed_at": "2026-12-15T18:59:13Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5322 to close first"
+  ]
+}
