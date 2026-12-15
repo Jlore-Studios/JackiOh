@@ -52032,6 +52032,13 @@
     "7526": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T16:32:32Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Rule's hard lines need engine rules, AI, cross-crate design, migration, or ~40 files; this is a one-file test-count change in crates/tools, so none holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
