@@ -73316,6 +73316,10 @@
       "7421": {
         "at": "2026-12-15T03:18:51Z",
         "why": "Confirmed on main: AI_DECK_GATED_SETS is empty at crates/ai/src/config.rs:2573 after #5976 yet spec/09-architecture/9.9-practice-ai.md:24 still says the gate holds S++ and omits the FvH and S++ fifths in crates/engine/src/wire/catalog_types.rs:455-456"
+      },
+      "7422": {
+        "at": "2026-12-15T03:18:57Z",
+        "why": "Confirmed unscreened fragile -1.0 at crates/ai/src/config.rs:1532-1535 bounded at 1721-1722 with the single-arm 400-game edgeLow rule at training/improve.md:60-70, so the screen is the documented next step"
       }
     },
     "auto_approved": [
