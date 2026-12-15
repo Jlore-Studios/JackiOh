@@ -100,6 +100,18 @@ mod tests {
         let result = must(s.state().result, "the game is over");
         assert_eq!(result.winner, Winner::P2);
     }
+    #[test]
+    fn r7053001_a_ban_names_dc_glitch_as_the_winners_card() {
+        let seed = seed_for("glitch-ban", false, Outcome::Banned);
+        let s = glitch(&seed, false, false);
+        let result = must(s.state().result, "the game is over");
+        assert_eq!(result.reason, GameOverReason::WonByEffect);
+        let won_by = s.events().iter().rev().find_map(|event| match event {
+            GameEvent::GameOver { won_by, .. } => Some(won_by.clone()),
+            _ => None,
+        });
+        assert_eq!(won_by.flatten().as_deref(), Some(ID), "the opponent's win names DC Glitch");
+    }
 
     #[test]
     fn r5865305_base_immune_holds_through_the_opponents_next_two_turns_and_the_turn_ends() {

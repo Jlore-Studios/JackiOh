@@ -7,7 +7,7 @@ use crate::effects::targets::{PlayerSpec, player_of};
 use crate::script::{Effect, EffectContext};
 use crate::state::{AltWinCondition, ModifierExpiry, ModifierKind};
 use crate::win_conditions::{ClaimKey, record_win_card};
-use crate::wire::{Ballot, FleeOpponent};
+use crate::wire::{Ballot, FleeOpponent, PlayerId};
 
 /// `winGame`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -38,13 +38,18 @@ fn winning_card(ctx: &EffectContext<'_>) -> Option<String> {
 pub fn win_game(args: WinGameArgs) -> Effect {
     Effect::new("winGame", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
-        let fresh = ctx.sink.state.players[player].won_by_effect != Some(true);
-        ctx.sink.state.players[player].won_by_effect = Some(true);
-        if fresh {
-            let card = winning_card(ctx);
-            record_win_card(ctx.sink.state, ClaimKey::WonByEffect(player), card);
-        }
+        claim_won_by_effect(ctx, player);
     })
+}
+
+/// R850, R7053001: `player` wins at the closing state check, the first such claim naming `ctx`'s card.
+fn claim_won_by_effect(ctx: &mut EffectContext<'_>, player: PlayerId) {
+    let fresh = ctx.sink.state.players[player].won_by_effect != Some(true);
+    ctx.sink.state.players[player].won_by_effect = Some(true);
+    if fresh {
+        let card = winning_card(ctx);
+        record_win_card(ctx.sink.state, ClaimKey::WonByEffect(player), card);
+    }
 }
 
 /// `loseGame`'s arguments.
@@ -57,11 +62,12 @@ pub struct LoseGameArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// R5865305 (VG #82 DC Glitch's ban): the player loses, their opponent winning as `winGame` makes them (R850).
+/// R5865305 (VG #82 DC Glitch's ban): the player loses, their opponent winning as `winGame` makes them (R850),
+/// naming the card (R7053001).
 pub fn lose_game(args: LoseGameArgs) -> Effect {
     Effect::new("loseGame", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
-        ctx.sink.state.players[crate::wire::opponent_of(player)].won_by_effect = Some(true);
+        claim_won_by_effect(ctx, crate::wire::opponent_of(player));
     })
 }
 
