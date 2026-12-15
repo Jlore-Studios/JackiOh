@@ -39,6 +39,7 @@ import {
   savedDeck,
   savedTrio,
   settle,
+  type ManualClock,
   type ServerCall,
 } from "./testkit.ts";
 import {
@@ -146,6 +147,7 @@ type MountOptions = {
   catalogOverride?: typeof catalog;
   /** A catalog version for the server's answer newer than the client's, for the stale-catalog banner. */
   serverCatalogVersion?: string;
+  clock?: ManualClock;
 };
 
 function mount(options: MountOptions = {}): Mounted {
@@ -153,7 +155,7 @@ function mount(options: MountOptions = {}): Mounted {
   const data = decksResponse(options.decks ?? [], options.trios ?? [], options.serverCatalogVersion ?? catalog.version);
   server.seed(data);
   const storage: StorageLike | null = options.storage === undefined ? memoryStorage() : options.storage;
-  const clock = manualClock();
+  const clock = options.clock ?? manualClock();
   let minted = 0;
   render(
     <DeckWorkshop
@@ -766,7 +768,7 @@ describe("undoing a deletion (R2119000)", () => {
       deleteId: DECK_DELETE,
       listId: DECK_LIST,
       kept: [deckRowId("a"), deckRowId("m")],
-      toast: "Deck deleted · Undo",
+      toast: "Deck deleted",
     },
     {
       kind: "trio",
@@ -774,14 +776,15 @@ describe("undoing a deletion (R2119000)", () => {
       deleteId: TRIO_DELETE,
       listId: TRIO_LIST,
       kept: [trioRowId("u")],
-      toast: "Trio deleted · Undo",
+      toast: "Trio deleted",
     },
   ] as Array<{ kind: string; options: MountOptions; deleteId: string; listId: string; kept: string[]; toast: string }>) {
-    it(`R2119000 Delete ${row.kind} takes it off at once behind "${row.toast}" and sends nothing`, async () => {
+    it(`R2119000 Delete ${row.kind} takes it off at once behind "${row.toast}" and Undo, and sends nothing`, async () => {
       const { server, tick } = mount(row.options);
       fireEvent.click(screen.getByTestId(row.deleteId));
       expect(rows(row.listId)).toEqual(row.kept);
-      expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent(row.toast);
+      // R7325000: the card's title, then its Undo.
+      expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent(new RegExp(`^${row.toast}\\s*Undo$`));
       await tick(UNDO_WINDOW_MS - 1);
       expect(server.calls).toEqual([]);
     });
@@ -940,7 +943,7 @@ describe("undoing a deletion (R2119000)", () => {
     expect(rows(DECK_LIST)).toEqual([deckRowId("c"), deckRowId("m")]);
     expect(screen.getByTestId(DECK_EDITOR)).toHaveAttribute("data-deck", "c");
     expect(screen.getAllByTestId(UNDO_TOAST)).toHaveLength(1);
-    expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent("Deck deleted · Undo");
+    expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent(/^Deck deleted\s*Undo$/);
     expect(server.calls).toEqual([]);
 
     await tick(UNDO_WINDOW_MS - UNDO_REPEAT_MS);
@@ -1321,6 +1324,42 @@ describe("the save status (R256)", () => {
     const status = screen.getByTestId(SYNC_STATUS);
     expect(status).toHaveAttribute("role", "status");
     expect(status).toHaveAttribute("aria-live", "polite");
+  });
+
+  it("R192 the status line counts a rate limit's wait down, then syncs without another press", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    try {
+      // The store's clock starts on the fake wall clock, so the hook counting the deadline down reads it.
+      const clock = manualClock(Date.now());
+      const server = fakeDeckServer();
+      // Chosen so the stated wait lands on exactly five minutes once the debounce has passed.
+      const wait = 5 * 60_000 - DECK_AUTOSAVE_DEBOUNCE_MS;
+      server.state.refusals.set(
+        "new-1",
+        new ApiRequestError(429, { code: "rate_limited", message: "Slow down.", details: { retryAfterMs: wait } }),
+      );
+      const { tick } = mount({ server, clock });
+      fireEvent.click(screen.getByTestId(DECK_NEW));
+      await tick(DECK_AUTOSAVE_DEBOUNCE_MS);
+      expect(syncState()).toBe("error");
+      expect(screen.getByTestId(SYNC_STATUS)).toHaveTextContent("Trying again in about 5 minutes");
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(61_000);
+      });
+      expect(screen.getByTestId(SYNC_STATUS)).toHaveTextContent("Trying again in about 4 minutes");
+
+      server.state.refusals.delete("new-1");
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(wait - 61_000);
+      });
+      await tick(wait);
+      expect(server.decks.has("new-1")).toBe(true);
+      expect(syncState()).toBe("saved");
+      expect(screen.getByTestId(SYNC_STATUS)).toHaveTextContent(syncWords({ state: "saved", message: null }));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

@@ -28,6 +28,7 @@ import {
 import {
   ApiRequestError,
   ApiUnreachableError,
+  retryAfterMsOf,
   type DeckInput,
   type DecksResponse,
   type DeckSyncInput,
@@ -51,7 +52,11 @@ export type DeckItem = { id: string; name: string; cards: readonly string[]; por
 export type TrioItem = { id: string; name: string; deckIds: TrioSlots; createdAt: number; updatedAt: number };
 
 export type SyncState = "saved" | "saving" | "offline" | "error" | "stale";
-export type SyncStatus = { state: SyncState; message: string | null };
+/**
+ * R192: `retryAt` is the clock-time deadline of a rate limit's stated wait, present only while it holds
+ * the next pass back; every other status is exactly `{ state, message }` as before.
+ */
+export type SyncStatus = { state: SyncState; message: string | null; retryAt?: number };
 export type WorkshopLimits = { decks: number; trios: number; nameLength: number };
 
 export type WorkshopSnapshot = {
@@ -322,6 +327,8 @@ function readMirror(storage: StorageLike | null, key: string): Mirror | null {
 
 const MS_PER_SECOND = 1000;
 const RETRY_MS = DECK_AUTOSAVE_RETRY_SECONDS * MS_PER_SECOND;
+/** `setTimeout`'s own ceiling (a signed 32-bit millisecond count); a longer wait fires at once. */
+const LONGEST_TIMER_MS = 2_147_483_647;
 
 function browserClock(): SyncClock {
   return {
@@ -378,8 +385,11 @@ const HTTP_SERVER_ERROR = 500;
 
 type Failure =
   | { kind: "offline" }
-  /** Worth sending again later: the server is down, busy, or the token is being renewed. */
-  | { kind: "transient"; message: string }
+  /**
+   * Worth sending again later: the server is down, busy, or the token is being renewed. R192: only a
+   * rate limit's stated wait holds the next pass back; anything else retries on the fixed delay.
+   */
+  | { kind: "transient"; message: string; retryAfterMs: number | null }
   /** The server refused this body. Sending it again would be refused again. */
   | { kind: "refused"; message: string; unknownDeck: boolean }
   /**
@@ -399,13 +409,13 @@ function failureOf(cause: unknown): Failure {
     const status = cause.status;
     if (isStaleCatalog(status, cause.code)) return { kind: "stale", message: cause.message };
     if (status === HTTP_UNAUTHORIZED || status === HTTP_TIMEOUT || status === HTTP_TOO_MANY || status >= HTTP_SERVER_ERROR) {
-      return { kind: "transient", message: cause.message };
+      return { kind: "transient", message: cause.message, retryAfterMs: status === HTTP_TOO_MANY ? retryAfterMsOf(cause) : null };
     }
     const details = cause.details;
     const unknownDeck = status === HTTP_CONFLICT && isRecord(details) && details.unknownDeck === true;
     return { kind: "refused", message: cause.message, unknownDeck };
   }
-  return { kind: "transient", message: messageOf(cause) };
+  return { kind: "transient", message: messageOf(cause), retryAfterMs: null };
 }
 
 /**
@@ -532,6 +542,11 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
    * mirror; nothing is sent and no retry is scheduled.
    */
   let staleCatalog = (options.server as { catalogVersion?: unknown }).catalogVersion !== catalogVersion;
+  /**
+   * R192: the clock-time deadline of a rate limit's stated wait, while it holds the next pass back; null
+   * otherwise, so the status stays exactly `{ state, message }` for every other failure.
+   */
+  let retryAt: number | null = null;
   /** Whether the mirror holds the latest snapshot; false when storage is missing or refuses writes. */
   let mirrorKept = storage !== null;
   let started = false;
@@ -583,7 +598,9 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
   function statusNow(): SyncStatus {
     if (staleCatalog) return { state: "stale", message: STALE_CATALOG_MESSAGE };
     if (offline) return { state: "offline", message: mirrorKept ? OFFLINE_MESSAGE : OFFLINE_UNKEPT_MESSAGE };
-    if (transient !== null) return { state: "error", message: transient };
+    if (transient !== null) {
+      return retryAt === null ? { state: "error", message: transient } : { state: "error", message: transient, retryAt };
+    }
     if (debounce !== null || running !== null || hasWork()) return { state: "saving", message: null };
     const refusal = [...decks, ...trios].find((entry) => entry.refused !== null && !isHidden(entry.item.id))?.refused ?? null;
     if (refusal !== null) return { state: "error", message: refusal };
@@ -609,13 +626,20 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
     }, DECK_AUTOSAVE_DEBOUNCE_MS);
   }
 
-  function scheduleRetry(): void {
+  /**
+   * R192: the next pass waits out the longer of the fixed retry delay and a rate limit's stated wait. An
+   * edit during the wait still goes through `schedule` → `flush` at once, as today; the server 429s that
+   * send again and the wait is re-armed.
+   */
+  function scheduleRetry(waitMs: number | null): void {
     if (stopped) return;
     if (retry !== null) clock.clearTimeout(retry);
+    const delay = Math.min(LONGEST_TIMER_MS, Math.max(RETRY_MS, waitMs ?? 0));
+    retryAt = waitMs === null ? null : clock.now() + delay;
     retry = clock.setTimeout(() => {
       retry = null;
       void flush();
-    }, RETRY_MS);
+    }, delay);
   }
 
   function edited<T>(entry: Tracked<T>, item: T): void {
@@ -657,6 +681,7 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
       // #7340: no retry and no refused message; the banner owns the surface until a reload.
       staleCatalog = true;
       transient = null;
+      retryAt = null;
       if (retry !== null) {
         clock.clearTimeout(retry);
         retry = null;
@@ -666,11 +691,12 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
     if (failure.kind === "offline") {
       offline = true;
       transient = null;
+      scheduleRetry(null);
     } else if (failure.kind === "transient") {
       offline = false;
       transient = failure.message;
+      scheduleRetry(failure.retryAfterMs);
     }
-    scheduleRetry();
     return "stopped";
   }
 
@@ -709,7 +735,10 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
       // #7340: a whole-request `update_required` marks the store stale instead of retrying as transient.
       if (failure.kind === "stale") return { end: halt(failure), deckLanded: false };
       // A refusal of the whole request judged no item (an older server's 404): it goes again later.
-      return { end: halt(failure.kind === "refused" ? { kind: "transient", message: failure.message } : failure), deckLanded: false };
+      return {
+        end: halt(failure.kind === "refused" ? { kind: "transient", message: failure.message, retryAfterMs: null } : failure),
+        deckLanded: false,
+      };
     }
 
     // Each item as its own request's answer would have left it; a failure worth retrying stops the pass after.
@@ -778,6 +807,7 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
     changed();
     // #7340: a stale item in this pass stops the run with no retry; the banner owns the surface.
     if (staleCatalog) {
+      retryAt = null;
       if (retry !== null) {
         clock.clearTimeout(retry);
         retry = null;
@@ -795,6 +825,7 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
       // Nothing failed on the way: whatever the last failed pass said no longer holds.
       offline = false;
       transient = null;
+      retryAt = null;
       // A deck that landed may be the one a blocked trio names: let those go again now.
       let unblocked = false;
       if (deckLanded) {
@@ -1184,6 +1215,7 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
         clock.clearTimeout(retry);
         retry = null;
       }
+      retryAt = null;
       // One last send of what is unsaved (the mirror already holds it either way), then quiet.
       const unsaved = hasWork();
       stopped = true;

@@ -11,15 +11,7 @@
   gap: 16px;
 }
 
-.tavern.together-screen .together-hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  text-align: center;
-}
-
-/* R3732002: the page is five tabs under the hero, one panel open, scrolling inside what is left of the
+/* R3732002: the page is five tabs under the top bar, one panel open, scrolling inside what is left of the
    window; the panels sit in one column, centred, so a list has room to breathe on a wide window. */
 .tavern.together-screen .together-tabs {
   display: flex;
@@ -486,43 +478,30 @@
 
 /* --- the challenge toast ----------------------------------------------------------------------- */
 
-/* R3728002: on the toasts' layer, under a dialog, and inside the safe-area insets; the menus' shell moves
-   them clear of its rail and its tab bar (shell/menu-shell.css). */
-.challenge-toasts {
-  position: fixed;
-  z-index: var(--z-toast);
-  left: max(var(--space-7), env(safe-area-inset-left));
-  bottom: max(var(--space-7), env(safe-area-inset-bottom));
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: min(360px, calc(100vw - 32px));
-  pointer-events: none;
-}
-
-.challenge-toast {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 12px 14px;
-  border: 1px solid var(--selected);
-  border-radius: var(--radius-md);
-  background: var(--bg-raised);
-  color: var(--text);
-  box-shadow: 0 10px 28px color-mix(in srgb, var(--pal-black) 55%, transparent);
-  pointer-events: auto;
-}
-
-.challenge-toast__text {
-  margin: 0;
-  font-weight: 700;
-}
-
+/* R7325000: a card of the one stack (toast/toast.css); its deck or trio picker and a refused join's words. */
 .challenge-toast__pick {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+/* The deck or trio menu reads as the format pickers under it (game/leanNewest.css): no other rule reaches a
+   `.lobby-select` outside the lobby and /play, so it was the browser's own grey field. */
+.challenge-toast__pick .lobby-select {
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--space-10);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.challenge-toast__pick .lobby-select option {
+  color: initial;
+  background: initial;
 }
 
 .challenge-toast__refusal {
@@ -530,12 +509,6 @@
   padding-left: 8px;
   border-left: 2px solid var(--opponent);
   color: var(--text);
-}
-
-.challenge-toast__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
 /* --- sharing a replay ------------------------------------------------------------------------ */
@@ -588,5 +561,9 @@
   .challenge-toast__pick .lobby-select,
   .together-field {
     font-size: var(--type-lg);
+  }
+
+  .challenge-toast__pick .lobby-select {
+    min-height: var(--hit-min);
   }
 }

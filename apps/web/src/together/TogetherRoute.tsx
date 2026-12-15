@@ -23,7 +23,6 @@ import { cachedFriends, getFriends, type PlayerRef, type SharedReplay } from "..
 import OpenedReplay from "../replay/OpenedReplay.tsx";
 import { openOnlineMatchReplay } from "../replay/sources.ts";
 import { BackLink } from "../routes/nav.tsx";
-import { Wordmark } from "../routes/Wordmark.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { Tabs } from "../tabs/Tabs.tsx";
 import type { UndoTimer } from "../undo/hold.ts";
@@ -177,10 +176,6 @@ export function TogetherRoute({ undoTimer }: { undoTimer?: UndoTimer } = {}): Re
     <div className="app-shell tavern lobby together-screen one-screen" data-testid={togetherTestid.root} data-section={section}>
       <BackLink title={t("Friends")} />
 
-      <header className="together-hero">
-        <Wordmark />
-      </header>
-
       {actions.error === null ? null : (
         <p className="notice" data-testid={togetherTestid.error} role="alert">
           {t(actions.error)}
@@ -228,7 +223,7 @@ export function TogetherRoute({ undoTimer }: { undoTimer?: UndoTimer } = {}): Re
           }}
         />
       )}
-      <UndoToast held={actions.held} onUndo={actions.undo} />
+      <UndoToast held={actions.held} onUndo={actions.undo} onSend={actions.sendNow} />
     </div>
   );
 }

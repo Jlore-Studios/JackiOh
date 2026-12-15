@@ -1876,6 +1876,17 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:eternal-return-shuffles-back-an-earlier-eternal-return",
         crate::scripts::infinite_assault::c120_eternal_return::script_kept_5874,
     ),
+    // #7249 (R783005).
+    (
+        crate::scripts::infinite_assault::c180_scraped_profile::ID,
+        "fragment:plagiarism-bot-and-scraped-profile-answer-a-cloaked-set-as",
+        crate::scripts::infinite_assault::c180_scraped_profile::script_kept_7249,
+    ),
+    (
+        crate::scripts::infinite_assault::c181_plagiarism_bot::ID,
+        "fragment:plagiarism-bot-and-scraped-profile-answer-a-cloaked-set-as",
+        crate::scripts::infinite_assault::c181_plagiarism_bot::script_kept_7249,
+    ),
     // #5475 (R5475000).
     (
         crate::scripts::infinite_assault::c141_logic_bomb::ID,
