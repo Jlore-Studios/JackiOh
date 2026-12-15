@@ -45348,11 +45348,14 @@
         ],
         "building": [],
         "ends": "2026-12-15T01:53:54Z",
+        "lifted": true,
+        "lifted_at": "2026-12-15T00:12:49Z",
         "paths": [
           "analysis/notebooks/03-ai-sweep-and-generations.ipynb",
           "analysis/tests/test_notebooks.py"
         ],
-        "since": "2026-12-14T23:53:54Z"
+        "since": "2026-12-14T23:53:54Z",
+        "why": "#7387, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
