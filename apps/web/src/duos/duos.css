@@ -345,10 +345,10 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
+  gap: var(--space-1);
   min-width: 24px;
   min-height: 24px;
-  padding: 2px 4px;
+  padding: var(--space-1) var(--space-2);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -359,13 +359,12 @@
 
 /* #7434: the caption prints the ping's words, so a touch sender reads each button before the tap sends it. */
 .duos-ping-wheel__glyph {
-  font-size: 14px;
   line-height: 1;
 }
 
 .duos-ping-wheel__caption {
   max-width: 16ch;
-  font-size: 0.6em;
+  font-size: var(--type-xs);
   line-height: 1.15;
   text-align: center;
   text-wrap: balance;

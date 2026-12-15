@@ -1,7 +1,7 @@
 // Holds every hover `title=` on every screen to a registered touch path (#7106, widened to the whole client in #7434).
 // A `title` is words a finger never reads, and the same miss shipped three times, each found by a survey and fixed
 // in its own patch: the modifier badges (#2321), the +n keyword fold (#6943) and the title-only badges (#6988). So the
-// suite names each tooltip once, in touchTitles.registry.ts, with the way a touch player reads the same words.
+// suite names each tooltip once, in test/touchTitles.registry.ts, with the way a touch player reads the same words.
 //
 // Upkeep: a new `title=` on a lowercase element anywhere under `src/` fails this test until it gets one line in
 // TITLES (the failure prints it, ready to fill in). The paths and the rest of the table's rules are in the registry's
@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { COMPONENT_TITLES, TITLES, type TitleEntry, type TouchPath } from "./touchTitles.registry.ts";
+import { COMPONENT_TITLES, TITLES, type TitleEntry, type TouchPath } from "../test/touchTitles.registry.ts";
 
 const SRC = dirname(dirname(fileURLToPath(import.meta.url)));
 // Every screen: the hold walks the whole client tree, so a hover-only wording fails no matter which screen adds it.
@@ -153,7 +153,7 @@ describe("touch paths for the hover titles of every screen", () => {
   it("every title= has a registry entry", () => {
     const lonely = hoverSites().filter((site) => entryFor(site) === undefined);
     expect(
-      lonely.map((site) => `${at(site)}: title={${site.expr}} has no touch path; add to TITLES in touchTitles.registry.ts: ${suggestion(site)}`),
+      lonely.map((site) => `${at(site)}: title={${site.expr}} has no touch path; add to TITLES in test/touchTitles.registry.ts: ${suggestion(site)}`),
     ).toEqual([]);
   });
 
