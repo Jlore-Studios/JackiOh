@@ -51569,9 +51569,11 @@
         "by": "`claude` (strong)",
         "sha": "7c1118827f2db7f95f514af5f868af425cccfe1c"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T13:37:43Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-15T14:18:24Z",
         "family": "claude",
@@ -51581,6 +51583,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; cat crates/tools/tests/fuzz_json.rs | head -40; sed -n 570,600p crates/tools/src/fuzz.rs\"}\n- Bash: {\"command\": \"cat > crates/tools/tests/fuzz_daily.rs <<'EOF'\\n//! `jackioh fuzz --daily` on the built binary (#7507): the four plan lines `super.yml` reads, and the failure when `minutes` is too small\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmtok; target/release/jackioh comments check 2>&1 | tail -3; ls target/release/jackioh /home/runner/work/JackiOh/JackiOh/target/release/jackioh 2>&1 | head\"}\n- Bash: {\"command\": \"/home/runner/work/JackiOh/JackiOh/target/release/jackioh comments check 2>&1 | tail -3\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the daily fuzz plan's command-line shape is pinned by a test\"} --> I added `crates/tools/tests/fuzz_daily.rs`, which runs `fuzz --daily` through the built binary and checks the four plan lines and the too-small-minutes failure. No behaviour changes. Bot\u2026"
       },
+      "interruptions": 0,
       "issue": 7507,
       "kind": "review",
       "live": "reviewing",
