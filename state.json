@@ -80190,6 +80190,10 @@
       "7578": {
         "at": "2026-12-15T21:29:11Z",
         "why": "Confirmed on main: probe_duos_state (duos_fuzz.rs:664) runs four probe families while 1v1 probe_state (fuzz.rs:2917) also runs malformed_actions and prompt_blocked_action (invariants.rs:4181,4322) on the same GameState wrapped as DuosActionBody::Duel (duos.rs:291); plan must watch the slowest-seed line."
+      },
+      "7579": {
+        "at": "2026-12-15T21:29:17Z",
+        "why": "Confirmed on main: the drift test holds the README table against exports (acceptance.rs:5034-5072) with no caller scan, and #7449 removed dead bindings by hand, so orphaned exports ship uncaught; keep upkeep to one exemption line per uncalled binding."
       }
     },
     "auto_approved": [
