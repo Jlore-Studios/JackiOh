@@ -80371,7 +80371,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7585": {
+        "at": "2026-12-15T21:48:42Z",
+        "why": "Confirmed the three silent panic skips on gate-read paths at decide.rs:86, duos.rs:560 and duos.rs:445-448 that gate.rs:810 and duos.rs:795-804 would miss, extending the #1429 and PR #7558 recording."
+      }
+    },
     "auto_approved": [
       "2026-12-14T21:47:45Z",
       "2026-12-14T21:47:45Z",
