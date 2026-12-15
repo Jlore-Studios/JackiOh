@@ -47110,6 +47110,13 @@
     "7424": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T03:44:38Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "single-crate paged loop in crates/server with no engine, AI, migration, or multi-crate design: medium by the rule"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
