@@ -1480,6 +1480,8 @@ fn immunity_lapses(state: &GameState, unit: &CardInstance) -> Vec<Lapse> {
 struct ImmuneStep {
     marks: IndexMap<String, ImmuneMark>,
     set: IndexSet<String>,
+    /// R5865909: where each aura card giving a mark stood as the step began.
+    aura_slots: IndexMap<String, (PlayerId, Row, i32)>,
 }
 
 /// I21's start state: every field Unit (`zones::active_units_of`) Immune to Spells through the layers
@@ -1496,7 +1498,7 @@ fn immune_step(state: &GameState) -> ImmuneStep {
     } else {
         crate::layers::aura_entries(state)
     };
-    let marks = immune
+    let marks: IndexMap<String, ImmuneMark> = immune
         .into_iter()
         .map(|unit| {
             let own = has_keyword(
@@ -1537,7 +1539,21 @@ fn immune_step(state: &GameState) -> ImmuneStep {
         .filter(|placed| matches!(placed.zone, Zone::Field { .. }) && placed.card.set_as.is_some())
         .map(|placed| placed.card.id.clone())
         .collect();
-    ImmuneStep { marks, set }
+    let aura_slots = marks
+        .values()
+        .flat_map(|mark: &ImmuneMark| mark.auras.iter())
+        .filter_map(
+            |aura| match find_instance(state, aura).map(|card| card.zone.clone()) {
+                Some(Zone::Field { player, row, lane }) => Some((aura.clone(), (player, row, lane))),
+                _ => None,
+            },
+        )
+        .collect();
+    ImmuneStep {
+        marks,
+        set,
+        aura_slots,
+    }
 }
 
 /// I21: lane-taking Spells, each with its ruling (R4508004), by itself, fusion (R43, R102) or copier.
@@ -1643,6 +1659,22 @@ fn immune_reach_findings(
     let mut started: Vec<(PlayerId, i32)> = PLAYER_IDS.into_iter().map(|player| (player, 0)).collect();
     let mut left: IndexSet<&str> = IndexSet::new();
     for (at, event) in events.iter().enumerate() {
+        // R5865909: a card arriving on an aura card's zone stacks on it (R13), which stops it acting.
+        if let GameEvent::Summoned {
+            player,
+            row,
+            lane,
+            instance_id,
+            ..
+        } = event
+        {
+            left.extend(
+                step.aura_slots
+                    .iter()
+                    .filter(|(aura, slot)| **slot == (*player, *row, *lane) && aura.as_str() != instance_id)
+                    .map(|(aura, _)| aura.as_str()),
+            );
+        }
         // R5575004: a Unit is released once every grant holding it has lapsed.
         if let GameEvent::TurnStarted { player, .. } = event {
             for (seat, count) in &mut started {
@@ -1724,14 +1756,9 @@ fn immune_reach_findings(
                 continue;
             };
             let id = id.as_str();
-            // R5865909: an aura card buried under a Stack pile (R13) stops acting, as one that left.
             let unaura = !mark.own
                 && !mark.auras.is_empty()
-                && mark.auras.iter().all(|aura| {
-                    left.contains(aura.as_str())
-                        || find_instance(after, aura)
-                            .is_some_and(|card| !crate::zones::acts_on_field(after, card))
-                });
+                && mark.auras.iter().all(|aura| left.contains(aura.as_str()));
             if released.contains(id) || !judged.contains(id) || unaura {
                 continue;
             }
