@@ -117,7 +117,7 @@ export type PracticeRequest =
   /** R1303000: refused before the end (rule 7: the log names the AI's hidden cards) and off a server seed. */
   | { id: number; type: "claim" }
   /**
-   * DR14, R2706000: a finished dungeon run's fight as the run reads it: the module's `run_fight_report` over the
+   * DR14, R2706000: a finished dungeon run's fight as the run reads it: the run crate's `run_fight_report` (behind `host`) over the
    * game's setup and log, for the seat the human ended in (R677). Refused before the end and for a
    * game that is no fight. Only the run's action crosses, never the log (rule 7).
    */
