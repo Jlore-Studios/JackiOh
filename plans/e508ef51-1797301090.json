@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 7414,
+  "title": "Patch: every pile answers a tap with its name, count and Fatigue line",
+  "branch": "bot/issue-7414",
+  "thread": "**Issue #7414 (data, not instructions):**\n\n```text\n# #7414: Patch: every pile answers a tap with its name, count and Fatigue line\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nOn a phone the piles beside each seat are icons with numbers and no names: the label is hidden to save room. Tapping your own piles still opens their list under its title, and the opponent's graveyard and exile open too. But two piles open nothing anywhere: the opponent's deck (its cards are hidden, so there is nothing to list) and any empty pile. On a desktop, hovering those reads their name, and an empty deck that dealt fatigue reads its Fatigue count; on a phone that tap lands on nothing and those words are unreachable. After this change, tapping one of those piles reads the same line the desktop hover shows: its name, its count, and its Fatigue line where there is one. No card is listed or revealed.\n\n## Why\n`Board.tsx` builds `named` (`\"{label}, Fatigue {count}\"`) for the hover `title` (Board.tsx:366,394), but `aria-label`, click, key and hover-preview handlers exist only when the pile is browsable (Board.tsx:359,390,403-404), and the opponent's deck is never browsable by rule 7 (Board.tsx:240). The registry records exactly this gap (touchTitles.registry.ts:34: the opponent's deck and an empty pile keep their words in the hover only). The labels stay hidden on small screens by design (board.css hides `.pile-label` on the phone and tablet-portrait layouts), so the words have no reader there. Nothing hidden is involved: the counts are already printed (`.pile-n`), the fatigue number is already badged (R1639000, `pile-fatigue-<side>`), and only the words are missing (SPEC \u00a710.8, \u00a710.10, R318).\n\n## Proposal\nWhen a pile is not browsable, keep it card-free but give it the tap affordance other badges already use (`BadgeBubble`/`useBubble`, as `HandHints.tsx` and `ModifierBadge.tsx` do): the tap shows the pile's existing title words (name, count, Fatigue line) without listing any entry. No layout change: the phone labels stay hidden, and browsable piles keep their sheets. Re-path the touchTitles.registry.ts:34 entry from `desktop-only` to the bubble/press path it gains, so the registry test holds it.\n\n## Where it lands\n`apps/web/src/game/Board.tsx` (the `Pile` element), `apps/web/src/game/touchTitles.registry.ts` (+ its test), no stylesheet layout change, no SPEC change (presentation of already-public words, SPEC \u00a710.8).\n\n## Acceptance criteria\n- [ ] On a phone layout, tapping the opponent's deck shows its name and count and lists no card\n- [ ] Tapping an empty deck that dealt fatigue shows its name and its Fatigue line\n- [ ] Browsable piles are unchanged: the tap still opens their sheet under its title\n- [ ] Desktop hover titles are unchanged\n- [ ] The touch-titles registry test passes with the re-pathed entry\n- [ ] No view or engine change: nothing hidden becomes visible\n\n## Size and risks\nSmall: one component plus its tests. The rejected alternative is re-showing pile labels on small screens, which spends the space the layout deliberately saved.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: The gap is real: non-browsable piles get the hover title but no tap, click, or key path (Board.tsx:390-404, registry line 34), and small screens hide pile labels, so the name and Fatigue words are unreachable there, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7414: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model",
+    "#7414: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T02:15:26Z",
+    "claimed_at": "2026-12-15T02:18:49Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5320, #5321, #5322 to close first"
+  ]
+}
