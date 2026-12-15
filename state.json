@@ -52138,7 +52138,16 @@
       "failures": 0,
       "feedback_since": "2026-12-15T17:08:00Z",
       "issue": 7527,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "2d17f3ac30d0b9a23614345ceb317ef2c70e8dae",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
