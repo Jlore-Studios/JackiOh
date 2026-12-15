@@ -52554,6 +52554,13 @@
     "7555": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T19:29:00Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Test-only dedup across three files in one crate: none of the hard-rule lines (engine rules, AI, cross-crate design, migration, 40+ files) holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
