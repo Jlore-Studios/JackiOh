@@ -52258,7 +52258,8 @@
     "7526": {
       "owner": "muse-4",
       "owner_since": "2026-12-15T16:18:42Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -78719,13 +78720,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T15:37:51Z",
-        "number": 6564,
-        "title": "Patch: price Mineral Launcher's launch so Hard plays its base face",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-11T12:12:43Z",
         "number": 6537,
         "title": "Patch: the Zephyrs scorer's Charge check needs a four-zone fit for a GIGA face",
@@ -80119,6 +80113,13 @@
         "title": "Patch: renumber colliding e2e spec 56 and hold spec prefixes unique in shard-specs",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T16:18:49Z",
+        "number": 7526,
+        "title": "Patch: the handicap fuzz JSON test plays every tier/seat rotation",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
