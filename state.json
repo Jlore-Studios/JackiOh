@@ -52870,24 +52870,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
-        "built_by": "muse-2",
+        "built_by": "muse-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-2",
-            "run": "49630821610",
-            "tier": "medium"
-          }
-        ],
-        "sha": "aa0eb2410fba63f111c4c78d15917e5cb2588cac",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "07ff27d66ebc4944de0c771cdeba9dd587d1dc67",
+        "tiers": {}
       }
     },
     "7560": {
