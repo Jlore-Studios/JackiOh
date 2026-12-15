@@ -53,7 +53,7 @@ const UNTOKENED_SURFACES: Record<string, number> = {
   "cards/wheel/wheel.css": 4,
   "collection/collection.css": 13,
   "collection/tokenOffer.css": 1,
-  "duos/duos.css": 12,
+  "duos/duos.css": 11,
   "economy/economy.css": 4,
   "economy/jlore-pill.css": 3,
   "emotes/emotes.css": 9,
@@ -481,6 +481,15 @@ describe("#2109 no one-off surfaces", () => {
     expect(counts, "name a shadow and a layer (surfaces.css) instead; a sheet that loses some lowers its number in UNTOKENED_SURFACES").toEqual(
       UNTOKENED_SURFACES,
     );
+  });
+
+  it("#2109 the Duos card bar and the 1v1 Trade bar name the same layer through --z-toast", () => {
+    const layerOf = (sheet: string, selector: string): string | undefined => {
+      const body = new RegExp(`^${selector.replace(/\./g, "\\.")}\\s*\\{([^}]*)\\}`, "m").exec(codeOf(sheet))?.[1] ?? "";
+      return /z-index:\s*([^;\s][^;]*);/.exec(body)?.[1]?.trim();
+    };
+    expect(layerOf("duos/duos.css", ".duos-card-actions")).toBe("var(--z-toast)");
+    expect(layerOf("game/trade.css", ".trade-bar")).toBe("var(--z-toast)");
   });
 
   it("#2109 the board's components set none inline", () => {
