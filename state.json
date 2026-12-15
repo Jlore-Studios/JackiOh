@@ -47110,10 +47110,12 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "at": "2026-12-15T10:19:45Z",
+        "at": "2026-12-15T12:34:26Z",
         "built_by": "claude-7",
         "by": "`claude` (strong)",
-        "sha": "937c6286cac5ca1526e929773455e99b93d26cd5"
+        "carried_from": "937c6286cac5ca1526e929773455e99b93d26cd5",
+        "resolved_by": "`claude` (strong)",
+        "sha": "99af301adfc40a72b279b5eeb5b8b2178fe46ed6"
       },
       "cross_rounds": 0,
       "died": 0,
