@@ -45105,10 +45105,13 @@
           7332
         ],
         "ends": "2026-12-15T00:40:54Z",
+        "lifted": true,
+        "lifted_at": "2026-12-15T00:41:32Z",
         "paths": [
           "crates/tools/src/fuzz.rs"
         ],
-        "since": "2026-12-14T22:40:54Z"
+        "since": "2026-12-14T22:40:54Z",
+        "why": "it waited 120 minutes behind #7202, #7332 and #7386, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
