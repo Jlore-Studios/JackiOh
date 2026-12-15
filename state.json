@@ -51484,7 +51484,6 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7492,
           7428,
           7276,
           6835
@@ -51492,8 +51491,8 @@
         "building": [],
         "ends": "2026-12-15T16:22:24Z",
         "paths": [
-          "crates/engine/src/testkit/invariants.rs",
-          "crates/tools/README.md"
+          "crates/tools/README.md",
+          "crates/engine/src/testkit/invariants.rs"
         ],
         "since": "2026-12-15T14:22:24Z"
       },
