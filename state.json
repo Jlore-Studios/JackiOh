@@ -54492,7 +54492,16 @@
       "failures": 0,
       "feedback_since": "2026-12-15T22:13:38Z",
       "issue": 7588,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "27fa74ea0e08e3da0355a9ea6e0069d7f9ff4ec3",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
