@@ -47813,15 +47813,8 @@
       }
     },
     "7439": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49465941979",
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-12-15T05:01:11Z",
-        "until": "2026-12-15T05:31:11Z"
-      },
       "handoff": {
         "at": "2026-12-15T04:57:38Z",
         "family": "claude",
@@ -47831,9 +47824,8 @@
         "reason": "planned on opus",
         "trail": "ommand\": \"sed -n 1080,1100p apps/web/src/routes/login.tsx; sed -n 1570,1600p apps/web/src/routes/login.tsx; grep -n \\\"one-screen__stack\\\\|one-screen__body\\\" -r apps/web/src --include=*.css | head \u2026\n- Bash: {\"command\": \"sed -n 155,200p apps/web/src/index.css; cat apps/web/src/routes/site-footer.css\", \"description\": \"Read the one-screen rules and footer CSS\"}\n- Bash: {\"command\": \"git show 50f48b14e^:apps/web/src/routes/login.tsx | sed -n 1575,1600p; git show 50f48b14e -- apps/web/src/routes/login.tsx | grep -n \\\"SiteFooter\\\\|auth-scroll\\\" \", \"description\": \"Compa\u2026\n- Bash: {\"command\": \"wc -l apps/web/src/shell/menu-shell.css; grep -n \\\"tab-bar\\\\|tabbar\\\\|position: fixed\\\\|bottom\\\\|shell-screen-h\\\\|padding-bottom\\\\|@media\\\" apps/web/src/shell/menu-shell.css | head -60\",\u2026\n- Bash: {\"command\": \"sed -n 1,70p apps/web/src/shell/menu-shell.css; sed -n 215,267p apps/web/src/shell/menu-shell.css\", \"description\": \"Read the shell layout CSS\"}\n- Bash: {\"command\": \"sed -n 60,130p apps/web/src/auth/tavern.css\", \"description\": \"Read tavern one-screen phone rules\"}\n- Bash: {\"command\": \"cat spec/rulings/R2122000.md; ls spec/rulings | grep -c .; grep -rln \\\"hitAreaProblems\\\\|expectHitAreas\\\" e2e apps --include=*.ts --include=*.tsx | head -20\", \"description\": \"Read hit-ar\u2026\n- Bash: {\"command\": \"grep -n \\\"hitArea\\\\|HIT_AREA\\\\|import\\\" apps/web/src/game/gigaPlacement.test.tsx | head -20; grep -n \\\"PROBE\\\\|probe\\\" e2e/cypress/e2e/47-tap-areas.cy.ts | head -30\", \"description\": \"Che\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7439/e2e/cypress/e2e/47-tap-areas.cy.ts\", \"offset\": 1, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7439/e2e/cypress/e2e/47-tap-areas.cy.ts\", \"offset\": 215, \"limit\": 80}\n- Bash: {\"command\": \"which google-chrome chromium chromium-browser 2>/dev/null; ls ~/.cache/Cypress 2>/dev/null | head; which psql docker 2>/dev/null; grep -n \\\"MENU_SIZES\\\" -A 15 e2e/support/config.ts | hea\u2026\n- Bash: {\"command\": \"grep -n \\\"^#\\\\|DATABASE_URL\\\\|postgres\\\\|E2E=1\\\" e2e/README.md | head -50\", \"description\": \"Survey e2e README for server setup\"}\n- Bash: {\"command\": \"cat e2e/package.json | head -40; grep -n \\\"grep\\\" e2e/cypress.config.ts e2e/support/e2e.ts | head\", \"description\": \"Check e2e scripts and grep support\"}\n- Bash: {\"command\": \"git show fa77a3f04 -- spec/rulings/R3728000.md spec/rulings/R3864000.md spec/pending/7364.md | head -60; cat spec/rulings/R7326002.md\", \"description\": \"See how rulings get amended in rec\u2026\n- Bash: {\"command\": \"ls spec/rulings/ | grep -E \\\"^R7439\\\" ; ls spec/pending | grep 7439; grep -n \\\"Adding a ruling\\\" -A 40 spec/README.md | head -70\", \"description\": \"Read the spec's Adding a ruling section\u2026\n- Bash: {\"command\": \"grep -n \\\"R2122000\\\\|UNREWRITTEN\\\" crates/tools/ruling-notes-unrewritten.txt | head; awk 'BEGIN{n=0} /^---$/{n++; next} n>=2' spec/rulings/R2122000.md | wc -c; grep -rn \\\"UNREWRITTEN_MAX\u2026\n- Bash: {\"command\": \"sed -n 680,745p apps/web/src/auth/tavern.css\", \"description\": \"Read the auth-screen landscape rules context\"}\n- Bash: {\"command\": \"sed -n 1,12p spec/rulings/R7324000.md; grep -rn \\\"expectShellNav\\\" e2e/cypress | grep -v \\\"^e2e/cypress/e2e/46\\\" | head\", \"description\": \"Check R7324000 and other expectShellNav callers\"}\n- Bash: {\"command\": \"grep -n \\\"friends\\\\|Friends\\\\|signedIn\\\\|session\\\" apps/web/src/shell/MenuShell.tsx | head -40\", \"description\": \"See how the shell picks the Friends item\"}\n- Bash: {\"command\": \"sed -n 110,140p apps/web/src/shell/MenuShell.tsx; grep -n \\\"fallback\\\" apps/web/src/together/FriendsButton.tsx | head\", \"description\": \"Read the shell's Friends fallback logic\"}\n- Bash: {\"command\": \"grep -rn \\\"export function readSession\\\" apps/web/src | head -3; grep -rn \\\"SESSION_KEY\\\\|sessionKey\\\" apps/web/src/auth/*.ts 2>/dev/null | head -5; grep -n \\\"signIn\\\\b\\\\|Cypress.Command\u2026\n- Bash: {\"command\": \"sed -n 725,775p e2e/support/commands.ts; sed -n 30,60p apps/web/src/net/session.ts\", \"description\": \"Read signIn/signOut commands and readSession\"}\n- Bash: {\"command\": \"sed -n 35,70p e2e/README.md\", \"description\": \"Read e2e run instructions\"}\n- Bash: {\"command\": \"grep -n \\\"hitAreas\\\\|47-tap\\\\|46-menus\\\" e2e/scripts/spec-map.json | head; grep -n \\\"spec-map\\\" e2e/README.md | head -5\", \"description\": \"Check spec-map entries for the affected specs\"}\n- Bash: {\"command\": \"sed -n 478,520p e2e/scripts/spec-map.json; sed -n 880,895p e2e/scripts/spec-map.json; sed -n 80,95p e2e/README.md\", \"description\": \"Read spec-map entries and their README description\"}\n- Bash: {\"command\": \"grep -n \\\"hitArea\\\\|expectHitAreas\\\" e2e/README.md apps/web/README.md docs/*.md 2>/dev/null | head; grep -rn \\\"R2122000\\\" spec/10-engine-guide/*.md | head -5\", \"description\": \"Find docs \u2026\n- Bash: {\"command\": \"grep -rln \\\"R2122000\\\" spec --include=*.md | head; grep -n \\\"hit area\\\\|hitArea\\\" e2e/README.md | head\", \"description\": \"Locate spec sections citing R2122000\"}\n- Bash: {\"command\": \"grep -n \\\"hit area\\\\|hit-min\\\\|2122\\\" spec/10-engine-guide/10.10-client-rendering.md | cut -c1-300 | head\", \"description\": \"Check \\u00a710.10 for hit-area wording\"}\n- Bash: {\"command\": \"git show --stat effba25d2 | grep json; git show --stat e1328058c | head -3; grep -n \\\"fragment\\\" docs/issues-and-patches.md | head -15\", \"description\": \"Check whether a patch fragment is\u2026\n- Bash: {\"command\": \"grep -n \\\"comments check\\\" -A 6 crates/tools/README.md | head -30\", \"description\": \"Read what comments check enforces\"}\n- Bash: {\"command\": \"grep -n \\\"\\\\\\\"e2e\\\\|e2e/\\\" crates/tools/comment-density.json | head -20\", \"description\": \"Check comment density ceilings for e2e units\"}\n- Bash: {\"command\": \"head -c 1500 crates/tools/comment-density.json; echo; grep -o '\\\"[^\\\"]*\\\": *{' crates/tools/comment-density.json | head -40\", \"description\": \"Inspect comment-density units\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7439/.bot-plan.md\", \"content\": \"## Goal\\n\\nTwo separate root causes, both in the e2e layer. Neither is a product bug:\\n- **e2e (3/8), spec 46:** the d\u2026\n- said: Planned."
       },
-      "in_lane": true,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-15T04:48:24Z",
       "owner_why": "it plans it",
@@ -47844,9 +47836,9 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-4",
-      "run_id": "49465941979",
+      "run_id": "pending:ff96e9ee-1797310975",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T04:48:24Z",
+      "started_at": "2026-12-15T05:04:03Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -47883,9 +47875,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T04:59:27Z",
+    "at": "2026-12-15T05:04:03Z",
     "url": "",
-    "what": "plan #7440 on claude-3"
+    "what": "build #7439 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-15T04:51:01Z",
