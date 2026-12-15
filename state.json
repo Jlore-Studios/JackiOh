@@ -51555,6 +51555,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "7515": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T13:50:34Z",
@@ -51568,8 +51570,11 @@
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7506/crates/tools/tests/replay_check.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7506/crates/tools/src/replay.rs\", \"limit\": 125}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7506/crates/tools/tests/replay_check.rs\", \"old_string\": \" err.contains(\\\"custom cards\\\"),\\n \\\"the refusal names custom cards:\\\\n\u2026\n- Bash: {\"command\": \"cargo fmt --check && cargo test -p jackioh-tools --test replay_check 2>&1 | tail -20\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test replay 2>&1 | tail -6; cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -3\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: replay-check's boundary pins the uncarried-catalog refusal\"} --> I added one test, `replay_check_refuses_unknown_and_non_string_catalog_at_the_binary_boundary`, to `crates/tools/tests/replay_check.rs`. It pins the uncarried-catalog refusal at the `repla\u2026"
       },
       "issue": 7506,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T14:46:17Z",
         "from_run": "49555510761",
         "gates": [
           {
@@ -51690,7 +51695,11 @@
         "source": "build",
         "until": "2026-12-15T15:14:30Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-15T14:44:30Z",
+      "run_id": "pending:60b391af-1797345925",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16891824086,
@@ -51708,6 +51717,9 @@
         "provider": "claude-4",
         "run": "49555510761"
       },
+      "started_at": "2026-12-15T14:46:17Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -51721,9 +51733,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T14:41:02Z",
+    "at": "2026-12-15T14:46:17Z",
     "url": "",
-    "what": "suggestions (ui) on muse-3"
+    "what": "review #7515 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-15T14:35:32Z",
