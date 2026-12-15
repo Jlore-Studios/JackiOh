@@ -2962,6 +2962,10 @@ pub fn hidden_information_violations(
         if let Some(GameEvent::StarshipFused { def_id, .. }) = source {
             drop_fused_piece(&mut shown, def_id);
         }
+        // R7053001: the card that won is public once it wins, whatever copies of it stay hidden.
+        if let (Some(GameEvent::GameOver { .. }), Some(object)) = (source, shown.as_object_mut()) {
+            object.remove("wonBy");
+        }
         events.push(shown);
     }
     // `defs` (R243) is skipped: copied only for named ids, whose bodies name what the viewer reads (R279).
