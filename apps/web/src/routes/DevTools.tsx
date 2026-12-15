@@ -3,10 +3,8 @@
 // bar tools (§14.5, R1310003) fill a token bar so it pays its token at once.
 // R3156000: the Dev button (`DevButton.tsx`) opens it in a dialog, on a computer; and
 // R3156001's Unlock all cosmetics grants every cosmetic the fill does, and nothing else.
-// R7327000: the tools stand in sections under headings, in `DEV_SECTIONS`' order: Economy, Token bars,
-// Quests, Statistics (Fetch live, R5274000's request) and a Danger zone holding the clears, each drawn as
-// destructive and asking once, inline, before it runs (R3221000: the safe choice first). A request's
-// answer shows in its own section's line, a success or the server's refusal word for word.
+// R7327000: the tools in headed sections, each with its own answer line; the Danger zone's clears ask once,
+// inline, before they run (R3221000).
 // The server decides (CLAUDE.md rule 7): the button shows only when `/api/auth/me` says `isDev`;
 // every button sends its request as typed (a non-empty amount as `Number(text)`), and each dev route
 // checks `DEV_PROFILE_IDS` itself.
@@ -35,7 +33,7 @@ import {
 import { attempt, messageOf } from "../net/errors.ts";
 import { clearReadCache } from "../net/readCache.ts";
 
-/** R7327000: the panel's sections, in the order it draws them; each holds its own answer line. */
+/** R7327000: the panel's sections, in order. */
 export const DEV_SECTIONS = ["economy", "bars", "quests", "stats", "danger"] as const;
 export type DevSection = (typeof DEV_SECTIONS)[number];
 
@@ -54,20 +52,18 @@ export const devToolsTestid = {
   giveQuest: "dev-tools-give-quest",
   quest: "dev-tools-quest",
   completeQuest: "dev-tools-complete-quest",
-  /** R7327000: the Statistics section's Fetch live (R5274000's request). */
+  /** R5274000's request. */
   fetchLive: "dev-tools-fetch-live",
-  /** R7327000: a clear's inline question, its Cancel and its act. */
   clearQuestion: "dev-tools-clear-question",
   clearCancel: "dev-tools-clear-cancel",
   clearConfirm: "dev-tools-clear-confirm",
 } as const;
 
-/** R7327000: a section, `dev-tools-section-<section>`. */
 export function devSectionTestid(section: DevSection): string {
   return `dev-tools-section-${section}`;
 }
 
-/** R7327000: a section's answer line, `dev-tools-status-<section>`: "Done." or the server's words. */
+/** A section's answer line: "Done." or the server's words. */
 export function devStatusTestid(section: DevSection): string {
   return `dev-tools-status-${section}`;
 }
@@ -93,7 +89,6 @@ function clearLabel(part: DevClearPart): string {
   }
 }
 
-/** R7327000: the question a clear asks before it runs. */
 function clearQuestion(part: DevClearPart): string {
   switch (part) {
     case "cards":
@@ -135,7 +130,7 @@ type Answer = { kind: "working" } | { kind: "done" } | { kind: "failed"; message
 /** The last request and the section that sent it; nothing before the first. */
 type Status = { section: DevSection; answer: Answer } | null;
 
-/** R7327000: a section's answer line, drawn empty until its section sends the last request. */
+/** Empty until its section sends the last request. */
 function AnswerLine({ section, status }: { section: DevSection; status: Status }): ReactElement {
   const answer = status?.section === section ? status.answer : null;
   return (
@@ -157,7 +152,6 @@ function AnswerLine({ section, status }: { section: DevSection; status: Status }
   );
 }
 
-/** R7327000: one section: its heading, its tools, and its answer line under them. */
 function Section({
   section,
   title,
@@ -197,7 +191,7 @@ export default function DevTools({ token }: { token: string }): ReactElement {
   const [held, setHeld] = useState<QuestView[]>([]);
   const [questId, setQuestId] = useState("");
   const chosen = held.some((quest) => quest.questId === questId) ? questId : (held[0]?.questId ?? "");
-  // R7327000: the clear asking its question, and the clear whose button takes the focus back once it is answered.
+  // The clear asking, and the clear that takes the focus back once answered.
   const [asking, setAsking] = useState<DevClearPart | null>(null);
   const refocus = useRef<DevClearPart | null>(null);
   const cancel = useRef<HTMLButtonElement>(null);
@@ -217,8 +211,7 @@ export default function DevTools({ token }: { token: string }): ReactElement {
     };
   }, [token, working]);
 
-  // R3221000: an inline question holds the focus on its safe choice; answered, it hands the focus back to
-  // its clear, once the clear can take it again (a sent clear holds every tool until it is answered).
+  // R3221000: the question focuses its safe choice; answered, the focus goes back to its clear once enabled.
   useEffect(() => {
     if (asking !== null) {
       cancel.current?.focus();

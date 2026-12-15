@@ -73,10 +73,7 @@ type PracticeSetupProps = {
   /** #1691: asks for the catalog again. */
   onRetryDefs?: () => void;
   onStart(choice: PracticeSetupChoice): void;
-  /**
-   * R7326001: the screen's dock under its scrolling region, where Start game stands, still this form's submit
-   * button (`form`), so it never covers the form; without one Start ends the form, as on its own.
-   */
+  /** R7326001: the dock under the scrolling region for Start game; without one Start ends the form. */
   dock?: HTMLElement | null;
 };
 
@@ -225,7 +222,7 @@ export function PracticeSetup({
   const [sandbox, setSandbox] = useState(false);
   const baseId = useId();
   const formId = `${baseId}-form`;
-  // R7325000: the toasts' stack sits above Start in its dock at the screen's foot (R7326001).
+  // R7325000: the toasts' stack sits above Start's dock.
   const clearOfToasts = useToastClearance("bottom");
 
   const savedDecks = saved.kind === "ready" ? saved.decks : null;

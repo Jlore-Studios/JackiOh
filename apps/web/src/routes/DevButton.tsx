@@ -1,11 +1,8 @@
-// R3156000 (#3156): the Dev tools' door, a button in the top bar beside the account's, for a dev account
-// on a computer (no `DEV_PANEL_HIDDEN_QUERY` window). It opens the Dev tools (`DevTools.tsx`) in a dialog
-// over the screen. R7327000: the menus' shell makes it once (`shell/MenuShell.tsx`) and each top bar places
-// it, the front screen's corner and BackLink's end group, so it stands on every menu screen; it wears the
-// bar's one skin (`top-bar-button`), its edge dashed (dev-panel.css). The server decides (CLAUDE.md rule 7):
-// the button shows only when `/api/auth/me` says `isDev`, and every tool's route checks `DEV_PROFILE_IDS`
-// again. Escape, Back (R2127000), the scrim and the ✕ close the dialog, drawn through Dialog.tsx
-// (R3221000), and the focus goes back to the button.
+// R3156000 (#3156): the Dev tools' door, a top-bar button for a dev account on a computer (no
+// `DEV_PANEL_HIDDEN_QUERY` window), opening `DevTools.tsx` in a dialog. R7327000: the menus' shell makes it once
+// and each top bar places it. The server decides (CLAUDE.md rule 7): it shows only when `/api/auth/me` says
+// `isDev`, and every route checks `DEV_PROFILE_IDS`. Escape, Back (R2127000), the scrim and the ✕ close the
+// dialog (Dialog.tsx, R3221000), and the focus goes back to the button.
 
 import { useCallback, useId, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
 import { createPortal } from "react-dom";

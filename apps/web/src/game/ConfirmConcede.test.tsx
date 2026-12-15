@@ -141,8 +141,7 @@ describe("the board's Concede control asks first, in every mode (Game.tsx)", () 
     expect(screen.queryByTestId("concede-dialog")).toBeNull();
   });
 
-  // R7329000: Concede is a row of ⋯'s menu on every layout, and the menu closes as the row is pressed, so the
-  // focus goes back to ⋯, the control that opened it (as on a phone, #2645).
+  // R7329000: Concede is a row of ⋯'s menu, so the focus goes back to ⋯.
   it("Keep playing closes it, sends nothing and puts the focus back on ⋯, whose menu holds Concede", () => {
     const { onAction } = renderGame();
     const menu = screen.getByTestId("match-menu");

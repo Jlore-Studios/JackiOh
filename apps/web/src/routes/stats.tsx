@@ -14,11 +14,9 @@
 // much of the card's range is in it (R3184001). The patch bar (R1973002): a patch is the window the cards share
 // (R1973001), so a micro is never a step of its own; each offered patch is a tab, and the newest, short of games,
 // says its data is still being collected (R3324000). The header names the current patch (R3324001) and how long ago
-// the figures loaded, in words (R5481000, R7324003); a line names the patch the figures were collected on while it is
-// another (R3447000). R7324000: a player sees the patch bar, four tabs, the search, Set, Rarity, Cost, Sort, View and
-// the everyday columns; a dev account (`/api/auth/me`'s `isDev`) also gets the Experimental tab, Decisiveness and Win
-// rate, and one Advanced disclosure holding the rest (the games panel, R1994000, among them), every one of which a
-// player reads at its default. R7324001: the tables, grids and drill-down show each card's AI competence. The
+// the figures loaded (R5481000, R7324003), and the patch they were collected on while it is another (R3447000).
+// R7324000: a dev account also gets the Experimental tab, Decisiveness, Win rate and an Advanced disclosure for the
+// rest (R1994000's games panel among them). R7324001: every card shows its AI competence. The
 // Tokens tab holds the cards made during a game, the Tokens and the Other created cards, two sections that share
 // no row and show the deck table's columns, opening a row's drill-down as a deck row does, under the Cards tab's
 // filters (R2089000, R2370000, R3184002, R3324002, R4155000, R4279001); R4083000: Tier and Adjusted alone, sorted,
@@ -298,7 +296,7 @@ type SortColumn =
   | "iteration";
 type SortDirection = "asc" | "desc";
 
-/** R7324001: the Cards tab's sorts, in its columns' order, AI competence among them. */
+/** R7324001: the Cards tab's sorts, in its columns' order. */
 const SORT_COLUMNS: readonly SortColumn[] = [
   "name",
   "games",
@@ -310,22 +308,18 @@ const SORT_COLUMNS: readonly SortColumn[] = [
   "playRate",
 ] as const;
 
-/**
- * R7324000: the sorts by a figure a dev account alone sees (Decisiveness and the raw Win rate); anyone else's page
- * reads either as Adjusted, in its retained direction, as Cards reads Date and Iteration (R5479000).
- */
+/** R7324000: dev-only sorts, which anyone else reads as Adjusted (as R5479000's Date and Iteration). */
 const DEV_SORT_COLUMNS: readonly SortColumn[] = ["decisiveness", "winRate"];
 
-/** R7324000: which of the Cards and Tokens tables' columns show; the card's own cell always does. */
+/** R7324000: which table columns show; the card's own cell always does. */
 type StatsColumns = { thumbnail: boolean; games: boolean; decisiveness: boolean; winRate: boolean; playRate: boolean };
 
-/** R7324000: a dev account's tables open with every column, and its Columns switches hide any of them. */
+/** R7324000: a dev account's, each hidden by its Columns switch. */
 const DEV_COLUMNS: StatsColumns = { thumbnail: true, games: true, decisiveness: true, winRate: true, playRate: true };
 
-/** R7324000: anyone else's: Card, Name, Games, Tier, Adjusted, AI competence and Play rate, with no Columns control. */
+/** R7324000: anyone else's, with no Columns control. */
 const PLAYER_COLUMNS: StatsColumns = { ...DEV_COLUMNS, decisiveness: false, winRate: false };
 
-/** R7324000: the traits anyone but a dev account reads: none. */
 const NO_TRAITS: readonly CardTrait[] = [];
 
 /**
@@ -928,10 +922,7 @@ export default function StatsRoute(): ReactElement {
   );
 }
 
-/**
- * R6823000, R7324001: a card's AI competence in its drill-down, the figure and what lowered it in words, drawn from the
- * module at once: no server figure, so it never waits behind the details' skeleton or goes with their failure.
- */
+/** R6823000, R7324001: the drill-down's AI competence, from the module, so it never waits on the server. */
 function DrillDownCompetence({ cardId }: { cardId: string }): ReactElement {
   const competence = competenceOf(cardId);
   return (
@@ -947,9 +938,7 @@ function DrillDownCompetence({ cardId }: { cardId: string }): ReactElement {
 function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const locale = useLocale();
   const initialParams = useMemo(() => new URLSearchParams(window.location.search), []);
-  // R7324000: a dev account (`/api/auth/me`'s `isDev`, the server's word, rule 7) also gets the Experimental tab, the
-  // figures only it reads and every control past the player's, under Advanced; anyone else reads those at their
-  // defaults whatever the address says. Until the account is known the address keeps them, so a dev's link survives.
+  // R7324000: the server's `isDev` (rule 7); until it is known the address keeps a dev's settings.
   const account = useAccount();
   const dev = account.kind === "ready" && account.me.isDev === true;
   const keepDevParams = dev || account.kind === "loading";
@@ -1059,11 +1048,11 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   // The drill-down's "Show Radiant": the Radiant face beside the normal one, kept from card to card.
   const [drillDownRadiant, setDrillDownRadiant] = useState(false);
   const { fullArt: fullArtSetting } = useCardSettings();
-  // R3887000: the Cards tab's Plain text switch, kept on the device; R7324000: a dev account's alone.
+  // R3887000: the Plain text switch, kept on the device.
   const plainAsked = usePlainText();
   const plain = { shown: dev && plainAsked.shown, toggle: plainAsked.toggle };
 
-  // R7324000: how many of the Advanced settings differ from their defaults, which the closed Advanced button counts.
+  // The Advanced settings off their defaults, which the closed button counts.
   const advancedCount = [
     keywordAsked !== "",
     modeAsked !== DEFAULT_MODE,
@@ -1073,9 +1062,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     plainAsked.shown,
     Object.values(colsAsked).some((shown) => !shown),
   ].filter(Boolean).length;
-  // R7324000: Advanced opens on its own only when the page opened with one of them set (from the address, or the
-  // device's Plain text), so a dev account never reads a figure it has no control in view to undo; after that, as
-  // the button leaves it. Read once, so turning the last one off never closes the panel under the pointer.
+  // Advanced opens itself only if the page opened with one set, so no figure lacks its control; read once.
   const [advancedOpensSet] = useState(
     () =>
       initialParams.has("keyword") ||
@@ -1132,8 +1119,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const majorData = major?.key === majorKey ? major.data : null;
   const majorError = major?.key === majorKey && major.error;
 
-  // R7324000: a dev account's settings stay in the address only while the account may be a dev's; anyone else's
-  // address drops them, as its page reads them at their defaults.
+  // R7324000: anyone else's address drops a dev account's settings.
   const updateUrl = useCallback(() => {
     const params = new URLSearchParams();
     const shownTab = keepDevParams ? tabAsked : tab;
@@ -1607,7 +1593,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
             return (a.winRate - b.winRate) * flip;
           }
         } else if (cardsCol === "aiCompetence") {
-          // R7324001: by the module's AI competence; a card with none (a fused or crafted one) after, either way.
+          // R7324001: a card with no AI competence (fused or crafted) sorts last either way.
           const aRate = competencePercent(a.id);
           const bRate = competencePercent(b.id);
           if (aRate !== null && bRate === null) return -1;
@@ -1774,9 +1760,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const drillDownRefs = drillDownDef ? referencesOf(drillDownDef) : [];
 
   // R4279001: the Cards and Tokens tabs' filters, one set of state: the search, the set, rarity and cost the
-  // read asks for, the match type, and the keyword, which both tabs read (R4083000). R7324000: the search, Set,
-  // Rarity and Cost for everyone, in one row; the keyword, the match type and the traits under a dev account's
-  // Advanced.
+  // read asks for, the match type, and the keyword, which both tabs read (R4083000).
   const cardFilters = (): ReactElement => (
     <div className="stats-filter-row">
       <input
@@ -1838,10 +1822,8 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     </div>
   );
 
-  // R3324003: how the cards show, one row of labelled groups. R4083000: the Tokens tab shows the same row, its sort
-  // select offering only the columns its tables have. R4678001, R4680000: so do Running and Versions, Versions with
-  // its Past versions only. R4681001: the Hall of Fame keeps only Advanced, its ranks being the order. R7324000: Sort,
-  // its direction and View for everyone; a dev account's Advanced button ends the row and opens the rest below it.
+  // R3324003: how the cards show, one row of labelled groups; R4083000, R4678001, R4680000: the Tokens, Running and
+  // Versions tabs too, with their own sorts. R4681001: the Hall of Fame keeps only Advanced.
   const cardOptions = (shown: "cards" | "tokens" | "running" | "versions" | "hall"): ReactElement => {
     const offered: readonly SortColumn[] =
       shown === "cards" ? SORT_COLUMNS : shown === "tokens" ? CREATED_SORT_COLUMNS : RUNNING_SORT_COLUMNS;
@@ -1889,7 +1871,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
             <span className="stats-sort-label" aria-hidden="true">
               {t("View")}
             </span>
-            {/* R7324002: a one-of choice, one connected control with the chosen segment filled */}
+            {/* R7324002: a one-of choice */}
             <Segmented
               label={t("View")}
               className="stats-segmented"
@@ -1913,8 +1895,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
           />
         )}
 
-        {/* R7324000: one disclosure for a dev account's every other control, closed by default; closed, it counts
-            the settings that differ from their defaults */}
+        {/* R7324000: a dev account's other controls */}
         {dev && (
           <button
             type="button"
@@ -1942,11 +1923,8 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     );
   };
 
-  // R7324000: a dev account's Advanced panel, grouped by purpose: the filters past the player's, how the figures read,
-  // what the table shows, the Cards tab's game figures and Fetch live. R5694002: the Traits filter, each trait on or
-  // off on its own, a card matching any that is on; R7324002: filter chips that wrap, never clipped. R4673001: the
-  // face every figure of both tabs reads, kept in the address. R2895000, R3887000: the ranges and Plain text, and the
-  // Columns, each an on/off switch.
+  // R7324000: a dev account's Advanced panel, grouped by purpose. R5694002: Traits, a card matching any on, as chips
+  // that wrap (R7324002); R4673001: the Face, kept in the address; R2895000, R3887000: ranges and Plain text.
   const advancedPanel = (shown: "cards" | "tokens" | "running" | "versions" | "hall"): ReactElement | null => {
     if (!advancedOpen) return null;
     return (
@@ -2049,8 +2027,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
           </div>
         </div>
 
-        {/* The table's columns, each on or off on its own: Decisiveness and Win rate on the Cards tab (R7324000), the
-            Created tables' Decisiveness, and Play rate on every table that has it */}
+        {/* The table's columns, each on or off on its own */}
         {view === "table" && shown !== "hall" && (
           <div className="stats-advanced-group" role="group" aria-labelledby={`${advancedId}-columns`}>
             <span className="stats-sort-label" id={`${advancedId}-columns`}>
@@ -2215,17 +2192,14 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
           />
         )}
 
-        {/* R7324000: no games tile, which repeated the patch tab's own count (R661, R1646000, R3447000); only while
-            the figures are another patch's (R1367000), one line names the patch they were collected on. A patch still
-            collecting its data shows none (R3324000), nor does the Experimental tab (R4678000). */}
+        {/* R7324000: no games tile (R661); one line names another collecting patch (R1367000, R3447000) */}
         {cardStatsData && !collecting && !experimental && collectedPatchName !== shownPatchName && (
           <p className="stats-collected-on" data-testid={statsTestid.collectedOn}>
             {t("Collected on patch {patch}", { patch: collectedPatchName })}
           </p>
         )}
 
-        {/* R7324002: the page's places, as navigation tabs (tabs.css's underlined row), not buttons. R7324000: the
-            Experimental tab is a dev account's alone. */}
+        {/* R7324002: the page's places, as navigation tabs, not buttons */}
         <Tabs
           label={t("Statistics views")}
           idPrefix="stats"
@@ -2246,7 +2220,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                 <CollectingNote patch={shownPatchName} previous={previousWindow} onPrevious={choosePatch} />
               ) : (
                 <>
-            {/* Filter controls; R1994000's game figures went under Advanced (R7324000) */}
+            {/* Filter controls */}
             <div className="stats-filter-bar">
               {cardFilters()}
               {cardOptions("cards")}
@@ -2315,7 +2289,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                             </dd>
                           </>
                         )}
-                        {/* R7324001: the module's AI competence, beside the server's figures */}
+                        {/* R7324001 */}
                         <dt>{t("AI competence")}</dt>
                         <dd data-testid={statsTestid.aiCompetenceCell} title={competenceTitle(competenceOf(card.id))}>
                           {competenceText(competenceOf(card.id))}
@@ -2435,7 +2409,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                           {t("Win rate")} {cardsCol === "winRate" && (sortDir === "asc" ? "↑" : "↓")}
                         </th>
                       )}
-                      {/* R7324001: how well the AI can be expected to use the card, the module's figure, sortable */}
+                      {/* R7324001: the module's figure, sortable */}
                       <th
                         scope="col"
                         className="stats-th stats-th--sortable"
@@ -3186,8 +3160,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                 )}
 
                 <div className="stats-drilldown-details">
-                  {/* R7324001: the module's AI competence leads the details from the first paint, so it shows while
-                      the server's figures load or fail (R6823000) */}
+                  {/* R7324001: first, so it shows while the server's figures load or fail (R6823000) */}
                   <DrillDownCompetence cardId={cardDrillDownId} />
                   {/* R4673001: on Normal or Radiant, the details read that face's games alone */}
                   {detailsFace !== DEFAULT_FACE && (

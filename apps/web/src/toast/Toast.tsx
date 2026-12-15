@@ -1,11 +1,5 @@
-// R7325000: one toast card, the same for every kind, drawn into the one stack (`stack.ts`). Its anatomy: the kind's
-// mark, a title, at most one line of body, any fields the toast needs (a challenge's deck picker), its answers, and
-// the ✕ that sends it away (`DialogClose`, named "Dismiss"); the echo of the player's own act alone has no ✕ and
-// takes no pointer. An error is an `alert`;
-// every other card a `status` inside the stack's polite live region, so none takes the focus. An actionable toast
-// (a challenge, an invite, Undo) waits for its answer or its window and passes no `timeoutMs`; news passes one and
-// goes by itself, its clock paused while a pointer or the focus is on it and stopped while it is not shown. Under
-// Reduce motion (the media query or the settings panel's switch) a card appears without sliding in.
+// R7325000: one toast card for every kind, in the one stack (`stack.ts`): mark, title, body, fields, answers and a ✕.
+// Only an error is an `alert`, the rest polite statuses; only news passes `timeoutMs`.
 
 import {
   createContext,
@@ -63,10 +57,7 @@ export type ToastProps = {
   children?: ReactNode;
   /** The toast's answers, the primary first. */
   actions?: ReactNode;
-  /**
-   * The ✕. A toast with none is the echo of the player's own act (the deck editor's add or removal): it takes no
-   * pointer, so it never covers what the player is pressing, and its screen takes it away.
-   */
+  /** The ✕; a card without one takes no pointer, so it never covers what the player presses. */
   onDismiss?: () => void;
   dismissLabel?: string;
   dismissTestid?: string;
@@ -84,10 +75,7 @@ export type ToastProps = {
 
 const ScopeContext = createContext<ToastStack | null>(null);
 
-/**
- * A dialog's own stack: a toast drawn inside it shows over the dialog's scrim, and its answers are stops of the
- * dialog's Tab order. Its children are the dialog's content; the stack follows them.
- */
+/** A dialog's own stack, so its toasts show over the scrim and in the dialog's Tab order. */
 export function ToastScope({ children }: { children: ReactNode }): ReactElement {
   const [stack] = useState(() => buildToastStack("dialog"));
   const anchor = useRef<HTMLDivElement>(null);
@@ -107,10 +95,7 @@ export function ToastScope({ children }: { children: ReactNode }): ReactElement 
   );
 }
 
-/**
- * A ref for a screen's own answers that sit where the window's stack does: the stack keeps clear of the element
- * while it is mounted (`keepToastsClear`), above it (`bottom`) or beside it (`end`).
- */
+/** A ref that keeps the window's stack clear of a screen's own answers (`keepToastsClear`). */
 export function useToastClearance(side: ToastClearSide): (element: Element | null) => (() => void) | undefined {
   return useCallback(
     (element: Element | null) => {
@@ -149,7 +134,7 @@ export function Toast(props: ToastProps): ReactElement {
   );
   const reduced = useReducedMotion();
 
-  // News goes by itself once it has been on screen for `timeoutMs`, counted afresh after a pointer or the focus leaves it.
+  // News goes after `timeoutMs` on screen, counted afresh once the pointer and focus leave.
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const expire = useEffectEvent(() => {

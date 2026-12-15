@@ -17,10 +17,7 @@ function reloadPage(): void {
   window.location.reload();
 }
 
-/**
- * R7324000: `dev` is the account the page has read already (`/stats` reads it for its Advanced panel), so the button
- * shows in the very render that answer lands, before it is kept; without it, the kept answer decides.
- */
+/** R7324000: `dev`, the page's own read of the account, shows the button before the answer is kept. */
 export function FetchLive({ reload = reloadPage, dev }: { reload?: () => void; dev?: boolean }): ReactElement | null {
   const [asked, setAsked] = useState<Asked>("no");
   const token = readSession()?.accessToken ?? null;

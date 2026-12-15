@@ -1,7 +1,4 @@
-// R7325000: the one toast stack and its card. Every toast, whichever screen raises it, is a card in the window's
-// one stack (or a dialog's own, `ToastScope`): newest first, `TOAST_STACK_MAX` shown and the rest counted, an
-// error an `alert` and the rest a `status`, news gone after its timeout while an answer waits, the stack held
-// while a board is shown, clear of a screen's own answers, and no slide under Reduce motion.
+// R7325000: the one toast stack and its card.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -268,7 +265,7 @@ describe("R7325000 the one toast stack", () => {
     };
     const bar = box(0, 736, 1280, 64);
     const column = box(968, 0, 312, 800);
-    // A bar higher up the page, clear of the resting stack, and one not drawn at this width, keep nothing clear.
+    // A bar clear of the stack, and one not drawn, keep nothing clear.
     const above = box(0, 400, 1280, 60);
     const undrawn = box(0, 0, 0, 0);
 
@@ -287,7 +284,7 @@ describe("R7325000 the one toast stack", () => {
     width.mockRestore();
     height.mockRestore();
 
-    // The sheet adds them to the stack's offsets: above the bar at every width, beside the column over `tablet`.
+    // The sheet adds them to the stack's offsets.
     const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "toast.css"), "utf8");
     expect(css).toContain("bottom: max(var(--space-7), env(safe-area-inset-bottom), calc(var(--toast-clear-bottom, 0px) + var(--space-5)));");
     const desktop = css.slice(css.indexOf(`@media ${over("tablet")} {`));

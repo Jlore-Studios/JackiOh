@@ -1,5 +1,4 @@
-// R7325000: the one toast stack's test ids. Each toast keeps its own id on its card (a challenge's, an invite's,
-// the feed's, Undo's, the deck editor's status) and on its answers; every card is a `.toast` with `data-toast`, its kind.
+// R7325000: the toast stack's own test ids; each toast keeps its own on its card, a `.toast` with `data-toast`.
 
 export const toastTestid = {
   /** The window's stack, or a dialog's own (`data-scope`: `window` or `dialog`). */

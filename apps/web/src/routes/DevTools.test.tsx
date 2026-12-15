@@ -1,7 +1,6 @@
 // The Dev tools panel (SPEC §14.10, R1300000): each tool is a request to its dev route, sent as
 // typed, and its section's line says what the server answered (R7327000). The quest tools (§14.9,
-// #1304) pick from `GET /api/quests`; the bar tools (§14.5, R1310003) fill a token bar. R7327000: the
-// tools stand in sections under headings, and each clear asks once before it runs.
+// #1304) pick from `GET /api/quests`; the bar tools (§14.5, R1310003) fill a token bar.
 
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -51,12 +50,12 @@ function sent(fetchMock: ReturnType<typeof answer>, n: number): { path: string; 
   };
 }
 
-/** R7327000: a section's answer line. */
+/** A section's answer line. */
 function statusOf(section: DevSection): HTMLElement {
   return screen.getByTestId(devStatusTestid(section));
 }
 
-/** R7327000: a clear, asked and answered: its button, then the question's act. */
+/** A clear, asked and confirmed. */
 async function clearAndConfirm(part: string): Promise<void> {
   await userEvent.click(screen.getByTestId(`dev-tools-clear-${part}`));
   await userEvent.click(screen.getByTestId(devToolsTestid.clearConfirm));

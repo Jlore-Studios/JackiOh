@@ -674,8 +674,7 @@ export default function Board({
   // R4734000: a finished game's End turn is its own state, so it never reads Enemy turn after a game.
   // R5770000: nobody's turn has started in the mulligan, so End turn is its own state for both seats.
   const endTurnState = view.result !== null ? "over" : view.phase === "mulligan" ? "mulligan" : !ownTurn ? "enemy" : !endTurnLegal ? "locked" : actionsRemain ? "ready" : "waiting";
-  // R7329001: where the turn plate says whose turn it is, End turn names no turn of its own: it reads its action,
-  // sunk and dimmed while it cannot be pressed. On a phone held upright it is the turn's only word (R4734000, R5770000).
+  // R7329001: beside the turn plate End turn names no turn; upright on a phone it does (R4734000, R5770000).
   const plate = useTurnPlate();
   const endTurnWords = endTurnLabel ?? t("End turn");
   const sunk = endTurnState === "over" || endTurnState === "mulligan" || endTurnState === "enemy";
@@ -691,8 +690,7 @@ export default function Board({
           ? t("Mulligan")
           : t("Opponent's turn");
   const offerDrawText = offerDrawControlText(view);
-  // #2645: on a phone the bar holds End turn, the Marketplace's toggle, the log's, ⋯ and the gear, and Friends is a
-  // row of ⋯'s menu (MatchMenu.tsx); R7329000: Offer draw, Concede and the route's extras are its rows on every layout.
+  // #2645: on a phone Friends is a row of ⋯'s menu (MatchMenu.tsx).
   const phoneBar = usePhoneBar();
   // The menu is the seat's that opened it (a hotseat hand-over closes it); it and the shop are never open together.
   const [menuFor, setMenuFor] = useState<PlayerId | null>(null);
@@ -907,11 +905,8 @@ export default function Board({
           >
             <span className="log-toggle-icon" aria-hidden="true" />
           </button>
-          {/* R7329000: nothing that ends the game sits beside End turn. Offer draw, the route's extras (practice's
-              New game and Menu, a fight's Menu) and Concede, the act that cannot be taken back, last, are rows
-              of ⋯'s menu on every layout, and the row under End turn is icon buttons of one size: ⋯, the mute,
-              Friends and the gear, the gear last. On a phone the mute steps aside and Friends is a row of the
-              menu (#2645). The language is the settings' (R1916000, R7329000). */}
+          {/* R7329000: nothing that ends the game sits beside End turn: those are ⋯'s rows, Concede last.
+              The language is the settings' (R1916000). */}
           <MatchMenu
             open={menuOpen}
             onOpenChange={openMenu}

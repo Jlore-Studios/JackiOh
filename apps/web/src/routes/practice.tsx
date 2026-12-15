@@ -418,7 +418,7 @@ export type PracticeRouteProps = {
 
 type ScreenProps = Omit<PracticeRouteProps, "account"> & { account: Account };
 
-/** R7326001: the account `useLiveGame` reads none for, inside the shell, whose status row has the live game. */
+/** R7326001: inside the shell, whose status row has the live game. */
 const NO_ACCOUNT: Account = { kind: "anonymous" };
 
 function defaultHostFactory(): PracticeHost {
@@ -520,13 +520,10 @@ function PracticeScreen({
   const [saveUnkept, setSaveUnkept] = useState(false);
   /** R7047000: the game whose start the device could not remember; held by its game, so no other inherits it. */
   const [unkeptStart, setUnkeptStart] = useState<PracticeStartConfig | null>(null);
-  /**
-   * The live online game, for the banner beside the practice one (R765). Inside the menus' shell (R7326001) its
-   * status row shows it (R3728002), so the setup reads and draws none of its own.
-   */
+  /** The live online game, for the banner beside the practice one (R765); the shell's status row has it (R3728002). */
   const inShell = useMenuShell() !== null;
   const liveGame = useLiveGame(inShell ? NO_ACCOUNT : account, loadMe ?? getMe);
-  /** R7326001: the setup's dock, where its Start game stands under the scrolling region. */
+  /** R7326001: the setup's dock for Start game. */
   const [startDock, setStartDock] = useState<HTMLDivElement | null>(null);
   const [controller, setController] = useState<PracticeController | null>(null);
   /** A lesson's coach, fed by the controller from its first snapshot on; null for a practice game. */
@@ -1086,7 +1083,7 @@ function PracticeScreen({
             dock={startDock}
           />
         </div>
-        {/* R7326001: Start game's dock, under the region that scrolls, so it never covers the setup. */}
+        {/* R7326001: under the scrolling region, so it never covers the setup */}
         <div className="practice-dock" ref={setStartDock} />
       </Shell>
     );

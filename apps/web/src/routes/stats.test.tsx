@@ -293,20 +293,17 @@ function barDrawn(): number {
   return fill instanceof HTMLElement ? Number.parseFloat(fill.style.width) : Number.NaN;
 }
 
-/** The tokens `asDev` kept an `/api/auth/me` for, forgotten after each test. */
+/** The tokens `asDev` kept an `/api/auth/me` for. */
 const devTokens = new Set<string>();
 
-/**
- * R7324000: a dev account's session, its `/api/auth/me` kept fresh, so the page knows the account at first paint and
- * reads no `/api/auth/me`; the kept answer goes when the test ends.
- */
+/** R7324000: a dev account's session, its `/api/auth/me` kept so the page knows it at first paint. */
 function asDev(token = "dev-token"): void {
   signIn(token);
   keepRead(token, "/api/auth/me", meBody({ isDev: true }));
   devTokens.add(token);
 }
 
-/** R7324000: opens a dev account's Advanced, where the page keeps the controls a player never sees. */
+/** R7324000: opens a dev account's Advanced. */
 async function openAdvanced(): Promise<void> {
   const toggle = await screen.findByTestId(statsTestid.advancedToggle, undefined, SLOW);
   if (toggle.getAttribute("aria-expanded") !== "true") fireEvent.click(toggle);
@@ -376,7 +373,7 @@ describe("R654 public statistics route", () => {
     expect(await screen.findByTestId(statsTestid.screen, undefined, SLOW)).toBeInTheDocument();
     expect(await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW)).toBeInTheDocument();
 
-    // R661: nothing counts the gate's live games (412); R7324000: no tile counts the patch's games either.
+    // R661, R7324000: no count of the gate's live games (412) or the patch's.
     expect(screen.queryByTestId(statsTestid.collectedOn)).toBeNull();
     expect(document.body.textContent).not.toContain("412");
 
@@ -406,7 +403,6 @@ describe("R654 public statistics route", () => {
   });
 
   it("R654 cards table displays 'not enough games' below sample floor and percentage when at or above sample floor", async () => {
-    // R7324000: Decisiveness and Win rate are a dev account's columns.
     asDev();
     render(<StatsRoute />);
 
@@ -799,7 +795,6 @@ describe("R654 public statistics route", () => {
   });
 
   it("R3184000 the Cards tab shows no When drawn, Drawn vs not drawn, Radiant or Normal: no column, toggle, sort or grid figure", async () => {
-    // R7324000: as a dev account, which sees every column the page has.
     asDev();
     const user = userEvent.setup();
     render(<StatsRoute />);
@@ -812,7 +807,7 @@ describe("R654 public statistics route", () => {
     }
     // Spark Pup's drawn delta (+25%, 40 / 10 games), When drawn (65%) and face rates (70%, 40%) are not shown.
     const pupRow = within(table).getByText("Spark Pup").closest("tr")!;
-    // R7324001: its AI competence is the module's own figure, whatever number it reads, so it is left out.
+    // R7324001: its AI competence is the module's figure, so it is left out.
     const competence = within(pupRow).getByTestId(statsTestid.aiCompetenceCell);
     for (const figure of ["+25%", "(40 / 10)", "65%", "70%", "40%"]) {
       expect(within(pupRow).queryAllByText(figure).filter((found) => !competence.contains(found))).toEqual([]);
@@ -841,7 +836,6 @@ describe("R654 public statistics route", () => {
       }),
     );
 
-    // R7324000: the keyword filter is in a dev account's Advanced.
     asDev();
     const user = userEvent.setup();
     render(<StatsRoute />);
@@ -894,7 +888,6 @@ describe("R654 public statistics route", () => {
   });
 
   it("R654 grid view and toggle", async () => {
-    // R7324000: the Columns toggles are in a dev account's Advanced.
     asDev();
     const user = userEvent.setup();
     render(<StatsRoute />);
@@ -961,13 +954,13 @@ describe("R654 public statistics route", () => {
     const options = document.querySelector(".stats-options");
     expect(options).not.toBeNull();
     const row = options as HTMLElement;
-    // R7324000: the options row holds Sort, its direction, View and the Advanced button; Advanced holds the rest.
+    // R7324000: Sort, View and Advanced in the row; the rest in Advanced.
     expect(row).toContainElement(screen.getByRole("group", { name: "View" }));
     expect(row).toContainElement(screen.getByTestId(statsTestid.sortSelect));
     expect(row).toContainElement(screen.getByTestId(statsTestid.advancedToggle));
     const advanced = screen.getByTestId(statsTestid.advancedPanel);
     for (const name of ["Face", "Columns"]) expect(advanced).toContainElement(screen.getByRole("group", { name }));
-    // A one-of choice: the shared Segmented (#3222, tabs.css) in the page's connected look, a pressed one in its selected skin.
+    // A one-of choice: the shared Segmented (#3222), a pressed one in its selected skin.
     for (const id of [statsTestid.viewTable, statsTestid.viewGrid, statsTestid.faceAll, statsTestid.faceNormal, statsTestid.faceRadiant]) {
       const control = screen.getByTestId(id);
       expect(control.tagName).toBe("BUTTON");
@@ -975,7 +968,7 @@ describe("R654 public statistics route", () => {
       expect(control.closest(".segmented")).toHaveClass("stats-segmented");
       expect(control.classList.contains("segmented__item--selected")).toBe(control.getAttribute("aria-pressed") === "true");
     }
-    // An on/off control: a switch, its track before its words, never a Segmented's segment.
+    // An on/off control: a switch, never a segment.
     for (const id of [
       statsTestid.rangesToggle,
       statsTestid.plainTextToggle,
@@ -996,13 +989,12 @@ describe("R654 public statistics route", () => {
     for (const chip of screen.getAllByTestId(statsTestid.traitToggle)) expect(chip).toHaveClass("stats-chip");
     // The sort direction is a plain button with the secondary role (buttons.css), not a link.
     expect(screen.getByTestId(statsTestid.sortDir)).not.toHaveClass("link-button");
-    // The view tabs are navigation, a tablist's tabs, and none wears a button's segment.
+    // The view tabs are a tablist's tabs.
     for (const tab of screen.getAllByRole("tab")) expect(tab).not.toHaveClass("segmented__item");
   });
 });
 
 describe("R377 public statistics match type", () => {
-  // R7324000: the match type, Decisiveness, Win rate and the ranges are a dev account's.
   beforeEach(() => {
     asDev();
   });
@@ -1049,8 +1041,7 @@ describe("R377 public statistics match type", () => {
     expect(cardsCalls().every((url) => url.searchParams.get("mode") === "constructed")).toBe(true);
     expect(window.location.search).toContain("mode=constructed");
 
-    // R3206000: the table of All modes was read a moment ago, inside the window; this asks for it after it. R7324000:
-    // kept for the dev account reading it.
+    // R3206000: the table of All modes was read a moment ago, inside the window; this asks for it after it.
     expireRead("dev-token", cardStatsPath({ mode: "all" }));
     vi.mocked(fetch).mockClear();
     await user.selectOptions(select, "all");
@@ -1579,7 +1570,6 @@ describe("card statistics requests", () => {
   });
 
   it("a filter changed while the table loads ends on the newer figures, never on the canceled request's failure", async () => {
-    // R7324000: the match type is a dev account's, in its Advanced.
     asDev();
     const held = holdFetch((url) => url.pathname === "/api/stats/cards");
     render(<StatsRoute />);
@@ -1604,7 +1594,6 @@ describe("card statistics requests", () => {
   });
 
   it("the table's Retry asks again, and a filter changed while the retry loads cancels it", async () => {
-    // R7324000: the match type is a dev account's, in its Advanced.
     asDev();
     const held = holdFetch((url) => url.pathname === "/api/stats/cards");
     render(<StatsRoute />);
@@ -2147,7 +2136,6 @@ describe("R1966000 the Sets tab", () => {
   });
 
   it("R1966000 reads every set's cards whatever the Cards tab filters, on the patch and match type it shows", async () => {
-    // R7324000: the match type is a dev account's.
     asDev();
     serveSets();
     at("/stats?set=core&rarity=Rare&cost=2&mode=bo1");
@@ -2164,7 +2152,6 @@ describe("R1966000 the Sets tab", () => {
   });
 
   it("#3222 R4279001 R4678000 stats tabs answer arrow keys, moving between Cards, Tokens, Sets, Players and Experimental", async () => {
-    // R7324000: the Experimental tab is a dev account's.
     asDev();
     serveSets();
     render(<StatsRoute />);
@@ -2406,7 +2393,7 @@ describe("R1973002 R3324000 the patch tabs", () => {
     await waitFor(() => expect(window.location.search).toBe("?patch=0.6.0"), SLOW);
     expect(requested("/api/stats/cards").at(-1)?.searchParams.get("patch")).toBe("0.6.0");
     await waitFor(() => expect(tabs().pressed).toEqual(["0.6.0"]), SLOW);
-    // R7324000: the figures are the patch shown's own, so no line names another.
+    // R7324000: the patch shown's own figures, so no collected-on line.
     expect(screen.queryByTestId(statsTestid.collectedOn)).toBeNull();
     // Back again, to 0.5.0: no tab for its 999 games until it is shown, and then its figures, since it is not the newest.
     await user.click(screen.getByTestId(statsTestid.patchPrevious));
@@ -2791,7 +2778,6 @@ describe("R4677000 R4677001 the patch search, and older patches for dev accounts
     expect(tokens().every((token) => token === null)).toBe(true);
     cleanup();
 
-    // R7324000: a dev account, whose Advanced holds the game figures.
     asDev("dev-token");
     serveReader("dev-token");
     at("/stats?patch=0.6.1&card=core-001");
@@ -2907,7 +2893,6 @@ describe("R3838000 the Statistics page's Show card text button", () => {
 });
 
 describe("R3887000 the Statistics page's Plain text button", () => {
-  // R7324000: Plain text is a dev account's, in its Advanced.
   beforeEach(() => {
     asDev();
   });
@@ -3104,7 +3089,6 @@ describe("R3887000 the Statistics page's Plain text button", () => {
 });
 
 describe("R3887000 the Chinese reader", () => {
-  // R7324000: Plain text is a dev account's.
   beforeEach(() => {
     asDev();
   });
@@ -3205,7 +3189,6 @@ describe("R6984000 a refused Show card text or Plain text says so, with Try agai
   });
 
   it("R6984000 refused Plain text still prints text with the kept-failed notice and Try again", async () => {
-    // R7324000: Plain text is a dev account's, in its Advanced.
     asDev();
     const user = userEvent.setup();
     const { unmount } = render(<StatsRoute />);
@@ -3311,7 +3294,6 @@ describe("R3447000 R7324000 a line names the patch the figures were collected on
 
 describe("R1973000 the Daily runs tab is gone", () => {
   it("R1973000 R4279001 R4678000 the page offers Cards, Tokens, Sets, Players and Experimental, asks nothing of /api/stats/ci, and ?tab=ci opens the Cards tab", async () => {
-    // R7324000: a dev account, which has the Experimental tab.
     asDev();
     at("/stats?tab=ci");
     render(<StatsRoute />);
@@ -3325,7 +3307,6 @@ describe("R1973000 the Daily runs tab is gone", () => {
 
 describe("R4335000 the view tabs show their names alone, in a row that never shrinks", () => {
   it("R4335000 R4678000 each tab holds its name and no line of what it shows", async () => {
-    // R7324000: a dev account, which has the Experimental tab.
     asDev();
     at("/stats");
     render(<StatsRoute />);
@@ -3364,7 +3345,7 @@ describe("R2446000 the Cards table's columns", () => {
     render(<StatsRoute />);
 
     const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
-    // R7324000: an account that is no dev account's has no Decisiveness or Win rate; R7324001: AI competence.
+    // R7324000: no Decisiveness or Win rate; R7324001: AI competence.
     expect(within(table).getAllByRole("columnheader").map((th) => th.textContent?.replace(/[↑↓]/g, "").trim())).toEqual([
       "Card",
       "Name",
@@ -3405,7 +3386,6 @@ describe("R2446000 the Cards table's columns", () => {
   });
 
   it("R2446000 the rarity, cost and keyword filters stay: the address sets them and the server is asked for rarity and cost", async () => {
-    // R7324000: the keyword filter is a dev account's.
     asDev();
     const user = userEvent.setup();
     at("/stats?rarity=Rare&cost=2&keyword=Taunt");
@@ -3434,7 +3414,6 @@ describe("R2446000 the Cards table's columns", () => {
 });
 
 describe("R2089000 R3324002 the Created cards and the Tokens", () => {
-  // R7324000: as a dev account, which sees every column and the Advanced controls these tests use.
   beforeEach(() => {
     asDev();
   });
@@ -3492,7 +3471,7 @@ describe("R2089000 R3324002 the Created cards and the Tokens", () => {
 
   const COLUMNS = ["Card", "Name", "Games", "Tier", "Adjusted ↓", "Decisiveness", "AI competence"];
 
-  /** R7324001: a card's AI competence as its cell prints it, read off the WebAssembly module. */
+  /** R7324001: a card's AI competence as its cell prints it. */
   function aiText(id: string): string {
     const competence = aiCompetence(id);
     return competence === null ? "—" : `${competence.percent}%`;
@@ -3966,7 +3945,6 @@ describe("R2125000 the Cards tab opens on its last table", () => {
   });
 
   it("R2125000 a filter with no kept table waits behind its skeleton, a kept one draws at once", async () => {
-    // R7324000: the match type is a dev account's, in its Advanced.
     asDev();
     rememberRead(null, cardStatsPath({ mode: "all" }), MOCK_CARD_STATS_CLEARED);
     // R3206000: an answer inside the window needs no read behind it; this one is as old as a past visit's.
@@ -4018,7 +3996,6 @@ describe("#4511 the statistics grid builds each card's face once", () => {
 });
 
 describe("R4673000 R4673001 the Face control", () => {
-  // R7324000: Face is a dev account's, in its Advanced.
   beforeEach(() => {
     asDev();
   });
@@ -4134,7 +4111,7 @@ describe("R4673000 R4673001 the Face control", () => {
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     await openAdvanced();
 
-    // One group named Face in Advanced, its buttons in the Segmented's look with their words alone.
+    // One group named Face in Advanced, its buttons' words alone.
     const group = screen.getByRole("group", { name: "Face" });
     expect(screen.getByTestId(statsTestid.advancedPanel)).toContainElement(group);
     expect(within(group).getAllByRole("button")).toEqual(faceButtons());
@@ -4271,8 +4248,7 @@ describe("R4673000 R4673001 the Face control", () => {
     await screen.findByTestId(statsTestid.tokensTable, undefined, SLOW);
     const rushCells = (): (string | null)[] =>
       [...screen.getByTestId(statsTestid.tokensTable).querySelectorAll('tr[data-card-id="core-t-rush"] td')].map((td) => td.textContent);
-    // R4552004's Decisiveness column, the mock's none "—" (R4673000: All's on every face), then R7324001's AI
-    // competence, the module's on every face.
+    // R4552004's Decisiveness, the mock's none "—" (R4673000: All's on every face), then R7324001's AI competence.
     const competence = aiCompetence("core-t-rush");
     const ai = competence === null ? "—" : `${competence.percent}%`;
     expect(rushCells()).toEqual(["1", "Rush Token", "20", "S", "61.0%", "—", ai]);
@@ -4417,7 +4393,6 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
   // A card statistics read kept by an earlier test would answer for these filters without asking (R3206000).
   beforeEach(() => {
     clearReadCache();
-    // R7324000: the Experimental tab is a dev account's.
     asDev();
   });
 
@@ -4571,7 +4546,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     render(<StatsRoute />);
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     expect(screen.getByTestId(statsTestid.patchBar)).toBeInTheDocument();
-    // R7324000: an address holding a dev account's setting opens its Advanced, where Face is.
+    // R7324000: the address's setting opens Advanced.
     expect(screen.getByTestId(statsTestid.advancedPanel)).toBeInTheDocument();
     expect(screen.getByTestId(statsTestid.faceRadiant)).toHaveAttribute("aria-pressed", "true");
     expect(screen.queryByTestId(statsTestid.experimentalLine)).toBeNull();
@@ -5609,7 +5584,6 @@ describe("R4676000 R4676001 Extended stats", () => {
   });
 
   it("R4676001 a card with no choice shows no Choices segment, and a shared link opens the panel on its section", async () => {
-    // R7324000: the ranges and Face the address holds are a dev account's.
     asDev();
     serve();
     at("/stats?card=core-002&extended=choices");
@@ -5633,7 +5607,6 @@ describe("R4676000 R4676001 Extended stats", () => {
   });
 
   it("R4676000 R4676001 a Choose One row names each option as the card does in play, its numbers from the face the page reads", async () => {
-    // R7324000: the ranges and Face the address holds are a dev account's.
     asDev();
     serve();
     at("/stats?card=core-024&extended=choices");
@@ -5766,7 +5739,6 @@ describe("R4679000 R4679001 Extended stats' Outputs", () => {
   });
 
   it("R4679001 the Outputs segment lists each output with its thumbnail, name, share, games, tier and adjusted in the server's order, and a Discover's offered and pick rate", async () => {
-    // R7324000: the ranges and Face the address holds are a dev account's.
     asDev();
     serve();
     at("/stats?card=meditative-097");
@@ -6084,7 +6056,6 @@ describe("R4707001 R4707002 Extended stats' rolled outcomes", () => {
   const headers = (scope: HTMLElement): (string | null)[] => [...scope.querySelectorAll("thead th")].map((cell) => cell.textContent);
 
   it("R4707002 R5692000 a coin card's flips show on Outcomes alone under Coin flips, Expected beside Share", async () => {
-    // R7324000: the ranges and Face the address holds are a dev account's.
     asDev();
     serve();
     // Gary names no token and made nothing: its flips earn the Outcomes segment, and it has no Outputs.
@@ -6262,7 +6233,6 @@ describe("R4707001 R4707002 Extended stats' rolled outcomes", () => {
 });
 
 describe("R5694000 R5694001 R5694002 the Traits filter and an X cost", () => {
-  // R7324000: the Traits and the Experimental tab are a dev account's.
   beforeEach(() => {
     asDev();
   });
@@ -6458,13 +6428,13 @@ describe("R7324000 R7324001 a player's page, a dev account's Advanced and AI com
       .getAllByRole("columnheader")
       .map((th) => (th.textContent ?? "").replace(/[↑↓]/g, "").trim());
 
-  /** R7324001: a card's AI competence as its cell prints it, read off the WebAssembly module. */
+  /** R7324001: a card's AI competence as its cell prints it. */
   function aiText(id: string): string {
     const competence = aiCompetence(id);
     return competence === null ? "—" : `${competence.percent}%`;
   }
 
-  /** The Cards table's AI competence cells, top to bottom, as numbers; a card with none as null. */
+  /** The Cards table's AI competence cells, top to bottom; a card with none as null. */
   const competences = (table: HTMLElement): (number | null)[] =>
     within(table)
       .getAllByTestId(statsTestid.aiCompetenceCell)
@@ -6477,7 +6447,7 @@ describe("R7324000 R7324001 a player's page, a dev account's Advanced and AI com
     return nullsLast && known.every((figure, at) => at === 0 || (dir === "desc" ? known[at - 1]! >= figure : known[at - 1]! <= figure));
   }
 
-  /** Spark Pup, Lava Hound and Aqua Warden, and a card the catalog lacks, which has no AI competence. */
+  /** A card the catalog lacks, which has no AI competence. */
   const NONE = { ...MOCK_CARD_STATS_PROVISIONAL.cards[0]!, id: "no-such-card", name: "Nobody's Card", games: 40 };
 
   it("R7324000 R7324001 a player sees four tabs, the search, the filters, Sort and View, and the table's everyday columns, and none of the advanced controls", async () => {
@@ -6527,7 +6497,7 @@ describe("R7324000 R7324001 a player's page, a dev account's Advanced and AI com
   });
 
   it("R7324000 R7324001 a player's Tokens tables show AI competence and no Decisiveness", async () => {
-    // A card statistics read kept by an earlier test would answer without the Created cards (R3206000).
+    // R3206000: a kept read would answer without the Created cards.
     clearReadCache();
     const rush = { id: "core-t-rush", name: "Rush Token", cost: 1, rarity: "Token", set: "Core", games: 55, hasEnoughGames: true, tier: "B", adjustedWinRate: 0.521 };
     vi.stubGlobal(
@@ -6635,7 +6605,7 @@ describe("R7324000 R7324001 a player's page, a dev account's Advanced and AI com
     at("/stats?face=radiant&mode=bo1");
     render(<StatsRoute />);
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
-    // Not yet known: the address keeps what it holds, and no control of a dev account's shows.
+    // Not yet known: the address keeps its settings, and no dev control shows.
     expect(screen.queryByTestId(statsTestid.advancedToggle)).toBeNull();
     await waitFor(() => expect(held.length).toBe(1), SLOW);
     expect(new URLSearchParams(window.location.search).get("face")).toBe("radiant");
@@ -6782,7 +6752,6 @@ describe("R711000 the stats page groups its counts", () => {
 
 describe("stats states 6533", () => {
   it("a failed Cards read's filters, chosen again while another filter's read waits, show the failure at once while their read goes again, then its table", async () => {
-    // R7324000: the match type is a dev account's, in its Advanced.
     asDev();
     const held = holdFetch((url) => url.pathname === "/api/stats/cards");
     render(<StatsRoute />);

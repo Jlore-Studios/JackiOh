@@ -1328,14 +1328,13 @@ describe("inspecting in the builder (B38)", () => {
   });
 });
 
-// The status toast: what the last add or removal did, where a phone deep in the pool can see it (a card of the toast
-// stack, R7325000)
+// The status toast: what the last add or removal did, a card of the toast stack (R7325000)
 
 describe("the deck status line", () => {
   it("B41 R7325000 names each add and removal with the deck's count, is polite, and clears after DECK_STATUS_MS", () => {
     vi.useFakeTimers();
     mount(["x-01"]);
-    // R7325000: a card of the toast stack, there only while it says something.
+    // There only while it says something.
     expect(screen.queryByTestId(DECK_STATUS)).toBeNull();
 
     fireEvent.click(screen.getByTestId(addPoolId("x-02")));

@@ -3,8 +3,7 @@
 // R4082000: Tier, Adjusted and R654's floor ("—" below it) are the server's (rule 7). R4083000: those are the only
 // figures but Games (Columns toggle, R4155000); rows sort as the deck table's, by the tab's one sort (R3184002), Tier
 // by tier fit (R3184001). A row opens the drill-down. Scrolls, never fixed (R1646000). R3887000: Plain text on, a
-// catalog card is plain text. R7324000: Decisiveness for a dev account alone; R7324001: every row's AI competence, the
-// module's figure, a column of its own that sorts as the others do.
+// catalog card is plain text. R7324000: Decisiveness for a dev account alone; R7324001: AI competence, sortable.
 
 import { useId, type ReactElement, type ReactNode } from "react";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
@@ -34,7 +33,7 @@ export type CreatedColumn =
   | "date"
   | "iteration";
 
-/** R4083000: the columns the Created tables sort by: the Tokens tab's sort select. R7324001: AI competence too. */
+/** R4083000: the columns the Created tables sort by: the Tokens tab's sort select. */
 export const CREATED_SORT_COLUMNS: readonly CreatedColumn[] = ["name", "games", "tier", "adjustedWinRate", "decisiveness", "aiCompetence"];
 
 export type CreatedSort = { col: CreatedColumn; dir: "asc" | "desc" };
@@ -75,7 +74,7 @@ function playRateOf(card: SortedRow): number | null {
 /** R5037000: the figure a sort by `col` compares; a column with none of its own reads Adjusted. */
 function figureOf(card: SortedRow, col: CreatedColumn): number | null {
   if (col === "decisiveness") return decisivenessOf(card);
-  // R7324001: the module's figure, none for a definition without one.
+  // R7324001
   if (col === "aiCompetence") return competencePercent(card.id);
   if (col === "winRate") return winRateOf(card);
   if (col === "playRate") return playRateOf(card);
@@ -200,7 +199,7 @@ export function CreatedPanel({
   plainCardOf?: (id: string) => ReactNode;
   visibleThumbnail: boolean;
   visibleGames: boolean;
-  /** R7324000: a dev account's alone, and only while its Columns switch is on. */
+  /** R7324000: a dev account's, while its Columns switch is on. */
   visibleDecisiveness: boolean;
   onOpen: (id: string, opener: HTMLElement) => void;
 }): ReactElement | null {

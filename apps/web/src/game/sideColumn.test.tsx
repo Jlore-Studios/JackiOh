@@ -1,7 +1,5 @@
-// R7329000, R7329001 (#7329): the board's side column. The turn plate says whose turn it is and the route's note
-// (practice's "AI is thinking…"); End turn is the one big button and, where the plate shows, names no turn; under it
-// one row of icon buttons of one size, ⋯, the mute, Friends and the gear, the gear last; and nothing that ends the
-// game sits beside End turn: Offer draw, the route's extras and Concede are rows of ⋯'s menu on every layout.
+// R7329000, R7329001 (#7329): the board's side column: the turn plate, End turn, one row of icon buttons, and
+// nothing that ends the game beside End turn.
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -73,7 +71,7 @@ describe("R7329000 the side column", () => {
     const plate = bar().querySelector(".turn-plate");
     expect(plate?.lastElementChild).toHaveClass("turn-plate-note");
     expect(plate?.lastElementChild).toContainElement(screen.getByTestId("route-note"));
-    // The plate's turn words stay out of the accessibility tree (the banner says them); its note does not.
+    // The banner says the turn, so only the plate's note is read out.
     expect(plate).not.toHaveAttribute("aria-hidden");
     expect(plate?.querySelector(".turn-plate-number")).toHaveAttribute("aria-hidden", "true");
     expect(plate?.querySelector(".turn-plate-whose")).toHaveAttribute("aria-hidden", "true");
@@ -142,7 +140,7 @@ describe("R7329000 the side column", () => {
     expect(sidebar).toMatch(/\.board \.control-bar \.match-menu\s*\{\s*top:\s*calc\(100% \+ 6px\);\s*bottom:\s*auto;/);
     // Offer draw and Concede no longer share a row of the sidebar.
     expect(sidebar).not.toMatch(/control-offer-draw|control-concede/);
-    // Upright on a phone the plate's box steps aside, its turn words hidden, so a note stands alone in the row.
+    // Upright on a phone a note stands alone in the row.
     expect(sheet).toMatch(/\n\.turn-plate\s*\{\s*display:\s*contents;\s*\}/);
     expect(sheet).toMatch(/\n\.turn-plate-number,\s*\.turn-plate-whose\s*\{\s*display:\s*none;\s*\}/);
   });

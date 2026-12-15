@@ -1,6 +1,5 @@
-// R7324002: /stats' on/off controls (the 95% ranges, Plain text, the Columns, Past versions only) drawn as switches,
-// a track and a knob beside the words, so an on/off control never looks like a tab, a one-of choice or an action.
-// Still a button with `aria-pressed` (R3324003), the pressed state a toggle button announces.
+// R7324002: /stats' on/off controls as switches, so none looks like a tab, a one-of choice or an action; still a
+// button with `aria-pressed` (R3324003).
 
 import type { ReactElement } from "react";
 

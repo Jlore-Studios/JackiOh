@@ -70,9 +70,9 @@ export const statsTestid = {
   lastUpdated: "stats-last-updated",
   /** R5274000: a dev account's Fetch live. */
   fetchLive: "stats-fetch-live",
-  /** R7324000: the line naming the patch the figures were collected on, while they are another patch's (R3447000). */
+  /** R7324000: the patch the figures were collected on, while another (R3447000). */
   collectedOn: "stats-collected-on",
-  /** R7324000: a dev account's Advanced button, its count of settings changed, its panel and its Reset all. */
+  /** R7324000: a dev account's Advanced. */
   advancedToggle: "stats-advanced-toggle",
   advancedCount: "stats-advanced-count",
   advancedPanel: "stats-advanced-panel",
@@ -95,7 +95,7 @@ export const statsTestid = {
   createdDecisivenessCell: "stats-created-decisiveness-cell",
   decisivenessCell: "stats-decisiveness-cell",
   cardStatsDecisiveness: "inspect-stats-decisiveness",
-  /** R3324003: the Columns switches; R7324000: Decisiveness and Win rate among them. */
+  /** R3324003: the Columns switches. */
   columnGames: "stats-column-games",
   columnDecisiveness: "stats-column-decisiveness",
   columnWinRate: "stats-column-win-rate",
@@ -124,7 +124,7 @@ export const statsTestid = {
   cardStatsPatch: "inspect-stats-patch",
   /** R6823000: the card detail's Statistics panel's AI competence. */
   cardStatsAiCompetence: "inspect-stats-ai-competence",
-  /** R7324001: a Cards or Tokens row's AI competence (a table cell or a grid figure), the Cards table's header, and the drill-down's. */
+  /** R7324001: a row's AI competence, the table's header, and the drill-down's. */
   aiCompetenceCell: "stats-ai-competence-cell",
   aiCompetenceHeader: "stats-ai-competence-header",
   drillDownCompetence: "stats-drill-down-competence",

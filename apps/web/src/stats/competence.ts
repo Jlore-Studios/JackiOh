@@ -1,7 +1,5 @@
-// R6823000, R7324001: a card's AI competence as the WebAssembly module reads it (`jackioh_ai::ai_competence`), kept
-// per card for the page's life: the figure is the module's, read off the card's script and the sweep's tables, so it
-// never changes while the page is open, and the Cards and Tokens tables read it for every row and every sort. No
-// server figure (rule 7): it shows while the server's figures load or fail.
+// R6823000, R7324001: a card's AI competence from the WebAssembly module (`jackioh_ai::ai_competence`), kept per
+// card: it never changes while the page is open, and every row and sort reads it.
 
 import { aiCompetence, type AiCompetence } from "../wasm/index.ts";
 
@@ -16,7 +14,7 @@ export function competenceOf(cardId: string): AiCompetence | null {
   return competence;
 }
 
-/** R7324001: the percentage a sort by AI competence compares; null for none, which sorts last either way. */
+/** R7324001: the percentage a sort compares; null sorts last either way. */
 export function competencePercent(cardId: string): number | null {
   return competenceOf(cardId)?.percent ?? null;
 }

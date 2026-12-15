@@ -363,10 +363,7 @@ export type BoardProps = {
   endTurnLabel?: string;
   /** A route status line, mounted on the board rail rather than a floating match bar. */
   matchStatus?: ReactNode;
-  /**
-   * R7329000: a line of the turn plate under whose turn it is (practice's "AI is thinking…"), so the turn's status is
-   * said in one place. On a phone held upright, where the plate has no room, it stands alone in the bar's row.
-   */
+  /** R7329000: a line of the turn plate (practice's "AI is thinking…"), alone in the bar's row upright on a phone. */
   turnNote?: ReactNode;
   /** Route chrome carved into the same physical side rail as the controls. */
   boardRail?: ReactNode;
