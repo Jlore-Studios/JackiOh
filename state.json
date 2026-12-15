@@ -49913,15 +49913,8 @@
       "taken_asks": []
     },
     "7484": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49521789175",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-4",
-        "since": "2026-12-15T10:52:02Z",
-        "until": "2026-12-15T11:22:02Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T10:51:51Z",
         "difficulty": "medium",
@@ -49940,10 +49933,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No hard line holds: one test in crates/tools/tests/replay.rs, not engine rules, AI, cross-crate design, migration, or ~40 files.\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7484 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7484/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: retrying meta model stream in 1000ms (attempt 2/10)\n- muse: retrying meta model stream in 1000ms (attempt 2/10)\n- muse: retrying meta model stream in 2000ms (attempt 3/10)\n- muse: retrying meta model stream in 1000ms (attempt 2/10)\n- muse: retrying model turn in 1000ms (attempt 2/10): server_error: The model failed to generate a response.\n- muse: retrying model turn in 2000ms (attempt 3/10): server_error: The model failed to generate a response."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-4",
       "owner_since": "2026-12-15T10:44:32Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -49956,9 +49948,9 @@
       "provider": "muse-4",
       "queued_at": "2026-12-15T10:42:48Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49521789175",
+      "run_id": "pending:1922eb5c-1797332249",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T10:44:32Z",
+      "started_at": "2026-12-15T10:58:22Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -50031,9 +50023,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T10:57:15Z",
+    "at": "2026-12-15T10:58:22Z",
     "url": "",
-    "what": "review #7442 on claude-1"
+    "what": "build #7484 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-15T10:33:25Z",
