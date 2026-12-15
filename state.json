@@ -51862,6 +51862,8 @@
       "taken_asks": []
     },
     "7520": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T15:09:27Z",
@@ -51875,8 +51877,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; cat apps/web/src/game/ConfirmLeaveMatch.tsx; cat apps/web/src/assault/fight/ConfirmLeave.tsx; grep -n \\\"ConfirmLeave\\\" -B2 -A8 apps/web/src/assault/fight/Fi\u2026\n- Bash: {\"command\": \"cd apps/web/src && python3 - <<'E'\\np=\\\"game/ConfirmLeaveMatch.tsx\\\"\\ns=open(p).read()\\ns=s.replace('''// \\\"Leave the match?\\\": what every way off a live online match opens (R2479000). I\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7517 && sed -i 's#^import Game from \\\"../../game/Game.tsx\\\";#import ConfirmLeaveMatch from \\\"../../game/ConfirmLeaveMatch.tsx\\\";\\\\n&#' apps/web/src/a\u2026\n- Bash: {\"command\": \"sed -n 435,460p apps/web/src/assault/fight/FightScreen.test.tsx\"}\n- Bash: {\"command\": \"sed -i '451a\\\\ expect(dialog).toHaveTextContent(\\\"Leave this fight?\\\");' apps/web/src/assault/fight/FightScreen.test.tsx\\n(pnpm --dir apps/web test src/assault/fight/FightScreen.test.tsx\u2026\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -5; cargo jackioh comments check 2>&1 | tail -5; git status --short; grep -rn \\\"ConfirmLeave\\\\b\\\\|Copies ConfirmLeaveFight\\\" apps docs e2e --include=\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the assault leave confirm reuses the shared leave-match dialog\"} --> The assault fight screen's leave dialog now uses the shared `ConfirmLeaveMatch`. The duplicate `assault/fight/ConfirmLeave.tsx` is deleted. Players see no change. ## What changed - `ga\u2026"
       },
       "issue": 7517,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T15:30:33Z",
         "from_run": "49572107240",
         "gates": [
           {
@@ -52000,7 +52005,11 @@
         "source": "build",
         "until": "2026-12-15T15:58:38Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-15T15:28:38Z",
+      "run_id": "pending:ab5db52a-1797348574",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16897451570,
@@ -52018,6 +52027,9 @@
         "provider": "claude-8",
         "run": "49572107240"
       },
+      "started_at": "2026-12-15T15:30:33Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -52031,9 +52043,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T15:24:10Z",
+    "at": "2026-12-15T15:30:33Z",
     "url": "",
-    "what": "revise #7518 on claude-6"
+    "what": "review #7520 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-15T15:24:27Z",
