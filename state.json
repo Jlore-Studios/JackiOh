@@ -45628,7 +45628,7 @@
       "action": "revise",
       "asks": [],
       "ci_early": true,
-      "ci_fixes": 0,
+      "ci_fixes": 1,
       "ci_on_head": true,
       "ci_reruns": {
         "7c9b7359d81eb1842c9408002a182496c7dd187f": 1
@@ -45671,7 +45671,7 @@
       "pending_request": false,
       "provider": "claude-6",
       "question": "",
-      "queued_at": "2026-12-15T01:07:54Z",
+      "queued_at": "2026-12-15T01:47:54Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
@@ -45695,7 +45695,7 @@
         "provider": "claude-6",
         "run": "49435609355"
       },
-      "source": "",
+      "source": "ci",
       "started_at": "2026-12-15T01:08:46Z",
       "stop_requested": false,
       "taken_asks": [],
