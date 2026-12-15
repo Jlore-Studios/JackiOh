@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #31 VG Flare (R68, R364, R4586004, R5865300, R5865931).
+//! SPEC §8.16 VG #31 VG Flare (R68, R364, R4586004, R5865300, R5865931, R824000).
 //! Base: `destroy` of every face-down backrow card (`face_down_cards`, a Trap or Field Trap neither flipped
 //! nor revealed), its caster's side first, then the opponent's, each in lane order (R68), read once as it
 //! resolves; then `reveal_hand` of the opponent's hand (R5865300: each card it holds now, until it leaves);
