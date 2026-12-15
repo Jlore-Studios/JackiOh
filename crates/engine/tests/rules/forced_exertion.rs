@@ -117,7 +117,6 @@ mod r7167000_a_forced_attack_counts_as_its_attackers_attack {
             Some(SPENT_REFUSAL.to_string())
         );
 
-        // Spent, it is still made to attack, and the two fight as ever.
         force(&mut sink, &attacker.id, &second.id);
         assert_eq!(
             forced_declarations(sink.events),
@@ -125,7 +124,6 @@ mod r7167000_a_forced_attack_counts_as_its_attackers_attack {
         );
         assert_eq!(live(sink.state, &second.id).damage, 5);
         assert_eq!(live(sink.state, &attacker.id).damage, 3 + 5);
-        // It stays spent: nothing counts past its one attack.
         assert_eq!(
             live(sink.state, &attacker.id).exertion,
             exertion(true, false, None)
@@ -194,12 +192,10 @@ mod r7167000_a_forced_attack_counts_as_its_attackers_attack {
         let targets: Vec<CardInstance> = (1..=4)
             .map(|lane| put_at(&mut state, &big_body.id, slot(P2, Row::Units, lane)))
             .collect();
-        // It outlives four strikes back.
         live_mut(&mut state, &windy.id).buffs.health = 20;
 
         let mut sink = sink_for(&mut state);
         force(&mut sink, &windy.id, &targets[0].id);
-        // The first of its two: the two-flag shape, as a first declared attack leaves it (R636).
         assert_eq!(live(sink.state, &windy.id).exertion, exertion(true, false, None));
         assert!(has_exertion(
             sink.state,
@@ -216,7 +212,6 @@ mod r7167000_a_forced_attack_counts_as_its_attackers_attack {
             Some(SPENT_REFUSAL.to_string())
         );
 
-        // Both spent, a forced attack still happens and counts no third.
         force(&mut sink, &windy.id, &targets[3].id);
         assert_eq!(live(sink.state, &targets[3].id).damage, 3);
         assert_eq!(
@@ -241,7 +236,6 @@ mod r7167000_a_forced_attack_counts_as_its_attackers_attack {
         let mut sink = sink_for(&mut state);
         force(&mut sink, &thrice.id, &targets[0].id);
         assert_eq!(live(sink.state, &thrice.id).exertion, exertion(true, false, None));
-        // N − 1 declared attacks left.
         for (made, target) in targets[1..THRICE_ATTACKS as usize].iter().enumerate() {
             assert_eq!(declare(&mut sink, &thrice.id, &target.id), None);
             assert_eq!(
@@ -276,11 +270,8 @@ mod r7167000_a_forced_attack_counts_as_its_attackers_attack {
         let frail = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2)); // 3/3
 
         let mut sink = sink_for(&mut state);
-        // §4.2 step 2: an Evasive Unit is attacked by nothing, forced or not (R3543002).
         force(&mut sink, &barred.id, &evasive.id);
-        // R173: a forced attack is made on an enemy; an ally is passed over.
         force(&mut sink, &ally.id, &barred.id);
-        // R96: the first kills the target, so the second never attacks.
         let attackers = [live(sink.state, &first.id), live(sink.state, &second.id)];
         let at_frail = on_unit(&live(sink.state, &frail.id));
         force_attacks_on(&mut sink, &attackers, &at_frail, None);
@@ -313,12 +304,10 @@ mod r7167000_a_forced_attack_counts_as_its_attackers_attack {
         force(&mut sink, &plain_unit.id, &target.id);
         force(&mut sink, &deft.id, &target.id);
         assert_eq!(forced_declarations(sink.events).len(), 2);
-        // §4.1: one exertion, an attack or a switch: the forced attack took it.
         assert_eq!(
             can_switch(sink.state, &plain_unit.id),
             Some(SPENT_REFUSAL.to_string())
         );
-        // R49: Deft keeps its switch beside its attack.
         assert_eq!(can_switch(sink.state, &deft.id), None);
         assert!(!has_exertion(
             sink.state,
@@ -344,7 +333,6 @@ mod r7167000_a_forced_attack_counts_as_its_attackers_attack {
                 vec![(unit.id.clone(), target.id.clone())]
             );
         }
-        // It spends on the opponent's turn what it would on its controller's own.
         assert_eq!(live(&state, &unit.id).exertion, exertion(true, false, None));
 
         state = act(&state, json!({ "type": "endTurn", "playerId": "p2" }));
