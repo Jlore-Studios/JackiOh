@@ -1127,9 +1127,12 @@ pub const CHAT_CURSOR_FUTURE_MAX_MS: i64 = MS_PER_DAY;
 pub const SHARED_REPLAYS_LIST_MAX: i64 = 50;
 /// R3732000: the most opponents `GET /api/friends/recent` lists, newest first: a screen of rows.
 pub const RECENT_OPPONENTS_MAX: usize = 20;
-/// R3732000: the newest games `GET /api/friends/recent` reads to find them, ranked ones included (then left
-/// out): one bounded query.
+/// R3732000: the games a page of `GET /api/friends/recent`'s read holds, newest first, ranked ones included
+/// (then left out).
 pub const RECENT_OPPONENTS_SCAN: i64 = 50;
+/// R3732000: the most pages of `RECENT_OPPONENTS_SCAN` games `GET /api/friends/recent` reads before it stops
+/// short of `RECENT_OPPONENTS_MAX`: a ranked-heavy history still reaches older unranked games.
+pub const RECENT_OPPONENTS_MAX_PAGES: usize = 4;
 /// B58: how often an open chat panel rereads its conversation while the tab's `/ws/social` is down
 /// (R3214000).
 pub const CHAT_POLL_MS: i64 = 4_000;
