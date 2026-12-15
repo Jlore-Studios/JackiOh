@@ -46837,6 +46837,13 @@
     "7421": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T03:29:14Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard line holds: docs-only reword of one spec paragraph, no engine, AI, multi-crate, migration, or 40-file change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
