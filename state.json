@@ -51777,6 +51777,8 @@
       "suggestion": true
     },
     "7518": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T14:08:55Z",
@@ -51790,8 +51792,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; cat apps/web/src/shell/QueueBanner.tsx; grep -n \\\"queue\\\" apps/web/src/shell/testids.ts\"}\n- Bash: {\"command\": \"cd apps/web/src; sed -n 10,26p shell/testids.ts; sed -n 200,225p routes/GameBanner.tsx; grep -n \\\"messageOf\\\" net/errors.ts | head -3; sed -n 370,460p shell/MenuShell.test.tsx; grep -n \\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7498/apps/web/src; grep -n \\\"reason\\\" routes/GameBanner.tsx | head; sed -n 1,30p net/errors.ts; grep -n \\\"stubServer\\\" -r test/*.ts* | head -3; grep \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7498/apps/web/src; sed -n 60,130p test/stubServer.ts; grep -n \\\"API_UNREACHABLE_MESSAGE\\\" -r --include=*.ts* . | head -8; grep -n \\\"afterEach\\\\|befor\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7498/apps/web/src; sed -n 440,455p lobby/LobbyScreen.test.tsx; sed -n 85,100p net/api.ts; sed -n 80,100p shell/MenuShell.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7498/apps/web/src; python3 - <<'EOF'\\np='shell/QueueBanner.tsx'\\ns=open(p).read()\\ns=s.replace('import { attempt } from \\\"../net/errors.ts\\\";','impor\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7498/apps/web/src; python3 - <<'EOF'\\np='shell/MenuShell.test.tsx'\\ns=open(p).read()\\ns=s.replace('''import { QUEUE_POPULATION_POLL_SECONDS } from \\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7498; pnpm exec eslint apps/web/src/shell 2>&1 | tail -20\", \"timeout\": 300000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7498; cat > .bot-notes.md.new <<'EOF'\\n## State\\n\\nPlan (below in the issue) built: QueueBanner failure line, testid queueFailed, zh-CN entry, tests \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7498/apps/web/src; grep -n \\\"the server answered\\\" -r net/*.ts | head -3; grep -n \\\"function refusal\\\" -A6 test/stubServer.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7498/apps/web/src; python3 - <<'EOF'\\np='shell/MenuShell.test.tsx'\\ns=open(p).read()\\ns=s.replace('{ status: 409, body: { code: \\\"busy\\\", message: \\\"\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the shell queue banner's Cancel says why leaving failed\"} --> Cancel in the shell queue banner now says why leaving failed. On a refused leave the search stays on screen and a line appears next to it. The line reads \"Leaving the queue did not go through\u2026"
       },
       "issue": 7498,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T14:54:25Z",
         "from_run": "49559213721",
         "gates": [
           {
@@ -51915,7 +51920,11 @@
         "source": "build",
         "until": "2026-12-15T15:22:42Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-15T14:52:42Z",
+      "run_id": "pending:11f02ddc-1797346413",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16892108837,
@@ -51933,6 +51942,9 @@
         "provider": "claude-6",
         "run": "49559213721"
       },
+      "started_at": "2026-12-15T14:54:25Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -51946,9 +51958,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T14:46:17Z",
+    "at": "2026-12-15T14:54:25Z",
     "url": "",
-    "what": "review #7515 on claude-4"
+    "what": "review #7518 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-15T14:35:32Z",
