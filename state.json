@@ -73307,7 +73307,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7421": {
+        "at": "2026-12-15T03:18:51Z",
+        "why": "Confirmed on main: AI_DECK_GATED_SETS is empty at crates/ai/src/config.rs:2573 after #5976 yet spec/09-architecture/9.9-practice-ai.md:24 still says the gate holds S++ and omits the FvH and S++ fifths in crates/engine/src/wire/catalog_types.rs:455-456"
+      }
+    },
     "auto_approved": [
       "2026-12-14T03:10:03Z",
       "2026-12-14T03:16:41Z",
