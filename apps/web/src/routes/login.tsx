@@ -1087,8 +1087,7 @@ export default function LoginRoute(): ReactElement {
   return (
     <div className="app-shell auth-screen tavern one-screen">
       <BackLink showWallet={false} title={title} />
-      {/* R7326002: the screen's one region that scrolls holds the board and the footer under it, so the board
-          is always as tall as what it holds and never cuts its last lines off inside its frame. */}
+      {/* R7326002: one scrolling region, so the board never cuts its last lines off */}
       <div className="auth-scroll one-screen__body one-screen__stack">
         {/* Two parts, so a phone held sideways can set them side by side (auth/tavern.css): what is
             going on (the wordmark and every notice) beside the form. Elsewhere they are one column. */}

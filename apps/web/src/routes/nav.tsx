@@ -17,7 +17,6 @@ import "./top-bar.css";
 export const navTestid = {
   back: "nav-back",
   account: "nav-account",
-  /** R7326000: the page header, every menu screen's one top bar. */
   header: "page-header",
 } as const;
 
@@ -38,20 +37,15 @@ export type BackLinkProps = {
   showSettings?: boolean;
   /** The Jlore pill; off on signed-out screens, where a session only lands as the screen leaves. */
   showWallet?: boolean;
-  /**
-   * R7326000: the page-level tools, at the head of the end group before the Jlore pill, where Home's corner
-   * holds the Dev button (R3156000) and the account link: controls that belong to no one screen's content.
-   */
+  /** R7326000: the page-level tools, at the head of the end group, as Home's corner holds them. */
   tools?: ReactNode;
 };
 
 /**
  * The page header (R7326000), every menu screen's one top bar, in R3218000's layout (routes/top-bar.css): Back,
- * the title and the screen's own actions, a flexible spacer, then the end group (the page-level tools, the Jlore
- * pill, Friends, language, the gear), the gear always last. Inside the menus' shell (R3728000, R3728002) a screen
- * its navigation reaches (Home, Play, Collection, Shop, Friends' page) has nowhere to go back to and draws no
- * Back, Friends is the shell's navigation's and the inbox's bell (R3729002) stands after the pill, and the bar ends
- * with the shell's status row, under the rest. Uses `navigate`, not history, so direct links stay in the app.
+ * the title and actions, a spacer, then the end group, the gear always last. Inside the menus' shell (R3728000,
+ * R3728002) a destination draws no Back and the inbox's bell (R3729002) stands after the pill. Uses `navigate`,
+ * not history, so direct links stay in the app.
  */
 export function BackLink({
   to = paths.landing,
@@ -67,7 +61,7 @@ export function BackLink({
 }: BackLinkProps): ReactElement {
   useLocale();
   const shell = useMenuShell();
-  // R7326000: the shell's navigation already holds this screen; a Back beside it would only repeat Home.
+  // R7326000: the shell's navigation already holds this screen.
   const back = shell?.destination !== true;
   return (
     <nav className="row screen-nav" data-testid={navTestid.header}>
@@ -98,9 +92,8 @@ export function BackLink({
       )}
       {showSettings ? (
         <div className="screen-nav__end">
-          {/* R7327000: a dev account's Dev button, the shell's, first on a signed-in screen. */}
+          {/* R7327000 */}
           {showWallet ? shell?.dev : null}
-          {/* R7326000: the page-level tools' slot, first after it in the end group, as Home's corner holds them. */}
           {tools}
           {showWallet && onPress === undefined ? <JlorePill /> : null}
           {/* R3729002: the inbox's bell, after the pill, inside the shell, where Friends is the rail's; off the

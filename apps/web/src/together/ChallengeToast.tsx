@@ -6,7 +6,7 @@
 // once the engine is in (#778). Accept joins the room by its code, which accepts the challenge (B49), in one
 // press (R1831000); unsaved work asks first (R1754000). A refused join shows the server's words and "Open in
 // lobby" (R3730006). R3729002: Later, the card's ✕, hides the toast alone; the challenge stays in the inbox.
-// R7325000: each is a card of the one stack, and so is an answer the server refused, an error with its ✕.
+// R7325000: each, and a refused answer, is a card of the one stack.
 //
 // AN OUTGOING CHALLENGE is followed: the challenger's game starts when the friend joins, wherever they are,
 // so while one is open (`follow.ts`) each read asks `/api/auth/me` for a live game (R765).

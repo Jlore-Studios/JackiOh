@@ -1,7 +1,5 @@
-// R2119000: a held deletion's toast (`hold.ts`), a card of the one stack (R7325000): what went, Undo, and its ✕,
-// which lets the deletion go at once. A status, so nothing takes the focus and Undo is reached by the keyboard; under
-// Reduce motion (the media query or the settings switch) it appears, not slides in (`toast/Toast.tsx`). It waits for
-// its window (`UNDO_WINDOW_MS`), which the hold keeps, not the toast.
+// R2119000: a held deletion's toast (`hold.ts`), a card of the one stack (R7325000); the hold, not the toast, keeps
+// its window (`UNDO_WINDOW_MS`).
 
 import type { ReactElement } from "react";
 

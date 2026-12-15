@@ -10,9 +10,7 @@
 // phone held upright a field card's Activate control and keyword marks stand in its zone's corner
 // (`FieldBadges.tsx`) and the match bar rides the top strip (`Game.tsx`). Both read the
 // `MediaQueryList` `mediaQuery.ts` keeps per query (#6062), asked afresh when a test swaps `matchMedia`.
-//
-// R7329001: `useTurnPlate` is the same for the turn plate's block (`TURN_PLATE_QUERY`): where the plate says whose
-// turn it is, End turn names no turn.
+// R7329001: `useTurnPlate` is the same for the turn plate's block (`TURN_PLATE_QUERY`).
 
 import { useSyncExternalStore } from "react";
 
@@ -53,7 +51,7 @@ export function usePhonePortrait(): boolean {
   return useSyncExternalStore(subscribePortrait, isPortrait, () => false);
 }
 
-/** R7329001: whether board.css draws the turn plate now (`TURN_PLATE_QUERY`), kept current by the media query's `change` event. */
+/** R7329001: whether board.css draws the turn plate now. */
 export function useTurnPlate(): boolean {
   return useSyncExternalStore(subscribePlate, isPlate, () => false);
 }

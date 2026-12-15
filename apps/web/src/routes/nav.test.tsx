@@ -1,8 +1,7 @@
 // R3218000: BackLink's DOM is the top bar's one layout, in the order routes/top-bar.css draws it: Back, the
 // line (the screen's title, then its extras), the end group (the Jlore pill, Friends, language, the gear), and
 // inside the menus' shell its status row (R3728002), Friends being the shell's navigation's (R3728000) and the
-// inbox's bell (R3729002) standing after the pill. R7326000: it is every menu screen's one page header, with no
-// Back on a screen the shell's navigation holds and the page-level tools first in the end group. jsdom ignores
+// inbox's bell (R3729002) standing after the pill. R7326000: every menu screen's one page header. jsdom ignores
 // the cascade, so top-bar.test.ts proves the sheet and e2e spec 46 the drawn geometry.
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";

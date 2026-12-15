@@ -264,8 +264,7 @@ describe("R3728000 the shell's widths and insets", () => {
     expect(block(css, ".menu-shell")).toContain("--shell-start: 0px;");
     expect(block(css, ".menu-shell")).toContain("--shell-bottom: 0px;");
 
-    // R7325000: the deck builder's status line and the undo toast left their own fixed rules (R3728000's 16 px
-    // above the bar, R3734001's centring on the pool) for the one stack's.
+    // R7325000: the deck builder's status line and the undo toast have no fixed rules of their own.
     for (const file of ["game/deckbuilder/deckbuilder.css", "game/deckbuilder/workshop.css"]) {
       expect(sheet(file), file).not.toContain(".db-deck-status");
     }
@@ -273,10 +272,10 @@ describe("R3728000 the shell's widths and insets", () => {
     const toasts = sheet("toast/toast.css");
     const phone = toasts.indexOf(`@media ${upTo("phone")} {`);
     expect(phone).toBeGreaterThan(0);
-    // The stack is drawn beside the shell, so it reads the bar's own height and the inset under it.
+    // Above the tab bar and the inset under it.
     const shelled = block(toasts, 'body:has(.menu-shell:not([data-board])) .toast-host[data-scope="window"]', phone);
     expect(shelled).toContain("calc(var(--shell-tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--space-4))");
-    // Or above a screen's own bar there (the lobby's answers, stack.ts's `keepToastsClear`).
+    // Or above a screen's own bar (`keepToastsClear`).
     expect(shelled).toContain("calc(var(--toast-clear-bottom, 0px) + var(--space-4))");
     // Over the bar's layer, so nothing under it takes a card's taps, and under a dialog's.
     const layers = sheet("surfaces.css");

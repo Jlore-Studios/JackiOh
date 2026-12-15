@@ -1,8 +1,5 @@
-// R7326000 (#7326): every menu screen has one page header, BackLink's bar (routes/nav.tsx), in one order: Back
-// where there is somewhere to go back to, the title and the screen's own actions, then the page-level tools, the
-// Jlore pill, the bell, language and the gear. Driven through `App` with a stubbed server, signed in, over every
-// path the menus' shell holds; jsdom ignores the cascade, so the sheets are read here and e2e spec 46 measures
-// the drawn bar.
+// R7326000 (#7326): every menu screen has one page header, BackLink's bar (routes/nav.tsx), in one order. jsdom
+// ignores the cascade, so the sheets are read here and e2e spec 46 measures the drawn bar.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -32,13 +29,10 @@ function block(css: string, selector: string, from = 0): string {
   return css.slice(css.indexOf("{", start) + 1, css.indexOf("}", start));
 }
 
-/** The screens whose bar is not BackLink's: Home's corner (routes/landing.tsx), which holds the same end group. */
+/** The screens whose bar is not BackLink's: Home's corner (routes/landing.tsx). */
 const OWN_CORNER: readonly string[] = [paths.landing];
 
-/**
- * Left out of the walk: the Almanac parses the whole catalog as it mounts, three quarters of the walk's time alone.
- * Its bar is BackLink's with Back (almanac.test.tsx, R630), and it is no destination of the navigation.
- */
+/** Left out of the walk, which the Almanac's catalog would slow; almanac.test.tsx checks its bar (R630). */
 const WALK_SKIPS: Readonly<Record<string, string>> = {
   almanac: "the Almanac's catalog",
   almanacCard: "the Almanac's catalog",

@@ -61,10 +61,7 @@ function sweepWords(sweep: SweepStanding): string {
   }
 }
 
-/**
- * R6823000: what lowered a card's AI competence, for a title: its complexity level and the sweep's verdict with the
- * points each took; the plain meaning alone for a definition with no figure.
- */
+/** R6823000: what lowered a card's AI competence, for a title. */
 export function competenceTitle(competence: AiCompetence | null): string {
   return competence === null
     ? t("AI competence: how well the AI can be expected to use this card, 100% for a plain unit.")
@@ -79,7 +76,7 @@ export function competenceTitle(competence: AiCompetence | null): string {
       );
 }
 
-/** R6823000: the figure as a percentage, "—" for a definition with no figure (a fused or crafted one). */
+/** R6823000: the figure as a percentage, "—" for none. */
 export function competenceText(competence: AiCompetence | null): string {
   return competence === null ? "—" : `${formatNumber(competence.percent)}%`;
 }

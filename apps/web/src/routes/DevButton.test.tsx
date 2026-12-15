@@ -1,6 +1,5 @@
-// R3156000 (#3156): the Dev button, a dev account's door to the Dev tools on a computer; R7327000: in the
-// top bar of every menu screen, made once by the menus' shell. jsdom has no media queries, so each test
-// answers `DEV_PANEL_HIDDEN_QUERY` itself.
+// R3156000 (#3156): the Dev button; R7327000: in every menu screen's top bar. jsdom has no media queries, so each
+// test answers `DEV_PANEL_HIDDEN_QUERY` itself.
 
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

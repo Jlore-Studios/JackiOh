@@ -1499,8 +1499,7 @@ describe("B33 starting renders the game with no HUD above the board", () => {
     const indicator = await screen.findByTestId(T.thinking);
     expect(indicator).toHaveAttribute("role", "status");
     expect(indicator).toHaveTextContent("AI is thinking…");
-    // R7329000: the indicator is the turn plate's last line, under whose turn it is, not a second box in the
-    // control bar's status row; the plate's turn words stay out of the accessibility tree, the live region does not.
+    // R7329000: the turn plate's last line, not a second box in the status row.
     expect(indicator.closest(".control-bar")).not.toBeNull();
     expect(indicator.closest(".turn-plate-note")?.parentElement).toHaveClass("turn-plate");
     expect(indicator.closest(".board-status")).toBeNull();

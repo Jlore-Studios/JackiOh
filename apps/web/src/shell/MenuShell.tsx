@@ -6,9 +6,7 @@
 //   Tab reaches the screen's Back before the navigation.
 // - R3728001: Friends opens the friends panel as a drawer.
 // - R3728002: the status row: the live game, else this tab's queue search (R3729001, on every menu screen).
-// - R7327000: the Dev button (R3156000), made here once for every menu screen and placed by its top bar.
-// - R7326000: a screen the navigation holds (`SHELL_DESTINATIONS`) tells its page header to draw no Back.
-// - R7326001: practice's setup is a menu too, its game a board that takes the navigation away.
+// - R7327000: the Dev button (R3156000), made once here. R7326000: a destination's header draws no Back.
 //
 // Rule 7: nothing here is a rule; the server still refuses whatever it would.
 
@@ -34,16 +32,10 @@ export { menuShellTestid };
 
 const DEV_SCREENS: readonly string[] = [paths.hotseat, paths.duosDev, paths.fxGallery];
 
-/**
- * R7326001: the board paths whose screen is a menu until a game starts on it, so the shell holds them and a
- * board drawn there takes its navigation away (`game/boardShown.ts`), as a replay's or a dungeon fight's does.
- */
+/** R7326001: board paths that are a menu until a game starts (`game/boardShown.ts`). */
 const MENU_BOARD_PATHS: readonly string[] = [paths.practice];
 
-/**
- * R7326000: the screens the navigation holds, Home, Play, Collection and Shop, and Friends' page (the Friends
- * item's link, or the page its drawer leads to). Their page header draws no Back: the navigation is the way on.
- */
+/** R7326000: the screens the navigation holds, whose page header draws no Back. */
 export const SHELL_DESTINATIONS: readonly string[] = [paths.landing, paths.play, paths.collection, paths.shop, paths.together];
 
 /** R3728000: whether the screen at `path` is a menu, drawn inside the shell. */
@@ -168,7 +160,7 @@ export function MenuShell({ path, children }: { path: string; children: ReactNod
   const token = account.kind === "ready" ? account.token : null;
   // A board on screen owns it: its rail's bar gets no status row.
   const status = board ? null : <ShellStatus game={game} queued={queued} token={token} path={path} />;
-  // R7327000: the Dev tools' door, for a dev account on a computer (DevButton decides), gone with the status row.
+  // DevButton decides who sees it.
   const dev = board ? null : <DevButton account={account} />;
   const destination = !board && SHELL_DESTINATIONS.includes(path);
 

@@ -64,7 +64,7 @@ import {
   type Holder,
 } from "./workshop.ts";
 
-/** How long the status line shows what the last add, removal or refusal did: an echo of the player's own act (R7325000). */
+/** How long the status line shows what the last add, removal or refusal did (R7325000). */
 export const DECK_STATUS_MS = TOAST_ECHO_MS;
 
 /** What the status line says once a deck reaches `DECK_SIZE` and the server has it (R256). */
@@ -526,8 +526,7 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
           virtual
         />
       </div>
-      {/* R7325000: what the last add, removal or refusal did, a card of the one stack that takes no pointer, so a
-          phone deep in the pool still sees it and it never covers a card; gone after `DECK_STATUS_MS`. */}
+      {/* R7325000: a card of the one stack that takes no pointer */}
       {shown === null ? null : <Toast kind="status" testid={DECK_STATUS} title={shown} />}
     </section>
   );

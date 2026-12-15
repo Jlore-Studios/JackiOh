@@ -1,18 +1,6 @@
-// R7325000: the one toast stack. Every toast the client draws is a card (`Toast.tsx`) in one stack: the window's, at
-// its foot on the end side inside the safe-area insets, on `--z-toast` under every dialog (toast.css). A dialog that
-// raises a toast of its own (the friends drawer's Undo) holds a stack of the same kind inside it (`ToastScope`), so
-// the card is over its scrim and in its Tab order.
-//
-// A stack is plain DOM, made once and kept: each card is portalled into a slot of its own, and a new slot goes
-// first, so the newest is on top and a card already shown never moves when another arrives. Only the newest
-// `TOAST_STACK_MAX` show (`TOAST_STACK_MAX_PHONE` on a phone); the rest wait behind them, counted on a line under
-// the stack, and show as those go. While a board is shown the window's stack waits whole (R4039001 held the feed's
-// toast so; it would cover the hand, End turn and the field) and shows again once the board goes. A card's own
-// timeout runs only while it is shown.
-//
-// A screen whose own answers may lie where the stack rests keeps the stack clear of them (`keepToastsClear`): while
-// they do, the stack sits above a sticky answer bar (the lobby's Leave, Ready and Start) or, over `tablet`, beside an
-// editor's column at the end side (the deck editor's), so a card never lies over Start or Delete deck.
+// R7325000: the one toast stack, the window's or a dialog's own (`ToastScope`, over its scrim). Plain DOM: each card
+// is portalled into a slot, the newest first, so a shown card never moves; past the cap the rest wait, counted. The
+// window's stack waits whole while a board is shown (R4039001), and keeps clear of a screen's answers.
 
 import { upTo } from "../breakpoints.ts";
 import { boardShownNow, onBoardShown } from "../game/boardShown.ts";
@@ -23,10 +11,9 @@ import { toastTestid } from "./testids.ts";
 /** How many cards a stack shows at once; the older wait behind them. */
 export const TOAST_STACK_MAX = 3;
 
-/** As many on a phone, where the stack takes the window's width: two keep its lower half for the screen. */
+/** On a phone two keep the screen's lower half clear. */
 export const TOAST_STACK_MAX_PHONE = 2;
 
-/** The phone's width (breakpoints.ts), where the stack shows `TOAST_STACK_MAX_PHONE`. */
 const PHONE_QUERY = upTo("phone");
 
 /** How many cards a stack shows now. */
@@ -53,7 +40,7 @@ export type ToastStack = {
   readonly scope: ToastScopeKind;
   /** The host: placed by toast.css, `data-scope` its kind. */
   readonly host: HTMLElement;
-  /** The slots, newest first; a polite live region, there before any card, so each card put in it is read out. */
+  /** The slots, newest first: a live region from the start, so each card is read out. */
   readonly list: HTMLElement;
   /** How many wait behind the shown cards, when any do. */
   readonly more: HTMLElement;
@@ -68,7 +55,7 @@ function emit(): void {
   for (const listener of [...listeners]) listener();
 }
 
-/** Each time any stack changes: a card opens or goes, the cap or a board hides or shows one. */
+/** Each time any stack changes. */
 export function onToastStacks(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
@@ -117,8 +104,7 @@ export function windowToastStack(): ToastStack {
 
 /** A card's slot, first in `stack`. */
 export function openSlot(stack: ToastStack, slot: HTMLElement): void {
-  // The window's stack stays the page's last element (a dialog's portal may have come after it), so its cards are
-  // the last stops of the Tab order; a focused card keeps the focus through the move.
+  // Stay the page's last element, the end of the Tab order, keeping the focus through the move.
   if (stack.scope === "window" && stack.host.parentElement === document.body && document.body.lastElementChild !== stack.host) {
     const focused = document.activeElement;
     document.body.append(stack.host);
@@ -171,11 +157,7 @@ function measureSoon(): void {
   });
 }
 
-/**
- * Keeps the window's stack clear of `element` while it is in the page and lies where the stack rests: above it
- * (`bottom`, a sticky answer bar) or beside it (`end`, an editor's end column, over `tablet` only); answers the
- * function that lets go.
- */
+/** Keeps the window's stack clear of `element` (above or beside it) while they overlap; answers the release. */
 export function keepToastsClear(element: Element, side: ToastClearSide): () => void {
   if (clear.size === 0) {
     window.addEventListener("resize", measureSoon, { passive: true });
