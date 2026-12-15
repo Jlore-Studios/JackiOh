@@ -542,8 +542,7 @@ mod r979000_a_stack_unit_on_a_full_row_probes_its_stack_zone {
     }
 }
 
-/// R979000: `why_hand_card_unplayable` says nothing for a card a play lists, whatever step of the order it
-/// passes on the way: a paid Tribute (§6.3), a chosen mode (R81).
+/// R979000: a playable card has no refusal, past a paid Tribute (§6.3) or a chosen mode (R81).
 mod r979000_a_playable_card_says_nothing {
     use super::*;
     use jackioh_engine::play_choices::why_hand_card_unplayable;

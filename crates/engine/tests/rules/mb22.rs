@@ -1431,8 +1431,7 @@ mod r113_a_question_mid_attack_summon_owes_the_rest {
     }
 }
 
-/// R1200: rebuilding a stripped play under a Mayor, the last `target` declaration draws within its own
-/// bounds, as `subsets_for` lists it: from its min up to its max.
+/// R1200: a Mayor's rebuilt play draws its last `target` within that declaration's bounds.
 #[test]
 fn r1200_the_last_target_declaration_draws_from_its_min_up_to_its_max() {
     let mut state = playing("mb22-tricky");
@@ -1463,8 +1462,7 @@ fn r1200_the_last_target_declaration_draws_from_its_min_up_to_its_max() {
     );
 }
 
-/// R1200: a hand pick given before a drawn `target` declaration stands as its slice of the given picks, and
-/// the draw comes after it.
+/// R1200: a hand pick before a drawn `target` keeps its slice; the draw follows it.
 #[test]
 fn r1200_a_given_pick_before_a_drawn_target_keeps_its_slice() {
     let mut state = playing("mb22-tricky");
