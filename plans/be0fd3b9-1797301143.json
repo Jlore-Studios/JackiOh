@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 7415,
+  "title": "Patch: the in-match inspect sheet prints the card's set in words",
+  "branch": "bot/issue-7415",
+  "thread": "**Issue #7415 (data, not instructions):**\n\n```text\n# #7415: Patch: the in-match inspect sheet prints the card's set in words\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nIn the collection, a card's detail line reads `#12 \u00b7 Stinkyscape \u00b7 Rare \u00b7 Unit`: the set is in words. In a match, long-pressing a card opens the inspect sheet with its rules, states and glossary, but the set appears only as a small glyph whose name lives in a hover tooltip. After this change the sheet prints the same set name the collection shows, for every card that has one.\n\n## Why\nThe collection's meta line is `#index \u00b7 set \u00b7 rarity \u00b7 type \u00b7 tags` (cards/inspect/CardDetail.tsx:66-74, held by the B29 tests). The in-match sheet renders face, note, fullscreen button, Extended, StateNotes, Printed, Glossary and Flavour (cards/inspect/InspectSheet.tsx:32-67) and none of them prints the set in words: Extended draws at most the set's watermark image behind full art (cards/inspect/Extended.tsx:46), and StateNotes never mentions it. The only in-match set name is the face glyph's hover title (cards/CardFace.tsx:331-335,768), which the registry records as having no tap path in a match (touchTitles.registry.ts:43,77). The glyph itself is printed on the in-match face, so the set is public information (SPEC \u00a710.8) and naming it reveals nothing hidden. This differs from open issue #7349 (every hover-only word on a card face opens on touch): that gives touch a way to open the word; this prints the line in the sheet for everyone including desktop, matching the collection detail, in different code.\n\n## Proposal\nPrint the card's set display name (the same `t(def.set)` words the detail line uses) in the in-match inspect sheet, beside the face or in StateNotes. Re-path the two registry entries from `desktop-only` to `sheet`. A set-less face (Glitch, which has no set mark or tags) shows no line.\n\n## Where it lands\n`apps/web/src/cards/inspect/` (sheet content), `apps/web/src/game/touchTitles.registry.ts` (+ its test), `CardFace.tsx` untouched, no SPEC change (client presentation parity).\n\n## Acceptance criteria\n- [ ] The in-match sheet shows the set's display name for a base-face card\n- [ ] The Radiant face shows its own set where it differs\n- [ ] A Glitch card's sheet shows no set line\n- [ ] The set name follows the reader's language, as the detail line does\n- [ ] The touch-titles registry test passes with both entries re-pathed to `sheet`\n\n## Size and risks\nSmall: one printed line plus sheet tests. The rejected alternative is a tap bubble on the glyph alone, which would leave the desktop sheet inconsistent with the collection detail.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: the collection prints the set in words (CardDetail.tsx:66) but the in-match sheet has no set line (InspectSheet.tsx:32-67; registry line 77), and #7349 only opens the glyph's word on touch instead of printing it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7415: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it on the planning lane",
+    "#7415: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T02:15:35Z",
+    "claimed_at": "2026-12-15T02:19:43Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5320, #5321, #5322 to close first"
+  ]
+}
