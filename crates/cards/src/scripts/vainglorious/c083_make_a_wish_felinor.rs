@@ -80,6 +80,42 @@ mod tests {
         check(true);
     }
 
+    /// R5865605: its Start of turn, run on the state as it stands, adds the first card of the ranking that
+    /// state gives, and only that card.
+    fn adds_the_top_of_the_ranking(radiant: bool) {
+        let mut s = board(radiant);
+        let ranked = rank_perfect_hand(
+            s.state(),
+            P1,
+            RankPerfectHandOptions { radiant: Some(radiant), self_def_id: Some(ID.to_string()) },
+        );
+        let top = ranked.first().expect("a perfect card").def.id.clone();
+        let scripts = super::script();
+        let face = if radiant { scripts.radiant } else { scripts.base };
+        let wish = face.start_of_turn.expect("its Start of turn");
+        let before: Vec<String> = s.hand(P1).iter().map(|card| card.id.clone()).collect();
+        let resolve = Effect::new("probe", move |ctx| {
+            for effect in wish(ctx) {
+                (effect.apply)(ctx);
+            }
+        });
+        run_as(&mut s, resolve, P1);
+        let arrived: Vec<CardInstance> = s.hand(P1).into_iter().filter(|card| !before.contains(&card.id)).collect();
+        assert_eq!(arrived.len(), 1, "one card added");
+        assert_eq!(arrived[0].def_id, top, "the top of the ranking");
+        assert_eq!(arrived[0].radiant, radiant);
+    }
+
+    #[test]
+    fn r5865605_base_the_card_added_is_the_top_of_the_ranking() {
+        adds_the_top_of_the_ranking(false);
+    }
+
+    #[test]
+    fn r5865605_radiant_the_card_added_is_the_top_of_the_radiant_ranking() {
+        adds_the_top_of_the_ranking(true);
+    }
+
     #[test]
     fn r5865605_nothing_on_the_opponents_turn() {
         let mut s = board(false);

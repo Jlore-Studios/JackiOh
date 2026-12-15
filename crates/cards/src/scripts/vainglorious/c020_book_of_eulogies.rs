@@ -1,6 +1,6 @@
 //! SPEC §8.16 VG #20 Book of Eulogies (R5865100, R5865601).
 //! Aura (§10.4 layer 5, R12): its controller's Units gain the declared `attack`. Whenever one attacks,
-//! declared or forced (`attackDeclared`, R5865601), their hero is healed the declared `heal`.
+//! declared or forced, each Windfury attack counted (`attackDeclared`, R5865601), their hero is healed `heal`.
 
 use jackioh_engine::effects::heal;
 use jackioh_engine::prelude::*;
@@ -96,6 +96,41 @@ mod tests {
     #[test]
     fn r5865601_radiant_units_have_2_attack_and_each_attack_heals_your_hero_6() {
         check(true, 2, 6);
+    }
+
+    /// VG #25 Tornado Trigger: its Activate makes a Unit of yours attack 3 times (forced, R53).
+    const TORNADO: &str = "vainglorious-025";
+    const WINDFURY: &str = "stand-in (0) 1/30 Windfury";
+
+    fn heals_per_attack(s: &Scenario) -> usize {
+        s.events_of(GameEventType::AttackDeclared).len()
+    }
+
+    #[test]
+    fn r5865601_each_windfury_attack_and_each_forced_attack_heals() {
+        let mut s = scenario(json!({
+            "seed": "book-windfury-forced",
+            "p1": {
+                "backrow": [
+                    { "def": ID, "faceUp": true, "lane": 1 },
+                    { "def": TORNADO, "faceUp": true, "lane": 2 },
+                ],
+                "field": [{ "def": WINDFURY, "lane": 1 }],
+                "hand": [FILLER],
+                "library": filler(4),
+                "health": START,
+            },
+            "p2": { "field": [{ "def": WALL, "lane": 1 }], "hand": [FILLER], "library": filler(4) },
+        }));
+        let mine = s.unit_at(P1, 1).id;
+        let wall = s.unit_at(P2, 1).id;
+        s.attack(&mine, &wall);
+        s.attack(&mine, &wall);
+        assert_eq!(heals_per_attack(&s), 2, "Windfury's two attacks");
+        s.expect_health(P1, START + 2 * 2);
+        s.activate(TORNADO, json!({ "targets": [{ "pick": "instance", "instanceId": mine }] }));
+        assert_eq!(heals_per_attack(&s), 2 + 3, "and Tornado Trigger's three forced attacks");
+        s.expect_health(P1, START + 5 * 2);
     }
 
     #[test]

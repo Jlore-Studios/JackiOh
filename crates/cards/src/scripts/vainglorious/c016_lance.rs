@@ -41,6 +41,8 @@ mod tests {
 
     /// VG #27 Lucky Strike: a Power-Item Field Spell.
     const POWER_ITEM: &str = "vainglorious-027";
+    /// VG #55 Shatterglass: a Crystal-Item Field Spell.
+    const CRYSTAL_ITEM: &str = "vainglorious-055";
     /// VG #15 Sprint Boots: a Utility-Item.
     const UTILITY_ITEM: &str = "vainglorious-015";
     const SPELL: &str = "stand-in (0) Spell";
@@ -76,6 +78,40 @@ mod tests {
         #[test]
         fn r5865600_an_enemy_power_item_allures_it_for_the_opponent() {
             r5865600_check(false);
+        }
+
+        #[test]
+        fn r5865600_an_enemy_crystal_item_allures_it_for_the_opponent() {
+            let mut s = board(false, json!([CRYSTAL_ITEM, FILLER]));
+            s.end_turn();
+            s.play(CRYSTAL_ITEM, json!({}));
+            assert_eq!(lance_controller(&s), P1, "Allured, not yet taken");
+            s.end_turn();
+            s.end_turn();
+            assert_eq!(lance_controller(&s), P2);
+        }
+
+        #[test]
+        fn r5865600_once_stolen_its_first_controllers_power_item_allures_it_back() {
+            let mut s = scenario(json!({
+                "p1": {
+                    "field": [{ "def": ID, "lane": 1 }],
+                    "hand": [POWER_ITEM, FILLER],
+                    "library": filler(8),
+                    "mana": 10,
+                },
+                "p2": { "hand": [POWER_ITEM, FILLER], "library": filler(8), "mana": 10 },
+            }));
+            s.end_turn();
+            s.play(POWER_ITEM, json!({}));
+            s.end_turn();
+            s.end_turn();
+            assert_eq!(lance_controller(&s), P2, "taken by the opponent");
+            s.end_turn();
+            s.play(POWER_ITEM, json!({}));
+            s.end_turn();
+            s.end_turn();
+            assert_eq!(lance_controller(&s), P1, "Allured back by its first controller");
         }
 
         #[test]
