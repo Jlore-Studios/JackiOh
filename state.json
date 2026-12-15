@@ -52145,6 +52145,23 @@
       "suggestion": true,
       "taken_asks": []
     },
+    "7546": {
+      "action": "plan",
+      "asks": [],
+      "in_lane": true,
+      "kind": "build",
+      "live": "planning",
+      "owner": "claude-1",
+      "owner_since": "2026-12-15T18:06:13Z",
+      "owner_why": "it plans it",
+      "pending_request": false,
+      "provider": "claude-1",
+      "run_id": "pending:3c8af008-1797357933",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-15T18:06:13Z",
+      "stop_requested": false,
+      "taken_asks": []
+    },
     "7547": {
       "action": "review",
       "asks": [],
@@ -52519,9 +52536,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T18:05:14Z",
+    "at": "2026-12-15T18:06:13Z",
     "url": "",
-    "what": "review #7548 on claude-3"
+    "what": "plan #7546 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-15T17:39:19Z",
