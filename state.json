@@ -54146,6 +54146,9 @@
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-15T21:49:57Z",
+      "requeued": {
+        "5153f8cdc2070fa3f64fa75288e88f9db750a2b8": "cdfa9d393710d1d019604e47d7919f0526829fa5"
+      },
       "run_id": "49656313783",
       "runs_on": "ubuntu-latest",
       "session": {
