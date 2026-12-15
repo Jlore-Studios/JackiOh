@@ -49276,9 +49276,11 @@
         "by": "`claude` (strong)",
         "sha": "500e58c686a92cc382236209e606024e1075c1ce"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T21:52:02Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-15T23:00:29Z",
         "family": "claude",
@@ -49288,6 +49290,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"git diff 31d1b17c56beb7dce4e6ea89c645486210ad5585...HEAD; cat .bot-notes.md 2>/dev/null | head -30\"}\n- Grep: {\"pattern\": \"comment density|ceiling\", \"path\": \"/home/runner/work/_temp/work/item-7582/crates/tools/src\", \"output_mode\": \"files_with_matches\"}\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -5; git stash list | head -0; git show 31d1b17c5:crates/server/src/api/cors.rs | sed -n 36,56p\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/src/api/cors.rs'\\ns=open(p).read()\\na=s.index(\\\"/// The one home of origin\\\")\\nb=s.index(\\\"pub fn is_origin_allowed\\\")\\nnew='''/// `http://localhost:5\u2026\n- Bash: {\"command\": \"git diff 31d1b17c5 --stat; git diff 31d1b17c5 -- crates/server/src/api/cors.rs | grep '^[+-]' | grep '//'\"}\n- said: Comments in src are now smaller than the base. Run the check (the earlier one is still running; wait for it, then rerun).\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7582/c6a9c26c-f339-4b33-a78b-66fd87a55a31/tasks/bo0lel994.output | tail\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-7582/c6a9c26c-f339-4b33-a78b-66fd87a55a31/tasks/bo0lel994.output tail. To wait for a condition, \u2026\n- Monitor: {\"command\": \"until ! pgrep -f \\\"jackioh comments check\\\" >/dev/null; do sleep 3; done; echo done\", \"timeout_ms\": \"600000\", \"description\": \"wait for comments check\"}\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"until ! pgrep -f \\\"jackioh comments check\\\" >/dev/null; do sleep 3; done; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7582/c6a9c26c-f339-4b33-a78b-66fd87a55a31/tasks/bo0lel994\u2026\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -5; echo exit=${PIPESTATUS[0]}\", \"timeout\": 600000}\n- said: Comments check passes. Now the other proofs.\n- Bash: {\"command\": \"cargo fmt --check && cargo test -p jackioh-server --test server cors 2>&1 | tail -8; cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -3\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one origin normalization in the CORS layer\"} --> ## What changed `crates/server/src/api/cors.rs` now has one private helper, `stripped_origin(&str) -> &str`, which trims the value and then trims trailing `/`. Both callers use it: - `canonical_origin` re\u2026"
       },
+      "interruptions": 0,
       "issue": 7582,
       "kind": "review",
       "live": "reviewing",
