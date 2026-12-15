@@ -51656,6 +51656,13 @@
     "7516": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T15:04:57Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "medium for the rest: two client ack handlers plus their tests, no engine rules, AI, cross-crate design, migration, or 40-file change"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
