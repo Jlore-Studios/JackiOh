@@ -388,7 +388,7 @@ mod tests {
         let s = ballad_after([DISCORD_NOTE, DISCORD_NOTE, DISCORD_NOTE]);
         let enemies: Vec<CardInstance> =
             s.state().players[P2].units.iter().flatten().filter_map(|pile| pile.first().cloned()).collect();
-        assert_eq!(enemies.len(), 2);
+        assert_eq!(enemies.len(), 1, "the 4/4 fell to the three Discord Notes");
         for unit in &enemies {
             assert!(unit.slumber.is_some(), "{} Dormant", unit.id);
         }
