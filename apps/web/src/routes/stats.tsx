@@ -148,6 +148,11 @@ function gamesParen(games: number): string {
   return games === 1 ? t("({games} game)", { games: formatNumber(games) }) : t("({games} games)", { games: formatNumber(games) });
 }
 
+/** R711000: the players pager's label, the page grouped as every other amount the client prints. */
+export function playersPageLabel(page: number): string {
+  return t("Page {page}", { page: formatNumber(page) });
+}
+
 /** A card's name as the reader reads it: the catalog's Chinese for a reader of Chinese, else the server's own. */
 function shownName(id: string, name: string): string {
   return drawnInChinese(false) ? chineseName(id, name, catalog()[id]) : name;
@@ -2912,7 +2917,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                 >
                   {t("Previous page")}
                 </button>
-                <span className="stats-pager-page">{t("Page {page}", { page: playerPage })}</span>
+                <span className="stats-pager-page">{playersPageLabel(playerPage)}</span>
                 <button
                   type="button"
                   className="stats-pager-btn"

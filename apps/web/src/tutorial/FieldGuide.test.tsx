@@ -11,10 +11,11 @@ import { LANES } from "../game/contract.ts";
 import { PRACTICE_IDLE_STATE, type PracticeControllerState } from "../practice/controller.ts";
 import type { PracticeSnapshot } from "../practice/protocol.ts";
 import { baseView, card, emptySide, resetIds } from "../test/fixtures.ts";
+import { formatNumber, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { Coach } from "./Coach.tsx";
 import type { LessonScript } from "./coach.ts";
 import { FIELD_GUIDE } from "./discoveries.ts";
-import { FieldGuideButton } from "./FieldGuide.tsx";
+import { FieldGuideButton, fieldGuideLabel } from "./FieldGuide.tsx";
 import { __resetTutorialProgressForTests, markFound, readTutorialProgress } from "./progress.ts";
 import { moment } from "./steps.ts";
 import { tutorialTestid } from "./testids.ts";
@@ -178,5 +179,16 @@ describe("R2205002 the Field guide", () => {
     expect(screen.getByTestId(tutorialTestid.fieldGuideEntry("cry"))).toHaveAttribute("data-found", "true");
     fireEvent.click(screen.getByTestId(tutorialTestid.fieldGuideClose));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("R711000 grouped amounts", () => {
+  afterEach(resetLocaleForTests);
+
+  it("R711000 the Field guide button count reads grouped", async () => {
+    expect(fieldGuideLabel(1, FIELD_GUIDE.length)).toBe(`Field guide 1/${FIELD_GUIDE.length}`);
+    await setLocale("zh-CN");
+    expect(fieldGuideLabel(1200, 1200)).toBe(`图鉴 ${formatNumber(1200)}/${formatNumber(1200)}`);
+    expect(fieldGuideLabel(1200, 1200)).not.toContain("1200");
   });
 });

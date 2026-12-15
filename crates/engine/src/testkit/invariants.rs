@@ -3130,12 +3130,16 @@ pub fn concealed_copy_findings(state: &GameState, viewer: PlayerId) -> Vec<Strin
     found
 }
 
-/// I25 (R3554000): no `play` in `legal` names a zone in an open Black Hole's lane, either side; one finding per
-/// card and zone. Reads `state.black_hole` and the listing only.
-pub fn hole_play_findings(state: &GameState, viewer: PlayerId, legal: &[ActionBody]) -> Vec<String> {
-    let Some(hole) = state.black_hole else {
-        return Vec::new();
-    };
+/// The play walk I25 and I27 share: one finding per card and zone for each `play` in `legal` naming a zone in
+/// `lane`, either side. `label` opens the finding (id and name), `tail` closes it after "though ".
+fn sealed_lane_play_findings(
+    state: &GameState,
+    viewer: PlayerId,
+    legal: &[ActionBody],
+    lane: i32,
+    label: &str,
+    tail: &str,
+) -> Vec<String> {
     let mut found: IndexSet<String> = IndexSet::new();
     for body in legal {
         let ActionBody::Play {
@@ -3146,20 +3150,67 @@ pub fn hole_play_findings(state: &GameState, viewer: PlayerId, legal: &[ActionBo
         else {
             continue;
         };
-        if zone.lane != hole.lane {
+        if zone.lane != lane {
             continue;
         }
         let def_id = find_instance(state, instance_id).map_or("?", |card| card.def_id.as_str());
         found.insert(format!(
-            "I25 play into the hole: {viewer} is offered {instance_id} ({def_id}) in {} lane {}{} on turn {}, \
-             though the Black Hole is open there (R3554000)",
+            "{label}: {viewer} is offered {instance_id} ({def_id}) in {} lane {}{} on turn {}, though {tail}",
             zone.row,
             zone.lane,
-            zone.player.map_or_else(String::new, |side| format!(" of {side}'s side")),
+            zone.player
+                .map_or_else(String::new, |side| format!(" of {side}'s side")),
             state.turn
         ));
     }
     found.into_iter().collect()
+}
+
+/// The board walk I26 and I28 share: one finding for the top card each seat and row holds in `lane`, a GIGA
+/// once. `lawful_passes_by` lets a pile the state check passes by (R4524000) stand. `label` opens the finding
+/// (id and name), `tail` closes it after "though ".
+fn sealed_lane_standing_findings(
+    state: &GameState,
+    lane: i32,
+    lawful_passes_by: bool,
+    label: &str,
+    tail: &str,
+) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    let mut met: IndexSet<String> = IndexSet::new();
+    for player in PLAYER_IDS {
+        for row in [Row::Units, Row::Backrow] {
+            let at = crate::zones::ZoneSlot { player, row, lane };
+            let Some(top) = crate::giga::occupant_at(state, at) else {
+                continue;
+            };
+            if (lawful_passes_by && crate::geometry::passes_by(state, top)) || !met.insert(top.id.clone()) {
+                continue;
+            }
+            found.push(format!(
+                "{label}: {} stands in {player}'s {row} lane {lane} on turn {}, though {tail}",
+                name_of(top),
+                state.turn
+            ));
+        }
+    }
+    found
+}
+
+/// I25 (R3554000): no `play` in `legal` names a zone in an open Black Hole's lane, either side; one finding per
+/// card and zone. Reads `state.black_hole` and the listing only.
+pub fn hole_play_findings(state: &GameState, viewer: PlayerId, legal: &[ActionBody]) -> Vec<String> {
+    let Some(hole) = state.black_hole else {
+        return Vec::new();
+    };
+    sealed_lane_play_findings(
+        state,
+        viewer,
+        legal,
+        hole.lane,
+        "I25 play into the hole",
+        "the Black Hole is open there (R3554000)",
+    )
 }
 
 /// I26 (R3554000, R4524000): with the Black Hole open, whatever a settled board holds in its lane, either
@@ -3170,32 +3221,13 @@ pub fn hole_standing_findings(state: &GameState) -> Vec<String> {
     let Some(hole) = state.black_hole else {
         return Vec::new();
     };
-    let mut found: Vec<String> = Vec::new();
-    let mut met: Vec<String> = Vec::new();
-    for player in PLAYER_IDS {
-        for row in [Row::Units, Row::Backrow] {
-            let at = crate::zones::ZoneSlot {
-                player,
-                row,
-                lane: hole.lane,
-            };
-            let Some(top) = crate::giga::occupant_at(state, at) else {
-                continue;
-            };
-            if crate::geometry::passes_by(state, top) || met.contains(&top.id) {
-                continue;
-            }
-            met.push(top.id.clone());
-            found.push(format!(
-                "I26 live card in the hole: {} stands in {player}'s {row} lane {} on turn {}, though the Black \
-                 Hole is open there and only a Dormant pile stays (R3554000, R4524000)",
-                name_of(top),
-                hole.lane,
-                state.turn
-            ));
-        }
-    }
-    found
+    sealed_lane_standing_findings(
+        state,
+        hole.lane,
+        true,
+        "I26 live card in the hole",
+        "the Black Hole is open there and only a Dormant pile stays (R3554000, R4524000)",
+    )
 }
 
 /// I29: the cards lying on a unit zone as a step begins, by id with the zone each lies in (R4665000).
@@ -3317,30 +3349,14 @@ pub fn void_play_findings(state: &GameState, viewer: PlayerId, legal: &[ActionBo
     let Some(void) = state.slashed_lane else {
         return Vec::new();
     };
-    let mut found: IndexSet<String> = IndexSet::new();
-    for body in legal {
-        let ActionBody::Play {
-            instance_id,
-            zone: Some(zone),
-            ..
-        } = body
-        else {
-            continue;
-        };
-        if zone.lane != void {
-            continue;
-        }
-        let def_id = find_instance(state, instance_id).map_or("?", |card| card.def_id.as_str());
-        found.insert(format!(
-            "I27 play into the void: {viewer} is offered {instance_id} ({def_id}) in {} lane {}{} on turn {}, \
-             though the slash voided that lane (R3554002)",
-            zone.row,
-            zone.lane,
-            zone.player.map_or_else(String::new, |side| format!(" of {side}'s side")),
-            state.turn
-        ));
-    }
-    found.into_iter().collect()
+    sealed_lane_play_findings(
+        state,
+        viewer,
+        legal,
+        void,
+        "I27 play into the void",
+        "the slash voided that lane (R3554002)",
+    )
 }
 
 /// I28 (R3554002): with a lane slashed, whatever a settled board holds there, either seat and row, is one
@@ -3350,32 +3366,13 @@ pub fn void_standing_findings(state: &GameState) -> Vec<String> {
     let Some(void) = state.slashed_lane else {
         return Vec::new();
     };
-    let mut found: Vec<String> = Vec::new();
-    let mut met: Vec<String> = Vec::new();
-    for player in PLAYER_IDS {
-        for row in [Row::Units, Row::Backrow] {
-            let at = crate::zones::ZoneSlot {
-                player,
-                row,
-                lane: void,
-            };
-            let Some(top) = crate::giga::occupant_at(state, at) else {
-                continue;
-            };
-            if met.contains(&top.id) {
-                continue;
-            }
-            met.push(top.id.clone());
-            found.push(format!(
-                "I28 card in the void: {} stands in {player}'s {row} lane {} on turn {}, though the slash \
-                 voided that lane and exiled even a Dormant card (R3554002)",
-                name_of(top),
-                void,
-                state.turn
-            ));
-        }
-    }
-    found
+    sealed_lane_standing_findings(
+        state,
+        void,
+        false,
+        "I28 card in the void",
+        "the slash voided that lane and exiled even a Dormant card (R3554002)",
+    )
 }
 
 /// I13 for one seat and state (§10.8, R979000, R1571000, R2975000): while it may act (R979000), each hand

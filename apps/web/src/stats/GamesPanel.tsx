@@ -87,8 +87,8 @@ export function GamesPanel({ patch, mode }: { patch: string; mode: string }): Re
                 {shown.firstShare === null
                   ? t("First player wins: unknown, no game was won")
                   : t("First player wins {share}% of decided games (±{margin})", {
-                      share: Math.round(shown.firstShare * PERCENT),
-                      margin: Math.round(((shown.firstHigh - shown.firstLow) / 2) * PERCENT),
+                      share: formatNumber(Math.round(shown.firstShare * PERCENT)),
+                      margin: formatNumber(Math.round(((shown.firstHigh - shown.firstLow) / 2) * PERCENT)),
                     })}
               </li>
               <li>
@@ -97,7 +97,7 @@ export function GamesPanel({ patch, mode }: { patch: string; mode: string }): Re
                 : t("Median {turns} turns", { turns: formatNumber(shown.turnQuartiles[1]) })}
             </li>
               {shown.fatigueShare !== null && (
-                <li>{t("{share}% of games reach fatigue", { share: Math.round(shown.fatigueShare * PERCENT) })}</li>
+                <li>{t("{share}% of games reach fatigue", { share: formatNumber(Math.round(shown.fatigueShare * PERCENT)) })}</li>
               )}
             </ul>
           )}
