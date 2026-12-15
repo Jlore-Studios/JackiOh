@@ -678,7 +678,7 @@ fn copies_listed(state: &GameState, table: &[(&str, &str)], source_id: &str) -> 
 fn runs_listed(state: &GameState, table: &[(&str, &str)], card: &RunCard) -> bool {
     listed_or_fused(state, table, &card.def_id)
         || match &card.copied {
-            // #7345: the copy recorded as the copier ran, not the step's end, where it is gone.
+            // #7345: as the copier ran.
             Some(copy) => copy
                 .as_deref()
                 .is_some_and(|def_id| listed_or_fused(state, table, def_id)),
