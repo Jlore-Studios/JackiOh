@@ -273,3 +273,46 @@ fn replay_check_refuses_co_op_bad_state_and_custom_cards_at_the_binary_boundary(
         "the refusal names custom cards:\n{out}{err}"
     );
 }
+
+/// R767000: a game recorded on a catalog this build does not carry is refused before anything is
+/// folded, at the bytes the browser reads: exit 1, no answer object, the reason on stderr.
+#[test]
+fn replay_check_refuses_unknown_and_non_string_catalog_at_the_binary_boundary() {
+    let mut gone = hotseat_check_input();
+    gone["catalogVersion"] = json!("v-gone");
+    let output = replay_check(&gone.to_string());
+    let out = stdout(&output);
+    let err = stderr(&output);
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "a game on an uncarried catalog exits 1:\n{out}{err}"
+    );
+    assert!(
+        out.trim().is_empty(),
+        "a refused game prints no answer object:\n{out}\nstderr:\n{err}"
+    );
+    assert!(
+        err.contains("earlier_patch"),
+        "the refusal names `earlier_patch`:\n{out}{err}"
+    );
+
+    let mut non_string = hotseat_check_input();
+    non_string["catalogVersion"] = json!(7);
+    let output = replay_check(&non_string.to_string());
+    let out = stdout(&output);
+    let err = stderr(&output);
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "a non-string catalogVersion exits 1:\n{out}{err}"
+    );
+    assert!(
+        out.trim().is_empty(),
+        "a refused game prints no answer object:\n{out}\nstderr:\n{err}"
+    );
+    assert!(
+        err.contains("catalogVersion") && err.contains("not a string"),
+        "the refusal names the non-string catalogVersion:\n{out}{err}"
+    );
+}
