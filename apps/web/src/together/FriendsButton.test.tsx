@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Board from "../game/Board.tsx";
 import { NO_HIGHLIGHT } from "../game/contract.ts";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { routeChunks } from "../routes/chunks.tsx";
 import { navTestid } from "../routes/nav.tsx";
 import { BackLink } from "../routes/nav.tsx";
 import type { Challenge, Friend, FriendRequest, PlayerRef } from "../net/social.ts";
@@ -37,6 +38,8 @@ const { App, resetUsernamePromptForTests } = await import("../main.tsx");
 
 // #4444: the drawer's own chunk, warmed once so the tests measure the drawer, not the code's arrival.
 await friendsDrawerChunk.load();
+// #7522: the signed-out test draws /privacy, which has no EngineGate, so its chunk is all that arrives.
+await routeChunks.privacy.load();
 
 const SLOW = { timeout: 8_000 } as const;
 const TEST_MS = 15_000;
@@ -208,7 +211,8 @@ describe("#1831 R3728000 where the Friends button sits", () => {
     "R3728000 signed out, the shell's Friends is a link to Play together",
     async () => {
       serve(world());
-      at("/almanac");
+      // #7522: /almanac sits behind EngineGate (wasm, sound, scene tables) and timed out in the whole run; the shell wraps /privacy too.
+      at("/privacy");
       render(<App />);
       const link = await screen.findByTestId(menuShellTestid.friends, undefined, SLOW);
       expect(link.tagName).toBe("A");

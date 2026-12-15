@@ -34,7 +34,8 @@ export function seedRequestOf(config: PracticeStartConfig): PracticeSeedRequest 
 export type PracticeEarning =
   | { kind: "pending" }
   | { kind: "paid"; jlore: number; xp: number; jloreCapped: boolean; tracks?: readonly TrackGain[]; quests?: readonly QuestPaid[] }
-  | { kind: "refused"; reason: string }
+  /** `retried`: the player's own Try again was the claim this answers (so `already_claimed` most likely means the first one paid). */
+  | { kind: "refused"; reason: string; retried?: true }
   | { kind: "unreachable" }
   | { kind: "unearned"; /** R2379000: the server's reason for issuing no seed, or the page's unreachable sentence; null when neither. */ reason: string | null };
 
@@ -72,6 +73,8 @@ export function earningText(earning: PracticeEarning): string {
       return earning.jloreCapped ? `${paid} · ${t("Daily Jlore reached")}` : paid;
     }
     case "refused":
+      // A retry's `already_claimed` almost surely means the lost first answer paid: its amounts stay unknown here.
+      if (earning.retried === true && earning.reason === "already_claimed") return t("This game was already counted.");
       return t("This game earned nothing ({reason}).", { reason: refusalText(earning.reason) });
     case "unreachable":
       return t("The server could not check this game.");

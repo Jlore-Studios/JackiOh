@@ -19,7 +19,7 @@ use jackioh_server::economy::quests::GameTally;
 use jackioh_server::economy::rewards::{GameMode, GameSummary, pay_game_rewards};
 use jackioh_server::economy::store::CardProficiency;
 
-use crate::support::common::{profile_id_of, record_store_calls};
+use crate::support::common::{api_expect, profile_id_of, record_store_calls};
 use crate::support::deps::{call, test_app as built_app};
 use crate::support::store::{fake, store};
 
@@ -344,8 +344,7 @@ async fn r3013001_the_dev_fill_sets_every_card_to_its_top_level() {
     hold(&app, &dev, &[row(X, past_top, top_level(), Some(3))]).await;
     let ledger = store!(app, |t| t.economy_ledger_get(&dev));
 
-    let (status, _, answer) = call(&app, "POST", "/api/dev/fill", Some(TOKEN), json!({})).await;
-    assert_eq!(status, 200, "{answer}");
+    api_expect(200, &app, "POST", "/api/dev/fill", TOKEN, json!({})).await;
     let rows = rows_of(&app, &dev).await;
     let mut collectable: Vec<String> = app
         .catalog

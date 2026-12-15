@@ -11,7 +11,7 @@ use jackioh_server::app::App;
 use jackioh_server::config::{ECONOMY_SPENDS_RUNNING_MAX, SPEND_BUSY_RETRY_AFTER_MS};
 use jackioh_server::economy::spend_slots::SPEND_BUSY_MESSAGE;
 
-use crate::support::common::{full, hold_turns, until_claims};
+use crate::support::common::{api_expect, full, hold_turns, until_claims};
 use crate::support::deps::{call, test_app as built_app};
 use crate::support::store::{fake_lock, fake_ref};
 
@@ -36,8 +36,7 @@ fn seed_request() -> Value {
 }
 
 async fn issue_seed(app: &Arc<App>) -> String {
-    let (status, _, body) = call(app, "POST", "/api/practice/seeds", Some(TOKEN), seed_request()).await;
-    assert_eq!(status, 201, "{body}");
+    let body = api_expect(201, app, "POST", "/api/practice/seeds", TOKEN, seed_request()).await;
     body["seed"].as_str().expect("a seed").to_string()
 }
 

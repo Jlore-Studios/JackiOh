@@ -456,8 +456,8 @@ pub struct ForcedAttackArgs {
     pub allies: Option<bool>,
 }
 
-/// R3550000 (Stinkyscape+ #72, #73): a forced attack (R53) on a summoned enemy Unit: no exertion, no Can't
-/// attack, no window. Nothing if a side left the field (R174).
+/// R3550000 (Stinkyscape+ #72, #73): a forced attack (R53) on a summoned enemy Unit: no Can't attack, no
+/// window, its exertion spent as a declared attack's (R7167000). Nothing if a side left the field (R174).
 pub fn forced_attack(args: ForcedAttackArgs) -> Effect {
     Effect::new("forcedAttack", move |ctx| {
         let Some(attacker) = instance_of(ctx, &args.attacker) else {

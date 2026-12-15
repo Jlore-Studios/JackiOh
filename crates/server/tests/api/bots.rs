@@ -35,6 +35,7 @@ use jackioh_shared::bots::pick::{pick_due_at, pick_slot};
 use jackioh_shared::bots::signals::{RematchPlan, rematch_plan};
 
 use crate::api::queue::restamp_older;
+use crate::support::common::api_expect;
 use crate::support::deps::{TestAppOptions, add_user, call, test_app_with};
 use crate::support::engine::playable;
 use crate::support::store::{
@@ -57,6 +58,13 @@ fn next_id(prefix: &str) -> String {
 fn deck(slot: usize) -> Vec<String> {
     let size = usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size");
     playable()[slot * size..(slot + 1) * size].to_vec()
+}
+
+async fn even_pair() -> (Arc<App>, String, String, String) {
+    let app = app_with_bots(true).await;
+    let (person, token) = new_person(&app, 1000.0).await;
+    let bot = new_bot(&app, BotSpec::rated(1000.0)).await;
+    (app, person, token, bot)
 }
 
 async fn new_person(app: &App, rating: f64) -> (String, String) {
@@ -315,9 +323,7 @@ fn r1453_no_client_can_work_out_the_fallback_time() {
 
 #[tokio::test(start_paused = true)]
 async fn r1453_no_bot_before_the_fallback_time() {
-    let app = app_with_bots(true).await;
-    let (person, _) = new_person(&app, 1000.0).await;
-    let bot = new_bot(&app, BotSpec::rated(1000.0)).await;
+    let (app, person, _, bot) = even_pair().await;
     let id = next_id("ticket");
     let wait = fallback_seconds(&id) * MS_PER_SECOND;
     let early: Ticket = from(json!({
@@ -347,9 +353,7 @@ async fn r1453_no_bot_before_the_fallback_time() {
 
 #[tokio::test(start_paused = true)]
 async fn r897000_a_stale_ticket_seats_no_ladder_bot() {
-    let app = app_with_bots(true).await;
-    let (person, _) = new_person(&app, 1000.0).await;
-    let bot = new_bot(&app, BotSpec::rated(1000.0)).await;
+    let (app, person, _, bot) = even_pair().await;
     let waiting = ticket(&app, &person, 1000.0, past_any_fallback(), "bo1").await;
     // PREMISE: past its fallback time, so without presence the bot would seat it.
     assert!(fallback_due(&waiting, now_ms()));
@@ -369,9 +373,7 @@ async fn held_ticket(app: &App, id: &str) -> Value {
 
 #[tokio::test(start_paused = true)]
 async fn r5159000_an_older_ticket_past_its_fallback_seats_no_ladder_bot() {
-    let app = app_with_bots(true).await;
-    let (person, token) = new_person(&app, 1000.0).await;
-    let bot = new_bot(&app, BotSpec::rated(1000.0)).await;
+    let (app, person, token, bot) = even_pair().await;
     let waiting = ticket(&app, &person, 1000.0, past_any_fallback(), "bo1").await;
     // The wait began before the patch (R5159000).
     restamp_older(&app, &waiting.id).await;
@@ -393,9 +395,7 @@ async fn r5159000_an_older_ticket_past_its_fallback_seats_no_ladder_bot() {
 
 #[tokio::test(start_paused = true)]
 async fn r5159000_an_older_conquest_ticket_past_its_fallback_starts_no_series() {
-    let app = app_with_bots(true).await;
-    let (person, _) = new_person(&app, 1000.0).await;
-    let bot = new_bot(&app, BotSpec::rated(1000.0)).await;
+    let (app, person, _, bot) = even_pair().await;
     give_trio(&app, &bot).await;
     let waiting = conquest_ticket(&app, &person, 1000.0, past_any_fallback()).await;
     restamp_older(&app, &waiting.id).await;
@@ -435,9 +435,7 @@ async fn r5159000_a_current_ticket_still_meets_its_bot_beside_an_older_one() {
 
 #[tokio::test(start_paused = true)]
 async fn r897000_a_touched_ticket_still_meets_its_bot_past_the_fallback() {
-    let app = app_with_bots(true).await;
-    let (person, _) = new_person(&app, 1000.0).await;
-    let bot = new_bot(&app, BotSpec::rated(1000.0)).await;
+    let (app, person, _, bot) = even_pair().await;
     let waiting = ticket(&app, &person, 1000.0, past_any_fallback(), "bo1").await;
     assert!(fallback_due(&waiting, now_ms()));
     // Heard from now: live, though fallback-due and older than one window.
@@ -570,9 +568,7 @@ async fn r1453_a_human_inside_the_window_pairs_first() {
 
 #[tokio::test(start_paused = true)]
 async fn r641000_a_conquest_ticket_pairs_with_a_bot_holding_a_trio() {
-    let app = app_with_bots(true).await;
-    let (person, _) = new_person(&app, 1000.0).await;
-    let bot = new_bot(&app, BotSpec::rated(1000.0)).await;
+    let (app, person, _, bot) = even_pair().await;
     let conquest = conquest_ticket(&app, &person, 1000.0, past_any_fallback()).await;
     assert!(fallback_due(&conquest, now_ms()), "a Conquest ticket falls back too");
     // A bot with no trio dealt for this catalog plays no Conquest.
@@ -618,9 +614,7 @@ async fn r641000_a_conquest_ticket_pairs_with_a_bot_holding_a_trio() {
 
 #[tokio::test(start_paused = true)]
 async fn r641000_a_bot_in_a_series_is_seated_nowhere_else_until_it_ends() {
-    let app = app_with_bots(true).await;
-    let (person, token) = new_person(&app, 1000.0).await;
-    let bot = new_bot(&app, BotSpec::rated(1000.0)).await;
+    let (app, person, token, bot) = even_pair().await;
     give_trio(&app, &bot).await;
     conquest_ticket(&app, &person, 1000.0, past_any_fallback()).await;
     assert_eq!(try_pair(&app).await.expect("a sweep").made, 1);
@@ -643,9 +637,7 @@ async fn r641000_a_bot_in_a_series_is_seated_nowhere_else_until_it_ends() {
 
 #[tokio::test(start_paused = true)]
 async fn r641000_the_sweeper_makes_the_bot_s_pick_after_its_delay() {
-    let app = app_with_bots(true).await;
-    let (person, token) = new_person(&app, 1000.0).await;
-    let bot = new_bot(&app, BotSpec::rated(1000.0)).await;
+    let (app, person, token, bot) = even_pair().await;
     let trio = give_trio(&app, &bot).await;
     conquest_ticket(&app, &person, 1000.0, past_any_fallback()).await;
     assert_eq!(try_pair(&app).await.expect("a sweep").made, 1);
@@ -798,9 +790,7 @@ async fn r1453_recent_retired_off_schedule_and_busy_bots_are_skipped() {
 
 #[tokio::test(start_paused = true)]
 async fn r1453_a_start_that_fails_lets_the_bot_go() {
-    let app = app_with_bots(true).await;
-    let (person, _) = new_person(&app, 1000.0).await;
-    let bot = new_bot(&app, BotSpec::rated(1000.0)).await;
+    let (app, person, _, bot) = even_pair().await;
     ticket(&app, &person, 1000.0, past_any_fallback(), "bo1").await;
     // The claim put the bot in the match; the player's in-match write fails.
     let refused = Arc::new(AtomicBool::new(false));
@@ -828,9 +818,7 @@ async fn r1453_a_start_that_fails_lets_the_bot_go() {
 
 #[tokio::test(start_paused = true)]
 async fn r5351000_a_queued_player_paired_with_a_ladder_bot_is_not_flagged_while_the_statistics_load() {
-    let app = app_with_bots(true).await;
-    let (person, _) = new_person(&app, 1000.0).await;
-    let bot = new_bot(&app, BotSpec::rated(1000.0)).await;
+    let (app, person, _, bot) = even_pair().await;
     ticket(&app, &person, 1000.0, past_any_fallback(), "bo1").await;
     let sample = sample_at_first_load(&app, &[person.as_str(), bot.as_str()]).await;
 
@@ -936,9 +924,7 @@ async fn r1453_ladder_bots_off_seats_none() {
 
 #[tokio::test(start_paused = true)]
 async fn r1451_the_bot_side_is_ai_and_the_human_side_counts() {
-    let app = app_with_bots(true).await;
-    let (person, _) = new_person(&app, 1000.0).await;
-    let bot = new_bot(&app, BotSpec::rated(1000.0)).await;
+    let (app, person, _, bot) = even_pair().await;
     ticket(&app, &person, 1000.0, past_any_fallback(), "bo1").await;
     assert_eq!(try_pair(&app).await.expect("a sweep").made, 1);
     let (match_id, seat) = concede_bot_match(&app, &person).await;
@@ -1022,16 +1008,13 @@ async fn r807000_public_stats_split_human_bot_and_merged_and_display_merged() {
 
 #[tokio::test(start_paused = true)]
 async fn r1452_no_read_tells_a_bot_seat() {
-    let app = app_with_bots(true).await;
-    let (person, token) = new_person(&app, 1000.0).await;
-    let bot = new_bot(&app, BotSpec::rated(1000.0)).await;
+    let (app, person, token, bot) = even_pair().await;
     ticket(&app, &person, 1000.0, past_any_fallback(), "bo1").await;
     assert_eq!(try_pair(&app).await.expect("a sweep").made, 1);
     let row = fake_lock(&app).await.tables.matches[0].clone();
 
-    let (status, _, ranks) =
-        call(&app, "GET", &format!("/api/matches/{}/ranks", row.id), Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{ranks}");
+    let ranks =
+        api_expect(200, &app, "GET", &format!("/api/matches/{}/ranks", row.id), &token, Value::Null).await;
     let (bot_seat, person_seat) = if row.players.0 == bot { ("p1", "p2") } else { ("p2", "p1") };
     let shown = &ranks["seats"][bot_seat];
     assert_eq!(shown["profileId"], bot.as_str());
@@ -1040,8 +1023,7 @@ async fn r1452_no_read_tells_a_bot_seat() {
 
     // R672: while the game goes on the bot is on the match, with no socket.
     let rematch_path = format!("/api/matches/{}/rematch", row.id);
-    let (status, _, rematch) = call(&app, "GET", &rematch_path, Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{rematch}");
+    let rematch = api_expect(200, &app, "GET", &rematch_path, &token, Value::Null).await;
     assert_eq!(rematch["opponentHere"], json!(true), "{rematch}");
 
     let mut bodies = vec![ranks, rematch];
@@ -1062,12 +1044,10 @@ async fn r1452_no_read_tells_a_bot_seat() {
 
     // R639000: after the end the bot stays a while, as a person on the death screen, then reads as gone.
     concede_bot_match(&app, &person).await;
-    let (status, _, rematch) = call(&app, "GET", &rematch_path, Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{rematch}");
+    let rematch = api_expect(200, &app, "GET", &rematch_path, &token, Value::Null).await;
     assert_eq!(rematch["opponentHere"], json!(true), "{rematch}");
     pass(BOT_REMATCH_LINGER_MAX_MS + 1).await;
-    let (status, _, rematch) = call(&app, "GET", &rematch_path, Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{rematch}");
+    let rematch = api_expect(200, &app, "GET", &rematch_path, &token, Value::Null).await;
     assert_eq!(rematch["opponentHere"], json!(false), "{rematch}");
 }
 
@@ -1103,14 +1083,12 @@ async fn r640000_a_bot_in_mythic_shows_mythic_grape_while_jlorious_has_room() {
     ticket(&app, &person, 1000.0, past_any_fallback(), "bo1").await;
     assert_eq!(try_pair(&app).await.expect("a sweep").made, 1);
     let row = fake_lock(&app).await.tables.matches[0].clone();
-    let (status, _, ranks) =
-        call(&app, "GET", &format!("/api/matches/{}/ranks", row.id), Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{ranks}");
+    let ranks =
+        api_expect(200, &app, "GET", &format!("/api/matches/{}/ranks", row.id), &token, Value::Null).await;
     let bot_seat = if row.players.0 == bot { "p1" } else { "p2" };
     assert_eq!(ranks["seats"][bot_seat]["rank"]["tier"], "mythic", "{ranks}");
 
-    let (status, _, listed) = call(&app, "GET", "/api/leaderboard", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{listed}");
+    let listed = api_expect(200, &app, "GET", "/api/leaderboard", &token, Value::Null).await;
     let jlorious: Vec<Value> = listed["jlorious"]
         .as_array()
         .expect("a list")
@@ -1148,9 +1126,7 @@ async fn r640001_past_the_gap_a_far_person_is_not_paired_and_the_near_one_gets_a
 
 #[tokio::test(start_paused = true)]
 async fn r639000_a_bot_accepts_a_rematch_when_its_plan_says_and_plays_it() {
-    let app = app_with_bots(true).await;
-    let (person, token) = new_person(&app, 1000.0).await;
-    let bot = new_bot(&app, BotSpec::rated(1000.0)).await;
+    let (app, person, token, bot) = even_pair().await;
     let seed = seed_where(|plan| plan.accepts && !plan.offers);
     let plan = rematch_plan(&seed, PlayerId::P2, &BOT_REMATCH_FIT);
     let finished = bot_match_on(&app, &person, &bot, &seed).await;
@@ -1200,9 +1176,7 @@ async fn r639000_a_bot_accepts_a_rematch_when_its_plan_says_and_plays_it() {
 
 #[tokio::test(start_paused = true)]
 async fn r639000_a_bot_that_declines_lets_the_offer_lapse() {
-    let app = app_with_bots(true).await;
-    let (person, token) = new_person(&app, 1000.0).await;
-    let bot = new_bot(&app, BotSpec::rated(1000.0)).await;
+    let (app, person, token, bot) = even_pair().await;
     let seed = seed_where(|plan| !plan.accepts && !plan.offers);
     let finished = bot_match_on(&app, &person, &bot, &seed).await;
     concede_bot_match(&app, &person).await;
@@ -1234,9 +1208,7 @@ async fn r639000_a_bot_that_declines_lets_the_offer_lapse() {
 
 #[tokio::test(start_paused = true)]
 async fn r639000_a_bot_offers_a_rematch_when_its_plan_says() {
-    let app = app_with_bots(true).await;
-    let (person, token) = new_person(&app, 1000.0).await;
-    let bot = new_bot(&app, BotSpec::rated(1000.0)).await;
+    let (app, person, token, bot) = even_pair().await;
     let seed = seed_where(|plan| plan.offers);
     let plan = rematch_plan(&seed, PlayerId::P2, &BOT_REMATCH_FIT);
     let finished = bot_match_on(&app, &person, &bot, &seed).await;
@@ -1265,9 +1237,7 @@ async fn r639000_a_bot_offers_a_rematch_when_its_plan_says() {
 #[tokio::test(start_paused = true)]
 async fn r639000_a_bot_stays_on_the_match_while_its_result_is_written() {
     // A person's socket stays open past the end, so a bot gone mid-write would flicker.
-    let app = app_with_bots(true).await;
-    let (person, token) = new_person(&app, 1000.0).await;
-    let bot = new_bot(&app, BotSpec::rated(1000.0)).await;
+    let (app, person, token, bot) = even_pair().await;
     let finished = bot_match_on(&app, &person, &bot, "seed-present").await;
     let actor = app.matches.actor_for(&app, &finished).await.expect("the match's actor");
     let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
@@ -1295,9 +1265,7 @@ async fn r639000_a_bot_stays_on_the_match_while_its_result_is_written() {
 #[tokio::test(start_paused = true)]
 async fn r639000_a_bot_that_means_to_answer_stays_until_its_answer_lands() {
     // A bot meeting a late offer stays on the match until its answer lands, as a person would.
-    let app = app_with_bots(true).await;
-    let (person, token) = new_person(&app, 1000.0).await;
-    let bot = new_bot(&app, BotSpec::rated(1000.0)).await;
+    let (app, person, token, bot) = even_pair().await;
     let seed = seed_where(|plan| plan.accepts && !plan.offers);
     let plan = rematch_plan(&seed, PlayerId::P2, &BOT_REMATCH_FIT);
     let finished = bot_match_on(&app, &person, &bot, &seed).await;
@@ -1675,8 +1643,7 @@ async fn r1555000_a_bot_match_plays_with_no_person_and_rates_both_bots() {
         assert!(reference_observations(&games, &bots, strength).is_empty(), "strength {strength}");
     }
     let (_, token) = new_person(&app, 1000.0).await;
-    let (status, _, listed) = call(&app, "GET", "/api/leaderboard", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{listed}");
+    let listed = api_expect(200, &app, "GET", "/api/leaderboard", &token, Value::Null).await;
     let jlorious: Vec<Value> = listed["jlorious"]
         .as_array()
         .expect("a list")
@@ -2048,9 +2015,7 @@ async fn r6370000_a_ladder_bot_paired_with_a_format_ticket_is_dealt_in_its_forma
     use jackioh_engine::{Format, FormatPick};
     use jackioh_shared::formats::resolve_format;
     for pick in ["meditative", "random"] {
-        let app = app_with_bots(true).await;
-        let (person, _) = new_person(&app, 1000.0).await;
-        let bot = new_bot(&app, BotSpec::rated(1000.0)).await;
+        let (app, person, _, bot) = even_pair().await;
         let mut row = ticket(&app, &person, 1000.0, past_any_fallback(), "random").await;
         // The ticket as an enqueue with this pick writes it.
         row.format = from(json!(pick));

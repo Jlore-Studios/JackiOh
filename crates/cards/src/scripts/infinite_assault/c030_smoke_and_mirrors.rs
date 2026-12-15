@@ -1,4 +1,4 @@
-//! IA #30 Smoke and Mirrors (SPEC §8.13 row 30) (R4577000).
+//! IA #30 Smoke and Mirrors (SPEC §8.13 row 30) (R4577000, R7239000).
 //! Plain face-down Figments on both faces (§7, `c025_1_figment::set_figments`), then the draw; with no
 //! open backrow zone a set fizzles and the draw still happens (R4586000, R61).
 
@@ -10,9 +10,9 @@ pub const ID: &str = "infiniteassault-030";
 
 fn mirrors(figments: i32, cards: i32) -> Script {
     Script {
-        cry: Some(hook(move |_| {
-            let mut effects = set_figments(figments, false);
-            effects.push(draw(json_as(json!({ "count": cards }))));
+        cry: Some(hook(move |ctx| {
+            let mut effects = set_figments(param_or(&*ctx, "figments", figments), false);
+            effects.push(draw(json_as(json!({ "count": param_or(&*ctx, "draw", cards) }))));
             effects
         })),
         ..Script::default()
@@ -74,5 +74,20 @@ mod tests {
             assert_eq!(figments(&s).len(), 3);
             assert_eq!(s.hand(P1).len(), before + 1, "played one, drew two");
         }
+    }
+
+    #[test]
+    fn r7239000_a_buffed_radiant_cast_sets_four_figments_and_draws_three() {
+        let mut s = scenario(json!({
+            "seed": "mirrors-buffed",
+            "p1": { "hand": [{ "def": ID, "radiant": true }, STOCKPILE], "library": crate::filler(6) },
+            "p2": { "hand": [STOCKPILE], "library": crate::filler(6) },
+        }));
+        step_param(s.card_mut(ID), "figments", 1);
+        step_param(s.card_mut(ID), "draw", 1);
+        let before = s.hand(P1).len();
+        s.play(ID, json!({}));
+        assert_eq!(figments(&s).len(), 4);
+        assert_eq!(s.hand(P1).len(), before + 2, "played one, drew three");
     }
 }

@@ -11,7 +11,7 @@ import { GLOBAL_PACK_NAME, PACKS_BUY_MAX } from "@jackioh/server-config";
 import { SHIPPED_SETS } from "@jackioh/shared";
 
 import { COSMETICS, type CosmeticRarity } from "../wire/generated/cosmetics.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { earnedOnly } from "../cards/cosmetics.ts";
 import { impliedBy, isNextLevel, isOfferedId, offeredOn } from "../cards/versions.ts";
 import type {
@@ -284,7 +284,10 @@ export function cosmeticSlotOutcome(slot: CosmeticSlot, points: number): string 
     case "cosmetic":
       return t("New cosmetic: {name}", { name: cosmeticName(slot.grant.cosmeticId) });
     case "bars":
-      return t("Duplicate: +{card} card token bar, +{cosmetic} cosmetic token bar", { card: points, cosmetic: points });
+      return t("Duplicate: +{card} card token bar, +{cosmetic} cosmetic token bar", {
+        card: formatNumber(points),
+        cosmetic: formatNumber(points),
+      });
   }
 }
 

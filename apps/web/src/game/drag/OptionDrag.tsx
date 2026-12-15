@@ -208,7 +208,7 @@ export default function OptionDrag(): ReactElement | null {
   }, []);
 
   if (drawn === null) return null;
-  const style: CSSProperties = { left: drawn.pointer.x, top: drawn.pointer.y };
+  const style: CSSProperties = { translate: `${drawn.pointer.x}px ${drawn.pointer.y}px` };
   return (
     <div className="drag-layer" data-testid="drag-layer" data-kind="option" aria-hidden="true" style={{ pointerEvents: "none" }}>
       <div
