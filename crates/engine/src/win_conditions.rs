@@ -78,13 +78,10 @@ fn own_claim_of(state: &GameState, player: PlayerId) -> Option<Claim> {
     side.fled.map(Claim::Fled)
 }
 
-/// R7053001: a held win's claim, keying `GameState::win_cards`.
+/// R7053001: a held win's claim (effect, `AltWin` modifier id, flight), keying `GameState::win_cards`.
 pub enum ClaimKey {
-    /// `player`'s won-by-effect flag (`win_game`, a carried win).
     WonByEffect(PlayerId),
-    /// An `AltWin` modifier, by its id.
     AltWin(String),
-    /// `player`'s flight.
     Fled(PlayerId),
 }
 
@@ -179,7 +176,6 @@ pub fn win_check(sink: &mut EngineSink<'_>) -> bool {
                     }
                 }
             };
-            // R7053001: a single holder's win names its card; a draw between two names none.
             let won_by = claim_card(sink.state, winner, claim);
             end_game_won_by(sink, winner, reason, won_by);
             true

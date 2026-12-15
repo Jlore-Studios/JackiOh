@@ -10,7 +10,7 @@ pub fn end_game(sink: &mut EngineSink, winner: impl Into<Winner>, reason: GameOv
     end_game_won_by(sink, winner, reason, None);
 }
 
-/// `end_game`, naming the card whose held win ended it (R7053001, `win_conditions::win_check`).
+/// `end_game`, naming the card that won (R7053001).
 pub fn end_game_won_by(
     sink: &mut EngineSink,
     winner: impl Into<Winner>,

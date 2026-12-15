@@ -2968,7 +2968,7 @@ pub fn hidden_information_violations(
         if let Some(GameEvent::StarshipFused { def_id, .. }) = source {
             drop_fused_piece(&mut shown, def_id);
         }
-        // R7053001: the card that won is public once it wins, whatever copies of it stay hidden.
+        // R7053001: the card that won is public.
         if let (Some(GameEvent::GameOver { .. }), Some(object)) = (source, shown.as_object_mut()) {
             object.remove("wonBy");
         }
@@ -4932,7 +4932,7 @@ impl InvariantMonitor {
     }
 
     /// I9 on an action's end state: the last `turnStarted` names turn and player, each `gameOver` the result
-    /// and, on a single holder's win and no other ending, the card that won it (R7053001), each seat's last
+    /// and on a held win its card (R7053001), each seat's last
     /// `manaChanged` its mana (none read after a Glitch's `reset`, R676).
     fn announced_state(events: &[GameEvent], state: &GameState, reset: bool) -> Vec<String> {
         let mut found: Vec<String> = Vec::new();
