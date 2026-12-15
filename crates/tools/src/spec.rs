@@ -203,7 +203,7 @@ const TEMPLATE_LABELS: &[&str] = &["Decision", "Why", "Covers", "Example", "Leav
 const UNREWRITTEN_PATH: &str = "crates/tools/ruling-notes-unrewritten.txt";
 
 /// The most notes `UNREWRITTEN_PATH` may list: it only shrinks (rule 15).
-const UNREWRITTEN_MAX: usize = 2842;
+const UNREWRITTEN_MAX: usize = 2642;
 
 /// The newest ruling `UNREWRITTEN_PATH` may list off the template; a newer one is listed only on the
 /// template, for a body over the cap.
