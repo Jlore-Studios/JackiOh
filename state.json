@@ -72601,6 +72601,10 @@
       "7410": {
         "at": "2026-12-15T02:03:14Z",
         "why": "Confirmed the identical offline literal in game/net.ts:1050 and duos/socket.ts:478 with one zh-CN entry at zh-CN.json:363 and the sharing precedent at socket.ts:21, and nothing open duplicates it."
+      },
+      "7411": {
+        "at": "2026-12-15T02:03:19Z",
+        "why": "Confirmed abandon.ts:49,59 and net.ts:1000 have no zh-CN entries while GameBanner.tsx:168-170 drops the reason for the generic line at zh-CN.json:1510, keeping server-sent reasons verbatim per #5454."
       }
     },
     "auto_approved": [
