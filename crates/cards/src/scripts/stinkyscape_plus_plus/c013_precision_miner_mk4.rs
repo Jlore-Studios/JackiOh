@@ -113,6 +113,16 @@ mod tests {
         use super::*;
 
         #[test]
+        fn the_pick_is_gained_so_the_marketplace_opens() {
+            let mut s = board("spp-013-market", false);
+            assert!(s.state().marketplace.is_none());
+            s.activate(ID, json!({}));
+            let offer = offered(&s, "spp-013-market");
+            s.answer(pick::mode(&offer[0]));
+            assert!(s.state().marketplace.is_some());
+        }
+
+        #[test]
         fn r5681001_its_activate_discovers_three_resources_and_gains_the_pick() {
             let mut s = board("spp-013-pick", false);
             let held = s.hand(P1).len();

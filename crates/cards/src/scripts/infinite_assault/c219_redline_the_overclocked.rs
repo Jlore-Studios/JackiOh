@@ -1,4 +1,4 @@
-//! IA #219 Redline, the Overclocked (SPEC §8.13 row 219, R4577000, R62).
+//! IA #219 Redline, the Overclocked (SPEC §8.13 row 219, R4577000, R62, R68).
 //! Gains temporary mana, then hits its controller's own hero (R62: only its controller's turn
 //! fires it).
 
