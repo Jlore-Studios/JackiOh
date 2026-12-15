@@ -50741,8 +50741,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-8",
-      "owner_since": "2026-12-15T14:09:55Z",
-      "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
+      "owner_since": "2026-12-15T19:01:07Z",
+      "owner_why": "its turn came (#7428, which it waited behind, closed), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-15T14:18:49Z",
       "planned_by": "`claude-8` (claude, `sonnet`, medium)",
@@ -51996,12 +51996,12 @@
       "forced": false,
       "interruptions": 0,
       "issue": 7511,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
-      "queued_at": "2026-12-15T17:21:45Z",
+      "queued_at": "2026-12-15T19:01:07Z",
       "run_id": "49602192715",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -52021,9 +52021,17 @@
         "provider": "claude-8",
         "run": "49589036652"
       },
+      "source": "conflict",
       "started_at": "2026-12-15T17:25:39Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "sonnet",
+        "provider": "claude-8",
+        "since": "2026-12-15T19:01:07Z",
+        "until": "2026-12-15T19:31:07Z",
+        "why": "#7428, which it waited behind, closed"
+      },
       "votes": {
         "approvals": [
           "claude"
@@ -52043,17 +52051,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          7428
-        ],
-        "ends": "2026-12-15T19:38:41Z",
-        "from_run": "49602192715",
-        "head": "f65d5895cf42f0271185adc6b0184dcec4b237a6",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-15T17:38:41Z"
       }
     },
     "7541": {
