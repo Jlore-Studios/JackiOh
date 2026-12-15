@@ -47389,7 +47389,8 @@
     "7429": {
       "owner": "muse-2",
       "owner_since": "2026-12-15T04:14:13Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7430": {
       "owner": "muse-2",
@@ -73846,14 +73847,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T22:52:34Z",
-        "number": 7357,
-        "reason": "R4008000 kept the code-guess limits in memory per server and rejected exactly this code_attempts-table migration (spec/rulings/R4008000.md; crates/server/src/api/guesses.rs:14), so persisting them undoes a decision made on purpose",
-        "title": "Patch: the code-guess and hourly action limits hold across a sleep or restart",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-14T22:53:40Z",
         "number": 7359,
         "reason": "No Assault refusal bug is cited (#6942's new holdings are run-only) and the whole 3-variant surface (mod.rs:242) is already held refused with state unchanged by targeted tests (tests.rs:796-850), so a per-step probe is upkeep for coverage that exists",
@@ -75246,6 +75239,13 @@
         "title": "Patch: handicap-wave fuzz failures are pinned in the regression corpus",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T04:14:28Z",
+        "number": 7429,
+        "title": "Patch: a failed engine-module load shows Try again on every engine-free screen",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
