@@ -48919,9 +48919,11 @@
         "by": "`claude` (strong)",
         "sha": "41d0c9c4611e1b94c68e5017d3b215cca235164e"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T07:14:26Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-15T07:51:36Z",
         "family": "claude",
@@ -48931,6 +48933,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; ls spec/rulings | grep -E \\\"R73[34]\\\" ; ls spec/pending | head; cat spec/rulings/R0256.md; cat spec/rulings/R7346000.md; cargo jackioh spec next 7340 2>&1 |\u2026\n- Grep: {\"pattern\": \"7340|STALE_CATALOG\", \"path\": \"apps/web/src\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"#7340|STALE_CATALOG|R7340\", \"path\": \"apps/web/src\", \"output_mode\": \"content\", \"glob\": \"**/{deckbuilder,i18n}/**\"}\n- Bash: {\"command\": \"cat spec/rulings/R0256.md; ls spec/pending; cat spec/pending/*.md | head -8; grep -n \\\"R0256\\\\|R256\\\" crates/tools/ruling-notes-unrewritten.txt; ls spec/rulings | grep -E \\\"^R7\\\" | head\"}\n- Bash: {\"command\": \"grep -n \\\"table-fed\\\" -B3 -A40 apps/web/src/i18n/i18n.test.ts | sed -n 1,120p; grep -n \\\"Offline. Your changes\\\\|OFFLINE_UNKEPT\\\\|\\\\\\\"Reload\\\\\\\"\\\" apps/web/src/i18n/zh-CN.json; sed -n 35\u2026\n- Bash: {\"command\": \"sed -n 380,388p apps/web/src/i18n/zh-CN.json; sed -n 494,498p apps/web/src/i18n/zh-CN.json; grep -n \\\"^import\\\" apps/web/src/i18n/i18n.test.ts | tail -8; cat spec/pending/7346.md | head \u2026\n- Bash: {\"command\": \"cat > spec/rulings/R7340000.md <<'EOF'\\n---\\nid: R7340000\\ntitle: \\\"A workshop whose catalog the server has moved past shows one reload banner and sends nothing until a reload, even afte\u2026\n- Bash: {\"command\": \"cd apps/web/src && sed -i 's/describe(\\\"a stale catalog (#7340)\\\"/describe(\\\"R7340000 a stale catalog (#7340)\\\"/; s/it(\\\"#7340 /it(\\\"R7340000 /' game/deckbuilder/sync.test.ts game/deckbu\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-7440/aabfc7e2-1efc-48a8-a8b1-3b70e94feedd/tasks/biifhcd92.output | tail -3; pgrep -f \\\"jackioh.*spec\\\" | head -3\"}\n- said: Still compiling the tools. Meanwhile, run the web tests.\n- Bash: {\"command\": \"pnpm --dir apps/web test src/i18n/i18n.test.ts src/game/deckbuilder/sync.test.ts src/game/deckbuilder/DeckWorkshop.test.tsx 2>&1 | tail -25\", \"timeout\": 600000}\n- said: Now verify the guard fails when an entry is removed, then run spec check.\n- Bash: {\"command\": \"cp apps/web/src/i18n/zh-CN.json /tmp/zh.bak && sed -i '/\\\"Decks changed in a new patch/d' apps/web/src/i18n/zh-CN.json && pnpm --dir apps/web exec vitest run src/i18n/i18n.test.ts -t \\\"t\u2026\n- Bash: {\"command\": \"cargo fmt --check 2>&1 | tail -3; cargo jackioh patches check 2>&1 | tail -3; cargo jackioh comments check 2>&1 | tail -3; pnpm exec eslint apps/web/src/i18n/i18n.test.ts apps/web/src/ga\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #7353 from the after-merge spot-check\"} --> This change fixes both findings from the spot-check of #7353. It adds the missing ruling and spec paragraph, and it adds the two zh-CN entries with a guard so they can't go missing again. No engin\u2026"
       },
+      "interruptions": 0,
       "issue": 7440,
       "kind": "review",
       "live": "reviewing",
