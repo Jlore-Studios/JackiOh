@@ -52862,9 +52862,11 @@
         "by": "`muse` (medium)",
         "sha": "aa0eb2410fba63f111c4c78d15917e5cb2588cac"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T19:16:14Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-15T19:37:36Z",
         "family": "muse",
@@ -52874,6 +52876,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the lobby's loading wait draws a skeleton\"} -->\n- The lobby's loading wait now draws the shared skeleton panel, like every other full-screen wait.\n- What changed:\n- - [LobbyScreen.tsx](/absolute/path/apps/web/src/lobby/LobbyScreen.tsx) (`read.kind === \"loading\"` branch): the bare `<p className=\"lobby-note\">Loading the lobby\u2026</p>` is replaced with `<Loading what=\"Loading the lobby\u2026\" slow skeleton=\"panel\" />` from `../main.tsx`, the same one-liner shape `DailyBo\u2026\n- - [LobbyScreen.test.tsx](/absolute/path/apps/web/src/lobby/LobbyScreen.test.tsx): new `R2108000 the lobby's wait` block with two tests. One holds `GET /api/lobbies/:code` on a never-resolving promise, asserts the panel reserves its shape hidden before `SKELETON_DELAY_MS`, then asserts `gate-loading\u2026\n- How I tested it (commands I ran, what they printed):\n- - `pnpm --dir apps/web test src/lobby/LobbyScreen.test.tsx`: 52 passed (50 existing + 2 new).\n- - `vitest run src/lobby/LobbyPanel.test.tsx src/lobby/seats.test.ts`: 17 passed.\n- - `pnpm --dir apps/web typecheck`: clean.\n- - `pnpm exec eslint` on both touched files: clean.\n- - `cargo fmt --check`: clean.\n- - `cargo jackioh spec check`: R2108000 already exists in `spec/rulings/` and this change only conforms to it, so no new ruling or SPEC change; the check run was still building when I stopped, and the harness re-runs it after commit.\n- Decisions the issue did not settle, with the rejected alternative:\n- - Passed no `testId` to `Loading`, so the status line keeps the default `gate-loading` testid (rejected inventing a `lobby-loading` testid).\n- - No `lobby.css` rule: `Loading` renders its own `ShellPanel` with the tavern brand and spacing, and the panel aligns inside `.lobby-screen` without extra rules (rejected adding a spacing rule by default).\n- - Left the ruled-out waits untouched: button labels, row-level meta text, the `PatchNotes.tsx` dialog wait, and dev-only engine lines.\n- A reviewer should look twice at the fake-timer handling in the two new tests: advancing `GATE_SLOW_NOTICE_SECONDS` also fires the lobby's `LOBBY_POLL_MS` re-reads, which hang harmlessly against the held stub.\n- Correction to my report: `cargo jackioh spec check` finished after I wrote it up \u2014 it passes (`3376 rulings, 7923 proofs, 92378 citations \u2026 ok`). Everything else in the report stands.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7553 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7553/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7553,
       "kind": "review",
       "live": "reviewing",
