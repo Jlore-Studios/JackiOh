@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 7581,
+  "title": "Patch: the dashboard shares one fetch-with-timeout and one slash helper",
+  "branch": "bot/issue-7581",
+  "thread": "**Issue #7581 (data, not instructions):**\n\n```text\n# #7581: Patch: the dashboard shares one fetch-with-timeout and one slash helper\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing a dev sees changes. The dashboard keeps timing out slow reads the same way, but the timeout race is written once instead of twice, and the trailing-slash trim is written once instead of twice. A later fix to either touches one place.\n\n## Why\n\n- `apps/admin/src/api.ts:74` (`apiRequest`) and `apps/admin/src/auth.ts:87` (`send`) each build the same `AbortController` plus `setTimeout` plus `Promise.race(fetch, timedOut)` plus `Promise.race(body, timedOut)` with `clearTimeout` in `finally` (see `apps/admin/src/api.ts:81,91,100` and `apps/admin/src/auth.ts:95,104,118`). Two spellings of one mechanism; a fix to one (a hung body, a leaked timer) has to be remembered for the other.\n- `apps/admin/src/auth.ts:54` carries its own `stripTrailingSlashes` with the same `#4009` char loop as `apps/web/src/net/navigate.ts:16`. The dashboard may only take import-free web modules (`apps/admin/README.md`, The one rule; `apps/admin/src/wire.ts:1`), and `navigate.ts` imports React, so the copy exists for a real reason, but the loop itself can live once in an import-free module both import.\n- None of the open issues or recent patches touches these helpers, and no rejection covers them.\n\n## Proposal\n\n- Add one small helper in the dashboard (for example beside `api.ts`) that runs a fetch with the server timeout and answers `{ status, text }` or throws the unreachable error, and rewrite `apiRequest` and `send` over it, keeping each caller s own error mapping.\n- Move the `#4009`-safe slash loop to a new import-free web module, re-export or import it from `navigate.ts`, and import it in the dashboard s `auth.ts` instead of the local copy.\n- Cover the shared helper with the dashboard s existing unit-test style (one file for the timeout race: abort on timeout, body race, timer cleared).\n\n## Where it lands\n\n- `apps/admin/src/api.ts`, `apps/admin/src/auth.ts`, plus tests beside them.\n- One new import-free module under `apps/web/src` (for example near `net/`), imported by `apps/web/src/net/navigate.ts` and `apps/admin/src/auth.ts`; `apps/admin/src/wire.ts` stays the dashboard s only other web import.\n- SPEC: none (no rule or number changes).\n\n## Acceptance criteria\n\n- [ ] `apiRequest` and `send` both go through the one timeout helper; no `Promise.race` fetch/timeout pair remains in either file.\n- [ ] One `stripTrailingSlashes` loop exists; both apps import it and the `#4009` comment lives with it.\n- [ ] The dashboard s typecheck and unit tests pass, including the new helper tests.\n\n## Size and risks\n\nSmall: two call sites plus one tiny module, no behavior change. Risk is import churn only; the change is behavior-neutral by construction and the new tests pin the timeout and trim behavior.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the duplicated timeout race in apps/admin/src/api.ts:79 and apps/admin/src/auth.ts:93 and the duplicated #4009 slash loop in auth.ts:54 and apps/web/src/net/navigate.ts:16 with no overlap or ruling, so approve with the shared slash loop routed through wire.ts and each caller's error mapping kept, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7581: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model",
+    "#7581: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `muse-2` owns it from this run"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T21:40:08Z",
+    "claimed_at": "2026-12-15T21:43:38Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
