@@ -185,6 +185,44 @@ mod tests {
         assert_eq!(stolen, MARKS);
     }
 
+    /// Shingetsu: a marked card that left the opponent's hand before the steal stays theirs.
+    #[test]
+    fn shingetsu_leaves_a_marked_card_that_left_the_hand() {
+        let mut s = board(false, json!([]), json!(filler(4)));
+        let theirs: Vec<String> = s.hand(P2).into_iter().map(|card| card.id).collect();
+        s.play(ID, json!({ "modes": [SHINGETSU] }));
+        s.end_turn();
+        let played = theirs[0].clone();
+        s.play(played.as_str(), json!({}));
+        assert!(!s.hand(P2).iter().any(|card| card.id == played), "it left the hand");
+        s.end_turn();
+        assert_eq!(s.state().active, P1);
+        let mine: Vec<String> = s.hand(P1).into_iter().map(|card| card.id).collect();
+        assert!(!mine.contains(&played), "the played card is not stolen");
+        assert_eq!(theirs.iter().filter(|id| mine.contains(id)).count(), MARKS - 1, "the three still held");
+    }
+
+    /// Unguarded alone brings an earlier Miho's pending Shingetsu steal forward to now.
+    #[test]
+    fn unguarded_alone_brings_a_pending_steal_forward() {
+        let mut s = scenario(json!({
+            "seed": "miho",
+            "p1": { "hand": [ID, ID, FILLER], "mana": 10, "library": filler(6) },
+            "p2": { "hand": filler(4), "mana": 10, "library": filler(6) },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        let theirs: Vec<String> = s.hand(P2).into_iter().map(|card| card.id).collect();
+        let mihos: Vec<String> = s.hand(P1).into_iter().filter(|card| card.def_id == ID).map(|card| card.id).collect();
+        s.play(mihos[0].as_str(), json!({ "modes": [SHINGETSU] }));
+        assert_eq!(s.state().delayed.len(), 1, "the steal waits for p1's next turn");
+        s.play(mihos[1].as_str(), json!({ "modes": [UNGUARDED] }));
+        assert!(s.state().delayed.is_empty(), "the steal came due");
+        let mine: Vec<String> = s.hand(P1).into_iter().map(|card| card.id).collect();
+        assert_eq!(theirs.iter().filter(|id| mine.contains(id)).count(), MARKS, "stolen now");
+    }
+
     /// Tsukuyomi: the declared enemy Unit and both beside it are Allured, stolen at p1's next turn start.
     #[test]
     fn tsukuyomi_allures_a_unit_and_those_beside_it() {
