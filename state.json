@@ -50871,15 +50871,15 @@
       "live": "reviewing",
       "merge_owner": "claude-4",
       "pending_request": false,
-      "provider": "muse-1",
+      "provider": "claude-3",
       "question": "",
       "queued_at": "2026-12-15T16:03:51Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "49563972948",
+      "run_id": "pending:21a485af-1797350808",
       "runs_on": "ubuntu-latest",
       "source": "",
-      "started_at": "2026-12-15T14:31:44Z",
+      "started_at": "2026-12-15T16:07:39Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 3,
@@ -52058,9 +52058,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T16:06:32Z",
+    "at": "2026-12-15T16:07:39Z",
     "url": "",
-    "what": "review #7524 on muse-3"
+    "what": "review #7505 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-15T15:41:13Z",
