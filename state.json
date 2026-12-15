@@ -49390,6 +49390,18 @@
     "7598": {
       "action": "review",
       "asks": [],
+      "cleared": {
+        "approver": {
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse-2",
+          "tier": "medium"
+        },
+        "at": "2026-12-15T23:29:05Z",
+        "built_by": "muse-2",
+        "by": "`muse` (medium)",
+        "sha": "9c12ae22037c8ea221cf21ecf6f75a25542be9bc"
+      },
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T21:58:59Z",
@@ -49405,6 +49417,7 @@
       "issue": 7581,
       "kind": "review",
       "live": "reviewing",
+      "merge_owner": "muse-2",
       "pending_request": false,
       "provider": "muse-2",
       "queued_at": "2026-12-15T23:15:11Z",
