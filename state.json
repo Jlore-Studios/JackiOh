@@ -49362,15 +49362,8 @@
       "taken_asks": []
     },
     "7468": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49497619564",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-15T08:38:17Z",
-        "until": "2026-12-15T09:08:17Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T08:38:04Z",
         "difficulty": "medium",
@@ -49389,10 +49382,9 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"TRAP_TYPES\", \"path\": \"crates/cards/src\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7468/crates/cards/src/scripts/classic/c006_cloaked_toe_cracker.rs\", \"limit\": 40}\n- Bash: {\"command\": \"grep -n \\\"CardType\\\" crates/cards/src/scripts/classic/c006_cloaked_toe_cracker.rs; grep -n \\\"^use\\\" crates/cards/src/scripts/classic/*.rs | grep query | head -3\"}\n- Write: {\"path\": \"/home/runner/work/_temp/work/item-7468/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- Delete line 14 of `c006_cloaked_toe_cracker.rs` and add `use crate::query::TRAP_TYPES;` after the engine \u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the five hard lines hold: this is a one-constant dedup in a single card script (crates/cards), with no engine, AI, cross-crate, migration or size impact.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-15T08:28:00Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -49405,9 +49397,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-15T08:22:03Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49497619564",
+      "run_id": "pending:ab32787d-1797324316",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T08:28:00Z",
+      "started_at": "2026-12-15T08:46:21Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -49689,9 +49681,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T08:45:02Z",
+    "at": "2026-12-15T08:46:21Z",
     "url": "",
-    "what": "plan #7471 on claude-4"
+    "what": "build #7468 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-15T08:27:18Z",
