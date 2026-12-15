@@ -58234,10 +58234,6 @@
       "refused_until": "2026-12-12T16:30:00Z",
       "spent": [
         {
-          "at": "2026-12-10T02:45:36Z",
-          "minutes": 7.2
-        },
-        {
           "at": "2026-12-10T03:35:03Z",
           "minutes": 4.9
         },
@@ -59032,16 +59028,13 @@
         {
           "at": "2026-12-15T08:36:42Z",
           "minutes": 0.1
+        },
+        {
+          "at": "2026-12-15T08:59:01Z",
+          "minutes": 6.5
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-09T22:51:12Z",
-          "cache": 5176610,
-          "cost": 5.8217,
-          "input": 152,
-          "output": 46348
-        },
         {
           "at": "2026-12-10T02:45:36Z",
           "cache": 3938878,
@@ -60434,14 +60427,21 @@
           "cost": 0.0625,
           "input": 2,
           "output": 160
+        },
+        {
+          "at": "2026-12-15T08:59:01Z",
+          "cache": 2816436,
+          "cost": 2.3074,
+          "input": 62,
+          "output": 36733
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-15T10:20:00Z",
-          "utilization": 0.21
+          "utilization": 0.26
         },
-        "observed_at": "2026-12-15T08:36:42Z",
+        "observed_at": "2026-12-15T08:59:01Z",
         "status": "allowed"
       }
     },
@@ -78674,6 +78674,16 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-12-15T08:46:20Z,claude-4,ping,before,49500469276,21,2026-12-15T10:20:00Z,,,allowed,50,,",
+      "2026-12-15T08:47:07Z,claude-4,stream,call,49500469276,22,2026-12-15T10:20:00Z,,,allowed,50,,",
+      "2026-12-15T08:48:07Z,claude-4,stream,call,49500469276,23,2026-12-15T10:20:00Z,,,allowed,50,,",
+      "2026-12-15T08:49:37Z,claude-4,stream,call,49500469276,24,2026-12-15T10:20:00Z,,,allowed,50,,",
+      "2026-12-15T08:50:52Z,claude-4,stream,call,49500469276,25,2026-12-15T10:20:00Z,,,allowed,50,,",
+      "2026-12-15T08:52:52Z,claude-4,stream,call,49500469276,26,2026-12-15T10:20:00Z,,,allowed,50,,"
+    ]
   },
   "version": 1
 }
