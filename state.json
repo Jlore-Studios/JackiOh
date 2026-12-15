@@ -50126,14 +50126,16 @@
     "what": "build #7430 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-15T09:19:57Z",
+    "at": "2026-12-15T09:34:30Z",
     "notes": [
-      "delivered review #7386 on claude-1 (run 49503970552): approved",
-      "delivered revise #7442 on claude-1 (run 49500278224): built",
-      "started review #7442 on claude-1 (run 49507389388)",
-      "started revise #7461 on claude-7 (run 49507619319)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7453 behind #7276 (`spec/08-catalog/8.13-infinite-assault.md`), until 03:27 at most; #7467 behind #6835, #7267, #7276, #7308 and #7428 (`crates/engine/src/testkit/invariants.rs`), until 04:46 at most; #7470 behind #7267 and #7452 (being built now) (`crates/ai/README.md`, `crates/ai/src/config.rs`), until 05:17 at most; #7471 behind #7267 and #7452 (being built now) (`crates/ai/README.md`, `crates/ai/src/config.rs`), until 05:06 at most",
-      "runner gate: started 0 of 3 waiting run(s); 3 wait for room (159 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#5320: @jgoetzmann answered its question, so it is queued again with the answer",
+      "#7430: @jgoetzmann answered its question, so it is queued again with the answer",
+      "#7457: @jgoetzmann answered its question, so it is queued again with the answer",
+      "delivered suggest on muse-4 (run 49506075733): suggested",
+      "started build #7430 on muse-4 (run 49511100399)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7467 behind #6835, #7267, #7276 and #7428 (`crates/engine/src/testkit/invariants.rs`), until 04:46 at most; #7470 behind #7267, #7452 (being built now) and #7476 (`crates/ai/src/evaluate.rs`, `crates/ai/README.md`, `crates/ai/src/config.rs`), until 05:17 at most; #7471 behind #7267, #7452 (being built now) and #7476 (`crates/ai/src/evaluate.rs`, `crates/ai/README.md`, `crates/ai/src/config.rs`), until 05:06 at most",
+      "#7478: typed it Task",
+      "runner gate: started 2 of 7 waiting run(s) (run 49507089531 on bot/issue-7411, 24 job(s), run 49509172523 on claude/gracious-faraday-7joo06-bundle-4, 45 job(s)); 5 wait for room (104 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -50837,7 +50839,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-15T09:19:57Z",
+  "loop_tick": "2026-12-15T09:34:30Z",
   "machine_disk": {
     "issue": null,
     "reading": {
