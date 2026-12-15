@@ -52090,6 +52090,13 @@
     "7522": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49579081641",
+        "model": "sonnet",
+        "provider": "claude-4",
+        "since": "2026-12-15T15:48:07Z",
+        "until": "2026-12-15T16:18:07Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
