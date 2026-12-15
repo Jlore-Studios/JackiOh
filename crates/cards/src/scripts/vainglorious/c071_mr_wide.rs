@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #71 Mr. Wide (R5865100, R5865215, R5865855, R5865944). It stands in three neighbouring front-row zones
+//! SPEC §8.16 VG #71 Mr. Wide (R5865100, R5865215, R5865855, R5865944, R5865946). It stands in three neighbouring front-row zones
 //! (`stands_wide`): played only where three are open, an attack at any of them is at it. Set face-down in the
 //! backrow it is one card in one zone.
 
@@ -113,5 +113,44 @@ mod tests {
         let wide = held(&s).id;
         s.expect_refused(|s| s.play(wide.as_str(), json!({ "zone": 2 })));
         assert!(s.hand(P1).iter().any(|card| card.id == wide), "it stays in hand");
+    }
+
+    /// After Silly Silas turns the rings with Mr. Wide at `anchor`: `Some(lane)` if he stands wide there,
+    /// `None` if he went home.
+    fn after_silas(radiant: bool, anchor: i32, silas: i32, mode: &str) -> Option<i32> {
+        let mut s = crate::scenario(json!({
+            "seed": "mr-wide-silas",
+            "p1": { "hand": [{ "def": ID, "radiant": radiant }, "core-052", FILLER],
+                    "library": crate::filler(4), "mana": 10 },
+            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        let wide = held(&s).id;
+        s.play(wide.as_str(), json!({ "zone": anchor }));
+        s.play("core-052", json!({ "zone": silas, "modes": [mode] }));
+        let card = s.card(wide.as_str()).clone();
+        match card.zone {
+            Zone::Field { player, row, lane } => {
+                assert!(jackioh_engine::giga::is_wide(&card), "still wide");
+                let at = ZoneSlot { player, row, lane };
+                assert!(jackioh_engine::giga::wide_slots(at).is_some(), "its span fits the row at {lane}");
+                Some(lane)
+            }
+            Zone::Hand { .. } => None,
+            other => panic!("Mr. Wide went to {other:?}"),
+        }
+    }
+
+    #[test]
+    fn r5865946_under_silly_silas_it_rotates_whole_or_goes_home_on_both_faces() {
+        for radiant in [false, true] {
+            let modes = ["left", "right"];
+            let from_lane_3: Vec<Option<i32>> = modes.iter().map(|mode| after_silas(radiant, 3, 1, mode)).collect();
+            assert!(from_lane_3.contains(&None), "one way its span runs off the row: home ({from_lane_3:?})");
+            let from_lane_1: Vec<Option<i32>> = modes.iter().map(|mode| after_silas(radiant, 1, 5, mode)).collect();
+            assert!(from_lane_1.iter().any(Option::is_some), "a span that fits rotates whole ({from_lane_1:?})");
+        }
     }
 }
