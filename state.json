@@ -52158,7 +52158,8 @@
     "7527": {
       "owner": "muse-1",
       "owner_since": "2026-12-15T16:22:11Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7528": {
       "owner": "muse-1",
@@ -78625,13 +78626,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T12:11:51Z",
-        "number": 6535,
-        "title": "Patch: hold generation.json to the tip of its training history lane",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-10T19:22:13Z",
         "number": 6404,
         "title": "Patch: a cross-test holds every live script's param key to its card's declared params",
@@ -80026,6 +80020,13 @@
         "title": "Patch: one helper parses a seat's \"p1\"/\"p2\" into its PlayerId",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-15T16:22:33Z",
+        "number": 7527,
+        "title": "Patch: one shared TRAP_TYPES list for the engine and the card scripts",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
