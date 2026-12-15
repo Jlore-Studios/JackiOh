@@ -51806,9 +51806,11 @@
         "by": "`muse` (medium)",
         "sha": "996f85293b618171ae2214ea6e946cd203a4b355"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T15:15:45Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-15T15:55:59Z",
         "family": "muse",
@@ -51818,6 +51820,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the hand's size cap and marked count explain themselves on tap\"} -->\n- What changed and why: the `/N` cap pill and `N marked` pill in [Hand.tsx](/home/runner/work/_temp/work/item-7519/apps/web/src/game/Hand.tsx) were bare spans with no hover title or tap path. Both are now `BadgeBubble`s (the #6988 pattern from the board piles and hand hints): same visible text, same \u2026\n- How tested: `pnpm --dir apps/web test src/game/Hand.test.tsx src/game/touchTitles.test.ts src/game/badgeBubble.test.tsx src/game/Pile.bubble.test.tsx` \u2014 4 files, 35 tests pass, including the two new #7519 tap-opens-bubble cases (both seats' caps; opponent's marked pill with a names-no-card pin) and\u2026\n- Decisions the issue did not settle: (1) Used one generic cap note for both seats rather than \"Your/Enemy hand size\", since the pill already sits under its seat's hand cluster \u2014 rejected the seat-named variant as redundant. (2) Marked note says \"the caster's next turn\" (third person, per the plan) r\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7519 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7519/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7519,
       "kind": "review",
       "live": "reviewing",
