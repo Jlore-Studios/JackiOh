@@ -52424,13 +52424,6 @@
     "7550": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49617722628",
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-12-15T19:03:14Z",
-        "until": "2026-12-15T19:33:14Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T19:03:01Z",
         "difficulty": "hard",
@@ -52439,6 +52432,19 @@
         "why": "Rule 5, Big: 166 Meditative and Meditative+ scripts plus two \u00a78 notes are in scope, and at least 23 files are known to change before the per-card audit; muse-3 already rated it hard"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7512
+        ],
+        "building": [
+          7512
+        ],
+        "ends": "2026-12-15T21:05:52Z",
+        "paths": [
+          "crates/tools/tests/acceptance.rs"
+        ],
+        "since": "2026-12-15T19:05:52Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-15T18:56:38Z",
