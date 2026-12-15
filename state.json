@@ -50565,11 +50565,14 @@
         ],
         "building": [],
         "ends": "2026-12-15T14:37:58Z",
+        "lifted": true,
+        "lifted_at": "2026-12-15T12:42:44Z",
         "paths": [
           "apps/web/src/routes/play.tsx",
           "apps/web/src/routes/play.test.tsx"
         ],
-        "since": "2026-12-15T12:37:58Z"
+        "since": "2026-12-15T12:37:58Z",
+        "why": "#7466, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
