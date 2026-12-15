@@ -48514,9 +48514,12 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7587
+          7587,
+          7579
         ],
-        "building": [],
+        "building": [
+          7579
+        ],
         "ends": "2026-12-16T00:14:15Z",
         "paths": [
           "crates/tools/tests/acceptance.rs",
