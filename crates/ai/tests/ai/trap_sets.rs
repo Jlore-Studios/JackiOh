@@ -322,3 +322,104 @@ fn r7322000_the_probes_stay_within_their_cap_and_the_decision_within_its_budget(
         decide(&state, AI, &mut AiOptions::new(create_rng("ai-trap-budget", 0))).expect("the AI acts");
     assert!(decision.stats.nodes <= AI_BUDGET.nodes, "{:?}", decision.stats);
 }
+
+const AUCTIONEER: &str = "classic-038";
+const CHEAP: &str = "stand-in (5) 2/2";
+
+/// R7470000: a set Auctioneer beside `hand`, with the AI's turn log as `played` cards this turn left it.
+fn auction_scene(seed: &str, backrow: Value, hand: Value, played: i32) -> GameState {
+    let mut state = board(seed, json!({ "backrow": [backrow], "hand": hand }), json!({}));
+    state.players[AI].turn_log.cards_played = played;
+    state
+}
+
+#[test]
+fn r7470000_a_set_auctioneer_prices_once_its_hand_reaches_its_count() {
+    let reached = auction_scene("ai-trap-auction", json!(AUCTIONEER), vanillas(3), 0);
+    // Its next refresh's crystals pay three Vanillas, never three (5)s.
+    assert!(
+        reached.players[AI].mana.max + 1 < 10,
+        "{:?}",
+        reached.players[AI].mana
+    );
+    let (prices, used) = priced(&reached);
+    let price = price_of(&prices, AUCTIONEER);
+    assert!(price > 0.0, "{prices:?}");
+    assert!(used <= AI_TRAP_PROBE_NODES, "{used}");
+    close(reveal_chance(&reached, set_card(&reached, AI, AUCTIONEER)), 1.0);
+    let unpriced = scored(&reached, &AI_EVAL, Prices::NONE);
+    close(
+        scored(&reached, &AI_EVAL, &prices_of(prices)) - unpriced,
+        AI_EVAL.trap_reveal * price,
+    );
+    for (seed, hand) in [
+        ("ai-trap-auction-two", vanillas(2)),
+        ("ai-trap-auction-dear", json!([CHEAP, CHEAP, CHEAP])),
+    ] {
+        let short = auction_scene(seed, json!(AUCTIONEER), hand, 0);
+        let (prices, used) = priced(&short);
+        assert_eq!(prices, vec![], "{seed}");
+        assert!(used <= AI_TRAP_PROBE_NODES, "{seed}: {used}");
+        assert_eq!(
+            scored(&short, &AI_EVAL, &prices_of(prices)),
+            scored(&short, &AI_EVAL, Prices::NONE),
+            "{seed}"
+        );
+    }
+}
+
+#[test]
+fn r7470000_the_radiant_face_reveals_on_its_second_play() {
+    let radiant = json!({ "def": AUCTIONEER, "radiant": true });
+    let two = auction_scene("ai-trap-auction-radiant", radiant.clone(), vanillas(2), 0);
+    assert!(price_of(&priced(&two).0, AUCTIONEER) > 0.0);
+    let one = auction_scene("ai-trap-auction-radiant-one", radiant, vanillas(1), 0);
+    assert_eq!(priced(&one).0, vec![]);
+}
+
+#[test]
+fn r7470000_a_hand_auctioneer_is_priced_as_it_would_be_set() {
+    let hand = |cards: usize, mana: i32| {
+        let mut held = vec![json!(AUCTIONEER)];
+        held.extend(std::iter::repeat_n(json!(VANILLA), cards));
+        board(
+            "ai-trap-auction-hand",
+            json!({ "hand": held, "mana": mana }),
+            json!({}),
+        )
+    };
+    let (prices, used) = priced(&hand(3, 2));
+    assert!(price_of(&prices, AUCTIONEER) > 0.0, "{prices:?}");
+    assert!(
+        (2..=AI_TRAP_PROBE_NODES).contains(&used),
+        "a set and its casts: {used}"
+    );
+    assert_eq!(priced(&hand(3, 1)), (vec![], 0), "it can't be set this turn");
+    // Setting it is no play, so two Vanillas never reach its third.
+    assert_eq!(priced(&hand(2, 2)).0, vec![]);
+}
+
+#[test]
+fn r7470000_plays_made_this_turn_never_block_the_coming_turns_count() {
+    let fresh = auction_scene("ai-trap-auction-played", json!(AUCTIONEER), vanillas(3), 0);
+    let played = auction_scene("ai-trap-auction-played", json!(AUCTIONEER), vanillas(3), 4);
+    let price = price_of(&priced(&fresh).0, AUCTIONEER);
+    close(price_of(&priced(&played).0, AUCTIONEER), price);
+}
+
+#[test]
+fn r7470000_own_plays_take_only_what_the_other_events_leave() {
+    let state = board(
+        "ai-trap-auction-budget",
+        json!({
+            "backrow": [AUCTIONEER, COUNTERSPELL, UNLICENSED],
+            "hand": [UNLICENSED, VANILLA, VANILLA, VANILLA],
+            "field": vanillas(2),
+        }),
+        json!({ "hand": vanillas(1) }),
+    );
+    let (prices, used) = priced(&state);
+    assert!(used <= AI_TRAP_PROBE_NODES, "{used}");
+    assert!(price_of(&prices, COUNTERSPELL) <= 0.0, "{prices:?}");
+    assert!(price_of(&prices, UNLICENSED) > 0.0, "{prices:?}");
+}
