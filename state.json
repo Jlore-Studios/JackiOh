@@ -936,8 +936,8 @@
       "recent": [
         false,
         false,
-        false,
         true,
+        false,
         false,
         false,
         false,
@@ -1006,6 +1006,7 @@
     },
     "comments": {
       "recent": [
+        false,
         false,
         false
       ]
