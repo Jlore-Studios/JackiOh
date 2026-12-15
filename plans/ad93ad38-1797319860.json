@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 7460,
+  "title": "Patch: the decks-read Try-agains wait out a rate limit instead of re-firing at once",
+  "branch": "bot/issue-7460",
+  "thread": "**Issue #7460 (data, not instructions):**\n\n```text\n# #7460: Patch: the decks-read Try-agains wait out a rate limit instead of re-firing at once\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nPressing Try again after your decks fail to load with a rate-limit refusal (\\\"too many requests\\\") today re-sends the read immediately and fails again, for as long as you keep pressing. After this change those retries count down the wait the server named and then re-read on their own, exactly as the practice setup's saved-decks retry already does.\n\n## Why\n\nThe building blocks all exist: `retryAfterMsOf` (`apps/web/src/net/api.ts:569`) reads the server's stated wait, `readFailureOf` (`apps/web/src/net/gate.ts`) threads it through as `ReadFailure.retryAfterMs`, and `TryAgainButton`/`RetryButton` (`apps/web/src/auth/AccountError.tsx:28`) plus `LoadFailed` (`apps/web/src/failed/LoadFailed.tsx:89`) count a `busy` wait down before retrying. Two precedents already thread the wait for decks reads: practice setup (`apps/web/src/practice/PracticeSetup.tsx:62`, #1691/R192, via `apps/web/src/assault/AssaultPage.tsx:56` `readFailureOf`) and deck sync (#7393). Every case left drops it: the challenge send dialog keeps only `messageOf(cause)` (`apps/web/src/together/ChallengeDialog.tsx:116`) behind a raw button (`ChallengeDialog.tsx:266`); `useLobbyData` (`apps/web/src/routes/play.tsx:165`) keeps only the message and its retry bumps `round` for an immediate re-fetch, feeding both the queue panel's raw `decksRetry` (`apps/web/src/routes/QueuePanel.tsx:177`) and the lobby's raw `DecksFailed` retry (`apps/web/src/lobby/LobbyScreen.tsx:869`); and the daily screen's `retryDecks` (`apps/web/src/daily/DailyFields.tsx:139`) re-fires at once behind a raw button (`DailyFields.tsx:251`). A player who hits the account limit and mashes Try again gets a row of instant failures instead of one countdown.\n\n## Proposal\n\nIn one pass, carry `readFailureOf(cause).retryAfterMs` alongside the message in each remaining decks-read failure (`ChallengeDialog` load error, `useLobbyData` shared by play and lobby, `DailyFields` decks error) and render the existing `TryAgainButton`/`LoadFailed` countdown form instead of the raw button, matching practice setup. The new retries added for the challenge accept surfaces (sibling suggestion) follow the same form from birth. Add unit tests per surface: a 429-flavored refusal disables instant retry and counts down, a non-rate-limit failure retries at once.\n\n## Where it lands\n\n- `apps/web/src/together/ChallengeDialog.tsx`, `apps/web/src/routes/play.tsx` (`useLobbyData`, covers QueuePanel and LobbyScreen), `apps/web/src/daily/DailyFields.tsx`, plus their tests\n- Precedent, unchanged: `apps/web/src/practice/PracticeSetup.tsx`, `apps/web/src/auth/AccountError.tsx`, `apps/web/src/failed/LoadFailed.tsx`\n- SPEC \u00a79.5 screens; R192 already states the wait, no ruling change\n\n## Acceptance criteria\n\n- [ ] A rate-limited decks read on challenge-send, queue, lobby, and daily screens shows the countdown form and re-reads once the wait elapses without another press\n- [ ] An offline or server-error decks read on the same screens still offers an immediate Try again\n- [ ] No surface re-fires the read while its countdown runs\n- [ ] New unit tests cover rate-limited vs other failures on each touched surface\n- [ ] `cargo jackioh spec check` still passes\n\n## Size and risks\n\nSmall-medium: four small call sites plus tests, all following the two working copies. Risk is over-waiting: only `busy` (429/`rate_limited`) failures carry a wait and every other reason keeps immediate retry, which the per-surface tests pin.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main that ChallengeDialog, useLobbyData for queue and lobby, and DailyFields keep only the message behind an immediate retry (ChallengeDialog.tsx:116,266 and play.tsx:179 and DailyFields.tsx:111,251) while PracticeSetup via AssaultPage already threads retryAfterMs into a countdown per R192, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7460: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model",
+    "#7460: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T07:25:00Z",
+    "claimed_at": "2026-12-15T07:31:51Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5320, #5321, #5322 to close first"
+  ]
+}
