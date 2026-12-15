@@ -48690,7 +48690,8 @@
     "7453": {
       "owner": "muse-1",
       "owner_since": "2026-12-15T06:47:19Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7454": {
       "owner": "muse-1",
@@ -75152,13 +75153,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T08:22:35Z",
-        "number": 6185,
-        "title": "Patch: deck and trio saves refuse a write based on a stale copy",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T08:22:03Z",
         "number": 6184,
         "title": "Patch: e2e deck checks read the engine's numbers and the catalog instead of restating them",
@@ -76551,6 +76545,13 @@
         "title": "Patch: hold the \u00a78 note list the Radiant cross-tests read to the spec/08-catalog folder",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-15T06:47:33Z",
+        "number": 7453,
+        "title": "Patch: card audit wave 3 holds Felinors vs Humans, Infinite Assault and Stinkyscape++ to SPEC \u00a78",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
