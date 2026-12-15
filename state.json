@@ -52200,6 +52200,13 @@
     "7542": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T17:52:08Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No hard line holds: one-component UI polish (one tsx, one css, one test), not engine rules, AI, cross-crate design, a migration, or ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
