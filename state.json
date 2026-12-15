@@ -47915,15 +47915,8 @@
       "taken_asks": []
     },
     "7441": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49475641437",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-15T06:23:33Z",
-        "until": "2026-12-15T06:53:33Z"
-      },
       "failures": 1,
       "handoff": {
         "at": "2026-12-15T06:19:15Z",
@@ -47934,9 +47927,8 @@
         "reason": "planned on opus",
         "trail": "- Bash: {\"command\": \"git log --oneline -1 && git status --short | head; ls /tmp/scratch7441 >/dev/null 2>&1 && echo scratch-present; ls -la /tmp/jackioh-head /tmp/jackioh-scratch 2>&1 | head\", \"description\":\u2026\n- Bash: {\"command\": \"git log --oneline 0eb3aeaf2..HEAD | head -20; git diff --stat 0eb3aeaf2..HEAD -- crates/engine/src/subsystems/call_to_chaos_fvh.rs crates/engine/src/testkit/ crates/engine/src/combat.rs \u2026\n- said: Main moved since the earlier run, and 077b3b409 (#7354) says it pins fuzz seeds 11375, 1648 and 12414. Reading what it changed.\n- Bash: {\"command\": \"git show --stat --format='%h %s%n%b' 077b3b409 | head -60\", \"description\": \"Show the #7354 commit that addresses the fuzz seeds\"}\n- Bash: {\"command\": \"git show --stat --format='%b' 077b3b409 | sed -n 60,140p\", \"description\": \"Show the rest of the #7354 commit message and files\"}\n- said: #7354 already fixed all three fuzz findings on main, in the monitor, with corpus records for 11375, 1648 and 12414. That leaves the three pool-probe tests. Checking whether main touched those since.\n- Bash: {\"command\": \"git diff --stat 0eb3aeaf2..HEAD -- crates/ai/tests/ai/miners.rs crates/ai/tests/ai/support.rs crates/server/tests/actor/engine_real.rs crates/tools/src/gate.rs crates/cards/src/scripts/c\u2026\n- Bash: {\"command\": \"grep -n \\\"hold_pool_shift\\\\|pool_shift\\\" crates/tools/tests/acceptance.rs | head -5; grep -n \\\"hold_pool_shift\\\\|with_pool_shift\\\" crates/tools/src/gate.rs | head; ls /home/runner/work/J\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7441/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe scope is narrower than the issue's five jobs. #7354 (077b3b409, on `main` since this issue was filed) f\u2026\n- said: The plan is written. Now I'm re-checking the three probe failures on the current base, since the AI audit may have moved them. AI first.\n- Bash: {\"command\": \"cargo test -p jackioh-ai --features jackioh-engine/pool-probe,jackioh-engine/testkit --test ai miners:: 2>&1 | grep -E \\\"^test |panicked|left:|right:|test result\\\" | head -20\", \"descript\u2026\n- Bash: {\"command\": \"until grep -q \\\"test result\\\\|error\\\\[\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7441/e3dc5cbd-4fe4-4456-9932-b0c39b9cc853/tasks/bep40qpgp.output 2>/dev/null; do sleep 15; don\u2026\n- said: The miners failure reproduces on the current base, unchanged. Now the server and the gate.\n- Bash: {\"command\": \"(cargo test -p jackioh-server --features jackioh-engine/pool-probe --test server r6370000_a_format_game 2>&1 | grep -E \\\"panicked|core:|classic:|meditative:|stinkyscape:|test result\\\" | \u2026\n- Bash: {\"command\": \"until grep -q \\\"=== gate\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7441/e3dc5cbd-4fe4-4456-9932-b0c39b9cc853/tasks/bpvx1jt6v.output 2>/dev/null && grep -c \\\"test result\\\" /tmp\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-7441/e3dc5cbd-4fe4-4456-9932-b0c39b9cc853/tasks/bn84ts0pd.output; pkill -f \\\"bpvx1jt6v\\\" ; true\", \"description\": \"Show the server a\u2026\n- tool error: Exit code 144 thread 'actor::engine_real::r6370000_a_format_game::r6370000_a_format_game_deals_and_generates_in_its_format_and_folds_to_its_hash' (5362) panicked at crates/server/tests/actor/engine_r\u2026\n- said: All three probe failures reproduce unchanged on the current base (2d818c5af). Updating the plan's preamble to say so.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7441/.bot-plan.md\", \"old_string\": \"Each finding below was reproduced on the earlier base (0eb3aeaf2) with the probe feature on a\u2026\n- Bash: {\"command\": \"wc -w .bot-plan.md; pgrep -af \\\"until grep\\\" | head -3\", \"description\": \"Check plan length and stray wait loops\"}\n- said: Planned."
       },
-      "in_lane": true,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-15T05:05:16Z",
       "owner_why": "it plans it",
@@ -47948,9 +47940,9 @@
       "planned_tier": "strong",
       "provider": "claude-7",
       "round_tier": "",
-      "run_id": "49475641437",
+      "run_id": "pending:2a9c95bf-1797315858",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T06:00:41Z",
+      "started_at": "2026-12-15T06:25:17Z",
       "stop_requested": false,
       "strike_log": [
         "the run failed: RuntimeError: the planner on opus wrote no plan: claude exited 1"
@@ -48652,9 +48644,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T06:19:11Z",
+    "at": "2026-12-15T06:25:17Z",
     "url": "",
-    "what": "revise #7428 on claude-4"
+    "what": "build #7441 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-15T05:53:24Z",
