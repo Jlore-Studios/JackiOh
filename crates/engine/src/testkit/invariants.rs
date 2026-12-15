@@ -4572,8 +4572,8 @@ pub struct InvariantMonitor {
     last_attack: IndexMap<String, AttackMark>,
     last_switch: IndexMap<String, SwitchMark>,
     chosen_exertion: Option<ChosenExertion>,
-    /// R3543003, R781004: units that may have drawn keywords (M #65), whose Frenzy may answer a kill though
-    /// gone by the end.
+    /// R3543003, R781004: units that may have drawn keywords (M #65), or printed Frenzy and left no trace (a
+    /// token), whose Frenzy may answer a kill though gone by the end.
     drawn_keywords: IndexSet<String>,
     /// R3543003: each field unit's Frenzy stint at the action's start, which a kill answers to (R78,
     /// R781004).
@@ -4756,7 +4756,8 @@ impl InvariantMonitor {
     }
 
     /// R3543003, R781004: drawn keywords last till the unit leaves (R78); one gone by the end or back in a
-    /// later stint (`back_later`) may have drawn Frenzy (`drawn_keywords`).
+    /// later stint (`back_later`) may have drawn Frenzy (`drawn_keywords`); one gone without a trace
+    /// (a token) may have printed it, read off either face.
     fn note_drawn_keywords(&mut self, id: &str, def_id: &str, state: &GameState, back_later: bool) {
         let draws = match find_instance(state, id) {
             // On the field at the end, read there, unless a later stint's.
@@ -4769,10 +4770,17 @@ impl InvariantMonitor {
             Some(card) => crate::scripts::script_of(state, card)
                 .conditional_keywords
                 .is_some(),
-            None => crate::scripts::script_of(state, def_id)
-                .base
-                .conditional_keywords
-                .is_some(),
+            None => {
+                crate::scripts::script_of(state, def_id)
+                    .base
+                    .conditional_keywords
+                    .is_some()
+                    || crate::catalog::find_def(Some(state), def_id).is_some_and(|def| {
+                        [&def.base, &def.radiant]
+                            .into_iter()
+                            .any(|face| has_keyword(&face.keywords, KeywordKind::Frenzy))
+                    })
+            }
         };
         if draws {
             self.drawn_keywords.insert(id.to_string());
