@@ -48767,7 +48767,7 @@
       }
     },
     "7452": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-15T07:03:18Z",
@@ -48803,10 +48803,9 @@
         "reason": "planned on opus",
         "trail": "et need\\\\|need =\\\\|remaining' crates/ai/src/decide.rs | head -40; grep -n 'pub const AI_BUDGET\\\\|pub const AI_GATE_BUDGET' -A 12 crates/ai/src/config.rs | head -40\u2026\n- Bash: {\"command\": \"sed -n 690,760p crates/ai/src/decide.rs\", \"description\": \"Read decide step 6 split region\"}\n- said: Rating confirmed at hard (rule 2). I'm now working out whether a divisor of 3 would bind at the browser budget. That decides whether the comment's claim, \"binds only scaled down\", still holds.\n- Bash: {\"command\": \"grep -n 'reserve_steps:\\\\|lines_per_action:\\\\|replay_fill_steps:\\\\|fat_reference:\\\\|fat_budget_nodes:\\\\|fat_min_nodes:\\\\|fat_min_lethal:' crates/ai/src/*.rs; grep -n 'fn ceiling' -A 8 cr\u2026\n- Bash: {\"command\": \"sed -n 640,690p crates/ai/src/decide.rs; grep -n 'pub const AI_ACTIVATION_PROBE_NODES' -B3 crates/ai/src/config.rs\", \"description\": \"Read what spends nodes before the split\"}\n- Bash: {\"command\": \"grep -n '\\\"bin:\\\\|strip_prefix(\\\"bin\\\\|\\\"~\\\\|home_dir\\\\|HOME\\\\|--save\\\\|\\\"--extend\\\"\\\\|--budget\\\\|AI_GATE_BUDGET\\\\|AI_BUDGET\\\\|inconclusive\\\\|fn parse' crates/tools/src/arena.rs | head -\u2026\n- Bash: {\"command\": \"grep -n 'comments' crates/tools/README.md | head -10; grep -rn 'FINALIST_RESERVE\\\\|reserve.*half\\\\|half of the nodes left' spec/09*.md spec/*.md 2>/dev/null | head; ls spec | head -30; g\u2026\n- said: Found a real trap: `comments check` is a comment-density ratchet, and the screen record makes the config comment longer. I'll measure how much room `crates/ai` has under its ceiling.\n- Bash: {\"command\": \"grep -n 'crates/ai\\\"' -A3 crates/tools/comment-density.json; head -20 crates/tools/comment-density.json; ls target/release/jackioh 2>/dev/null\", \"description\": \"Read crates/ai comment de\u2026\n- tool error: Exit code 2 5: \"crates/ai\": 169969, 6- \"crates/cards\": 101190, 7- \"crates/engine\": 135610, 8- \"crates/run\": 121155, { \"apps/admin\": 75992, \"apps/edge\": 138946, \"apps/web\": 148204, \"crates/ai\": 169969\u2026\n- Bash: {\"command\": \"sed -n 1,80p crates/tools/src/comments.rs | grep -n 'ceiling\\\\|exact\\\\|ppm\\\\|fn ' | head -20\", \"description\": \"Check how the density ceiling compares\"}\n- Bash: {\"command\": \"ls -d target target/* 2>/dev/null | head; git log -3 --format='%h %ad %s' --date=short -- crates/tools/comment-density.json\", \"description\": \"Check for build output and density history\"}\n- Bash: {\"command\": \"grep -n 'crates/ai\\\\|\\\"ai\\\"\\\\|Ai\\\\b\\\\|kind' crates/tools/src/classify.rs | head -30; cat spec/rulings/R1370000.md | sed -n 1,20p\", \"description\": \"Check classify's treatment of AI change\u2026\n- Bash: {\"command\": \"sed -n 700,750p crates/tools/src/classify.rs\", \"description\": \"Read how classify decides an AI kind and tier\"}\n- Bash: {\"command\": \"git log --oneline -G'Deal screen \\\\(400 games\\\\)' -- crates/ai/src/config.rs | head -5\", \"description\": \"Find the commit that recorded the earlier deal screen\"}\n- Bash: {\"command\": \"git log --oneline -S'2 decided; the scene tests' -- crates/ai/src/config.rs | head -3; git log --oneline -S'400 games on improve-dev' -- crates/ai/src/config.rs | head -5\", \"description\"\u2026\n- Bash: {\"command\": \"git show --stat --format='%h %s' 617f8782d | head -20; git show 617f8782d -- crates/ai/src/config.rs | head -40\", \"description\": \"See how #7343's screen was recorded\"}\n- Bash: {\"command\": \"git show --stat --format='%h %s' 31996164f 574da9245 | grep -v '^$' | head -20; git show 31996164f -- crates/ai/src/config.rs | grep '^[+-]' | head -20\", \"description\": \"See how #6714 an\u2026\n- Bash: {\"command\": \"grep -n -i 'reserve\\\\|finalist' spec/09-architecture/9.9-practice-ai.md | head -20; grep -n -i 'finalist.*half\\\\|half.*finalist\\\\|divisor' spec/09-architecture/*.md spec/rulings/R2575000\u2026\n- Bash: {\"command\": \"grep -o -i '.\\\\{120\\\\}keeps back.\\\\{160\\\\}\\\\|.\\\\{100\\\\}reserve is.\\\\{160\\\\}' spec/09-architecture/9.9-practice-ai.md | head -5; grep -c -i 'half of the nodes\\\\|at most half' spec/09-arch\u2026\n- Bash: {\"command\": \"grep -rln -i 'reserve\\\\|beam_nodes\\\\|scaled_budget\\\\|fat_reference' crates/ai/tests/ | head; grep -rn 'R4802000\\\\|R2575000' crates/ai/tests/ai/budget.rs | head -5; grep -n 'jackioh-ai\\\\|\u2026\n- said: If 3 is kept, the pinned fixtures (`pinned-wide-lethal.json`, `pinned-improve-dev-154.json`) could fail on wide states. I'll check what they pin and what the README says about updating them.\n- Bash: {\"command\": \"grep -rn 'pinned-wide-lethal\\\\|pinned-improve-dev-154' crates/ai/tests/ai/*.rs crates/ai/tests/*.rs crates/ai/README.md 2>/dev/null | head -8; grep -n -i 'pinned' crates/ai/README.md | h\u2026\n- Bash: {\"command\": \"sed -n 1,40p crates/ai/tests/ai/pinned.rs | cut -c1-220; grep -n 'fn \\\\|assert' crates/ai/tests/ai/wide_lethal.rs | head -20\", \"description\": \"Read what pinned tests assert\"}\n- Bash: {\"command\": \"grep -rn 'BOT_STRENGTHS' --include=*.rs crates/*/src | grep 'const' | head -3\", \"description\": \"Locate the ladder bot strengths' budgets\"}\n- Bash: {\"command\": \"sed -n 390,460p crates/shared/src/config.rs | grep -n 'nodes\\\\|skill\\\\|finalists\\\\|determinizations' | head -30\", \"description\": \"Read the ladder strengths' node budgets\"}\n- Bash: {\"command\": \"sed -n 420,440p crates/shared/src/config.rs; ls crates/server/tests/server/ 2>/dev/null | head -40 | tr '\\\\n' ' '\", \"description\": \"Read middle strengths and list server test modules\"}\n- Bash: {\"command\": \"ls crates/ai/tests/; grep -rln 'DUOS_GATE_GAMES_SMOKE\\\\|duos_gate_game' crates/ai/tests crates/server/tests 2>/dev/null | head\", \"description\": \"Find where the Duos gate smoke test lives\u2026\n- said: I have what the plan needs. Writing the draft.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7452/.bot-plan.md\", \"content\": \"## Goal\\n\\nOne correction. The issue says the cap \\\"only binds on scaled-down budgets\\\", and so does the constant's co\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (the AI): the change tunes AI_FINALIST_RESERVE_DIVISOR in crates/ai/src/config.rs, the split of decide's search between the beam and the finalists' re-scoring, which moves the AI's decisions at the Duos and ladder budgets, not only on scaled-down stat\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-15T06:51:05Z",
       "owner_why": "handed off from `claude-3`: its owner `claude-3` cannot take it now",
@@ -48819,9 +48818,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-15T06:41:47Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49482765760",
+      "run_id": "pending:fb94a66d-1797325655",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T06:51:05Z",
+      "started_at": "2026-12-15T09:08:30Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -49750,9 +49749,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T09:07:19Z",
+    "at": "2026-12-15T09:08:30Z",
     "url": "",
-    "what": "revise #7449 on muse-2"
+    "what": "build #7452 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-15T08:44:30Z",
