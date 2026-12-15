@@ -51206,6 +51206,13 @@
       "owner": "muse-1",
       "owner_since": "2026-12-15T13:28:24Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)"
+    },
+    "7509": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-15T12:44:59Z",
+      "issue": 7497,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
