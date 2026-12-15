@@ -40831,9 +40831,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-7",
-      "owner_since": "2026-12-14T21:16:03Z",
-      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
+      "owner": "claude-6",
+      "owner_since": "2026-12-15T08:25:47Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-14T10:22:31Z",
       "planned_by": "`claude-4` (claude, `opus`, strong)",
@@ -43232,7 +43232,7 @@
       "stop_requested": false
     },
     "7284": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -43262,19 +43262,19 @@
       "issue": 7207,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner_gave_up": {
         "at": "2026-12-15T00:42:40Z",
         "provider": "claude-7",
         "sha": "8786936491482d26c8038dcc907b7bc5948f64e3"
       },
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2026-12-15T08:25:05Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
-      "run_id": "49409375749",
+      "run_id": "pending:45f81579-1797323085",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -43294,7 +43294,7 @@
         "run": "49409375749"
       },
       "source": "conflict",
-      "started_at": "2026-12-14T22:30:41Z",
+      "started_at": "2026-12-15T08:25:47Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -49450,9 +49450,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T08:24:30Z",
+    "at": "2026-12-15T08:25:47Z",
     "url": "",
-    "what": "review #7469 on claude-7"
+    "what": "revise #7284 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-15T08:21:58Z",
