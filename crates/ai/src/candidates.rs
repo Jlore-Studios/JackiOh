@@ -1293,8 +1293,7 @@ pub fn root_candidate_actions(state: &GameState, seat: PlayerId, prices: &Prices
 
 /// `actions` in move order: hero attacks, winning and even trades (each attacker's best) ranked together,
 /// best first; then dead cards' Trades (R4154400), plays round-robin, answers
-/// (R4154402), other hand Trades (R1838000), Marketplace deals (R1853004), other attacks, position
-/// switches, endTurn.
+/// (R4154402), Marketplace deals (R1853004), other attacks, position switches, endTurn.
 fn in_move_order(
     state: &GameState,
     seat: PlayerId,
@@ -1305,8 +1304,6 @@ fn in_move_order(
     let mut good_trades: Vec<ActionBody> = Vec::new();
     let mut plays: Vec<ActionBody> = Vec::new();
     let mut answers: Vec<ActionBody> = Vec::new();
-    // R1838000: a hand card into the deck for a draw; resampled libraries (R185) keep the draw unread.
-    let mut hand_trades: Vec<ActionBody> = Vec::new();
     // R4154400: dead Tradable cards' Trades, before the plays.
     let mut dead_trades: Vec<ActionBody> = Vec::new();
     // R1853004: Marketplace buys and sales (Credits, no mana); the opponent's are hidden (`observe::redact`).
@@ -1350,7 +1347,8 @@ fn in_move_order(
             ActionBody::Trade { instance_id } if trades_dead_card(state, seat, instance_id) => {
                 dead_trades.push(action)
             }
-            ActionBody::Trade { .. } => hand_trades.push(action),
+            // R7403000: a live card's Trade is no candidate.
+            ActionBody::Trade { .. } => {}
             ActionBody::MarketBuy { .. } | ActionBody::MarketSell { .. } => market_deals.push(action),
             ActionBody::EndTurn => ends.push(action),
             _ => switches.push(action),
@@ -1393,7 +1391,6 @@ fn in_move_order(
     out.extend(dead_trades);
     out.extend(round_robin(state, seat, &plays));
     out.extend(plague_aims_first(state, seat, answers));
-    out.extend(hand_trades);
     out.extend(market_deals);
     out.extend(other_attacks.into_iter().map(|(_, (action, _))| action));
     out.extend(switches);
