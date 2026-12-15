@@ -52969,12 +52969,13 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-3",
       "queued_at": "2026-12-15T19:42:22Z",
-      "run_id": "49631242085",
+      "run_id": "pending:fa2c7374-1797367210",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1005,
-      "started_at": "2026-12-15T19:46:02Z",
+      "started_at": "2026-12-15T20:40:37Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -53200,9 +53201,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T20:39:56Z",
+    "at": "2026-12-15T20:40:37Z",
     "url": "",
-    "what": "build #7569 on claude-8"
+    "what": "spot-check #7561 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-15T20:32:10Z",
@@ -79584,7 +79585,15 @@
         "n": 1005,
         "pr": 7561,
         "queued_at": "2026-12-15T20:36:43Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:fa2c7374-1797367210",
         "sha": "7c77c6e99c48749f8c3f35b3a7f2d159fc22dced",
+        "started_at": "2026-12-15T20:40:37Z",
         "status": "queued",
         "title": "Patch: an error frame answers only the send whose nonce it names, in both match clients",
         "tries": 0
