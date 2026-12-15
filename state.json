@@ -51616,11 +51616,11 @@
       },
       "interruptions": 0,
       "issue": 7501,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-6",
-      "queued_at": "2026-12-15T18:17:32Z",
+      "queued_at": "2026-12-15T18:18:43Z",
       "run_id": "49591572790",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -51640,6 +51640,7 @@
         "provider": "claude-6",
         "run": "49591572790"
       },
+      "source": "conflict",
       "started_at": "2026-12-15T16:37:05Z",
       "stop_requested": false,
       "taken_asks": [],
