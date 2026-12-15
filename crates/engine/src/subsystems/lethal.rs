@@ -116,6 +116,7 @@ pub(crate) fn projected_damage_with(
                 + crate::combat::attack_mod_for(state, attacker, instance).attack
         }
     };
+    let attack = attack + crate::damage::strike_raise(state, attacker, attack);
     let hero = defending_hero(target);
     let on_hero = DamageTarget::Hero { player: hero };
     let defender = match target {

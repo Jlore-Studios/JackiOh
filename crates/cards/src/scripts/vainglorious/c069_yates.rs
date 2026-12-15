@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #69 Yates (R5865100, R5865020, R5865209, R5865401, R5865403, R5865990, R5865991,
-//! R5865992, R5865993, R5865938, R5865939, R5865941; §6.3).
+//! R5865992, R5865993, R5865938, R5865939, R5865941, R5865943; §6.3).
 //! Heroic, in printed order when Mighty, which costs no mana but opens once its holder plays a card whose name
 //! holds M, O, U, S and E with Yates in hand (Radiant: either player's play, R5865401). Options (R5865403):
 //! Devastation Flail, 3 attacks a turn, each 15% of his Attack more (R5865209); Wolf's Maw moves an enemy Unit
@@ -285,6 +285,25 @@ mod tests {
             to_lane: 1,
         };
         let found = monitor.after(&[moved], &after);
+        assert!(!found.iter().any(|finding| finding.starts_with("I4")), "{found:?}");
+    }
+
+    #[test]
+    fn r5865943_a_rotation_covers_its_piles_top_which_the_same_step_may_uncover() {
+        let mut s = board(false, json!([{ "def": WALL, "lane": 1 }]), json!([]));
+        let wall = s.unit_at(P1, 1);
+        let turn = s.state().turn;
+        s.card_mut(&wall).summoned_turn = Some(turn - 1);
+        let mut monitor = create_invariant_monitor(s.state());
+        let mut after = s.state().clone();
+        find_instance_mut(&mut after, &wall.id).expect("the wall").summoned_turn = Some(turn);
+        let rotated = GameEvent::Activated {
+            player: P1,
+            instance_id: wall.id.clone(),
+            def_id: WALL.to_string(),
+            ability: ROTATE_PILE_ABILITY.to_string(),
+        };
+        let found = monitor.after(&[rotated], &after);
         assert!(!found.iter().any(|finding| finding.starts_with("I4")), "{found:?}");
     }
 }

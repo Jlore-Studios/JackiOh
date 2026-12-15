@@ -1269,9 +1269,11 @@ fn forecast_attack(
     let theirs = unit_view(state, defender);
     let bonus = crate::combat::attack_mod_for(state, attacker, defender);
     let hit = (mine.attack + bonus.attack) * crate::combat::lane_multiplier_for(state, attacker, defender);
+    let hit = hit + crate::damage::strike_raise(state, attacker, hit);
     // R4156000: a strike back takes lane strike's multiplier alone, never a sweep's weight.
     let back_multiplier = crate::combat::strike_back_multiplier_for(state, defender, attacker);
     let back = theirs.attack * back_multiplier;
+    let back = back + crate::damage::strike_raise(state, defender, back);
     let strikes_back = crate::combat::takes_strike_back(state, attacker, defender);
     // §4.3 step 1: a First Strike defender that destroys or exiles first takes no blow (R1124, R4111000,
     // R4823000).

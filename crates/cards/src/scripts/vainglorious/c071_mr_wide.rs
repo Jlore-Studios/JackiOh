@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #71 Mr. Wide (R5865100, R5865215, R5865855). It stands in three neighbouring front-row zones
+//! SPEC §8.16 VG #71 Mr. Wide (R5865100, R5865215, R5865855, R5865944). It stands in three neighbouring front-row zones
 //! (`stands_wide`): played only where three are open, an attack at any of them is at it. Set face-down in the
 //! backrow it is one card in one zone.
 
@@ -103,5 +103,15 @@ mod tests {
         let card = s.card(card.id.as_str()).clone();
         assert_eq!(card.wide, None);
         assert_eq!(jackioh_engine::giga::lanes_of(&card), vec![1]);
+    }
+
+    #[test]
+    fn r5865944_a_play_into_a_lane_whose_span_is_not_open_is_refused_as_legal_actions_leave_it_out() {
+        let pawn = json!([{ "def": VANILLA, "position": "ATK", "lane": 4 }]);
+        let mut s = board(false, pawn);
+        assert!(!lanes_offered(&s).contains(&2));
+        let wide = held(&s).id;
+        s.expect_refused(|s| s.play(wide.as_str(), json!({ "zone": 2 })));
+        assert!(s.hand(P1).iter().any(|card| card.id == wide), "it stays in hand");
     }
 }

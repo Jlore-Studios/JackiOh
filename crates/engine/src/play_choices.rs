@@ -2739,6 +2739,15 @@ fn refuse_zone(
             "{name} is GIGA: it needs that lane and the next free in both rows"
         ));
     }
+    // R5865944: a wide Unit, likewise.
+    if crate::giga::enters_wide(state, card) {
+        if legal_zones_for(state, player, card, tributes).contains(zone) {
+            return Ok(());
+        }
+        return refuse(format!(
+            "{name} takes up 3 unit zones: it needs that lane and the next two open"
+        ));
+    }
 
     let row = row_for_card(state, card);
     // R446: a Unit may name a backrow zone whose card carries one (Classic+ #33, R653).

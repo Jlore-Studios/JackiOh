@@ -20,6 +20,7 @@ const STRIKER: &str = "vg-chains-striker";
 const FREEZER: &str = "vg-chains-freezer";
 const CRYSTAL: &str = "vg-chains-crystal";
 const AMPLIFIER: &str = "vg-chains-amplifier";
+const CHARGED: &str = "vg-chains-charged";
 
 const WALL_HEALTH: i32 = 20;
 const ARMOR: i32 = 2;
@@ -91,6 +92,7 @@ fn register() {
             (0, WALL_HEALTH),
             json!([{ "kind": "Spell Damage", "n": 1 }]),
         ),
+        card(5865283, CHARGED, "Unit", attacker, json!([])),
     ] {
         catalog.insert(def.id.clone(), def);
     }
@@ -113,6 +115,7 @@ fn register() {
     );
     scripts.insert(FREEZER.into(), flagged(json!({ "critsFreeze": true })));
     scripts.insert(CRYSTAL.into(), flagged(json!({ "affectedBySpellDamage": true })));
+    scripts.insert(CHARGED.into(), flagged(json!({ "affectedBySpellDamage": true })));
     register_scripts(scripts);
 }
 
@@ -354,5 +357,48 @@ mod r5865219_affected_by_spell_damage {
             .id;
         let target = on_unit(&s, P2, 1);
         assert_eq!(hit(s.state_mut(), Some(&crystal), target, 2), 3);
+    }
+}
+
+mod r5865945_the_forecast_raises_a_flagged_units_strike {
+    use super::*;
+
+    fn forecast_of(s: &Scenario, attacker: &str, target: &str) -> (i32, i32) {
+        let forecast = jackioh_engine::query::combat_forecast(s.state(), P1);
+        let entry = forecast
+            .attacks
+            .iter()
+            .find(|entry| entry.attacker_id == attacker && entry.target_id == target)
+            .expect("the attack is forecast");
+        (entry.dealt, entry.taken)
+    }
+
+    #[test]
+    fn r5865945_its_strike_and_its_strike_back_deal_what_the_forecast_says() {
+        let mut s = board(
+            "r5865945-strike",
+            json!([CHARGED, AMPLIFIER]),
+            json!([]),
+            json!([WALL]),
+        );
+        let charged = s.unit_at(P1, 1).id;
+        let wall = s.unit_at(P2, 1).id;
+        let (dealt, _) = forecast_of(&s, &charged, &wall);
+        s.attack(charged.as_str(), wall.as_str());
+        assert_eq!(live(s.state(), &wall).damage, dealt);
+        assert_eq!(dealt, ATTACK + 1);
+
+        let mut s = board(
+            "r5865945-back",
+            json!([STRIKER]),
+            json!([]),
+            json!([CHARGED, AMPLIFIER]),
+        );
+        let striker = s.unit_at(P1, 1).id;
+        let charged = s.unit_at(P2, 1).id;
+        let (_, taken) = forecast_of(&s, &striker, &charged);
+        s.attack(striker.as_str(), charged.as_str());
+        assert_eq!(live(s.state(), &striker).damage, taken);
+        assert_eq!(taken, ATTACK + 1);
     }
 }

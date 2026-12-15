@@ -584,7 +584,9 @@ pub fn zone_of(slot: impl Into<ZoneSlot>) -> Zone {
 /// Whether this is a unit token (R11), a Cloaked set one included (R783008, R2855000).
 pub fn is_unit_token(state: &GameState, instance: &CardInstance) -> bool {
     let def = def_of(Some(state), &instance.def_id);
-    def.token && crate::alt_play::priced_type_of(state, instance) == CardType::Unit
+    // R5865942: a Unit token wearing another type (an Animated Field Spell) is one still.
+    def.token
+        && (def.type_ == CardType::Unit || crate::alt_play::priced_type_of(state, instance) == CardType::Unit)
 }
 
 /// A token's summoned X/X and Armor X, kept past `setStatsAll` (R1185002) for Flicker and Reborn to read

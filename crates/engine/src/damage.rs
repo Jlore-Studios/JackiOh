@@ -404,6 +404,14 @@ fn spell_damage_for(state: &GameState, source: Option<&CardInstance>) -> i32 {
     spell_damage_of(state, controller)
 }
 
+/// R5865945: a strike's raise, for the forecast; a combat source is no Spell, so only the flag raises it.
+pub fn strike_raise(state: &GameState, source: &CardInstance, amount: i32) -> i32 {
+    if amount <= 0 {
+        return 0;
+    }
+    spell_damage_for(state, Some(source))
+}
+
 /// R42: killed but not yet collected (health 0 or less, or marked destroyed); a later hit never changes the
 /// killer.
 pub fn already_killed(state: &GameState, unit: &CardInstance) -> bool {
