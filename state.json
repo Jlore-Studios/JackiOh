@@ -48004,6 +48004,8 @@
       "spot_check_of": 7353,
       "started_at": "2026-12-15T07:14:26Z",
       "stop_requested": false,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 1
     },
