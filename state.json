@@ -46869,6 +46869,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-15T03:25:14Z",
+        "family": "claude",
+        "kind": "draft",
+        "notes": "",
+        "provider": "claude-1",
+        "reason": "rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating",
+        "trail": "- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI): the change moves an evaluation weight in crates/ai/src/config.rs, which alters the AI's decisions, and keeping it depends on a 400-game arena screen.\"} -->"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
