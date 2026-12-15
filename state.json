@@ -78446,13 +78446,6 @@
         "why": "approved by itself: no one voted on it"
       },
       {
-        "at": "2026-12-15T10:43:02Z",
-        "number": 7486,
-        "title": "Patch: a cross-test holds every chance-keyed roll a price probe can stage to the odds blend",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-15T06:47:28Z",
         "number": 7454,
         "title": "Patch: hold the \u00a78 note list the Radiant cross-tests read to the spec/08-catalog folder",
@@ -78549,15 +78542,16 @@
         "title": "Patch: renumber colliding e2e spec 56 and hold spec prefixes unique in shard-specs",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T12:16:05Z",
+        "number": 7486,
+        "title": "Patch: a cross-test holds every chance-keyed roll a price probe can stage to the odds blend",
+        "verdict": "came to nothing",
+        "why": "the bot could not build it: Merge #7485 (the pull request that blends the trap, activation and trigger probes at their odds) into main. Then re-queue #7486 with `bot:build` so the guard test is built on that base."
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-08T20:14:29Z",
-        "number": 6123,
-        "title": "Patch: the busy-board frame budgets are re-baselined on current hardware measurements",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-08T08:59:48Z",
         "number": 5967,
@@ -79752,6 +79746,12 @@
         "number": 4971,
         "title": "Patch: renumber colliding e2e spec 56 and hold spec prefixes unique in shard-specs",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T12:16:05Z",
+        "number": 7486,
+        "title": "Patch: a cross-test holds every chance-keyed roll a price probe can stage to the odds blend",
+        "why": "the bot could not build it: Merge #7485 (the pull request that blends the trap, activation and trigger probes at their odds) into main. Then re-queue #7486 with `bot:build` so the guard test is built on that base."
       }
     ],
     "idle_since": "2026-12-15T12:05:57Z",
