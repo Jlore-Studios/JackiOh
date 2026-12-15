@@ -78625,13 +78625,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T12:12:43Z",
-        "number": 6537,
-        "title": "Patch: the Zephyrs scorer's Charge check needs a four-zone fit for a GIGA face",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-11T12:11:51Z",
         "number": 6535,
         "title": "Patch: hold generation.json to the tip of its training history lane",
@@ -80025,15 +80018,17 @@
         "title": "Patch: the handicap fuzz JSON test plays every tier/seat rotation",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T16:22:28Z",
+        "number": 7529,
+        "reason": "A shared seat parser already exists: is_player_id at wire/aim.rs:50, reused by server and Duos code, plus FromStr for PlayerId via string_union at wire/mod.rs:77, so the no-shared-parser claim is wrong",
+        "title": "Patch: one helper parses a seat's \"p1\"/\"p2\" into its PlayerId",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-07T03:52:44Z",
-        "number": 5738,
-        "title": "Patch: the AI prices a Field Spell's turn text over the turns it keeps firing, so Hard casts Tetrative and Exponential Reconstructor",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-02T06:04:35Z",
         "number": 5665,
@@ -81229,6 +81224,14 @@
         "number": 4971,
         "title": "Patch: renumber colliding e2e spec 56 and hold spec prefixes unique in shard-specs",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T16:22:28Z",
+        "number": 7529,
+        "reason": "A shared seat parser already exists: is_player_id at wire/aim.rs:50, reused by server and Duos code, plus FromStr for PlayerId via string_union at wire/mod.rs:77, so the no-shared-parser claim is wrong",
+        "salvage": "Reuse is_player_id (or PlayerId::from_str) at the listed matches in activate.rs, ai_policy.rs, cry_trigger.rs, prompts.rs, draw.rs, traps.rs and c098_showdown.rs, keeping each fallback.",
+        "title": "Patch: one helper parses a seat's \"p1\"/\"p2\" into its PlayerId",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-15T16:08:46Z",
