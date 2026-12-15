@@ -76213,42 +76213,6 @@
     "checks": [
       {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-11-24T12:59:52Z",
-        "every": 5,
-        "findings": 2,
-        "follow_up": 4736,
-        "head": "10ae5a8cc9fef19de0ab7344bca287c486015806",
-        "issue": 4682,
-        "merged_at": "2026-11-24T12:32:19Z",
-        "n": 500,
-        "pr": 4716,
-        "queued_at": "2026-11-24T12:32:19Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/45397719696",
-        "sha": "f10180a05739cd1cfe4a4fe86805b809709645e9",
-        "started_at": "2026-11-24T12:52:17Z",
-        "status": "done",
-        "title": "Patch: the clock alarm covers the mulligan and background tabs",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "opus",
           "provider": "claude-7",
@@ -79724,7 +79688,9 @@
           "provider": "muse-4"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-15T19:52:03Z",
         "every": 5,
+        "findings": 0,
         "head": "28937c7410e5c7600f8dc7a732503a8f8044181b",
         "issue": 7542,
         "merged_at": "2026-12-15T19:40:41Z",
@@ -79737,12 +79703,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:8fffd5cc-1797363978",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49631436573",
         "sha": "19c328404f3377e9d716efa4a597dd17b161b1d0",
         "started_at": "2026-12-15T19:47:01Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the craft ghost follows the pointer with translate, not left/top",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1001
