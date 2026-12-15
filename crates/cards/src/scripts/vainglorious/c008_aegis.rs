@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #8 Aegis (R5865100, R5865204).
+//! SPEC §8.16 VG #8 Aegis (R5865100, R5865204, R5865909).
 //! A Field Spell. Its controller's Units (an aura) and hero (A6, R5865204) are Immune to Spells while it acts.
 //! Radiant also Counters (§6.3) the first Spell the opponent plays each turn as it is announced.
 
@@ -129,5 +129,31 @@ mod tests {
         assert_eq!(s.state().active, P2);
         s.play(ECLIPSE, pick::targets(pick::hero("p2")));
         assert!(countered(&s), "the next turn's first is Countered again");
+    }
+
+    #[test]
+    fn r5865909_buried_under_a_stack_its_aura_stops_and_a_spell_reaches_its_units() {
+        // S #23 Warp Disruptor has Stack: played onto Aegis's backrow zone, it buries Aegis (R13).
+        let disruptor = "stinkyscape-023";
+        let mut s = crate::scenario(json!({
+            "p1": {
+                "hand": [disruptor, FILLER],
+                "field": [WALL],
+                "backrow": [{ "def": ID, "faceUp": true, "lane": 4 }],
+                "mana": 10,
+                "library": filler(4),
+            },
+            "p2": { "hand": [ECLIPSE, FILLER], "mana": 10, "library": filler(4) },
+        }));
+        let wall = s.unit_at(P1, 1);
+        let immune = |s: &Scenario| s.stats(&wall).keywords.iter().any(|keyword| matches!(keyword, Keyword::ImmuneToSpells));
+        assert!(immune(&s), "Aegis acts");
+        s.play(disruptor, json!({ "zone": 4 }));
+        assert_eq!(s.backrow(P1, 4).map(|card| card.def_id), Some(disruptor.to_string()), "Aegis is buried");
+        assert!(!immune(&s), "a buried Aegis gives nothing");
+        assert!(!hero_immune_to_spells(s.state(), P1));
+        s.end_turn();
+        s.play(ECLIPSE, json!({ "targets": pick::instance(&wall) }));
+        s.expect_stats(&wall, json!({ "health": 10 - 3 }));
     }
 }

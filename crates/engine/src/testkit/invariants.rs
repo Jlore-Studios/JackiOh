@@ -1724,9 +1724,14 @@ fn immune_reach_findings(
                 continue;
             };
             let id = id.as_str();
+            // R5865909: an aura card buried under a Stack pile (R13) stops acting, as one that left.
             let unaura = !mark.own
                 && !mark.auras.is_empty()
-                && mark.auras.iter().all(|aura| left.contains(aura.as_str()));
+                && mark.auras.iter().all(|aura| {
+                    left.contains(aura.as_str())
+                        || find_instance(after, aura)
+                            .is_some_and(|card| !crate::zones::acts_on_field(after, card))
+                });
             if released.contains(id) || !judged.contains(id) || unaura {
                 continue;
             }
