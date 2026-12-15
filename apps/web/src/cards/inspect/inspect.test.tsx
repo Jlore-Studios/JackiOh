@@ -7,7 +7,7 @@ import { useState, type ReactElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
-import type { CardDef, Keyword, PlayerView, UnitView } from "@jackioh/shared";
+import type { CardDef, Keyword, PlayerView, Tag, UnitView } from "@jackioh/shared";
 
 import { testid, type ClickTarget } from "../../game/contract.ts";
 import { renderBoard } from "../../test/board.tsx";
@@ -16,6 +16,7 @@ import { must } from "../../test/stubServer.ts";
 import { GLOSSARY, type GlossaryTermId } from "../../test/faceData.ts";
 import { glossaryFor } from "../../test/faceWords.ts";
 import { faceModel, type FaceModel } from "../model.ts";
+import { setMarkOf } from "../setMark.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../settings.ts";
 import { CLICK_SUPPRESS_MS, HOVER_DELAY_MS, LONG_PRESS_MS, LONG_PRESS_SLOP_PX } from "./constants.ts";
 import { closeInspect, isInspectKey, useInspectTrigger, type InspectOptions, type InspectSubject } from "./index.ts";
@@ -912,6 +913,49 @@ describe("long-press (B24)", () => {
     render(<Trigger id="a" subject={subjectOf("b24-right-db", "core-043")} options={{ onContextMenu }} />);
     expect(contextMenu(screen.getByTestId("a"), "mouse")).toBe(false);
     expect(onContextMenu).toHaveBeenCalledTimes(1);
+  });
+});
+
+// #7349: every hover-only word on a card face opens on touch
+describe("#7349 the sheet spells the face's own hover-only words", () => {
+  it("#7349 a long press spells a crowded tag row's full words in the sheet", () => {
+    previewsOff();
+    // Profe Yates' four tags, as R5375000's CardFace test builds them.
+    const tags: Tag[] = ["Human", "Felinor", "Catalyst", "Acclaimed"];
+    const face = faceModel({ defId: "core-002", def: { ...defOf("core-002"), tags }, radiant: false });
+    // The premise the sheet proves: the face prints each tag short, the whole word in the hover title only.
+    expect(face.tagChips.map((chip) => chip.full)).toEqual(tags);
+    expect(face.tagChips.every((chip) => chip.text !== chip.full)).toBe(true);
+    render(
+      <Scene>
+        <Trigger id="a" subject={{ key: "7349-tags", face }} />
+      </Scene>,
+    );
+    longPress(screen.getByTestId("a"));
+    const sheet = screen.getByTestId(INSPECT_SHEET);
+    expect(sheet).toHaveAttribute("aria-label", face.name);
+    const row = must(sheet.querySelector('[data-state="tags"]'), "a tags line in the sheet");
+    for (const word of tags) {
+      expect(row.textContent).toContain(word);
+    }
+  });
+
+  it("#7349 a long press spells the set's name in the sheet, and no tags line for one whole tag", () => {
+    previewsOff();
+    // core-002 prints one whole tag, so its face holds no tag tooltip.
+    const face = faceOf("core-002");
+    expect(face.tagChips.every((chip) => chip.text === chip.full)).toBe(true);
+    const set = must(face.set, "core-002 has a set");
+    render(
+      <Scene>
+        <Trigger id="a" subject={{ key: "7349-set", face }} />
+      </Scene>,
+    );
+    longPress(screen.getByTestId("a"));
+    const sheet = screen.getByTestId(INSPECT_SHEET);
+    const label = setMarkOf(set).label;
+    expect(must(sheet.querySelector('[data-state="set"]'), "a set line in the sheet").textContent).toContain(label);
+    expect(sheet.querySelector('[data-state="tags"]'), "one whole tag prints no tags line").toBeNull();
   });
 });
 

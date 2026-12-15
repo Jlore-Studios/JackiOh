@@ -8,7 +8,10 @@ import type { CardMark } from "@jackioh/shared";
 
 import { Icon } from "../../icons/Icon.tsx";
 import { t, useLocale } from "../../i18n/i18n.ts";
+import { listSeparator } from "../chinese.ts";
+import { isGlitch } from "../glitch.ts";
 import { markWords } from "../marks.ts";
+import { setMarkOf } from "../setMark.ts";
 import { Icon as CardIcon } from "../icons.tsx";
 import type { FaceModel } from "../model.ts";
 import { complexityWords } from "./complexityWords.ts";
@@ -85,6 +88,52 @@ function TunedRibbon({ face }: { face: FaceModel }): ReactElement | null {
   );
 }
 
+/** #7349: the glyph beside the tag-words line: the face prints no artwork for its tags. */
+const TAGS_GLYPH = "#";
+
+/**
+ * #7349: the set glyph's size in the set-name line, matching the 20px `.inspect-state-glyph`
+ * box (inspect.css) it sits in, so the data-URI picture needs no stylesheet of its own.
+ */
+const SET_GLYPH_SIZE = 20;
+
+/**
+ * #7349: a crowded tag row's full words, which the face prints short with each whole word in its
+ * hover title only. Gated on a shortened chip, so a whole single chip, All Tribes (R1382) and a
+ * Chinese face (R1301) print no line, as they hold no hover words; Glitch prints none either, as
+ * its face prints no tags. Sheet-only: the mouse hover preview shows the face itself.
+ */
+function TagWords({ face }: { face: FaceModel }): ReactElement | null {
+  if (isGlitch(face.defId)) return null;
+  if (!face.tagChips.some((chip) => chip.text !== chip.full)) return null;
+  return (
+    <li className="inspect-state" data-state="tags">
+      <span className="inspect-state-glyph" aria-hidden="true">
+        {TAGS_GLYPH}
+      </span>
+      <span className="inspect-state-words">{face.tagChips.map((chip) => chip.full).join(listSeparator())}</span>
+    </li>
+  );
+}
+
+/**
+ * #7349: the set's name in the sheet, which the face's glyph keeps in its hover title only.
+ * The same `setMarkOf` label the glyph's hover holds. Unknown cards and Glitch print no mark
+ * on the face, so they print no line. Sheet-only, as the tags line.
+ */
+function SetWords({ face }: { face: FaceModel }): ReactElement | null {
+  if (isGlitch(face.defId) || face.set === null) return null;
+  const mark = setMarkOf(face.set);
+  return (
+    <li className="inspect-state" data-state="set" data-set={face.set}>
+      <span className="inspect-state-glyph" aria-hidden="true">
+        <img src={mark.src} alt="" aria-hidden="true" draggable={false} width={SET_GLYPH_SIZE} height={SET_GLYPH_SIZE} />
+      </span>
+      <span className="inspect-state-words">{mark.label}</span>
+    </li>
+  );
+}
+
 /** R437: one mark in words, the line a face-up card's sheet and a face-down back's both print. */
 export function MarkState({ mark }: { mark: CardMark }): ReactElement {
   return (
@@ -97,7 +146,7 @@ export function MarkState({ mark }: { mark: CardMark }): ReactElement {
   );
 }
 
-export function StateNotes({ face }: { face: FaceModel }): ReactElement | null {
+export function StateNotes({ face, sheet = false }: { face: FaceModel; sheet?: boolean }): ReactElement | null {
   useLocale();
   const others = face.badges.filter((badge) => badge.kind !== "tuned" && badge.kind !== "quest" && badge.kind !== "questStage");
   const tuned = face.tuning !== undefined && face.tuning !== null;
@@ -109,6 +158,10 @@ export function StateNotes({ face }: { face: FaceModel }): ReactElement | null {
   const copying = face.copying ?? null;
   // R2321000: the counts the field keeps on a unit, which the board shows as "2/3" alone.
   const tallies = face.tallies ?? [];
+  // #7349: the face's own words the sheet spells for touch (TagWords, SetWords); the hover
+  // preview keeps showing the face itself, so it takes none of these.
+  const showTags = sheet && !isGlitch(face.defId) && face.tagChips.some((chip) => chip.text !== chip.full);
+  const showSet = sheet && !isGlitch(face.defId) && face.set !== null;
   const lines =
     tallies.length +
     others.length +
@@ -119,13 +172,17 @@ export function StateNotes({ face }: { face: FaceModel }): ReactElement | null {
     (copying === null ? 0 : 1) +
     (face.attackReason === undefined ? 0 : 1) +
     (face.switchReason === undefined ? 0 : 1) +
-    (face.playReason === undefined ? 0 : 1);
+    (face.playReason === undefined ? 0 : 1) +
+    (showTags ? 1 : 0) +
+    (showSet ? 1 : 0);
   if (lines === 0 && !tuned) return null;
   return (
     <>
       <TunedRibbon face={face} />
       {lines === 0 ? null : (
         <ul className="inspect-states" data-testid={INSPECT_STATES}>
+          {showSet ? <SetWords face={face} /> : null}
+          {showTags ? <TagWords face={face} /> : null}
           {face.attackReason === undefined ? null : (
             <li className="inspect-state" data-state="attackReason">
               <span className="inspect-state-glyph" aria-hidden="true">

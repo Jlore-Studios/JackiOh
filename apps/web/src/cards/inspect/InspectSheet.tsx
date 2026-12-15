@@ -60,7 +60,7 @@ export function InspectSheet({ face, onClose, note, noteDetail }: InspectSheetPr
             </div>
             <FullScreenButton card={face} worn={own} />
             <Extended face={face} ascentLevel={ascentLevel} />
-            <StateNotes face={face} />
+            <StateNotes face={face} sheet />
             <Printed face={face} />
           </RefsInteractive>
           <Glossary entries={face.glossary} />

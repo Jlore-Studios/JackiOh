@@ -2,7 +2,7 @@
 // engine's side (which cards carry it, and for whom) is crates/engine/tests/rules/preview.rs's and
 // crates/cards/tests/cross/preview.rs's.
 
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { PlayerView } from "@jackioh/shared";
@@ -13,6 +13,7 @@ import { testid } from "../game/contract.ts";
 import { __resetSettingsForTests } from "../settings/store.ts";
 import { withCatalog } from "../test/board.tsx";
 import { baseView, card, emptySide, faceUpBackrow, fusedDef, unit } from "../test/fixtures.ts";
+import { BADGE_BUBBLE_TESTID } from "../game/badgeBubble.tsx";
 import { CardFace } from "./CardFace.tsx";
 import { CardDetail } from "./inspect/CardDetail.tsx";
 import { closeInspect } from "./inspect/store.ts";
@@ -81,6 +82,20 @@ describe("R280 what a formula comes to now", () => {
     expect(value).toHaveAttribute("title", "Fib(times played + 1): currently 2");
     expect(value).toHaveAttribute("data-label", "Fib(times played + 1)");
     expect(values(hover(hand))).toEqual(["{2}"]);
+  });
+
+  it("#7349 tapping a value reads what it counts", () => {
+    vi.useFakeTimers();
+    render(withCatalog(<Board view={view()} />));
+    const value = screen.getByTestId(testid.handCard("h31")).querySelector(".cf-value");
+    if (value === null) throw new Error("a value on the hand card");
+    expect(value).toHaveAttribute("title", "Fib(times played + 1): currently 2");
+    expect(value).toHaveAttribute("data-label", "Fib(times played + 1)");
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+    fireEvent.click(value);
+    expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toHaveTextContent("Fib(times played + 1): currently 2");
+    expect(value).toHaveAttribute("title", "Fib(times played + 1): currently 2");
+    expect(value).toHaveAttribute("data-label", "Fib(times played + 1)");
   });
 
   it("R280 a unit on the field and a face-up backrow card print theirs in the face their preview shows", () => {
