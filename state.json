@@ -77090,7 +77090,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7497": {
+        "at": "2026-12-15T12:21:46Z",
+        "why": "Confirmed play.tsx:179 keeps messageOf verbatim and QueuePanel.tsx:179 translates it with no zh-CN entry, while isUnreachableRead at play.tsx:283 and the translated unreachable words at play.tsx:812 already exist."
+      }
+    },
     "auto_approved": [
       "2026-12-14T11:12:30Z",
       "2026-12-14T11:46:16Z",
