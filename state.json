@@ -52200,6 +52200,13 @@
     "7542": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49606827646",
+        "model": "muse-spark-1.3-contributor",
+        "provider": "muse-4",
+        "since": "2026-12-15T17:52:20Z",
+        "until": "2026-12-15T18:22:20Z"
+      },
       "difficulty_by": {
         "at": "2026-12-15T17:52:08Z",
         "difficulty": "medium",
