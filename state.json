@@ -46185,24 +46185,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
-        "builder": "claude",
-        "built_by": "claude-4",
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-4",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-4",
-            "run": "49436891545",
-            "tier": "strong"
-          }
-        ],
-        "sha": "9cba24deaa5a396c784105ec84d715b0d92e7f59",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "85a598b2a894e6a8f66db99866a25c8ba71092da",
+        "tiers": {}
       }
     },
     "7408": {
