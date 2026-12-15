@@ -45638,13 +45638,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-1",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-6",
+            "run": "49433029666",
+            "tier": "medium"
+          }
+        ],
         "sha": "7c9b7359d81eb1842c9408002a182496c7dd187f",
-        "tiers": {}
+        "tiers": {
+          "claude": "medium"
+        }
       }
     },
     "7387": {
