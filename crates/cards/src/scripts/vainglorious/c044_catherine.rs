@@ -252,7 +252,7 @@ mod tests {
         let tributes: Vec<String> = (1..=2).map(|lane| s.unit_at(P1, lane).id).collect();
         s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY], "tributes": tributes }));
         assert!(s.unit(P1, 3).is_some(), "the third Unit was not asked for");
-        assert!(s.card(&s.unit_at(P2, 1)).vanilla, "Mighty ran");
+        assert!(s.card(s.unit_at(P2, 1)).vanilla, "Mighty ran");
     }
 
     /// R5865400: the Radiant face's Mighty asks Tribute 1.
@@ -263,6 +263,6 @@ mod tests {
         s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY], "tributes": [tribute] }));
         let enemy = s.unit_at(P2, 1);
         assert!(s.card(&enemy).vanilla);
-        assert_eq!(s.stats(&catherine(&s)).health, 24);
+        assert_eq!(s.stats(catherine(&s)).health, 24);
     }
 }

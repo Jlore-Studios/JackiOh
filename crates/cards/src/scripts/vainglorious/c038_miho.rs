@@ -166,7 +166,7 @@ mod tests {
     fn reizan_gives_charge_and_divine_shield() {
         let mut s = board(false, json!([]), json!(filler(1)));
         s.play(ID, json!({ "modes": [REIZAN] }));
-        let keywords = s.stats(&miho(&s)).keywords;
+        let keywords = s.stats(miho(&s)).keywords;
         assert!(keywords.contains(&Keyword::Charge));
         assert!(keywords.contains(&Keyword::DivineShield));
     }
@@ -283,7 +283,7 @@ mod tests {
         assert_eq!(s.card(&target).controller, P1, "Allured now");
         let mine: Vec<String> = s.hand(P1).into_iter().map(|card| card.id).collect();
         assert_eq!(theirs.iter().filter(|id| mine.contains(id)).count(), MARKS, "stolen now");
-        let keywords = s.stats(&miho(&s)).keywords;
+        let keywords = s.stats(miho(&s)).keywords;
         assert!(keywords.contains(&Keyword::Charge));
         assert!(s.state().delayed.is_empty());
     }
