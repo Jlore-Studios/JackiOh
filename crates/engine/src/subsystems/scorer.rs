@@ -147,12 +147,23 @@ fn charge_hit(
     if !has_room_to_play(state, viewer, face) {
         return None;
     }
-    // §4.2 step 3: an enemy Taunt is the only legal target.
+    // §4.2 step 3: only a Taunt the body may legally attack binds it; one no attack may name or a carried one
+    // binds nobody (R3543002, R3551003, R446). Restrictions that hang on the body's future zone (R3546001,
+    // R3554003) still wall, so this never claims a lethal the attack refuses.
     let enemy = opponent_of(viewer);
-    let taunted = crate::zones::active_units_of(state, enemy)
+    let wall: Vec<&CardInstance> = crate::zones::active_units_of(state, enemy)
+        .into_iter()
+        .filter(|unit| crate::combat::walls_any_attacker(auras, unit))
+        .collect();
+    if wall
         .iter()
-        .any(|unit| auras.unit_has(unit, KeywordKind::Taunt));
-    if taunted {
+        .any(|unit| !crate::restrictions::flies_aloft(auras, unit))
+    {
+        return None;
+    }
+    // R783002, R783003: a Flying Taunt in Attack Position binds only a Flying or Ranged body: its face's, or one
+    // the viewer's lends or own auras may give it on arrival (R1859007, R5237008, R1194000).
+    if !wall.is_empty() && charge_body_reaches_aloft(auras, viewer, face) {
         return None;
     }
     // R346: Pierce skips step 2.
@@ -167,6 +178,13 @@ fn charge_hit(
         1
     };
     Some(vec![hit; usize::try_from(attacks).unwrap_or(0)])
+}
+
+/// R783002, R783003: whether a Charge body not yet on the field may attack a Flying Unit in Attack Position.
+fn charge_body_reaches_aloft(auras: &AuraTable<'_>, viewer: PlayerId, face: &CardFace) -> bool {
+    [KeywordKind::Flying, KeywordKind::Ranged]
+        .into_iter()
+        .any(|kind| has_keyword(&face.keywords, kind) || crate::layers::player_may_grant(auras, viewer, kind))
 }
 
 /// §3.2: whether this Unit face fits the viewer's unit row now.

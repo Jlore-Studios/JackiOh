@@ -9,13 +9,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, ReactElement } from "react";
 
-import { AccountError } from "../auth/AccountError.tsx";
 import ConsentPrompt from "../auth/ConsentPrompt.tsx";
 import { FULL_ART_GATED, FullArtOwned, NO_FULL_ART } from "../cards/fullArt.ts";
 import { DuosReplayBack, DuosReplayPlayer } from "../duos/DuosReplay.tsx";
 import type { DuosReplaySteps } from "../duos/DuosReplay.tsx";
 import { DUOS_REPLAY_JSON_FORMAT, parseDuosReplayJson } from "../duos/download.ts";
 import { EmptyState } from "../empty/EmptyState.tsx";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
 import { FormatBadge } from "../game/FormatPicker.tsx";
 import type { CardLookup } from "../game/catalog.ts";
@@ -23,7 +23,7 @@ import { formatDateTime, formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { getReplays } from "../net/api.ts";
 import type { OnlineReplayListing } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
-import { useAccount } from "../net/gate.ts";
+import { readFailureOf, useAccount, type ReadFailure } from "../net/gate.ts";
 import { paths } from "../net/navigate.ts";
 import { createPracticeHost } from "../practice/host.ts";
 import type { PracticeHost } from "../practice/host.ts";
@@ -51,9 +51,11 @@ export const replaysTestid = {
   online: (matchId: string): string => `replays-online-${matchId}`,
   /** R6371000: a row's format badge, for a game dealt in a format. */
   format: (matchId: string): string => `replays-format-${matchId}`,
-  /** #1568: a failed device list offers Try again beside the alert. */
+  /** #1568: a failed device list offers Try again. */
+  practiceError: "replays-error-practice",
   practiceRetry: "replays-retry-practice",
-  /** #1568: a failed online list offers Try again beside the alert. */
+  /** #1568: a failed online list offers Try again. */
+  onlineError: "replays-error-online",
   onlineRetry: "replays-retry-online",
   /** #1691: the account read behind the online games failed, and Try again reads it again. */
   accountError: "replays-account-error",
@@ -61,6 +63,8 @@ export const replaysTestid = {
   noPractice: "replays-no-practice",
   noOnline: "replays-no-online",
   signIn: "replays-sign-in",
+  /** R7362001: the signed-out online half's Sign in button. */
+  signInAction: "replays-sign-in-action",
   more: "replays-more",
   /** Why the last page of older games could not be had, beside the button that tries again. */
   moreFailed: "replays-more-failed",
@@ -73,13 +77,15 @@ export const replaysTestid = {
   downloadFailed: (key: string): string => `replays-download-failed-${key}`,
   /** R1141000: the file input that opens a downloaded replay, and why a file was refused. */
   openFile: "replays-open-file",
+  /** R7362001: the page header's button that opens the input's file chooser. */
+  openButton: "replays-open",
   openFailed: "replays-open-failed",
 } as const;
 
 /** `moreFailed`: why the last page of older games failed, shown by the button that retries it. */
 type Listed<Row> =
   | { kind: "loading" }
-  | { kind: "failed"; message: string }
+  | ({ kind: "failed" } & ReadFailure)
   | { kind: "ready"; rows: Row[]; next: string | null; loadingMore: boolean; moreFailed: string | null };
 
 /**
@@ -136,7 +142,7 @@ function DownloadJson({ testKey, game, open }: { testKey: string; game: ReplayJs
           {replayFailureText(failed)}
         </span>
       )}
-      <button type="button" data-testid={replaysTestid.download(testKey)} onClick={save} disabled={saving}>
+      <button type="button" className="link-button" data-testid={replaysTestid.download(testKey)} onClick={save} disabled={saving}>
         {saving ? t("Saving…") : t("Download JSON")}
       </button>
     </>
@@ -144,20 +150,27 @@ function DownloadJson({ testKey, game, open }: { testKey: string; game: ReplayJs
 }
 
 /**
- * R1141000: Open replay JSON. A file this build refuses says why beside the control and mounts nothing.
- * The input is emptied after every choice so the same file can be chosen again, and it waits for
- * `ready`: the card data a replay's cards are named from.
+ * R1141000: Open replay JSON, a header button over a hidden file input (R7362001). A refused file says why at
+ * the list's head and mounts nothing. The input is emptied after every choice so the same file can be chosen
+ * again, and it waits for `ready`: the card data a replay's cards are named from.
  */
-function OpenReplayJson({ ready, onOpen }: { ready: boolean; onOpen: (opened: Open) => void }): ReactElement {
+function OpenReplayJson({
+  ready,
+  onOpen,
+  onFailed,
+}: {
+  ready: boolean;
+  onOpen: (opened: Open) => void;
+  onFailed: (failure: ReplayFailure | null) => void;
+}): ReactElement {
   const [reading, setReading] = useState(false);
-  // The failure is kept and worded when drawn, so a later language switch rewords it.
-  const [failed, setFailed] = useState<ReplayFailure | null>(null);
+  const input = useRef<HTMLInputElement>(null);
   const choose = (event: ChangeEvent<HTMLInputElement>): void => {
-    const input = event.currentTarget;
-    const file = input.files?.[0];
+    const field = event.currentTarget;
+    const file = field.files?.[0];
     if (file === undefined) return;
     setReading(true);
-    setFailed(null);
+    onFailed(null);
     readReplayJsonFile(file)
       .then((json): Open => {
         const key = `file-${file.name}`;
@@ -168,30 +181,36 @@ function OpenReplayJson({ ready, onOpen }: { ready: boolean; onOpen: (opened: Op
           : { key, source: memoryReplaySource(replayStepsOf(json), replayPortraitsOf(json)) };
       })
       .then(onOpen, (cause: unknown) => {
-        setFailed(replayFailureOf(cause));
+        onFailed(replayFailureOf(cause));
       })
       .finally(() => {
         setReading(false);
-        input.value = "";
+        field.value = "";
       });
   };
   return (
-    <p>
-      <label htmlFor="replays-open-file">{t("Open replay JSON")}</label>{" "}
+    <>
+      <button
+        type="button"
+        className="button-secondary replays__open"
+        data-testid={replaysTestid.openButton}
+        onClick={() => input.current?.click()}
+        disabled={!ready || reading}
+      >
+        {reading ? t("Opening…") : t("Open replay JSON")}
+      </button>
       <input
+        ref={input}
         id="replays-open-file"
         type="file"
+        hidden
+        aria-label={t("Open replay JSON")}
         accept="application/json,.json,application/gzip,.gz"
         data-testid={replaysTestid.openFile}
         onChange={choose}
         disabled={!ready || reading}
       />
-      {failed === null ? null : (
-        <span role="alert" className="replays__why" data-testid={replaysTestid.openFailed}>
-          {replayFailureText(failed)}
-        </span>
-      )}
-    </p>
+    </>
   );
 }
 
@@ -212,6 +231,8 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
   const [onlineRound, setOnlineRound] = useState(0);
   const [lookup, setLookup] = useState<CardLookup | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
+  // R1141000: why the last file chosen was refused, kept and worded when drawn, so a later language switch rewords it.
+  const [fileFailed, setFileFailed] = useState<ReplayFailure | null>(null);
   /** The worker that kept the practice games: one for this mount, which a practice source asks pages of. */
   const host = useRef<PracticeHost | null>(null);
   /**
@@ -232,7 +253,7 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
         setPractice({ kind: "ready", rows: read.replays, next: null, loadingMore: false, moreFailed: null });
       },
       (cause: unknown) => {
-        if (!canceled) setPractice({ kind: "failed", message: messageOf(cause) });
+        if (!canceled) setPractice({ kind: "failed", ...readFailureOf(cause) });
       },
     );
     return () => {
@@ -251,7 +272,7 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
         if (!canceled) setOnline({ kind: "ready", rows: list.replays, next: list.nextBefore, loadingMore: false, moreFailed: null });
       },
       (cause: unknown) => {
-        if (!canceled) setOnline({ kind: "failed", message: messageOf(cause) });
+        if (!canceled) setOnline({ kind: "failed", ...readFailureOf(cause) });
       },
     );
     return () => {
@@ -327,10 +348,17 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
   }
 
   return (
-    <div className="app-shell replays one-screen" data-testid={replaysTestid.root}>
-      <BackLink title={t("Replays")} />
-      <div className="one-screen__body one-screen__stack">
-        <OpenReplayJson ready={lookup !== null} onOpen={setOpen} />
+    // R7362001
+    <div className="app-shell tavern replays one-screen" data-testid={replaysTestid.root}>
+      <BackLink title={t("Replays")}>
+        <OpenReplayJson ready={lookup !== null} onOpen={setOpen} onFailed={setFileFailed} />
+      </BackLink>
+      <div className="one-screen__body one-screen__stack replays__body">
+        {fileFailed === null ? null : (
+          <p role="alert" className="notice replays__file-failed" data-testid={replaysTestid.openFailed}>
+            {replayFailureText(fileFailed)}
+          </p>
+        )}
 
         <section className="replays__section" aria-labelledby="replays-practice-heading">
           <h2 id="replays-practice-heading" className="section-heading">{t("Practice games on this device")}</h2>
@@ -338,21 +366,16 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
             <Skeleton variant="rows" label={t("Reading the games kept on this device…")} />
           ) : null}
           {practice.kind === "failed" ? (
-            <>
-              <p role="alert">{t(practice.message)}</p>
-              <p>
-                <button
-                  type="button"
-                  data-testid={replaysTestid.practiceRetry}
-                  onClick={() => {
-                    setPractice({ kind: "loading" });
-                    setPracticeRound((before) => before + 1);
-                  }}
-                >
-                  {t("Try again")}
-                </button>
-              </p>
-            </>
+            <LoadFailed
+              what={t("The games on this device didn't load.")}
+              failure={practice}
+              testId={replaysTestid.practiceError}
+              retryTestId={replaysTestid.practiceRetry}
+              onRetry={() => {
+                setPractice({ kind: "loading" });
+                setPracticeRound((before) => before + 1);
+              }}
+            />
           ) : null}
           {practice.kind === "ready" && practice.rows.length === 0 ? (
             <EmptyState
@@ -369,19 +392,23 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
                   <li key={row.game} className="replays__row" data-testid={replaysTestid.practice(row.game)}>
                     <span className="replays__what">
                       <strong>{t(RESULT_WORDS[row.result])}</strong> · {practiceKind(row)} ·{" "}
-                      {turnsText(row.turns)} · {formatDateTime(row.endedAt, { dateStyle: "medium", timeStyle: "short" })}
+                      {turnsText(row.turns)} ·{" "}
+                      <span className="replays__when">{formatDateTime(row.endedAt, { dateStyle: "medium", timeStyle: "short" })}</span>
                       {why === null ? null : <span className="replays__why"> · {why}</span>}
                     </span>
-                    {why === null ? (
-                      <DownloadJson
-                        testKey={`practice-${String(row.game)}`}
-                        game={practiceGame(row)}
-                        open={() => (host.current === null ? null : practiceReplaySource(host.current, row))}
-                      />
-                    ) : null}
-                    <button type="button" onClick={() => openPractice(row)} disabled={why !== null}>
-                      {t("Watch")}
-                    </button>
+                    {/* R7362001: Watch last, R1141000's Download JSON just before it. */}
+                    <div className="replays__actions">
+                      {why === null ? (
+                        <DownloadJson
+                          testKey={`practice-${String(row.game)}`}
+                          game={practiceGame(row)}
+                          open={() => (host.current === null ? null : practiceReplaySource(host.current, row))}
+                        />
+                      ) : null}
+                      <button type="button" onClick={() => openPractice(row)} disabled={why !== null}>
+                        {t("Watch")}
+                      </button>
+                    </div>
                   </li>
                 );
               })}
@@ -393,17 +420,17 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
           <h2 id="replays-online-heading" className="section-heading">{t("Online games")}</h2>
           {account.kind === "loading" ? <Skeleton variant="panel" label={t("Checking your account…")} /> : null}
           {account.kind === "anonymous" ? (
-            <p data-testid={replaysTestid.signIn}>
-              <a href={paths.login} onClick={followInApp(paths.login)}>
-                {t("Sign in")}
-              </a>{" "}
-              {t("to watch your online games again.")}
-            </p>
+            // R7362001
+            <EmptyState
+              text={t("Sign in to watch your online games again.")}
+              testId={replaysTestid.signIn}
+              action={{ label: t("Sign in"), to: paths.login, testId: replaysTestid.signInAction }}
+            />
           ) : null}
           {account.kind === "error" ? (
-            <AccountError
-              message={account.message}
-              retryAfterMs={account.retryAfterMs}
+            <LoadFailed
+              what={t("Your account didn't load.")}
+              failure={account}
               onRetry={() => {
                 account.retry?.();
               }}
@@ -432,21 +459,16 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
             <Skeleton variant="rows" label={t("Reading your online games…")} />
           ) : null}
           {token !== null && online.kind === "failed" ? (
-            <>
-              <p role="alert">{t(online.message)}</p>
-              <p>
-                <button
-                  type="button"
-                  data-testid={replaysTestid.onlineRetry}
-                  onClick={() => {
-                    setOnline({ kind: "loading" });
-                    setOnlineRound((before) => before + 1);
-                  }}
-                >
-                  {t("Try again")}
-                </button>
-              </p>
-            </>
+            <LoadFailed
+              what={t("Your online games didn't load.")}
+              failure={online}
+              testId={replaysTestid.onlineError}
+              retryTestId={replaysTestid.onlineRetry}
+              onRetry={() => {
+                setOnline({ kind: "loading" });
+                setOnlineRound((before) => before + 1);
+              }}
+            />
           ) : null}
           {token !== null && online.kind === "ready" && online.rows.length === 0 ? (
             <EmptyState
@@ -473,21 +495,23 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
                           </>
                         )}{" "}
                         · {turnsText(row.turns)} ·{" "}
-                        {formatDateTime(row.endedAt, { dateStyle: "medium", timeStyle: "short" })}
+                        <span className="replays__when">{formatDateTime(row.endedAt, { dateStyle: "medium", timeStyle: "short" })}</span>
                         {why === null ? null : <span className="replays__why"> · {why}</span>}
                       </span>
-                      {why === null ? (
-                        <DownloadJson
-                          testKey={`online-${row.matchId}`}
-                          game={onlineGame(row)}
-                          open={() => (token === null ? null : onlineReplaySource(token, row))}
-                        />
-                      ) : null}
-                      <button type="button" onClick={() => openOnline(row)} disabled={why !== null}>
-                        {t("Watch")}
-                      </button>
-                      {/* #936 B59: a game that can be watched can be shared with a friend. */}
-                      {why === null ? <ShareWithFriend matchId={row.matchId} /> : null}
+                      <div className="replays__actions">
+                        {/* #936 B59: a game that can be watched can be shared with a friend. */}
+                        {why === null ? <ShareWithFriend matchId={row.matchId} /> : null}
+                        {why === null ? (
+                          <DownloadJson
+                            testKey={`online-${row.matchId}`}
+                            game={onlineGame(row)}
+                            open={() => (token === null ? null : onlineReplaySource(token, row))}
+                          />
+                        ) : null}
+                        <button type="button" onClick={() => openOnline(row)} disabled={why !== null}>
+                          {t("Watch")}
+                        </button>
+                      </div>
                     </li>
                   );
                 })}

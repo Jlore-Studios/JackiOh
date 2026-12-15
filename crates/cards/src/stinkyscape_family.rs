@@ -396,7 +396,7 @@ pub(crate) fn can_kept_halves_hero(id: &str, seed: &str, damage: i32, kept: fn()
     });
 }
 
-/// The printed Flak ranges, base and Radiant, and the Radiant face's Lucky.
+/// The printed Flak ranges, base and Radiant.
 pub(crate) const FLAK_BASE_RANGE: (i32, i32) = (1, 3);
 pub(crate) const FLAK_RADIANT_RANGE: (i32, i32) = (1, 3);
 pub(crate) const FLAK_PRINTED: [i32; 3] = [60, 33, 7];
@@ -703,7 +703,7 @@ pub(crate) fn flak_roll_between(
 
 pub(crate) const FLAK_DEEP_HEALTH: i32 = 100;
 
-/// R1857003: the Radiant face's Activate 3 is three uses a turn; the fourth refused.
+/// R1857003: the Radiant face's Activate `uses` is that many uses a turn, the next one refused (2 since R7203003).
 pub(crate) fn flak_uses_limit(id: &str, prefix: &str, range: (i32, i32), lucky: i32, uses: i32, rounds: i32) {
     let mut s = flak_on(
         id,

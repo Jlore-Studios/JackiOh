@@ -1,10 +1,10 @@
-//! SPEC §8.14 FvH #93 Twin Tyrant (R5235000, R1, R60, R1860004, R1438, R987, R5251000, R3567005).
-//! The Cry hits two different standing enemies, hero or Units, as `damage_random_enemies` draws them (R60,
-//! R1860004); fewer stand, fewer are hit. The pair is one luck roll (R1438): Lucky 1 is catalog data, read
-//! with `lucky_on` beside its controller's Luck (R987), keeping the pair that would destroy more, the
-//! earlier draw on a tie (R5251000, as R3567005 ruled Snom Bunny's). With no luck it is one plain draw, so
-//! both faces run one script. The pair is drawn as the list reaches it (`for_each_card`, Soul Shot's shape),
-//! so a pause after the first hit resumes over the same pair.
+//! SPEC §8.14 FvH #93 Twin Tyrant (R5235000, R1, R60, R1860004, R1438, R987, R5251000, R3567005, R7203007,
+//! R767000). The Cry hits two different standing enemy Units (R7203007), as `damage_random_enemies` draws
+//! them (R60, R1860004); fewer stand, fewer are hit. The pair is one luck roll (R1438): Lucky 1 is catalog
+//! data, read with `lucky_on` beside its controller's Luck (R987), keeping the pair that would destroy more,
+//! the earlier draw on a tie (R5251000, as R3567005 ruled Snom Bunny's). With no luck it is one plain draw,
+//! so both faces run one script. The pair is drawn as the list reaches it (`for_each_card`, Soul Shot's
+//! shape), so a pause after the first hit resumes over the same pair.
 
 use jackioh_engine::prelude::*;
 
@@ -15,7 +15,7 @@ const TARGETS: usize = 2;
 const ENEMY_HERO: &str = "enemy-hero";
 
 /// The enemies the Cry may hit, each with whether `amount` would destroy it.
-fn enemies(ctx: &EffectContext<'_>, amount: i32) -> Vec<(String, bool)> {
+fn enemies(ctx: &EffectContext<'_>, amount: i32, heroes: bool) -> Vec<(String, bool)> {
     let state: &GameState = &*ctx.state;
     let scope: BoardScope = json_as(json!({ "side": "enemy" }));
     let mut pool: Vec<(String, bool)> = cards_in_scope_aimed(ctx, &scope, TargetAim::Harm)
@@ -30,15 +30,17 @@ fn enemies(ctx: &EffectContext<'_>, amount: i32) -> Vec<(String, bool)> {
             standing.then(|| (unit.id.clone(), destroys))
         })
         .collect();
-    let hero = hero_of(state, opponent_of(ctx.controller));
-    pool.push((ENEMY_HERO.to_string(), hero.health + hero.armor <= amount));
+    if heroes {
+        let hero = hero_of(state, opponent_of(ctx.controller));
+        pool.push((ENEMY_HERO.to_string(), hero.health + hero.armor <= amount));
+    }
     pool
 }
 
 /// R5251000: the two different enemies the Cry hits, in order drawn. One draw shuffles and takes two; Lucky X
 /// (R987) draws X more and keeps the pair that would destroy more, the earlier on a tie (below 0, R5236020).
-fn pair(ctx: &mut EffectContext<'_>, amount: i32) -> Vec<String> {
-    let pool = enemies(ctx, amount);
+fn pair(ctx: &mut EffectContext<'_>, amount: i32, heroes: bool) -> Vec<String> {
+    let pool = enemies(ctx, amount, heroes);
     let lucky = {
         let state: &GameState = &*ctx.state;
         ctx.live_self().map_or(0, |me| lucky_on(state, me)) + luck_of(state, ctx.controller)
@@ -57,12 +59,12 @@ fn pair(ctx: &mut EffectContext<'_>, amount: i32) -> Vec<String> {
     drawn.into_iter().map(|index| pool[index].0.clone()).collect()
 }
 
-fn twin_tyrant() -> Script {
+fn twin_tyrant(heroes: bool) -> Script {
     Script {
-        cry: Some(hook(|ctx| {
+        cry: Some(hook(move |ctx| {
             let amount = param(&*ctx, "damage");
             vec![for_each_card(ForEachCardArgs {
-                cards: Arc::new(move |c: &mut EffectContext<'_>| -> Vec<String> { pair(c, amount) }),
+                cards: Arc::new(move |c: &mut EffectContext<'_>| -> Vec<String> { pair(c, amount, heroes) }),
                 each: Arc::new(move |id: &str| {
                     let to = if id == ENEMY_HERO {
                         json!({ "of": "enemyHero" })
@@ -80,8 +82,15 @@ fn twin_tyrant() -> Script {
 pub fn script() -> CardScripts {
     // Same script: Lucky 1 is catalog data, which `pair` reads.
     CardScripts {
-        base: twin_tyrant(),
-        radiant: twin_tyrant(),
+        base: twin_tyrant(false),
+        radiant: twin_tyrant(false),
+    }
+}
+
+pub fn script_before_7203() -> CardScripts {
+    CardScripts {
+        base: twin_tyrant(true),
+        radiant: twin_tyrant(true),
     }
 }
 
@@ -89,7 +98,7 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-    use super::ID;
+    use super::{ID, script_before_7203};
 
     const STURDY: &str = "stand-in (1) 1/20";
     const FRAIL: &str = "stand-in (1) 1/4";
@@ -114,14 +123,14 @@ mod tests {
     }
 
     fn hits_both_once(radiant: bool, amount: i32) {
-        let s = cast(radiant, 0, json!([STURDY]));
-        let sturdy = s.unit_at(P2, 1);
+        let mut s = cast(radiant, 0, json!([STURDY, STURDY]));
         let mut hits = crate::hits(s.last_events());
         hits.sort();
-        let mut expected = vec![(sturdy.id.clone(), amount), ("hero-p2".to_string(), amount)];
+        let mut expected = vec![(s.unit_at(P2, 1).id, amount), (s.unit_at(P2, 2).id, amount)];
         expected.sort();
-        assert_eq!(hits, expected, "two different enemies, one hit each");
+        assert_eq!(hits, expected, "two different enemy Units, one hit each");
         assert_eq!(s.unit_at(P1, 1).def_id, ID);
+        s.expect_health(P2, HERO_HEALTH);
     }
 
     /// R5251000: given Lucky 30 more, the roll keeps the pair that destroys both Frails.
@@ -132,19 +141,24 @@ mod tests {
         assert_eq!(crate::hits(s.last_events()).len(), 2, "two hits, no more");
     }
 
-    /// R60: with the hero alone standing, one enemy is hit once.
-    fn hits_the_lone_hero_once(radiant: bool, amount: i32) {
+    fn hits_nothing_with_no_enemy_unit(radiant: bool) {
         let mut s = cast(radiant, 0, json!([]));
-        assert_eq!(
-            crate::hits(s.last_events()),
-            vec![("hero-p2".to_string(), amount)]
-        );
-        s.expect_health(P2, HERO_HEALTH - amount);
+        assert!(crate::hits(s.last_events()).is_empty());
+        s.expect_health(P2, HERO_HEALTH);
     }
 
     #[test]
-    fn r60_with_the_hero_alone_standing_one_enemy_is_hit_once() {
-        hits_the_lone_hero_once(false, 4);
+    fn r60_r7203007_with_no_enemy_unit_standing_nothing_is_hit() {
+        hits_nothing_with_no_enemy_unit(false);
+    }
+
+    #[test]
+    fn r767000_the_kept_script_hits_the_lone_enemy_hero() {
+        crate::under_kept(ID, script_before_7203(), || {
+            let mut s = cast(false, 0, json!([]));
+            assert_eq!(crate::hits(s.last_events()), vec![("hero-p2".to_string(), 4)]);
+            s.expect_health(P2, HERO_HEALTH - 4);
+        });
     }
 
     /// The enemies each seed's Cry hits, in order, by face, facing three STURDY that no hit destroys.
@@ -169,7 +183,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r60_its_cry_hits_two_different_enemies_for_4() {
+        fn r60_r7203007_its_cry_hits_two_different_enemy_units_for_4() {
             hits_both_once(false, 4);
         }
 
@@ -183,7 +197,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r60_its_cry_hits_two_different_enemies_for_8() {
+        fn r60_r7203007_its_cry_hits_two_different_enemy_units_for_8() {
             hits_both_once(true, 8);
         }
 
@@ -193,8 +207,8 @@ mod tests {
         }
 
         #[test]
-        fn r60_with_the_hero_alone_standing_one_enemy_is_hit_once() {
-            hits_the_lone_hero_once(true, 8);
+        fn r60_r7203007_with_no_enemy_unit_standing_nothing_is_hit() {
+            hits_nothing_with_no_enemy_unit(true);
         }
 
         /// R5251000: no pair destroys anything, so its Lucky 1 keeps its first draw, the pair the base face's

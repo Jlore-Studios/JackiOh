@@ -498,7 +498,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn e39_r380_r3996201_shuffles_2x_less_3_random_non_token_books_into_your_deck_radiant_with_cast_on_draw_and_target_enemies_riding_them() {
+        fn e39_r380_r3996201_shuffles_its_education_count_of_random_non_token_books_into_your_deck_radiant_with_cast_on_draw_and_target_enemies_riding_them() {
             let mut s = appropriations(false, json!({ "library": [] }), json!({}));
             s.play(APPROPRIATIONS, json!({ "x": 3, "modes": ["Education"] }));
             let library = s.pile(P1, "library");
@@ -642,7 +642,7 @@ mod tests {
         use jackioh_engine::config::MANA_CEILING;
 
         #[test]
-        fn r60_r3996201_each_card_on_your_field_in_your_hand_and_in_your_deck_rolls_its_own_5x_over_seeds_some_turn_and_some_do_not() {
+        fn r60_r3996201_each_card_on_your_field_in_your_hand_and_in_your_deck_rolls_its_own_culture_chance_over_seeds_some_turn_and_some_do_not() {
             let mut turned = 0;
             let mut stayed = 0;
             for n in 0..10 {

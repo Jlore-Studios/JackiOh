@@ -61,8 +61,8 @@ function mediaQueries(css: string): string[] {
   }
 }
 
+// R7326001: practice's setup is a menu inside the shell, though its path is a board's (isBoardPath).
 const OUTSIDE_SHELL: Readonly<Record<string, string>> = {
-  practice: "practice's setup shares its game's path, a board (isBoardPath)",
   hotseat: "a dev screen, a hotseat board",
   duosDev: "a dev screen, the four-seat co-op board",
   fxGallery: "a dev screen, the motif gallery's fixture board",
@@ -101,7 +101,7 @@ afterEach(() => {
 
 describe("R3728000 which screens the shell holds", () => {
   it(
-    "R3728000 every path in paths renders inside the shell unless it is a board, the series screen or a dev screen",
+    "R3728000 R7326001 R7363000 every path in paths renders inside the shell unless it is a board (practice's setup aside), the series screen or a dev screen, and in one main landmark either way",
     () => {
       signIn("tok-walk");
       serve();
@@ -116,6 +116,8 @@ describe("R3728000 which screens the shell holds", () => {
         const reason = OUTSIDE_SHELL[name];
         expect(inside, `${name} (${path})${reason === undefined ? "" : `: ${reason}`}`).toBe(reason === undefined);
         expect(menuShellOn(currentPath()), name).toBe(inside);
+        // R7363000: the shell's column, else the app's own wrapper, is the page's one `main`.
+        expect(document.querySelectorAll("main"), name).toHaveLength(1);
         cleanup();
       }
       for (const name of Object.keys(OUTSIDE_SHELL)) expect(Object.keys(paths), name).toContain(name);
@@ -155,6 +157,8 @@ describe("R3728000 which screens the shell holds", () => {
       // The screen's column comes first, so Tab reaches its Back before the navigation.
       const root = screen.getByTestId(menuShellTestid.root);
       expect(root.firstElementChild).toHaveClass("menu-shell__main");
+      // R7363000: and it is the page's `main` landmark, the navigation beside it a `nav`.
+      expect(root.firstElementChild?.tagName).toBe("MAIN");
       expect(root.lastElementChild).toBe(nav);
 
       // A plain click moves in place.
@@ -216,7 +220,8 @@ describe("R3728000 the shell's widths and insets", () => {
 
   it("R3728000 the three layouts are the named breakpoints: a rail over 600 px, icons alone to 1024, a tab bar at 600 and under", () => {
     const queries = mediaQueries(css);
-    expect(queries).toEqual([over("phone"), `${over("phone")} and ${upTo("tablet")}`, over("tablet"), upTo("phone")]);
+    // R7326000: first, the page header's top inset, on a window taller than a phone on its side.
+    expect(queries).toEqual([over("short"), over("phone"), `${over("phone")} and ${upTo("tablet")}`, over("tablet"), upTo("phone")]);
     const rail = css.indexOf(`@media ${over("phone")} {`);
     expect(block(css, ".menu-shell:not([data-board])", rail)).toContain("grid-template-columns: var(--shell-rail-w) minmax(0, 1fr);");
     const icons = css.indexOf(`@media ${over("phone")} and ${upTo("tablet")} {`);
@@ -258,59 +263,29 @@ describe("R3728000 the shell's widths and insets", () => {
     for (const side of ["top", "right", "bottom"]) expect(drawer, side).toContain(`env(safe-area-inset-${side})`);
   });
 
-  it("R3728000 R3734001 a toast fixed at the column's foot sits above a phone's tab bar and centers on the column beside the rail", () => {
-    // The room beside the column: none outside the shell or under a board, else the rail's width.
+  it("R3728000 R3734001 R7325000 the toasts at the column's foot are cards of the one stack, a gap above a phone's tab bar", () => {
+    // The room beside and under the column: none outside the shell or under a board.
     expect(block(css, ".menu-shell")).toContain("--shell-start: 0px;");
-    expect(block(css, ".menu-shell:not([data-board])", css.indexOf(`@media ${over("phone")} {`))).toContain("--shell-start: var(--shell-rail-w);");
-    expect(block(css, ".menu-shell:not([data-board])", css.indexOf(`@media ${over("phone")} and ${upTo("tablet")} {`))).toContain(
-      "--shell-start: var(--shell-rail-icons-w);",
-    );
-    // Above the bar (`--shell-bottom`, 0px off a phone) and the bottom inset.
-    const aboveTheBar = "bottom: max(16px, env(safe-area-inset-bottom), calc(var(--shell-bottom, 0px) + 16px));";
+    expect(block(css, ".menu-shell")).toContain("--shell-bottom: 0px;");
 
-    // The deck builder's status toast is under the bar's layer, so the bar hid it.
-    const deckbuilder = sheet("game/deckbuilder/deckbuilder.css");
-    const status = block(deckbuilder, ".db-deck-status");
-    expect(Number(/z-index:\s*(\d+);/.exec(status)?.[1])).toBeLessThan(Number(/--z-banner:\s*(\d+);/.exec(sheet("surfaces.css"))?.[1]));
-    expect(status).toContain(aboveTheBar);
-    expect(status).toContain("translate: calc(var(--shell-start, 0px) / 2 - 50%) 0;");
-    // Each width it takes, in the editor and the workshop, leaves the rail out (#4009: rule scans as character loops).
-    const widths: string[] = [];
-    for (const code of [deckbuilder, sheet("game/deckbuilder/workshop.css")]) {
-      const chunks = code.split("}");
-      if (!code.endsWith("}")) chunks.pop();
-      for (const chunk of chunks) {
-        let start = 0;
-        let open = chunk.indexOf("{", start);
-        while (open !== -1) {
-          const selector = chunk.slice(start, open).trimEnd();
-          const status = ".db-deck-status";
-          if (selector.endsWith(status) && selector.length > status.length) {
-            const body = chunk.slice(open + 1);
-            let at = 0;
-            for (;;) {
-              // No `\s*` before the capture (#4009): it trades characters with `[^;]+` super-linearly.
-              const found = body.indexOf("max-width:", at);
-              if (found === -1) break;
-              const semi = body.indexOf(";", found);
-              if (semi === -1) break;
-              widths.push(body.slice(found + "max-width:".length, semi).trimStart());
-              at = semi + 1;
-            }
-            break;
-          }
-          start = open + 1;
-          open = chunk.indexOf("{", start);
-        }
-      }
+    // R7325000: the deck builder's status line and the undo toast have no fixed rules of their own.
+    for (const file of ["game/deckbuilder/deckbuilder.css", "game/deckbuilder/workshop.css"]) {
+      expect(sheet(file), file).not.toContain(".db-deck-status");
     }
-    // The editor's, the workshop's over 1024 px, its own from 601 to 1024 px (R3734001, the rail 148 px there) and its
-    // own from 601 to 760 px (R3956000, the sidebar 232 px there).
-    expect(widths).toHaveLength(6);
-    for (const width of widths) expect(width).toMatch(/^calc\(100vw - var\(--shell-start, 0px\) - \d+px\)$/);
-
-    // The undo toast (R2119000) is over the bar's layer, so it took the middle tabs' taps.
-    expect(block(sheet("undo/undo.css"), ".undo-toast-region")).toContain(aboveTheBar);
+    expect(() => sheet("undo/undo.css")).toThrow();
+    const toasts = sheet("toast/toast.css");
+    const phone = toasts.indexOf(`@media ${upTo("phone")} {`);
+    expect(phone).toBeGreaterThan(0);
+    // Above the tab bar and the inset under it.
+    const shelled = block(toasts, 'body:has(.menu-shell:not([data-board])) .toast-host[data-scope="window"]', phone);
+    expect(shelled).toContain("calc(var(--shell-tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--space-4))");
+    // Or above a screen's own bar (`keepToastsClear`).
+    expect(shelled).toContain("calc(var(--toast-clear-bottom, 0px) + var(--space-4))");
+    // Over the bar's layer, so nothing under it takes a card's taps, and under a dialog's.
+    const layers = sheet("surfaces.css");
+    const layer = (name: string): number => Number(new RegExp(`--z-${name}:\\s*(\\d+);`).exec(layers)?.[1]);
+    expect(layer("toast")).toBeGreaterThan(layer("banner"));
+    expect(layer("toast")).toBeLessThan(layer("dialog"));
   });
 });
 
@@ -375,21 +350,19 @@ describe("R3728002 the status row", () => {
     TEST_MS,
   );
 
-  it("R3728002 the challenge toasts are on --z-toast inside the insets, and clear the rail and the tab bar", () => {
-    const toasts = block(sheet("together/together.css"), ".challenge-toasts");
-    expect(toasts).toContain("z-index: var(--z-toast);");
-    expect(toasts).toContain("left: max(var(--space-7), env(safe-area-inset-left));");
-    expect(toasts).toContain("bottom: max(var(--space-7), env(safe-area-inset-bottom));");
+  it("R3728002 R7325000 the challenge toasts are cards of the one stack, on --z-toast inside the insets, clear of the tab bar", () => {
+    // R7325000: no stack of its own; the shell places none.
+    expect(sheet("together/together.css")).not.toContain(".challenge-toasts");
+    expect(sheet("shell/menu-shell.css")).not.toContain("toasts");
 
-    const css = sheet("shell/menu-shell.css");
-    const shelled = "body:has(.menu-shell:not([data-board])) .challenge-toasts";
-    expect(block(css, shelled, css.indexOf(`@media ${over("phone")} {`))).toContain("left: calc(var(--shell-rail-w) +");
-    expect(block(css, shelled, css.indexOf(`@media ${over("phone")} and ${upTo("tablet")} {`))).toContain(
-      "left: calc(var(--shell-rail-icons-w) +",
-    );
-    expect(block(css, shelled, css.indexOf(`@media ${upTo("phone")} {`))).toContain(
-      "bottom: calc(var(--shell-tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--space-7));",
-    );
+    const toasts = sheet("toast/toast.css");
+    const host = block(toasts, ".toast-host");
+    expect(host).toContain("z-index: var(--z-toast);");
+    expect(host).toContain("right: max(var(--space-7), env(safe-area-inset-right));");
+    expect(host).toContain("bottom: max(var(--space-7), env(safe-area-inset-bottom), calc(var(--toast-clear-bottom, 0px) + var(--space-5)));");
+    // A phone: between the side insets, above the bottom one; in the shell, above the tab bar (the test above).
+    const onPhone = block(toasts, ".toast-host", toasts.indexOf(`@media ${upTo("phone")} {`));
+    for (const side of ["left", "right", "bottom"]) expect(onPhone, side).toContain(`env(safe-area-inset-${side})`);
   });
 });
 

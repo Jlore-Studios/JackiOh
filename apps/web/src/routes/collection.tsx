@@ -10,7 +10,6 @@ import { useEffect, useState, type ReactElement } from "react";
 
 import type { FleetTrackView } from "../wire/generated/FleetTrackView.ts";
 
-import { AccountError } from "../auth/AccountError.tsx";
 import DeckTiles from "../collection/DeckTiles.tsx";
 import OwnedCards from "../collection/OwnedCards.tsx";
 import TracksPanel from "../collection/TracksPanel.tsx";
@@ -29,6 +28,7 @@ import {
 } from "../collection/collection.ts";
 import CosmeticsFilters from "../collection/CosmeticsFilters.tsx";
 import { DEFAULT_COSMETICS_BROWSE, type CosmeticsBrowse } from "../collection/cosmeticsBrowse.ts";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { t } from "../i18n/i18n.ts";
 import {
   getCollection,
@@ -159,11 +159,12 @@ function useRead<T>(
   return held.token === token ? held.read : startOf(kept, token);
 }
 
-/** A titled panel: its loading message, its error or its answer. */
+/** A titled panel: its loading message, its failure (R7364000) or its answer. */
 function Section<T>({
   part,
   title,
   loading,
+  failed,
   read,
   className,
   children,
@@ -171,6 +172,7 @@ function Section<T>({
   part: CollectionPart;
   title: string;
   loading: string;
+  failed: string;
   read: Read<T>;
   className?: string;
   children: (value: T) => ReactElement;
@@ -181,9 +183,9 @@ function Section<T>({
       {read.kind === "loading" ? (
         <Skeleton variant="rows" label={loading} testId={collectionTestid.loading(part)} />
       ) : read.kind === "error" ? (
-        <AccountError
-          message={read.message}
-          retryAfterMs={read.retryAfterMs}
+        <LoadFailed
+          what={failed}
+          failure={read}
           onRetry={read.retry}
           testId={collectionTestid.error(part)}
           retryTestId={collectionTestid.retry(part)}
@@ -274,7 +276,7 @@ function CardsSection({
 }): ReactElement {
   const cards = useRead(token, getCollection, keptCollection);
   return (
-    <Section part="cards" title={t("Owned cards")} loading={t("Loading your cards…")} read={cards} className="collection-section--fill">
+    <Section part="cards" title={t("Owned cards")} loading={t("Loading your cards…")} failed={t("Your cards didn't load.")} read={cards} className="collection-section--fill">
       {(collection) => <OwnedCards collection={collection} token={token} browse={browse} onBrowse={onBrowse} />}
     </Section>
   );
@@ -287,7 +289,7 @@ function DecksSection({ token }: { token: string }): ReactElement {
   const cards = useRead(token, getCollection, keptCollection);
   return (
     <div className="collection-body" data-testid={collectionTestid.body}>
-      <Section part="decks" title={t("Your decks")} loading={t("Loading your decks…")} read={decks}>
+      <Section part="decks" title={t("Your decks")} loading={t("Loading your decks…")} failed={t("Your decks didn't load.")} read={decks}>
         {(value) => <DeckTiles data={value} collection={cards.kind === "ready" ? cards.value : null} />}
       </Section>
     </div>
@@ -302,14 +304,14 @@ function ProgressSection({ token }: { token: string }): ReactElement {
 
   return (
     <div className="collection-body" data-testid={collectionTestid.body}>
-      <Section part="wallet" title={t("Wallet")} loading={t("Loading your wallet…")} read={wallet}>
+      <Section part="wallet" title={t("Wallet")} loading={t("Loading your wallet…")} failed={t("Your wallet didn't load.")} read={wallet}>
         {(held) => <WalletPanel wallet={held.wallet} packs={held.packs} cosmeticPacks={held.cosmeticPacks} />}
       </Section>
-      <Section part="tracks" title={t("Set tracks")} loading={t("Loading your tracks…")} read={tracks}>
+      <Section part="tracks" title={t("Set tracks")} loading={t("Loading your tracks…")} failed={t("Your set tracks didn't load.")} read={tracks}>
         {(value) => <TracksPanel tracks={value.tracks} />}
       </Section>
       {fleet === null ? null : (
-        <Section part="fleet" title={t("Fleet track")} loading={t("Loading your tracks…")} read={fleet}>
+        <Section part="fleet" title={t("Fleet track")} loading={t("Loading your tracks…")} failed={t("Your set tracks didn't load.")} read={fleet}>
           {(value) => <FleetTrackPanel fleet={value} />}
         </Section>
       )}

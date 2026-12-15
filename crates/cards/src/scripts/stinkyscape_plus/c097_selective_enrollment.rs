@@ -1,8 +1,7 @@
-//! S+ #97 Selective Enrollment (SPEC §8.12 row 97; R1, R766, R767000, R1563000, R1748003, R2657002, R3538001).
-//! Cry (R1): add Radiant S-tier cards (Radiant A-tier when no S card exists, R3538001) until the hand is full;
-//! the Radiant face's cards cost (2) less (`costMod`, R1748003). "Float reduces cost" as S #35 Drone Core
-//! IX's (R1563000): a hand trigger on its owner's Float, never in the deck (R2657002), a `costMod` kept until
-//! a graveyard or exile (R766). `script_v0_6_6h` replays the older card, without Float (R767000).
+//! S+ #97 Selective Enrollment (SPEC §8.12 row 97; R1, R766, R767000, R1563000, R1748003, R2657002, R3538001,
+//! R7203010, R4353021). Cry (R1): add Radiant S-tier cards (Radiant A-tier when no S card exists, R3538001)
+//! until the hand is full; the Radiant face's cards cost (2) less (`costMod`, R1748003). It Overloads
+//! (`mana`, R7203010, R4353021); `script_before_7203` keeps "Float reduces cost" (R1563000, R2657002, R766).
 
 use jackioh_engine::prelude::*;
 
@@ -18,8 +17,8 @@ fn tier_or(first: CardTier, then: CardTier) -> CardTier {
     }
 }
 
-/// One face. `float`: whether the hand trigger of "Float reduces cost" is printed.
-fn face(radiant: bool, float: bool) -> Script {
+/// One face, with "Float reduces cost" when `float` and Overload when `overload`.
+fn face(radiant: bool, float: bool, overload: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let tier = tier_or(CardTier::S, CardTier::A);
@@ -36,6 +35,9 @@ fn face(radiant: bool, float: bool) -> Script {
                 }
                 effects.push(add_random_from_catalog(json_as(args)));
             }
+            if overload {
+                effects.push(next_turn_mana(json_as(json!({ "amount": -param(&*ctx, "mana") }))));
+            }
             effects
         })),
         hand_triggers: if float {
@@ -49,16 +51,23 @@ fn face(radiant: bool, float: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false, true),
-        radiant: face(true, true),
+        base: face(false, false, true),
+        radiant: face(true, false, true),
+    }
+}
+
+pub fn script_before_7203() -> CardScripts {
+    CardScripts {
+        base: face(false, true, false),
+        radiant: face(true, true, false),
     }
 }
 
 /// R767000: through v0.6.6h it had no Float.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
-        base: face(false, false),
-        radiant: face(true, false),
+        base: face(false, false, false),
+        radiant: face(true, false, false),
     }
 }
 
@@ -69,7 +78,9 @@ mod tests {
 
     use crate::stinkyscape_family as fam;
 
-    const PRINTED: i32 = 6;
+    const PRINTED: i32 = 3;
+    const OVERLOAD: i32 = 2;
+    const SPARE_MANA: i32 = 10;
 
     fn table(cards: Vec<(&str, i32, i32)>) -> WinRateTable {
         WinRateTable {
@@ -153,15 +164,30 @@ mod tests {
         clear_overrides();
     }
 
-    /// R1563000, R2657002: a Float of 2 makes it cost two less in hand, never in the deck, on both faces.
     #[test]
-    fn r1563000_a_float_lowers_its_cost_in_hand_never_in_the_deck() {
-        fam::drone_float_two_less(ID, PRINTED);
+    fn r7203010_both_faces_overload_2_and_have_no_float() {
+        crate::register_all();
+        for radiant in [false, true] {
+            register_win_rates(table(vec![(FILLER, 800, 1000), ("core-008", 550, 1000)]));
+            let mut s = board(radiant, "selective-enrollment-overload");
+            s.state_mut().players.p1.mana.current = SPARE_MANA;
+            s.play(ID, json!({}));
+            assert_eq!(s.state().players.p1.mana.next_turn_mod, -OVERLOAD, "radiant {radiant}");
+            assert_eq!(s.state().players.p2.mana.next_turn_mod, 0, "radiant {radiant}: its own side");
+            clear_overrides();
+        }
+        let current = script();
+        assert!(current.base.hand_triggers.is_empty() && current.radiant.hand_triggers.is_empty());
     }
 
     #[test]
-    fn r1563000_the_opponents_float_lowers_nothing() {
-        fam::drone_float_opponent(ID, PRINTED);
+    fn r1563000_r767000_the_kept_scripts_float_lowers_its_cost_in_hand_never_in_the_deck() {
+        crate::under_kept(ID, script_before_7203(), || fam::drone_float_two_less(ID, PRINTED));
+    }
+
+    #[test]
+    fn r1563000_r767000_under_the_kept_script_the_opponents_float_lowers_nothing() {
+        crate::under_kept(ID, script_before_7203(), || fam::drone_float_opponent(ID, PRINTED));
     }
 
     #[test]
@@ -169,8 +195,8 @@ mod tests {
         let kept = script_v0_6_6h();
         assert!(kept.base.hand_triggers.is_empty());
         assert!(kept.radiant.hand_triggers.is_empty());
-        let current = script();
-        assert_eq!(current.base.hand_triggers.len(), 1);
-        assert_eq!(current.radiant.hand_triggers.len(), 1);
+        let before = script_before_7203();
+        assert_eq!(before.base.hand_triggers.len(), 1);
+        assert_eq!(before.radiant.hand_triggers.len(), 1);
     }
 }

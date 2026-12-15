@@ -67,6 +67,7 @@ fn flying_and_stack() -> AuraHook {
         vec![AuraEntry {
             applies: Box::new(move |card: &CardInstance| match card.zone {
                 Zone::Hand { player } | Zone::Resolving { player } => {
+                    // R783007: pre-play face read, not a set card.
                     player == controller && card_type_of_face(state, &card.def_id, card.radiant) == CardType::Unit
                 }
                 _ => card.controller == controller && in_units_row_or_standing(state, card),

@@ -99,7 +99,8 @@ export default function AlmanacRoute(): ReactElement {
                 <CardTextButton shown={cardText.shown} onToggle={cardText.toggle} />
               </BackLink>
             </header>
-            <main className="almanac-main" aria-labelledby={PAGE_TITLE_ID}>
+            {/* R7363000 */}
+            <section className="almanac-main" aria-labelledby={PAGE_TITLE_ID}>
               <CardBrowser
                 catalog={catalog}
                 pool={pool}
@@ -127,7 +128,7 @@ export default function AlmanacRoute(): ReactElement {
                   navigate(paths.almanac, { replace: true });
                 }}
               />
-            </main>
+            </section>
           </div>
         </AlwaysFullText>
       </CardTextFaces>

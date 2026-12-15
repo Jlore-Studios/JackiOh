@@ -356,6 +356,9 @@ describe("report: the issue for people", () => {
     const w = world();
     ok(run(w, "report", { ...REPORT, SITE_NAME: "staging", BRANCH: "_staging", PRIORITY: "false", ACTION: "rollback", WHY: "x", ROLLED_BACK: "success", REHEARSAL: "catalog" }));
     expect(issues(w)[0]?.body.startsWith("A rehearsal (`rehearse=catalog`): the check below was made to fail on purpose, and nothing is known to be wrong with the build. Close this once it has been read.\n\n[The deploy]")).toBe(true);
+    // The rehearsal deployed an older commit, and the rollback put the branch's head back (#7336).
+    expect(issues(w)[0]?.body).toContain("The rehearsal deployed `bbbbbbbbbbbb` on purpose, and the rollback put back what `_staging` holds, so the branch and the site agree again; `_staging` does not move by itself (scripts/promote-staging.sh) until this issue is closed.");
+    expect(issues(w)[0]?.body).not.toContain("still holds");
     for (const REHEARSAL of ["none", ""]) {
       const plain = world();
       ok(run(plain, "report", { ...REPORT, ACTION: "rollback", WHY: "x", ROLLED_BACK: "success", REHEARSAL }));
