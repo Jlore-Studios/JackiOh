@@ -3,7 +3,7 @@
 //! which is no play, so no condition is installed. Quickdraw puts it in the opening hand. The three modes are
 //! declared, and the chosen one installs a rest-of-game player effect on the caster, `altWin { condition,
 //! threshold }` (never expiring), public on the view with its progress. The Radiant face's draw is R275's
-//! Spell rider.
+//! Spell rider. Its met condition's win names it on `gameOver` (R7053001).
 
 use jackioh_engine::prelude::*;
 
@@ -130,6 +130,26 @@ mod tests {
             let result = s.state().result.expect("a met condition wins");
             assert_eq!(result.winner, Winner::P1);
             assert_eq!(result.reason, GameOverReason::AltWin);
+        }
+
+        /// R7053001: the last `gameOver`'s `wonBy`.
+        fn won_by(events: &[GameEvent]) -> Option<String> {
+            events.iter().rev().find_map(|event| match event {
+                GameEvent::GameOver { won_by, .. } => Some(won_by.clone()),
+                _ => None,
+            })?
+        }
+
+        #[test]
+        fn r7053001_its_win_names_it() {
+            crate::register_all();
+            let mut s = board(json!([GAME]));
+            s.state_mut().players.p1.hero.health = 100;
+            play_mode(&mut s, HEALTH_MODE);
+            let result = s.state().result.expect("a met condition wins");
+            assert_eq!(result.winner, Winner::P1);
+            assert_eq!(result.reason, GameOverReason::AltWin);
+            assert_eq!(won_by(s.events()).as_deref(), Some(ID));
         }
 
         #[test]

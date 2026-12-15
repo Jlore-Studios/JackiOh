@@ -1363,8 +1363,8 @@ describe("the save status (R256)", () => {
   });
 });
 
-describe("a stale catalog (#7340)", () => {
-  it("#7340 a server version newer than the client's shows the reload banner before any save", () => {
+describe("R7340000 a stale catalog (#7340)", () => {
+  it("R7340000 a server version newer than the client's shows the reload banner before any save", () => {
     fullLoad.mockClear();
     const { server } = mount({ decks: [savedDeck("a", "Aggro", ONE, 1)], serverCatalogVersion: "patch-2" });
     expect(syncState()).toBe("stale");
@@ -1378,7 +1378,7 @@ describe("a stale catalog (#7340)", () => {
     expect(fullLoad).toHaveBeenCalledTimes(1);
   });
 
-  it("#7340 a per-item update_required shows the reload banner instead of the server's sentence", async () => {
+  it("R7340000 a per-item update_required shows the reload banner instead of the server's sentence", async () => {
     const server = fakeDeckServer();
     const stale = "This page is out of date. Reload it to keep building.";
     server.state.refusals.set("a", new ApiRequestError(409, { code: "update_required", message: stale }));

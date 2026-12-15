@@ -420,8 +420,9 @@ save that does not fold to its hash), `packages/cards/test/fixtures/01-hotseat-f
 `"a798906b"`, and e2e specs 01, 13 and 22 compare browser and Node hashes:
 
 1. Serialize the state to `serde_json::Value`; remove the top-level keys `applied`, `opening`,
-   `generators` (the Created cards' generators, presentation only, R1956001) and `makers` (the Created
-   cards' makers, the game record's, R4672001).
+   `generators` (the Created cards' generators, presentation only, R1956001), `makers` (the Created
+   cards' makers, the game record's, R4672001) and `winCards` (held wins' cards, for `gameOver`'s
+   `wonBy`, R7053001).
 2. `canonical(v)`: a string, number, bool or null as `JSON.stringify` writes it (serde_json writes the
    same for integers and for the escapes `\" \\ \b \f \n \r \t \u00xx`, lower-case hex, non-ASCII
    raw); an array as `[` + items joined by `,` + `]`; an object as `{` + `"key":canonical(value)`

@@ -184,7 +184,7 @@ export const FX_TAKEOVER_FLY_REACH = 0.6;
 /** R4493001: each depth plane's largest scale (fx.css's `fx-takeover-dolly-*`, R3345000); a plane covers the window at rest. */
 export const FX_TAKEOVER_DOLLY_SCALES: Readonly<Record<ArtPlane, number>> = { far: 1.04, middle: 1.1, near: 1.25, nearest: 1.6 };
 
-/** R4493001: each set piece shape's layers (R2800000, R3338000), its Terminus beats included. */
+/** R4493001: each set piece shape's layers (R2800000, R3338000, R7053000), its Terminus beats and win marks included. */
 export const FX_SET_PIECE_LAYER_SCREENS: Readonly<Record<SetPieceShape, number>> = {
   vortex: 3.87,
   fold: 4.15,
@@ -196,6 +196,18 @@ export const FX_SET_PIECE_LAYER_SCREENS: Readonly<Record<SetPieceShape, number>>
   abyss: 3,
   crunch: 3.88,
   doom: 2.03,
+  // R7053000: the win pieces (fx/wins/).
+  summit: 2.74,
+  seal: 3.3,
+  expanse: 3.75,
+  shatter: 3.88,
+  tearOpen: 4.36,
+  tide: 2.04,
+  nova: 3.26,
+  spirit: 2.05,
+  photocopy: 2.81,
+  coda: 2.11,
+  horizon: 3.74,
 };
 
 /** R4493001: every other DOM cue's layers, its largest case's on a card (or on the board, where it always lands there). */
