@@ -22,7 +22,7 @@ use jackioh_server::config::{
 use jackioh_server::env::{SERVER_ONLY_ENV_VARS, load_env};
 
 use crate::support::common::{json_rows, now_ms};
-use crate::support::deps::{self, from_json};
+use crate::support::deps::{self, env_with, from_json};
 use crate::support::store::{fake, hmac_sha256_hex};
 
 /// R109's allowance.
@@ -611,23 +611,6 @@ mod r190_the_per_ip_keys_behind_a_proxy {
 
 // B12: TRUSTED_PROXY_HOPS in the environment
 
-fn valid_env() -> IndexMap<String, String> {
-    let mut source = IndexMap::new();
-    for (name, value) in [
-        ("SUPABASE_URL", "https://project.supabase.test"),
-        ("SUPABASE_SECRET_KEY", "sb_secret_0123456789abcdefghijklmnopqrstuv"),
-        ("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/jackioh"),
-        ("CODE_PEPPER", "a-pepper-of-at-least-thirty-two-characters"),
-        ("PUBLIC_ORIGINS", "https://play.jackioh.test"),
-        ("NODE_ENV", "test"),
-    ] {
-        source.insert(name.to_string(), value.to_string());
-    }
-    // SURFACE §11.3: the server serves the version it was compiled with.
-    source.insert("CATALOG_VERSION".to_string(), jackioh_cards::catalog_version().to_string());
-    source
-}
-
 fn with_hops(source: IndexMap<String, String>, hops: &str) -> IndexMap<String, String> {
     let mut source = source;
     source.insert("TRUSTED_PROXY_HOPS".to_string(), hops.to_string());
@@ -646,14 +629,14 @@ mod r190_b12_trusted_proxy_hops {
 
     #[test]
     fn r190_b12_defaults_to_default_trusted_proxy_hops_when_it_is_not_set() {
-        let env = load_env(&valid_env()).expect("a valid environment");
+        let env = load_env(&env_with(&[])).expect("a valid environment");
         assert_eq!(env.trusted_proxy_hops as i64, DEFAULT_TRUSTED_PROXY_HOPS as i64);
     }
 
     #[test]
     fn r190_b12_accepts_every_integer_from_0_to_max_trusted_proxy_hops() {
         for hops in 0..=MAX_TRUSTED_PROXY_HOPS as i64 {
-            let env = load_env(&with_hops(valid_env(), &hops.to_string())).expect("a valid environment");
+            let env = load_env(&with_hops(env_with(&[]), &hops.to_string())).expect("a valid environment");
             assert_eq!(env.trusted_proxy_hops as i64, hops, "{hops}");
         }
     }
@@ -661,29 +644,29 @@ mod r190_b12_trusted_proxy_hops {
     #[test]
     fn r190_b12_lists_a_value_above_max_trusted_proxy_hops_as_a_problem() {
         let above = (MAX_TRUSTED_PROXY_HOPS as i64 + 1).to_string();
-        assert!(problems(&with_hops(valid_env(), &above)).contains("TRUSTED_PROXY_HOPS"));
+        assert!(problems(&with_hops(env_with(&[]), &above)).contains("TRUSTED_PROXY_HOPS"));
     }
 
     #[test]
     fn r190_b12_lists_a_negative_value_as_a_problem() {
-        assert!(problems(&with_hops(valid_env(), "-1")).contains("TRUSTED_PROXY_HOPS"));
+        assert!(problems(&with_hops(env_with(&[]), "-1")).contains("TRUSTED_PROXY_HOPS"));
     }
 
     #[test]
     fn r190_b12_lists_a_fractional_value_as_a_problem() {
-        assert!(problems(&with_hops(valid_env(), "1.5")).contains("TRUSTED_PROXY_HOPS"));
+        assert!(problems(&with_hops(env_with(&[]), "1.5")).contains("TRUSTED_PROXY_HOPS"));
     }
 
     #[test]
     fn r190_b12_lists_a_value_that_is_not_a_number_as_a_problem() {
         for value in ["one", "NaN", "1 hop"] {
-            assert!(problems(&with_hops(valid_env(), value)).contains("TRUSTED_PROXY_HOPS"), "{value}");
+            assert!(problems(&with_hops(env_with(&[]), value)).contains("TRUSTED_PROXY_HOPS"), "{value}");
         }
     }
 
     #[test]
     fn r190_b12_adds_its_problem_to_the_others_rather_than_replacing_them() {
-        let mut without_pepper = valid_env();
+        let mut without_pepper = env_with(&[]);
         without_pepper.shift_remove("CODE_PEPPER");
         let found = problems(&with_hops(without_pepper, "-1"));
         assert!(found.contains("TRUSTED_PROXY_HOPS"), "{found}");

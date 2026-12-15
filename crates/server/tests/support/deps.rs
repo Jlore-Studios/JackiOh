@@ -27,6 +27,7 @@ pub use super::test_app::{TEST_CATALOG_VERSION, TestAppOptions, test_app, test_a
 /// client-address tests cover it by setting `TRUSTED_PROXY_HOPS`.
 pub const DEFAULT_TEST_IP: &str = "203.0.113.7";
 
+/// SURFACE §11.3: the server serves the catalog version it was compiled with.
 pub fn env_with(extra: &[(&str, &str)]) -> IndexMap<String, String> {
     [
         ("SUPABASE_URL", "https://project.supabase.test"),

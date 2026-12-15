@@ -37,7 +37,7 @@ use jackioh_shared::economy::roll::{
 use jackioh_shared::economy::tiers::{card_odds, cosmetic_odds};
 
 use crate::support::common::{
-    PROFILE, assert_busy, everything, full, held, hold_turns, price, to, until_claims,
+    PROFILE, api_expect, assert_busy, everything, full, held, hold_turns, price, to, until_claims,
 };
 use crate::support::deps::{add_user, call, call_with_key, empty_test_app};
 use crate::support::store::{fail_on, fake, stop_failing, uuid};
@@ -92,13 +92,11 @@ async fn fund_of(app: &App, profile_id: &str, jlore: i64) {
 
 async fn buy(app: &Arc<App>, token: &str, pack: &str) {
     fund(app, price()).await;
-    let (status, _, body) = call(app, "POST", "/api/packs/buy", Some(token), json!({ "pack": pack })).await;
-    assert_eq!(status, 200, "{body}");
+    api_expect(200, app, "POST", "/api/packs/buy", token, json!({ "pack": pack })).await;
 }
 
 async fn open(app: &Arc<App>, token: &str, pack: &str) -> OpenedPack {
-    let (status, _, body) = call(app, "POST", "/api/packs/open", Some(token), json!({ "pack": pack })).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, app, "POST", "/api/packs/open", token, json!({ "pack": pack })).await;
     serde_json::from_value(body).expect("an opened pack")
 }
 
@@ -208,15 +206,12 @@ async fn buying_debits_exactly_the_pack_price() {
     let (app, token) = setup().await;
     let left = 7;
     fund(&app, price() + left).await;
-    let (status, _, body) =
-        call(&app, "POST", "/api/packs/buy", Some(&token), json!({ "pack": "Core" })).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "POST", "/api/packs/buy", &token, json!({ "pack": "Core" })).await;
     assert_eq!(body, json!({ "pack": "Core", "jlore": left, "unopened": 1 }));
 
     fund(&app, price()).await;
-    let (status, _, body) =
-        call(&app, "POST", "/api/packs/buy", Some(&token), json!({ "pack": GLOBAL_PACK_NAME })).await;
-    assert_eq!(status, 200, "{body}");
+    let body =
+        api_expect(200, &app, "POST", "/api/packs/buy", &token, json!({ "pack": GLOBAL_PACK_NAME })).await;
     assert_eq!(body, json!({ "pack": GLOBAL_PACK_NAME, "jlore": left, "unopened": 1 }));
 
     let state = everything(&app).await["state"].clone();
@@ -278,9 +273,8 @@ async fn buying_with_a_short_wallet_is_refused_and_changes_nothing() {
 async fn r5817000_a_buy_of_n_packs_debits_n_times_the_price_and_writes_n_pack_rows() {
     let (app, token) = setup().await;
     fund(&app, 3 * price()).await;
-    let (status, _, body) =
-        call(&app, "POST", "/api/packs/buy", Some(&token), json!({ "pack": "Core", "count": 3 })).await;
-    assert_eq!(status, 200, "{body}");
+    let body =
+        api_expect(200, &app, "POST", "/api/packs/buy", &token, json!({ "pack": "Core", "count": 3 })).await;
     assert_eq!(body, json!({ "pack": "Core", "jlore": 0, "unopened": 3 }));
 
     let state = everything(&app).await["state"].clone();
@@ -313,14 +307,11 @@ async fn r5817000_a_buy_of_n_packs_debits_n_times_the_price_and_writes_n_pack_ro
     // `count: 1` answers exactly what no `count` answers.
     let (app, token) = setup().await;
     fund(&app, price()).await;
-    let (status, _, omitted) =
-        call(&app, "POST", "/api/packs/buy", Some(&token), json!({ "pack": "Core" })).await;
-    assert_eq!(status, 200, "{omitted}");
+    let omitted = api_expect(200, &app, "POST", "/api/packs/buy", &token, json!({ "pack": "Core" })).await;
     let (app, token) = setup().await;
     fund(&app, price()).await;
-    let (status, _, one) =
-        call(&app, "POST", "/api/packs/buy", Some(&token), json!({ "pack": "Core", "count": 1 })).await;
-    assert_eq!(status, 200, "{one}");
+    let one =
+        api_expect(200, &app, "POST", "/api/packs/buy", &token, json!({ "pack": "Core", "count": 1 })).await;
     assert_eq!(one, omitted);
 }
 
@@ -541,9 +532,7 @@ async fn r1301002_an_opening_on_a_full_collection_grants_cosmetics_or_bar_points
 async fn an_opening_answers_the_bars_it_left() {
     let (app, token) = setup().await;
     buy(&app, &token, "Core").await;
-    let (status, _, body) =
-        call(&app, "POST", "/api/packs/open", Some(&token), json!({ "pack": "Core" })).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "POST", "/api/packs/open", &token, json!({ "pack": "Core" })).await;
     let slots = serde_json::from_value::<OpenedPack>(body.clone()).expect("an opened pack").slots;
     let gained = points(&slots);
     let bars = &body["bars"];
@@ -608,9 +597,7 @@ async fn r1999000_an_opening_of_new_cards_adds_every_slot_s_points_to_both_bars(
     assert_eq!(counter(&app, Counter::CosmeticTokenBar).await, 11 + gained);
 
     buy(&app, &token, "Core").await;
-    let (status, _, body) =
-        call(&app, "POST", "/api/packs/open", Some(&token), json!({ "pack": "Core" })).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "POST", "/api/packs/open", &token, json!({ "pack": "Core" })).await;
     let slots = serde_json::from_value::<OpenedPack>(body.clone()).expect("an opened pack").slots;
     let points: Vec<i64> = slots.iter().map(|slot| card_bar_points(slot.rarity)).collect();
     assert_eq!(body["bars"]["slotPoints"], json!(points));
@@ -682,8 +669,7 @@ async fn spent_duplicates_carrying_the_card_bar_past_its_size_answer_one_pay() {
     );
     assert!(opened.bars.cosmetic_paid.is_empty());
 
-    let (status, _, body) = call(&app, "GET", "/api/tokens", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "GET", "/api/tokens", &token, Value::Null).await;
     assert_eq!(body["tokens"]["card"], json!(card.pays));
     assert_eq!(body["cardBar"]["points"], json!(card.after));
     assert_eq!(body["cardBar"]["size"], json!(card.size));
@@ -781,8 +767,7 @@ async fn r2728000_one_opening_pays_every_step_it_crosses_each_at_its_own_size() 
     assert_eq!(opened.bars.card.pays, 0);
     assert_eq!(counter(&app, Counter::CosmeticTokenCycle).await, 4);
 
-    let (status, _, body) = call(&app, "GET", "/api/tokens", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "GET", "/api/tokens", &token, Value::Null).await;
     assert_eq!(body["tokens"]["cosmeticRare"], json!(1));
     assert_eq!(body["tokens"]["cosmeticEpic"], json!(1));
     assert_eq!(body["tokens"]["cosmeticLegendary"], json!(1));
@@ -1003,8 +988,7 @@ async fn r3015003_the_odds_list_the_out_of_order_chance() {
 #[tokio::test]
 async fn r1339000_get_reads_the_pity_counters_and_the_tables() {
     let (app, token) = setup().await;
-    let (status, _, body) = call(&app, "GET", "/api/packs", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "GET", "/api/packs", &token, Value::Null).await;
     assert_eq!(body["pity"], json!({ "epic": 0, "legendary": 0, "mythic": 0 }));
     assert_eq!(body["price"], json!(PACK_PRICE_JLORE));
     assert_eq!(body["slots"], json!(PACK_SLOTS));
@@ -1038,16 +1022,14 @@ async fn r1339000_get_reads_the_pity_counters_and_the_tables() {
 
     buy(&app, &token, "Core").await;
     let opened = open(&app, &token, "Core").await;
-    let (status, _, body) = call(&app, "GET", "/api/packs", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "GET", "/api/packs", &token, Value::Null).await;
     assert_eq!(body["pity"], serde_json::to_value(opened.pity).expect("the counters"));
 }
 
 #[tokio::test]
 async fn r1661001_get_answers_the_global_cosmetic_line() {
     let (app, token) = setup().await;
-    let (status, _, body) = call(&app, "GET", "/api/packs", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "GET", "/api/packs", &token, Value::Null).await;
     let line = &body["odds"]["globalCosmetic"];
     let total = f64::from(TIER_WEIGHT_TOTAL);
     assert_eq!(line["chance"], json!(f64::from(GLOBAL_COSMETIC_ROLL_WEIGHT) / total));
@@ -1067,8 +1049,7 @@ async fn r1661001_get_answers_the_global_cosmetic_line() {
 #[tokio::test]
 async fn r1953000_get_publishes_a_two_percent_global_roll() {
     let (app, token) = setup().await;
-    let (status, _, body) = call(&app, "GET", "/api/packs", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "GET", "/api/packs", &token, Value::Null).await;
     assert_eq!(body["odds"]["globalCosmetic"]["chance"], json!(0.02));
 }
 
@@ -1227,16 +1208,14 @@ async fn r1827000_r1833000_a_duplicate_drops_each_account_cosmetic_on_no_card_un
 #[tokio::test]
 async fn get_lists_the_unopened_packs_held() {
     let (app, token) = setup().await;
-    let (status, _, body) = call(&app, "GET", "/api/packs", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "GET", "/api/packs", &token, Value::Null).await;
     assert_eq!(body["unopened"], json!([]));
 
     for pack in ["Classic", "Classic", GLOBAL_PACK_NAME, "Core"] {
         buy(&app, &token, pack).await;
     }
     open(&app, &token, "Core").await;
-    let (status, _, body) = call(&app, "GET", "/api/packs", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "GET", "/api/packs", &token, Value::Null).await;
     assert_eq!(
         body["unopened"],
         json!([
@@ -1318,9 +1297,7 @@ async fn r2124000_a_buy_with_no_key_buys_again_as_today() {
     let (app, token) = setup().await;
     fund(&app, price() * 2).await;
     for unopened in [1, 2] {
-        let (status, _, body) =
-            call(&app, "POST", "/api/packs/buy", Some(&token), json!({ "pack": "Core" })).await;
-        assert_eq!(status, 200, "{body}");
+        let body = api_expect(200, &app, "POST", "/api/packs/buy", &token, json!({ "pack": "Core" })).await;
         assert_eq!(body["unopened"], json!(unopened));
     }
     let after = everything(&app).await;

@@ -5,23 +5,14 @@ use indexmap::IndexMap;
 use jackioh_server::env::{SERVER_ONLY_ENV_VARS, load_env};
 use serde_json::json;
 
+use crate::support::deps::env_with;
+
 /// A complete, valid environment for the server (apps/server/README.md's table).
 ///
 /// `CATALOG_VERSION` is the compiled-in catalog's version, where TS wrote `"core-1"`: the Rust
 /// server serves that one whatever the variable says (SURFACE §11.3).
 fn valid_env() -> IndexMap<String, String> {
-    [
-        ("SUPABASE_URL", "https://project.supabase.test"),
-        ("SUPABASE_SECRET_KEY", "sb_secret_0123456789abcdefghijklmnopqrstuv"),
-        ("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/jackioh"),
-        ("CODE_PEPPER", "a-pepper-of-at-least-thirty-two-characters"),
-        ("CATALOG_VERSION", jackioh_cards::catalog_version()),
-        ("PUBLIC_ORIGINS", "https://play.jackioh.test"),
-        ("NODE_ENV", "test"),
-    ]
-    .into_iter()
-    .map(|(name, value)| (name.to_string(), value.to_string()))
-    .collect()
+    env_with(&[])
 }
 
 /// `valid_env()` with `DEPLOYED_COMMIT` set to `value`.

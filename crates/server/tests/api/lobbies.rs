@@ -76,6 +76,12 @@ async fn act(app: &Arc<App>, who: &Account, code: &str, verb: &str, body: Value)
     api(app, "POST", &format!("/api/lobbies/{code}/{verb}"), &who.token, body).await
 }
 
+async fn start(app: &Arc<App>, host: &Account, code: &str) -> String {
+    let (status, started) = act(app, host, code, "start", Value::Null).await;
+    assert_eq!(status, 200, "{started}");
+    started["matchId"].as_str().expect("a match id").to_string()
+}
+
 async fn ok_act(app: &Arc<App>, who: &Account, code: &str, verb: &str, body: Value) {
     let (status, answer) = act(app, who, code, verb, body).await;
     assert!(status == 200 || status == 204, "{verb}: {status} {answer}");
@@ -176,9 +182,7 @@ async fn r3730002_a_co_op_lobby_starts_with_the_host_as_a1() {
     }
     let seen = view(&t.app, &t.guest, &code).await;
     assert_eq!(seen["seats"][0]["random"], true, "{seen}");
-    let (status, started) = act(&t.app, &t.host, &code, "start", Value::Null).await;
-    assert_eq!(status, 200, "{started}");
-    let match_id = started["matchId"].as_str().expect("a match id").to_string();
+    let match_id = start(&t.app, &t.host, &code).await;
     let row = store!(t.app, tx => tx.duos_matches_get(&match_id).await.expect("duos.matches.get"))
         .expect("the co-op match");
     assert_eq!((row.a1.as_str(), row.a2.as_str()), (t.host.id.as_str(), t.guest.id.as_str()));
@@ -432,7 +436,8 @@ async fn r3730006_an_old_play_room_code_still_joins() {
     assert!(body["matchId"].is_string(), "{body}");
     assert_eq!(read(&t.app, &t.third, &code).await.0, 404);
 
-    let (status, room) = api(
+    let room = api_expect(
+        201,
         &t.app,
         "POST",
         "/api/duos/rooms",
@@ -440,7 +445,6 @@ async fn r3730006_an_old_play_room_code_still_joins() {
         json!({ "difficulty": "hard", "random": true }),
     )
     .await;
-    assert_eq!(status, 201, "{room}");
     let code = room["code"].as_str().expect("a room code").to_string();
     let seen = view(&t.app, &t.guest, &code).await;
     assert_eq!(seen["kind"], "coopRoom", "{seen}");
@@ -788,9 +792,7 @@ async fn r3731001_the_seeds_coin_picks_which_lobby_team_plays_a() {
 async fn r3731003_a_two_v_two_offers_no_play_again() {
     let t = five().await;
     let code = full_two_v_two(&t).await;
-    let (status, started) = act(&t.app, &t.host, &code, "start", Value::Null).await;
-    assert_eq!(status, 200, "{started}");
-    let match_id = started["matchId"].as_str().expect("a match id").to_string();
+    let match_id = start(&t.app, &t.host, &code).await;
     let draw = json!({ "outcome": "draw", "winner": null, "reason": "ceiling" });
     assert!(
         store!(t.app, tx => tx.duos_matches_finish(&match_id, &draw, now_ms()).await.expect("duos.matches.finish"))
@@ -953,9 +955,7 @@ mod r4072000_catalog_move {
             ok_act(&t.app, who, &code, "pick", json!({ "random": true })).await;
             ok_act(&t.app, who, &code, "ready", json!({ "ready": true })).await;
         }
-        let (status, started) = act(&t.app, &t.host, &code, "start", Value::Null).await;
-        assert_eq!(status, 200, "{started}");
-        let match_id = started["matchId"].as_str().expect("a match id").to_string();
+        let match_id = start(&t.app, &t.host, &code).await;
         let row = store!(t.app, tx => tx.duos_matches_get(&match_id).await.expect("duos.matches.get"))
             .expect("the co-op match");
         assert_eq!((row.a1.as_str(), row.a2.as_str()), (t.host.id.as_str(), t.guest.id.as_str()));
@@ -995,9 +995,7 @@ mod r4072000_catalog_move {
     async fn r4072000_a_started_lobby_under_an_older_catalog_is_left_alone() {
         let t = three().await;
         let code = ready_random_duel(&t).await;
-        let (status, started) = act(&t.app, &t.host, &code, "start", Value::Null).await;
-        assert_eq!(status, 200, "{started}");
-        let match_id = started["matchId"].as_str().expect("a match id").to_string();
+        let match_id = start(&t.app, &t.host, &code).await;
         age_catalog(&t.app, &code).await;
         let seen = view(&t.app, &t.guest, &code).await;
         assert!(!seen["startedAt"].is_null(), "{seen}");
@@ -1219,9 +1217,7 @@ mod lobby_states_5005 {
 
         ok_act(&t.app, &t.third, &code, "pick", json!({ "mode": "random" })).await;
         ok_act(&t.app, &t.third, &code, "ready", json!({ "ready": true })).await;
-        let (status, started) = act(&t.app, &t.host, &code, "start", Value::Null).await;
-        assert_eq!(status, 200, "{started}");
-        let match_id = started["matchId"].as_str().expect("a match id").to_string();
+        let match_id = start(&t.app, &t.host, &code).await;
         for who in [&t.host, &t.third] {
             assert_eq!(t.app.seats.of(&who.id), Some(Seat::Match(match_id.clone())));
         }
@@ -1595,9 +1591,7 @@ async fn r6370000_a_start_deals_in_the_lobby_s_card_format() {
         ok_act(&t.app, who, &code, "pick", pick).await;
         ok_act(&t.app, who, &code, "ready", json!({ "ready": true })).await;
     }
-    let (status, started) = act(&t.app, &t.host, &code, "start", Value::Null).await;
-    assert_eq!(status, 200, "{started}");
-    let match_id = started["matchId"].as_str().expect("a match id").to_string();
+    let match_id = start(&t.app, &t.host, &code).await;
     let row =
         store!(t.app, t => t.matches_get(&match_id).await.expect("matches.get")).expect("the match row");
     assert_eq!(row.format, Some(jackioh_engine::Format::Stinkyscape));
