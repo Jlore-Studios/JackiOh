@@ -180,7 +180,7 @@ mod tests {
         s
     }
 
-    fn burns(radiant: bool, low: &str, high: &str) {
+    fn burns(radiant: bool, low: &str, high: &str, amount: i32) {
         let s = played(radiant, false, low);
         let ringo = s.unit_at(P1, 1).id;
         assert!(s.activations_of(ringo.as_str()).is_empty());
@@ -194,7 +194,10 @@ mod tests {
         let ringo = s.unit_at(P1, 1).id;
         let enemy = s.unit_at(P2, 1);
         s.activate(ringo.as_str(), json!({ "targets": pick::instance(&enemy) }));
-        assert!(jackioh_engine::afflictions::burn_on(s.card(enemy.id.as_str())) > 0);
+        assert_eq!(
+            jackioh_engine::afflictions::burn_on(s.card(enemy.id.as_str())),
+            amount
+        );
         // One for the game: its Durability is spent.
         s.end_turn().end_turn();
         assert!(s.activations_of(ringo.as_str()).is_empty());
@@ -202,11 +205,11 @@ mod tests {
 
     #[test]
     fn r5865852_base_embiggened_it_burns_an_enemy_with_five_or_less_health_once() {
-        burns(false, "stand-in (1) 1/5", "stand-in (1) 1/6");
+        burns(false, "stand-in (1) 1/5", "stand-in (1) 1/6", 5);
     }
 
     #[test]
     fn r5865852_radiant_embiggened_it_burns_an_enemy_with_ten_or_less_health_once() {
-        burns(true, "stand-in (1) 1/10", "stand-in (1) 1/11");
+        burns(true, "stand-in (1) 1/10", "stand-in (1) 1/11", 10);
     }
 }
