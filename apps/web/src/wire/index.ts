@@ -241,7 +241,7 @@ export const GAME_EVENT_TYPES = [
   // #5865's Heroic option keys and Unlucky outcomes, markers (R5865403, R5865402).
   "heroicOption",
   "unlucky",
-  // R5865990: a field pile stepped to another lane of its row.
+  // R5865990: a pile moved lane.
   "unitMoved",
 ] as const satisfies readonly GameEventType[];
 
