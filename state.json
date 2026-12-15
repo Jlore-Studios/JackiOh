@@ -49489,15 +49489,8 @@
       }
     },
     "7605": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49674891530",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-15T23:45:57Z",
-        "until": "2026-12-16T00:15:57Z"
-      },
       "handoff": {
         "at": "2026-12-15T23:44:08Z",
         "family": "claude",
@@ -49507,24 +49500,23 @@
         "reason": "planned on opus",
         "trail": "tion\": \"Find\u2026\n- Bash: {\"command\": \"grep -rn \\\"Slashed Dream Cries\\\" spec/08-catalog/*.md | head -3; git log --oneline -S\\\"Heroic Power reaches both\\\" -- spec | tail -3\", \"description\": \"Find S+ #78 spec row and ruling his\u2026\n- Bash: {\"command\": \"git show cefa23e20 --stat | head -5; git show cefa23e20 | grep -n \\\"Heroic Power\\\" | head -10\", \"description\": \"Look at the original Heroic Power wording\"}\n- Bash: {\"command\": \"grep -n \\\"pub fn lanes_of\\\" -A 20 crates/engine/src/giga.rs\", \"description\": \"Read giga::lanes_of\"}\n- Bash: {\"command\": \"grep -rln \\\"slash\\\" crates/*/tests crates/cards/src | xargs grep -ln -i \\\"heroic\\\\|hero_power\\\\|core-098\\\\|ping\\\" 2>/dev/null | head\", \"description\": \"Search for tests of Heroic Power on\u2026\n- Bash: {\"command\": \"grep -n -i \\\"heroic\\\\|hero_power\\\\|ping\\\" crates/engine/tests/rules/effects_random.rs | head -10; grep -n -i \\\"slash\\\" crates/cards/tests/cross/invariants.rs | head -10\", \"description\": \u2026\n- Bash: {\"command\": \"grep -n -i \\\"classify\\\" crates/tools/README.md | head -20\", \"description\": \"Read classify docs in tools README\"}\n- Bash: {\"command\": \"ls crates/cards/patches/pending/ | head -30; git log --oneline -8 -- crates/cards/patches/pending | cat\", \"description\": \"List pending patch fragments\"}\n- Bash: {\"command\": \"git show --stat ca3fb09d7 | head -40\", \"description\": \"See a similar engine Patch's files\"}\n- Bash: {\"command\": \"grep -n -i \\\"fragment\\\\|plays differently\\\\|classify\\\" docs/issues-and-patches.md | head -30\", \"description\": \"Read when a fragment is required\"}\n- Bash: {\"command\": \"sed -n 165,190p docs/issues-and-patches.md; sed -n 318,335p docs/issues-and-patches.md\", \"description\": \"Read fragment and claims rules\"}\n- Bash: {\"command\": \"grep -rn \\\"core-098\\\\|HERO_POWER_DEF\\\\|heroic_power_def\\\\|is_power_card\\\" crates/engine/src --include=*.rs | head -10; sed -n 960,1000p crates/engine/src/subsystems/hero_power.rs\", \"desc\u2026\n- Bash: {\"command\": \"sed -n 1,60p crates/engine/tests/rules/hero_power.rs\", \"description\": \"See how engine tests set up a Heroic Power\"}\n- Bash: {\"command\": \"grep -n -i \\\"proven_in\\\" spec/README.md | head -20\", \"description\": \"Read proven_in rules in spec README\"}\n- Bash: {\"command\": \"grep -n \\\"heroic_power\\\\|HERO_POWERS\\\\|pub fn \\\\|pub const\\\" crates/engine/tests/rules/fixtures/scripts.rs | head -30; grep -rn \\\"fn r[0-9]*_.*ping\\\\|Ping\\\" crates/engine/tests/rules/her\u2026\n- Bash: {\"command\": \"grep -rn \\\"interceptor_fits_decl\\\" crates/engine/src --include=*.rs | grep -v \\\"pub fn\\\"\", \"description\": \"Find interceptor_fits_decl callers\"}\n- Bash: {\"command\": \"sed -n 3240,3300p crates/engine/src/play_steps.rs\", \"description\": \"Read interceptor fit call site\"}\n- Bash: {\"command\": \"grep -rn \\\"intercept_targeting\\\" crates/engine/src --include=*.rs | grep -v \\\"pub fn\\\" | head\", \"description\": \"Find all interception call sites\"}\n- Bash: {\"command\": \"sed -n 1,30p crates/engine/src/targeting_point.rs; sed -n 130,180p crates/engine/src/targeting_point.rs\", \"description\": \"Read targeting_point interception paths\"}\n- Bash: {\"command\": \"sed -n 3555,3620p crates/engine/src/testkit/invariants.rs; grep -n \\\"UNOFFERED_POWER_TARGET_ACTION\\\" -B3 -A30 crates/engine/src/testkit/invariants.rs | sed -n 1,80p\", \"description\": \"Rea\u2026\n- Bash: {\"command\": \"sed -n 1,60p docs/issues-and-patches.md | grep -n -i \\\"patch:\\\" | head -10\", \"description\": \"Check what a Patch: title implies\"}\n- Bash: {\"command\": \"git show cefa23e20 | grep -n \\\"R3554003\\\" | head -5; git show cefa23e20 | grep -n -m3 \\\"Heroic Power reaches\\\\|Heroic Powers reach\\\\|Heroic Power still\\\"\", \"description\": \"Trace the orig\u2026\n- Bash: {\"command\": \"grep -n \\\"geometry::reaches\\\\|reaches(\\\\|legal_selections_for\\\" crates/engine/README.md docs/v0.3.0/SURFACE.md docs/architecture.md 2>/dev/null | head; grep -rn \\\"geometry\\\\|slash\\\" spec\u2026\n- Bash: {\"command\": \"sed -n 250,307p crates/engine/tests/rules/fixtures/board_geometry.rs; grep -rn \\\"activat\\\" crates/engine/tests/rules/fixtures/*.rs | grep -i \\\"fn \\\\|ActivationDecl\\\" | head -8\", \"descrip\u2026\n- Bash: {\"command\": \"grep -n \\\"pub fn setup_catalog\\\" -A 15 crates/engine/tests/rules/fixtures/harness.rs; sed -n 311,348p crates/engine/tests/rules/fixtures/scripts.rs\", \"description\": \"Check whether the ba\u2026\n- Bash: {\"command\": \"grep -n -i \\\"activat\\\\|heroic\\\\|power\\\" crates/ai/tests/ai/slash.rs | head; grep -rln \\\"slash\\\" crates/cards/src/scripts --include=*.rs | xargs grep -ln \\\"Activate\\\\|activations\\\" | head\u2026\n- Bash: {\"command\": \"sed -n 370,420p crates/cards/src/scripts/stinkyscape/c018_3_casper.rs; sed -n 1,30p crates/cards/src/scripts/stinkyscape/c018_3_casper.rs | head -30\", \"description\": \"Read Casper's slash\u2026\n- Bash: {\"command\": \"grep -rn \\\"reaches(\\\\|slashed_lane\\\\|half_of\\\" crates/ai/src --include=*.rs | head -15\", \"description\": \"Check AI code reading halves or reach\"}\n- Bash: {\"command\": \"grep -n \\\"pub fn run_hook_resumable\\\" -A 40 crates/engine/src/prompts.rs | grep -n \\\"self_\\\" | head -5\", \"description\": \"Confirm what self_ an activation run carries\"}\n- Bash: {\"command\": \"grep -rn \\\"pub fn run_hook_resumable\\\" crates/engine/src; grep -rn \\\"fn hook_context\\\\|self_: find_instance\\\\|self_: crate::state::find_instance\\\" crates/engine/src --include=*.rs | head\u2026\n- Bash: {\"command\": \"sed -n 1188,1260p crates/engine/src/prompts.rs | grep -n \\\"self\\\\|instance\\\" | head -20\", \"description\": \"Read how run_hook_resumable builds self_\"}\n- Bash: {\"command\": \"sed -n 1188,1240p crates/engine/src/prompts.rs; grep -n \\\"pub fn run_resume\\\\b\\\\|pub fn run_resume(\\\" -A 40 crates/engine/src/prompts.rs | grep -n \\\"self_\\\" | head\", \"description\": \"Read\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7605/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue's goal stands, with three corrections:\\n\\n- **A Heroic Power does not reach both halves today.** \u2026\n- Bash: {\"command\": \"grep -rn \\\"pub fn trigger_cry\\\\|pub fn trigger_random_cry\\\" crates/engine/src/effects/*.rs | head -3; grep -n \\\"pub fn run_effect\\\" crates/engine/tests/rules/fixtures/harness.rs\", \"descr\u2026\n- said: Planned."
       },
-      "in_lane": true,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-15T23:33:16Z",
       "owner_why": "it plans it",
       "pending_at": "2026-12-15T23:33:32Z",
       "pending_by": "MaxGoetzmann",
-      "pending_request": true,
+      "pending_request": false,
       "planned_at": "2026-12-15T23:45:50Z",
       "planned_by": "`claude-6` (claude, `opus`, strong)",
       "planned_by_id": "claude-6",
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-6",
-      "run_id": "49674891530",
+      "run_id": "pending:48be1177-1797378576",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T23:33:16Z",
+      "started_at": "2026-12-15T23:50:07Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -49744,9 +49736,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T23:49:23Z",
+    "at": "2026-12-15T23:50:07Z",
     "url": "",
-    "what": "build #7600 on claude-8"
+    "what": "build #7605 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-15T23:40:13Z",
