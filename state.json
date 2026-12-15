@@ -52074,15 +52074,8 @@
       "taken_asks": []
     },
     "7546": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49610713431",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-12-15T18:24:40Z",
-        "until": "2026-12-15T18:54:40Z"
-      },
       "handoff": {
         "at": "2026-12-15T18:20:53Z",
         "family": "claude",
@@ -52092,9 +52085,8 @@
         "reason": "planned on opus",
         "trail": "h: {\"command\": \"tail -c 300 /home/runner/work/_temp/work/promo-7523-test.log\", \"description\": \"Check the test run's progress\"}\n- Bash: {\"command\": \"sed -n 1,40p spec/rulings/R0646.md\", \"description\": \"Read ruling R646 on patches ship\"}\n- Bash: {\"command\": \"until grep -q '^EXIT' /home/runner/work/_temp/work/promo-7523-test.log; do sleep 10; done; grep -E '^EXIT|test result|FAILED|panicked' /home/runner/work/_temp/work/promo-7523-test.log | \u2026\n- Grep: {\"pattern\": \"\\\"v0\\\\.8\\\\.[45]\", \"path\": \"/home/runner/work/_temp/work/item-7546/crates/server\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"hash|shard|k/K|parts\", \"path\": \"/home/runner/work/_temp/work/item-7546/.github/ci/matrix.py\", \"output_mode\": \"content\", \"head_limit\": 30}\n- Grep: {\"pattern\": \"timeout-minutes\", \"path\": \"/home/runner/work/_temp/work/item-7546/.github/workflows/ci.yml\", \"output_mode\": \"content\", \"-B\": 3}\n- Grep: {\"pattern\": \"card_lists|CardLists|complexity\", \"path\": \"/home/runner/work/_temp/work/item-7546/crates/server\", \"output_mode\": \"files_with_matches\"}\n- Bash: {\"command\": \"tail -c 500 /home/runner/work/_temp/work/promo-7523-test.log\", \"description\": \"Check the test run's progress\"}\n- Grep: {\"pattern\": \"fn current_patch|fn previous_patch|fn make_game_record\", \"path\": \"/home/runner/work/_temp/work/item-7546/crates/server/tests\", \"output_mode\": \"content\", \"-A\": 12}\n- Grep: {\"pattern\": \"stuck|supersede\", \"path\": \"/home/runner/work/_temp/work/item-7546/.github/workflows/patches-ship.yml\", \"output_mode\": \"content\", \"head_limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7546/.github/workflows/patches-ship.yml\", \"offset\": 255, \"limit\": 130}\n- Grep: {\"pattern\": \"async fn r\\\\d+_|fn r\\\\d+_\", \"path\": \"/home/runner/work/_temp/work/item-7546/crates/server/tests/api/stats.rs\", \"output_mode\": \"count\"}\n- Bash: {\"command\": \"tail -c 300 /home/runner/work/_temp/work/promo-7523-test.log\", \"description\": \"Check the test run's progress\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7546/crates/server/tests/api/stats.rs\", \"offset\": 1960, \"limit\": 140}\n- Bash: {\"command\": \"tail -c 300 /home/runner/work/_temp/work/promo-7523-test.log\", \"description\": \"Check the test run's progress\"}\n- Grep: {\"pattern\": \"pub fn card_window\", \"path\": \"/home/runner/work/_temp/work/item-7546/crates/engine/src/wire\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7546/crates/engine/src/wire/stats/window.rs\", \"offset\": 100, \"limit\": 170}\n- Bash: {\"command\": \"tail -c 300 /home/runner/work/_temp/work/promo-7523-test.log\", \"description\": \"Check the test run's progress\"}\n- Bash: {\"command\": \"grep -E 'FAILED|failed|panicked|test result' /home/runner/work/_temp/work/promo-7523-test.log | head; tail -c 200 /home/runner/work/_temp/work/promo-7523-test.log\", \"description\": \"Look \u2026\n- Grep: {\"pattern\": \"fn opens\", \"path\": \"/home/runner/work/_temp/work/item-7546/crates/engine/src/wire/stats\", \"output_mode\": \"content\", \"-A\": 15}\n- Bash: {\"command\": \"grep -E 'FAILED|panicked|test result|Running' /home/runner/work/_temp/work/promo-7523-test.log | head; tail -c 200 /home/runner/work/_temp/work/promo-7523-test.log\", \"description\": \"Look\u2026\n- Bash: {\"command\": \"until grep -q '^EXIT' /home/runner/work/_temp/work/promo-7523-test.log; do sleep 5; done; grep -E '^EXIT|test result|FAILED|panicked' /home/runner/work/_temp/work/promo-7523-test.log | h\u2026\n- Bash: {\"command\": \"grep -A6 \\\"panicked at crates/server/tests/api/stats.rs:2042\\\" /home/runner/work/_temp/work/promo-7523-test.log\", \"description\": \"Show the failing assertion's message\"}\n- Bash: {\"command\": \"git diff --stat 445dedd0c HEAD -- crates/server/tests/ crates/engine/src/wire/stats/ crates/cards/src/patch_history.rs | cat\", \"description\": \"Check whether main changed the server tests\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7546/crates/server/tests/api/stats.rs\", \"offset\": 2099, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7546/crates/engine/src/wire/stats/window.rs\", \"offset\": 268, \"limit\": 70}\n- Grep: {\"pattern\": \"card_family\\\\(|window_in\\\\(\", \"path\": \"/home/runner/work/_temp/work/item-7546/crates/engine/src/wire/stats\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7546/crates/engine/src/wire/stats/window.rs\", \"offset\": 425, \"limit\": 35}\n- Bash: {\"command\": \"git show --stat --format='%h %s%n%b' 044f45275 | head -40\", \"description\": \"Show the earlier fix for a stuck promotion (#5461)\"}\n- Bash: {\"command\": \"git show 044f45275 -- crates/tools/tests/acceptance.rs | head -70\", \"description\": \"Show the acceptance scan the earlier fix added\"}\n- Grep: {\"pattern\": \"\\\\[\\\"window\\\"\\\\]\\\\[\\\"from\\\"\\\\]|window\\\\.versions\\\\.first|\\\\[\\\"window\\\"\\\\]\\\\[\\\"counted\\\"\\\\]\", \"path\": \"/home/runner/work/_temp/work/item-7546/crates\", \"output_mode\": \"content\", \"-n\": true}\n- Bash: {\"command\": \"sed -n 1,12p spec/rulings/R1367000.md; echo; grep -n \\\"R646\\\\b\\\\|R0646\\\" crates/server/tests/api/stats.rs | head\", \"description\": \"Read R1367000's header and look for R646 citations in t\u2026\n- Grep: {\"pattern\": \"pub struct PatchStep|pub version: String|pub tier: PatchTier|pub plays: Vec<String>\", \"path\": \"/home/runner/work/_temp/work/item-7546/crates/engine/src/wire/stats\", \"output_mode\": \"conte\u2026\n- Grep: {\"pattern\": \"pub static CATALOG_IDS|pub static CATALOG:|pub fn catalog_version\", \"path\": \"/home/runner/work/_temp/work/item-7546/crates/cards/src/lib.rs\", \"output_mode\": \"content\", \"-B\": 3, \"-n\": tru\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7546/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe red check is a test that hard-codes a card, not anything outside the repository, so no person is needed\u2026\n- said: Plan written. Removing the temporary worktree, its log and my local refs.\n- Bash: {\"command\": \"git worktree remove --force /home/runner/work/_temp/work/promo-7523 && rm -f /home/runner/work/_temp/work/promo-7523-test.log && git update-ref -d refs/planner/promo && git update-ref -d\u2026\n- said: Planned."
       },
-      "in_lane": true,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-15T18:06:13Z",
       "owner_why": "it plans it",
@@ -52105,9 +52097,9 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-1",
-      "run_id": "49610713431",
+      "run_id": "pending:cdd35c00-1797359254",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T18:06:13Z",
+      "started_at": "2026-12-15T18:28:23Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -52823,9 +52815,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T18:27:17Z",
+    "at": "2026-12-15T18:28:23Z",
     "url": "",
-    "what": "review #7551 on muse-4"
+    "what": "build #7546 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-15T17:53:28Z",
