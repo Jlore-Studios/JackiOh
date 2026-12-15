@@ -1832,3 +1832,61 @@ fn duos_decision_flags_a_pool_loss_panic_and_plays_on_as_if_the_pool_lost_nothin
     assert_eq!(got.body, duel(alone.action));
     assert_eq!(options.rng.cursor(), plain.rng.cursor());
 }
+
+// B32 (#1429): a panic in the pass count is flagged on the decision, which ends the turn passing nothing
+
+const PASS_PANIC: &str = "ai-test B32: the teammate's own aura panicked";
+
+#[test]
+fn duos_decision_flags_a_pass_count_panic_and_ends_the_turn_passing_nothing() {
+    use jackioh_engine::testkit::{CardScripts, Script, aura_hook, register_scripts, registered_scripts};
+
+    let seed = "duos-ai-b32-pass-panic";
+    let mut state = round_one(seed, None);
+    let big = set_hand(&mut state, A1, &[BIG]).remove(0);
+    set_mana(&mut state, A1, DUOS_PASS_COST);
+    set_mana(&mut state, A2, cost(BIG));
+    give(&mut state, A2, ONE_DROP);
+    field_unit(&mut state, A2, POOL_PANICKER, 2);
+    // R846: A2 takes the next turn too, so the pool-loss count stops before it reads duel 1.
+    side(&mut state, A2).extra_turns = Some(1);
+    let calm = duos_decision(&state, A1, &mut opts(seed)).expect("A1 owes an action");
+    assert_eq!(calm.body, pass(&big), "B27: A1 passes before it ends");
+    assert_eq!(
+        (calm.pass_panic.as_deref(), calm.pool_panic.as_deref()),
+        (None, None),
+        "{calm:?}"
+    );
+
+    // The panicker's aura runs whenever duel 1's layers are read, as the pass count's probe does there.
+    register_cards();
+    let mut scripts = registered_scripts().clone();
+    let face = || Script {
+        aura: Some(aura_hook(|_read| panic!("{PASS_PANIC}"))),
+        ..Script::default()
+    };
+    scripts.insert(
+        POOL_PANICKER.to_string(),
+        CardScripts {
+            base: face(),
+            radiant: face(),
+        },
+    );
+    register_scripts(scripts);
+
+    assert_eq!(
+        duos_passes(&state, A1),
+        Vec::<String>::new(),
+        "a panicking count passes none"
+    );
+    let got = duos_decision(&state, A1, &mut opts(seed)).expect("A1 still owes an action");
+    assert_eq!(got.body, end_turn(), "{got:?}");
+    assert_eq!(got.pass_panic.as_deref(), Some(PASS_PANIC), "{got:?}");
+    assert!(!got.fallback, "{got:?}");
+    assert_eq!(got.sim_panics, 0, "duel 0's search never reads duel 1: {got:?}");
+    assert_eq!(got.pool_panic, None, "{got:?}");
+    assert_eq!(
+        got.decision.as_ref().map(|decided| &decided.action),
+        Some(&ActionBody::EndTurn)
+    );
+}
