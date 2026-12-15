@@ -104,10 +104,12 @@ pub const AI_WRAP_UP_SHARE: f64 = 0.6;
 pub const AI_WON_SCORE_SHARE: f64 = 0.5;
 
 /// R4802000: `decide` keeps back from the beam at most `remaining / AI_FINALIST_RESERVE_DIVISOR` of the
-/// nodes left after the lethal solver, for the finalists' replies and other-world scores; the reserve is
-/// their own need, capped by this. Integer division keeps a "no limit" budget exact. It binds only scaled
-/// down (R2575000): at `AI_BUDGET` the finalists need 240 of 1,200 nodes. A plain const since `AiSearch`
-/// derives `Eq`; unscreened.
+/// nodes left after the lethal solver, for the finalists' replies and other-world scores. Integer division
+/// keeps a "no limit" budget exact. Idle at `AI_BUDGET` (the finalists need 240 of 1,200 nodes), it can
+/// bind on a wide state's scaled budget (R2575000), at `DUOS_AI_BUDGET` and on the ladder strengths above
+/// the weakest. A plain const since `AiSearch` derives `Eq`. #7452, at 3, the browser AI only: 400 games on
+/// improve-dev, 205-195, edge +0.025 (-0.004 to +0.054), 9 decided (7–2), 22 diverged vs control
+/// 3a4f8344a: inconclusive (R4319000), so it stays 2.
 pub const AI_FINALIST_RESERVE_DIVISOR: usize = 2;
 
 /// R7066000: the most extra worlds `decide` samples, past `determinizations`, for the finalists whose lines
