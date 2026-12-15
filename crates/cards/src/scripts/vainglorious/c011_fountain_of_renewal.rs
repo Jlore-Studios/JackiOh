@@ -1,8 +1,7 @@
 //! SPEC §8.16 VG #11 Fountain of Renewal (R5865100, R5865202, R5865801, R5865802).
-//! A Field Spell. #10 Lifespring's end of turn (`c010_lifespring::renewal`, R5865801), and an Activate,
-//! once a turn with an extra turn cooldown (R1841000): heal its controller's hero and every Unit of theirs
-//! 40% of its missing health, rounded down (Radiant: 50% of its max health), damaged or not
-//! (R5865802), the declared `percent` (R386).
+//! A Field Spell: #10 Lifespring's end of turn, and an Activate, once a turn with an extra turn's cooldown
+//! (R1841000), healing its controller's hero and Units 40% of missing health (Radiant: 50% of max), damaged
+//! or not, the declared `percent` (R386).
 
 use jackioh_engine::prelude::*;
 

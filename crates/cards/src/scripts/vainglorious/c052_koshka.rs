@@ -1,14 +1,12 @@
 //! SPEC §8.16 VG #52 Koshka (R5865100, R380, R4, R5865752).
-//! Cry: one `add_random_from_catalog` of a non-token Crystal-Item of the pool's sets (R380), a full hand
-//! burning it (R4); the Radiant face's is Radiant. Its Aura gives itself Poisonous (layer 5, §10.4) while a
-//! permanent its controller has acting on the field carries the tag (R5865752).
+//! Cry: add a random non-token Crystal-Item of the pool's sets (R380; Radiant: Radiant), a full hand burning
+//! it (R4). Aura: it has Poisonous (§10.4 layer 5) while its controller has an acting Crystal-Item (R5865752).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-052";
 
-/// R5865752: an acting permanent of `card`'s controller tagged Crystal-Item (`enemy_permanents` of their
-/// opponent: units, backrow, cards lying on unit zones, none Dormant).
+/// R5865752: an acting permanent of `card`'s controller tagged Crystal-Item (none Dormant).
 fn controls_crystal_item(state: &GameState, card: &CardInstance) -> bool {
     enemy_permanents(state, opponent_of(card.controller))
         .iter()

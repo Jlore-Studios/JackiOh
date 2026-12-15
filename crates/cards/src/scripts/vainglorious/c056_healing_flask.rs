@@ -1,14 +1,12 @@
 //! SPEC §8.16 VG #56 Healing Flask (R5865659, R384, R453, R5236000).
-//! "Book of Heal" is Classic #3 (`refs`). Activate once a turn (R384): a Cast of a new Book of Heal (R453,
-//! `cast_new`; Radiant: its Radiant face) for the Flask's controller, who picks its target as the cast asks.
-//! Each use spends one Durability (R5236000); at 0 the Flask goes to the graveyard.
+//! Activate once a turn (R384), spending a Durability (R5236000): cast a new Book of Heal, Classic #3 (R453;
+//! Radiant: its Radiant face), its controller picking the target.
 
 use jackioh_engine::effects::cast_new;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-056";
 
-/// C #3 Book of Heal.
 const BOOK_OF_HEAL: &str = "classic-003";
 const USES: i32 = 1;
 

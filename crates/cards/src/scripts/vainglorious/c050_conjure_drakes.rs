@@ -1,7 +1,6 @@
 //! SPEC §8.16 VG #50 Conjure Drakes (R5865100, R5865750, R1143, R386, R4).
-//! `set_hand_cap` (Meditative #79's) to the declared `size`, never below the hand size its caster has
-//! already (R5865750), then one `add_to_hand` of each of VG #45 to #48 in order (VG2), a full hand burning
-//! the rest (R4). The Radiant face adds them Radiant.
+//! Raise the hand size to the declared `size`, never lowering it (R5865750), then add VG #45 to #48 in
+//! order, a full hand burning the rest (R4). Radiant adds them Radiant.
 
 use jackioh_engine::prelude::*;
 

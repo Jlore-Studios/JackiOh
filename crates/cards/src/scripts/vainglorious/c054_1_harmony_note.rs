@@ -1,16 +1,13 @@
 //! SPEC §8.16 VG #54.1 Harmony Note (R5865100, R5865450; §6.3, R757, R5237001).
-//! A Spell token Viola (#54) deals. "Your allies" are its caster's hero and Units (R5865450): each is healed
-//! {heal}, and each Unit gains Armor {armor} by `grant_for_turns` until its caster's next turn starts
-//! (R5237001), the hero as R757's modifier Armor through the opponent's next turn. "Affected by Spell Damage"
-//! raises both numbers by its caster's Spell Damage (R5865450). Radiant prints Echo 2 (`StaticFlags.echo`): it
-//! resolves three times, the Armor of each a record of its own, so it stacks.
+//! A Spell token Viola (#54) deals. Its caster's hero and Units are healed {heal}; each Unit gains Armor
+//! {armor} until its caster's next turn starts, the hero as a modifier through the opponent's next turn. Spell
+//! Damage raises both. Radiant's Echo 2 resolves it three times, the Armor stacking.
 
 use jackioh_engine::damage::spell_damage_of;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-054-1";
 
-/// Radiant's Echo 2.
 const RADIANT_ECHO: i32 = 2;
 /// "Until the start of your next turn": one of the caster's turns starting.
 const ARMOR_TURNS: i32 = 1;
@@ -124,7 +121,6 @@ mod tests {
         assert_eq!(hero_armor_of(s.state(), P1), 6);
     }
 
-    /// Radiant's Echo 2: three resolutions, the Armor stacking.
     #[test]
     fn radiant_resolves_three_times() {
         let mut s = board(true, json!([]));

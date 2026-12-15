@@ -1,9 +1,7 @@
 //! SPEC §8.16 VG #81.1 Mimicked Frost Lich (R5865100, R1, R384, R346, R4577000, R5865960).
-//! A Field Spell token of #81; Indestructible and Immutable are catalog data. Cry (R1, run as the Field Spell
-//! is played): summon a Mimicked Elemental (#81.2), Radiant on the Radiant face. Activate (R384, once a turn,
-//! no cost): the declared `damage` (1, Radiant 2) to one character of either side, with Pierce (R346: Armor
-//! skipped, `ignoreArmor`); after the state check, if the target was a Unit that has left the field since the
-//! Activate began (`left_field_after`, R4577000's question), an Elemental is summoned (R5865960).
+//! A Field Spell token of #81. Cry: summon a Mimicked Elemental (#81.2), Radiant on the Radiant face. Activate,
+//! once a turn: 1 damage (Radiant 2) with Pierce to any character; if a Unit target left the field since, an
+//! Elemental is summoned.
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::stays::{exit_mark, left_field_after};

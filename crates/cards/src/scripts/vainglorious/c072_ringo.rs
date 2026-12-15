@@ -1,9 +1,6 @@
-//! SPEC §8.16 VG #72 Ringo (R5865100, R3550001, R5865218, R5236000, R5865852). Rush, Ranged and Crit 25
-//! are catalog data. It can attack `attacks` (6, Radiant 12) times a turn (`StaticFlags.attacks_per_turn`,
-//! the larger of it and Windfury's), and a Unit its crit damages is Frozen (`StaticFlags.crits_freeze`).
-//! Embiggened (+1), read off the instance (R65): its Cry gives it Durability 1 for good, and it has
-//! "Activate: Burn `burn` (5, Radiant 10) an enemy, Unit or hero, with `burn` or less Health": one use,
-//! spending its Durability (R5236000), so one for the game (R5865852). Played unembiggened it has neither.
+//! SPEC §8.16 VG #72 Ringo (R5865100, R3550001, R5865218, R5236000, R5865852). It attacks 6 (Radiant 12) times
+//! a turn, and a Unit its crit damages is Frozen. Embiggened (R65): its Cry gives Durability 1 and an Activate
+//! that Burns 5 (Radiant 10) an enemy with that much Health or less, spending it: once a game.
 
 use jackioh_engine::effects::{AfflictArgs, GainKeywordForGoodArgs, burn, gain_keyword_for_good};
 use jackioh_engine::layers::unit_view;
@@ -11,10 +8,8 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-072";
 
-/// The faces' printed `attacks`.
 const ATTACKS: i32 = 6;
 const RADIANT_ATTACKS: i32 = 12;
-/// The Embiggened Durability.
 const DURABILITY: i32 = 1;
 /// The target check: an enemy at or below the Burn.
 const LOW: &str = "low";

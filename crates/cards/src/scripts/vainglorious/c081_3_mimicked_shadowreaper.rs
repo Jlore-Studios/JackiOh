@@ -1,18 +1,13 @@
 //! SPEC §8.16 VG #81.3 Mimicked Shadowreaper (R5865100, R1, R59, R46, R384, R346, R3548003, R119, R5865961).
-//! A Field Spell token of #81; Indestructible and Immutable are catalog data. Cry (R1, run as the Field Spell
-//! is played): every Unit with 5 or more Attack as it stands (`unit_view`) is destroyed, the Radiant face's
-//! only the enemy's, all marked together (R59; an Indestructible one stays, R46). Activate (R384, once a turn,
-//! no cost): the declared `damage` (2, Radiant 3) to one character of either side, the Radiant face's with
-//! Pierce (R346). "After you play a card, refresh this" (R5865961): after each card its controller plays and
-//! resolves (`cardResolved`, as Core #33 answers, R119: not the play that put it there; a cast on draw is
-//! not a play), this card's Activate is restored for the turn, as R3548003's Refresh restores one.
+//! A Field Spell token of #81. Cry: destroys every Unit with 5 or more Attack (Radiant: the enemy's), all
+//! marked together. Activate, once a turn: 2 damage (Radiant 3, with Pierce) to any character. After each card
+//! its controller plays and resolves (not the play that put it there, nor a cast on draw), it refreshes.
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::subsystems::activate::ACTIVATIONS_MEMORY_KEY;
 
 pub const ID: &str = "vainglorious-081-3";
 
-/// "with 5 or more Attack".
 const REAP_ATTACK: i32 = 5;
 
 const ABILITY: &str = "reap";

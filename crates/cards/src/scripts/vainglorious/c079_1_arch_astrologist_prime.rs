@@ -1,13 +1,11 @@
 //! SPEC §8.16 VG #79.1 Arch Astrologist Prime (R5865100, R5865753, R380, R81).
-//! The Cry: `discard_hand`, then after its state check (`after_state_check`) as many Other-Origins tokens of
-//! the pool's sets (R380) as the hand has room for then (`room_in`, R5865753); played Embiggened (R81) each
-//! costs (2) less (`costMod`). The Radiant face adds them Radiant.
+//! Cry: `discard_hand`, then after its state check as many Other-Origins tokens of the pool's sets (R380) as
+//! the hand has room for (R5865753), each (2) cheaper when played Embiggened (R81). Radiant adds them Radiant.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-079-1";
 
-/// "They cost (2) less", played Embiggened.
 const DISCOUNT: i32 = 2;
 
 fn prime(radiant: bool) -> Script {

@@ -1,7 +1,6 @@
 //! SPEC §8.16 VG #4.1 Top Mobile Loser (R5865100, R5865207).
-//! A token Unit: `StaticFlags.attackable_only_by` (A4, R5865207) lets only an attacker of a listed catalog
-//! rarity declare an attack on it, Legendary or Mythic (Radiant: Mythic); a token's rarity is Token, so no
-//! token may. A forced attack is bound too; Spells, abilities and Activate Attack are not attacks.
+//! A token Unit only an attacker of a listed rarity may attack (A4): Legendary or Mythic (Radiant: Mythic), so
+//! no token. Forced attacks are bound too; Spells, abilities and Activate Attack are not attacks.
 
 use jackioh_engine::prelude::*;
 

@@ -1,13 +1,9 @@
 //! SPEC §8.16 VG #54 Viola (R5865100, R5865020, R5865314, R5865400, R5865403, R5865454, R5865455, R5865456;
 //! §6.3, R453, R5237001).
-//! Heroic (R5865020): one of four options, or every one when Mighty, whose premium is discarding the hand
-//! (R5865400). Cry: Immune until her controller's next turn starts, a self-only guard capping each hit on her
-//! at 0 (R5865454); then 3 Notes, each a Harmony Note (#54.1) or a Discord Note (#54.2) at 50% (Radiant: one of
-//! each and one of each Radiant, each costing (0)). The options are kept as her text (R5865403): Melodious
-//! Tune's Spell Damage counts her controller's Spells resolved since (R5865455); Harmony and Discord are
-//! once-a-turn Activates casting a base Note (R453); Power Ballad's Activate spends the last 3 Notes she
-//! tracked (R5865314, each resolution one Note, R5865455) on its song (R5865456): Fleeting Song (3 Harmony),
-//! Tempo (2 Harmony), Dissonance (1 Harmony), Lullaby (3 Discord).
+//! Heroic; Mighty's premium discards the hand. Cry: Immune until her controller's next turn (a self-only cap
+//! of 0), then 3 random Notes (Radiant: one of each, base and Radiant, at (0)). Options, kept as her text:
+//! Melodious Tune's Spell Damage counts Spells resolved; Harmony and Discord cast a base Note once a turn;
+//! Power Ballad spends the last 3 Notes tracked on the song their Harmony count picks.
 
 use std::sync::Arc;
 
@@ -29,15 +25,11 @@ const OPTIONS: [&str; 4] = [MELODIOUS, HARMONY, DISCORD, BALLAD];
 const BALLAD_NOTES: i32 = 3;
 /// A Radiant Note's Echo 2: three resolutions (#54.1, #54.2).
 const RADIANT_NOTE_RESOLUTIONS: i32 = 3;
-/// "Immune for a turn": until one more of her controller's turns starts.
 const IMMUNE_TURNS: i32 = 1;
 /// R5865454: the per-hit cap of an Immune Unit.
 const IMMUNE_CAP: i32 = 0;
-/// Fleeting Song's turns (until the start of the next one).
 const FLEETING_TURNS: i32 = 1;
-/// Dissonance's Burn.
 const DISSONANCE_BURN: i32 = 5;
-/// Lullaby's Dormant turns.
 const LULLABY_TURNS: i32 = 2;
 
 /// Memory: the turn count her Immune lasts below, and Melodious Tune's Spell Damage.
@@ -308,7 +300,7 @@ mod tests {
         s.hand(P1).into_iter().filter(|card| card.def_id == def_id).map(|card| card.id).collect()
     }
 
-    /// R5865454: Immune until p1's next turn starts: an attacker's hit lands 0 on her, the next turn's lands.
+    /// R5865454: a hit lands 0 on her until p1's next turn starts.
     #[test]
     fn r5865454_immune_until_her_controllers_next_turn() {
         let mut s = board(false, vec![], json!([{ "def": BRUISER, "lane": 1 }]));
@@ -327,7 +319,6 @@ mod tests {
         assert_eq!(s.card(&me).damage, 5, "no longer Immune");
     }
 
-    /// Radiant: one of each Note and one of each Radiant Note, each costing (0).
     #[test]
     fn radiant_adds_four_free_notes() {
         let mut s = board(true, vec![], json!([]));
@@ -351,7 +342,7 @@ mod tests {
         assert_eq!(s.state().players[P1].mana.current, mana, "they cost (0)");
     }
 
-    /// R453: Harmony's Activate casts a base Harmony Note, once a turn; the cast is a Note she tracks.
+    /// R453: once a turn; the Note is tracked.
     #[test]
     fn harmony_casts_a_harmony_note_she_tracks() {
         let mut s = board(false, vec![], json!([]));

@@ -416,16 +416,10 @@ export const RADIANT_MODE_TEXT: Readonly<Record<string, Readonly<Record<string, 
   },
 };
 
-/**
- * R5865551: the Mighty play of a Heroic card (R5865020), the option its declaration offers alone at its dearer
- * price, on every Heroic card alike. A Heroic card's own options take its `MODE_TEXT` row, as any Choose one's do.
- */
+/** R5865551: a Heroic card's (R5865020) Mighty play; its own options take its `MODE_TEXT` row. */
 export const MIGHTY_TEXT: ModeText = { label: "Mighty", detail: "Every Heroic option, in the order printed." };
 
-/**
- * R5865551: a Heroic card's Mighty version, "Mighty (+2)" by the premium its two printed prices make (the label its
- * text prints, R5109001), or "Mighty" where the card prints no two prices.
- */
+/** R5865551: "Mighty (+2)" by the premium its two printed prices make (R5109001), else "Mighty". */
 export function mightyLabel(printed: CardDef["cost"] | undefined): string {
   if (typeof printed !== "object") return t("Mighty");
   const premium = printed.embiggen - printed.base;

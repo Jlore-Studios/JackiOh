@@ -1,11 +1,7 @@
 //! SPEC §8.16 VG #81.4 Mimicked The Hollow (R5865100, R1, R757, R384, R5865309, R5865962, R5865969).
-//! A Field Spell token of #81; Indestructible and Immutable are catalog data. Cry (R1, run as the Field Spell
-//! is played): `make_hero_immune`, R757's expiry, through the opponent's next turn, so until its controller's
-//! next turn begins. Activate (R384, once a turn): `cast_last_played` (R5865309): its controller pays a copy of
-//! the last Spell or Unit they played, at its printed cost less the declared `discount` (2), never below 0
-//! (Radiant: for nothing), and casts it on that play's face; a Vainglorious card keeps the log it reads
-//! (R5865969). The Activate is offered only while there is such
-//! a play and its price can be paid (R5865962), so it never spends a use for nothing.
+//! A Field Spell token of #81. Cry: its hero Immune until its controller's next turn begins. Activate, once a
+//! turn: `cast_last_played`, a copy of the last Spell or Unit its controller played, at its printed cost less 2
+//! (Radiant: free), on that play's face; offered only while there is one and its price can be paid.
 
 use jackioh_engine::credit::can_pay;
 use jackioh_engine::effects::{CastLastPlayedArgs, cast_last_played, last_played_copy_price};
@@ -86,7 +82,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    /// A (3) 3/3 Unit with no text.
     const THREE: &str = "stand-in (3) 3/3";
 
     fn board(radiant: bool, seed: &str, mana: i32) -> Scenario {

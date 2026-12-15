@@ -1,6 +1,6 @@
 //! SPEC §8.16 VG #68 Angry Alex (R5865100, R5865000, R5865001).
-//! Rush and Crit are catalog data: Crit 50 rolls each hit it deals at 50 out of 100 less what its misses
-//! took (R5865001), so a miss makes its next hit sure; the Radiant face's Crit 100 crits every hit.
+//! Crit 50 rolls each hit at 50 out of 100 less what its misses took (R5865001), so a miss makes its next hit
+//! sure; the Radiant face's Crit 100 crits every hit.
 
 use jackioh_engine::prelude::*;
 

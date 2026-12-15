@@ -1,7 +1,6 @@
-//! SPEC §8.16 VG #36 Tanyay (R5865100, R5865853, R963, R5238008, R1126). Cry: a fresh Grumpjaw (VG #35) is summoned on
-//! the opponent's side (R64's placement), remembered (`rememberAs`), then Allured by Tanyay's controller
-//! (`allure_unit`): at the start of their next turn they steal it (R963). Radiant: the Grumpjaw is Frozen
-//! too, so the opponent cannot use it in between.
+//! SPEC §8.16 VG #36 Tanyay (R5865100, R5865853, R963, R5238008, R1126). Cry: summon a Grumpjaw (VG #35) on
+//! the opponent's side (R64), then Allure it for Tanyay's controller, who steals it at their next turn start.
+//! Radiant: it is Frozen too, so the opponent cannot use it in between.
 
 use jackioh_engine::prelude::*;
 

@@ -1,7 +1,6 @@
 //! SPEC §8.16 VG #37 Ardan (R5865706, R1849005, R453).
-//! Cry: a Cast (`cast_new`) of S #157 The Gauntlet, of Ardan's face. The Aura is `conditional_keywords`:
-//! Indestructible while a Gauntlet acts and Ardan stands in one of its unit zones (`in_gauntlet`), its
-//! own Gauntlet or another's (R5865706).
+//! Cry: Cast S #157 The Gauntlet, of Ardan's face. Aura: Indestructible while it stands in an acting
+//! Gauntlet's unit zone, its own or another's (R5865706).
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::restrictions::{gauntlet_acts, in_gauntlet};

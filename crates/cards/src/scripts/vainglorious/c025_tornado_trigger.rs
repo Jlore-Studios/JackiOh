@@ -1,8 +1,7 @@
 //! SPEC §8.16 VG #25 Tornado Trigger (R5865100, R53, R384, R4587000, R5865000, R5865603).
-//! The aura is §10.4 layer 5: Crit 25 on its controller's Units (R12), summing with any other Crit
-//! (R5865000). Activate once a turn (R384) at one of its controller's Units: `times` forced attacks (R53),
-//! each its own combat at a random target it may attack, drawn as it begins (R5865603); the Radiant face
-//! first gives it First Strike for this turn (`buffThisTurn`, R4587000). Both faces keep the aura (VG2 #25).
+//! Aura: Crit 25 on its controller's Units (§10.4 layer 5, R12), summing with any other. Activate, once a
+//! turn, at one of its Units: `times` forced attacks, each at a random target drawn as it begins; Radiant
+//! first gives it First Strike this turn.
 
 use jackioh_engine::prelude::*;
 

@@ -1,8 +1,6 @@
 //! SPEC §8.16 VG #20 Book of Eulogies (R5865100, R5865601).
-//! The aura is §10.4 layer 5 over its controller's Units (R12), the declared `attack`, read on every read.
-//! "Whenever one attacks" is an `attackDeclared` trigger on any attack of a Unit its controller controls,
-//! declared or forced (R5865601), healing their hero the declared `heal` (§6.3: a hero's heal is uncapped
-//! by nothing but its max health).
+//! Aura (§10.4 layer 5, R12): its controller's Units gain the declared `attack`. Whenever one attacks,
+//! declared or forced (`attackDeclared`, R5865601), their hero is healed the declared `heal`.
 
 use jackioh_engine::effects::heal;
 use jackioh_engine::prelude::*;

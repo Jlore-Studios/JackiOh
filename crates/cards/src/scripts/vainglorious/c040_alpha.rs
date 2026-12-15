@@ -1,7 +1,6 @@
 //! SPEC §8.16 VG #40 Alpha (R5865703, R384, R1839001, R3541002, R1860004, R78).
-//! Activate (R384) Tributes it as its cost (C #84), then `damage_random_enemies` hits one enemy, hero or
-//! Unit. Death, any death: a fresh Alpha of the same face is summoned Dormant 2 (R3541002) into R64's
-//! zone, so a Tributed Alpha comes back as a new card (R78, R5865703).
+//! Activate (R384): Tribute it (C #84) to hit one random enemy. Death, any death: a fresh Alpha of its face
+//! is summoned Dormant 2 (R3541002) into R64's zone, a new card (R78).
 
 use jackioh_engine::effects::{DamageRandomEnemiesArgs, damage_random_enemies, summon};
 use jackioh_engine::prelude::*;

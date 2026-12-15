@@ -1,10 +1,7 @@
-//! SPEC §8.16 VG #22 Sorrow Blade (R5865905). A Field Spell, Item and Power-Item, 9/3 (Radiant 18/6), with
-//! Animated on your turn: played on its controller's turn it animates as it enters (R383) before its Cry.
-//! Choose one (R81): `stand`, it gains First Strike and Rush (Radiant also Frenzy) for good; or `equip`,
-//! with one declared other Unit of its controller's, it is fused into that Unit (R77, R1086's Equip: stats
-//! summed, keywords and texts joined, the host kept) and the host becomes a Field Spell with Animated on
-//! your turn (R5865216), going to a backrow zone at its controller's cleanup. `equip` with no host declared
-//! does nothing more.
+//! SPEC §8.16 VG #22 Sorrow Blade (R5865905). A Field Spell Power-Item, 9/3 (Radiant 18/6), Animated on your
+//! turn, animating as it enters on its controller's turn (R383). Choose one (R81): `stand`, First Strike and
+//! Rush (Radiant also Frenzy) for good; or `equip`, fused into a declared other Unit (R77, R1086), which
+//! becomes a Field Spell Animated on your turn (R5865216).
 
 use jackioh_engine::effects::{chosen_options, fuse_cards};
 use jackioh_engine::prelude::*;

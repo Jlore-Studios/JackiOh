@@ -1,7 +1,6 @@
 //! SPEC §8.16 VG #1 Cataclysm Black (R5865650, R5865010, R5865100).
-//! `destroy_all` on both sides' unit zones (Radiant: the enemy's), then `discard_hand` of its caster's hand
-//! (R31's order); the hand's Cast on Discard cards are cast once the discard has resolved (R5865010), so a
-//! Unit among them lands on the board the destroy has emptied.
+//! Destroy all Units (Radiant: the enemy's), then discard its caster's hand (R31's order); Cast on Discard
+//! cards cast once the discard resolves (R5865010), so a Unit among them lands on the emptied board.
 
 use jackioh_engine::effects::{destroy_all, discard_hand};
 use jackioh_engine::prelude::*;

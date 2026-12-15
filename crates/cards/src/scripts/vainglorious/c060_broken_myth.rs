@@ -1,8 +1,6 @@
-//! SPEC §8.16 VG #60 Broken Myth (R5865903). A Field Spell, Item and Crystal-Item; Spell Damage +1 (Radiant
-//! +2) and Durability 2 are catalog keywords. Activate (once a turn, R384, spending Durability, R5236000,
-//! R5236002): Destroy one declared permanent, either side, a Unit or a face-up backrow card, whose cost now
-//! (R396) is at most `LIMIT`, (1) Improved by Spell Damage (R5865308, its own included). A face-down card
-//! shows no cost, so it is no target. The faces differ only in their Spell Damage.
+//! SPEC §8.16 VG #60 Broken Myth (R5865903). A Field Spell Crystal-Item, Spell Damage +1 (Radiant +2) and
+//! Durability 2. Activate, once a turn (R384, spending Durability, R5236000, R5236002): Destroy a declared
+//! Unit or face-up backrow card costing now (R396) at most (1), Improved by Spell Damage (R5865308).
 
 use jackioh_engine::prelude::*;
 

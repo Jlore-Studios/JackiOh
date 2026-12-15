@@ -1,7 +1,6 @@
 //! SPEC §8.16 VG #47 Sunrise Drake (R5865100, R386, R1143).
-//! The Cry counts the empty spaces in its controller's hand as it resolves: the hand size (`hand_cap_of`,
-//! Meditative #79's) less the cards held, never below 0 (VG2), and buffs the Drake that many times its
-//! `gain` (layer 4, §10.4).
+//! Cry: the Drake gains its `gain` per empty space in its controller's hand (Meditative #79's hand size less
+//! the cards held, never below 0), §10.4 layer 4.
 
 use jackioh_engine::prelude::*;
 

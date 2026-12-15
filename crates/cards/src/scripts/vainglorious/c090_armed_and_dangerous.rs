@@ -1,6 +1,6 @@
 //! SPEC §8.16 VG #90 Armed and Dangerous (R5865704, R380, R1420, R3567001).
-//! `items` independent `summon_random` draws of a non-token Item that stands in a backrow (R5865704),
-//! each into its caster's leftmost open backrow zone, a Trap face-down; with none open a draw fizzles.
+//! `items` random non-token backrow Items (R5865704), each into its caster's leftmost open backrow zone, a
+//! Trap face-down; with none open a draw fizzles.
 
 use jackioh_engine::effects::summon_random;
 use jackioh_engine::prelude::*;

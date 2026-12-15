@@ -1,7 +1,6 @@
-//! Slice VG-B's scenes (R5865662): the Hard AI plays the held set's board clear VG #1 Cataclysm Black
-//! where the clear buys it the board and holds it where it would cost it its own, and spends the Items' plain
-//! Activates (VG #15 Sprint Boots for lethal, VG #56 Healing Flask at low health, VG #64 Void Battery for a
-//! free card), though none is listed in `AI_SEARCH`.
+//! Slice VG-B's scenes (R5865662): the Hard AI plays VG #1 Cataclysm Black where the clear wins it the board
+//! and holds it where it would cost its own, and spends the Items' plain Activates (VG #15 for lethal, VG #56
+//! at low health, VG #64 for a free card), though none is listed in `AI_SEARCH`.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;

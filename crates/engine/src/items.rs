@@ -505,7 +505,6 @@ pub(crate) fn chain_attack_damage(
     );
 }
 
-/// The memory key of a rider card's last turn.
 pub const FIRST_ATTACK_RIDDEN_KEY: &str = "firstAttackRidden";
 
 /// R5865217: as `attacker` declares an attack, each first-attack rider not yet given this turn gives it.
@@ -527,6 +526,8 @@ pub(crate) fn ride_first_attack(sink: &mut EngineSink<'_>, attacker: &CardInstan
                     })
             })
             .collect();
+    // R5865937: another card's keywords skip an Immutable attacker (R5113000).
+    let immutable = crate::layers::is_immutable(sink.state, attacker);
     for (card_id, rider) in riders {
         if let Some(card) = find_instance_mut(sink.state, &card_id) {
             card.memory
@@ -538,7 +539,7 @@ pub(crate) fn ride_first_attack(sink: &mut EngineSink<'_>, attacker: &CardInstan
         let held = live.attack_rider.get_or_insert_with(Default::default);
         held.damage = Some(held.damage.unwrap_or(0) + rider.damage.unwrap_or(0));
         held.crit = (held.crit == Some(true) || rider.crit == Some(true)).then_some(true);
-        if !rider.keywords.is_empty() {
+        if !rider.keywords.is_empty() && !immutable {
             let buff = live.turn_buff.take().filter(|buff| buff.turn == turn);
             let mut buff = buff.unwrap_or(crate::state::TurnBuff {
                 turn,

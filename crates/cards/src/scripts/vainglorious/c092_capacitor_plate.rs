@@ -1,8 +1,7 @@
 //! SPEC §8.16 VG #92 Capacitor Plate (R5865100, R5865206).
-//! A Tradable Field Spell (the list's second #12). `StaticFlags.heal_bonus_percent` (A7, R5865206) makes
-//! each heal on its controller's side 50% (Radiant 100%) larger, rounded down, the declared `healBonus`
-//! (R386); the engine's `healed_units_gain` gives a Unit of theirs healed by 1 or more Rush until end of
-//! turn (Radiant: Rush and Windfury).
+//! A Tradable Field Spell (the list's second #12). Heals on its controller's side are 50% (Radiant 100%)
+//! larger, rounded down (A7, R5865206), the declared `healBonus` (R386); a Unit of theirs healed 1 or more
+//! gains Rush this turn (Radiant: and Windfury).
 
 use jackioh_engine::prelude::*;
 

@@ -1,14 +1,11 @@
 //! SPEC §8.16 VG #54.2 Discord Note (R5865100; §4.4, §6.1, §6.3, R51, R59, R346).
-//! A Spell token Viola (#54) deals: Pierce; deal {damage} damage to all enemies, the enemy hero among them, in
-//! one sweep before one state check (R51, R59), raised by Spell Damage (§4.4 step 0); Pierce skips Armor
-//! (R346). Radiant prints Echo 2 (`StaticFlags.echo`), so it resolves three times, the 3 Notes Power Ballad
-//! counts.
+//! A Spell token Viola (#54) deals: Pierce (R346); {damage} to all enemies, the hero included, in one sweep
+//! before one state check (R51, R59), raised by Spell Damage. Radiant's Echo 2 resolves it three times.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-054-2";
 
-/// Radiant's Echo 2.
 const RADIANT_ECHO: i32 = 2;
 
 fn face(radiant: bool) -> Script {
@@ -65,7 +62,6 @@ mod tests {
         assert_eq!(s.state().players[P1].hero.health, HERO_HEALTH);
     }
 
-    /// Radiant's Echo 2 resolves it three times: 6 to each enemy.
     #[test]
     fn radiant_resolves_three_times() {
         let mut s = board(true, json!([ARMORED]));

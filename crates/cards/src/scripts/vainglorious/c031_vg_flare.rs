@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #31 VG Flare (R68, R364, R4586004, R5865300, R5865931).
+//! SPEC §8.16 VG #31 VG Flare (R68, R364, R4586004, R5865300, R5865931, R824000).
 //! `destroy` of each face-down backrow card, both sides on the base face (R5865931, R68), the enemy's on
 //! the Radiant; then `reveal_hand` (R5865300), `draw`, and the Radiant face's Refresh (R364). Wards hold (R4586004).
 

@@ -1,15 +1,11 @@
 //! SPEC §8.16 VG #80.4 Mechanic Break v2 (R5865100, R5865304, R5237006, R1840005, R5113001, R81, R90, R5865963,
 //! R5865964, R5865965).
-//! A Spell token of #80.1. Its printed effects, in order: (0) transform a Unit into a Field Spell with Animated
-//! on your turn; (1) give a Unit "End of turn: Double this one's Attack and Health" (`grant_ability`, `on:
-//! EndOfTurn`, R5237006: at its holder's controller's end of turn, a `buff` of its Attack and Health as they
-//! stand; lost leaving the field, R78); (2) give a Unit Immune to Spells, Indestructible and Evasive
-//! (`grant_keywords`, R5113001); (3) gain the declared `credits` (200, R1840005). "A Unit" is one of its controller's
-//! Units (R5865963), picked as it resolves on the base face, declared with the mode on the Radiant (R81, R90).
-//! TODO(A16): effect (0) waits on Engine A's A16 (a Unit made a Field Spell, Animated on your turn), so
-//! R5865965 builds the other three: `BUILT` lists them, the base face's stamp (R5865304) and an unstamped
-//! card's draw (R5865964) range over them, and the Radiant face offers them alone. When A16 lands, (0) joins
-//! `BUILT` and `MODES`.
+//! A Spell token of #80.1 printing four effects: (0) a Unit becomes a Field Spell, Animated on your turn; (1) a
+//! Unit gains "End of turn: double this one's Attack and Health" (R5237006, lost leaving the field, R78); (2) a
+//! Unit gains Immune to Spells, Indestructible and Evasive (R5113001); (3) gain 200 credits (R1840005). A Unit
+//! is its controller's (R5865963), picked as it resolves, declared with the Radiant mode (R81, R90).
+//! TODO(A16): (0) waits on Engine A's A16, so `BUILT` (R5865965) holds the rest, for the stamp (R5865304), an
+//! unstamped draw (R5865964) and the Radiant modes.
 
 use jackioh_engine::effects::{GainMarketCreditsArgs, gain_market_credits};
 use jackioh_engine::prelude::*;
@@ -50,7 +46,6 @@ fn hardened(target: &TargetSpec) -> Vec<Effect> {
     })]
 }
 
-/// The printed effect `printed` on `target` (a Unit's).
 fn on_unit(printed: usize, target: TargetSpec, radiant: bool) -> Vec<Effect> {
     match printed {
         1 => vec![double_up(target, radiant)],

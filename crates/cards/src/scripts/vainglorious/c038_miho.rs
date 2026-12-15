@@ -1,13 +1,9 @@
 //! SPEC §8.16 VG #38 Miho (R5865100, R5865020, R5865313, R5865401, R5865402, R5865403, R5865457; §6.3, R437,
 //! R963, R1140, R5238008).
-//! Heroic (R5865020): one of four options, or every one, in printed order, when Mighty. Mighty costs no mana:
-//! it opens once its holder has been Unlucky 5 times (Radiant once) while Miho was in their hand (R5865401,
-//! R5865402). The options are kept as her text (R5865403): Reizan gives Charge and Divine Shield; Shingetsu
-//! marks 4 random cards of the opponent's hand (R1140, R437's purple steal mark), each still there stolen at
-//! the start of her controller's next turn; Tsukuyomi Allures a declared enemy Unit and the Units beside it
-//! (R963, R5238008); Unguarded brings every effect her controller set for a later turn a turn closer
-//! (R5865313). Played Mighty, Unguarded runs last, so the marks and Allures it follows come due now
-//! (R5865457).
+//! Heroic, in printed order when Mighty, which costs no mana but opens once its holder has been Unlucky 5
+//! times (Radiant once) with Miho in hand. Options: Reizan, Charge and Divine Shield; Shingetsu marks 4 random
+//! cards of the opponent's hand, stolen at her controller's next turn start; Tsukuyomi Allures an enemy Unit
+//! and those beside it; Unguarded brings each delayed effect a turn closer, last when Mighty, so they come due.
 
 use jackioh_engine::prelude::*;
 
@@ -19,10 +15,8 @@ const TSUKUYOMI: &str = "tsukuyomi";
 const UNGUARDED: &str = "unguarded";
 const OPTIONS: [&str; 4] = [REIZAN, SHINGETSU, TSUKUYOMI, UNGUARDED];
 
-/// The `unlucky` param's printed values (the catalog's), Mighty's terms.
 const UNLUCKY: i32 = 5;
 const RADIANT_UNLUCKY: i32 = 1;
-/// Shingetsu's marked cards.
 const MARKS: usize = 4;
 const STEAL_STEP: &str = "shingetsu";
 
@@ -160,7 +154,6 @@ mod tests {
         assert_eq!(s.state().active, P1);
     }
 
-    /// The `unlucky` constants are the catalog's printed param.
     #[test]
     fn the_unlucky_constants_are_the_catalogs_param() {
         let def = card_def(ID);

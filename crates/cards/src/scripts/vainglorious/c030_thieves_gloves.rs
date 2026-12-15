@@ -1,7 +1,6 @@
 //! SPEC §8.16 VG #30 Thieves Gloves (R5865704, R2198003, R33).
-//! Start of its controller's turn: the backrow lanes beside it (N−1, N+1) that hold a card, read first;
-//! `exile_adjacent_to` exiles those cards, face-down ones too (R33), then VG #90's `summon_item` puts a
-//! random backrow Item (Radiant on the Radiant face) into each of those lanes. An empty lane gets nothing.
+//! Start of its controller's turn: the cards in the backrow lanes beside it are exiled, face-down too (R33),
+//! and each such lane gets a random backrow Item (VG #90's `summon_item`; Radiant: Radiant).
 
 use jackioh_engine::effects::{ExileAdjacentToArgs, exile_adjacent_to};
 use jackioh_engine::prelude::*;

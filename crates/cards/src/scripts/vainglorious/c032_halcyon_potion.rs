@@ -1,7 +1,6 @@
 //! SPEC §8.16 VG #32 Halcyon Potion (R5865656).
-//! "Heal 5 your hero 1" is read "heal your hero 5": `heal` of its caster's hero by {heal}, `gain_hero_armor`
-//! of {armor}, then "draw {draw}" as that many draws (§2.4); Radiant then refreshes {refresh} spent mana
-//! crystals (`refresh_mana`, §2.3's Replenish).
+//! "Heal 5 your hero 1" reads "heal your hero 5": heal {heal}, gain {armor} Armor, draw {draw} (§2.4);
+//! Radiant then refreshes {refresh} spent mana crystals (§2.3's Replenish).
 
 use jackioh_engine::effects::{draw, gain_hero_armor, heal, refresh_mana};
 use jackioh_engine::prelude::*;

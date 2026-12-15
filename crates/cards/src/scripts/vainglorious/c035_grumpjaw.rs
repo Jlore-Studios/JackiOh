@@ -1,8 +1,6 @@
-//! SPEC §8.16 VG #35 Grumpjaw (R5865100, R5865208, R1850003, R5865851, R5865856). Activate Attack (`cost.attack`,
-//! R5865208): used in place of one of its attacks, it Stacks one declared Unit of either side beneath it,
-//! not itself and not an Immutable one (`hold_beneath`): the Unit leaves as an exiled card does and, when
-//! the pile unstacks, comes back under its **owner's** control (`HoldRelease::ItsOwner`, R5865851). Radiant
-//! also gives Grumpjaw that Unit's printed Attack and Health for good, read as it is taken.
+//! SPEC §8.16 VG #35 Grumpjaw (R5865100, R5865208, R1850003, R5865851, R5865856). Activate Attack, in place of
+//! an attack: Stack one declared other, mutable Unit of either side beneath it (`hold_beneath`); unstacked, it
+//! returns to its owner (R5865851). Radiant also gives Grumpjaw that Unit's printed Attack and Health for good.
 
 use jackioh_engine::effects::{HoldArgs, HoldRelease, hold_beneath};
 use jackioh_engine::prelude::*;

@@ -1,7 +1,6 @@
-//! SPEC §8.16 VG #55 Shatterglass (R5865900). A Field Spell, Item and Crystal-Item. Spell Damage +3 (Radiant
-//! +6) is a catalog keyword; it has no Durability. Activate (once a turn, R384): deal `damage` to one
-//! declared target, either side, Unit or hero; the hit is Affected by Spell Damage (R5865219), so its
-//! controller's Spell Damage, its own included, raises it.
+//! SPEC §8.16 VG #55 Shatterglass (R5865900). A Field Spell Crystal-Item; Spell Damage +3 (Radiant +6), no
+//! Durability. Activate, once a turn (R384): `damage` to a declared Unit or hero, either side, Affected by
+//! Spell Damage (R5865219).
 
 use jackioh_engine::prelude::*;
 
@@ -43,7 +42,6 @@ mod tests {
 
     const SPELL: &str = "stand-in (1) Spell";
     const FRIEND: &str = "stand-in (1) 9/9";
-    /// Starting hero health (§2.1).
     const HERO: i32 = 30;
     const DAMAGE: i32 = 1;
     const SPELL_DAMAGE: i32 = 3;

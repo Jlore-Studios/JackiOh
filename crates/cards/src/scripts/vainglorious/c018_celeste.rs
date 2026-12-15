@@ -1,8 +1,6 @@
 //! SPEC §8.16 VG #18 Celeste (R5865707, R384, R12, R1081000, R5048000).
-//! Activate (Radiant: Activate 2) declares one pick on the enemy's side (R81, R5865707): an open zone of
-//! either row, where a Fallen Star is summoned (`backrow` for a backrow lane, R5048000), the enemy's as
-//! created on their side (R12); or a Fallen Star standing there, which is Tributed (`allow_enemy`) and
-//! deals `DAMAGE` to each Unit in the zones beside it in its row (N−1, N+1), read before it goes.
+//! Activate (Radiant: Activate 2) declares an enemy-side pick (R81): an open zone of either row, where an
+//! enemy Fallen Star is summoned; or a Fallen Star there, Tributed to deal `DAMAGE` to the Units beside it.
 
 use jackioh_engine::effects::{SacrificeArgs, instance_of, sacrifice};
 use jackioh_engine::prelude::*;

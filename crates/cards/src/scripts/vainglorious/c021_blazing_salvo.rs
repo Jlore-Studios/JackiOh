@@ -1,7 +1,6 @@
 //! SPEC §8.16 VG #21 Blazing Salvo (R5865100, R384, R4587000, R5236000).
-//! Activate once a turn (R384) at one Unit of either side (R81): its keywords for this turn
-//! (`buffThisTurn`, R4587000), gone at the end of turn. The base face prints Durability 3, one spent a use
-//! (R5236000); the Radiant face prints none and has none, so it serves every turn (VG2 #21).
+//! Activate once a turn (R384) at a Unit of either side (R81): its keywords this turn (R4587000). Base
+//! prints Durability 3, one spent a use (R5236000); Radiant has none, so it serves every turn.
 
 use jackioh_engine::prelude::*;
 

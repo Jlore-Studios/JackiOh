@@ -1,8 +1,6 @@
-//! SPEC §8.16 VG #61 Churnwalker (R5865100, R5865211, R5865212, R3554007). Armor 2 (Radiant 4) is catalog
-//! data. Aura while it acts: every enemy Unit is chained (`StaticFlags.chains_enemies`), so a hit on one is
-//! dealt to each other enemy Unit too (Radiant: twice it); every Unit on its side is chained
-//! (`StaticFlags.chains_allies`), so a hit on one is split among them, rounded down (Radiant: the Armored
-//! ones are fed their Armor first, then the rest is split evenly).
+//! SPEC §8.16 VG #61 Churnwalker (R5865100, R5865211, R5865212, R3554007). Aura while it acts: a hit on one
+//! enemy Unit is dealt to each other too (Radiant: twice); a hit on a Unit on its side is split among them,
+//! rounded down (Radiant: the Armored ones fed their Armor first, the rest split evenly).
 
 use jackioh_engine::prelude::*;
 

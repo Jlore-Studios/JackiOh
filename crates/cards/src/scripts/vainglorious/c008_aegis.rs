@@ -1,8 +1,6 @@
 //! SPEC §8.16 VG #8 Aegis (R5865100, R5865204).
-//! A Field Spell. Its controller's Units are Immune to Spells by an aura, and their hero by
-//! `StaticFlags.hero_immune_to_spells` (A6, R5865204), while it acts. Radiant: the engine's
-//! `counter_first_enemy_spell` also Counters (§6.3) the first Spell the opponent plays each turn as it is
-//! announced.
+//! A Field Spell. Its controller's Units (an aura) and hero (A6, R5865204) are Immune to Spells while it acts.
+//! Radiant also Counters (§6.3) the first Spell the opponent plays each turn as it is announced.
 
 use jackioh_engine::prelude::*;
 

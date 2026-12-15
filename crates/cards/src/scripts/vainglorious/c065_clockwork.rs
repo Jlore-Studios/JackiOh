@@ -1,7 +1,6 @@
-//! SPEC §8.16 VG #65 Clockwork (R5865902). A Field Spell, Item and Crystal-Item; Spell Damage +1 (Radiant +2)
-//! is a catalog keyword. At the end of its controller's turn, `TIMES` (3) Improved by Spell Damage (R5865308,
-//! its own included) times: a random card of their hand that costs more than 0 (not X) costs (1) less (C+
-//! #49's `discountRandomInHand`, each time drawn anew). The faces differ only in their Spell Damage.
+//! SPEC §8.16 VG #65 Clockwork (R5865902). A Field Spell Crystal-Item; Spell Damage +1 (Radiant +2). At its
+//! controller's end of turn, `TIMES` (3) Improved by Spell Damage (R5865308) times: a random hand card costing
+//! more than 0 (not X) costs (1) less (C+ #49's `discountRandomInHand`).
 
 use jackioh_engine::prelude::*;
 

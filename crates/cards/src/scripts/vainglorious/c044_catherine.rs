@@ -1,12 +1,8 @@
 //! SPEC §8.16 VG #44 Catherine (R5865100, R5865020, R5865400, R5865403, R5865451, R5865452; §6.3, R2396000).
-//! Heroic (R5865020): one of four options, or every one when Mighty; Mighty's premium is Tribute 3 (Radiant 1,
-//! R5865400). "When this attacks" (`whenAttacks`, R2396000) Vanillas, then Freezes, a Unit it attacks (a
-//! Vanilla thaws, R1174000).
-//! The options are kept on the card (R5865403): Captain of the Guard's Armor counts the Freezes and Vanillas
-//! of enemies Catherine's own text has made this game (R5865451); Merciless Pursuit gives Rush, Windfury and
-//! First Strike; Stormguard gives Immune to Spells, and each hit an attacking enemy Unit's combat damage lands
-//! on it is dealt again, from it, to that attacker (R5865452); Blast Tremor Vanillas every enemy Unit, then
-//! deals 2 damage to each.
+//! Heroic; Mighty's premium is Tribute 3 (Radiant 1). When it attacks, it Vanillas then Freezes a Unit target
+//! (R1174000). Options: Captain of the Guard's Armor counts her text's Freezes and Vanillas (R5865451);
+//! Merciless Pursuit: Rush, Windfury, First Strike; Stormguard: Immune to Spells, and an attacker's hit on her
+//! is dealt back to it (R5865452); Blast Tremor Vanillas every enemy Unit, then deals 2 to each.
 
 use std::sync::Arc;
 
@@ -21,10 +17,8 @@ const STORMGUARD: &str = "stormguard";
 const TREMOR: &str = "blastTremor";
 const OPTIONS: [&str; 4] = [CAPTAIN, PURSUIT, STORMGUARD, TREMOR];
 
-/// The `tribute` param's printed values (the catalog's), Mighty's premium.
 const TRIBUTE: i32 = 3;
 const RADIANT_TRIBUTE: i32 = 1;
-/// Blast Tremor's damage to each enemy Unit.
 const TREMOR_DAMAGE: i32 = 2;
 /// R5865451: the card's memory key of the Freezes and Vanillas its text made.
 const SUBDUED_KEY: &str = "subdued";
@@ -42,7 +36,7 @@ fn instance(id: &str) -> Value {
     json!({ "of": "instance", "instanceId": id })
 }
 
-/// "When this attacks, Freeze and Vanilla its target": a Unit target only (a hero is neither).
+/// A Unit target only (a hero is neither).
 fn when_attacks(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let Some(target) = ctx.data.get("targetId").and_then(Value::as_str).map(str::to_string) else {
         return vec![];
@@ -179,7 +173,6 @@ mod tests {
         }).sum()
     }
 
-    /// The `tribute` constants are the catalog's printed param.
     #[test]
     fn the_tribute_constants_are_the_catalogs_param() {
         let def = card_def(ID);
@@ -229,7 +222,7 @@ mod tests {
         assert_eq!(s.card(&me).damage, 3);
     }
 
-    /// R5865400: Mighty pays Tribute 3 and runs every option: Blast Tremor Vanillas and hits each enemy Unit.
+    /// R5865400: Mighty pays Tribute 3 and runs every option.
     #[test]
     fn mighty_pays_tribute_3_and_runs_every_option() {
         let fodder = json!(["stand-in (0) 1/1", "stand-in (0) 1/1", "stand-in (0) 1/1"]);

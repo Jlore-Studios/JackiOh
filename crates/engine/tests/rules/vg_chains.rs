@@ -291,6 +291,30 @@ mod r5865217_the_first_attack_each_turn_takes_the_rider {
     }
 }
 
+mod r5865937_an_immutable_attacker_takes_the_riders_strike_but_not_its_keywords {
+    use super::*;
+
+    #[test]
+    fn r5865937_its_keywords_skip_an_immutable_attacker_and_its_damage_and_crit_still_ride() {
+        let mut s = board("r5865937", json!([STRIKER]), json!([RIDER]), json!([]));
+        let first = s.unit_at(P1, 1).id;
+        find_instance_mut(s.state_mut(), &first)
+            .expect("the striker")
+            .granted_keywords
+            .push(Keyword::Immutable);
+        let hero = s.state().players[P2].hero.health;
+        s.attack(first.as_str(), "hero");
+        assert_eq!(
+            hero - s.state().players[P2].hero.health,
+            (ATTACK + RIDER_DAMAGE) * 2
+        );
+        let striker = live(s.state(), &first);
+        assert_eq!(striker.turn_buff, None);
+        let view = jackioh_engine::layers::unit_view(s.state(), &striker);
+        assert!(!has_keyword(&view.keywords, KeywordKind::Trample));
+    }
+}
+
 mod r5865218_a_crit_that_freezes {
     use super::*;
 

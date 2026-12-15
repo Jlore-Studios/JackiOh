@@ -1,10 +1,7 @@
 //! SPEC §8.16 VG #81.5 Mimicked Bloodreaver (R5865100, R1, R5865310, R384, R85).
-//! A Field Spell token of #81; Indestructible and Immutable are catalog data. Cry (R1, run as the Field Spell
-//! is played): `summon_from_deaths` (R5865310): one of its controller's Units that died this game per open unit
-//! zone, left to right, each death used once, on the face it died with; the base face's at random, the Radiant
-//! face's strongest first, each given the declared `buff` (+2/+2). Activate (R384, once a turn, no cost): the
-//! declared `damage` (3, Radiant 6) to one character of either side, its controller healed by what it dealt
-//! (R85's stated Lifesteal).
+//! A Field Spell token of #81. Cry: `summon_from_deaths`, a Unit of its controller's that died this game per
+//! open zone, each death once, on its face (base: at random; Radiant: strongest first, +2/+2). Activate, once
+//! a turn: 3 damage (Radiant 6) to any character, its controller healed by what it dealt (R85's Lifesteal).
 
 use jackioh_engine::effects::{SummonFromDeathsArgs, summon_from_deaths};
 use jackioh_engine::prelude::*;

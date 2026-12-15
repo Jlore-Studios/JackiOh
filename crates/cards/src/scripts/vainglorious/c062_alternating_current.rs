@@ -1,8 +1,6 @@
-//! SPEC §8.16 VG #62 Alternating Current (R5865904). A Field Spell, Item and Crystal-Item; Spell Damage +1
-//! (Radiant +2) is a catalog keyword. Activate (once a turn, R384): one declared Unit of its controller's is
-//! Tributed (§6.3 Sacrifice: past Indestructible, a full death), and a Second Jolt (#62.1; Radiant: a Radiant
-//! one) is added to their hand stamped (R5865303) with the Unit's cost, Attack and Health as it stood before
-//! the Tribute; its X is fixed at that cost (R1848003), so it costs that much.
+//! SPEC §8.16 VG #62 Alternating Current (R5865904). A Field Spell Crystal-Item, Spell Damage +1 (Radiant +2).
+//! Activate, once a turn (R384): Tribute one of its controller's Units (§6.3) and add a Second Jolt (#62.1,
+//! Radiant on Radiant) stamped (R5865303) with its cost, Attack and Health; its X is that cost (R1848003).
 
 use jackioh_engine::prelude::*;
 

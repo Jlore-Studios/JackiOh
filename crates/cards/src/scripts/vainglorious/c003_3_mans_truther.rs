@@ -1,7 +1,6 @@
 //! SPEC §8.16 VG #3 3-Mans Truther (R5865652, R5865010).
-//! Cast on Discard (`StaticFlags.cast_on_discard`, R5865010): discarded, it is cast from its graveyard into
-//! its controller's leftmost open unit zone, and with none open it stays there (R459). Its stats and the
-//! Radiant face's Rush are catalog data, so the Rush lets it attack the turn it is cast (§6.1).
+//! Cast on Discard (R5865010): discarded, it is cast from the graveyard into its controller's leftmost open
+//! unit zone, staying there with none open (R459). The Radiant face's Rush lets it attack that turn.
 
 use jackioh_engine::prelude::*;
 

@@ -1,9 +1,7 @@
 //! SPEC §8.16 VG #6 Reflex Block (R5865100, R5865205, R5865804).
-//! A Trap. It reveals as the opponent announces a damaging Spell (the catalog's `dealsDamage`, R1748001;
-//! `items::is_damaging_spell`, A8, R5865205), before the Spell resolves: its controller's Units and hero gain
-//! Armor 5 until the end of that turn (Radiant: Armor 10 until the end of its controller's next turn), the
-//! declared `armor` (R386). The hero's is R757's `heroArmor` modifier; the Units' a this-turn grant, given
-//! again at the start of its controller's next turn on the Radiant face (R5865804).
+//! A Trap revealed as the opponent announces a damaging Spell (`dealsDamage`, R1748001, A8), before it
+//! resolves: its controller's Units and hero gain Armor 5 this turn (Radiant: 10 until the end of its
+//! controller's next turn, the Units' given again then), the declared `armor` (R386); the hero's as R757's.
 
 use jackioh_engine::prelude::*;
 

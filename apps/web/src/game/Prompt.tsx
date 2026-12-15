@@ -702,7 +702,7 @@ function pickerForNeed(need: PlayNeed, interaction: Interaction, view: PlayerVie
       const played = playedRef(interaction, view);
       const printed = played === null ? undefined : lookup?.(played.defId, false)?.def?.cost;
       const radiantOnly = typeof printed === "number" || printed === "X";
-      // R5865551: a Heroic card's dearer version is its Mighty one, named by its printed premium as its text labels it.
+      // R5865551: the dearer version is its Mighty one, named by its printed premium.
       const mighty = need.mighty === true && !radiantOnly;
       const dearer = mighty ? mightyLabel(printed) : radiantOnly ? t("Radiant") : t("Embiggened");
       return {

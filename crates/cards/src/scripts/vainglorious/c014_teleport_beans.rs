@@ -1,8 +1,7 @@
 //! SPEC §8.16 VG #14 Teleport Beans (R5865654, R747, R1185003, R1870007).
-//! One declared Unit, either side. Base: `bounce`, to its controller's hand as theirs (R747); Radiant:
-//! `take_to_hand`, to the caster's hand as theirs (R1185003). Either is made Radiant as it lands (the verbs'
-//! `radiant` rider) and keeps Rush (Radiant: Charge) in every zone (`gain_keyword_for_good`, R1870007). A unit token
-//! ceases on the way (R11), so nothing is made of it.
+//! One declared Unit, either side, to its controller's hand (`bounce`, R747; Radiant: the caster's,
+//! `take_to_hand`, R1185003), made Radiant, keeping Rush (Radiant: Charge) in every zone (R1870007). A unit
+//! token ceases on the way (R11).
 
 use jackioh_engine::effects::{bounce, gain_keyword_for_good, take_to_hand};
 use jackioh_engine::prelude::*;

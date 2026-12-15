@@ -1,8 +1,7 @@
 //! SPEC §8.16 VG #16 Lance (R5865100, R963, R5865600).
-//! A `cardPlayed` trigger for the opponent's play (a Cast included, R70; a cast on draw is no play, R2179002)
-//! of a card printing Power-Item or Crystal-Item; `allured_by_enemy` then Allures this for the opponent
-//! (R5865600): stolen at the start of their next turn, destroyed with no open zone (R963). Its keywords are
-//! catalog data.
+//! When the opponent plays (a Cast included, R70; not a cast on draw, R2179002) a Power-Item or
+//! Crystal-Item, this is Allured for them (R5865600): stolen at their next turn start, destroyed with no open
+//! zone (R963).
 
 use jackioh_engine::catalog::def_of;
 use jackioh_engine::prelude::*;
