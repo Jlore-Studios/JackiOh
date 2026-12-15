@@ -53986,6 +53986,8 @@
       }
     },
     "7576": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T20:29:20Z",
@@ -53999,8 +54001,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the pinned fixture hashes live once in the shared table\"} -->\n- ## What changed and why\n- Carried out @jgoetzmann's decision (option 1: unify only the handicap pair). `crates/tools/tests/replay.rs` dropped its local `HANDICAP_HASH` copy and now includes the shared [fixtures/hashes.rs](/home/runner/work/_temp/work/item-7555/crates/tools/tests/fixtures/hashes.rs) module exactly as `golden\u2026\n- ## How you tested it\n- - `cargo test -p jackioh-tools --test replay --test golden --test replay_check` is green (5, 16 and 7 passed, including `replay_handicapped_game_prints_pinned_hash` pinning the shared hash through `replay`).\n- - `cargo fmt --check` is clean.\n- - `cargo clippy --workspace --all-targets -- -D warnings` is clean.\n- - Uniqueness sweep (`grep -rn \"HANDICAP_HASH\\|HANDICAP_SEED\\|RUN_START_HASH\\|RUN_START_SEED\" crates/tools/tests/ crates/tools/src/golden.rs`): exactly one test-side definition of each handicap pin (in `hashes.rs`) and each run-start pin (in `golden.rs`), plus the binary's own untouched constants in\u2026\n- ## Decisions the task did not settle\n- - Followed the maintainer's option 1 instead of the plan's file list, because the literal proposal cannot go green: each `#[path]`-included module compiles per test binary, so pins a binary never references are dead code (denied), and importing without using trips unused-import denial instead. Reje\u2026\n- - Added a record-seed assert in `replay.rs` mirroring `replay_check.rs` (`jackioh-fuzz-handicap-{HANDICAP_SEED}`), because without it `HANDICAP_SEED` would be dead code in the `replay` binary. Rejected: importing only `HANDICAP_HASH`, which would leave `HANDICAP_SEED` unused in that binary and fail\u2026\n- - Widened both doc lines in `hashes.rs` (the module sentence and the hash line) to name `replay` alongside `golden check` and `replay-check`. Rejected: touching only the module sentence and leaving the hash line claiming two consumers.\n- A reviewer should look twice at the new seed assert in `replay.rs`: it is the only behavioural delta in the tests (previously the seed was unchecked there), and it is what keeps the shared module fully referenced in all three binaries.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7555 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7555/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7555,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T21:12:42Z",
         "from_run": "49640037900",
         "gates": [
           {
@@ -54119,7 +54124,14 @@
         "source": "build",
         "until": "2026-12-15T21:41:00Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-15T21:11:00Z",
+      "run_id": "pending:929b7345-1797369134",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-15T21:12:42Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -54133,9 +54145,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T21:12:01Z",
+    "at": "2026-12-15T21:12:42Z",
     "url": "",
-    "what": "review #7575 on claude-7"
+    "what": "review #7576 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-15T20:59:23Z",
