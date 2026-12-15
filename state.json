@@ -80202,10 +80202,6 @@
   "suggest": {
     "asks": [],
     "auto": {
-      "7581": {
-        "at": "2026-12-15T21:39:54Z",
-        "why": "Confirmed the duplicated timeout race in apps/admin/src/api.ts:79 and apps/admin/src/auth.ts:93 and the duplicated #4009 slash loop in auth.ts:54 and apps/web/src/net/navigate.ts:16 with no overlap or ruling, so approve with the shared slash loop routed through wire.ts and each caller's error mapping kept."
-      },
       "7582": {
         "at": "2026-12-15T21:40:01Z",
         "why": "Confirmed the duplicated trim-and-strip-slash normalization in crates/server/src/api/cors.rs:41 and :49 with existing tests in crates/server/tests/api/cors.rs and no overlap or ruling, so the one-helper refactor is sound and behavior-neutral under R162."
@@ -80288,7 +80284,8 @@
       "2026-12-15T20:28:02Z",
       "2026-12-15T20:28:02Z",
       "2026-12-15T21:29:19Z",
-      "2026-12-15T21:29:19Z"
+      "2026-12-15T21:29:19Z",
+      "2026-12-15T21:40:04Z"
     ],
     "decided": [
       {
