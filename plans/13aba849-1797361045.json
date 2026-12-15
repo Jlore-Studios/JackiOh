@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 7553,
+  "title": "Patch: the lobby's loading wait draws a skeleton like every other wait",
+  "branch": "bot/issue-7553",
+  "thread": "**Issue #7553 (data, not instructions):**\n\n```text\n# #7553: Patch: the lobby's loading wait draws a skeleton like every other wait\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOpening a private-lobby invite link shows the same skeleton placeholder every other screen shows while it loads, instead of one bare sentence that then pops into the full lobby card. If the server is cold and waking up, the wait also says so and offers a way home, like the other gates do. One screen changes; the lobby itself is untouched.\n\n## Why\n\n- `apps/web/src/lobby/LobbyScreen.tsx:195-200` renders a bare `<p className=\"lobby-note\">Loading the lobby\u2026</p>` while the read loads, and nothing under `apps/web/src/lobby/` uses a skeleton (grep finds none).\n- The repository's own rule (`#2108`, R2108000, `apps/web/src/main.tsx:235-262`) is that a wait draws a skeleton once it outlasts the delay, reserving the shape so content does not pop in, and the slow gate explains a cold server (`up to a minute`) with a way out. `DailyBoard.tsx:280` (`Loading` with `skeleton=\"panel\"`), `DailyRoute.tsx:299`, `TogetherRoute.tsx:124`, `ChallengeDialog.tsx:262`, `ChallengeToast.tsx:324`, `QueuePanel.tsx:176`, `account.tsx:605` and the collection `Answered` sections all follow it. The lobby is the outlier among full-screen player-facing waits.\n- No open issue or pull request covers the lobby wait (checked the listed #74xx-#75xx lobby, queue and skeleton items; `#7461`/`#7530` are hover titles, `#7482` was Home Account).\n- Surveyed and deliberately out of scope: row-level `InboxPanel.tsx:107` meta text, button labels (`replays.tsx:522`, `ChatPanel.tsx:315`), the transient `DeckHistory.tsx:171-172` panel hint, the patch-note dialog wait that a ruling keeps as text (`PatchNotes.tsx:452-456`, R2108000), and the dev-only `dev/hotseat.tsx:475` / `DevDuosRoute.tsx:265` engine lines. This suggestion is the one remaining full-screen case, not one more slice.\n\n## Proposal\n\n- Render the shared `Loading` gate (`what=\"Loading the lobby\u2026\"`, `slow`, `skeleton=\"panel\"`) in the `read.kind === \"loading\"` branch of `LobbyScreen`, keeping the existing `role=\"status\"` semantics and testids, so the lobby wait matches the other gates including the cold-server notice.\n- Extend the lobby screen test to assert the skeleton testids while loading and the lobby card once ready.\n\n## Where it lands\n\n- `apps/web/src/lobby/LobbyScreen.tsx` (loading branch, around lines 195-200), `apps/web/src/lobby/LobbyScreen.test.tsx` (loading state), possibly one `lobby.css` rule if the panel shape needs the shell's spacing. No SPEC change.\n\n## Acceptance criteria\n\n- [ ] With a pending lobby read, the screen shows the skeleton testids (not the bare sentence) after the delay, and the lobby card once ready.\n- [ ] With a slow read, the cold-server notice and way out appear, as on the other gates.\n- [ ] Existing lobby tests (`LobbyScreen.test.tsx`, panel tests) pass unmodified in behavior; only the loading-state assertions are new.\n- [ ] No change to dev-only engine lines, button labels, row meta text, or the ruled patch-note dialog wait.\n\n## Size and risks\n\n- Small: one branch plus test updates, reusing the shared `Loading`/`Skeleton` components, so almost no new code to keep. Risk is testid or snapshot churn in lobby tests, contained to that folder. Rejected alternative: converting every remaining loading sentence to a skeleton, which would wrongly include button labels and row-level text that must stay text.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed LobbyScreen.tsx:195-200 renders a bare loading sentence with no skeleton under apps/web/src/lobby/, while main.tsx:240-262 provides the shared slow skeleton panel gate other waits use; keep the change to that branch reusing Loading/Skeleton, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7553: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model",
+    "#7553: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `muse-2` owns it from this run"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T18:54:43Z",
+    "claimed_at": "2026-12-15T18:58:11Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5322 to close first"
+  ]
+}
