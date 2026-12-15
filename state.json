@@ -53085,12 +53085,16 @@
     "what": "suggestions (ui) on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-15T19:43:26Z",
+    "at": "2026-12-15T19:59:23Z",
     "notes": [
-      "delivered build #7555 on muse-1 (run 49628394050): blocked",
-      "started suggest on muse-1 (run 49632122384)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7550 behind #7558 (`crates/tools/tests/acceptance.rs`), until 15:05 at most; #7556 behind #7558 (`crates/tools/tests/acceptance.rs`), until 15:33 at most",
-      "runner gate: started 3 of 4 waiting run(s) (run 49629935613 on bot/issue-7553, 24 job(s), run 49630180411 on bot/issue-7552, 24 job(s), run 49630436544 on bot/issue-7554, 24 job(s)); run 49626171639 on bot/issue-7512: it waits on nothing this account may approve; run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered suggest on muse-2 (run 49632987329): suggested",
+      "delivered suggest on muse-1 (run 49632122384): suggested",
+      "started plan #7565 on muse-2 (run 49636069416)",
+      "started suggest on muse-1 (run 49636290329)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7550 behind #7558 (`crates/tools/tests/acceptance.rs`), until 15:05 at most; #7556 behind #7558 (`crates/tools/tests/acceptance.rs`), until 15:33 at most",
+      "#7565: typed it Bug",
+      "#7563: typed it Task",
+      "#7562: typed it Bug"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -53796,7 +53800,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-15T19:43:26Z",
+  "loop_tick": "2026-12-15T19:59:23Z",
   "machine_disk": {
     "issue": null,
     "reading": {
