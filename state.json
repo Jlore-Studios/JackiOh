@@ -53843,6 +53843,13 @@
     "7582": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T21:47:01Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "A one-function refactor in crates/server/src/api/cors.rs with one test; it touches no engine rules, AI, cross-crate contract, migration or 40+ files, so no line of the hard rule holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
