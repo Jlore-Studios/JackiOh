@@ -52620,7 +52620,8 @@
     "7550": {
       "owner": "muse-3",
       "owner_since": "2026-12-15T18:23:39Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -79091,13 +79092,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T23:42:10Z",
-        "number": 6641,
-        "title": "Patch: the admin Worker's forwarded routes are held to the server's route table",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-11T15:37:51Z",
         "number": 6564,
         "title": "Patch: price Mineral Launcher's launch so Hard plays its base face",
@@ -80489,6 +80483,13 @@
         "title": "Patch: renumber colliding e2e spec 56 and hold spec prefixes unique in shard-specs",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T18:23:47Z",
+        "number": 7550,
+        "title": "Patch: card audit wave 4 holds Meditative and Meditative+ to SPEC \u00a78",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
