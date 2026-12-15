@@ -6723,13 +6723,20 @@ describe("R5974000 /stats' top on a phone", () => {
     const phone = css.slice(css.lastIndexOf(PHONE));
     const desktop = css.slice(0, css.lastIndexOf(PHONE));
     const tab = ".tavern.app-shell.stats-page .stats-patch-bar .stats-patch-tabs button.segmented__item.stats-patch-tab";
-    const rows = ".stats-tabs, .stats-patch-bar .stats-patch-tabs";
+    const strip = ".stats-page .stats-patch-bar .stats-patch-tabs.stats-segmented";
+    const rows = `.stats-tabs, ${strip}`;
     const step = ".tavern.app-shell.stats-page .stats-patch-bar button.stats-patch-step";
     expect(ruleBody(phone, tab)).toContain("flex: 0 0 auto;");
     expect(ruleBody(phone, rows)).toContain("padding-inline-end: var(--space-9);");
     expect(ruleBody(phone, rows)).toContain(FADE);
     expect(ruleBody(phone, step)).toContain("min-width: var(--hit-min);");
     expect(desktop).not.toContain("mask-image");
+    // The segmented well's own padding (R7324002) once outranked the strip's end padding, so its last tab stayed
+    // under the fade (#7360): the strip's selector holds at least as many classes as the well's.
+    const well = ".stats-page .stats-segmented.segmented";
+    expect(ruleBody(desktop, well)).toContain("padding:");
+    const classes = (selector: string): number => selector.split(".").length - 1;
+    expect(classes(strip)).toBeGreaterThanOrEqual(classes(well));
   });
 
   it("R5974000 R7324000 with the games tile gone no rule slims a page-level tile, and the Sets tab's leaders stay columns", () => {

@@ -1288,8 +1288,9 @@
     font-size: var(--type-md);
   }
 
+  /* R5974000: the patch strip's segmented well (R7324002) must not take back the end padding the fade needs. */
   .stats-tabs,
-  .stats-patch-bar .stats-patch-tabs {
+  .stats-page .stats-patch-bar .stats-patch-tabs.stats-segmented {
     padding-inline-end: var(--space-9);
     scroll-padding-inline: var(--space-9);
     -webkit-mask-image: linear-gradient(90deg, var(--pal-black) calc(100% - var(--space-9)), transparent);
