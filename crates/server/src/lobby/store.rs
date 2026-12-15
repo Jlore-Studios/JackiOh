@@ -104,6 +104,11 @@ impl Tx<'_> {
         lobby_dispatch!(self, get(code))
     }
 
+    /// The lobbies of `codes` in one read (#7281): each once, missing ones left out, in no set order.
+    pub async fn lobbies_get_many(&mut self, codes: &[String]) -> StoreResult<Vec<Lobby>> {
+        lobby_dispatch!(self, get_many(codes))
+    }
+
     /// Writes `next` over the row whose revision is still `expected_rev`; false when it is gone or another
     /// write landed first.
     pub async fn lobbies_update(&mut self, next: &Lobby, expected_rev: i64) -> StoreResult<bool> {
@@ -250,6 +255,22 @@ mod pg {
         .fetch_optional(&mut **t)
         .await?;
         row.as_ref().map(lobby_of).transpose()
+    }
+
+    pub async fn get_many(t: &mut PgTx<'_>, codes: &[String]) -> Result<Vec<Lobby>, StoreError> {
+        run_as(t, None).await?;
+        if codes.is_empty() {
+            return Ok(Vec::new());
+        }
+        let rows = sqlx::query(concat!(
+            "select ",
+            lobby_columns!(),
+            " from public.lobbies where code = any($1::text[])"
+        ))
+        .bind(codes)
+        .fetch_all(&mut **t)
+        .await?;
+        rows.iter().map(lobby_of).collect()
     }
 
     pub async fn update(t: &mut PgTx<'_>, next: &Lobby, expected_rev: i64) -> Result<bool, StoreError> {
@@ -416,6 +437,18 @@ mod fake {
     pub fn get(f: &mut FakeTx<'_>, code: &str) -> Result<Option<Lobby>, StoreError> {
         let lobbies = call(f, "lobbies.get")?;
         Ok(lobbies.iter().find(|lobby| lobby.code == code).cloned())
+    }
+
+    pub fn get_many(f: &mut FakeTx<'_>, codes: &[String]) -> Result<Vec<Lobby>, StoreError> {
+        if codes.is_empty() {
+            return Ok(Vec::new());
+        }
+        let lobbies = call(f, "lobbies.getMany")?;
+        Ok(lobbies
+            .iter()
+            .filter(|lobby| codes.contains(&lobby.code))
+            .cloned()
+            .collect())
     }
 
     pub fn update(f: &mut FakeTx<'_>, next: &Lobby, expected_rev: i64) -> Result<bool, StoreError> {
