@@ -47462,13 +47462,6 @@
     "7433": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49463285567",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-15T04:31:23Z",
-        "until": "2026-12-15T05:01:23Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T04:31:13Z",
         "difficulty": "medium",
@@ -47477,6 +47470,17 @@
         "why": "No line of the rule holds: the change touches only apps/web/src/duos (one component, its CSS, one test file), with no engine, AI, migration or cross-crate work, and well under 40 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7267
+        ],
+        "building": [],
+        "ends": "2026-12-15T06:38:54Z",
+        "paths": [
+          "apps/web/README.md"
+        ],
+        "since": "2026-12-15T04:38:54Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-15T04:30:20Z",
