@@ -75533,13 +75533,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-24T06:50:31Z",
-        "number": 1773,
-        "title": "Patch: at the 1v1, practice and lesson tables the focus lands on the result's reopen button and stays inside the Leave dialog, as the co-op table's already does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-24T06:51:16Z",
         "number": 1772,
         "title": "Patch: turning public player statistics off reaches the account or says it didn't, with Try again, and a settings reset reaches it too",
@@ -76932,15 +76925,17 @@
         "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T08:07:34Z",
+        "number": 7464,
+        "reason": "The check already exists: r6369000_a_format_seed_folds_to_its_live_hash (crates/tools/src/fuzz.rs:7804) pins a format on a record, asserts setup/create_options thread it (:7828-7829), and asserts the hash differs without it (:7818)",
+        "title": "Patch: the corpus replay proves it uses the pinned format",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-11T23:42:10Z",
-        "number": 6641,
-        "title": "Patch: the admin Worker's forwarded routes are held to the server's route table",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-11T15:37:51Z",
         "number": 6564,
@@ -78135,6 +78130,13 @@
         "number": 6139,
         "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T08:07:34Z",
+        "number": 7464,
+        "reason": "The check already exists: r6369000_a_format_seed_folds_to_its_live_hash (crates/tools/src/fuzz.rs:7804) pins a format on a record, asserts setup/create_options thread it (:7828-7829), and asserts the hash differs without it (:7818)",
+        "title": "Patch: the corpus replay proves it uses the pinned format",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-15T08:04:28Z",
