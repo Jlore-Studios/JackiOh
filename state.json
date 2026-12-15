@@ -46224,6 +46224,13 @@
     "7410": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T02:14:21Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "one line: no line of the hard rule holds (not engine rules, AI, cross-crate design, migration, or ~40 files); it is a two-line client refactor plus test reference updates"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
