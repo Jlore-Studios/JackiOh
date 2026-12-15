@@ -47463,6 +47463,13 @@
     "7432": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T04:32:00Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "medium, the rest: two spans plus registry and tests, none of the five hard lines (engine rules, AI, cross-crate design, migration, ~40 files) holds"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
