@@ -45,6 +45,7 @@ pub mod field_spell_stay;
 pub mod float_discount;
 pub mod fragile;
 pub mod freeze;
+pub mod fused_activations;
 pub mod gauntlet;
 pub mod giga_hand;
 pub mod graveyard_plays;

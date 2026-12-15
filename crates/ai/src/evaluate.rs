@@ -3851,9 +3851,9 @@ fn in_own_main(state: &GameState, player: PlayerId) -> bool {
 }
 
 /// R2564000: what the use of `unit`'s Activate that took `turn` to `after` gives its controller (its
-/// evaluation's rise plus `AI_EVAL.next_turn_mana` per net crystal gained); `None` when the use prompts, ends
-/// the game, takes the card off the field, or gives nothing.
-fn use_price(turn: &GameState, after: &GameState, unit: &CardInstance) -> Option<f64> {
+/// evaluation's rise plus `AI_EVAL.next_turn_mana` per net crystal gained, plus `fused`, R7405000); `None`
+/// when the use prompts, ends the game, takes the card off the field, or gives nothing.
+fn use_price(turn: &GameState, after: &GameState, unit: &CardInstance, fused: f64) -> Option<f64> {
     if after.pending.is_some() || after.result.is_some() {
         return None;
     }
@@ -3863,8 +3863,98 @@ fn use_price(turn: &GameState, after: &GameState, unit: &CardInstance) -> Option
     if !wakes && !find_instance(after, &unit.id).is_some_and(|card| card.zone.z() == ZoneName::Field) {
         return None;
     }
-    let price = gain_over(after, turn, unit.controller);
+    let price = gain_over(after, turn, unit.controller) + fused;
     (price > 0.0).then_some(price)
+}
+
+/// R7405000: what the text a use fused into Field Spell `unit` brings on `after`: one firing of each of its
+/// turn hooks (`turn_hook_probe`) and one use of its Activate (`answered_activation`). `Some(None)` when the
+/// use left the definition alone; `None`: counter spent.
+fn fused_text_price(
+    after: &GameState,
+    unit: &CardInstance,
+    hidden: &IndexSet<String>,
+    counter: &dyn NodeCounter,
+) -> Option<Option<f64>> {
+    if after.pending.is_some() || after.result.is_some() {
+        return Some(None);
+    }
+    let Some(card) = find_instance(after, &unit.id)
+        .filter(|card| card.def_id != unit.def_id && stays_on_field(after, card))
+        .cloned()
+    else {
+        return Some(None);
+    };
+    let hooks = turn_hook_probe(after, card.controller, &card.id, counter)?
+        .map_or(0.0, |(own, opponent)| own + opponent);
+    let uses: Vec<ActionBody> = legal_actions(after, card.controller)
+        .into_iter()
+        .filter(
+            |action| matches!(action, ActionBody::Activate { instance_id, .. } if *instance_id == card.id),
+        )
+        .collect();
+    let used = if uses.is_empty() {
+        0.0
+    } else {
+        match answered_activation(
+            after,
+            card.controller.opponent(),
+            &uses,
+            hidden,
+            counter,
+            Prices::NONE,
+        ) {
+            Known::Cut => return None,
+            Known::Nothing => 0.0,
+            Known::Played(next) => use_price(after, &next, &card, 0.0).unwrap_or(0.0),
+        }
+    };
+    Some(Some(hooks + used))
+}
+
+/// R7405000: the best of `uses` of Field Spell `unit` on `turn` that fuses a definition into it, its own
+/// prompt answered (R5678000), by `use_price` with `fused_text_price`, for a use `answered_activation` left
+/// unplayed for its rise alone. `None`: counter spent; `Some(None)`: none fused.
+fn fused_use_price(
+    turn: &GameState,
+    unit: &CardInstance,
+    uses: &[ActionBody],
+    hidden: &IndexSet<String>,
+    counter: &dyn NodeCounter,
+) -> Option<Option<f64>> {
+    let controller = unit.controller;
+    let mut best: Option<f64> = None;
+    for action in uses {
+        let Ok(next) = simulate(turn, controller, action, counter, Prices::NONE)? else {
+            continue;
+        };
+        let own_prompt = next
+            .pending
+            .as_ref()
+            .is_some_and(|pending| pending.player_id == controller);
+        let next = if own_prompt {
+            match best_auto_answer(
+                &next,
+                controller,
+                AnswersTried::Drawn,
+                counter,
+                "probe",
+                Prices::NONE,
+            )? {
+                Ok(answered) => answered,
+                Err(_) => continue,
+            }
+        } else {
+            next
+        };
+        let Some(fused) = fused_text_price(&next, unit, hidden, counter)? else {
+            continue;
+        };
+        if let Some(price) = use_price(turn, &next, unit, fused) {
+            best = Some(best.map_or(price, |kept: f64| kept.max(price)));
+        }
+    }
+    Some(best)
 }
 
 /// R2564000, R2603000: prices into `priced` the best use of each of `controller`'s `activate_sources` on
@@ -3896,17 +3986,33 @@ fn price_uses(
         if uses.is_empty() {
             continue;
         }
-        match answered_activation(turn, controller.opponent(), &uses, hidden, counter, Prices::NONE) {
-            Known::Cut => return false,
-            Known::Nothing => {}
-            Known::Played(after) => {
-                if let Some(price) = use_price(turn, &after, unit) {
-                    priced.push(ActivationPrice {
-                        price,
-                        ..ActivationPrice::key(unit)
-                    });
+        // R7405000: a Field Spell's Activate that prompts may fuse a definition into it.
+        let fusing = stays_on_field(turn, unit) && !script_of(turn, unit).resume.is_empty();
+        let price =
+            match answered_activation(turn, controller.opponent(), &uses, hidden, counter, Prices::NONE) {
+                Known::Cut => return false,
+                Known::Nothing if fusing => match fused_use_price(turn, unit, &uses, hidden, counter) {
+                    None => return false,
+                    Some(price) => price,
+                },
+                Known::Nothing => None,
+                Known::Played(after) => {
+                    let fused = if fusing {
+                        match fused_text_price(&after, unit, hidden, counter) {
+                            None => return false,
+                            Some(fused) => fused.unwrap_or(0.0),
+                        }
+                    } else {
+                        0.0
+                    };
+                    use_price(turn, &after, unit, fused)
                 }
-            }
+            };
+        if let Some(price) = price {
+            priced.push(ActivationPrice {
+                price,
+                ..ActivationPrice::key(unit)
+            });
         }
     }
     true
