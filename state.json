@@ -47328,6 +47328,8 @@
       }
     },
     "7427": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T02:16:50Z",
@@ -47341,8 +47343,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the 1v1 and Duos sockets share their offline action error line\"} -->\n- ## What changed and why\n- The 1v1 board and the Duos board each carried their own copy of the offline-tap sentence `\"not connected to the match\"` (with `errorCode: \"offline\"`), so a future rewording could fix one board and silently leave the other behind, including in Chinese. This change exports one constant, `NOT_CONNECTE\u2026\n- Files (all on this branch, pass 1; pass 3 made no code changes):\n- - [apps/web/src/game/net.ts](/home/runner/work/_temp/work/item-7410/apps/web/src/game/net.ts): new exported `NOT_CONNECTED_ERROR` beside `ACTION_UNCONFIRMED_ERROR`; `send()` uses it.\n- - [apps/web/src/duos/socket.ts](/home/runner/work/_temp/work/item-7410/apps/web/src/duos/socket.ts): imports and uses the shared constant.\n- - Tests reference the constant instead of the literal: [net.test.ts](/home/runner/work/_temp/work/item-7410/apps/web/src/game/net.test.ts) (3 sites), [socket.test.ts](/home/runner/work/_temp/work/item-7410/apps/web/src/duos/socket.test.ts) (2 sites), [Game.test.tsx](/home/runner/work/_temp/work/ite\u2026\n- ## How it was tested\n- - `pnpm --dir apps/web test src/game/net.test.ts src/duos/socket.test.ts`: 159 passed.\n- - `pnpm --dir apps/web test src/game/Game.test.tsx src/routes/match.test.tsx src/i18n/i18n.test.ts`: 179 passed.\n- - Acceptance grep `grep -rn '\"not connected to the match\"' apps/web/src --include='*.ts' --include='*.tsx'` names exactly the one definition site in `game/net.ts:613`.\n- - `cargo run --release -p jackioh-tools -- spec check`: ok (3337 rulings, 7793 proofs).\n- - `cargo fmt --check`: clean. `cargo clippy -p jackioh-tools --all-targets -- -D warnings`: clean.\n- ## Decisions made\n- All settled in the plan and kept this pass: message-only string constant following the `ACTION_UNCONFIRMED_ERROR` precedent (`\"offline\"` stays literal at both call sites); no `zh-CN.json` edit since the English key is unchanged; no spec or ruling work (presentation-only dedup); test files change re\u2026\n- ## Findings\n- - **blocking `checks` (gate red on `FriendsButton.test.tsx`, timeout after 15000ms): does not hold.** The failing test is unrelated to this change: it covers the Friends button/panel against a stubbed `fetch` and imports none of the touched lines (its only game import is `Board.tsx`/fixtures). Its \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7410 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7410/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7410,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T03:49:35Z",
         "from_run": "49445417464",
         "gates": [
           {
@@ -47464,7 +47469,14 @@
         "source": "build",
         "until": "2026-12-15T04:16:44Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-15T03:46:44Z",
+      "run_id": "pending:0532a74d-1797306520",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-15T03:49:35Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -47478,9 +47490,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T03:48:24Z",
+    "at": "2026-12-15T03:49:35Z",
     "url": "",
-    "what": "review #7426 on muse-3"
+    "what": "review #7427 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-15T03:32:12Z",
