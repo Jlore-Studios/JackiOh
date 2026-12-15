@@ -302,9 +302,8 @@ pub const POOLS: &[NamedPool] = &[
     },
 ];
 
-/// Both trap types, for a pool or filter saying "Trap" (SPEC §8 #51, #85/R61, R35), lest #18 and #71
-/// drop out.
-pub const TRAP_TYPES: &[CardType] = &[CardType::Trap, CardType::FieldTrap];
+/// Both trap types, for a pool or filter saying "Trap" (SPEC §8 #51, #85/R61, R35): the engine's list.
+pub use jackioh_engine::catalog::TRAP_TYPES;
 
 /// R65's out-of-play cost: 0 for X-cost, an embiggen card's base price, else its printed cost. `cost`
 /// and `costRange` compare it, and a script sorting, bracketing or counting costs out of play uses it;
