@@ -1,9 +1,10 @@
 //! SPEC §8.16 VG #80.4 Mechanic Break mk2 (R5865100, R5865304, R5237006, R1840005, R5113001, R81, R90, R5865963,
-//! R5865964, R5865965, R5865216).
+//! R5865964, R5865965, R5865216, R4079000).
 //! A Spell token of #80.1 printing four effects: (0) a Unit becomes a Field Spell, Animated on your turn; (1) a
-//! Unit gains "End of turn: double this one's Attack and Health" (R5237006, lost leaving the field, R78); (2) a
-//! Unit gains Immune to Spells, Indestructible and Evasive (R5113001); (3) gain 200 credits (R1840005). A Unit
-//! is its controller's (R5865963), picked as it resolves, declared with the Radiant mode (R81, R90).
+//! Unit gains "End of turn: double this one's Attack and Health" (R5237006, lost leaving the field, R78, capped
+//! R4079000); (2) a Unit gains Immune to Spells, Indestructible and Evasive (R5113001); (3) gain 200 credits
+//! (R1840005). A Unit is its controller's (R5865963), picked as it resolves, declared with the Radiant mode (R81,
+//! R90).
 //! (0) is A16's `become_animated_field_spell` (R5865216, R5865965); the stamp (R5865304), an unstamped draw
 //! (R5865964) and the Radiant modes reach all four.
 
@@ -73,19 +74,9 @@ fn effect(ctx: &EffectContext<'_>, printed: usize, declared_unit: bool, radiant:
     }
 }
 
-/// The granted End of turn: the holder's Attack and Health as they stand, added again.
+/// The granted End of turn: the holder's Attack and Health doubled, capped like every doubling (R4079000).
 fn double_hook() -> Hook {
-    hook(|ctx| {
-        let Some(me) = ctx.self_.as_ref() else {
-            return vec![];
-        };
-        let view = unit_view(ctx.state, me);
-        vec![buff(BuffArgs {
-            target: TargetSpec::SelfCard,
-            attack: Some(view.attack),
-            health: Some(view.health),
-        })]
-    })
+    hook(|_ctx| vec![double_stats(DoubleStatsArgs { target: TargetSpec::SelfCard })])
 }
 
 fn face(radiant: bool) -> Script {
@@ -209,6 +200,25 @@ mod tests {
             let id = pawn(&s);
             s.answer(pick::id(&id));
             doubles_at_end_of_turn(&mut s);
+        }
+
+        /// R4079000: the granted doubling stops at `MULTIPLIED_STAT_CAP`.
+        #[test]
+        fn r4079000_the_granted_doubling_stops_at_the_cap() {
+            let mut s = scenario(json!({
+                "seed": "vg-080-4-cap",
+                "p1": { "hand": [ID, FILLER], "field": ["stand-in (1) 600/700"], "mana": 10 },
+                "p2": { "hand": [FILLER] },
+            }));
+            let id = s.card(ID).id.clone();
+            s.card_mut(&id).stamped = Some(IndexMap::from([(EFFECT_KEY.to_string(), 1)]));
+            s.play(ID, json!({}));
+            let big = pawn(&s);
+            s.answer(pick::id(&big));
+            s.end_turn();
+            let view = unit_view(s.state(), s.card(&big));
+            let cap = jackioh_engine::config::MULTIPLIED_STAT_CAP;
+            assert_eq!((view.attack, view.health), (cap, cap));
         }
 
         #[test]
