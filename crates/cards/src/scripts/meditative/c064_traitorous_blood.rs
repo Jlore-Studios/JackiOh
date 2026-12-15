@@ -1,4 +1,4 @@
-//! Meditative #64, Traitorous Blood (docs/meditative-set.md M6): the attack half of §6.3 Redirect
+//! Meditative #64, Traitorous Blood (SPEC §8.8 row 64): the attack half of §6.3 Redirect
 //! (MD-D19, R1122, R121, R44, R409, R1750000, R33).
 //! Reveals on an enemy Unit's declared, unforced attack with an adjacent Unit (Taunt no wall, random of
 //! two, M10) and re-aims it at that neighbour, so §4.3 resolves a combat between allies. Radiant: then

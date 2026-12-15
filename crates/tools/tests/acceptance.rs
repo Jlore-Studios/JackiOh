@@ -61,11 +61,12 @@
 //!    that its random picks repeat while its code calls a draw R3563000 makes unique;
 //!  - Core comments (#5880): a Core script cites the §8 note holding the card it names, and no card script
 //!    names a token's only maker (§7's row lists them).
-//!  - Row citations (#6149, #6589, #6651, #6716): every script of a set in `ROW_AUDITED_SETS` pairs with one
+//!  - Row citations (#6149, #6589, #6651, #6716, #7550): every script of a set in `ROW_AUDITED_SETS` pairs with one
 //!    row of its notes (the longest prefix, so sub-row 19.1 is `c019_1_`; token `T-AI-1` is `t_ai_01.rs` or
 //!    `t_ai_01_…`), cites in its header each ruling the row's Engine cell links, and names no test for its
 //!    build issue's item (`fn b5_…`); an unpaired `t_` script passes when its first line names `SPEC §7` and
-//!    a token's index from `catalog.json` (§7's keys).
+//!    a token's index from `catalog.json` (§7's keys); every script's first line cites a `§8.<n>` row or
+//!    `SPEC §7` (#7550).
 //!  - Script tests (#6797): every card script holds `#[cfg(test)] mod tests` or names, in a `No mod tests`
 //!    comment, the script file whose tests prove it.
 //!  - Shell (#6298): the shell scripts pass `shellcheck --severity=warning`, and the fuzz slice
@@ -728,6 +729,29 @@ fn row_audit_gaps(note: &str, token_keys: &[String], scripts: &[(String, String)
     gaps
 }
 
+/// The scripts whose first line cites no §8 row (`§8.<digits>`) nor `SPEC §7` (#7550): a design brief is
+/// not the spec, and `SPEC §70` or a bare `§8` names no row.
+fn first_line_gaps(scripts: &[(String, String)]) -> Vec<String> {
+    let cites_the_spec = |text: &str| {
+        let first = text
+            .lines()
+            .next()
+            .filter(|line| line.starts_with("//!"))
+            .unwrap_or_default();
+        let names = |section: &str, digit_after: bool| {
+            first.match_indices(section).any(|(at, found)| {
+                first[at + found.len()..].starts_with(|next: char| next.is_ascii_digit()) == digit_after
+            })
+        };
+        names("§8.", true) || names("SPEC §7", false)
+    };
+    scripts
+        .iter()
+        .filter(|(_, text)| !cites_the_spec(text))
+        .map(|(name, _)| format!("{name}: its first line cites no §8 row nor SPEC §7"))
+        .collect()
+}
+
 #[test]
 fn row_audited_scripts_cite_their_rows_rulings_and_name_no_test_for_a_build_item() {
     let root = repo();
@@ -751,7 +775,8 @@ fn row_audited_scripts_cite_their_rows_rulings_and_name_no_test_for_a_build_item
             .collect();
         scripts.sort();
         assert!(!scripts.is_empty(), "no scripts in {set}");
-        let gaps = row_audit_gaps(&note_text, &keys, &scripts);
+        let mut gaps = row_audit_gaps(&note_text, &keys, &scripts);
+        gaps.extend(first_line_gaps(&scripts));
         assert!(
             gaps.is_empty(),
             "#6149: {set}'s scripts against the rows of {}:\n{}",
@@ -793,6 +818,30 @@ fn the_row_scan_finds_a_missing_ruling_a_build_item_name_and_an_unpaired_row() {
             "t_ice.rs: no row".to_string()
         ]
     );
+}
+
+#[test]
+fn the_row_scan_finds_a_header_whose_first_line_names_no_section_8_row() {
+    let gaps = |first: &str| first_line_gaps(&[("c064_x.rs".to_string(), format!("{first}\n//! (R64).\n"))]);
+    for cited in [
+        "//! S++ #1 A (SPEC §8.15 row 1, R64).",
+        "//! T-water Water (SPEC §7, R692).",
+        "//! S+ T-warhero (SPEC §6.3, §8.12).",
+    ] {
+        assert!(gaps(cited).is_empty(), "{cited}");
+    }
+    for uncited in [
+        "//! Meditative #64, X (docs/meditative-set.md M6).",
+        "//! #64 X (SPEC §70).",
+        "//! #64 X (SPEC §8, R64).",
+        "//! X.\n//! Meditative #64 (SPEC §8.8 row 64).",
+    ] {
+        assert_eq!(
+            gaps(uncited),
+            vec!["c064_x.rs: its first line cites no §8 row nor SPEC §7".to_string()],
+            "{uncited}"
+        );
+    }
 }
 
 #[test]

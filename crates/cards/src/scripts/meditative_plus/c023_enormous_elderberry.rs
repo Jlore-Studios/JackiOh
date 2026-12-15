@@ -1,4 +1,4 @@
-//! Meditative+ #23 Enormous Elderberry (SPEC §8.9 row 23, R4350000, R1178001).
+//! Meditative+ #23 Enormous Elderberry (SPEC §8.9 row 23, R4350000, R1178001, R386).
 //! `add_random_from_catalog` over the embiggen pool (R1178001: non-token cards of shipped sets that print
 //! two prices), never this card (R387), no repeat until the pool runs out (R3563000), the count the Embiggened one's when played so
 //! (R81, `ctx.embiggened`). Each card has no Embiggen premium (R4350000, `noEmbiggenPremium`): its
