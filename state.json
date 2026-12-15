@@ -77841,7 +77841,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7511": {
+        "at": "2026-12-15T14:05:13Z",
+        "why": "Confirmed I24 runs in branch_state_findings (invariants.rs:1029-1031) and I25/I27/I29 run in hidden and after_recorded (invariants.rs:5935-5937,5886-5888) but are missing from fuzz.rs:16-35 and the after docs."
+      }
+    },
     "auto_approved": [
       "2026-12-14T15:28:45Z",
       "2026-12-14T15:28:48Z",
