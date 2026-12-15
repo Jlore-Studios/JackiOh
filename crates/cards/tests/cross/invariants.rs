@@ -2592,7 +2592,7 @@ mod r1279000_opponent_held_prompt_off_turn {
         scenario(setup)
     }
 
-    /// p1's Palantir steals what p2 plays, a (2) Spell, and casts it as p1 (R831001, R3139000): p2 is active and holds what its Cry asks.
+    /// p1's Palantir steals what p2 plays, a (1) Spell, and casts it as p1 (R831001, R7203003): p2 is active and holds what its Cry asks.
     fn palantir_board(p1: Value, p2: Value) -> Scenario {
         let mut p1 = p1;
         p1["backrow"] = json!([{ "def": PALANTIR, "faceUp": true }]);
@@ -2776,10 +2776,10 @@ mod r1279000_opponent_held_prompt_off_turn {
             assert!(w.is_clean(), "{caster}: {:?}", w.found);
         }
 
-        // Stolen and cast by p1's Palantir on p2's turn, it asks p2 at once. A `costMod` of 1 makes Pickle the (2) Spell Palantir answers (R3139000).
+        // Stolen and cast by p1's Palantir on p2's turn, it asks p2 at once. Pickle is a (1) Spell, the Cost Palantir answers (R7203003).
         let mut w = Watched::new(palantir_board(
             json!({ "hand": [STOCKPILE], "library": CASTER_DECK }),
-            json!({ "hand": [{ "def": PICKLE, "costMod": 1 }, STOCKPILE], "library": HOLDER_DECK }),
+            json!({ "hand": [PICKLE, { "def": STOCKPILE, "costMod": 1 }], "library": HOLDER_DECK }),
         ));
         w.act(|g| {
             g.play(PICKLE, json!({}));
@@ -2801,11 +2801,11 @@ mod r1279000_opponent_held_prompt_off_turn {
             assert!(w.is_clean(), "{drawer}: {:?}", w.found);
         }
 
-        // p1's Palantir has p1 draw on p2's turn: the keep waits for p1's turn. A `costMod` of 1 makes Stockpile a (2) Spell (R3139000).
+        // p1's Palantir has p1 draw on p2's turn: the keep waits for p1's turn. Stockpile is a (1) Spell (R7203003).
         let mut w = Watched::new(palantir_board(
             json!({ "hand": [VANILLA, MENACE], "library": [FELINORS, SEVEN, TIMMY] }),
             json!({
-                "hand": [{ "def": STOCKPILE, "costMod": 1 }, VANILLA],
+                "hand": [STOCKPILE, VANILLA],
                 "backrow": [{ "def": INCOME_TAX, "faceUp": false, "radiant": true }],
                 "library": [VANILLA, VANILLA],
             }),

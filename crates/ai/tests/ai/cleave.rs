@@ -4,9 +4,9 @@
 //! kill and a kill-plus-pop above a bare kill (`trade_value`).
 //!
 //! The cards: Nurse Cleaver 3/6 Cleave, Zoomerbin Oomen 1/2, Paul Allen's Ghost 5/6 Divine Shield, Jay Fungus
-//! 3/6 Taunt, Midrange Menace 9/9 Taunt, Voidwalker 6/3, Tempo Timmy 3/3 (the non-Cleave control); for a GIGA
-//! wall (R4257000), the Jlockeed Large Language Model token 2/5 GIGA Taunt, Thorium Wall 0/8 Taunt and the CN
-//! Golem token 10/10 Poisonous Cleave Pierce. The shield is the Ghost, not Jilliax, whose Taunt would bind
+//! 3/6 Taunt, Midrange Menace 9/9 Taunt, Voidwalker 8/3 (R7203003), Tempo Timmy 3/3 (the non-Cleave
+//! control); for a GIGA wall (R4257000), the Jlockeed Large Language Model token 2/5 GIGA Taunt, Thorium Wall
+//! 0/8 Taunt and the CN Golem token 10/10 Poisonous Cleave Pierce. The shield is the Ghost, not Jilliax, whose Taunt would bind
 //! every reply attack to itself and whose direct hit pops the shield without Cleave.
 
 use jackioh_ai::*;
@@ -60,7 +60,7 @@ mod threat {
 
     #[test]
     fn r2179005_a_cleave_splash_on_anime_armor_is_capped_and_it_still_binds() {
-        // The Cleave Voidwalker's 6 destroys the Taunt Oomen (1/2) and splashes the Taunt Anime Armor (3/3),
+        // The Cleave Voidwalker's 8 destroys the Taunt Oomen (1/2) and splashes the Taunt Anime Armor (3/3),
         // whose own guard caps the splash at 1, so it stands to take Menace's 9 (capped at 1 too).
         let mut state = board(json!({
             "seed": "ai-cleave-anime-armor",
@@ -75,7 +75,7 @@ mod threat {
 
     /// p1 at 6 life behind the Jlockeed Large Language Model token (2/5 GIGA Taunt) in lanes 1-2 and Thorium
     /// Wall (S+ #65, 0/10 Taunt) in lane 3; p2's CN Golem token (10/10, Poisonous, Cleave, Pierce) and
-    /// Voidwalker (6).
+    /// Voidwalker (8, R7203003).
     fn giga_wall() -> GameState {
         board(json!({
             "seed": "ai-cleave-giga-wall",
@@ -91,12 +91,12 @@ mod threat {
     }
 
     #[test]
-    fn r4257000_face_threat_counts_the_splash_through_a_giga_wall() {
+    fn r4257000_r7203003_face_threat_counts_the_splash_through_a_giga_wall() {
         // The Golem goes in first at the GIGA: its splash meets the Wall beside the GIGA's second lane and
-        // its Poisonous hit destroys both, so Voidwalker's 6 goes face. The one-lane splash never reaches
+        // its Poisonous hit destroys both, so Voidwalker's 8 goes face. The one-lane splash never reaches
         // the Wall, and Voidwalker breaking the GIGA first leaves the Golem on the Wall.
         let state = giga_wall();
-        assert_eq!(face_threat(&state, HUMAN), 6);
+        assert_eq!(face_threat(&state, HUMAN), 8);
         let one_lane = EvalWeights {
             giga_cleave_read: false,
             ..AI_EVAL

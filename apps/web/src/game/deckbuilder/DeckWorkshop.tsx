@@ -7,11 +7,14 @@
 
 import { useEffect, useEffectEvent, useId, useRef, useState, useSyncExternalStore, type ReactElement, type RefObject } from "react";
 
+import { LOADOUT_DECKS } from "@jackioh/engine/config";
 import type { CatalogSnapshot, Collection } from "@jackioh/validator";
 
 import "../../auth/tavern.css";
 import "./deckbuilder.css";
 import "./workshop.css";
+import { waitInWords } from "../../auth/codeInput.ts";
+import { useSecondsUntil } from "../../auth/cooldown.ts";
 import { deckCosmeticPatch, pickedDeckCosmetics } from "../../cards/cosmetics.ts";
 import { EmptyState } from "../../empty/EmptyState.tsx";
 import { queryList } from "../mediaQuery.ts";
@@ -19,7 +22,9 @@ import { upTo } from "../../breakpoints.ts";
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import type { DecksResponse } from "../../net/api.ts";
 import { navigate, paths, practiceDeckPath, useSearch, wantsNewDeck } from "../../net/navigate.ts";
-import { deckChanges, type NewestChanges } from "../../patches/deckChanges.ts";
+import type { Loaded } from "../../patches/context.tsx";
+import { fullLoadPage } from "../../net/update.ts";
+import type { NewestChanges } from "../../patches/deckChanges.ts";
 import { useShortcutHints } from "../../shortcuts/Kbd.tsx";
 import { ariaKeyshortcuts, SHORTCUTS, shortcutTitle } from "../../shortcuts/shortcuts.ts";
 import { useUndoHold } from "../../undo/hold.ts";
@@ -28,7 +33,7 @@ import DeckCosmeticsPicker from "./DeckCosmeticsPicker.tsx";
 import DeckEditor from "./DeckEditor.tsx";
 // R2100000: the kept versions' popover, under another name than #2099's undo history (history.ts).
 import DeckHistoryPopover from "./DeckHistory.tsx";
-import DeckPatchBadge, { useNewestChanges } from "./DeckPatchBadge.tsx";
+import { DeckPatchSlot, useNewestChanges } from "./DeckPatchBadge.tsx";
 import { emptyHistory, historyKey, inTextField, recorded, redone, sealed, undone, type DeckHistory, type DeckPatch } from "./history.ts";
 import { DECK_SIZE } from "./deckSize.ts";
 import type { PoolFilter, PoolSort } from "./filters.ts";
@@ -39,6 +44,8 @@ import {
   browserStorage,
   createDeckStore,
   OFFLINE_UNKEPT_MESSAGE,
+  STALE_CATALOG_KEPT_MESSAGE,
+  STALE_CATALOG_MESSAGE,
   type DeckItem,
   type DeckStore,
   type DeckSyncApi,
@@ -58,6 +65,8 @@ import {
   DECK_NEW,
   DECK_REDO,
   DECK_UNDO,
+  STALE_CATALOG_BANNER,
+  STALE_CATALOG_RELOAD,
   SYNC_STATUS,
   TRIO_CAP,
   TRIO_CAP_REASON,
@@ -113,8 +122,22 @@ export type DeckWorkshopProps = {
   newId?: () => string;
 };
 
-/** Save-status wording; server errors follow ours (R256). */
-export function syncWords(status: SyncStatus): string {
+/** Unit conversions, not configuration. */
+const MS_PER_SECOND = 1000;
+
+/** The wait left until a rate limit's `retryAt` deadline in whole seconds as ms, null with no wait. */
+function useMsUntil(deadline: number | null): number | null {
+  const seconds = useSecondsUntil(deadline);
+  return deadline === null ? null : seconds * MS_PER_SECOND;
+}
+
+/**
+ * Save-status wording; server errors follow ours (R256). R192: while a rate limit's stated wait is
+ * pending and counted down (`leftMs`), the line says when the next pass goes, in the invite screen's
+ * words (`waitInWords` rounds to minutes, which suits minute-scale waits); a spent or missing wait
+ * reads as before.
+ */
+export function syncWords(status: SyncStatus, leftMs?: number | null): string {
   switch (status.state) {
     case "saved":
       return t("Saved");
@@ -126,16 +149,44 @@ export function syncWords(status: SyncStatus): string {
       }
       return t("Offline. Kept on this device.");
     case "error":
-      return status.message === null ? t("Couldn't save") : t("Couldn't save: {message}", { message: t(status.message) });
+      if (status.message === null) return t("Couldn't save");
+      if (status.retryAt !== undefined && (leftMs ?? 0) > 0) {
+        return t("Couldn't save. Trying again in {wait}.", { wait: waitInWords(leftMs ?? 0) });
+      }
+      return t("Couldn't save: {message}", { message: t(status.message) });
+    case "stale":
+      return t(STALE_CATALOG_MESSAGE);
   }
 }
 
 function SyncStatusLine({ status }: { status: SyncStatus }): ReactElement {
+  const leftMs = useMsUntil(status.state === "error" ? (status.retryAt ?? null) : null);
   return (
     <p className="ws-sync" data-testid={SYNC_STATUS} data-state={status.state} role="status" aria-live="polite">
       <span className="ws-sync-dot" aria-hidden="true" />
-      <span>{syncWords(status)}</span>
+      <span>{syncWords(status, leftMs)}</span>
     </p>
+  );
+}
+
+/**
+ * #7340, R7340000: the server's catalog moved past this workshop's build. Saves stop here — the store sends
+ * nothing and schedules no retry — and the banner offers the way forward: a full load, which reads
+ * the fresh catalog and re-validates the edits the mirror kept. Removed-by-the-patch cards cannot be
+ * re-saved, so the banner promises kept edits, never that all will land.
+ */
+function StaleCatalogBanner(): ReactElement {
+  const reload = (): void => {
+    fullLoadPage(`${window.location.pathname}${window.location.search}${window.location.hash}`, true);
+  };
+  return (
+    <div className="ws-stale" data-testid={STALE_CATALOG_BANNER} role="alert">
+      <p className="ws-stale-text">{t(STALE_CATALOG_MESSAGE)}</p>
+      <p className="ws-stale-text">{t(STALE_CATALOG_KEPT_MESSAGE)}</p>
+      <button type="button" className="ws-action button-primary" data-testid={STALE_CATALOG_RELOAD} onClick={reload}>
+        {t("Reload")}
+      </button>
+    </div>
   );
 }
 
@@ -149,8 +200,8 @@ type RailProps = {
   onNewDeck: () => void;
   onDuplicateDeck: (deck: DeckItem) => void;
   onNewTrio: () => void;
-  /** R2097000: the newest patch's changes while it is the catalog shown, else null. */
-  patch: NewestChanges | null;
+  /** R2097000: the newest patch's changes while it is the catalog shown, else ready with null; loading or failed with its retry. */
+  patch: Loaded<NewestChanges | null>;
 };
 
 function Rail(props: RailProps): ReactElement {
@@ -289,7 +340,11 @@ function Rail(props: RailProps): ReactElement {
           ))}
         </ul>
         {trios.length === 0 ? (
-          <p className="ws-hint">{t("A trio is three decks with no card in common, for Conquest.")}</p>
+          <p className="ws-hint">
+            {t("A trio is {count} decks with no card in common, for Conquest.", {
+              count: formatNumber(LOADOUT_DECKS),
+            })}
+          </p>
         ) : null}
       </section>
     </nav>
@@ -305,7 +360,7 @@ type DeckRowProps = {
   unsynced: boolean;
   atCap: boolean;
   reasonId: string | undefined;
-  patch: NewestChanges | null;
+  patch: Loaded<NewestChanges | null>;
   onOpen: () => void;
   onDuplicate: () => void;
 };
@@ -360,7 +415,7 @@ function DeckRow({ deck, catalog, collection, nameLength, current, unsynced, atC
         aria-describedby={reasonId}
         onClick={onDuplicate}
       />
-      {patch === null ? null : <DeckPatchBadge deckId={deck.id} cards={deckChanges(deck, patch)} version={patch.version} />}
+      <DeckPatchSlot deck={deck} patch={patch} />
     </li>
   );
 }
@@ -487,7 +542,7 @@ export default function DeckWorkshop(props: DeckWorkshopProps): ReactElement {
 
   // On phones, follow a disappearing half's focus to the newly visible half.
   const railRef = useRef<HTMLElement>(null);
-  const mainRef = useRef<HTMLElement>(null);
+  const mainRef = useRef<HTMLDivElement>(null);
   // A fresh object per request, so asking for the same half twice moves the focus twice.
   const [moveFocus, setMoveFocus] = useState<{ to: "editor" | "list" } | null>(null);
   useEffect(() => {
@@ -500,7 +555,9 @@ export default function DeckWorkshop(props: DeckWorkshopProps): ReactElement {
     target?.focus();
   }, [moveFocus]);
 
-  const { decks, trios, limits, unsynced, refused } = snapshot;
+  const { decks, trios, limits, unsynced, refused, staleCatalog } = snapshot;
+  // #7340: while the banner shows, per-item lines stay silent; the banner owns the surface.
+  const refusalFor = (id: string): string | null => (staleCatalog ? null : (refused.get(id) ?? null));
   const openDeck = open?.kind === "deck" ? (decks.find((deck) => deck.id === open.id) ?? null) : null;
   const openTrio = open?.kind === "trio" ? (trios.find((trio) => trio.id === open.id) ?? null) : null;
 
@@ -608,7 +665,7 @@ export default function DeckWorkshop(props: DeckWorkshopProps): ReactElement {
         collection={collection}
         limits={limits}
         saved={!unsynced.has(openDeck.id)}
-        refusal={refused.get(openDeck.id) ?? null}
+        refusal={refusalFor(openDeck.id)}
         practicePath={practicePathOf(snapshot, openDeck)}
         patch={patch}
         filter={filter}
@@ -681,7 +738,7 @@ export default function DeckWorkshop(props: DeckWorkshopProps): ReactElement {
         catalog={catalog}
         collection={collection}
         limits={limits}
-        refusal={refused.get(openTrio.id) ?? null}
+        refusal={refusalFor(openTrio.id)}
         onRename={(name) => {
           store.updateTrio(openTrio.id, { name });
         }}
@@ -823,6 +880,7 @@ export default function DeckWorkshop(props: DeckWorkshopProps): ReactElement {
         </>
       }
     >
+      {staleCatalog ? <StaleCatalogBanner /> : null}
       <div className="ws-layout">
         <Rail
           railRef={railRef}
@@ -836,11 +894,11 @@ export default function DeckWorkshop(props: DeckWorkshopProps): ReactElement {
           onNewTrio={newTrio}
           patch={patch}
         />
-        <main ref={mainRef} className="ws-main">
+        <div ref={mainRef} className="ws-main">
           {main}
-        </main>
+        </div>
       </div>
-      <UndoToast held={held} onUndo={undoDeletion} />
+      <UndoToast held={held} onUndo={undoDeletion} onSend={sendNow} />
     </WorkshopFrame>
   );
 }

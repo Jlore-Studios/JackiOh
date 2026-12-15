@@ -15,7 +15,7 @@ import {
 } from "../net/auth.ts";
 import { announceAccountChange } from "../net/gate.ts";
 import { readSession, writeSession, type Session } from "../net/session.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import CodeField from "./CodeField.tsx";
 import { TOTP_CODE_FORMAT } from "./codeInput.ts";
@@ -197,7 +197,9 @@ function TwoStepPanel({ token }: { token: string }): ReactElement {
       {phase.kind === "enrolling" ? (
         <form className="form-card account-two-step__form" onSubmit={confirm} noValidate>
           <p>
-            {t("Scan this code with an authenticator app (such as Google Authenticator, 1Password or Authy), or type the key into it by hand. Then type the 6-digit code it shows.")}
+            {t("Scan this code with an authenticator app (such as Google Authenticator, 1Password or Authy), or type the key into it by hand. Then type the {count}-digit code it shows.", {
+              count: formatNumber(TOTP_CODE_FORMAT.length),
+            })}
           </p>
           {phase.enrolment.qrCode !== null ? (
             <img

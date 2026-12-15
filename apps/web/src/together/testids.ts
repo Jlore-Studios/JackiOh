@@ -65,7 +65,8 @@ export const togetherTestid = {
   sharedRow: "together-shared-row",
   sharedOpen: "together-shared-open",
   noShared: "together-no-shared",
-  /** #1568: a failed shared list offers Try again beside the alert. */
+  /** #1568: a failed shared list offers Try again. */
+  sharedError: "together-shared-error",
   sharedRetry: "together-shared-retry",
   friendsError: "together-friends-error",
   friendsRetry: "together-friends-retry",
@@ -141,6 +142,9 @@ export const challengeToastTestid = {
   /** R767: `/play` with the room's code filled in, after a refused join. */
   lobby: "challenge-toast-lobby",
   error: "challenge-toast-error",
+  /** R1831000: the decks would not read: the notice, and its Try again. */
+  decksFailed: "challenge-toast-decks-failed",
+  decksRetry: "challenge-toast-decks-retry",
   /** R3729002: sends the toast away; the challenge stays in the inbox until it is answered or lapses. */
   later: "challenge-toast-later",
 } as const;

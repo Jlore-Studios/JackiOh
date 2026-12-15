@@ -473,8 +473,9 @@ holds to it.
     reviews only, and the status issue says so with when it can start again
     (`providers.StartReason`, `providers.FreesAt`).
   - **Room for the run** (#5337). A run starts only where its 5-hour window has what its kind spends
-    before the reset (`run_costs`: a hard plan 22% of a window over 25 minutes, a hard build 16%
-    over 96, a review 4 to 6%, a survey 25% over 13 plus 7% for each suggestion it asks for); one that would outlast the window needs only
+    before the reset (`run_costs`: a hard plan 12% of a window over 21 minutes, a hard build 9%
+    over 83, a review 4 to 6%, a survey 8.3% over 8 plus 3.7% for each suggestion it asks for, the
+    hard plan, hard build and survey from the usage issue's figures of 2026-12-14); one that would outlast the window needs only
     what it spends before the reset, at an even rate (`providers.Unfit`, `plan.Fits`). An item whose
     owner cannot fit it yet waits for it (`providers.FitsAt`, within `hold_minutes`); `--force`
     starts regardless. [The usage issue](#the-usage-issue) suggests new costs.
@@ -1379,10 +1380,10 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
    counts), the owners' choice on #6051, and then on excess compute alone
    (`plan.SurveyProvider`, `plan.SurveyExcess`, `plan.SurveyCount`, `providers.SurveyRoom`): on a
    strong seat, by the load balancer's order, in a 5-hour window that holds a survey of one
-   suggestion (`run_costs.suggest`: `any`, 25%, the survey itself, plus `each`, 7%, a suggestion and
+   suggestion (`run_costs.suggest`: `any`, 8.3%, the survey itself, plus `each`, 3.7%, a suggestion and
    its judging) plus, while the queue holds work the planner may start (`plan.Queued`: not `human`,
    `tracking` or waiting for another issue), `suggestions.work_reserve` (half) of the dearest run that
-   work could still need there (a hard plan's 22%), with its week at or under its even pace plus
+   work could still need there (a hard plan's 12%), with its week at or under its even pace plus
    `WeekPaceSlack` (5 points). Work on hold reserves nothing: it waits for a person, not the window.
    The survey then asks for as many suggestions as the rest of that room holds, at most
    `suggestions.per_survey` (4); one on `survey_on` asks for all 4. A forced one (`/harness suggest
@@ -1417,8 +1418,8 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
    - a builder session on the builder's model (`claude --model sonnet --effort xhigh`, say) that can
      read, edit and run commands;
    - the checks from `.harness/config.json`, any also red on untouched `main` marked not this
-     change's fault: `cargo fmt --check`, `cargo clippy`, the `cargo jackioh` catalog, patches and
-     spec checks, the cargo tests, and the web's unit tests the change can affect (`vitest run
+     change's fault: `cargo fmt --check`, `cargo clippy`, the `cargo jackioh` catalog, patches,
+     spec and comment-density checks (`comments check`, the ratchet CI's tools tests hold), the cargo tests, and the web's unit tests the change can affect (`vitest run
      --project web --changed origin/main`, after the WASM build, without the daily audio, fx and
      asset tests). A check with a `scope` runs what CI would run for the change (#6045,
      [`go/internal/gates/scope.go`](go/internal/gates/scope.go)): `scripts/ci-scope.sh` prints the

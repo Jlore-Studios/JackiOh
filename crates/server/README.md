@@ -391,8 +391,8 @@ takes the seat and the first is closed with `SEAT_TAKEN_CLOSE_CODE` (4412, R3767
 reconnects on; a watcher's replacement stays 1000. A socket already closed when it reaches a seat
 (`/ws/match` or `/ws/duos`) takes none — the seat keeps what it held and no other socket is closed —
 and one that drops while it is being seated starts the seat's grace like any other drop (R744, R3767000). The token comes from an offered
-`jackioh.bearer.` subprotocol, its UTF-8 in base64url without padding (R1379000; `?token=` only when
-none is offered, for the previous day's client); only `jackioh.v1` is echoed, and `/ws/duos`,
+`jackioh.bearer.` subprotocol, its UTF-8 in base64url without padding (R1379000; a `?token=` in the
+address is never read, #7257); only `jackioh.v1` is echoed, and `/ws/duos`,
 `/ws/watch` and `/ws/social` read the token the same way. The message union is `actor/protocol.rs`:
 the client sends `hello` and `action`, the server sends `hello`, `view`, `ack`, `error`, `prompt` and
 `clock` (a seat's `view` carries `forecast`, the engine's forecast of that seat's attacks, R3477000; a
@@ -1747,6 +1747,18 @@ rows. Only lobby-invite inserts pay to write it, and its build holds writes to `
 `tests/sql/01_schema_invariants.sql` CHECK 32 holds the index to its shape and the read's plan to a seek on
 `subject`, and `tests/store/notifications_plans.rs` holds the read's generic plan to the same seek.
 
+Migration 0116 only adds `quest_grants_profile_change_reason_at_idx` (#7237), `(profile_id, change, reason,
+at)`, for the count of the day's quest replaces (`economy::store::QUESTS_REMOVED_COUNT_SQL`, from
+`replaces_left`, which `GET /api/quests` and every replace ask; R2210000). `quest_grants` had only
+`(profile_id, id)` (0045), so that count read every quest row the account ever wrote, each game's `progressed`
+rows among them, and filtered by change, reason and day. The three equalities lead and `at` comes last, so both
+of the day's bounds are a range of the index. It is not partial on `change = 'removed'`: the query binds change
+and reason, and a generic plan cannot prove a partial index's predicate from a bind, as 0098's daily pay indexes
+are not. `quest_grants_profile_idx` stays for the reads in `id` order. Its build holds writes to `quest_grants`
+(no `concurrently`, as 0115). `tests/sql/01_schema_invariants.sql` CHECK 33 holds the index to its shape and the
+count's plan to both day bounds in its `Index Cond`, and `tests/store/quest_plans.rs` holds the count's generic
+plan to the same.
+
 ## Tests
 
 ```
@@ -1809,9 +1821,8 @@ the card and deck slot cosmetics, the full arts and the portraits, the registry 
   states a number (CLAUDE.md rule 9).
 - Logs are `tracing` JSON lines to stdout with stable `event` names (`server.listening`,
   `api.forwarded_for`, `match.fold.errors`, `game.record.failed`, …).
-- A socket's address carries no secret in a log: no line holds a request's query. The `?token=` fallback
-  (R1379000) logs `ws.upgrade.query_token` with the path alone, one line per use, which counts what is left
-  of the previous client (#4017).
+- A socket's address carries no secret in a log: no line holds a request's query (#4017), and the server
+  reads no credential from it (R1379000, #7257).
 - Anything the spec does not decide is marked `// NOT IN SPEC:` where it is decided.
 - Symmetric encryption is an AEAD (AES-GCM or ChaCha20-Poly1305, through `ring`), never CBC or another
   bare block mode, whose padding errors decrypt a ciphertext byte by byte; today Web Push's

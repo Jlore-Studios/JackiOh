@@ -2,12 +2,13 @@
 //! not offer when its own earlier step drew a card that is another card there (each world shuffles the
 //! seat's library) or rolled otherwise (each has its own seed). `replay_line` reports that cut, `decide`
 //! counts it in `SearchStats.replaysCut`, and with `AI_SEARCH.replay_fill_steps` above 0 the replay plays
-//! that world's turn on greedily (`ReplayFill`) instead of ending it at the cut.
+//! that world's turn on greedily (`ReplayFill`) instead of ending it at the cut. R7236000 (#7236): a step
+//! the world does offer but the counter cannot pay the surcharge of leaves the replay unscored (`None`).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, act, ai_options, budget_counter, det, ids, js};
+use super::support::{AI, HUMAN, act, ai_options, budget_counter, det, ids, js};
 
 const STOCKPILE: &str = "core-005";
 const VANILLA: &str = "core-008";
@@ -221,4 +222,99 @@ fn r4447000_a_counter_that_runs_out_mid_fill_ends_the_replay_as_before() {
     let exact = create_node_counter(n, None);
     assert_eq!(replay_line(&b, AI, &line, &exact, None, Prices::NONE, FILL), None);
     assert!(replayed(&b, &line, FILL).1 > n);
+}
+
+// R7236000 (#7236): a finalist's replay that cannot pay a step's surcharge leaves that world unscored
+
+const MY_PAWN: &str = "core-096";
+
+/// The id of the AI's first card of `def_id` in hand.
+fn held(state: &GameState, def_id: &str) -> String {
+    state.players[AI]
+        .hand
+        .iter()
+        .find(|card| card.def_id == def_id)
+        .map(|card| card.id.clone())
+        .unwrap_or_else(|| panic!("{def_id} is not in hand"))
+}
+
+/// Replays `line` on a counter of `nodes`, which must refuse its first step's `surcharge`; the guards
+/// fail if the surcharge was retuned or the step is not offered (`budget_counter()` replays it whole).
+fn short_of_surcharge(world: &GameState, line: &[ActionBody], surcharge: i32) {
+    let surcharge = usize::try_from(surcharge).unwrap_or_else(|_| panic!("a negative surcharge"));
+    assert_eq!(surcharge_nodes(world, AI, &line[0]), surcharge);
+    let (whole, _) = replayed(world, line, ReplayFill::OFF);
+    assert!(!whole.cut, "the world does not offer the line's first step");
+    for fill in [ReplayFill::OFF, FILL] {
+        let short = create_node_counter(surcharge, None);
+        assert_eq!(
+            replay_line(world, AI, line, &short, None, Prices::NONE, fill),
+            None,
+            "a replay short of the surcharge was scored"
+        );
+        assert!(
+            short.used() < short.limit(),
+            "the refusal drained the counter: {} of {}",
+            short.used(),
+            short.limit()
+        );
+    }
+}
+
+/// R7236000: a line opening with Zephrys's play, on a counter short of `expensive_def_nodes`, is left
+/// unscored (`None`), not scored as the turn that held Zephrys and did nothing.
+#[test]
+fn r7236000_a_replay_short_of_zephryss_surcharge_is_left_unscored() {
+    let world = draw_turn(&[ZEPHRYS]);
+    let line = vec![play_instance(&world, &held(&world, ZEPHRYS))];
+    short_of_surcharge(&world, &line, AI_SEARCH.expensive_def_nodes);
+}
+
+/// R7236000: a lethal attack into an armed My Pawn, on a counter short of `ai_turn_trap_nodes`, is left
+/// unscored. The scene is not determinized: a world resamples the face-down backrow (R762).
+#[test]
+fn r7236000_a_replay_short_of_my_pawns_surcharge_is_left_unscored() {
+    jackioh_cards::register_all();
+    let world = scenario(json!({
+        "seed": "replay-fill-my-pawn",
+        "active": "p1",
+        "turn": 5,
+        "p1": { "field": [VANILLA], "library": ["core-011", "core-003"] },
+        "p2": { "backrow": [MY_PAWN], "health": 4, "library": ["core-008", "core-011"] },
+    }))
+    .state()
+    .clone();
+    let attack = candidate_actions(&world, AI, Prices::NONE)
+        .into_iter()
+        .find(|action| {
+            matches!(action, ActionBody::Attack { target_id, .. } if *target_id == format!("hero-{}", HUMAN.as_str()))
+        })
+        .unwrap_or_else(|| panic!("the 4/4 has no attack on the face"));
+    short_of_surcharge(&world, &[attack], AI_SEARCH.ai_turn_trap_nodes);
+}
+
+/// R7236000: a step the engine itself refuses on that world (here The Coin's script panics, which
+/// `simulate` catches) still ends the line where it stopped, scored: The Coin is still in hand.
+#[test]
+fn r7236000_an_engine_refusal_still_ends_the_replay_scored() {
+    jackioh_cards::register_all();
+    let world = scenario(json!({
+        "seed": "replay-fill-coin",
+        "active": "p1",
+        "turn": 5,
+        "p1": { "hand": [COIN_DEF_ID, "core-011"], "mana": 1, "library": ["core-011", "core-003"] },
+        "p2": { "library": ["core-008", "core-011"] },
+    }))
+    .state()
+    .clone();
+    super::sim_panics::install_panicking_coin();
+    let coin = held(&world, COIN_DEF_ID);
+    let line = vec![play_instance(&world, &coin)];
+    assert_eq!(surcharge_nodes(&world, AI, &line[0]), 0);
+    let (replay, _) = replayed(&world, &line, ReplayFill::OFF);
+    assert!(!replay.cut, "the world does not offer The Coin's play");
+    assert!(
+        replay.closed.players[AI].hand.iter().any(|card| card.id == coin),
+        "the refused Coin left the hand"
+    );
 }

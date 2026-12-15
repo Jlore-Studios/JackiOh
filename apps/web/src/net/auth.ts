@@ -9,6 +9,7 @@ import {
 } from "@jackioh/server-config";
 import { claimsOf } from "../auth/claims.ts";
 import { challengeForRequest, forgetVerifier, storedVerifiers, type PkceChallenge, type PkceFlow } from "../auth/pkce.ts";
+import { formatNumber } from "../i18n/i18n.ts";
 import { ApiRequestError, apiRequest } from "./api.ts";
 import { paths, stripTrailingSlashes } from "./navigate.ts";
 import {
@@ -117,7 +118,9 @@ export const AUTH_MESSAGES: Readonly<Record<AuthFailure, string>> = {
   service: "The sign-in service had a problem. Try again in a minute.",
   unconfigured: AUTH_UNCONFIGURED_MESSAGE,
   codeInvalid: "That code didn't work. Check the newest email we sent, or ask for a new code.",
-  mfaCodeInvalid: "That code didn't match. Type the 6-digit code your authenticator app shows now.",
+  // The code's length is the server's `TOTP_CODE_FORMAT.length` (rule 9): the sentence is filled here,
+  // and the `{count}` key it matches translates it (R711000).
+  mfaCodeInvalid: `That code didn't match. Type the ${formatNumber(TOTP_CODE_FORMAT.length)}-digit code your authenticator app shows now.`,
   mfaUnavailable: "Two-step sign-in isn't available on this site right now.",
   oauthUnavailable: "That sign-in option doesn't work in this browser. Sign in with your email instead.",
   oauthFailed: "Signing in with that account didn't finish. Try again, or sign in with your email.",
@@ -200,7 +203,7 @@ export const AUTH_NOTICES: Readonly<{
   emailCodeSent:
     `If that address has a confirmed account, an email with a sign-in link and a code is on its way. ` +
     `Open the link in this browser, or type the code below. ${MAIL_INTERVAL_NOTE}`,
-  mfaRequired: "This account uses two-step sign-in. Type the 6-digit code your authenticator app shows.",
+  mfaRequired: `This account uses two-step sign-in. Type the ${formatNumber(TOTP_CODE_FORMAT.length)}-digit code your authenticator app shows.`,
   mfaEnrolled: "Two-step sign-in is on. Signing in from now on asks for a code from your authenticator app.",
   mfaRemoved: "Two-step sign-in is off. Signing in asks only for your email and password again.",
   // R6985000: the device refused the session, so a reload would sign the player out.

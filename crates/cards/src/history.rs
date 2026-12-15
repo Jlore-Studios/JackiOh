@@ -1876,6 +1876,17 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:eternal-return-shuffles-back-an-earlier-eternal-return",
         crate::scripts::infinite_assault::c120_eternal_return::script_kept_5874,
     ),
+    // #7249 (R783005).
+    (
+        crate::scripts::infinite_assault::c180_scraped_profile::ID,
+        "fragment:plagiarism-bot-and-scraped-profile-answer-a-cloaked-set-as",
+        crate::scripts::infinite_assault::c180_scraped_profile::script_kept_7249,
+    ),
+    (
+        crate::scripts::infinite_assault::c181_plagiarism_bot::ID,
+        "fragment:plagiarism-bot-and-scraped-profile-answer-a-cloaked-set-as",
+        crate::scripts::infinite_assault::c181_plagiarism_bot::script_kept_7249,
+    ),
     // #5475 (R5475000).
     (
         crate::scripts::infinite_assault::c141_logic_bomb::ID,
@@ -1938,7 +1949,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     (
         c109_xxfreshjack::ID,
         "fragment:xxfreshjack-reads-the-busted-complexity-level",
-        c109_xxfreshjack::script_v0_6_6h,
+        c109_xxfreshjack::script_before_5559,
     ),
     // #5560 (R5560000): the seven random fuses before they drew only their pools' simplest cards, each
     // kept until the fragment that ships the change does (R4779000).
@@ -2441,6 +2452,78 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         crate::scripts::stinkyscape_plus::c157_phantom_shipyard::ID,
         "fragment:stinkyscape-balance-changes-ii",
         phantom_shipyard_before_6510,
+    ),
+    // #7203 (R767000), R7203002, R7203003, R7203004.
+    (
+        crate::scripts::felinors_vs_humans::c083_maomao::ID,
+        "fragment:stinkyscape-balance-changes-iii",
+        crate::scripts::felinors_vs_humans::c083_maomao::script_before_7203,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c153_noxious_rounds::ID,
+        "fragment:stinkyscape-balance-changes-iii",
+        crate::scripts::stinkyscape_plus::c153_noxious_rounds::script_before_7203,
+    ),
+    (
+        crate::scripts::stinkyscape::c053_flak_v3::ID,
+        "fragment:stinkyscape-balance-changes-iii",
+        crate::scripts::stinkyscape::c053_flak_v3::script_before_7203,
+    ),
+    (
+        crate::scripts::stinkyscape::c057_flak_v4::ID,
+        "fragment:stinkyscape-balance-changes-iii",
+        crate::scripts::stinkyscape::c057_flak_v4::script_before_7203,
+    ),
+    (
+        crate::scripts::stinkyscape::c061_flak_v5::ID,
+        "fragment:stinkyscape-balance-changes-iii",
+        crate::scripts::stinkyscape::c061_flak_v5::script_before_7203,
+    ),
+    (
+        crate::scripts::core::c091_fed_fauci::ID,
+        "fragment:stinkyscape-balance-changes-iii",
+        crate::scripts::core::c091_fed_fauci::script_before_7203,
+    ),
+    // #7203's second part (R767000), R7203006 to R7203012.
+    (
+        crate::scripts::stinkyscape::c089_spice::ID,
+        "fragment:stinkyscape-balance-changes-iii-part-2",
+        crate::scripts::stinkyscape::c089_spice::script_before_7203,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c093_twin_tyrant::ID,
+        "fragment:stinkyscape-balance-changes-iii-part-2",
+        crate::scripts::felinors_vs_humans::c093_twin_tyrant::script_before_7203,
+    ),
+    (
+        crate::scripts::core::c095_call_to_chaos::ID,
+        "fragment:stinkyscape-balance-changes-iii-part-2",
+        crate::scripts::core::c095_call_to_chaos::script_before_7203,
+    ),
+    (
+        crate::scripts::stinkyscape::c173_abandoned_spice_tower::ID,
+        "fragment:stinkyscape-balance-changes-iii-part-2",
+        crate::scripts::stinkyscape::c173_abandoned_spice_tower::script_before_7203,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c097_selective_enrollment::ID,
+        "fragment:stinkyscape-balance-changes-iii-part-2",
+        crate::scripts::stinkyscape_plus::c097_selective_enrollment::script_before_7203,
+    ),
+    (
+        crate::scripts::core::c052_silly_silas::ID,
+        "fragment:stinkyscape-balance-changes-iii-part-2",
+        crate::scripts::core::c052_silly_silas::script_before_7203,
+    ),
+    (
+        crate::scripts::stinkyscape_plus_plus::c015_strip_miner_mk4::ID,
+        "fragment:stinkyscape-balance-changes-iii-part-2",
+        crate::scripts::stinkyscape_plus_plus::c015_strip_miner_mk4::script_before_7203,
+    ),
+    (
+        crate::scripts::stinkyscape_plus_plus::c016_strip_miner_mk5::ID,
+        "fragment:stinkyscape-balance-changes-iii-part-2",
+        crate::scripts::stinkyscape_plus_plus::c016_strip_miner_mk5::script_before_7203,
     ),
 ];
 

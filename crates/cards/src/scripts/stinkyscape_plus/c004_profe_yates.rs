@@ -8,10 +8,6 @@
 //! `script_v0_6_6h` an any-permanent exile plus three Activates (R3996000, R1751000, R3567003,
 //! R3567004, R3567002); `script_v0_6_5b` the named exile (`exile_named`, R3567000) and one remembered
 //! Activate (R3567002).
-//!
-//! *{Spawn voiceline: Every pack needs an alpha I don't see anyone else stepping up}*
-//! *{Attack voiceline: a mouse once bit my sister}*
-//! *{Death voiceline: I will not see the Northern Lights again}*
 
 use jackioh_engine::preview::is_face_down;
 use jackioh_engine::prelude::*;

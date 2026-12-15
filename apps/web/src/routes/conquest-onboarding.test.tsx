@@ -7,7 +7,9 @@ import { fileURLToPath } from "node:url";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { LOADOUT_DECKS } from "@jackioh/engine/config";
 import { SERIES_MAX_GAMES, SERIES_PICK_SECONDS, SERIES_WINS_NEEDED } from "@jackioh/server-config";
+import { formatNumber } from "../i18n/i18n.ts";
 import type { CatalogSnapshot, Collection } from "@jackioh/validator";
 import { TRIO_L4_HINT } from "../game/deckbuilder/testids.ts";
 import TrioEditor from "../game/deckbuilder/TrioEditor.tsx";
@@ -301,6 +303,7 @@ describe("Conquest first-series walkthrough and onboarding", () => {
     const l4Hint = screen.getByTestId(TRIO_L4_HINT);
     expect(l4Hint).toBeInTheDocument();
     expect(l4Hint).toHaveTextContent(conquestText("trioL4Hint"));
+    expect(l4Hint).toHaveTextContent(`${formatNumber(LOADOUT_DECKS)} decks with no card in common`);
     expect(l4Hint).toHaveTextContent("each card can be in only one of them");
     expect(l4Hint).not.toHaveTextContent("Rule L4");
   });

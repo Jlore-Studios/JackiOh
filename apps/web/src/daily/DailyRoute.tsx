@@ -10,11 +10,11 @@ import { useEffect, useRef, useState, type ReactElement } from "react";
 
 import type { PortraitId } from "@jackioh/shared";
 
-import { AccountError } from "../auth/AccountError.tsx";
 import Username from "../auth/Username.tsx";
 import { PortraitArt } from "../emotes/PortraitArt.tsx";
 import { portraitDefs } from "../emotes/portraits.ts";
 import { EmptyState } from "../empty/EmptyState.tsx";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { Dialog } from "../game/Dialog.tsx";
 import { useVisibleNow } from "../game/visibleNow.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
@@ -298,9 +298,9 @@ export default function DailyRoute(): ReactElement {
         <div className="daily-panel">
           {list.kind === "loading" ? <Skeleton variant="rows" label={t("Loading your daily games…")} /> : null}
           {list.kind === "failed" ? (
-            <AccountError
-              message={list.message}
-              retryAfterMs={list.retryAfterMs}
+            <LoadFailed
+              what={t("Your daily games didn't load.")}
+              failure={list}
               onRetry={reload}
               testId={dailyTestid.listError}
               retryTestId={dailyTestid.listRetry}

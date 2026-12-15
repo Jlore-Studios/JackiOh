@@ -37,6 +37,7 @@ import {
   OFFLINE_UNKEPT_MESSAGE,
   RESTORE_OFFLINE_MESSAGE,
   RESTORE_UNSAVED_MESSAGE,
+  STALE_CATALOG_MESSAGE,
   UNTITLED_DECK,
   UNTITLED_TRIO,
   browserStorage,
@@ -870,6 +871,129 @@ describe("refusals", () => {
     expect(server.decks.has(id)).toBe(true);
     expect(store.getSnapshot().status.state).toBe("saved");
   });
+
+  it("R192 a rate limit's stated wait holds the next pass back", async () => {
+    const server = fakeServer();
+    const clock = manualClock();
+    const store = open({ api: server.api, clock });
+    const id = store.createDeck({ name: "Aggro" }) ?? "";
+    const message = "Slow down.";
+    const wait = RETRY_MS * 4;
+    server.state.refusals.set(
+      id,
+      new ApiRequestError(429, { code: "rate_limited", message, details: { retryAfterMs: wait } }),
+    );
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+    const retryAt = 1_000 + DECK_AUTOSAVE_DEBOUNCE_MS + wait;
+    expect(store.getSnapshot().status).toEqual({ state: "error", message, retryAt });
+
+    await clock.advance(RETRY_MS);
+    expect(server.calls, "the fixed retry delay does not send before the stated wait").toHaveLength(1);
+    expect(store.getSnapshot().status).toEqual({ state: "error", message, retryAt });
+
+    server.state.refusals.delete(id);
+    await clock.advance(wait - RETRY_MS);
+    expect(server.decks.has(id)).toBe(true);
+    expect(store.getSnapshot().status).toEqual({ state: "saved", message: null });
+  });
+
+  it("R192 a rate limit with no stated wait is tried again after the retry delay", async () => {
+    const server = fakeServer();
+    const clock = manualClock();
+    const store = open({ api: server.api, clock });
+    const id = store.createDeck({ name: "Aggro" }) ?? "";
+    server.state.refusals.set(id, new ApiRequestError(429, { code: "rate_limited", message: "Slow down." }));
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+    expect(store.getSnapshot().status).toEqual({ state: "error", message: "Slow down." });
+
+    server.state.refusals.delete(id);
+    await clock.advance(RETRY_MS);
+    expect(server.decks.has(id)).toBe(true);
+    expect(store.getSnapshot().status).toEqual({ state: "saved", message: null });
+  });
+
+  it("R192 a 429 refusal of another code keeps the fixed retry delay", async () => {
+    const server = fakeServer();
+    const clock = manualClock();
+    const store = open({ api: server.api, clock });
+    const id = store.createDeck({ name: "Aggro" }) ?? "";
+    server.state.refusals.set(
+      id,
+      new ApiRequestError(429, { code: "too_many_requests", message: "Slow down.", details: { retryAfterMs: RETRY_MS * 4 } }),
+    );
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+    expect(store.getSnapshot().status).toEqual({ state: "error", message: "Slow down." });
+
+    server.state.refusals.delete(id);
+    await clock.advance(RETRY_MS);
+    expect(server.decks.has(id)).toBe(true);
+    expect(store.getSnapshot().status).toEqual({ state: "saved", message: null });
+  });
+
+  it("R192 a stated wait shorter than the retry delay waits the retry delay", async () => {
+    const server = fakeServer();
+    const clock = manualClock();
+    const store = open({ api: server.api, clock });
+    const id = store.createDeck({ name: "Aggro" }) ?? "";
+    server.state.refusals.set(
+      id,
+      new ApiRequestError(429, { code: "rate_limited", message: "Slow down.", details: { retryAfterMs: 1_000 } }),
+    );
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+    const retryAt = 1_000 + DECK_AUTOSAVE_DEBOUNCE_MS + RETRY_MS;
+    expect(store.getSnapshot().status).toEqual({ state: "error", message: "Slow down.", retryAt });
+
+    await clock.advance(1_000);
+    expect(server.calls, "a short wait does not send early").toHaveLength(1);
+
+    server.state.refusals.delete(id);
+    await clock.advance(RETRY_MS - 1_000);
+    expect(server.decks.has(id)).toBe(true);
+    expect(store.getSnapshot().status).toEqual({ state: "saved", message: null });
+  });
+
+  it("R192 other transient failures keep the fixed retry even when they name a wait", async () => {
+    for (const refusal of [
+      new ApiRequestError(503, { code: "unavailable", message: "The server is waking up.", details: { retryAfterMs: RETRY_MS * 4 } }),
+      new ApiRequestError(401, { code: "unauthorized", message: "Renewing the session.", details: { retryAfterMs: RETRY_MS * 4 } }),
+    ]) {
+      const server = fakeServer();
+      const clock = manualClock();
+      const store = open({ api: server.api, clock });
+      const id = store.createDeck({ name: "Aggro" }) ?? "";
+      server.state.refusals.set(id, refusal);
+      await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+      expect(store.getSnapshot().status).toEqual({ state: "error", message: refusal.message });
+
+      server.state.refusals.delete(id);
+      await clock.advance(RETRY_MS);
+      expect(server.decks.has(id)).toBe(true);
+      expect(store.getSnapshot().status).toEqual({ state: "saved", message: null });
+    }
+  });
+
+  it("R192 an edit during the wait is sent in the next pass", async () => {
+    const server = fakeServer();
+    const clock = manualClock();
+    const store = open({ api: server.api, clock });
+    const id = store.createDeck({ name: "Aggro" }) ?? "";
+    const wait = RETRY_MS * 4;
+    server.state.refusals.set(
+      id,
+      new ApiRequestError(429, { code: "rate_limited", message: "Slow down.", details: { retryAfterMs: wait } }),
+    );
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+    expect(store.getSnapshot().status.state).toBe("error");
+
+    store.updateDeck(id, { name: "Aggro 2" });
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+    expect(server.calls, "the edit goes at once and is refused again, re-arming the wait").toHaveLength(2);
+
+    server.state.refusals.delete(id);
+    await clock.advance(wait);
+    expect(server.decks.get(id)?.name).toBe("Aggro 2");
+    expect(store.getSnapshot().status).toEqual({ state: "saved", message: null });
+  });
 });
 
 describe("one request a pass (R3212001)", () => {
@@ -1393,13 +1517,16 @@ describe("a deck's kept versions (R2100000)", () => {
     const stale = "This page is out of date. Reload it to keep building.";
     server.state.refusals.set("d1", new ApiRequestError(409, { code: "update_required", message: stale }));
     expect(await store.restoreDeckVersion("d1", "v1")).toEqual({ ok: false, message: stale });
+    // #7340: the refused restore found the catalog moved, so the workshop is stale from here on.
+    expect(store.getSnapshot().staleCatalog).toBe(true);
+    expect(store.getSnapshot().status.state).toBe("stale");
+    server.state.refusals.delete("d1");
     // A deck this device does not hold is never asked about.
     expect(await store.restoreDeckVersion("gone", "v1")).toEqual({ ok: false, message: "There is no such deck." });
 
     expect(server.calls.map((call) => call.op)).toEqual(["restoreDeckVersion", "restoreDeckVersion", "restoreDeckVersion"]);
     expect(store.getSnapshot().decks[0]).toMatchObject({ name: "Aggro", cards: AGGRO });
     expect(server.versions.get("d1")).toEqual(kept());
-    expect(store.getSnapshot().status.state).toBe("saved");
   });
 
   it("R2100000 the history is read from the server, and offline says so", async () => {
@@ -1478,6 +1605,91 @@ describe("the catalog a deck was last saved under (R2097000)", () => {
     const bare = parseMirror(storage.getItem(mirrorKey(PROFILE)));
     expect(bare?.decks[0]?.item).toBeDefined();
     expect("catalogVersion" in (bare?.decks[0]?.item ?? {})).toBe(false);
+  });
+});
+
+describe("R7340000 a stale catalog (#7340)", () => {
+  const PATCH_VERSION = "patch-2-catalog";
+
+  function staleServer(decks: SavedDeck[] = [], trios: SavedTrio[] = []): DecksResponse {
+    return { ...response(decks, trios), catalogVersion: PATCH_VERSION };
+  }
+
+  it("R7340000 a server version newer than the client's marks the store stale before any save", async () => {
+    const server = fakeServer();
+    const clock = manualClock();
+    const storage = memoryStorage();
+    const store = open({ api: server.api, clock, storage, server: staleServer() });
+
+    expect(store.getSnapshot().staleCatalog).toBe(true);
+    expect(store.getSnapshot().status).toEqual({ state: "stale", message: STALE_CATALOG_MESSAGE });
+
+    const id = store.createDeck({ name: "After the patch" }) ?? "";
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS + RETRY_MS);
+    expect(server.batches, "a stale store sends nothing").toHaveLength(0);
+    expect(clock.pending(), "a stale store schedules no retry").toBe(0);
+    expect(store.getSnapshot().staleCatalog).toBe(true);
+    expect(store.getSnapshot().unsynced.has(id)).toBe(true);
+    expect(parseMirror(storage.getItem(mirrorKey(PROFILE)))?.decks.map((entry) => entry.item.id)).toContain(id);
+  });
+
+  it("R7340000 a per-item 409 update_required marks the store stale and schedules no retry", async () => {
+    const server = fakeServer();
+    const clock = manualClock();
+    const initial = response([savedDeck("d1", "Aggro", [], 1)]);
+    for (const deck of initial.decks) server.decks.set(deck.id, { name: deck.name, cards: deck.cards, catalogVersion: CATALOG_VERSION });
+    const store = open({ api: server.api, clock, server: initial });
+    const fresh = store.createDeck({ name: "Fresh" }) ?? "";
+    const kept = store.createDeck({ name: "Fits" }) ?? "";
+    const message = "Update required.";
+    server.state.refusals.set(fresh, new ApiRequestError(409, { code: "update_required", message }));
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+
+    const snapshot = store.getSnapshot();
+    expect(snapshot.staleCatalog).toBe(true);
+    expect(snapshot.status).toEqual({ state: "stale", message: STALE_CATALOG_MESSAGE });
+    expect(snapshot.refused.has(fresh), "the raw server sentence is not kept").toBe(false);
+    expect(server.decks.has(kept), "the rest of the request still lands").toBe(true);
+    expect(server.batches).toHaveLength(1);
+    await clock.advance(RETRY_MS * 2);
+    expect(server.batches, "a stale store never retries").toHaveLength(1);
+    expect(clock.pending(), "a stale store schedules no retry").toBe(0);
+  });
+
+  it("R7340000 a whole-request 409 update_required marks the store stale instead of transient", async () => {
+    const server = fakeServer();
+    const clock = manualClock();
+    const message = "Update required.";
+    const refusing = {
+      ...server.api,
+      syncDecks: async (): Promise<never> => {
+        throw new ApiRequestError(409, { code: "update_required", message });
+      },
+    };
+    const store = open({ api: refusing, clock, server: response() });
+    store.createDeck({ name: "Aggro" });
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+
+    expect(store.getSnapshot().staleCatalog).toBe(true);
+    expect(store.getSnapshot().status).toEqual({ state: "stale", message: STALE_CATALOG_MESSAGE });
+    expect(clock.pending(), "no retry is scheduled").toBe(0);
+    await clock.advance(RETRY_MS * 2);
+    expect(store.getSnapshot().staleCatalog).toBe(true);
+  });
+
+  it("R7340000 other 409s still refuse without a reload prompt", async () => {
+    const server = fakeServer();
+    const clock = manualClock();
+    const store = open({ api: server.api, clock });
+    const id = store.createDeck({ name: "Aggro" }) ?? "";
+    const message = "You already have 10 decks. Delete one first.";
+    server.state.refusals.set(id, new ApiRequestError(409, { code: "conflict", message, details: { limit: MAX_SAVED_DECKS } }));
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+
+    const snapshot = store.getSnapshot();
+    expect(snapshot.staleCatalog).toBe(false);
+    expect(snapshot.status).toEqual({ state: "error", message });
+    expect(snapshot.refused.get(id)).toBe(message);
   });
 });
 

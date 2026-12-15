@@ -280,6 +280,59 @@ describe("#6028 Pipeline", () => {
     expect(within(alert).getByRole("link")).toHaveAttribute("href", "https://github.com/Jlore-Studios/JackiOh/issues/40");
   });
 
+  it("#6012 shows whether the bot's token passed its last daily check, and red with its last pass when refused", async () => {
+    await openPipeline();
+    const token = screen.getByTestId(testids.pipelineToken);
+    expect(token.dataset["state"]).toBe("accepted");
+    expect(token).toHaveTextContent(`Accepted ${when(AT - 2 * 3_600_000)}`);
+    expect(within(token).getByRole("link")).toHaveAttribute("href", "https://github.com/Jlore-Studios/JackiOh/actions/runs/50");
+    expect(token).not.toHaveClass("error");
+  });
+
+  it("#6012 names a refusal and when the token last passed, or that no run checked it", async () => {
+    const run = "https://github.com/Jlore-Studios/JackiOh/actions/runs";
+    const refused = { accepted: false, at: AT - 3_600_000, url: `${run}/51` };
+    const passed = { accepted: true, at: AT - 25 * 3_600_000, url: `${run}/49` };
+    const opened = open({ "GET /api/admin/pipeline": { body: { ...PIPELINE, botToken: { available: true, value: { latest: refused, lastAccepted: passed } } } } });
+    await loadedOverview();
+    await openTab(opened.user, "pipeline");
+    const token = await screen.findByTestId(testids.pipelineToken);
+    expect(token.dataset["state"]).toBe("refused");
+    expect(token).toHaveClass("error");
+    expect(token).toHaveTextContent(`Refused ${when(AT - 3_600_000)}; last accepted ${when(AT - 25 * 3_600_000)}`);
+    expect(within(token).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([`${run}/51`, `${run}/49`]);
+    cleanup();
+
+    const none = open({ "GET /api/admin/pipeline": { body: { ...PIPELINE, botToken: { available: true, value: { latest: null, lastAccepted: null } } } } });
+    await loadedOverview();
+    await openTab(none.user, "pipeline");
+    expect((await screen.findByTestId(testids.pipelineToken)).dataset["state"]).toBe("unchecked");
+  });
+
+  it("#6077 shows each super run on staging as its line, red where the gating half failed", async () => {
+    await openPipeline();
+    const lines = screen.getAllByTestId(testids.pipelineSuperLine);
+    expect(lines.map((line) => line.dataset["gating"])).toEqual(["not run", "failed"]);
+    expect(lines[0]).toHaveTextContent("report-only");
+    expect(within(lines[0] as HTMLElement).getByRole("link", { name: "2026-10-31" })).toHaveAttribute("href", "https://github.com/Jlore-Studios/JackiOh/actions/runs/8");
+    expect(lines[0]).toHaveTextContent("bbbbbbb");
+    expect(within(lines[0] as HTMLElement).getAllByRole("cell").map((cell) => cell.textContent).slice(-2)).toEqual(["2", "4"]);
+    expect(within(lines[1] as HTMLElement).getAllByRole("cell").map((cell) => cell.textContent).slice(-2)).toEqual(["—", "—"]);
+    expect(lines[1]).toHaveClass("error");
+    expect(lines[0]).not.toHaveClass("error");
+  });
+
+  it("#6078 lists what waits on a person, oldest first, red where nobody is assigned", async () => {
+    await openPipeline();
+    const waiting = screen.getAllByTestId(testids.pipelineWaiting);
+    expect(waiting.map((issue) => issue.dataset["issue"])).toEqual(["31", "35"]);
+    expect(waiting[0]).toHaveTextContent("6 days: #31 CI: production promotion failed, assigned to @ann, @bo");
+    expect(within(waiting[0] as HTMLElement).getByRole("link")).toHaveAttribute("href", "https://github.com/Jlore-Studios/JackiOh/issues/31");
+    expect(waiting[1]).toHaveTextContent("0 days: #35 Gather: a gather run failed, assigned to nobody");
+    expect(waiting[1]).toHaveClass("error");
+    expect(screen.getByText(`Listed ${when(AT - 3 * 3_600_000)} by the daily spec fold run, oldest first.`)).toBeInTheDocument();
+  });
+
   it("charts database size, awake hours and games filed", async () => {
     await openPipeline();
     for (const id of ["database", "awake", "gather"] as const) {

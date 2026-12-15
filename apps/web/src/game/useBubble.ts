@@ -1,6 +1,6 @@
-// The bubble a modifier badge (R169, #2321), a folded "+n" keyword list (#6896) and the title-only badges (#6988, badgeBubble.tsx) open on a press: where it
-// sits (`bubblePlacement`), when it opens and when it goes. One badge's state, shared so both read one way.
-// The hero tray's overflow list (#2877) is placed with `bubblePlacement` too.
+// The bubble a modifier badge (R169, #2321), a folded "+n" keyword list (#6896), the title-only badges
+// (#6988, badgeBubble.tsx) and the hero tray's overflow list (#2877) open on a press: where it
+// sits (`bubblePlacement`), when it opens and when it goes. One badge's state, shared so all read one way.
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type FocusEvent, type RefObject } from "react";
 
@@ -12,8 +12,7 @@ const BUBBLE_MAX = 320;
 
 /**
  * Where a bubble sits: under its badge in the top half of the screen, over it in the bottom
- * half. Shared with the hero tray's overflow list (#2877), which is placed and dismissed the
- * same way its badges' bubbles are.
+ * half. The hero tray's overflow list (#2877) uses the hook, so it opens here too.
  */
 export function bubblePlacement(badge: DOMRect): CSSProperties {
   const width = Math.min(BUBBLE_MAX, window.innerWidth - 2 * EDGE);

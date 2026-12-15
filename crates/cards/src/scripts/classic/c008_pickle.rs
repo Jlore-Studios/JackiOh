@@ -343,7 +343,7 @@ mod tests {
             #[test]
             fn r1279000_a_pickle_cast_on_the_opponent_s_turn_asks_at_once() {
                 crate::register_all();
-                // p2 plays Pickle, made (2) by a `costMod` of 1, into p1's Palantir, which casts it
+                // p2 plays Pickle, a (1) Cost Spell (R7203003), into p1's Palantir, which casts it
                 // (R831001, R3139000): the Cry runs as p1 with the holder active, so it asks at once.
                 let mut s = scenario(json!({
                     "active": "p2",
@@ -353,7 +353,7 @@ mod tests {
                         "library": MY_DECK.to_vec(),
                     },
                     "p2": {
-                        "hand": [{ "def": PICKLE, "costMod": 1 }, FILLER],
+                        "hand": [PICKLE, FILLER],
                         "library": THEIR_DECK.to_vec(),
                     },
                 }));

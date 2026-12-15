@@ -59,7 +59,7 @@ export const STINKYSCAPE_PLUS_PLUS_SCENE_CARDS: readonly (readonly [string, SppT
   ["stinkyscapeplusplus-033", "hangar", "plain", { prop: "satellite", paint: "cyan-400" }], // Navigation Unit
   ["stinkyscapeplusplus-034", "hangar", "plain", { prop: "blast-door", paint: "slate-700" }], // Anchor
   ["stinkyscapeplusplus-035", "hangar", "plain", { prop: "turret", paint: "red-600", count: 2 }], // Broadside-Ready
-  ["stinkyscapeplusplus-036", "hangar", "legendary", { prop: "dropship", paint: "sky-400" }], // Above Sky Hangar
+  ["stinkyscapeplusplus-036", "hangar", "legendary", { prop: "dropship", paint: "sky-400" }], // Starport
   ["stinkyscapeplusplus-037", "hangar", "legendary", { prop: "holo-blueprint", paint: "violet-300", count: 2 }], // Splicing Matrix
   ["stinkyscapeplusplus-038", "hangar", "plain", { prop: "dice", paint: "red-500", size: 1.4 }], // Chancemaker
   ["stinkyscapeplusplus-039", "spell", "mythic", { prop: "portal", paint: "violet-700", size: 1.6 }], // Coda Aeterna

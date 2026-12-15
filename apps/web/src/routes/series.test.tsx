@@ -5,8 +5,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { LOADOUT_DECKS } from "@jackioh/engine/config";
 import { SERIES_MAX_GAMES, SERIES_PICK_SECONDS, SERIES_POLL_SECONDS, SERIES_WINS_NEEDED } from "@jackioh/server-config";
-import { formatSeconds } from "../i18n/i18n.ts";
+import { formatNumber, formatSeconds } from "../i18n/i18n.ts";
 import { ApiRequestError, forfeitSeries, getSeries, pickSeriesDeck, type SeriesView } from "../net/api.ts";
 import { navigate } from "../net/navigate.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
@@ -532,6 +533,13 @@ describe("the series screen", () => {
     const result = screen.getByTestId(seriesTestid.result);
     expect(result).toHaveAttribute("data-outcome", "abandoned");
     expect(result).toHaveTextContent("Unrated");
+  });
+
+  it("R711000 the hero names the trio size from the engine's LOADOUT_DECKS", async () => {
+    await renderSeries();
+    expect(screen.getByTestId(seriesTestid.screen)).toHaveTextContent(
+      `Win a game with each of your ${formatNumber(LOADOUT_DECKS)} decks.`,
+    );
   });
 
   it("R337 a series Best of 3 decided before Conquest says so, not that every deck won", () => {

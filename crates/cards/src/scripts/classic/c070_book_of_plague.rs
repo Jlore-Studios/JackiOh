@@ -1,4 +1,4 @@
-//! C #70 Book of Plague (SPEC §8.6 row 70; §6.3, §2.4; R60, R74, R81, R177, R380, R386, R387, R689, R767000, R13, §10.6, §3.2, §9.3, R4453000, R831001, R3139000).
+//! C #70 Book of Plague (SPEC §8.6 row 70; §6.3, §2.4; R60, R74, R81, R177, R380, R386, R387, R689, R767000, R13, §10.6, §3.2, §9.3, R4453000, R831001, R3139000, R7203003).
 //! Two declared modes (R81), the pick in the `play` action. Counters: `tokens` placements on the one permanent a prompt names (R689), over every permanent, face-down offered by id alone (R177). Cards: `add_random_from_catalog` of the Plague tag, non-token cards never this one (R380, R387), no repeat until the pool runs out (R3563000), Radiant ones on the Radiant face (R74), a full hand burning the rest (§2.4). `script_v0_5_11o` (replays, R767000) was the placement alone.
 
 use jackioh_engine::effects::{add_random_from_catalog, place_plague_tokens};
@@ -395,11 +395,12 @@ mod tests {
             assert_eq!(placements(&s), vec![2, 2, 2, 2, 2]);
         }
 
-        /// R3139000: Palantir answers a (2) Cost Spell; the Book costs (1), so it plays as usual. A Book
-        /// made dear by a `costMod` of 1 is stolen, and its thief casts it with a random mode (R452).
+        /// R7203003: Palantir answers a (1) Cost Spell; a Book made (2) by a `costMod` of 1 plays as usual.
+        /// At its printed (1) it is stolen, and its thief casts it with a random mode (R452).
         #[test]
-        fn r3139000_r831001_c_n4_the_opponents_palantir_ignores_it_at_1_and_steals_it_at_2() {
-            let mut s = scenario(json!({ "p1": { "hand": [BOOK, ANCHOR], "field": [VANILLA] }, "p2": { "hand": [ANCHOR], "backrow": [PALANTIR] } }));
+        fn r7203003_r831001_c_n4_the_opponents_palantir_ignores_it_at_2_and_steals_it_at_1() {
+            let dearer = json!({ "def": BOOK, "costMod": 1 });
+            let mut s = scenario(json!({ "p1": { "hand": [dearer, ANCHOR], "field": [VANILLA] }, "p2": { "hand": [ANCHOR], "backrow": [PALANTIR] } }));
             s.play(BOOK, json!({ "modes": [COUNTERS] }));
             s.answer(json!(s.card(VANILLA).id));
             s.expect_in_zone(PALANTIR, "field");
@@ -410,7 +411,7 @@ mod tests {
             for n in 0..24 {
                 let mut s = scenario(json!({
                     "seed": format!("book-palantir-{n}"),
-                    "p1": { "hand": [{ "def": BOOK, "costMod": 1 }, ANCHOR], "field": [VANILLA], "mana": 4 },
+                    "p1": { "hand": [BOOK, ANCHOR], "field": [VANILLA], "mana": 4 },
                     "p2": { "hand": [ANCHOR], "backrow": [PALANTIR] },
                 }));
                 let book = s.card(BOOK).clone();
@@ -454,7 +455,7 @@ mod tests {
             let stolen = |seed: String, field: Value| {
                 let mut s = scenario(json!({
                     "seed": seed,
-                    "p1": { "hand": [{ "def": BOOK, "costMod": 1 }, ANCHOR], "field": field, "mana": 4 },
+                    "p1": { "hand": [BOOK, ANCHOR], "field": field, "mana": 4 },
                     "p2": { "hand": [ANCHOR], "backrow": [PALANTIR] },
                 }));
                 let warded = s.card(VANILLA).id.clone();

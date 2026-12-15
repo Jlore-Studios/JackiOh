@@ -7,10 +7,9 @@
 //! idle timeout and bounded outgoing queue (SPEC §9.5, §9.8, R1441) let a dead or unread peer start its
 //! seat's grace without growing the server's memory.
 //!
-//! Surface contract: docs/v0.3.0/SURFACE.md §4.1, §4.2, §11.2, §11.3. The token comes from the offered
-//! `jackioh.bearer.` subprotocol (R1379000), or, when none is offered, from the previous day's client's
-//! `?token=`; only `jackioh.v1` is echoed. The fallback logs `ws.upgrade.query_token` with the path alone:
-//! no log line holds a socket's query (#4017).
+//! Surface contract: docs/v0.3.0/SURFACE.md §4.1, §4.2, §11.2, §11.3. The token comes only from the
+//! offered `jackioh.bearer.` subprotocol (R1379000), never from the address: a `?token=` is not read
+//! (#7257); only `jackioh.v1` is echoed. No log line holds a socket's query (#4017).
 
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -383,30 +382,17 @@ fn query_pairs(uri: &Uri) -> Vec<(String, String)> {
     }
 }
 
-/// R1379000, §7: bearer token from the subprotocol or the fallback query parameter.
-fn upgrade_token(headers: &HeaderMap, uri: &Uri) -> Option<String> {
-    let offered = headers
+/// R1379000, §7: bearer token from the offered subprotocol alone; the address is never read (#7257).
+fn upgrade_token(headers: &HeaderMap) -> Option<String> {
+    headers
         .get_all(SEC_WEBSOCKET_PROTOCOL)
         .iter()
         .filter_map(|value| value.to_str().ok())
         .flat_map(|value| value.split(','))
-        .find_map(|protocol| protocol.trim().strip_prefix(WS_BEARER_PROTOCOL_PREFIX));
-    match offered {
-        Some(encoded) => URL_SAFE_NO_PAD
-            .decode(encoded)
-            .ok()
-            .and_then(|bytes| String::from_utf8(bytes).ok())
-            .filter(|token| !token.is_empty()),
-        None => {
-            let found = query_param(&query_pairs(uri), "token").filter(|token| !token.is_empty());
-            if found.is_some() {
-                // R1379000's fallback, for production's previous client: counted so a person can tell when
-                // it is unused (#4017). Never the query: it holds the token.
-                tracing::info!(event = "ws.upgrade.query_token", path = %uri.path());
-            }
-            found
-        }
-    }
+        .find_map(|protocol| protocol.trim().strip_prefix(WS_BEARER_PROTOCOL_PREFIX))
+        .and_then(|encoded| URL_SAFE_NO_PAD.decode(encoded).ok())
+        .and_then(|bytes| String::from_utf8(bytes).ok())
+        .filter(|token| !token.is_empty())
 }
 
 /// Checks if profile holds seat in finished match with open rematch window (§9.5, R1285000, §9.1).
@@ -755,7 +741,7 @@ async fn admit(app: &App, req: Request, options: &AttachOptions, door: Door) -> 
         Ok(upgrade) => upgrade,
         Err(rejection) => return Err(rejection.into_response()),
     };
-    let token = upgrade_token(&parts.headers, &parts.uri);
+    let token = upgrade_token(&parts.headers);
 
     Ok(Admitted {
         upgrade: upgrade
@@ -925,49 +911,30 @@ mod tests {
         headers
     }
 
-    fn uri(text: &str) -> Uri {
-        text.parse::<Uri>().expect("uri")
-    }
-
     #[test]
-    fn a_query_token_is_read_and_logged_by_path_alone() {
-        let target = uri("/ws/match?matchId=match-1&token=SECRET-TOKEN");
-        let mut read = None;
-        let log = logged(|| read = upgrade_token(&HeaderMap::new(), &target));
-        assert_eq!(read, Some("SECRET-TOKEN".to_string()));
-        assert!(log.contains("ws.upgrade.query_token"), "{log}");
-        assert!(log.contains("/ws/match"), "{log}");
-        for leaked in ["SECRET-TOKEN", "token=", "matchId"] {
-            assert!(!log.contains(leaked), "{leaked} in {log}");
-        }
-    }
-
-    #[test]
-    fn a_percent_encoded_query_token_never_reaches_the_log() {
-        let target = uri("/ws/match?matchId=match-1&%74oken=SECRET-TOKEN");
-        let log = logged(|| {
-            let _ = upgrade_token(&HeaderMap::new(), &target);
-        });
-        for leaked in ["SECRET-TOKEN", "%74oken"] {
-            assert!(!log.contains(leaked), "{leaked} in {log}");
-        }
-    }
-
-    #[test]
-    fn a_subprotocol_credential_logs_nothing_even_beside_a_query_token() {
-        let target = uri("/ws/match?matchId=match-1&token=QUERY-TOKEN");
+    fn a_subprotocol_credential_is_read_and_logs_nothing() {
         let headers = offered(&format!("jackioh.v1, {}", bearer_protocol("SECRET-TOKEN")));
         let mut read = None;
-        let log = logged(|| read = upgrade_token(&headers, &target));
+        let log = logged(|| read = upgrade_token(&headers));
         assert_eq!(read, Some("SECRET-TOKEN".to_string()));
         assert!(log.is_empty(), "{log}");
     }
 
     #[test]
+    fn an_undecodable_or_empty_credential_reads_as_none() {
+        for protocol in [
+            "jackioh.v1, jackioh.bearer.!!!",
+            "jackioh.v1, jackioh.bearer.",
+            "jackioh.v1",
+        ] {
+            assert_eq!(upgrade_token(&offered(protocol)), None, "{protocol}");
+        }
+    }
+
+    #[test]
     fn a_request_with_no_credential_logs_nothing() {
-        let target = uri("/ws/match?matchId=match-1");
         let mut read = Some(String::new());
-        let log = logged(|| read = upgrade_token(&HeaderMap::new(), &target));
+        let log = logged(|| read = upgrade_token(&HeaderMap::new()));
         assert_eq!(read, None);
         assert!(log.is_empty(), "{log}");
     }

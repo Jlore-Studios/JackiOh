@@ -91,6 +91,16 @@
   overscroll-behavior: contain;
 }
 
+/* R7362003: on a phone the toolbar spans the panel and Filters stands beside the sets. */
+@media (max-width: 600px) {
+  .collection-screen .collection-cards:not(.collection-cards--cosmetics) {
+    grid-template-areas:
+      "bar bar"
+      "sets filters"
+      "grid grid";
+  }
+}
+
 /* Over 1024 px (`over("tablet")`): the filters are a sidebar down the left, as a collection's are in Hearthstone. */
 @media (min-width: 1025px) {
   .collection-screen .collection-cards {

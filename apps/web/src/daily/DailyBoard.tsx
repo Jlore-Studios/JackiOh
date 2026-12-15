@@ -331,6 +331,8 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
         <Game
           view={game.view}
           legal={game.legal}
+          // R7363001
+          heading={t("Daily game")}
           forecast={game.forecast}
           enemyLabel={opponent}
           onAction={send}

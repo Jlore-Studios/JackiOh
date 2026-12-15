@@ -8,7 +8,7 @@ import { checkImportRoom, validateDeck, validateTrio, type Collection } from "@j
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { EARLIER_DECK_SIZE } from "@jackioh/engine/config";
+import { EARLIER_DECK_SIZE, LOADOUT_DECKS } from "@jackioh/engine/config";
 import { DECK_AUTOSAVE_DEBOUNCE_MS, MAX_SAVED_DECKS, MAX_SAVED_TRIOS } from "@jackioh/server-config";
 import { cosmeticsOf } from "../../cards/cosmetics.ts";
 import { portraitDefs } from "../../emotes/portraits.ts";
@@ -27,7 +27,8 @@ import { DECK_SIZE } from "./deckSize.ts";
 import DeckWorkshop, { syncWords, type WorkshopOpen } from "./DeckWorkshop.tsx";
 import { TOKEN_ID, fixtureCardId, fixtureCardName, fixtureCatalog, fixtureCollection, legalDecks } from "./fixtures.ts";
 import { droppedLines } from "./ImportPanel.tsx";
-import { OFFLINE_MESSAGE, OFFLINE_UNKEPT_MESSAGE, UNTITLED_DECK, mirrorKey, type StorageLike } from "./sync.ts";
+import { OFFLINE_MESSAGE, OFFLINE_UNKEPT_MESSAGE, STALE_CATALOG_MESSAGE, UNTITLED_DECK, mirrorKey, type StorageLike } from "./sync.ts";
+import { fullLoadPage } from "../../net/update.ts";
 import { TRIO_CODE_MESSAGES, decodeTrioCode, encodeTrioCode } from "./trioCode.ts";
 import {
   TEST_PROFILE,
@@ -38,6 +39,7 @@ import {
   savedDeck,
   savedTrio,
   settle,
+  type ManualClock,
   type ServerCall,
 } from "./testkit.ts";
 import {
@@ -78,6 +80,8 @@ import {
   DECK_UNDO,
   DECK_TO_PRACTICE,
   DECK_VERDICT,
+  STALE_CATALOG_BANNER,
+  STALE_CATALOG_RELOAD,
   SYNC_STATUS,
   TRIO_CAP,
   TRIO_CAP_REASON,
@@ -116,6 +120,13 @@ import {
   trioSlotId,
 } from "./testids.ts";
 
+vi.mock("../../net/update.ts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../net/update.ts")>();
+  return { ...actual, fullLoadPage: vi.fn() };
+});
+
+const fullLoad = vi.mocked(fullLoadPage);
+
 const catalog = fixtureCatalog();
 const collection = fixtureCollection();
 const [ONE = [], TWO = [], THREE = []] = legalDecks();
@@ -134,14 +145,17 @@ type MountOptions = {
   server?: ReturnType<typeof fakeDeckServer>;
   storage?: StorageLike | null;
   catalogOverride?: typeof catalog;
+  /** A catalog version for the server's answer newer than the client's, for the stale-catalog banner. */
+  serverCatalogVersion?: string;
+  clock?: ManualClock;
 };
 
 function mount(options: MountOptions = {}): Mounted {
   const server = options.server ?? fakeDeckServer();
-  const data = decksResponse(options.decks ?? [], options.trios ?? [], catalog.version);
+  const data = decksResponse(options.decks ?? [], options.trios ?? [], options.serverCatalogVersion ?? catalog.version);
   server.seed(data);
   const storage: StorageLike | null = options.storage === undefined ? memoryStorage() : options.storage;
-  const clock = manualClock();
+  const clock = options.clock ?? manualClock();
   let minted = 0;
   render(
     <DeckWorkshop
@@ -232,6 +246,18 @@ describe("the rail", () => {
     const row = screen.getByTestId(deckRowId("full"));
     expect(row).toHaveAttribute("data-status", "unowned");
     expect(row).toHaveTextContent("1 not owned");
+  });
+
+  it("R711000 the empty-trio hint names the trio size from the engine's LOADOUT_DECKS", () => {
+    const restore = writeArabicDigits();
+    try {
+      mount();
+      expect(
+        screen.getByText(`A trio is ${arabicDigits(LOADOUT_DECKS)} decks with no card in common, for Conquest.`),
+      ).toBeInTheDocument();
+    } finally {
+      restore();
+    }
   });
 
   it("R250 New deck is off at the cap and says why; New trio likewise", () => {
@@ -742,7 +768,7 @@ describe("undoing a deletion (R2119000)", () => {
       deleteId: DECK_DELETE,
       listId: DECK_LIST,
       kept: [deckRowId("a"), deckRowId("m")],
-      toast: "Deck deleted · Undo",
+      toast: "Deck deleted",
     },
     {
       kind: "trio",
@@ -750,14 +776,15 @@ describe("undoing a deletion (R2119000)", () => {
       deleteId: TRIO_DELETE,
       listId: TRIO_LIST,
       kept: [trioRowId("u")],
-      toast: "Trio deleted · Undo",
+      toast: "Trio deleted",
     },
   ] as Array<{ kind: string; options: MountOptions; deleteId: string; listId: string; kept: string[]; toast: string }>) {
-    it(`R2119000 Delete ${row.kind} takes it off at once behind "${row.toast}" and sends nothing`, async () => {
+    it(`R2119000 Delete ${row.kind} takes it off at once behind "${row.toast}" and Undo, and sends nothing`, async () => {
       const { server, tick } = mount(row.options);
       fireEvent.click(screen.getByTestId(row.deleteId));
       expect(rows(row.listId)).toEqual(row.kept);
-      expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent(row.toast);
+      // R7325000: the card's title, then its Undo.
+      expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent(new RegExp(`^${row.toast}\\s*Undo$`));
       await tick(UNDO_WINDOW_MS - 1);
       expect(server.calls).toEqual([]);
     });
@@ -916,7 +943,7 @@ describe("undoing a deletion (R2119000)", () => {
     expect(rows(DECK_LIST)).toEqual([deckRowId("c"), deckRowId("m")]);
     expect(screen.getByTestId(DECK_EDITOR)).toHaveAttribute("data-deck", "c");
     expect(screen.getAllByTestId(UNDO_TOAST)).toHaveLength(1);
-    expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent("Deck deleted · Undo");
+    expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent(/^Deck deleted\s*Undo$/);
     expect(server.calls).toEqual([]);
 
     await tick(UNDO_WINDOW_MS - UNDO_REPEAT_MS);
@@ -1281,14 +1308,15 @@ describe("the save status (R256)", () => {
 
   it("R256 a refusal shows the server's message in the status line and on the deck", async () => {
     const server = fakeDeckServer();
-    const message = "This page is out of date. Reload it to keep building.";
-    server.state.refusals.set("a", new ApiRequestError(409, { code: "update_required", message }));
+    const message = "You already have 10 decks. Delete one first.";
+    server.state.refusals.set("a", new ApiRequestError(409, { code: "conflict", message }));
     const { tick } = mount({ decks: [savedDeck("a", "Aggro", [], 1)], server, initialOpen: { kind: "deck", id: "a" } });
     fireEvent.change(screen.getByTestId(DECK_NAME_INPUT), { target: { value: "Aggro 2" } });
     await tick(DECK_AUTOSAVE_DEBOUNCE_MS);
     expect(syncState()).toBe("error");
     expect(screen.getByTestId(SYNC_STATUS)).toHaveTextContent(message);
     expect(screen.getByTestId(DECK_SAVE_ERROR)).toHaveTextContent(message);
+    expect(screen.queryByTestId(STALE_CATALOG_BANNER)).toBeNull();
   });
 
   it("R256 the status line is a polite live region", () => {
@@ -1296,6 +1324,71 @@ describe("the save status (R256)", () => {
     const status = screen.getByTestId(SYNC_STATUS);
     expect(status).toHaveAttribute("role", "status");
     expect(status).toHaveAttribute("aria-live", "polite");
+  });
+
+  it("R192 the status line counts a rate limit's wait down, then syncs without another press", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    try {
+      // The store's clock starts on the fake wall clock, so the hook counting the deadline down reads it.
+      const clock = manualClock(Date.now());
+      const server = fakeDeckServer();
+      // Chosen so the stated wait lands on exactly five minutes once the debounce has passed.
+      const wait = 5 * 60_000 - DECK_AUTOSAVE_DEBOUNCE_MS;
+      server.state.refusals.set(
+        "new-1",
+        new ApiRequestError(429, { code: "rate_limited", message: "Slow down.", details: { retryAfterMs: wait } }),
+      );
+      const { tick } = mount({ server, clock });
+      fireEvent.click(screen.getByTestId(DECK_NEW));
+      await tick(DECK_AUTOSAVE_DEBOUNCE_MS);
+      expect(syncState()).toBe("error");
+      expect(screen.getByTestId(SYNC_STATUS)).toHaveTextContent("Trying again in about 5 minutes");
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(61_000);
+      });
+      expect(screen.getByTestId(SYNC_STATUS)).toHaveTextContent("Trying again in about 4 minutes");
+
+      server.state.refusals.delete("new-1");
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(wait - 61_000);
+      });
+      await tick(wait);
+      expect(server.decks.has("new-1")).toBe(true);
+      expect(syncState()).toBe("saved");
+      expect(screen.getByTestId(SYNC_STATUS)).toHaveTextContent(syncWords({ state: "saved", message: null }));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("R7340000 a stale catalog (#7340)", () => {
+  it("R7340000 a server version newer than the client's shows the reload banner before any save", () => {
+    fullLoad.mockClear();
+    const { server } = mount({ decks: [savedDeck("a", "Aggro", ONE, 1)], serverCatalogVersion: "patch-2" });
+    expect(syncState()).toBe("stale");
+    expect(server.calls).toHaveLength(0);
+    const banner = screen.getByTestId(STALE_CATALOG_BANNER);
+    expect(banner).toHaveTextContent("Decks changed in a new patch. Reload to keep editing.");
+    expect(banner).toHaveTextContent("Your edits are kept on this device and will re-validate after reload.");
+    expect(screen.getByTestId(SYNC_STATUS)).toHaveTextContent(syncWords({ state: "stale", message: STALE_CATALOG_MESSAGE }));
+    expect(screen.queryByTestId(DECK_SAVE_ERROR)).toBeNull();
+    fireEvent.click(screen.getByTestId(STALE_CATALOG_RELOAD));
+    expect(fullLoad).toHaveBeenCalledTimes(1);
+  });
+
+  it("R7340000 a per-item update_required shows the reload banner instead of the server's sentence", async () => {
+    const server = fakeDeckServer();
+    const stale = "This page is out of date. Reload it to keep building.";
+    server.state.refusals.set("a", new ApiRequestError(409, { code: "update_required", message: stale }));
+    const { tick } = mount({ decks: [savedDeck("a", "Aggro", [], 1)], server, initialOpen: { kind: "deck", id: "a" } });
+    fireEvent.change(screen.getByTestId(DECK_NAME_INPUT), { target: { value: "Aggro 2" } });
+    await tick(DECK_AUTOSAVE_DEBOUNCE_MS);
+    expect(syncState()).toBe("stale");
+    expect(screen.getByTestId(STALE_CATALOG_BANNER)).toBeInTheDocument();
+    expect(screen.queryByTestId(DECK_SAVE_ERROR)).toBeNull();
+    expect(screen.getByTestId(SYNC_STATUS).textContent ?? "").not.toContain(stale);
   });
 });
 

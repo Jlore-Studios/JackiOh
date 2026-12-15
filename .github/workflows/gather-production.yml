@@ -99,7 +99,7 @@ jobs:
       lines: ${{ steps.filed.outputs.lines }}
     steps:
       # Main's whole history, to read the gather.yml each run played under.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -321,7 +321,7 @@ jobs:
       contents: write
       issues: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
           sparse-checkout: |

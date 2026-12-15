@@ -3,6 +3,7 @@
 
 use jackioh_engine::effects;
 use jackioh_engine::subsystems::activate::{ability_uses_this_turn, activation_views_for};
+use jackioh_engine::subsystems::scorer::projected_board_damage;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
@@ -160,6 +161,24 @@ mod r3550001_n_attacks_a_turn_and_only_across {
         );
         let big = id_at(&s, P2, 1);
         assert_eq!(attack_targets_offered(&s, &id_at(&s, P1, 1)), vec![big]);
+    }
+
+    /// R636 (issue #7232): the scorer's board damage counts a hit per attack left only for a Unit that may
+    /// attack the hero, so N attacks across add none.
+    #[test]
+    fn r3550001_n_attacks_across_add_no_hit_to_the_scorers_board_damage() {
+        for across in [json!({ "field": [BIG] }), json!({})] {
+            let s = board("r3550001-scorer", json!({ "field": [SPRAYER] }), across.clone());
+            assert_eq!(projected_board_damage(s.state(), P1), 0, "across {across}");
+        }
+        let s = board(
+            "r3550001-scorer-plain",
+            json!({ "field": [SPRAYER, PLAIN] }),
+            json!({}),
+        );
+        assert!(s.unit(P1, 2).is_some_and(|unit| unit.def_id == PLAIN));
+        // The 2/3's one hit, the Sprayer's none.
+        assert_eq!(projected_board_damage(s.state(), P1), 2);
     }
 }
 

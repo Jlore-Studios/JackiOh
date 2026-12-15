@@ -8,15 +8,16 @@
 import { useEffect, useState, type ReactElement } from "react";
 
 import Username from "../auth/Username.tsx";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { getLeaderboard, keptPaths, ladderPath, type Ladder, type LeaderboardResponse } from "../net/api.ts";
+import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { cachedRead } from "../net/readCache.ts";
 import { divisionNumeral, rankCaption, tierName } from "../rank/rank.ts";
 import RankCrest from "../rank/RankCrest.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { BackLink } from "./nav.tsx";
 import { Wordmark } from "./Wordmark.tsx";
-import { messageOf } from "../net/errors.ts";
 import { Segmented } from "../tabs/index.ts";
 
 import "../auth/tavern.css";
@@ -26,7 +27,7 @@ export const leaderboardTestid = {
   screen: "leaderboard-screen",
   loading: "leaderboard-loading",
   error: "leaderboard-error",
-  /** #1568: a failed read offers Try again beside the alert. */
+  /** #1568: a failed read offers Try again. */
   retry: "leaderboard-retry",
   season: "leaderboard-season",
   you: "leaderboard-you",
@@ -58,7 +59,7 @@ export default function LeaderboardRoute({ token }: LeaderboardRouteProps): Reac
   const [board, setBoard] = useState<LeaderboardResponse | null>(
     () => cachedRead<LeaderboardResponse>(token, ladderPath(keptPaths.leaderboard, ladderOfAddress())) ?? null,
   );
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ReadFailure | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -72,7 +73,7 @@ export default function LeaderboardRoute({ token }: LeaderboardRouteProps): Reac
         if (canceled) return;
         // R2125000: a read that fails behind a kept ladder leaves it and says nothing; only a first visit says why.
         const kept = cachedRead<LeaderboardResponse>(token, path);
-        if (kept === undefined) setError(messageOf(cause));
+        if (kept === undefined) setError(readFailureOf(cause));
         else setBoard(kept);
       });
     return () => {
@@ -111,24 +112,16 @@ export default function LeaderboardRoute({ token }: LeaderboardRouteProps): Reac
         />
         <div className="one-screen__body one-screen__stack" tabIndex={0}>
           {error !== null ? (
-            <>
-              <p className="notice" data-testid={leaderboardTestid.error} role="alert">
-                {t(error)}
-              </p>
-              <div className="row">
-                <button
-                  type="button"
-                  className="button-primary"
-                  data-testid={leaderboardTestid.retry}
-                  onClick={() => {
-                    setError(null);
-                    setAttempt((before) => before + 1);
-                  }}
-                >
-                  {t("Try again")}
-                </button>
-              </div>
-            </>
+            <LoadFailed
+              what={t("The ladder didn't load.")}
+              failure={error}
+              testId={leaderboardTestid.error}
+              retryTestId={leaderboardTestid.retry}
+              onRetry={() => {
+                setError(null);
+                setAttempt((before) => before + 1);
+              }}
+            />
           ) : null}
 
           {board === null && error === null ? (

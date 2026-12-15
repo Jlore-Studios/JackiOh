@@ -6,6 +6,7 @@
 
 import { useCallback, useId, useMemo, useState, type ReactElement } from "react";
 
+import { LOADOUT_DECKS } from "@jackioh/engine/config";
 import type { CatalogSnapshot, Collection } from "@jackioh/validator";
 
 import { CardArt } from "../../cards/index.ts";
@@ -57,7 +58,8 @@ export default function TrioEditor(props: TrioEditorProps): ReactElement {
   useLocale();
   const label = trioLabel(trio, limits.nameLength);
   const [codeShown, setCodeShown] = useState(false);
-  const [codeStatus, setCodeStatus] = useState<string | null>(null);
+  // The copy's outcome as a kind, worded when drawn (R711000): storing the sentence would freeze the language.
+  const [codeStatus, setCodeStatus] = useState<"copied" | "fallback" | null>(null);
   const nameId = useId();
   const slotIdBase = useId();
   const verdictTitleId = useId();
@@ -91,18 +93,17 @@ export default function TrioEditor(props: TrioEditorProps): ReactElement {
       catalog,
     );
     const clipboard = typeof navigator === "undefined" ? undefined : navigator.clipboard;
-    const fallback = "Copy the code below to share this trio.";
     if (clipboard === undefined || typeof clipboard.writeText !== "function") {
-      setCodeStatus(fallback);
+      setCodeStatus("fallback");
       return;
     }
     // Without clipboard permission the code is still in the field under the button.
     clipboard.writeText(text).then(
       () => {
-        setCodeStatus("Trio code copied. Paste it anywhere to share this trio and its three decks.");
+        setCodeStatus("copied");
       },
       () => {
-        setCodeStatus(fallback);
+        setCodeStatus("fallback");
       },
     );
   }, [label, slots, limits.nameLength, catalog]);
@@ -205,7 +206,12 @@ export default function TrioEditor(props: TrioEditorProps): ReactElement {
           <LoadoutErrorList errors={errors} labelledBy={verdictTitleId} collectionRead={collection !== null} />
         </section>
 
-        <div className="ws-compare-grid" data-testid={TRIO_COMPARE} role="group" aria-label={t("The three decks side by side")}>
+        <div
+          className="ws-compare-grid"
+          data-testid={TRIO_COMPARE}
+          role="group"
+          aria-label={t("The {count} decks side by side", { count: formatNumber(LOADOUT_DECKS) })}
+        >
           {slots.map((deck, slot) => {
             const cards = deck === null ? [] : deckListOrder(deck.cards, catalog);
             const clashes = shared[slot] ?? new Map<string, readonly string[]>();
@@ -274,7 +280,11 @@ export default function TrioEditor(props: TrioEditorProps): ReactElement {
         </div>
         {codeStatus === null ? null : (
           <p className="ws-hint" role="status">
-            {t(codeStatus)}
+            {codeStatus === "copied"
+              ? t("Trio code copied. Paste it anywhere to share this trio and its {count} decks.", {
+                  count: formatNumber(LOADOUT_DECKS),
+                })
+              : t("Copy the code below to share this trio.")}
           </p>
         )}
         {codeShown ? (

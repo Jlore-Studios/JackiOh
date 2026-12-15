@@ -1,4 +1,4 @@
-//! #49 Snom Bunny Mind Control (SPEC §8.2; R3139002, R1563000, R2657002).
+//! #49 Snom Bunny Mind Control (SPEC §8.2; R3139002, R1563000, R2657002, R7203003).
 //! The radiant face steals the same card, then sets its flag (§8 Conventions): `steal`'s `radiant`, on a
 //! card the steal took only (R282); one with no room is destroyed where it stands (R4205000), made nothing.
 //! "Card" is any enemy permanent (R3139002): a DECLARED play-time target (R81), validated by R90, only a
@@ -6,7 +6,7 @@
 //! the spell still counts as played. `script_v0_3_7b` (R767000) keeps the older
 //! steal of any enemy permanent and `script_v0_5_11o` that of an enemy Unit only, both with no Float, for replays.
 //! "Float reduces cost" (§6.2, R1563000) is the engine's `float_reduces_cost`, a hand trigger (R464), never
-//! in the deck (R2657002); at (6) it needs a Float or extra mana (§2.3).
+//! in the deck (R2657002); at (5) it needs a Float or extra mana (§2.3).
 //! Placement is §6.3 Steal and R15; no room destroys the card, past Indestructible (R4205000). Control is
 //! field-only (R12): only `controller` moves; the rest stays (R78 is about leaving). `set_radiant` is the
 //! flag alone (R74): no Cry re-fires (R22); it resolves by instance id, so the zone move cannot make it miss.
@@ -72,8 +72,8 @@ mod tests {
     const TOKEN_MAKER: &str = "core-015";
     const WEAPONS: &str = "core-014";
 
-    /// Costs (6), past the harness's 4 mana: a game gives p1 the mana.
-    const COST: i32 = 6;
+    /// Costs (5), past the harness's 4 mana: a game gives p1 the mana.
+    const COST: i32 = 5;
 
     fn offered(state: &GameState, card: &CardInstance) -> Vec<Vec<String>> {
         plays_in(state, P1, &card.id)
@@ -328,7 +328,7 @@ mod tests {
         }
 
         #[test]
-        fn r3139002_at_6_it_cannot_be_played_on_4_mana_until_a_float_has_lowered_it() {
+        fn r3139002_r7203003_at_5_it_cannot_be_played_on_4_mana_until_a_float_has_lowered_it() {
             let mut s = scenario(json!({
                 "p1": { "hand": [MIND_CONTROL, FILLER], "mana": 4 },
                 "p2": { "field": [SEVEN_SEVEN] },
@@ -339,8 +339,6 @@ mod tests {
             assert_eq!(s.card(&prey).controller, PlayerId::P2);
 
             s.card_mut(MIND_CONTROL).cost_mod = -1;
-            s.expect_refused(|s| s.play(MIND_CONTROL, named.clone()));
-            s.card_mut(MIND_CONTROL).cost_mod = -2;
             s.play(MIND_CONTROL, named);
             assert_eq!(s.card(&prey).controller, PlayerId::P1);
         }

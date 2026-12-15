@@ -12,7 +12,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{in_hand, put, put_at, slot};
 use crate::rules::fixtures::play_pipeline_b::{
-    five_unit, grave_spell, grave_unit, lobbyist, pb_playing, three_spell, titan_two,
+    five_unit, grave_spell, grave_unit, lobbyist, pb_playing, three_spell, titan, titan_two,
 };
 
 /// A Spell with one needed unit pick (R703): unanswerable on an empty board.
@@ -63,6 +63,72 @@ fn pair_face() -> Script {
     }
 }
 
+/// #7334: a (1) 1/1 Stack Unit (§6.2), which may be played onto an occupied units zone.
+fn stacker() -> CardDef {
+    stack_unit("pr-stack", "4702", "stack (playReason)")
+}
+
+/// #7334: the same Stack Unit with one needed enemy unit pick (R703).
+fn stack_needed() -> CardDef {
+    stack_unit("pr-stack-needed", "4703", "stack-needed (playReason)")
+}
+
+fn stack_unit(id: &str, index: &str, name: &str) -> CardDef {
+    json_as(json!({
+        "id": id,
+        "index": index,
+        "name": name,
+        "set": "Core",
+        "type": "Unit",
+        "tags": [],
+        "rarity": "Common",
+        "token": false,
+        "cost": 1,
+        "base": { "attack": 1, "health": 1, "keywords": [{ "kind": "Stack" }], "text": "Stack" },
+        "radiant": { "attack": 2, "health": 2, "keywords": [{ "kind": "Stack" }], "text": "Stack" },
+    }))
+}
+
+fn stack_needed_face() -> Script {
+    Script {
+        targets: json_as(json!([
+            { "kind": "target", "min": 1, "max": 1, "filter": { "side": "enemy", "of": ["unit"] }, "required": true },
+        ])),
+        cry: Some(hook(|_ctx| {
+            vec![effects::damage(json_as(
+                json!({ "to": { "of": "chosen" }, "amount": 1 }),
+            ))]
+        })),
+        ..Script::default()
+    }
+}
+
+fn modal() -> CardDef {
+    json_as(json!({
+        "id": "pr-modal",
+        "index": "4705",
+        "name": "modal (playReason)",
+        "set": "Core",
+        "type": "Spell",
+        "tags": [],
+        "rarity": "Common",
+        "token": false,
+        "cost": 1,
+        "base": { "keywords": [], "text": "modal" },
+        "radiant": { "keywords": [], "text": "modal" },
+    }))
+}
+
+fn modal_face() -> Script {
+    Script {
+        modes: vec![ModeDecl {
+            kind: PromptKind::Mode,
+            options: vec!["red".to_string(), "blue".to_string()],
+        }],
+        ..Script::default()
+    }
+}
+
 fn scripts() -> IndexMap<String, CardScripts> {
     IndexMap::from([(
         needed().id.clone(),
@@ -99,6 +165,9 @@ fn playing(seed: &str) -> GameState {
     let mut catalog = registered_catalog().clone();
     catalog.insert(needed().id.clone(), needed());
     catalog.insert(pair().id.clone(), pair());
+    catalog.insert(modal().id.clone(), modal());
+    catalog.insert(stacker().id.clone(), stacker());
+    catalog.insert(stack_needed().id.clone(), stack_needed());
     register_catalog(catalog);
     let mut all = registered_scripts().clone();
     all.extend(scripts());
@@ -107,6 +176,20 @@ fn playing(seed: &str) -> GameState {
         CardScripts {
             base: pair_face(),
             radiant: pair_face(),
+        },
+    );
+    all.insert(
+        stack_needed().id.clone(),
+        CardScripts {
+            base: stack_needed_face(),
+            radiant: stack_needed_face(),
+        },
+    );
+    all.insert(
+        modal().id.clone(),
+        CardScripts {
+            base: modal_face(),
+            radiant: modal_face(),
         },
     );
     register_scripts(all);
@@ -413,5 +496,70 @@ mod r979000_r2975000_every_listed_choice_refused_says_why {
             play_reason_violations(&theirs, P1, &silent, &legal_actions(&theirs, P1)),
             Vec::<String>::new()
         );
+    }
+}
+
+/// #7334: on a full units row a Stack Unit still has its Stack zones (§6.2), so R979000's reason probes one of
+/// them, as the listing offers it, rather than saying the row is full.
+mod r979000_a_stack_unit_on_a_full_row_probes_its_stack_zone {
+    use super::*;
+
+    fn full_row(seed: &str) -> GameState {
+        let mut state = playing(seed);
+        for lane in 1..=5 {
+            put_at(&mut state, &grave_unit().id, slot(P1, Row::Units, lane));
+        }
+        state
+    }
+
+    #[test]
+    fn r979000_a_playable_stack_unit_on_a_full_row_says_nothing() {
+        let mut state = full_row("r979000-stack-playable");
+        let stack = hand_card(&mut state, &stacker().id, P1);
+
+        assert!(!has_no_plays(&state, P1, &stack.id));
+        assert_eq!(
+            jackioh_engine::why_hand_card_unplayable(&state, P1, &stack),
+            None,
+            "a Stack unit with a Stack zone open is not refused for want of a units zone"
+        );
+        assert_eq!(reason_of(&state, P1, &stack.id), None);
+    }
+
+    #[test]
+    fn r979000_an_unplayable_stack_unit_on_a_full_row_says_the_reason_that_holds() {
+        let mut state = full_row("r979000-stack-target");
+        let stack = hand_card(&mut state, &stack_needed().id, P1);
+        let said = "stack-needed (playReason) cannot be played without 1 legal target";
+
+        assert!(has_no_plays(&state, P1, &stack.id));
+        assert_eq!(
+            jackioh_engine::why_hand_card_unplayable(&state, P1, &stack),
+            Some(said.to_string())
+        );
+        assert_eq!(reason_of(&state, P1, &stack.id), Some(said.to_string()));
+    }
+}
+
+/// R979000: a playable card has no refusal, past a paid Tribute (§6.3) or a chosen mode (R81).
+mod r979000_a_playable_card_says_nothing {
+    use super::*;
+    use jackioh_engine::play_choices::why_hand_card_unplayable;
+
+    #[test]
+    fn r979000_a_tribute_unit_with_a_unit_to_tribute_says_nothing() {
+        let mut state = playing("r979000-tribute-paid");
+        put_at(&mut state, &grave_unit().id, slot(P1, Row::Units, 1));
+        let card = hand_card(&mut state, &titan().id, P1);
+        assert!(!has_no_plays(&state, P1, &card.id));
+        assert_eq!(why_hand_card_unplayable(&state, P1, &card), None);
+    }
+
+    #[test]
+    fn r979000_a_modal_spell_says_nothing() {
+        let mut state = playing("r979000-modal");
+        let card = hand_card(&mut state, &modal().id, P1);
+        assert!(!has_no_plays(&state, P1, &card.id));
+        assert_eq!(why_hand_card_unplayable(&state, P1, &card), None);
     }
 }

@@ -1,9 +1,29 @@
 // R3729000: the Play hub's catalog: its groups, and each card's words, time and what it needs (#3729).
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import { LOADOUT_DECKS } from "@jackioh/engine/config";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { dailyConstants } from "../wasm/index.ts";
+
+const wasmCalls = vi.hoisted(() => [] as string[]);
+
+vi.mock("../wasm/index.ts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../wasm/index.ts")>();
+  return {
+    ...actual,
+    dailyConstants: (...args: Parameters<typeof actual.dailyConstants>): ReturnType<typeof actual.dailyConstants> => {
+      wasmCalls.push("dailyConstants");
+      return actual.dailyConstants(...args);
+    },
+    assaultConstants: (
+      ...args: Parameters<typeof actual.assaultConstants>
+    ): ReturnType<typeof actual.assaultConstants> => {
+      wasmCalls.push("assaultConstants");
+      return actual.assaultConstants(...args);
+    },
+  };
+});
 import { paths } from "../net/navigate.ts";
 import { TUTORIAL_LESSONS } from "../tutorial/lessons.ts";
 import { GAME_MINUTES, PLAY_GROUPS, minutesText, playCards, type PlayCard } from "./playModes.ts";
@@ -46,9 +66,30 @@ describe("R3729000 the Play hub's catalog", () => {
   });
 
   it("R3729000 a signed-out visitor gets the solo cards alone, and the engine's module is not asked", () => {
+    wasmCalls.length = 0;
     const visitor = playCards({ signedIn: false, dailyWaiting: 5 });
     expect(visitor.map((card) => card.id)).toEqual(["practice", "dungeon", "assault", "tutorial"]);
     expect(visitor.every((card) => card.group === "solo")).toBe(true);
+    // The solo cards draw no module number: the run's length stays in the module for the signed-in Assault
+    // screen, and the only module call here (`dailyTime`'s) belongs to the signed-in daily card.
+    expect(wasmCalls).toEqual([]);
+  });
+
+  it("R3729000 the Assault card names no count: the run's length lives in the module, which a visitor never waits on", () => {
+    for (const signedIn of [true, false]) {
+      const assault = byId(playCards({ signedIn, dailyWaiting: 0 }), "assault");
+      expect(assault.line).not.toMatch(/\d/);
+    }
+  });
+
+  it("R3729000 the bo3 card names the trio size from the engine's LOADOUT_DECKS", () => {
+    const restore = writeArabicDigits();
+    try {
+      const bo3 = byId(playCards({ signedIn: true, dailyWaiting: 0 }), "bo3");
+      expect(bo3.line).toBe(`Win a game with each of your ${arabicDigits(LOADOUT_DECKS)} decks.`);
+    } finally {
+      restore();
+    }
   });
 
   it("R3729000 the time of a card with a game length is GAME_MINUTES', as minutes", () => {

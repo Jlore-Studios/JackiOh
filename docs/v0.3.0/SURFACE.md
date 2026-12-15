@@ -420,8 +420,9 @@ save that does not fold to its hash), `packages/cards/test/fixtures/01-hotseat-f
 `"a798906b"`, and e2e specs 01, 13 and 22 compare browser and Node hashes:
 
 1. Serialize the state to `serde_json::Value`; remove the top-level keys `applied`, `opening`,
-   `generators` (the Created cards' generators, presentation only, R1956001) and `makers` (the Created
-   cards' makers, the game record's, R4672001).
+   `generators` (the Created cards' generators, presentation only, R1956001), `makers` (the Created
+   cards' makers, the game record's, R4672001) and `winCards` (held wins' cards, for `gameOver`'s
+   `wonBy`, R7053001).
 2. `canonical(v)`: a string, number, bool or null as `JSON.stringify` writes it (serde_json writes the
    same for integers and for the escapes `\" \\ \b \f \n \r \t \u00xx`, lower-case hex, non-ASCII
    raw); an array as `[` + items joined by `,` + `]`; an object as `{` + `"key":canonical(value)`
@@ -1104,8 +1105,8 @@ mpsc channel. Time: `tokio::time::pause()` and `advance()` replace the TS manual
   `not_found` "method not allowed for this path"; preflight `OPTIONS` answered by the CORS layer
   first (`api/cors.rs`); bodies over `API_MAX_BODY_BYTES` (131,072 bytes since issue #2204) are 400; a body that is not a JSON object is 400.
 - **WebSocket** at `/ws/match` on the same port. The token comes from an offered `jackioh.bearer.`
-  subprotocol, its UTF-8 in base64url without padding (R1379000; `?token=` only when none is offered,
-  for the previous day's client); the unused `Authorization` path is dropped, and only `jackioh.v1`
+  subprotocol, its UTF-8 in base64url without padding (R1379000; a `?token=` in the address is never
+  read, #7257); the unused `Authorization` path is dropped, and only `jackioh.v1`
   is echoed. A frame over 65,536 bytes closes with
   1009 (one check). `joinRoom` frames are answered `malformed`. The action nonce is read only inside
   `action` (the client's form). The client's handler for a `legal` frame the server never sends is
@@ -1236,7 +1237,8 @@ mpsc channel. Time: `tokio::time::pause()` and `advance()` replace the TS manual
 > (`crates/tools/src/golden.rs`). Its record replays identically with every random pool rotated, since a pool that names no set draws from every set (R380)
 > and Core decks alone would not hold it still; a unit test folds all three fixtures with every pool rotated (#7130).
 > A change to a handicapped game's fold moves `HANDICAP_HASH` and regenerates the record
-> (`golden record --seeds 224..224 --core --out crates/tools/tests/fixtures/handicap-golden.json`) with the ruling that moved it.
+> (`golden record --seeds 224..224 --core --out crates/tools/tests/fixtures/handicap-golden.json`) with the ruling that moved it. The co-op
+> record is regenerated the same way, from its pinned setup (`golden record --duos --out crates/tools/tests/fixtures/duos-golden.json`), and a test holds the file to what the command writes.
 
 The oracle the rewrite is held to, recorded from the TypeScript engine **before** any Rust runs
 (part 23), and replayed by the Rust engine.

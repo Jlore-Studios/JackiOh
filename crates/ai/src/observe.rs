@@ -635,6 +635,8 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
     });
     // R4672001: the makers are the game record's alone.
     next.makers.clear();
+    // R7053001: so are held wins' cards, which name the card behind an unrevealed alt-win.
+    next.win_cards.clear();
     // R865: the opponent's unrevealed secret choices go; the seat's own and revealed ones stay.
     if let Some(secrets) = next.secrets.as_mut() {
         for secret in secrets.iter_mut() {
@@ -731,7 +733,10 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
     // R5238001: and believes a secret grant's disguise on each card the seat does not control.
     jackioh_engine::effects::secret_grant::believe_secret_grants(&mut next, seat);
 
-    next.players[opp].hand.sort_by(by_instance_id);
+    // R185 B10: a hand revealed to the seat keeps the order its view shows.
+    if !jackioh_engine::revealed_hand::hand_revealed_to(state, opp, seat) {
+        next.players[opp].hand.sort_by(by_instance_id);
+    }
     next.players[opp].library.sort_by(by_instance_id);
     next.players[seat].library.sort_by(by_instance_id);
 

@@ -2,8 +2,12 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TOTP_CODE_FORMAT } from "@jackioh/server-config";
+
+import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
 import {
   AUTH_MESSAGES,
+  AUTH_NOTICES,
   AUTH_UNCONFIGURED_MESSAGE,
   AuthError,
   SIGN_IN_FAILED_MESSAGE,
@@ -36,6 +40,22 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+});
+
+describe("two-step sentences", () => {
+  it("R711000 the two-step sentences read in Chinese with the server's code length", async () => {
+    await setLocale("zh-CN");
+    try {
+      // Each sentence reaches `t()` filled from `TOTP_CODE_FORMAT.length` and matches its `{count}` key.
+      for (const sentence of [AUTH_MESSAGES.mfaCodeInvalid, AUTH_NOTICES.mfaRequired]) {
+        const shown = t(sentence);
+        expect(shown).not.toBe(sentence);
+        expect(shown).toContain(String(TOTP_CODE_FORMAT.length));
+      }
+    } finally {
+      resetLocaleForTests();
+    }
+  });
 });
 
 describe("authMessageOf", () => {

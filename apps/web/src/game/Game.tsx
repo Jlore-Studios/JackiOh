@@ -36,6 +36,7 @@ import type { HeroEmotes } from "./Hero.tsx";
 import type { ChoiceHover } from "./choiceHover.ts";
 import Board from "./Board.tsx";
 import { useMarkBoardShown } from "./boardShown.ts";
+import { noteKeyInput, useFocusKeeper } from "./focusKeeper.ts";
 import ConfirmConcede from "./ConfirmConcede.tsx";
 import { TradeBar } from "./TradeControl.tsx";
 import DrawOfferNotice from "./DrawOffer.tsx";
@@ -84,6 +85,7 @@ import { hasSetPiece, setPieceShapeOf, signatureClaim, signatureRunOf, wipeClaim
 import { questClaim } from "../fx/systemMoments.ts";
 import { anomalyClaim } from "../fx/anomaly.ts";
 import { starshipClaim } from "../fx/starship.ts";
+import { winClaim, winShapeOf } from "../fx/wins/index.ts";
 import CardShowcase from "./showcase/CardShowcase.tsx";
 import { WearerProvider } from "./wearer.ts";
 import { useSetting } from "../settings/index.ts";
@@ -182,6 +184,8 @@ export type GameProps = {
   view: PlayerView;
   legal: readonly ActionBody[];
   onAction: (body: ActionBody) => void;
+  /** R7363001: the screen's one `h1`, translated and hidden, for a route that draws none of its own. */
+  heading?: string;
   /** The engine's refusal for the last action, if any. `PlayerView` has no error channel. */
   error?: string | null;
   /**
@@ -214,6 +218,8 @@ export type GameProps = {
   resultReason?: string;
   /** Route connection status, rendered on the board rail rather than above it. */
   matchStatus?: ReactNode;
+  /** R7329000: a line of the turn plate under whose turn it is (practice's "AI is thinking…"), passed to Board. */
+  turnNote?: ReactNode;
   /** Route navigation and match-series information, mounted in the board rail. */
   boardRail?: ReactNode;
   /**
@@ -324,6 +330,7 @@ export default function Game({
   view: incoming,
   legal: offered,
   onAction,
+  heading,
   error,
   forecast,
   resultActions,
@@ -338,6 +345,7 @@ export default function Game({
   sequenceClock = true,
   resultReason,
   matchStatus,
+  turnNote,
   boardRail,
   phoneRailTop = false,
   heroAside,
@@ -382,6 +390,8 @@ export default function Game({
     root.current = element;
     setHost(element);
   }, []);
+  // R7363002.
+  useFocusKeeper(root);
   // #3633: the shell's layout keys off this instead of `:has(> .game)`, whose universal tail made
   // Blink restyle the whole document on every effect (board.css, the game screen).
   useLayoutEffect(() => {
@@ -563,7 +573,7 @@ export default function Game({
   const setPiece = inFlight?.setPiece;
   const takeoverHold = setPiece?.key === TAKEOVER_SET_PIECE ? setPiece.holdMs : 0;
   // R2800000: a board clear's set piece twists (or folds) the sides its wipe takes from, over its hold.
-  const setPieceShape = setPiece === undefined ? undefined : setPieceShapeOf(setPiece.key);
+  const setPieceShape = setPiece === undefined ? undefined : (setPieceShapeOf(setPiece.key) ?? winShapeOf(setPiece.key));
   useEffect(() => {
     if (reducedMotion || inFlightSlam === undefined) return undefined;
     const landsAt = inFlightLead + (inFlightMs - inFlightLead) * SLAM_LAND_AT;
@@ -605,7 +615,9 @@ export default function Game({
     runner.configure({
       slamOf: createSlamResolver(() => view, () => catalog),
       entranceOf: createEntranceResolver(() => catalog),
-      setPieceOf: (entry) => setPieceOf?.(entry) ?? wipeClaim(entry) ?? signatureClaim(entry) ?? questClaim(entry) ?? starshipClaim(entry) ?? anomalyClaim(entry),
+      // R7053000: a winning card's win piece holds the `gameOver` entry before the result shows.
+      setPieceOf: (entry) =>
+        setPieceOf?.(entry) ?? winClaim(entry) ?? wipeClaim(entry) ?? signatureClaim(entry) ?? questClaim(entry) ?? starshipClaim(entry) ?? anomalyClaim(entry),
       onSettled: () => {
         setShown(view);
       },
@@ -723,6 +735,7 @@ export default function Game({
     const isSkipKey = (event: KeyboardEvent): boolean =>
       event.key === SHORTCUTS.skipSetPiece[0] && !event.altKey && !event.ctrlKey && !event.metaKey && !isTyping(event.target);
     const onKeyDown = (event: KeyboardEvent): void => {
+      noteKeyInput();
       if (!isSkipKey(event) || event.repeat || !runner.skip()) return;
       swallowUp = true;
       event.stopPropagation();
@@ -1097,6 +1110,7 @@ export default function Game({
       data-set-piece-shape={setPieceShape}
       data-set-piece-sides={setPieceShape === undefined ? undefined : inFlight?.wipe?.sides.join(" ")}
     >
+      {heading === undefined ? null : <h1 className="game-heading">{heading}</h1>}
       {inFlight === null ? null : (
         <span data-testid="animation-queue" data-animating={inFlight.type} hidden aria-hidden="true" />
       )}
@@ -1127,6 +1141,7 @@ export default function Game({
         turnClock={turnClock}
         endTurnLabel={endTurnLabel}
         matchStatus={matchStatus}
+        turnNote={turnNote}
         boardRail={railTop ? undefined : boardRail}
         heroAside={heroAside}
         market={replay ? undefined : { legal, onAction: dispatch }}

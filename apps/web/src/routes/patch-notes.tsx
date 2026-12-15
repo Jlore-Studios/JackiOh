@@ -17,9 +17,10 @@ export default function PatchNotesRoute(): ReactElement {
   return (
     <div className="app-shell tavern patch-notes-screen one-screen" data-testid={patchTestid.screen}>
       <BackLink title={t("Patch notes")} />
-      <main className="patch-notes one-screen__body" aria-labelledby={PAGE_TITLE_ID}>
+      {/* R7363000 */}
+      <section className="patch-notes one-screen__body" aria-labelledby={PAGE_TITLE_ID}>
         <PatchNotes />
-      </main>
+      </section>
     </div>
   );
 }

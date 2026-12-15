@@ -1,7 +1,7 @@
-//! FvH #85 Living Fire Potion (SPEC §8.14 row 85; §2.1, §2.5, R384, R4154000).
+//! FvH #85 Living Fire Potion (SPEC §8.14 row 85; §2.1, §2.5, R384, R4154000, R7203000).
 //! M+ #11's shape. Activate (R384), tributing itself as its cost on the base face (C #84), paid first, so
 //! the Burn is the potion's last act: `burn_all` on every enemy Unit and the enemy hero, ticking once at
-//! the end of a turn (R4154000). Radiant: no cost, once a turn, the potion staying. Tests: a textless
+//! the end of the enemy's turn (R7203000). Radiant: no cost, once a turn, the potion staying. Tests: a textless
 //! Spell keeps every turn open (§2.5); heroes start at 30 (§2.1).
 
 use jackioh_engine::prelude::*;
@@ -80,10 +80,14 @@ mod tests {
         assert_eq!(hero_burn_of(s.state(), P1), 0);
     }
 
-    /// R4154000: the Burn ticks once at the end of the turn, then is gone.
+    /// R7203000: the Burn ticks once at the end of the enemy's turn, then is gone.
     fn ticks_once(radiant: bool) {
         let mut s = brewed(radiant);
         s.activate(ID, json!({}));
+        s.end_turn();
+        s.expect_stats(ENEMY, json!({ "health": 5 }));
+        s.expect_health(P2, HERO);
+        enemies_burn(&s, BURN);
         s.end_turn();
         s.expect_stats(ENEMY, json!({ "health": 5 - BURN }));
         s.expect_stats(OTHER_ENEMY, json!({ "health": 6 - BURN }));
@@ -128,7 +132,7 @@ mod tests {
         }
 
         #[test]
-        fn r4154000_the_burn_ticks_once_at_the_end_of_the_turn_and_is_gone() {
+        fn r7203000_the_burn_ticks_once_at_the_end_of_the_enemys_turn_and_is_gone() {
             ticks_once(false);
         }
 
@@ -156,7 +160,7 @@ mod tests {
         }
 
         #[test]
-        fn r4154000_the_burn_ticks_once_at_the_end_of_the_turn_and_is_gone() {
+        fn r7203000_the_burn_ticks_once_at_the_end_of_the_enemys_turn_and_is_gone() {
             ticks_once(true);
         }
     }

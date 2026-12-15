@@ -244,7 +244,7 @@ fn golden_check_with_no_file_folds_the_hotseat_duos_and_handicap_fixtures_alone_
         out.contains(&format!("hotseat fixture: folds to {HOTSEAT_HASH}")),
         "{out}"
     );
-    assert!(out.contains("duos fixture: folds to a6017df9"), "{out}");
+    assert!(out.contains("duos fixture: folds to 899b90bf"), "{out}");
     assert!(
         out.contains(&format!("handicap fixture: folds to {HANDICAP_HASH}")),
         "{out}"
@@ -290,6 +290,51 @@ fn golden_record_core_regenerates_the_handicap_fixture_byte_for_byte() {
         fs::read_to_string(HANDICAP_FIXTURE).unwrap(),
         "regenerate with: cargo jackioh golden record --seeds {range} --core --out crates/tools/tests/fixtures/handicap-golden.json"
     );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+const DUOS_FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/duos-golden.json");
+
+#[test]
+fn golden_record_duos_regenerates_the_duos_fixture_byte_for_byte() {
+    let dir = scratch("duos-record");
+    let file = dir.join("duos.json");
+    let output = jackioh(&["golden", "record", "--duos", "--out", file.to_str().unwrap()]);
+    assert!(output.status.success(), "{}{}", stdout(&output), stderr(&output));
+    let recorded = fs::read_to_string(&file).unwrap();
+    assert_eq!(
+        recorded,
+        fs::read_to_string(DUOS_FIXTURE).unwrap(),
+        "regenerate with: cargo jackioh golden record --duos --out crates/tools/tests/fixtures/duos-golden.json"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn golden_record_duos_conflicts_with_the_1v1_flags_and_a_record_needs_one_of_seeds_or_duos() {
+    let dir = scratch("duos-conflicts");
+    let file = dir.join("x.json");
+    let out = file.to_str().unwrap();
+    for stray in [
+        ["--seeds", "1..2"],
+        ["--force", "core-001"],
+        ["--core", ""],
+        ["--radiant", ""],
+    ] {
+        let mut args = vec!["golden", "record", "--duos", "--out", out];
+        args.extend(stray.iter().filter(|a| !a.is_empty()));
+        let output = jackioh(&args);
+        assert!(!output.status.success(), "{stray:?}: {}", stdout(&output));
+        assert!(
+            stderr(&output).contains("cannot be used with"),
+            "{stray:?}: {}",
+            stderr(&output)
+        );
+    }
+    let neither = jackioh(&["golden", "record", "--out", out]);
+    assert!(!neither.status.success(), "{}", stdout(&neither));
+    assert!(stderr(&neither).contains("--seeds"), "{}", stderr(&neither));
+    assert!(!file.exists());
     let _ = fs::remove_dir_all(&dir);
 }
 

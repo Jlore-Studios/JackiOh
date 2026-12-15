@@ -579,7 +579,10 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
             run(sink, call_to_chaos(CallToChaosArgs::default()), Some(&me), P1);
         });
 
-        assert_eq!(state.players.p1.hero.health, 80);
+        assert_eq!(
+            state.players.p1.hero.health,
+            30 + jackioh_engine::config::CHAOS_HEAL
+        );
         assert_eq!(
             field_of(&events, GameEventType::Summoned, "defId"),
             vec![json!(golem().id)]
@@ -669,7 +672,7 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
                 .iter()
                 .all(|label| CHAOS_EFFECTS.iter().any(|effect| effect.label == label.as_str()))
         );
-        assert!(expected.contains(&"Heal your hero 50".to_string()));
+        assert!(expected.contains(&"Heal your hero 35".to_string()));
 
         let mut base_state = game("chaos-announce-base", None);
         let mut base_events: Vec<GameEvent> = Vec::new();

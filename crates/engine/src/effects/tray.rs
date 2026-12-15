@@ -13,7 +13,7 @@ use crate::script::Effect;
 pub const RESOURCE_POOL_KEY: &str = "resourcePool";
 
 /// `gainResources`' argument (hand default the controller's, pool every Resource); `fill` gains up to the
-/// hand's room, ignoring `count`.
+/// hand's room, ignoring `count`; `repeats` lets one gain roll the same Resource twice (R7203011).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -28,6 +28,8 @@ pub struct GainResourcesArgs {
     pub pool: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fill: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repeats: Option<bool>,
 }
 
 /// R1840002, R2250000: each Resource rolled as it is added: a full hand burns (R4), the next still rolls. A
@@ -66,16 +68,16 @@ fn gain_resources_with(args: GainResourcesArgs, lucky: bool) -> Effect {
         } else {
             0
         };
+        let repeats = args.repeats == Some(true);
         for _ in 0..count.max(0) {
             let sink = &mut ctx.sink;
-            // R3563000: through the run's tally, unique while `UNIQUE_RANDOM_DRAWS` holds.
-            let Some(def_id) = crate::resources::roll_resource_lucky(
-                sink.state,
-                sink.rng,
-                pool.as_deref(),
-                &mut ctx.draw_tally,
-                lucky,
-            ) else {
+            // R3563000: through the run's tally, unique while `UNIQUE_RANDOM_DRAWS` holds; R7203011: a gain
+            // that repeats rolls each against an empty tally.
+            let mut fresh = crate::catalog::DrawTally::new();
+            let tally = if repeats { &mut fresh } else { &mut ctx.draw_tally };
+            let Some(def_id) =
+                crate::resources::roll_resource_lucky(sink.state, sink.rng, pool.as_deref(), tally, lucky)
+            else {
                 return;
             };
             gain_resource(sink, player, &def_id, radiant);

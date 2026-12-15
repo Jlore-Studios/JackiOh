@@ -47,6 +47,27 @@ func claudeReadings(ctx *hctx.Context, utilization float64, resets time.Duration
 	}
 }
 
+// scenarioTable is the `run_costs` the scenarios below were written against (#5337, November 2026's
+// runs). The committed table moves as the usage issue suggests new figures; scenarioCosts keeps these
+// scenarios on this one, so a re-tuning changes TestRunCosts_TheCommittedTable alone.
+func scenarioTable() *pyjson.Object {
+	cost := func(share float64, minutes int) *pyjson.Object { return pyjson.New("share", share, "minutes", minutes) }
+	return pyjson.New("cli", "claude",
+		"plan", pyjson.New("hard", cost(0.22, 25), "medium", cost(0.05, 9)),
+		"build", pyjson.New("hard", cost(0.16, 96), "medium", cost(0.04, 36)),
+		"revise", pyjson.New("hard", cost(0.08, 43), "medium", cost(0.05, 21)),
+		"review", pyjson.New("hard", cost(0.06, 26), "medium", cost(0.04, 18)),
+		"suggest", pyjson.New("any", cost(0.25, 13), "each", cost(0.07, 2)))
+}
+
+// scenarioCosts is `ctx` with the scenarios' table (scenarioTable) in place of the committed one.
+func scenarioCosts(ctx *hctx.Context) *hctx.Context {
+	raw := testsupport.RawProviders()
+	raw.Set("run_costs", scenarioTable())
+	ctx.Cfg.Pool.RunCosts = providers.Parse(raw).RunCosts
+	return ctx
+}
+
 func excessSectionOf(ctx *hctx.Context) []string {
 	state := ctx.Store.Load()
 	return dashboard.ExcessSection(ctx, state, waiting.Explain(ctx, state, pyjson.New(), nil, ""), nil, nil)
@@ -69,17 +90,17 @@ func TestRunCosts_TheCommittedTable(t *testing.T) {
 	pool := testsupport.MakeConfig().Pool
 	claude, gpt := pool.Get("claude-3"), pool.Get("gpt")
 	cost, ok := pool.RunCosts.Of(claude, "plan", "hard")
-	assertEqual(t, []any{cost, ok}, []any{providers.RunCost{Share: 0.22, Minutes: 25}, true})
+	assertEqual(t, []any{cost, ok}, []any{providers.RunCost{Share: 0.12, Minutes: 21}, true})
 	cost, _ = pool.RunCosts.Of(claude, "plan", "")
-	assertEqual(t, cost, providers.RunCost{Share: 0.22, Minutes: 25})
+	assertEqual(t, cost, providers.RunCost{Share: 0.12, Minutes: 21})
 	cost, _ = pool.RunCosts.Of(claude, "suggest", providers.RunCostAny)
-	assertEqual(t, cost, providers.RunCost{Share: 0.25, Minutes: 13})
+	assertEqual(t, cost, providers.RunCost{Share: 0.083, Minutes: 8})
 	cost, _ = pool.RunCosts.Of(claude, "suggest", providers.RunCostEach)
-	assertEqual(t, cost, providers.RunCost{Share: 0.07, Minutes: 2})
+	assertEqual(t, cost, providers.RunCost{Share: 0.037, Minutes: 2})
 	_, ok = pool.RunCosts.Of(gpt, "plan", "hard")
 	assertFalse(t, ok)
 	total, what := plan.RunCostOf(pool, claude, "hard", "plan", "build")
-	assertEqual(t, []any{total.Share, total.Minutes, what}, []any{0.38, 121.0, "a hard plan and build"})
+	assertEqual(t, []any{total.Share, total.Minutes, what}, []any{0.21, 104.0, "a hard plan and build"})
 }
 
 func TestRunCosts_ABadTableIsRefused(t *testing.T) {
@@ -108,6 +129,7 @@ func TestRunCosts_ABadTableIsRefused(t *testing.T) {
 func TestRunCosts_AHardBuildWaitsForRoomAMediumOneFitsNow(t *testing.T) {
 	env := map[string]string{"HARNESS_SECRETS_SET": "CLAUDE_CODE_OAUTH_TOKEN_4"}
 	_, ctx := ownershipWorld(env, nil)
+	scenarioCosts(ctx)
 	runCostReading(ctx, "claude-4", 0.60, 100*time.Minute, 0, 0)
 	state := ctx.Store.Load()
 	p := ctx.Cfg.Pool.Get("claude-4")
@@ -128,6 +150,7 @@ func TestRunCosts_AHardBuildWaitsForRoomAMediumOneFitsNow(t *testing.T) {
 func TestRunCosts_AnOwnedItemWaitsUntilItsOwnersWindowHoldsIt(t *testing.T) {
 	env := map[string]string{"HARNESS_SECRETS_SET": "CLAUDE_CODE_OAUTH_TOKEN_4 CLAUDE_CODE_OAUTH_TOKEN_3"}
 	gh, ctx := ownershipWorld(env, nil)
+	scenarioCosts(ctx)
 	gh.AddIssue(12, fakes.Issue{Labels: flowLabels(config.LabelBuild, "difficulty:hard")})
 	flowUpdateItem(ctx, 12, pyjson.New("planned_at", clock.ISO(testsupport.Day), "planned_tier", "strong",
 		"owner", "claude-4", "owner_why", "it planned it"))
@@ -139,6 +162,7 @@ func TestRunCosts_AnOwnedItemWaitsUntilItsOwnersWindowHoldsIt(t *testing.T) {
 	// Its window resetting in four and a half hours, it would fit only past the two hours an item
 	// waits: claude-3, with no cap and no reading, takes it, and says why.
 	gh2, ctx2 := ownershipWorld(env, nil)
+	scenarioCosts(ctx2)
 	gh2.AddIssue(12, fakes.Issue{Labels: flowLabels(config.LabelBuild, "difficulty:hard")})
 	flowUpdateItem(ctx2, 12, pyjson.New("planned_at", clock.ISO(testsupport.Day), "planned_tier", "strong",
 		"owner", "claude-4", "owner_why", "it planned it"))
@@ -155,7 +179,7 @@ func TestRunCosts_AnOwnedItemWaitsUntilItsOwnersWindowHoldsIt(t *testing.T) {
 // end of that window would go unused, and a survey of one takes it, though not while work is queued that
 // might want the 4% the plan would spend.
 func TestRunCosts_ASurveyRunsOnExcessComputeAlone(t *testing.T) {
-	ctx := spareNight(20, 6)
+	ctx := scenarioCosts(spareNight(20, 6))
 	claudeReadings(ctx, 0.70, 90*time.Minute)
 	state := ctx.Store.Load()
 	lanes := waiting.LanesOf(ctx, state, pyjson.New())
@@ -187,7 +211,7 @@ func TestRunCosts_ASurveyRunsOnExcessComputeAlone(t *testing.T) {
 // 7% each), 60% spent 2, 65% one and 70% none. A window with 40% left once held no survey at all, when
 // one was priced at a flat 47%.
 func TestRunCosts_ASurveyAsksForWhatItsWindowHolds(t *testing.T) {
-	ctx := spareNight(20, 6)
+	ctx := scenarioCosts(spareNight(20, 6))
 	claude3 := ctx.Cfg.Pool.Get("claude-3")
 	for used, want := range map[float64]int{0.30: 4, 0.60: 2, 0.65: 1, 0.70: 0} {
 		runCostReading(ctx, "claude-3", used, 90*time.Minute, 0, 0)
@@ -209,7 +233,7 @@ func TestRunCosts_ASurveyAsksForWhatItsWindowHolds(t *testing.T) {
 // #6293: work on hold (`human`) waits for a person, not for a window, so it reserves nothing a survey
 // may not take: every account at 50%, a survey of 3, where work that may start would leave it 2.
 func TestRunCosts_HeldWorkReservesNothing(t *testing.T) {
-	ctx := spareNight(20, 6)
+	ctx := scenarioCosts(spareNight(20, 6))
 	ctx.GH.(*fakes.FakeGitHub).AddIssue(12, fakes.Issue{Labels: flowLabels(config.LabelBuild, config.LabelHuman)})
 	claudeReadings(ctx, 0.50, 90*time.Minute)
 	state := ctx.Store.Load()
@@ -224,7 +248,7 @@ func TestRunCosts_HeldWorkReservesNothing(t *testing.T) {
 // An account with no window running has all of one, but its week sets the pace: at 80% of its
 // week with four of its seven days gone, the rest of the week needs what a survey would spend.
 func TestRunCosts_ASurveyLeavesTheWeekOnPace(t *testing.T) {
-	ctx := spareNight(20, 6)
+	ctx := scenarioCosts(spareNight(20, 6))
 	p := ctx.Cfg.Pool.Get("claude-8")
 	assertEqual(t, plan.SurveyExcess(ctx, ctx.Store.Load(), p, false), "")
 	runCostReading(ctx, "claude-8", 0.0, -time.Minute, 0.80, 72*time.Hour)
@@ -234,7 +258,7 @@ func TestRunCosts_ASurveyLeavesTheWeekOnPace(t *testing.T) {
 }
 
 func TestRunCosts_TheExcessSectionSaysWhereASurveyMayRun(t *testing.T) {
-	ctx := spareNight(20, 6)
+	ctx := scenarioCosts(spareNight(20, 6))
 	// At 70% with 90 minutes to go, a survey of one suggestion (32%) fits no window; at 60% it fits
 	// claude-3's, and so it does ten minutes from the reset at 70%.
 	claudeReadings(ctx, 0.70, 90*time.Minute)
@@ -251,7 +275,7 @@ func TestRunCosts_TheExcessSectionSaysWhereASurveyMayRun(t *testing.T) {
 }
 
 func TestRunCosts_TheUsageIssueSuggestsANewCost(t *testing.T) {
-	ctx := testsupport.MakeCtx(fakes.NewFakeGitHub())
+	ctx := scenarioCosts(testsupport.MakeCtx(fakes.NewFakeGitHub()))
 	n := usage.N
 	f := &usage.Facts{Now: usageAt}
 	for i := range 12 {
@@ -280,6 +304,7 @@ func TestRunCosts_TheUsageIssueSuggestsANewCost(t *testing.T) {
 func TestRunCosts_TheQueueSaysWhenAWindowWillHoldIt(t *testing.T) {
 	env := map[string]string{"HARNESS_SECRETS_SET": "CLAUDE_CODE_OAUTH_TOKEN_4"}
 	gh, ctx := ownershipWorld(env, nil)
+	scenarioCosts(ctx)
 	gh.AddIssue(12, fakes.Issue{Labels: flowLabels(config.LabelBuild, "difficulty:hard")})
 	flowUpdateItem(ctx, 12, pyjson.New("planned_at", clock.ISO(testsupport.Day), "planned_tier", "strong"))
 	runCostReading(ctx, "claude-4", 0.60, 100*time.Minute, 0, 0)
@@ -317,7 +342,7 @@ func runCostSuggestions(ctx *hctx.Context, f *usage.Facts) map[string]*usage.Sug
 // `each` is the slope, 10% over 2 minutes (the table says 7%), and `any` what is left, 30% over 13 (it
 // says 25%).
 func TestRunCosts_TheUsageIssueSplitsASurveysCost(t *testing.T) {
-	ctx := testsupport.MakeCtx(fakes.NewFakeGitHub())
+	ctx := scenarioCosts(testsupport.MakeCtx(fakes.NewFakeGitHub()))
 	asked := []float64{1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4}
 	found := runCostSuggestions(ctx, surveyRuns(asked, func(a float64) float64 { return 30 + 10*a },
 		func(a float64) float64 { return 13 + 2*a }))
@@ -336,7 +361,7 @@ func TestRunCosts_TheUsageIssueSplitsASurveysCost(t *testing.T) {
 // points less 28 is 32%, and `each` is left alone. Surveys that do not say what they asked for (delivered
 // before the column) count for nothing, however much they spent.
 func TestRunCosts_TheUsageIssueReadsAnyAgainstTheTablesEach(t *testing.T) {
-	ctx := testsupport.MakeCtx(fakes.NewFakeGitHub())
+	ctx := scenarioCosts(testsupport.MakeCtx(fakes.NewFakeGitHub()))
 	same := make([]float64, 12)
 	for i := range same {
 		same[i] = 4
@@ -355,7 +380,7 @@ func TestRunCosts_TheUsageIssueReadsAnyAgainstTheTablesEach(t *testing.T) {
 // #6293: a table with no `suggest.each` prices a survey as a whole, as before: one that fits asks for
 // all it may, one that does not asks for none.
 func TestRunCosts_ASurveyWithNoPricePerSuggestionAsksForAll(t *testing.T) {
-	ctx := spareNight(20, 6)
+	ctx := scenarioCosts(spareNight(20, 6))
 	p := ctx.Cfg.Pool.Get("claude-3")
 	costs := &providers.RunCosts{CLI: "claude", Costs: map[string]map[string]providers.RunCost{
 		"suggest": {providers.RunCostAny: {Share: 0.47, Minutes: 21}}}}

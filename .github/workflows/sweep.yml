@@ -90,7 +90,7 @@ jobs:
       shards: ${{ steps.due.outputs.shards }}
       shard_total: ${{ steps.due.outputs.shard_total }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # `--due` reads the push's base.
           fetch-depth: 0
@@ -124,7 +124,7 @@ jobs:
           cargo build --release -p jackioh-tools
           cp "${CARGO_TARGET_DIR:-target}/release/jackioh" "$RUNNER_TEMP/jackioh"
           tar -czf "$RUNNER_TEMP/jackioh.tgz" -C "$RUNNER_TEMP" jackioh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ steps.worth.outputs.build == 'true' }}
         with:
           name: sweep-bin
@@ -185,7 +185,7 @@ jobs:
             echo "shard_total=$k"
           } >> "$GITHUB_OUTPUT"
           echo "the sweep after $why: $n card(s) in $k shard(s), $ids" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: sweep-due
@@ -210,7 +210,7 @@ jobs:
       matrix:
         shard: ${{ fromJSON(needs.due.outputs.shards || '[0]') }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: sweep-bin
           path: ${{ runner.temp }}
@@ -263,7 +263,7 @@ jobs:
           at from "$(date -u +%s)"
           lanes p1 --json
           at to "$(date -u +%s)"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: sweep-p1-${{ matrix.shard }}
@@ -288,14 +288,14 @@ jobs:
       matrix:
         shard: ${{ fromJSON(needs.due.outputs.shards || '[0]') }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: sweep-bin
           path: ${{ runner.temp }}
       - name: unpack the binary
         run: tar -xzf "$RUNNER_TEMP/jackioh.tgz" -C "$RUNNER_TEMP"
       # Every shard's pass-1 files: the at-risk list and the filler boost are over the whole sweep (R390).
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: sweep-p1-*
           merge-multiple: true
@@ -354,7 +354,7 @@ jobs:
           lanes p2 --pass2 "$(IFS=,; echo "${first[*]}")"
           at to "$(date -u +%s)"
       # Only this shard's own files: the merge gets no second copy of the pass-1 ones.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: sweep-p2-${{ matrix.shard }}
@@ -378,23 +378,23 @@ jobs:
       issues: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # Deliver starts from main as it is when the sweep ends.
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: sweep-bin
           path: ${{ runner.temp }}
       - name: unpack the binary
         run: tar -xzf "$RUNNER_TEMP/jackioh.tgz" -C "$RUNNER_TEMP"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: sweep-p*
           merge-multiple: true
           path: ${{ runner.temp }}/sweep
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: sweep-due
           path: ${{ runner.temp }}
@@ -635,7 +635,7 @@ jobs:
           [ -n "$ASSIGNEES" ] || echo "::warning::HUMAN_ALERT_ASSIGNEES is not set, so $url waits on a person and names none (#6078)"
           echo "::error::sweep --write refused the record: an issue is open for it"
           exit 1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: sweep-${{ github.run_number }}

@@ -7,6 +7,7 @@ use jackioh_engine::effects::autopilot;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
+use crate::rules::fixtures::harness::live_mut;
 use crate::rules::fixtures::outside_data::{
     ask_enemy, offload, offload_on_draw, refill, register_outside_data, zap,
 };
@@ -203,6 +204,29 @@ mod r1183003_what_the_autopilot_takes {
         assert_eq!(s.state().active, P2);
     }
 
+    /// R636 (issue #7232): the trial's lethal counts both Windfury attacks, so the 3 damage goes to the hero
+    /// the board then finishes, not to the 2/2 a plain count would clear.
+    #[test]
+    fn r636_r1183003_the_autopilot_aims_its_burn_where_the_windfury_board_finishes_the_hero() {
+        register_outside_data();
+        let mut s = scenario(json!({
+            "seed": "od-zap-windfury",
+            "p1": { "hand": [offload.id, zap.id], "field": ["cb-windfurier"], "library": filler(6), "mana": 4 },
+            "p2": { "hand": ["fx-5"], "field": ["fx-6"], "library": filler(6), "health": 9 },
+        }));
+        s.play(offload.id.as_str(), json!({}));
+        // 9 − 3 from Zap, then 3 and 3 from the Windfury Unit.
+        assert_eq!(
+            s.state().result.as_ref().map(|result| result.winner),
+            Some(Winner::from(P1)),
+            "the board finished p2's hero"
+        );
+        assert!(
+            s.unit(P2, 1).is_some_and(|unit| unit.def_id == "fx-6"),
+            "Zap went past p2's 2/2"
+        );
+    }
+
     #[test]
     fn r1183003_the_bound_hands_the_rest_of_the_turn_to_a_timeout() {
         register_outside_data();
@@ -250,6 +274,44 @@ mod r1183003_what_the_autopilot_takes {
             chosen.action_type(),
             ActionType::Play | ActionType::Attack | ActionType::Answer | ActionType::EndTurn
         ));
+    }
+
+    /// Issue #7230: an Evasive Taunt (R3543002) walls no Charge body, so the lethal goes before a Radiant 6/6.
+    #[test]
+    fn r1183003_r3543002_the_autopilot_plays_the_charge_lethal_past_an_evasive_taunt() {
+        register_outside_data();
+        let mut s = scenario(json!({
+            "seed": "od-evasive-taunt",
+            "p1": {
+                "hand": [offload.id, { "def": "cb-plain", "radiant": true }, "cb-charger"],
+                "library": filler(6),
+                "mana": 2,
+            },
+            "p2": { "hand": ["fx-5"], "field": ["cb-taunter"], "library": filler(6), "health": 3 },
+        }));
+        let taunt = s.unit(P2, 1).expect("p2's Taunt").id.clone();
+        live_mut(s.state_mut(), taunt.as_str())
+            .granted_keywords
+            .push(json_as(json!({ "kind": "Evasive" })));
+        s.play(offload.id.as_str(), json!({}));
+        let played: Vec<String> = s
+            .events()
+            .iter()
+            .filter_map(|event| match event {
+                GameEvent::CardPlayed { def_id, .. } if *def_id != offload.id => Some(def_id.clone()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            played,
+            ["cb-charger"],
+            "the Charge card, and no mana left for the 6/6"
+        );
+        assert_eq!(
+            s.state().result.as_ref().map(|result| result.winner),
+            Some(Winner::P1),
+            "its hit won the game"
+        );
     }
 }
 

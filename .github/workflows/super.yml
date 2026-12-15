@@ -187,7 +187,7 @@ jobs:
       minutes: ${{ steps.limits.outputs.minutes }}
       daily_tests_minutes: ${{ steps.limits.outputs.daily_tests_minutes }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: limits
         name: scripts/super-limits.toml, held to its bounds (.github/ci/super_limits.py)
         run: |
@@ -261,7 +261,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: ${{ fromJSON(needs.limits.outputs.minutes)['rust-build'] }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           node: "false"
@@ -270,7 +270,7 @@ jobs:
       # A tarball keeps the executable bits an artifact would drop.
       - name: pack them
         run: tar -czf "$RUNNER_TEMP/rust-release.tgz" target/release/jackioh target/release/jackioh-server
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: rust-release
           path: ${{ runner.temp }}/rust-release.tgz
@@ -286,7 +286,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: ${{ fromJSON(needs.limits.outputs.minutes)['wasm'] }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - name: the WASM module
         run: sh scripts/build-wasm.sh
@@ -297,7 +297,7 @@ jobs:
         run: pnpm --dir apps/admin build:e2e
       - name: pack them
         run: tar -czf "$RUNNER_TEMP/web-build.tgz" apps/web/src/wasm/pkg apps/web/dist apps/admin/dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: web-build
           path: ${{ runner.temp }}/web-build.tgz
@@ -330,8 +330,8 @@ jobs:
       matrix:
         shard: ${{ fromJSON(needs.limits.outputs.fuzz_shards) }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: rust-release
           path: ${{ runner.temp }}
@@ -388,8 +388,8 @@ jobs:
       matrix:
         shard: ${{ fromJSON(needs.limits.outputs.gate_shards) }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: rust-release
           path: ${{ runner.temp }}
@@ -399,7 +399,7 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
         run: target/release/jackioh gate --full --shard "$SHARD" --out gate-shards
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ai-gate-${{ matrix.shard }}
           path: gate-shards/
@@ -415,14 +415,14 @@ jobs:
     timeout-minutes: ${{ fromJSON(needs.limits.outputs.minutes)['gate'] }}
     continue-on-error: true # report-only (the header): a failure holds neither staging nor production
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: rust-release
           path: ${{ runner.temp }}
       - name: unpack the binaries
         run: tar -xzf "$RUNNER_TEMP/rust-release.tgz"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: ai-gate-*
           path: gate-shards
@@ -493,7 +493,7 @@ jobs:
     env:
       CARGO_PROFILE_TEST_DEBUG: "0"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           node: "false"
@@ -527,13 +527,13 @@ jobs:
     timeout-minutes: ${{ fromJSON(needs.limits.outputs.minutes)['coverage'] }}
     continue-on-error: true # report-only (the header): a failure holds neither staging nor production
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           node: "false"
       - name: the LLVM tools
         run: rustup component add llvm-tools-preview
-      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2
+      - uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2
         with:
           tool: cargo-llvm-cov
       - name: line coverage, held to the floor in .github/coverage-floor.txt
@@ -559,7 +559,7 @@ jobs:
       matrix:
         shard: ${{ fromJSON(needs.limits.outputs.e2e_shards) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           rust: "false"
@@ -587,11 +587,11 @@ jobs:
       matrix:
         shard: ${{ fromJSON(needs.limits.outputs.component_shards) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           rust: "false"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: web-build
           path: ${{ runner.temp }}
@@ -615,7 +615,7 @@ jobs:
           args: --component
       - name: keep the evidence when it fails
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cypress-component-${{ matrix.shard }}
           path: e2e/artifacts/component/screenshots
@@ -633,11 +633,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: ${{ fromJSON(needs.limits.outputs.minutes)['web-extra'] }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           rust: "false"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: web-build
           path: ${{ runner.temp }}
@@ -674,8 +674,8 @@ jobs:
     timeout-minutes: ${{ fromJSON(needs.limits.outputs.minutes)['notebooks'] }}
     continue-on-error: true # report-only (the header): a failure holds neither staging nor production
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - name: uv, pinned
@@ -712,7 +712,7 @@ jobs:
             script: crates/server/tests/deploy/rehearse.sh
             rust: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         if: ${{ matrix.rust }}
         with:
@@ -745,16 +745,19 @@ jobs:
       contents: read # scripts/, below
       issues: write
       pull-requests: write # a branch's red run is reported on its pull request (#6011)
+    outputs:
+      # The run's line for the data branch, which `run-line` appends (#6077); empty off `_staging`.
+      line: ${{ steps.line.outputs.line }}
     steps:
       # scripts/staging-fix.sh, the test the freeze makes too (#6011). Nothing else of the tree is
       # read or run, and the checkout keeps no token.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: scripts
           persist-credentials: false
       # Each failed test job's failures.json (.github/actions/failures, #6010), one folder an artifact.
       # None at all is a green run's or one whose failures are not tests: the issue keeps its table.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         continue-on-error: true
         with:
           pattern: failures-*
@@ -1255,13 +1258,62 @@ jobs:
             "_Posted by \`.github/workflows/super.yml\`._")
 
           post "$open" "$body" "$TITLE"
-      # The line above, kept where the Actions API can read it until the data branch of #6009 exists;
-      # appending it there is that issue's step.
+      # The line above, kept where the Actions API can read it too; the `run-line` job below appends it
+      # to the data branch of #6009.
       - name: keep the run's line
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: super-run-line
           path: ${{ runner.temp }}/super-run-line.json
           if-no-files-found: ignore
           retention-days: 90
+      # The same line as the job's output, for `run-line`: one JSON object on one line, or nothing.
+      - name: hand the run's line on
+        id: line
+        if: ${{ !cancelled() }}
+        env:
+          RUN_LINE: ${{ runner.temp }}/super-run-line.json
+        run: |
+          set -euo pipefail
+          if [ -s "$RUN_LINE" ]; then
+            echo "line=$(head -n 1 "$RUN_LINE")" >> "$GITHUB_OUTPUT"
+          fi
+
+  # The run's line (#6077, step 4) appended to `super/<YYYY-MM>.jsonl` on the data branch the alerts
+  # use (#6009, .github/ci/pipeline_data.py), where the dev dashboard's Pipeline tab reads it. Only a
+  # run on `_staging` whose jobs ran has one (`report`'s run_line). A job of its own, so the token
+  # that may write the repository never reaches `report`'s scripts, and it runs .github/ci alone.
+  # It reports and holds nothing: each step goes on past a failure with a warning, so the run's
+  # conclusion, which staging's freeze and production's promotion read, is `report`'s and the jobs'
+  # above, never this one's.
+  run-line:
+    # Only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: ${{ vars.PIPELINE_OWNER != 'false' && (!cancelled() && needs.report.outputs.line != '') }}
+    name: write the run's line to the data branch
+    needs: report
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        continue-on-error: true
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ci
+      - name: append the line
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LINE: ${{ needs.report.outputs.line }}
+          # The most the write may take: a job out of time ends `cancelled`, which continue-on-error does
+          # not cover and which would leave the run unpromoted, so the write gives up well inside it.
+          WRITE_SECONDS: "120"
+        run: |
+          set -euo pipefail
+          month=$(jq -r '.date[0:7]' <<< "$LINE")
+          [[ $month =~ ^[0-9]{4}-[0-9]{2}$ ]] || { echo "::warning::the run's line has no date: $LINE"; exit 1; }
+          timeout "$WRITE_SECONDS" python3 .github/ci/pipeline_data.py lines "super/$month.jsonl" <<< "$LINE" ||
+            { echo "::warning::the run's line was not written to the data branch"; exit 1; }
+          echo "the run's line went to super/$month.jsonl on the data branch" >> "$GITHUB_STEP_SUMMARY"

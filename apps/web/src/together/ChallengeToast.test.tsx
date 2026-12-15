@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LEAN_NEWEST } from "@jackioh/shared";
 
 import { PLAY_LEAN_SET_KEY, readPlayLean } from "../game/LeanNewest.tsx";
-import { getDecks } from "../net/api.ts";
+import { ApiRequestError, getDecks } from "../net/api.ts";
 import { guardLeaving } from "../net/navigate.ts";
 import { forgetRoomLink, readRoomLink } from "../net/roomLink.ts";
 import type { Challenge, PlayerRef } from "../net/social.ts";
@@ -321,6 +321,78 @@ describe("B57 the challenge toast", () => {
   );
 
   it(
+    "R1831000 a failed decks read says so, with no deck picker or Accept, and Open in lobby stays",
+    async () => {
+      signIn("tok-toast");
+      serve({ incoming: [INCOMING], outgoing: [] }, (call) =>
+        call.method === "GET" && call.path === "/api/decks" ? refusal(500, "internal", "The decks are out of reach.") : undefined,
+      );
+      render(<ChallengeToast />);
+      const notice = await screen.findByTestId(challengeToastTestid.decksFailed, undefined, SOON);
+      expect(notice).toHaveTextContent(/^Your decks could not be loaded: /);
+      expect(screen.getByTestId(challengeToastTestid.decksRetry)).toBeEnabled();
+      expect(screen.queryByTestId(challengeToastTestid.deck)).toBeNull();
+      expect(screen.queryByTestId(challengeToastTestid.accept)).toBeNull();
+      expect(screen.getByTestId(challengeToastTestid.lobby)).toBeInTheDocument();
+    },
+    TEST_MS,
+  );
+
+  for (const [mode, label] of [
+    ["bo1", "Best of 1"],
+    ["bo3", "Conquest"],
+  ] as const) {
+    it(
+      `R1831000 Try again reads the decks again and restores the remembered ${mode === "bo3" ? "trio" : "deck"} (${label})`,
+      async () => {
+        signIn("tok-toast");
+        window.localStorage.setItem(
+          CHALLENGE_CHOICE_KEY,
+          JSON.stringify({ mode, deckId: "d-control", trioId: mode === "bo3" ? TRIO.id : null }),
+        );
+        let reads = 0;
+        const server = serve({ incoming: [{ ...INCOMING, mode }], outgoing: [] }, (call) => {
+          if (call.method !== "GET" || call.path !== "/api/decks") return undefined;
+          reads += 1;
+          return reads === 1 ? refusal(500, "internal", "The decks are out of reach.") : undefined;
+        });
+        render(<ChallengeToast />);
+        const toast = await screen.findByTestId(challengeToastTestid.toast, undefined, SOON);
+        fireEvent.click(await screen.findByTestId(challengeToastTestid.decksRetry, undefined, SOON));
+
+        const picker = await within(toast).findByTestId(challengeToastTestid.deck, undefined, SOON);
+        expect((picker as HTMLSelectElement).value).toBe(mode === "bo3" ? TRIO.id : "d-control");
+        expect(within(toast).getByTestId(challengeToastTestid.accept)).toBeInTheDocument();
+        expect(within(toast).queryByTestId(challengeToastTestid.decksFailed)).toBeNull();
+        expect(within(toast).queryByTestId(challengeToastTestid.decksRetry)).toBeNull();
+        // The same card: it was not remounted.
+        expect(screen.getByTestId(challengeToastTestid.toast)).toBe(toast);
+        expect(server.to("GET", "/api/decks")).toHaveLength(2);
+      },
+      TEST_MS,
+    );
+  }
+
+  it(
+    "R1831000 a rate-limited decks read counts the wait down",
+    async () => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+      signIn("tok-toast");
+      serve({ incoming: [INCOMING], outgoing: [] });
+      vi.mocked(getDecks).mockRejectedValue(
+        new ApiRequestError(429, { code: "rate_limited", message: "slow down", details: { retryAfterMs: 60_000 } }),
+      );
+      render(<ChallengeToast />);
+      await settle({ advance: 1 });
+      const retry = await screen.findByTestId(challengeToastTestid.decksRetry, undefined, SOON);
+      expect(retry).toBeDisabled();
+      expect(retry).toHaveTextContent(/Try again in \d+ s/);
+      expect(screen.getByTestId(challengeToastTestid.decksFailed)).toBeInTheDocument();
+    },
+    TEST_MS,
+  );
+
+  it(
     "B57 Decline declines the challenge and the toast goes, leaving the player where they are",
     async () => {
       signIn("tok-toast");
@@ -619,7 +691,8 @@ describe("R3729002 Later and the inbox", () => {
         </>,
       );
       const later = await screen.findByTestId(challengeToastTestid.later, undefined, SOON);
-      expect(later).toHaveTextContent("Later");
+      // R7325000: Later is the card's ✕, named as every toast's.
+      expect(later).toHaveAccessibleName("Dismiss");
       fireEvent.click(later);
       expect(screen.queryAllByTestId(challengeToastTestid.toast)).toHaveLength(0);
       expect(server.to("POST", "/api/challenges/ch-1/decline")).toHaveLength(0);
@@ -649,7 +722,9 @@ describe("R3729002 Later and the inbox", () => {
       await waitFor(() => {
         expect(screen.getAllByTestId(challengeToastTestid.toast)).toHaveLength(2);
       }, SOON);
-      const [first] = screen.getAllByTestId(challengeToastTestid.toast);
+      // R7325000: the newest card first, so ch-1's is the second.
+      const [, first] = screen.getAllByTestId(challengeToastTestid.toast);
+      expect(first).toHaveAttribute("data-challenge-id", "ch-1");
       fireEvent.click(within(first as HTMLElement).getByTestId(challengeToastTestid.later));
       const left = screen.getAllByTestId(challengeToastTestid.toast);
       expect(left).toHaveLength(1);

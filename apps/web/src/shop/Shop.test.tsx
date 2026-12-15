@@ -303,7 +303,11 @@ describe("#1309 the Jlore shop", () => {
     await setLocale("zh-CN");
     shopServer({ wallet: { status: 500 } });
     render(<Shop token={TOKEN} />);
-    expect(await screen.findByTestId(T.loadError)).toHaveTextContent("服务器返回了 500");
+    // R7364000
+    const failed = await screen.findByTestId(T.loadError);
+    expect(failed).toHaveTextContent("卡包未能加载。");
+    expect(failed).toHaveTextContent("我们这边出了点问题。请稍后再试。");
+    expect(failed).toHaveTextContent("错误 500");
   });
 
   it("#2053 a refused buy says why in the reader's language", async () => {
@@ -1233,7 +1237,11 @@ describe("#1309 the cosmetic packs", () => {
     await setLocale("zh-CN");
     cosmeticServer({ packs: { status: 500 } });
     render(<CosmeticPacks token={TOKEN} />);
-    expect(await screen.findByTestId(T.packsLoadError)).toHaveTextContent("服务器返回了 500");
+    // R7364000
+    const failed = await screen.findByTestId(T.packsLoadError);
+    expect(failed).toHaveTextContent("外观卡包未能加载。");
+    expect(failed).toHaveTextContent("我们这边出了点问题。请稍后再试。");
+    expect(failed).toHaveTextContent("错误 500");
   });
 
   it("#2053 a refused open says why in the reader's language", async () => {

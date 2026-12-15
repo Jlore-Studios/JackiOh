@@ -11,6 +11,15 @@
 > Roblox's documentation as the builder knew it. Nobody read that documentation again for this note, so
 > each such fact is marked _to confirm_, and each build issue checks the ones it relies on. A number
 > marked _strawman_ is to be tuned when it is built.
+>
+> **The owners' direction of 2026-12-14 (#7328): two separate games on one game logic.** The web game and
+> the Roblox game each keep their own database: the web's accounts, collections, decks, currencies and
+> progress on our server's Postgres, the Roblox game's in Roblox's DataStores. Neither reads, writes or
+> copies the other's, and nothing owned or earned in one unlocks anything in the other. Both run this
+> repository's rules, cards and AI, and no rule is written twice. Daily games are the one place they meet
+> ([RC0](#rc0-the-idea-in-one-page)), and a link ([RC3](#rc3-q2-whom-it-plays-for)) stores a Roblox user
+> id, never data. So two answers of [RC12](#rc12-questions-for-the-owners) are out: A's options 2 and 3,
+> and C's option 3.
 
 ## Contents
 
@@ -50,6 +59,12 @@ That is the owner's direction of 2026-11-11, as issue #3735 gives it.
   - `GET /api/daily/games/:matchId` and `POST /api/daily/games/:matchId/actions`.
 - **The rules stay ours.** The Roblox server sends intent and draws the read it gets back. It never decides
   a rule and never sees the other seat's hidden cards (CLAUDE.md rule 7; [RC10](#rc10-hidden-information)).
+- **Separate data, one engine** (the owners' direction of 2026-12-14, #7328). Each game keeps its own
+  database, and neither reads, writes or copies the other's: the web's on our server, the Roblox game's in
+  DataStores. A daily game is the only thing both play, and it lives on our server like any other. Both
+  games run this repository's engine, card scripts and AI, so a rule changes in one place and reaches both.
+  Where the two differ, it is a constant of one build or its own surface (its UI, its storage), never a
+  second copy of a rule.
 
 How a turn goes:
 
@@ -337,6 +352,11 @@ Secret) is #2898's build.
 
 Each is a choice only the owners can make. **How to answer:** a comment on #3735 with the letter and the
 option's number, or your own words; a follow-up updates this note.
+
+**The direction of 2026-12-14 (#7328) rules two options out.** Each game keeps its own database, so A's
+options 2 and 3, which make accounts for Roblox-only players in the web's database, are out, and so is C's
+option 3, which grants a daily game's pay in both games' storage. Option 1 of each stays the suggestion.
+B, D, E and F are untouched.
 
 ### A. Roblox-only accounts
 

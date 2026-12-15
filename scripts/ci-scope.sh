@@ -76,12 +76,14 @@
 # analysis/fixtures/ that the tools' R1994000 test holds `stats report --games` to, the two sweep-verdict.*
 # files that the AI slow tests' r390_sweep_verdict test holds `sweep_verdict` to, and the
 # dev-40.report.json that its `format-json --check` holds to the record-per-line layout (R5289000), and the
-# mutation-testing tooling, which mutants.yml runs and checks on its own trigger
-# (.cargo/mutants.toml, scripts/mutants.sh, scripts/mutants-runner.sh). Nothing in crates/, apps/,
-# e2e/ or spec/ reads any of the three: only comments name them (crates/run/src/tests.rs:987, the two
-# Stryker configs, .github/mutants-floor.txt's header, mutants.yml itself), and no per-pull-request
-# job runs them (`grep mutants .github/workflows/ci.yml` finds nothing). A later CI job that
-# starts reading one of these files must take it off the list in the same pull request. So is CI's time
+# mutation-testing config, which mutants.yml runs and checks on its own trigger
+# (.cargo/mutants.toml). Nothing in crates/, apps/, e2e/ or spec/ reads it: only comments
+# name it (.github/mutants-floor.txt's header, mutants.yml itself), and no per-pull-request
+# job runs it (`grep mutants .github/workflows/ci.yml` finds nothing). A later CI job that
+# starts reading it must take it off the list in the same pull request. scripts/mutants.sh and
+# scripts/mutants-runner.sh used to sit here too, but the tools' shellcheck tests read both
+# (acceptance.rs's `shell_scripts_pass_shellcheck` and `shellcheck_skip_list_has_no_clean_script`),
+# so a diff of either runs the tools group, through the `*.sh` case below (#7244). So is CI's time
 # budget, .github/ci/duration.py (#6033): ci-duration.yml runs it from the default branch after a
 # merge-queue build, `bot selftest` tests it (bot/tests/test_ci_duration.py), and nothing in crates/,
 # apps/, e2e/ or spec/ names it; a change to ci-duration.yml itself runs `web`, as below.
@@ -173,7 +175,8 @@
 #    apps/web/src/audio/card-audio.json5 (the same test holds its whenever sounds to the scripts'
 #    trigger conditions, R5194002) tools, wasm; and
 #    apps/web/src/game/cardModes.json (the tools' export_card_modes.rs writes it from the card
-#    scripts, #2646) tools, wasm; and spec/15-dungeon-run.md, spec/16-infinite-assault.md and
+#    scripts, #2646) tools, wasm; apps/web/src/fx/wins/winCards.json (the tools' acceptance.rs holds
+#    every card script that can win the game to it, R7053000) tools, wasm; and spec/15-dungeon-run.md, spec/16-infinite-assault.md and
 #    spec/README.md (acceptance.rs holds the first two's tables of constants to
 #    crates/run/src/config.rs, and the third's map to them, B33, #4584)
 #    tools, wasm. scripts/ci-shards.toml, the shard counts of ci.yml's sharded jobs (#3072), runs
@@ -330,7 +333,7 @@ skipped() {
     analysis/fixtures/counts.jsonl | analysis/fixtures/counts.report.json) return 1 ;;
     analysis/fixtures/sweep-verdict.jsonl | analysis/fixtures/sweep-verdict.expected.json) return 1 ;;
     analysis/*) ;;
-    .cargo/mutants.toml | scripts/mutants.sh | scripts/mutants-runner.sh) ;;
+    .cargo/mutants.toml) ;;
     .github/ci/duration.py) ;;
     *) return 1 ;;
   esac
@@ -504,6 +507,8 @@ for file in $files; do
     analysis/fixtures/sweep-verdict.jsonl | analysis/fixtures/sweep-verdict.expected.json) on rust_ai_slow ;;
     apps/web/src/audio/voice-text.json | apps/web/src/audio/voice-manifest.json | apps/web/src/audio/card-audio.json5) on rust_tools_wasm ;;
     apps/web/src/game/cardModes.json) on rust_tools_wasm ;;
+    # The tools' acceptance test holds every card that can win to its win piece (R7053000).
+    apps/web/src/fx/wins/winCards.json) on rust_tools_wasm ;;
     spec/15-dungeon-run.md | spec/16-infinite-assault.md | spec/README.md) on rust_tools_wasm ;;
     scripts/ci-shards.toml) on $RUST ;;
     # The tools' fuzz tests hold the daily fuzz to its shards and minutes there (R6079000).
@@ -522,8 +527,8 @@ for file in $files; do
     crates/*/Cargo.toml) on rust_tools_wasm ;;
   esac
 
-  # The tools' acceptance test runs shellcheck over every tracked shell script but the bots', the
-  # workflows' and the skip list's (#6298). It lists them with git, which the runtime scan cannot see.
+  # The tools' acceptance test runs shellcheck over every tracked shell script but the bots'
+  # and the workflows' (#6298). It lists them with git, which the runtime scan cannot see.
   case "$file" in
     bot/* | .github/* | .harness/* | .squishy/*) ;;
     *.sh) on rust_tools_wasm ;;
@@ -544,7 +549,8 @@ for file in $files; do
     infra/cloudflare.tf) on web ;;
     docs/* | training/* | reviews/* | analysis/* | infra/*) ;;
     SPEC.md | BUILD.md | REVIEW.md | README.md | ARCHITECTURE-CCG.md | JackiOh_*.md) ;;
-    scripts/fuzz-slice.sh | scripts/comments-go.go | scripts/pool-probe.sh) ;;
+    scripts/fuzz-slice.sh | scripts/comments-go.go | scripts/pool-probe.sh | \
+      scripts/mutants.sh | scripts/mutants-runner.sh) ;;
     *) on web ;;
   esac
 
@@ -571,7 +577,8 @@ for file in $files; do
     crates/server/Dockerfile | wrangler.jsonc | apps/edge/* | apps/admin/* | eslint.config.js | eslint-suppressions.json | vitest.config.ts) ;;
     scripts/browse.sh | scripts/patches-ship.sh | scripts/promote-production.sh | scripts/promote-staging.sh | scripts/staging-fix.sh | \
       scripts/server-image.sh | scripts/deploy-rollback.sh | scripts/worktree.sh | scripts/pool-probe.sh) ;;
-    scripts/fuzz-slice.sh | scripts/comments-go.go | scripts/pull-image.sh) ;;
+    scripts/fuzz-slice.sh | scripts/comments-go.go | scripts/pull-image.sh | \
+      scripts/mutants.sh | scripts/mutants-runner.sh) ;;
     crates/tools/src/main.rs | crates/tools/src/replay.rs | crates/tools/src/catalog.rs | crates/tools/src/patches.rs) on e2e ;;
     crates/tools/src/* | crates/tools/fuzz-corpus/* | crates/tools/perf-corpus/*) ;;
     *) on e2e ;;
@@ -581,6 +588,16 @@ done
 # acceptance.rs's scans, which read every source under apps/, crates/ and e2e/.
 if git diff --no-renames -U0 "$base...$head" -- apps crates e2e 2>/dev/null |
   grep -qE '^\+.*(readFileSync\(|include_str!\(|include_bytes!\(|read_to_string\(|CARGO_MANIFEST_DIR|#\[ignore|preview_sets\(|//|/\*)|^\+[[:space:]]*\*'; then
+  on rust_tools_wasm
+fi
+
+# acceptance.rs's invariant-range scan reads every tracked file past the skip list (#6524), so an
+# added line naming an `I1`-to-`I<n>` range in the tree's en dash or the ASCII hyphen runs the tools
+# group too (#7244). A dumb substring on purpose: a quoted fixture over-triggers once, which costs
+# minutes and is safe, while an under-trigger reopens the bug. Past the `full=false` early exit, so
+# skip-only diffs still print every line `false`.
+if git diff --no-renames -U0 "$base...$head" 2>/dev/null |
+  grep -qE '^\+.*I1(–|-)I[0-9]'; then
   on rust_tools_wasm
 fi
 
