@@ -50692,6 +50692,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "7499": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-15T11:59:19Z",
+      "issue": 7478,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
