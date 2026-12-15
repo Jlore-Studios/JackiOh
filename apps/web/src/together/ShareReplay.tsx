@@ -5,11 +5,11 @@
 
 import { useEffect, useState, type ReactElement } from "react";
 
-import { AccountError } from "../auth/AccountError.tsx";
 import Username from "../auth/Username.tsx";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { Icon } from "../icons/Icon.tsx";
 import { t, useLocale } from "../i18n/i18n.ts";
-import { readFailureOf } from "../net/gate.ts";
+import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { paths } from "../net/navigate.ts";
 import { getFriends, getReplayShares, shareReplay, unshareReplay, type Friend } from "../net/social.ts";
 import { followInApp } from "../routes/nav.tsx";
@@ -28,7 +28,7 @@ export function ShareWithFriend({ matchId }: { matchId: string }): ReactElement 
   const [error, setError] = useState<string | null>(null);
   /** #1691: how many times Try again has asked, and the wait its failure stated (R192). */
   const [reads, setReads] = useState(0);
-  const [readWaitMs, setReadWaitMs] = useState<number | undefined>(undefined);
+  const [readFailure, setReadFailure] = useState<ReadFailure | null>(null);
 
   useEffect(() => {
     if (!open || friends !== null) return;
@@ -44,7 +44,7 @@ export function ShareWithFriend({ matchId }: { matchId: string }): ReactElement 
         if (canceled) return;
         const failure = readFailureOf(cause);
         setError(failure.message);
-        setReadWaitMs(failure.retryAfterMs);
+        setReadFailure(failure);
       },
     );
     return () => {
@@ -131,9 +131,11 @@ export function ShareWithFriend({ matchId }: { matchId: string }): ReactElement 
             </ul>
           ) : null}
           {error === null ? null : friends === null ? (
-            <AccountError
-              message={error}
-              retryAfterMs={readWaitMs}
+            <LoadFailed
+              compact
+              alert
+              what={t("Your friends didn't load.")}
+              failure={readFailure}
               onRetry={() => {
                 setError(null);
                 setReads((count) => count + 1);

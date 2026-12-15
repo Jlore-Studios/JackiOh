@@ -17,6 +17,7 @@ import Username from "../auth/Username.tsx";
 import { isUrgent, perMoveRowText } from "../daily/order.ts";
 import { moveLine } from "../daily/DailyClockPill.tsx";
 import { EmptyState } from "../empty/EmptyState.tsx";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { Dialog } from "../game/Dialog.tsx";
 import { getLocale, t, useLocale } from "../i18n/i18n.ts";
 import { declineDailyChallenge } from "../net/daily.ts";
@@ -354,23 +355,20 @@ function sourceWords(source: InboxSource): string {
   }
 }
 
-/** R5857000: the lists the inbox could not check, named in one sentence, with Try again. */
+/** R5857000: the lists the inbox could not check, named in one sentence, with Try again (R7364000). */
 function UncheckedNotice({ unchecked }: { unchecked: readonly InboxSource[] }): ReactElement {
   const lists = new Intl.ListFormat(getLocale(), { type: "conjunction" }).format(unchecked.map(sourceWords));
   return (
-    <div className="notice" data-testid={inboxTestid.unchecked} role="alert">
-      <p>{t("Could not check {lists}.", { lists })}</p>
-      <button
-        type="button"
-        className="button-secondary"
-        data-testid={inboxTestid.retry}
-        onClick={() => {
-          void refreshInbox(true);
-        }}
-      >
-        {t("Try again")}
-      </button>
-    </div>
+    <LoadFailed
+      compact
+      alert
+      what={t("Could not check {lists}.", { lists })}
+      testId={inboxTestid.unchecked}
+      retryTestId={inboxTestid.retry}
+      onRetry={() => {
+        void refreshInbox(true);
+      }}
+    />
   );
 }
 

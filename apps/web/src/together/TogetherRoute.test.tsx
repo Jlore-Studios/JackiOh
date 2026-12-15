@@ -532,7 +532,11 @@ describe("B55 the friends list", () => {
         : undefined,
     );
     render(<TogetherRoute />);
-    expect(await screen.findByTestId(TESTID.friendsError, undefined, SLOW)).toHaveTextContent(/Slow down\. You can try again in \d+ s\./);
+    // R7364000
+    const failed = await screen.findByTestId(TESTID.friendsError, undefined, SLOW);
+    expect(failed).toHaveTextContent(/Too many requests at once\. You can try again in \d+ s\./);
+    expect(failed).toHaveTextContent("Error 429");
+    expect(failed).not.toHaveTextContent("Slow down.");
     const retry = screen.getByTestId(TESTID.friendsRetry);
     expect(retry).toBeDisabled();
     expect(retry).toHaveTextContent(/Try again in \d+ s/);

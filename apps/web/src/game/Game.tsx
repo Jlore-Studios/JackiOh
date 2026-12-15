@@ -36,6 +36,7 @@ import type { HeroEmotes } from "./Hero.tsx";
 import type { ChoiceHover } from "./choiceHover.ts";
 import Board from "./Board.tsx";
 import { useMarkBoardShown } from "./boardShown.ts";
+import { noteKeyInput, useFocusKeeper } from "./focusKeeper.ts";
 import ConfirmConcede from "./ConfirmConcede.tsx";
 import { TradeBar } from "./TradeControl.tsx";
 import DrawOfferNotice from "./DrawOffer.tsx";
@@ -182,6 +183,8 @@ export type GameProps = {
   view: PlayerView;
   legal: readonly ActionBody[];
   onAction: (body: ActionBody) => void;
+  /** R7363001: the screen's one `h1`, translated and hidden, for a route that draws none of its own. */
+  heading?: string;
   /** The engine's refusal for the last action, if any. `PlayerView` has no error channel. */
   error?: string | null;
   /**
@@ -326,6 +329,7 @@ export default function Game({
   view: incoming,
   legal: offered,
   onAction,
+  heading,
   error,
   forecast,
   resultActions,
@@ -385,6 +389,8 @@ export default function Game({
     root.current = element;
     setHost(element);
   }, []);
+  // R7363002.
+  useFocusKeeper(root);
   // #3633: the shell's layout keys off this instead of `:has(> .game)`, whose universal tail made
   // Blink restyle the whole document on every effect (board.css, the game screen).
   useLayoutEffect(() => {
@@ -726,6 +732,7 @@ export default function Game({
     const isSkipKey = (event: KeyboardEvent): boolean =>
       event.key === SHORTCUTS.skipSetPiece[0] && !event.altKey && !event.ctrlKey && !event.metaKey && !isTyping(event.target);
     const onKeyDown = (event: KeyboardEvent): void => {
+      noteKeyInput();
       if (!isSkipKey(event) || event.repeat || !runner.skip()) return;
       swallowUp = true;
       event.stopPropagation();
@@ -1100,6 +1107,7 @@ export default function Game({
       data-set-piece-shape={setPieceShape}
       data-set-piece-sides={setPieceShape === undefined ? undefined : inFlight?.wipe?.sides.join(" ")}
     >
+      {heading === undefined ? null : <h1 className="game-heading">{heading}</h1>}
       {inFlight === null ? null : (
         <span data-testid="animation-queue" data-animating={inFlight.type} hidden aria-hidden="true" />
       )}

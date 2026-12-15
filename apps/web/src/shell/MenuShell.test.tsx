@@ -101,7 +101,7 @@ afterEach(() => {
 
 describe("R3728000 which screens the shell holds", () => {
   it(
-    "R3728000 R7326001 every path in paths renders inside the shell unless it is a board (practice's setup aside), the series screen or a dev screen",
+    "R3728000 R7326001 R7363000 every path in paths renders inside the shell unless it is a board (practice's setup aside), the series screen or a dev screen, and in one main landmark either way",
     () => {
       signIn("tok-walk");
       serve();
@@ -116,6 +116,8 @@ describe("R3728000 which screens the shell holds", () => {
         const reason = OUTSIDE_SHELL[name];
         expect(inside, `${name} (${path})${reason === undefined ? "" : `: ${reason}`}`).toBe(reason === undefined);
         expect(menuShellOn(currentPath()), name).toBe(inside);
+        // R7363000: the shell's column, else the app's own wrapper, is the page's one `main`.
+        expect(document.querySelectorAll("main"), name).toHaveLength(1);
         cleanup();
       }
       for (const name of Object.keys(OUTSIDE_SHELL)) expect(Object.keys(paths), name).toContain(name);
@@ -155,6 +157,8 @@ describe("R3728000 which screens the shell holds", () => {
       // The screen's column comes first, so Tab reaches its Back before the navigation.
       const root = screen.getByTestId(menuShellTestid.root);
       expect(root.firstElementChild).toHaveClass("menu-shell__main");
+      // R7363000: and it is the page's `main` landmark, the navigation beside it a `nav`.
+      expect(root.firstElementChild?.tagName).toBe("MAIN");
       expect(root.lastElementChild).toBe(nav);
 
       // A plain click moves in place.

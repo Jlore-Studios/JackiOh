@@ -102,6 +102,18 @@ describe("R3218000 BackLink's slots", () => {
   });
 });
 
+describe("R7362000 Back on a 320 px phone", () => {
+  it("R7362000 Back is compact: its word in a span of its own, which top-bar.css hides under 360 px as its name", () => {
+    render(<BackLink showSettings={false} label="Back to Play together" />);
+    const back = screen.getByTestId(navTestid.back);
+    expect(back).toHaveClass("top-bar-button--compact");
+    const word = back.querySelector(".top-bar-button__word");
+    expect(word?.textContent).toBe("Back to Play together");
+    expect(screen.getByRole("button", { name: "Back to Play together" })).toBe(back);
+    expect(back.querySelector("svg.arrow-icon--back[aria-hidden='true']")).not.toBeNull();
+  });
+});
+
 describe("R3728002 the bar inside the menus' shell", () => {
   it("R3728002 inside the shell the bar ends with the status row and has no Friends", async () => {
     signIn("tok-nav");

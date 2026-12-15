@@ -1,5 +1,5 @@
 // R7326000 (#7326): every menu screen has one page header, BackLink's bar (routes/nav.tsx), in one order. jsdom
-// ignores the cascade, so the sheets are read here and e2e spec 46 measures the drawn bar.
+// ignores the cascade, so the sheets are read here and e2e spec 46 measures the drawn bar. R7362000 amends its phone title.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -148,17 +148,21 @@ describe("R7326000 the header's sheet", () => {
     );
   });
 
-  it("R7326000 on a phone a bar with no Back keeps its title on the first row, beside the end group", () => {
+  it("R7362000 on a phone a bar with no Back keeps its title on the first row where it fits, and wraps it whole under the end group where it does not", () => {
     const css = sheet("routes/top-bar.css");
     const phone = css.indexOf("@media (max-width: 600px) {");
     expect(phone).toBeGreaterThanOrEqual(0);
+    expect(block(css, ".screen-nav:has(> .screen-nav__line:first-child)", phone)).toContain("flex-wrap: wrap-reverse;");
     const line = block(css, ".screen-nav > .screen-nav__line:first-child", phone);
     expect(line).toContain("order: 0;");
-    expect(line).toContain("flex: 1 1 0;");
-    expect(line).toContain("min-width: 0;");
-    const title = block(css, ".screen-nav > .screen-nav__line:first-child .page-title", phone);
-    expect(title).toContain("text-overflow: ellipsis;");
-    expect(title).toContain("white-space: nowrap;");
+    expect(line).toContain("flex: 1 0 auto;");
+    expect(line).toContain("max-width: 100%;");
+    // The status row, first in order, is drawn last.
+    expect(block(css, ".screen-nav:has(> .screen-nav__line:first-child) > .screen-nav__status", phone)).toContain(
+      "order: -1;",
+    );
+    // Never ellipsized (a board's rail keeps its own, #3223).
+    expect(css).not.toContain(".screen-nav__line:first-child .page-title");
     // A bar with Back keeps R3218000's phone layout: the line on a row of its own.
     expect(block(css, ".screen-nav__line", phone)).toContain("flex: 1 1 100%;");
   });
