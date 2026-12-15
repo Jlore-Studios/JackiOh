@@ -51041,7 +51041,7 @@
       }
     },
     "7511": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-15T14:18:45Z",
@@ -51076,10 +51076,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: I'll read the four spots the issue names.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7511/crates/tools/src/fuzz.rs\", \"limit\": 60}\n- Grep: {\"pattern\": \"I14.branch|I14 branch\", \"path\": \"/home/runner/work/_temp/work/item-7511/crates/tools/README.md\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7511/crates/engine/src/testkit/invariants.rs\", \"offset\": 5350, \"limit\": 20}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7511/crates/engine/src/testkit/invariants.rs\", \"offset\": 6088, \"limit\": 16}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7511/crates/engine/src/testkit/invariants.rs\", \"offset\": 70, \"limit\": 24}\n- Bash: {\"command\": \"sed -n 15p crates/tools/README.md | grep -o 'I14[^|]\\\\{0,900\\\\}' | head -c 1500; echo; grep -n -i \\\"fuzz.row\\\\|fuzz_row\\\" crates/tools/tests/acceptance.rs | head; grep -n \\\"I24\\\\|I29\\\\|p\u2026\n- Bash: {\"command\": \"cd crates/engine/src/testkit; grep -n \\\"hole_standing_findings\\\\|void_standing_findings\\\\|hole_play_findings\\\\|void_play_findings\\\" invariants.rs | head -20; sed -n 5875,5895p invariants\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7511/crates/engine/src/testkit; sed -n 845,870p invariants.rs; grep -n \\\"stateless_findings\\\\|fn stateless\\\\|branch_state_findings\\\" invariants.rs | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7511; grep -rn \\\"I2[4-9]\\\" spec/*.md spec/sections 2>/dev/null | head -8; sed -n 7264,7290p crates/tools/tests/acceptance.rs; grep -n '\\\"I26\\\\|I26 \\\\\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7511/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Comments and prose only.** No behavior, no R-id added or removed, no test change. `crates/engine/s\u2026\n- said: Medium: the change is four comment and prose edits, with no engine rules, AI, cross-crate design, migration or size trigger. <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule 1 is the closest line, but the engine edits are two doc-comment lines in the testkit. None of lines 1-5 hold: no rules, AI, cr\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-15T14:09:55Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -51092,9 +51091,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-15T14:05:20Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49559409117",
+      "run_id": "pending:6cd12d4b-1797351878",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T14:09:55Z",
+      "started_at": "2026-12-15T16:25:30Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -52086,9 +52085,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T16:20:24Z",
+    "at": "2026-12-15T16:25:30Z",
     "url": "",
-    "what": "plan #7526 on muse-4"
+    "what": "build #7511 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-15T16:17:18Z",
