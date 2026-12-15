@@ -1123,7 +1123,6 @@
       "recent": [
         true,
         true,
-        true,
         false,
         false,
         false,
@@ -1140,7 +1139,8 @@
         true,
         false,
         false,
-        true
+        true,
+        false
       ]
     }
   },
