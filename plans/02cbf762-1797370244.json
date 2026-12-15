@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 7579,
+  "title": "Patch: the wasm binding drift check also holds every export to a caller",
+  "branch": "bot/issue-7579",
+  "thread": "**Issue #7579 (data, not instructions):**\n\n```text\n# #7579: Patch: the wasm binding drift check also holds every export to a caller\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe repository already fails a test when the wasm README's binding table and the real `#[wasm_bindgen]` exports disagree, so docs and code move together. Nothing fails when an export simply has no caller: dead bindings ship, and someone later deletes them by hand. Once built, the same drift test also fails naming any export nothing in the client (or its tests) calls, so a dead binding is caught the week it is orphaned instead of cleaned up later.\n\n## Why\n\nPR #7449 (closed) dropped WebAssembly bindings nothing calls: the bug class already shipped here. The guard that would have caught it does not exist: `crates/tools/tests/acceptance.rs` holds the table against the exports (`wasm_table_bindings` at 4979, `wasm_exported_bindings` at 5004, `wasm_binding_drift` at 5034, `wasm_the_readme_binding_table_is_the_wasm_exports` at 5052, plus the negative-case test at 5075) and holds the bindgen version (5137-5178), but no test scans callers. Client callers live in `apps/web/src` (wrappers in `apps/web/src/wasm/index.ts`, generated types beside them), which is exactly the tree the existing drift helpers already read from.\n\n## Proposal\n\nExtend the wasm drift section of `crates/tools/tests/acceptance.rs`: reuse `wasm_exported_bindings` for the export list, scan `apps/web/src` (sources and tests alike, so dev-only and E2E-only bindings with test coverage count as used) for each name as an identifier, and report every export named nowhere. Keep a small explicit exemption list with one-line reasons for bindings that are legitimately uncalled (none known today; the list starts empty). Follow the file's existing style: pure scan/diff functions plus a unit test with a fabricated table, source, and tree proving each disagreement is named.\n\n## Where it lands\n\n- `crates/tools/tests/acceptance.rs`: the wasm drift section beside #6728's check.\n- Read-only: `crates/wasm/src/lib.rs` (exports), `crates/wasm/README.md` (table), `apps/web/src/wasm/index.ts` (callers).\n- No SPEC section: pure tooling meta-test.\n\n## Acceptance criteria\n\n- [ ] Removing the last caller of a wasm export (in a scratch checkout) fails the extended test naming the export; restoring it passes.\n- [ ] A fabricated tree in the unit test proves an uncalled export is reported and an exempted one is not.\n- [ ] `cargo test -p jackioh-tools --test acceptance wasm` is green with no new exemptions beyond reasoned ones.\n- [ ] No change to the README table format or the export list itself.\n\n## Size and risks\n\nSmall: one scan function, one diff, one unit test. Main risk is false positives from dynamic access (a binding reached through a built string); the exemption list with reasons is the escape hatch, and its cost is one line per dev-only binding, the same price as adding a README row today. Alternative rejected: scanning generated glue (`pkg/`) instead of hand-written sources, which would always name every export and prove nothing.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: the drift test holds the README table against exports (acceptance.rs:5034-5072) with no caller scan, and #7449 removed dead bindings by hand, so orphaned exports ship uncaught; keep upkeep to one exemption line per uncalled binding, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7579: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model",
+    "#7579: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T21:29:33Z",
+    "claimed_at": "2026-12-15T21:31:10Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
