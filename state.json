@@ -76150,6 +76150,10 @@
       "7485": {
         "at": "2026-12-15T10:42:33Z",
         "why": "Confirmed on main that trap_event_price stages one live attack (evaluate.rs:4960), price_uses answers once (:3868) and staged_price stages once (:4637) while Unreal Estate/Wishing Well/Prison declare chance 50/10/50, and the gate perf check decides any node change."
+      },
+      "7486": {
+        "at": "2026-12-15T10:42:42Z",
+        "why": "Confirmed R7388000 fixed one turn-hook instance (R7388000.md) while the same single-sample shape remains in three probes (evaluate.rs:4960,3868,4637), so the guard is due; keep it to one test file with a reasoned allowlist."
       }
     },
     "auto_approved": [
