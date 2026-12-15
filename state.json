@@ -54012,7 +54012,16 @@
       "failures": 0,
       "feedback_since": "2026-12-15T20:29:20Z",
       "issue": 7555,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "cbb9355a4644d90c720da1f6b1b0871cc695567f",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
