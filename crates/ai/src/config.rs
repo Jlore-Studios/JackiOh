@@ -2314,6 +2314,11 @@ pub const AI_TRIGGER_PROBE_SPELL: &str = "core-010";
 /// R5247000: the damage the trigger probes deal the unit itself, the least hit there is.
 pub const AI_TRIGGER_PROBE_DAMAGE: i32 = 1;
 
+/// R7404000: the most nodes a decision's play trigger probes (`evaluate::play_trigger_prices`) spend: two
+/// casts (the Field Spell's and its hookless twin's) and their events per own Field Spell answering a play,
+/// and a spawn more per one in hand: about two such Field Spells.
+pub const AI_PLAY_TRIGGER_PROBE_NODES: usize = 8;
+
 /// R7322000: the most nodes a decision's Trap reveal probes (`evaluate::trap_prices`) spend: about two
 /// Traps, one prompting.
 pub const AI_TRAP_PROBE_NODES: usize = 16;

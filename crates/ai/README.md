@@ -289,7 +289,10 @@ prices the best as the controller's evaluation after less before, each crystal a
 `unit_worth` adds `AI_EVAL.activation` of it for both sides' units, and `material` for each readable
 backrow card, inside its Brittle share, while it has a use left: a Unit whose Durability is spent prices none,
 whatever its root priced its key at (R5223001, R5236001). Durability is no keyword weight: the evaluation
-counts uses. A backrow card that stays, a Field Spell or a Field Trap, counts its turn hooks' firing and its
+counts uses. A Field Spell's Activate that leaves it fused with another definition (Ever Growing Tree,
+R7405000) adds what the fused text brings on the state after the use: one firing of each of its turn hooks
+and one use of its own Activate; a use the reply leaves unplayed for its rise alone is played out for the
+price. A backrow card that stays, a Field Spell or a Field Trap, counts its turn hooks' firing and its
 Activate's use once for each turn its decision's root expects the game to run on (R7319000): `decision_prices`
 reads `expected_turns_left` once on its probe world into `Prices::stay_turns` (the fewer of the turns each hero
 lasts at the other board's `face_threat` and of the turns each player has before the turn cap), and
@@ -368,6 +371,11 @@ the other, each crystal gained at `next_turn_mana`, summed over the events; `uni
 `AI_EVAL.trigger` of it for both sides' units, inside the Brittle share. A trigger on any other event, a card
 that can still evolve (R4648000), a hit that would kill the unit and the enemy's hand are never probed, and
 `GREEDY_EVAL` keeps 0.
+A Field Spell of the seat's own whose text answers a play counts by its first play of a turn (R7404000):
+`play_trigger_prices` takes each one acting face-up in its backrow and each one in its hand it could play now,
+set first, and on a sandbox copy within `AI_PLAY_TRIGGER_PROBE_NODES` casts a Mr. Vanilla for the seat on a
+fresh turn's log beside the same cast with the Field Spell as its hookless twin. The price joins the trigger
+prices, and `material` adds `AI_EVAL.trigger` of it, never below 0, over the Field Spell's stay (R7319000).
 A face-down Trap of the seat's own counts by what one reveal gives it (R7322000): `trap_prices` takes each
 of its set Traps and Field Traps whose triggers answer an event it can stage, and each such card in its hand
 it could set now, set first (R923001), and on a sandbox copy within `AI_TRAP_PROBE_NODES` stages each one:
