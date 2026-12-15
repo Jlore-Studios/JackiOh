@@ -5218,7 +5218,22 @@ impl InvariantMonitor {
 
         // R1202: a barred substitute spends its declarer's exertion with no declaration (fuzz seed 2550):
         // pre-recorded uncounted, for I4 and I2.
-        if let ActionBody::Attack { attacker_id, .. } = action {
+        // R5865856: and an Activate Attack spends one.
+        let spender = match action {
+            ActionBody::Attack { attacker_id, .. } => Some(attacker_id),
+            ActionBody::Activate { instance_id, .. }
+                if find_instance(state, instance_id).is_some_and(|card| {
+                    crate::scripts::script_of(state, card)
+                        .activations
+                        .iter()
+                        .any(crate::items::is_attack_ability)
+                }) =>
+            {
+                Some(instance_id)
+            }
+            _ => None,
+        };
+        if let Some(attacker_id) = spender {
             let current = self.stint_of(attacker_id);
             let fresh = match self.last_attack.get(attacker_id) {
                 Some(previous) => previous.turn != state.turn || previous.stint != current,

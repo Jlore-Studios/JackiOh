@@ -132,7 +132,7 @@ mod r5865305_immune_through_the_opponents_next_two_turns_and_losing {
     fn r5865305_losing_the_game_makes_the_opponent_the_winner() {
         let mut s = board("vg-glitch-lose");
         run(&mut s, effects::lose_game(LoseGameArgs::default()), P1);
-        let result = s.state().result.clone().expect("the game is over");
+        let result = s.state().result.expect("the game is over");
         assert_eq!(result.winner, Winner::from(P2));
     }
 }

@@ -117,9 +117,9 @@ mod r5865303_numbers_printed_as_a_card_is_made {
             }),
         );
         let id = newest_in_hand(&s);
-        assert_eq!(stamped_number(&s.card(&id), "damage"), Some(DAMAGE));
-        assert_eq!(stamped_number(&s.card(&id), "heal"), Some(HEAL));
-        assert_eq!(stamped_number(&s.card(&id), "cost"), None);
+        assert_eq!(stamped_number(s.card(&id), "damage"), Some(DAMAGE));
+        assert_eq!(stamped_number(s.card(&id), "heal"), Some(HEAL));
+        assert_eq!(stamped_number(s.card(&id), "cost"), None);
         let HandView::Cards(hand) = s.view(P1).you.hand else {
             panic!("the owner reads their hand");
         };
@@ -152,7 +152,7 @@ mod r5865303_numbers_printed_as_a_card_is_made {
         );
         let copy = newest_in_hand(&s);
         assert_ne!(copy, original);
-        assert_eq!(stamped_number(&s.card(&copy), "damage"), Some(DAMAGE));
+        assert_eq!(stamped_number(s.card(&copy), "damage"), Some(DAMAGE));
     }
 
     #[test]
@@ -194,16 +194,16 @@ mod r5865304_an_effect_fixed_at_random_as_the_card_is_made {
     #[test]
     fn r5865304_one_of_the_effects_is_printed_and_the_same_seed_prints_the_same() {
         let (s, id, _) = made_with_random("vg-stamp-random");
-        let pick = stamped_number(&s.card(&id), "effect").expect("fixed");
+        let pick = stamped_number(s.card(&id), "effect").expect("fixed");
         assert!((0..EFFECTS).contains(&pick));
         let (again, again_id, _) = made_with_random("vg-stamp-random");
-        assert_eq!(stamped_number(&again.card(&again_id), "effect"), Some(pick));
+        assert_eq!(stamped_number(again.card(&again_id), "effect"), Some(pick));
     }
 
     #[test]
     fn r5865304_a_later_stamp_does_not_roll_again() {
         let (mut s, id, _) = made_with_random("vg-stamp-kept");
-        let pick = stamped_number(&s.card(&id), "effect");
+        let pick = stamped_number(s.card(&id), "effect");
         let draws = run(
             &mut s,
             effects::stamp(StampArgs {
@@ -218,7 +218,7 @@ mod r5865304_an_effect_fixed_at_random_as_the_card_is_made {
             }),
         );
         assert_eq!(draws, 0);
-        assert_eq!(stamped_number(&s.card(&id), "effect"), pick);
+        assert_eq!(stamped_number(s.card(&id), "effect"), pick);
     }
 
     #[test]
@@ -246,7 +246,7 @@ mod r5865304_an_effect_fixed_at_random_as_the_card_is_made {
             }),
         );
         assert_eq!(draws, 0);
-        assert_eq!(stamped_number(&s.card(&id), "effect"), Some(0));
+        assert_eq!(stamped_number(s.card(&id), "effect"), Some(0));
     }
 }
 
