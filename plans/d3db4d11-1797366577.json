@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 7567,
+  "title": "Patch: hovering card previews close on a window resize",
+  "branch": "bot/issue-7567",
+  "thread": "**Issue #7567 (data, not instructions):**\n\n```text\n# #7567: Patch: hovering card previews close on a window resize\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA card preview that floats beside its card is measured once, when it opens. Resize the window or rotate the phone while one is open and the panel stays where it was: pointing at a card that has moved, or hanging off the smaller screen. After this change every such preview closes the moment the window changes size, and the player re-opens it with the same hover or hold as before. Nothing else about previews changes.\n\n## Why\n\nThree previews place themselves once with `placePreview` and never follow a resize:\n\n- the board card hover (`apps/web/src/cards/inspect/HoverPreview.tsx:61-90`: estimate at render, one `useLayoutEffect` re-place, `position: fixed` portal, no resize listener)\n- the browsable-pile hover (`apps/web/src/cards/inspect/CardList.tsx:160-195`: same estimate-then-measure shape, `position: fixed` portal, no resize listener)\n- the collection look hover (`apps/web/src/collection/LookHover.tsx:147-165`: estimate `LOOK_HOVER_ESTIMATE` then measured re-place; its effect at `LookHover.tsx:111-128` closes on Escape, scroll and blur but not on resize)\n\nThe board hover closer (`apps/web/src/cards/inspect/useInspectTrigger.tsx:322-356`) already closes on keydown, pointerdown, blur, anchor-moving scroll and tab-hide, but not on resize. Every comparable overlay follows resizes: badge bubbles close on resize (`apps/web/src/game/useBubble.ts:54-63`, whose comment states the rule: placed once, so a scroll or resize would leave it behind), reference tooltips and glossary tips reposition (`apps/web/src/cards/CardRef.tsx:101`, `apps/web/src/cards/TermTip.tsx:156`), the lane oblong re-measures on resize, orientation change, scroll and finished transitions (`apps/web/src/game/LanePick.tsx:117-118`, held by `apps/web/src/game/PromptLane.test.tsx:161-167`), as do the card bar, Giga placement, the coach ring and the toast stack. R5815000's rationale (a scroll that moves the anchor closes the preview) applies word for word to a resize, which moves every anchor and shrinks the viewport. Touch-hold previews on a rotating phone are the player case; desktop window resizes are the other.\n\n## Proposal\n\nClose each open hover preview on `resize` (and `orientationchange` for symmetry with the pickers) through the close path it already uses for scroll: `closeHoverFor` for the board hover, clearing the hovered pile for the pile preview, `handlers.close()` for the look hover. Add one test per preview mirroring the existing visibility test (`apps/web/src/cards/inspect/inspect.test.tsx:545`) and the `#5873` resize round-trip: open the preview, fire `resize`, expect it gone.\n\n## Where it lands\n\n- `apps/web/src/cards/inspect/useInspectTrigger.tsx` (hover-mode close effect) and `apps/web/src/cards/inspect/HoverPreview.tsx` (unchanged placement)\n- `apps/web/src/game/Board.tsx` (pile-preview hover state) and `apps/web/src/cards/inspect/CardList.tsx` (unchanged placement)\n- `apps/web/src/collection/LookHover.tsx` (hover effect) and `apps/web/src/collection/LookHover.test.tsx`\n- SPEC \u00a710.8/\u00a710.10 (client presentation reads the view only); ruling R5815000 cited, no new ruling.\n\n## Acceptance criteria\n\n- [ ] With a board card hover preview open, firing `window.resize` closes it; re-hovering re-opens it beside the card.\n- [ ] With a browsable-pile hover preview open, firing `window.resize` closes it; tapping still opens the full sheet.\n- [ ] With a collection look hover open, firing `window.resize` closes it; hovering again re-opens it.\n- [ ] `pnpm --dir apps/web test` files touched pass; no other preview, picker or bubble behavior changes.\n\n## Size and risks\n\nSmall: three listeners plus three tests, no visual or placement change. Risk is near zero; the one rejected alternative was re-placing the panels on resize, which needs a live anchor rect (the `useBoxes` machinery) where closing needs none, against the `useBubble` precedent.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: the three previews place once with no resize listener (HoverPreview.tsx:61, CardList.tsx:160, LookHover.tsx:111) while the shared closer (useInspectTrigger.tsx:322) shuts on scroll but not resize, against the useBubble.ts:58 close-on-resize precedent and R5815000's moved-anchor rationale, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7567: needs a plan; `claude-7` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model",
+    "#7567: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T20:28:08Z",
+    "claimed_at": "2026-12-15T20:30:04Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5322 to close first"
+  ]
+}
