@@ -53476,9 +53476,11 @@
         "by": "`muse` (medium)",
         "sha": "ce7aec5bf1dfe4416b9ce183ff7a7db93d378ae3"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T20:18:20Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-15T20:59:48Z",
         "family": "muse",
@@ -53488,6 +53490,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the client-error report budget restarts on each screen\"} -->\n- ## What changed\n- Each screen now gets its own budget of three client-error reports, instead of one session-wide budget that went silent after the third error on the first screen.\n- - [navigate.ts](/home/runner/work/_temp/work/item-7565/apps/web/src/net/navigate.ts) \u2014 new exported `onNavigated` hook that subscribes to both `NAVIGATED` and `popstate` (Back/Forward never dispatches `NAVIGATED`). The private `subscribe` keeps its reader bookkeeping untouched, and `navigate`/`go` \u2026\n- - [clientErrors.ts](/home/runner/work/_temp/work/item-7565/apps/web/src/net/clientErrors.ts) \u2014 `installClientErrorReports` subscribes once via `onNavigated`; the handler resets only `sent` when `currentPath()` differs, so a query- or fragment-only move (same rule `crossFades` uses) and overlay-only\u2026\n- - [clientErrors.test.ts](/home/runner/work/_temp/work/item-7565/apps/web/src/net/clientErrors.test.ts) \u2014 four new tests: three distinct errors, a real `navigate()`, then a fourth distinct error sends (4 calls); a repeat signature after navigation stays silent; a query-only move keeps the budget; a \u2026\n- No spec change: #3619's endpoint, method, and five-field whitelist are untouched.\n- ## How it was tested\n- - `pnpm --dir apps/web test src/net/clientErrors.test.ts` \u2014 12/12 pass (8 existing unchanged, 4 new).\n- - Router-adjacent suites (`navigate.test.ts`, `navigate.test.tsx`, `backLayers.test.tsx`, `viewTransition.test.tsx`) \u2014 45/45 pass.\n- - `pnpm --dir apps/web typecheck` \u2014 clean; `eslint` on the three touched files \u2014 clean; `cargo fmt --check` \u2014 clean. No Rust files touched, so no crate tests or clippy applied; no ruling cited, so no `spec check` delta.\n- ## Decisions the issue did not settle\n- - Exported an `onNavigated` subscribe helper rather than the `NAVIGATED` event string, so a rename stays in one place and the Back/Forward (`popstate`) wiring lives in one spot. Rejected: hard-coding `\"jackioh:navigated\"` in `clientErrors.ts`.\n- - Did not export the generic `subscribe` \u2014 it wires `popstate` reader bookkeeping that error reporting does not need.\n- - Added two tests beyond the acceptance pair (query-only keeps budget, Back restarts budget) to pin the pathname-only and popstate decisions; both follow directly from the plan.\n- A reviewer should look twice at the `popstate` listener ordering: overlay-only Back presses change no pathname, so the pathname comparison is what keeps them from resetting the budget.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7565 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7565/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7565,
       "kind": "review",
       "live": "reviewing",
