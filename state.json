@@ -77784,7 +77784,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7512": {
+        "at": "2026-12-15T14:19:45Z",
+        "why": "Confirmed both swallows on main: submitted turns a true-state panic into false at crates/ai/src/decide.rs:990-997 and duos_passes turns any pass-probe failure into no passes at crates/ai/src/duos.rs:233-236, escaping the B32 gate promise at crates/ai/src/duos.rs:8-10."
+      }
+    },
     "auto_approved": [
       "2026-12-14T15:28:45Z",
       "2026-12-14T15:28:48Z",
