@@ -52054,10 +52054,13 @@
         ],
         "building": [],
         "ends": "2026-12-15T20:29:18Z",
+        "lifted": true,
+        "lifted_at": "2026-12-15T19:31:42Z",
         "paths": [
           "crates/engine/src/draw.rs"
         ],
-        "since": "2026-12-15T18:29:18Z"
+        "since": "2026-12-15T18:29:18Z",
+        "why": "#7548, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
