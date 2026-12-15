@@ -51598,7 +51598,7 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "7530": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "died": 0,
       "difficulty": "medium",
@@ -51617,11 +51617,11 @@
       "interruptions": 0,
       "issue": 7501,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-15T18:18:43Z",
-      "run_id": "49591572790",
+      "run_id": "pending:4ff2336a-1797358771",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -51641,7 +51641,7 @@
         "run": "49591572790"
       },
       "source": "conflict",
-      "started_at": "2026-12-15T16:37:05Z",
+      "started_at": "2026-12-15T18:20:17Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -52608,9 +52608,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T18:19:15Z",
+    "at": "2026-12-15T18:20:17Z",
     "url": "",
-    "what": "review #7549 on muse-2"
+    "what": "revise #7530 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-15T17:53:28Z",
