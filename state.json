@@ -49341,6 +49341,13 @@
     "7597": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T23:18:31Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No hard line holds: a 4-file single-app UI constant rename, not engine rules, AI, cross-crate design, a migration, or ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
