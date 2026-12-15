@@ -48169,24 +48169,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
-        "builder": "claude",
-        "built_by": "claude-7",
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-7",
-            "run": "49648547735",
-            "tier": "strong"
-          }
-        ],
-        "sha": "dad5896aabdb8dc2f8488e9d3450e62b4571c900",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "47093318602c54827433688db0103e2583f42559",
+        "tiers": {}
       }
     },
     "7576": {
