@@ -364,7 +364,7 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
             expect(box.right, "the Experimental tab's right edge").to.be.at.most(width + EDGE_SLACK_PX);
           });
           expectBackLinkBarOrder();
-          expectShellNav(false);
+          expectShellNav(true);
           expectOnScreen(viewport, ONE_SCREEN);
         });
 
