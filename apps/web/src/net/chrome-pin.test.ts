@@ -1,6 +1,6 @@
 // @vitest-environment node
 // e2e/support/chrome-pin.ts: the Chrome for Testing pin retries its fetches, and a pin that cannot be set up stops
-// the run instead of keeping the broken Chrome (#5178).
+// the run instead of keeping the broken Chrome (#5178), and it replaces Chrome 159 as it does 158 (box-ci-1's image).
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -26,23 +26,32 @@ interface Browser {
 
 interface PinModule {
   PINNED_CHROME_MILESTONE: string;
+  BROKEN_CHROME_MAJORS: readonly number[];
   CFT_ATTEMPTS: number;
   CFT_RETRY_DELAY_MS: number;
   pinChrome: (browsers: Browser[], repoRoot: string, env?: Record<string, string>) => Promise<Browser[]>;
 }
 
-/** A Chrome of a major the pin replaces, as Cypress finds it on the runner. */
-const BROKEN: Browser = {
-  name: "chrome",
-  family: "chromium",
-  channel: "stable",
-  displayName: "Chrome",
-  version: "158.0.8127.36",
-  majorVersion: 158,
-  path: "/usr/bin/google-chrome",
-  isHeaded: true,
-  isHeadless: false,
-};
+/** Google Chrome of the given major, as Cypress finds it on the runner. */
+function googleChrome(version: string): Browser {
+  return {
+    name: "chrome",
+    family: "chromium",
+    channel: "stable",
+    displayName: "Chrome",
+    version,
+    majorVersion: Number.parseInt(version, 10),
+    path: "/usr/bin/google-chrome",
+    isHeaded: true,
+    isHeadless: false,
+  };
+}
+
+/** A Chrome of a major the pin replaces. */
+const BROKEN = googleChrome("158.0.8127.36");
+
+/** The Chrome the private copy's runner box-ci-1 ships, on which every e2e spec failed at its start. */
+const CHROME_159 = googleChrome("159.0.8164.2");
 
 /** The build the stubbed index lists for the pinned milestone. */
 const PINNED_VERSION = "154.0.8037.92";
@@ -98,6 +107,26 @@ describe.runIf(process.platform === "linux" && process.arch === "x64")("chrome-p
     expect(browsers[0]?.path).toBe(binary);
     expect(browsers[0]?.displayName).toBe("Chrome for Testing");
     expect(browsers[0]?.majorVersion).toBe(Number(pin.PINNED_CHROME_MILESTONE));
+  });
+
+  it("Chrome 159 is replaced by Chrome for Testing, as 158 is", async () => {
+    expect(pin.BROKEN_CHROME_MAJORS).toContain(158);
+    expect(pin.BROKEN_CHROME_MAJORS).toContain(159);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(index()));
+    const browsers = await pin.pinChrome([CHROME_159], root, ON_CI);
+    expect(browsers).toHaveLength(1);
+    expect(browsers[0]?.name).toBe("chrome");
+    expect(browsers[0]?.path).toBe(binary);
+    expect(browsers[0]?.majorVersion).toBe(Number(pin.PINNED_CHROME_MILESTONE));
+  });
+
+  it("a Chrome of a major not listed is left as Cypress found it", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const good = googleChrome("157.0.8100.1");
+    expect(pin.BROKEN_CHROME_MAJORS).not.toContain(good.majorVersion);
+    expect(await pin.pinChrome([good], root, ON_CI)).toEqual([good]);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("#5178 a pin that cannot be set up stops the run with the reason, rather than keep the broken Chrome", async () => {
