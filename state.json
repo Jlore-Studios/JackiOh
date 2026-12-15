@@ -48349,6 +48349,8 @@
       }
     },
     "7447": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T05:15:02Z",
@@ -48362,8 +48364,11 @@
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7420/crates/tools/tests/fuzz_json.rs\"}\n- Bash: {\"command\": \"head -c 1500 .bot-notes.md\"}\n- Bash: {\"command\": \"sed -n 125,140p crates/tools/src/duos_fuzz.rs; sed -n 1370,1420p crates/tools/src/duos_fuzz.rs\"}\n- said: Rotation confirmed. Now the edit.\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/tools/tests/fuzz_json.rs'\\ns=open(p).read()\\ns=s.replace(\\\"one seed per wave `scripts/fuzz-slice.sh` plays.\\\",\\\"the plain and handicap waves play one seed each\u2026\n- Bash: {\"command\": \"cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -3; cargo jackioh spec check 2>&1 | tail -3; cargo jackioh comments check 2>&1 | tail -3; cargo test -p jackioh-too\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --lib -- the_setup_rotates_by_seed r3731002 2>&1 | tail -5\", \"timeout\": 900000}\n- Bash: {\"command\": \"cargo test -p jackioh-tools --bin jackioh -- the_setup_rotates_by_seed r3731002 2>&1 | tail -6\", \"timeout\": 900000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Duos fuzz JSON test plays every team-B setup\"} --> The Duos fuzz JSON test now plays seeds 1 to 4 instead of seed 1 alone. All four ran and passed through the shipped binary on a green tree, so every team-B setup now runs on a pull request. ## What \u2026"
       },
       "issue": 7420,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T05:58:16Z",
         "from_run": "49469467152",
         "gates": [
           {
@@ -48482,7 +48487,11 @@
         "source": "build",
         "until": "2026-12-15T06:24:59Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-15T05:54:59Z",
+      "run_id": "pending:76f08d24-1797314242",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16848741164,
@@ -48500,6 +48509,9 @@
         "provider": "claude-3",
         "run": "49469467152"
       },
+      "started_at": "2026-12-15T05:58:16Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -48658,9 +48670,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T05:51:24Z",
+    "at": "2026-12-15T05:58:16Z",
     "url": "",
-    "what": "review #7446 on claude-4"
+    "what": "review #7447 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-15T05:45:06Z",
