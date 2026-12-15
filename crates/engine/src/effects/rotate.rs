@@ -164,25 +164,28 @@ pub fn rotate_pile_decl(state: &GameState, card: &CardInstance) -> Option<Activa
         modes: Vec::new(),
         can_activate: None,
         has: None,
-        run: crate::script::hook(|ctx| {
-            let id = ctx.self_.as_ref().map(|card| card.id.clone()).unwrap_or_default();
-            let Some(this) = crate::state::find_instance(ctx.state, &id) else {
-                return Vec::new();
-            };
-            let next = crate::zones::slot_of(ctx.state, this)
-                .map(|slot| crate::zones::zone_contents(ctx.state, slot))
-                .and_then(|pile| pile.get(1).map(|card| card.id.clone()));
-            let mut effects = vec![rotate_pile()];
-            if let Some(next) = next {
-                effects.push(super::buff::grant_keyword(super::buff::GrantKeywordArgs {
-                    target: serde_json::from_value(
-                        serde_json::json!({ "of": "instance", "instanceId": next }),
-                    )
+        run: rotate_pile_step(),
+    })
+}
+
+/// R5865992: the rotor Activate's list, the engine's step for its hook (`work::script_step_for`).
+pub fn rotate_pile_step() -> crate::script::Hook {
+    crate::script::hook(|ctx| {
+        let id = ctx.self_.as_ref().map(|card| card.id.clone()).unwrap_or_default();
+        let Some(this) = crate::state::find_instance(ctx.state, &id) else {
+            return Vec::new();
+        };
+        let next = crate::zones::slot_of(ctx.state, this)
+            .map(|slot| crate::zones::zone_contents(ctx.state, slot))
+            .and_then(|pile| pile.get(1).map(|card| card.id.clone()));
+        let mut effects = vec![rotate_pile()];
+        if let Some(next) = next {
+            effects.push(super::buff::grant_keyword(super::buff::GrantKeywordArgs {
+                target: serde_json::from_value(serde_json::json!({ "of": "instance", "instanceId": next }))
                     .expect("an instance target"),
-                    keyword: crate::wire::Keyword::Charge,
-                }));
-            }
-            effects
-        }),
+                keyword: crate::wire::Keyword::Charge,
+            }));
+        }
+        effects
     })
 }
