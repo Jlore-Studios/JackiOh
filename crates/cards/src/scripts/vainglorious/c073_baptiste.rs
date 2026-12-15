@@ -88,4 +88,21 @@ mod tests {
         s.expect_refused(|s| s.activate(ID, pick::targets(pick::instance(&target))));
         assert_eq!(potions_cast(&s).len(), 1);
     }
+
+    #[test]
+    fn r5865701_a_potion_that_cannot_aim_there_is_not_cast_and_the_use_is_spent() {
+        let warded = "stand-in (1) 4/4 Immune to Spells";
+        let mut s = crate::weapon_board(
+            "vg-073-immune",
+            json!({ "field": [ID] }),
+            json!({ "field": [warded, TOUGH] }),
+        );
+        let immune = s.unit_at(P2, 1);
+        let tough = s.unit_at(P2, 2);
+        s.activate(ID, pick::targets(pick::instance(&immune)));
+        let cast = collect_events!(s.events(), GameEvent::CardPlayed { def_id, .. } if def_id == POTION => def_id.clone());
+        assert!(cast.is_empty(), "no potion cast: {cast:?}");
+        s.expect_stats(&immune, json!({ "health": 4 }));
+        s.expect_refused(|s| s.activate(ID, pick::targets(pick::instance(&tough))));
+    }
 }

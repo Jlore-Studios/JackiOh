@@ -369,10 +369,7 @@ fn judge(
         let luck = chance_crits_in_play(next);
         return wins_on(
             dets.get(1..).unwrap_or_default(),
-            Rolls {
-                reseed: dets,
-                luck: luck,
-            },
+            Rolls { reseed: dets, luck },
             seat,
             line,
             counter,

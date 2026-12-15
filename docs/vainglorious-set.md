@@ -29,7 +29,8 @@
 
 - **A new set, Vainglorious (VG)**, list v5 of 2026-12-14: **#1 to #91 written out**, two of them printing #12
   (Capacitor Plate takes #92, VG1), with their tokens (#4.1 to #4.5, #13.1, #18.1, #54.1, #54.2, #62.1,
-  #78.1 to #78.3, #79.1, #80.1 to #80.6, #81.1 to #81.5 and Reforger, printed `#Token`, which is #87.1);
+  #78.1 to #78.3, #79.1, #80.1 to #80.6, #81.1 to #81.5 and Reforger, printed `#Token`, which is #87.1), and
+  Coronation's four assistants, #91.1 to #91.4, ours to design (VG4);
   then a list of names with no text yet (Eye of Harvest, Aftershock, Travel Boots, Journey Boots, War
   Treads, Superscout 2000, Contraption, Weapon Infusion, Crystal Infusion, Level Juice, Scout Trap, Scout
   Cam, Halcyon Fold, Blackfeather, Lyra and Malene (both to be Heroic), Phinn, Silvernail, and the note
@@ -50,7 +51,7 @@
 | | Count | Notes |
 | --- | ---: | --- |
 | Numbered cards | 92 | #1 to #91 and #92 Capacitor Plate; 91 have an entry, #4 Mobile Losers is held (VG4) |
-| Tokens | 26 | 22 have an entry; #4.2 to #4.5 are held (VG4) |
+| Tokens | 30 | 26 have an entry; #4.2 to #4.5 are held (VG4); #91.1 to #91.4 are Coronation's assistants, ours (VG4) |
 | Named, text to come | 18 | the names-only list, numbered from #93 in its order as their text arrives, unless the designer numbers them |
 
 The census (`crates/cards/src/census.rs`) counts #4 and #4.2 to #4.5 among the set's numbers, as at most
@@ -180,9 +181,9 @@ other name stands as printed, "VG Flare" and "Yile, Mechanical Anomaly" (a comma
 | 80 | `vainglorious-080` | Yile, Mechanical Anomaly | Unit | 2 | Mythic | Human, Acclaimed, Catalyst |  |
 | 80.1 | `vainglorious-080-1` | Yile, Mechanical Anomaly Prime | Unit | 2 | Mythic | Human, Acclaimed, Prime | yes |
 | 80.2 | `vainglorious-080-2` | Yile, Mechanical Anomaly Prime Prime | Unit | 2 | Mythic | Human, Acclaimed, Prime | yes |
-| 80.3 | `vainglorious-080-3` | Mechanic Break v1 | Spell | 0 | Mythic | — | yes |
-| 80.4 | `vainglorious-080-4` | Mechanic Break v2 | Spell | 2 | Mythic | — | yes |
-| 80.5 | `vainglorious-080-5` | Mechanic Break v3 | Spell | 4 | Mythic | — | yes |
+| 80.3 | `vainglorious-080-3` | Mechanic Break mk1 | Spell | 0 | Mythic | — | yes |
+| 80.4 | `vainglorious-080-4` | Mechanic Break mk2 | Spell | 2 | Mythic | — | yes |
+| 80.5 | `vainglorious-080-5` | Mechanic Break mk3 | Spell | 4 | Mythic | — | yes |
 | 80.6 | `vainglorious-080-6` | Fusatron-3000 | Unit | 10 | Mythic | — | yes |
 | 81 | `vainglorious-081` | The Mimicked Otherworld | Spell | 2 | Mythic | Otherworldly |  |
 | 81.1 | `vainglorious-081-1` | Mimicked Frost Lich | Field Spell | 3 | Mythic | Other-Origins | yes |
@@ -201,6 +202,10 @@ other name stands as printed, "VG Flare" and "Yile, Mechanical Anomaly" (a comma
 | 89 | `vainglorious-089` | Eternal Forge | Field Spell | 1 | Common | — |  |
 | 90 | `vainglorious-090` | Armed and Dangerous | Spell | 0 | Epic | — |  |
 | 91 | `vainglorious-091` | Coronation | Spell | 1 | Mythic | Quickdraw |  |
+| 91.1 | `vainglorious-091-1` | Black Cat Charm | Spell | 1 | Mythic | — | yes |
+| 91.2 | `vainglorious-091-2` | Muster the Flock | Spell | 2 | Mythic | — | yes |
+| 91.3 | `vainglorious-091-3` | Encore | Spell | 0 | Mythic | — | yes |
+| 91.4 | `vainglorious-091-4` | Mousetrap | Spell | 1 | Mythic | — | yes |
 | 92 | `vainglorious-092` | Capacitor Plate | Field Spell | 2 | Rare | Item, Defense-Item |  |
 
 ## VG2. Readings
@@ -350,7 +355,7 @@ where v5 did not change the card; Capacitor Plate's are #92's.
 | 85, 86 | "Whenever an enemy casts a Spell": the opponent plays or casts a Spell. #86 summons a TmackTrogg into an open zone. |
 | 87, 88, 90 | "Random Items" draws from the non-token Items. #90 "Summon": random backrow Items into its caster's open backrow zones, Traps face-down. |
 | 87.1 | Reforger: one chosen hand card is transformed into a random card that shares a tag with it (Radiant: Discover one of three), keeping Radiant. A card with no tag gets nothing. |
-| 91 | Coronation: a random Heroic card and a Mighty assistant for it (the Heroic part designs the assistants, VG4). |
+| 91 | Coronation: a random Heroic card and the assistant made for it (VG4; R5865453): #91.1 Black Cat Charm for #38 Miho (coins whose tails are Unlucky outcomes; Radiant Unlucky 1), #91.2 Muster the Flock for #44 Catherine (Sheep Tokens to Tribute), #91.3 Encore for #54 Viola (Cast on Discard: draw), #91.4 Mousetrap for #69 Yates (its name holds M, O, U, S and E). The designer reviews them. |
 | 92 | Capacitor Plate (the list's second #12). Tradable. Its controller's heals heal 50% more (Radiant 100%), rounded down; a Unit of theirs healed by 1 or more gains Rush until end of turn (Radiant: Rush and Windfury). |
 
 ## VG3. The engine surface
@@ -540,7 +545,7 @@ start at once from part C's branch; each later one waits on the pieces it names.
 | VG-F | Fighters on new combat | #28 Tension Bow, #35 Grumpjaw, #36 Tanyay, #42 Storm Crown, #61 Churnwalker, #63 Kestrel, #66 Baron, #67 Vox, #71 Mr. Wide, #72 Ringo (10) | A9, A10, A11, A12, A13, A14, A15, A17, A18 |
 | VG-G | The Crystal-Items and the animated weapons | #22 Sorrow Blade, #23 Bonesaw, #53 Crystal Bit, #55 Shatterglass, #57 Eclipse Prism, #58 Heavy Prism, #59 Frostburn, #60 Broken Myth, #62 Alternating Current, #62.1 Second Jolt, #65 Clockwork (11) | A16, A19, B6, B12 |
 | VG-H | Hand, luck and time | #19 Minion's Foot, #31 VG Flare, #41 Flare Gun, #70 Windmill, #75 Stable Potion, #82 DC Glitch, #87 Big Grab Bag, #87.1 Reforger, #89 Eternal Forge (9) | B1, B2, B8, B11, B13, B14 |
-| VG-I | The Anomaly and the Otherworld | #80 Yile, Mechanical Anomaly, #80.1 Yile, Mechanical Anomaly Prime, #80.2 Yile, Mechanical Anomaly Prime Prime, #80.3 Mechanic Break v1, #80.4 Mechanic Break v2, #80.5 Mechanic Break v3, #80.6 Fusatron-3000, #81 The Mimicked Otherworld, #81.1 Mimicked Frost Lich, #81.2 Mimicked Elemental, #81.3 Mimicked Shadowreaper, #81.4 Mimicked The Hollow, #81.5 Mimicked Bloodreaver (13) | A16, B7, B8, B9, B15 |
+| VG-I | The Anomaly and the Otherworld | #80 Yile, Mechanical Anomaly, #80.1 Yile, Mechanical Anomaly Prime, #80.2 Yile, Mechanical Anomaly Prime Prime, #80.3 Mechanic Break mk1, #80.4 Mechanic Break mk2, #80.5 Mechanic Break mk3, #80.6 Fusatron-3000, #81 The Mimicked Otherworld, #81.1 Mimicked Frost Lich, #81.2 Mimicked Elemental, #81.3 Mimicked Shadowreaper, #81.4 Mimicked The Hollow, #81.5 Mimicked Bloodreaver (13) | A16, B7, B8, B9, B15 |
 | VG-J | The Heroes | #38 Miho, #44 Catherine, #54 Viola, #54.1 Harmony Note, #54.2 Discord Note, #69 Yates, #91 Coronation (7) | A10, B3, B4, B10, H1, H2, H3, H5, H6, H7 |
 
 Then: the AI's pass over the set (its keyword weights, the Heroic choice, the new pieces' scene tests), the

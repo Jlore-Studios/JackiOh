@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #80.3 Mechanic Break v1 (R5865100, R5865304, R5865312, R81, R90, R50, R5865963, R5865964,
+//! SPEC §8.16 VG #80.3 Mechanic Break mk1 (R5865100, R5865304, R5865312, R81, R90, R50, R5865963, R5865964,
 //! R5865970).
 //! A Spell token of #80 Yile printing four effects: (0) one of its controller's Units Ignores Taunt (remembers
 //! `IGNORES_TAUNT_KEY` for §4.2's Taunt step; cleared leaving the field, R78); (1) `discover_from_exiles`, a
@@ -231,6 +231,17 @@ mod tests {
             let pawn = s.unit_at(P1, 1).id;
             s.play(ID, json!({ "modes": [MODES[0]], "targets": pick::id(&pawn) }));
             attacks_past_the_wall(&mut s);
+        }
+
+        #[test]
+        fn r5865970_the_chosen_discover_adds_a_radiant_copy_from_either_exile() {
+            let mut s = board(json!({ "def": ID, "radiant": true }), "vg-080-3-r1", json!([PAWN]));
+            let exiled = s.state().players.p2.exile[0].id.clone();
+            s.play(ID, json!({ "modes": [MODES[1]] }));
+            s.answer(pick::id(&exiled));
+            let copy = s.hand(P1).into_iter().find(|card| card.def_id == PAWN).expect("a copy in its hand");
+            assert!(copy.radiant);
+            assert_eq!(s.state().players.p2.exile[0].id, exiled, "the pick stays in exile");
         }
 
         #[test]

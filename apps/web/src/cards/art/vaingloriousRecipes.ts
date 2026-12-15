@@ -131,9 +131,9 @@ export const VAINGLORIOUS_SCENE_CARDS: readonly (readonly [string, VgTemplate, V
   ["vainglorious-080", "hero", "mythic", { prop: "cog" }], // Yile, Mechanical Anomaly
   ["vainglorious-080-1", "hero", "mythic", { prop: "cog" }], // Yile, Mechanical Anomaly Prime
   ["vainglorious-080-2", "hero", "mythic", { prop: "cog" }], // Yile, Mechanical Anomaly Prime Prime
-  ["vainglorious-080-3", "spell", "mythic", { prop: "cog" }], // Mechanic Break v1
-  ["vainglorious-080-4", "spell", "mythic", { prop: "cog" }], // Mechanic Break v2
-  ["vainglorious-080-5", "spell", "mythic", { prop: "cog" }], // Mechanic Break v3
+  ["vainglorious-080-3", "spell", "mythic", { prop: "cog" }], // Mechanic Break mk1
+  ["vainglorious-080-4", "spell", "mythic", { prop: "cog" }], // Mechanic Break mk2
+  ["vainglorious-080-5", "spell", "mythic", { prop: "cog" }], // Mechanic Break mk3
   ["vainglorious-080-6", "hero", "mythic", { prop: "drone-core" }], // Fusatron-3000
   ["vainglorious-081", "spell", "mythic"], // The Mimicked Otherworld
   ["vainglorious-081-1", "field", "mythic", { prop: "ice-cube" }], // Mimicked Frost Lich
@@ -152,6 +152,10 @@ export const VAINGLORIOUS_SCENE_CARDS: readonly (readonly [string, VgTemplate, V
   ["vainglorious-089", "field", "plain", { prop: "anvil" }], // Eternal Forge
   ["vainglorious-090", "spell", "plain", { prop: "dagger" }], // Armed and Dangerous
   ["vainglorious-091", "spell", "mythic", { prop: "crown" }], // Coronation
+  ["vainglorious-091-1", "spell", "mythic", { prop: "eye" }], // Black Cat Charm
+  ["vainglorious-091-2", "spell", "mythic", { prop: "beast" }], // Muster the Flock
+  ["vainglorious-091-3", "spell", "mythic", { prop: "bell" }], // Encore
+  ["vainglorious-091-4", "spell", "mythic", { prop: "chest" }], // Mousetrap
   ["vainglorious-092", "shop", "plain", { ...ITEM_DETAILS["Defense-Item"], prop: "shield" }], // Capacitor Plate
 
 ];

@@ -126,4 +126,57 @@ mod tests {
         s.end_turn();
         s.expect_in_zone(&left, "field");
     }
+
+    #[test]
+    fn r5865704_both_neighbours_held_are_both_swapped() {
+        let _held = preview_sets(&[SetName::Vainglorious]);
+        let mut s = scenario(json!({
+            "p1": { "hand": [FILLER], "backrow": [
+                { "def": TRAP, "lane": 1 },
+                { "def": ID, "faceUp": true, "lane": 2 },
+                { "def": TRAP, "lane": 3 },
+            ] },
+            "p2": { "hand": [FILLER] },
+        }));
+        let left = s.backrow(P1, 1).expect("the left Trap");
+        let right = s.backrow(P1, 3).expect("the right Trap");
+        s.end_turn();
+        s.end_turn();
+        s.expect_in_zone(&left, "exile");
+        s.expect_in_zone(&right, "exile");
+        for lane in [1, 3] {
+            let item = s.backrow(P1, lane).expect("an Item beside it");
+            assert!(card_def(&item.def_id).tags.contains(&Tag::Item), "{}", item.def_id);
+        }
+    }
+
+    #[test]
+    fn r5865704_an_item_that_is_a_trap_is_set_face_down() {
+        use jackioh_engine::face_down::face_down_cards;
+        let _held = preview_sets(&[SetName::Vainglorious]);
+        let mut traps = 0;
+        for seed in 0..200 {
+            let mut s = scenario(json!({
+                "seed": format!("gloves-{seed}"),
+                "p1": { "hand": [FILLER], "backrow": [
+                    { "def": TRAP, "lane": 1 },
+                    { "def": ID, "faceUp": true, "lane": 2 },
+                    { "def": TRAP, "lane": 3 },
+                ] },
+                "p2": { "hand": [FILLER] },
+            }));
+            s.end_turn();
+            s.end_turn();
+            let hidden = face_down_cards(s.state(), P1);
+            for lane in [1, 3] {
+                let Some(item) = s.backrow(P1, lane) else { continue };
+                let type_ = card_def(&item.def_id).type_;
+                if matches!(type_, CardType::Trap | CardType::FieldTrap) {
+                    traps += 1;
+                    assert!(hidden.iter().any(|card| card.id == item.id), "seed {seed}: {} face-up", item.def_id);
+                }
+            }
+        }
+        assert!(traps > 0, "no seed put a Trap Item beside it");
+    }
 }

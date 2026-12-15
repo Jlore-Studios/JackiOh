@@ -71,4 +71,71 @@ mod tests {
     fn r5865604_radiant_each_enemy_spell_gives_it_8_attack() {
         check(true, 4, 8);
     }
+
+    /// VG #41 Flare Gun: its Activate Casts VG Flare (R70).
+    const FLARE_GUN: &str = "vainglorious-041";
+    const FIELD_SPELL: &str = "stand-in (0) Field Spell";
+    const TRAP: &str = "stand-in (0) Trap";
+
+    /// p2's turn, the TmackTrogg on p1's field and `p2` p2's side.
+    fn enemy_turn(radiant: bool, p2: Value) -> (Scenario, String) {
+        let mut s = scenario(json!({
+            "active": "p2",
+            "p1": { "field": [{ "def": ID, "radiant": radiant, "lane": 1 }], "hand": [FILLER], "library": filler(6) },
+            "p2": p2,
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        let trogg = s.unit_at(P1, 1).id;
+        (s, trogg)
+    }
+
+    /// R5865604, R70: a Spell the opponent Casts wakes it.
+    #[test]
+    fn r5865604_an_enemy_cast_wakes_it() {
+        for (radiant, printed, gain) in [(false, 2, 4), (true, 4, 8)] {
+            let (mut s, trogg) = enemy_turn(
+                radiant,
+                json!({ "hand": [FILLER], "backrow": [{ "def": FLARE_GUN, "faceUp": true }], "library": filler(6) }),
+            );
+            s.activate(FLARE_GUN, json!({ "ability": "flare" }));
+            assert_eq!(s.stats(&trogg).attack, printed + gain, "radiant {radiant}");
+        }
+    }
+
+    /// R5865604, R2179002: a Spell the opponent casts on draw does not.
+    #[test]
+    fn r5865604_an_enemy_cast_on_draw_does_not() {
+        for (radiant, printed) in [(false, 2), (true, 4)] {
+            let mut s = scenario(json!({
+                "p1": { "field": [{ "def": ID, "radiant": radiant, "lane": 1 }], "hand": [FILLER], "library": filler(6) },
+                "p2": { "hand": [FILLER], "library": [SPELL, FILLER, FILLER] },
+            }));
+            for player in [P1, P2] {
+                s.state_mut().players[player].auto_end_turn = Some(false);
+            }
+            let trogg = s.unit_at(P1, 1).id;
+            let drawn = s.state().players[P2].library[0].id.clone();
+            s.state_mut().players[P2].library[0].enchantments = Some(vec![jackioh_engine::wire::Enchantment::CastOnDraw]);
+            s.end_turn();
+            assert_eq!(s.state().active, P2);
+            assert!(!s.hand(P2).iter().any(|card| card.id == drawn), "radiant {radiant}: it was cast as drawn");
+            assert!(s.events().iter().any(cast_on_draw_event), "radiant {radiant}: a cast on draw");
+            assert_eq!(s.stats(&trogg).attack, printed, "radiant {radiant}");
+        }
+    }
+
+    /// R5865604: a Field Spell or a Trap the opponent plays is no Spell.
+    #[test]
+    fn r5865604_an_enemy_field_spell_or_trap_does_not() {
+        for (radiant, printed) in [(false, 2), (true, 4)] {
+            let (mut s, trogg) =
+                enemy_turn(radiant, json!({ "hand": [FIELD_SPELL, TRAP, FILLER], "mana": 10, "library": filler(6) }));
+            s.play(FIELD_SPELL, json!({}));
+            s.play(TRAP, json!({}));
+            assert_eq!(s.count("cardPlayed"), 2, "radiant {radiant}: both played");
+            assert_eq!(s.stats(&trogg).attack, printed, "radiant {radiant}");
+        }
+    }
 }

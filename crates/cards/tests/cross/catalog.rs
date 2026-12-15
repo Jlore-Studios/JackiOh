@@ -3595,9 +3595,9 @@ const VAINGLORIOUS: &[SpecRow] = &[
         st(8, 24),
         st(16, 48),
     ),
-    row("80.3", "Mechanic Break v1", c(0), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
-    row("80.4", "Mechanic Break v2", c(2), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
-    row("80.5", "Mechanic Break v3", c(4), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("80.3", "Mechanic Break mk1", c(0), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("80.4", "Mechanic Break mk2", c(2), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("80.5", "Mechanic Break mk3", c(4), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
     row("80.6", "Fusatron-3000", c(10), T::Unit, &[G::Token], R::Token, st(4, 12), st(8, 24)),
     row("81", "The Mimicked Otherworld", c(2), T::Spell, &[G::Otherworldly], R::Mythic, NO_STATS, NO_STATS),
     row(
@@ -3661,6 +3661,10 @@ const VAINGLORIOUS: &[SpecRow] = &[
     row("89", "Eternal Forge", c(1), T::FieldSpell, &[], R::Common, NO_STATS, NO_STATS),
     row("90", "Armed and Dangerous", c(0), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
     row("91", "Coronation", c(1), T::Spell, &[G::Quickdraw], R::Mythic, NO_STATS, NO_STATS),
+    row("91.1", "Black Cat Charm", c(1), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("91.2", "Muster the Flock", c(2), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("91.3", "Encore", c(0), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("91.4", "Mousetrap", c(1), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
     row(
         "92",
         "Capacitor Plate",

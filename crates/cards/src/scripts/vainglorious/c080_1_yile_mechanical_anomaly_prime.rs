@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #80.1 Yile, Mechanical Anomaly Prime (R5865100, R4, R80, R172, R5865304).
-//! A Unit token of #80 on its builder: the Cry adds a Mechanic Break v2 (#80.4), stamped at random as made on
+//! A Unit token of #80 on its builder: the Cry adds a Mechanic Break mk2 (#80.4), stamped at random as made on
 //! the base face; the Death shuffles a Yile Prime Prime (#80.2) into its controller's deck. Radiant: Radiant.
 
 use jackioh_engine::prelude::*;

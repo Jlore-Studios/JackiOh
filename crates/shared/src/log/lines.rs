@@ -797,6 +797,20 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 p("zone", zone_label(names, *row, *lane)),
             ],
         ),
+        GameEvent::UnitMoved {
+            instance_id,
+            player,
+            row,
+            to_lane,
+            ..
+        } => s(
+            "{target} moved to {whose} {zone}",
+            vec![
+                p("target", target(instance_id)),
+                p("whose", whose(*player)),
+                p("zone", zone_label(names, *row, *to_lane)),
+            ],
+        ),
         GameEvent::Rotated { direction } => match direction {
             RotationDirection::Left => s("The board rotated left", vec![]),
             RotationDirection::Right => s("The board rotated right", vec![]),

@@ -496,6 +496,8 @@ const CLEARED_2026_11_13: &str = "Hard plays it: no Hard flag in pass 1 of sweep
 const CLEARED_2026_11_29: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-11-29.md";
 /// Absent from `SHADOW_WATCH`: Hard played it in pass 1 of `training/history/sweep-2026-12-08.md`, unflagged.
 const CLEARED_2026_12_08: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-12-08.md";
+/// #5865: a held Vainglorious card's Activate, built after every sweep of record.
+const VG_UNJUDGED: &str = "unjudged: its Activate came in #5865 (2026-12-14), a held set's card no sweep has dealt yet, so no sweep flag lists it";
 
 /// #6880: the reason each `TURN_SCORER_WAIVED` card is not listed.
 const NO_RANKING: &str = "its Start of turn resolves without ranking every shipped card";
@@ -962,7 +964,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-019",
-        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 1 times in 3 plays and 3 playable turns (Radiant 6 in 4 and 4)",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used once in 3 plays and 3 playable turns (Radiant 6 in 4 and 4)",
     ),
     (
         "vainglorious-021",
@@ -982,7 +984,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-041",
-        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 1 times in 1 plays and 5 playable turns (Radiant 5 in 1 and 15)",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used once in 1 plays and 5 playable turns (Radiant 5 in 1 and 15)",
     ),
     (
         "vainglorious-053",
@@ -1015,13 +1017,14 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-062",
-        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 1 times in 1 plays and 14 playable turns (Radiant 0 in 0 and 5)",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used once in 1 plays and 14 playable turns (Radiant 0 in 0 and 5)",
     ),
     (
         "vainglorious-063",
         "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 3 times in 2 plays and 3 playable turns (Radiant 0 in 2 and 2)",
     ),
     ("vainglorious-064", VG_B_ACTIVATE),
+    ("vainglorious-069", VG_UNJUDGED),
     (
         "vainglorious-070",
         "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 5 times in 2 plays and 14 playable turns (Radiant 6 in 2 and 6)",
@@ -1036,7 +1039,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-076",
-        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 1 times in 1 plays and 10 playable turns (Radiant 3 in 1 and 3)",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used once in 1 plays and 10 playable turns (Radiant 3 in 1 and 3)",
     ),
     (
         "vainglorious-081-1",

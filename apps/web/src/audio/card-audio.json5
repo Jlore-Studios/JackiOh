@@ -7173,13 +7173,13 @@
       attack: { voice: "robot" },
       death: { voice: "robot" },
     },
-    "vainglorious-080-3": { // Mechanic Break v1
+    "vainglorious-080-3": { // Mechanic Break mk1
       cast: { voice: "robot" },
     },
-    "vainglorious-080-4": { // Mechanic Break v2
+    "vainglorious-080-4": { // Mechanic Break mk2
       cast: { voice: "robot" },
     },
-    "vainglorious-080-5": { // Mechanic Break v3
+    "vainglorious-080-5": { // Mechanic Break mk3
       cast: { voice: "robot" },
     },
     "vainglorious-080-6": { // Fusatron-3000
@@ -7247,6 +7247,18 @@
     },
     "vainglorious-091": { // Coronation
       cast: { voice: "diva" },
+    },
+    "vainglorious-091-1": { // Black Cat Charm
+      cast: { voice: "diva" },
+    },
+    "vainglorious-091-2": { // Muster the Flock
+      cast: { voice: "elder" },
+    },
+    "vainglorious-091-3": { // Encore
+      cast: { voice: "diva" },
+    },
+    "vainglorious-091-4": { // Mousetrap
+      cast: { voice: "elder" },
     },
     "vainglorious-092": { // Capacitor Plate
       cast: { voice: "robot" },

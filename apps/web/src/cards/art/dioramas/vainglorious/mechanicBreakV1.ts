@@ -1,4 +1,4 @@
-// R3350000: Vainglorious #80.3 Mechanic Break v1 (`vainglorious-080-3`)'s diorama: the sky wheeling over its placeholder scene (R5865552), the backdrop behind, the midground drifting, the spell breathing at its centre, its light pulsing, the foreground up close and the motes twinkling in front.
+// R3350000: Vainglorious #80.3 Mechanic Break mk1 (`vainglorious-080-3`)'s diorama: the sky wheeling over its placeholder scene (R5865552), the backdrop behind, the midground drifting, the spell breathing at its centre, its light pulsing, the foreground up close and the motes twinkling in front.
 
 import type { Diorama } from "../types.ts";
 

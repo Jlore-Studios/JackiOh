@@ -16,7 +16,7 @@ const ATTACKS: &str = "attacks";
 /// "The third time".
 const IGNORES_TAUNT_AT: i64 = 3;
 
-fn saw(keywords: &'static [&'static str]) -> Script {
+fn saw(radiant: bool, keywords: &'static [&'static str]) -> Script {
     Script {
         after_attack: Some(hook(|ctx| {
             let attacks = recalled(ctx, ATTACKS).and_then(|value| value.as_i64()).unwrap_or(0) + 1;
@@ -33,14 +33,14 @@ fn saw(keywords: &'static [&'static str]) -> Script {
             }
             effects
         })),
-        ..choose_one(keywords)
+        ..choose_one(radiant, keywords)
     }
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: saw(&["First Strike", "Rush"]),
-        radiant: saw(&["First Strike", "Rush", "Frenzy"]),
+        base: saw(false, &["First Strike", "Rush"]),
+        radiant: saw(true, &["First Strike", "Rush", "Frenzy"]),
     }
 }
 

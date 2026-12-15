@@ -142,4 +142,41 @@ mod tests {
         s.attack(&small, &mid);
         s.expect_stats(&mid, json!({ "health": 3 }));
     }
+
+    #[test]
+    fn r5865702_the_rush_stays_after_the_return() {
+        let mut s = board(false);
+        let small = s.unit_at(P2, 1);
+        s.play(ID, json!({ "targets": pick::instance(&small) }));
+        s.end_turn();
+        assert_eq!(s.card(&small).controller, P2);
+        assert!(has_rush(&s, &small), "Rush for good");
+    }
+
+    #[test]
+    fn r5865702_a_stolen_unit_gone_before_the_end_is_not_given_back() {
+        use jackioh_engine::effects::{SacrificeArgs, TargetSpec, sacrifice};
+        let mut s = board(false);
+        let small = s.unit_at(P2, 1);
+        s.play(ID, json!({ "targets": pick::instance(&small) }));
+        let target = TargetSpec::Instance { instance_id: small.id.clone() };
+        run_as(&mut s, sacrifice(SacrificeArgs { target, allow_enemy: None }), P1);
+        s.expect_in_zone(&small, "graveyard");
+        s.end_turn();
+        s.expect_in_zone(&small, "graveyard");
+        assert!(units_on_field_of(s.state(), P2).iter().all(|unit| unit.id != small.id));
+    }
+
+    #[test]
+    fn r5865702_a_unit_its_owner_took_back_is_left_alone() {
+        use jackioh_engine::effects::steal;
+        let mut s = board(false);
+        let small = s.unit_at(P2, 1);
+        s.play(ID, json!({ "targets": pick::instance(&small) }));
+        run_as(&mut s, steal(json_as(json!({ "instanceId": small.id }))), P2);
+        assert_eq!(s.card(&small).controller, P2);
+        s.end_turn();
+        assert_eq!(s.card(&small).controller, P2, "no give-back flips it to its stealer");
+        s.expect_in_zone(&small, "field");
+    }
 }

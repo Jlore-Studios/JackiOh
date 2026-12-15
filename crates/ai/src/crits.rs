@@ -3,9 +3,8 @@
 //! A chance crit is luck: the static damage reads (`face_threat`, the Taunt walk, `ready_gap`, the reply's
 //! blows) count only a sure crit's double and Pierce, and the expected extra damage of every crit is priced in
 //! the unit's worth (`KeywordWeights::crit`). The lethal solver proves a line only when it wins with chance
-//! crits rolled afresh (`lethal::wins_on`, `AI_CRIT_LETHAL_RESEEDS`). R5865608: the static trader reads a
-//! side's unspent first-attack crit rider (VG #28) as a sure crit; R5865609: it prices a chance crit's attack
-//! at the odds-weighted mean of its crit and its plain outcome, its kill read off the plain one.
+//! crits rolled afresh (`lethal::wins_on`, `AI_CRIT_LETHAL_RESEEDS`). The static trader reads an unspent
+//! first-attack crit rider as a sure crit (R5865608) and a chance crit at its mean, killing as plain (R5865609).
 
 use jackioh_engine::config::{CRIT_MULTIPLIER, CRIT_SURE_AT};
 use jackioh_engine::crit::{crit_amount, crit_chance, crit_on};
@@ -15,9 +14,8 @@ use jackioh_engine::query::lucky_on;
 use jackioh_engine::scripts::flags_of;
 use jackioh_engine::{CardInstance, GameState, Keyword, ZoneName, acts_on_field, every_instance, pierces};
 
-/// R5865608: what `attacker`'s next declared attack takes from its side's first-attack riders (R5865217):
-/// whether one makes it a sure crit, and the damage they add before it doubles. None off that side's turn,
-/// nor from a rider already given this turn.
+/// R5865608: whether `attacker`'s side's unspent first-attack rider (R5865217) makes its next attack a sure
+/// crit, and the damage it adds first; none off that side's turn.
 pub fn pending_rider(state: &GameState, attacker: &CardInstance) -> (bool, i32) {
     let side = attacker.controller;
     if state.active != side {
@@ -38,8 +36,7 @@ pub fn pending_rider(state: &GameState, attacker: &CardInstance) -> (bool, i32) 
     (crit, damage)
 }
 
-/// R5865609: the odds a chance crit lands on `attacker`'s next strike, 0 when it is sure (by its count or a
-/// rider, R5865608) or it has no Crit: only then is its attack priced as a mean of two outcomes.
+/// R5865609: the odds a chance crit lands on `attacker`'s next strike; 0 when sure (R5865608) or absent.
 pub fn chance_crit_odds(state: &GameState, attacker: &CardInstance) -> f64 {
     let odds = crit_odds(state, attacker);
     if odds >= 1.0 || pending_rider(state, attacker).0 {

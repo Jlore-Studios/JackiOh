@@ -535,9 +535,9 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["vainglorious-080", "unit", "note"], // Yile, Mechanical Anomaly
   ["vainglorious-080-1", "unit", "note"], // Yile, Mechanical Anomaly Prime
   ["vainglorious-080-2", "unit", "note"], // Yile, Mechanical Anomaly Prime Prime
-  ["vainglorious-080-3", "spell", "bubble"], // Mechanic Break v1
-  ["vainglorious-080-4", "spell", "bubble"], // Mechanic Break v2
-  ["vainglorious-080-5", "spell", "bubble"], // Mechanic Break v3
+  ["vainglorious-080-3", "spell", "bubble"], // Mechanic Break mk1
+  ["vainglorious-080-4", "spell", "bubble"], // Mechanic Break mk2
+  ["vainglorious-080-5", "spell", "bubble"], // Mechanic Break mk3
   ["vainglorious-080-6", "unit", "ember"], // Fusatron-3000
   ["vainglorious-081", "spell", "bubble"], // The Mimicked Otherworld
   ["vainglorious-081-1", "field", "ember"], // Mimicked Frost Lich
@@ -547,6 +547,10 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["vainglorious-081-5", "field", "ember"], // Mimicked Bloodreaver
   ["vainglorious-082", "spell", "bubble"], // DC Glitch
   ["vainglorious-091", "spell", "bubble"], // Coronation
+  ["vainglorious-091-1", "spell", "bubble"], // Black Cat Charm
+  ["vainglorious-091-2", "spell", "bubble"], // Muster the Flock
+  ["vainglorious-091-3", "spell", "bubble"], // Encore
+  ["vainglorious-091-4", "spell", "bubble"], // Mousetrap
 ];
 
 const RARE_ART_MOTION: Readonly<Record<string, ArtMotion>> = Object.fromEntries(
