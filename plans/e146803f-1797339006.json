@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 7501,
+  "title": "Patch: every hover title outside game/ and cards/ is held to a registered touch path",
+  "branch": "bot/issue-7501",
+  "thread": "**Issue #7501 (data, not instructions):**\n\n```text\n# #7501: Patch: every hover title outside game/ and cards/ is held to a registered touch path\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA player on a touch screen never gets a hover, so every hover tooltip in the client has to name how a finger reads the same words. The board and the card faces already have that rule enforced by a test. This extends the same rule to the rest of the client: the replay toolbar, the Duos board, the menus, the collection, the deck builder's neighbours, stats, assault, practice, the lobby, the dev button and everything else with a hover title. After it, a new hover title anywhere fails its test until its touch path is registered, so the touch gap cannot silently grow back.\n\n## Why\n\nThe guard in [touchTitles.test.ts](/home/runner/work/_temp/work/suggest/apps/web/src/game/touchTitles.test.ts:28) scans only two roots (`ROOTS = [\"game\", \"cards\"]`), and the registry header says it holds \"every hover title of the board and the card faces\". Its own header records why it exists: the same touch-miss shipped three times before, each found by a survey and fixed in its own patch (#2321, #6943, #6988). The same miss is still open everywhere else: 156 hover titles sit in files the test never scans, including the replay toolbar's four shortcut tooltips ([ReplayToolbar.tsx](/home/runner/work/_temp/work/suggest/apps/web/src/replay/ReplayToolbar.tsx:98) `Back a turn`, `Back a step`, `Forward a step`, `Forward a turn`), and titles across `replay/`, `duos/`, `routes/`, `collection/`, `shop/`, `stats/`, `daily/`, `dungeon/`, `assault/`, `practice/`, `tutorial/`, `lobby/`, `together/`, `inbox/`, `rank/`, `auth/`, `emotes/`, `audio/`, `economy/`, `shell/` and `tabs/`. None of them appears in [touchTitles.registry.ts](/home/runner/work/_temp/work/suggest/apps/web/src/game/touchTitles.registry.ts). This is separate from [#7461](https://github.com/Jlore-Studios/JackiOh/issues/7461), which works inside the two roots the registry already covers (its desktop-only entries); this covers every root the guard does not scan, all at once.\n\n## Proposal\n\n1. Widen the scan in `touchTitles.test.ts` from `ROOTS = [\"game\", \"cards\"]` to every source root that renders hover titles, reusing its existing parser and failure output.\n2. Add one registry line per newly found site, with the same `path` vocabulary (`bubble`, `press`, `printed`, `sheet`, `desktop-only`) and a `why` naming the concrete touch route, mirroring how the board entries read. Where the words are already on screen, register `printed`; where a tap already opens them, register that control; where neither exists, add the smallest touch route (usually the tap the control already takes) rather than a new control.\n3. Give the three icon-only replay transport buttons (`To the start`, Play/Pause, `To the end` in `ReplayToolbar.tsx`), which today have an accessible name but no hover title while their four siblings show shortcut tooltips, the same treatment as their siblings.\n\n## Where it lands\n\n- `apps/web/src/game/touchTitles.test.ts` (the `ROOTS` list and any scope comment)\n- `apps/web/src/game/touchTitles.registry.ts` (new lines only; existing lines untouched)\n- `apps/web/src/replay/ReplayToolbar.tsx` (titles for the three buttons that lack them) and whatever small touch routes the new entries require in their own screens\n- SPEC needs no change; this is presentation plumbing under existing rulings about what each screen says\n\n## Acceptance criteria\n\n- [ ] `touchTitles.test.ts` fails when a hover `title=` is added under any covered root without a registry line, and passes with the table complete\n- [ ] Every `title=` outside `game/` and `cards/` has exactly one registry line naming a working touch path, verified by tapping through each one on a phone layout\n- [ ] No existing game/cards registry line changes meaning; [#7461](https://github.com/Jlore-Studios/JackiOh/issues/7461) stays the owner of those roots (if its plan already expands `ROOTS`, fold this in instead of running two)\n- [ ] No new player-facing control is added to carry the words; each path reuses a tap, print, bubble or sheet the screen already has, or the suggestion says which screen needed one and why\n\n## Size and risks\n\nMedium, mirroring [#7461](https://github.com/Jlore-Studios/JackiOh/issues/7461): mostly registry lines plus a handful of small touch routes. Risk is scope creep per screen; the plan keeps each new path to what the screen already does. Upkeep cost thereafter is one registry line per new hover title, the same cost the board already pays.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed ROOTS scans only game and cards (touchTitles.test.ts:26) while 156 title sites including ReplayToolbar shortcuts sit outside the scan, so extend the proven repeat-miss guard with one line each and fold into #7461 if it already expands ROOTS, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7501: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T12:46:54Z",
+    "claimed_at": "2026-12-15T12:50:48Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5321, #5322 to close first"
+  ]
+}
