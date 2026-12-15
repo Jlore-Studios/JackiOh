@@ -136,10 +136,6 @@ mod tests {
         s.card(ID).clone()
     }
 
-    fn pick(unit: &CardInstance) -> Value {
-        json!([{ "pick": "instance", "instanceId": unit.id }])
-    }
-
     fn pile(s: &Scenario, player: PlayerId, lane: usize) -> Vec<String> {
         s.state().players[player].units.get(lane - 1).cloned().flatten().unwrap_or_default().into_iter().map(|card| card.id).collect()
     }
@@ -189,7 +185,7 @@ mod tests {
         let mut s = board(false, json!([]), json!([{ "def": WALL, "lane": 3 }]));
         s.play(ID, json!({ "modes": [MAW], "zone": 1 }));
         let (me, wall) = (yates(&s), s.unit_at(P2, 3));
-        s.activate(&me, json!({ "ability": MAW, "targets": pick(&wall) }));
+        s.activate(&me, json!({ "ability": MAW, "targets": pick::instance(&wall) }));
         assert_eq!(pile(&s, P2, 1), vec![wall.id.clone()]);
         assert!(pile(&s, P2, 3).is_empty());
         assert!(s.last_events().iter().any(|event| matches!(
@@ -206,7 +202,7 @@ mod tests {
         let mut s = board(false, json!([]), json!([{ "def": WALL, "lane": 1 }, { "def": WALL, "lane": 3 }]));
         s.play(ID, json!({ "modes": [MAW], "zone": 1 }));
         let (me, far) = (yates(&s), s.unit_at(P2, 3));
-        s.activate(&me, json!({ "ability": MAW, "targets": pick(&far) }));
+        s.activate(&me, json!({ "ability": MAW, "targets": pick::instance(&far) }));
         assert_eq!(pile(&s, P2, 3), vec![far.id.clone()]);
         assert_eq!(s.card(&far).position, Some(Position::Def));
         assert_eq!(s.stats(&far).attack, MAW_ATTACK);
@@ -228,7 +224,7 @@ mod tests {
     fn r5865991_iron_mandate_stacks_him_and_r5865992_the_pile_rotates_with_charge() {
         let mut s = board(false, json!([{ "def": WALL, "lane": 2 }]), json!([]));
         let wall = s.unit_at(P1, 2);
-        s.play(ID, json!({ "modes": [MANDATE], "zone": 1, "targets": pick(&wall) }));
+        s.play(ID, json!({ "modes": [MANDATE], "zone": 1, "targets": pick::instance(&wall) }));
         let me = yates(&s);
         assert!(pile(&s, P1, 1).is_empty(), "his own zone is left");
         assert_eq!(pile(&s, P1, 2), vec![me.id.clone(), wall.id.clone()]);
@@ -246,7 +242,7 @@ mod tests {
         let mut s = board(true, json!([{ "def": WALL, "lane": 2 }]), json!([{ "def": WALL, "lane": 1 }]));
         let (wall, enemy) = (s.unit_at(P1, 2), s.unit_at(P2, 1));
         s.card_mut(ID).heroic = Some(HeroicMemory { spelled: Some(true), ..HeroicMemory::default() });
-        s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY], "zone": 1, "targets": pick(&wall) }));
+        s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY], "zone": 1, "targets": pick::instance(&wall) }));
         assert_eq!(s.card(&enemy).damage, OVERWHELM_FACING);
         assert_eq!(pile(&s, P1, 2)[0], yates(&s).id);
     }
@@ -255,7 +251,7 @@ mod tests {
     fn r5865938_the_card_a_rotation_uncovers_is_sick_as_if_it_entered_this_turn() {
         let mut s = board(false, json!([{ "def": WALL, "lane": 2 }]), json!([]));
         let wall = s.unit_at(P1, 2);
-        s.play(ID, json!({ "modes": [MANDATE], "zone": 1, "targets": pick(&wall) }));
+        s.play(ID, json!({ "modes": [MANDATE], "zone": 1, "targets": pick::instance(&wall) }));
         s.end_turn();
         s.end_turn();
         let me = yates(&s);

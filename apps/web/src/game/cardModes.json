@@ -479,5 +479,153 @@
         "Evasive"
       ]
     ]
+  },
+  "vainglorious-022": {
+    "base": [
+      [
+        "stand",
+        "equip"
+      ]
+    ],
+    "radiant": [
+      [
+        "stand",
+        "equip"
+      ]
+    ]
+  },
+  "vainglorious-023": {
+    "base": [
+      [
+        "stand",
+        "equip"
+      ]
+    ],
+    "radiant": [
+      [
+        "stand",
+        "equip"
+      ]
+    ]
+  },
+  "vainglorious-038": {
+    "base": [
+      [
+        "reizan",
+        "shingetsu",
+        "tsukuyomi",
+        "unguarded",
+        "mighty"
+      ]
+    ],
+    "radiant": [
+      [
+        "reizan",
+        "shingetsu",
+        "tsukuyomi",
+        "unguarded",
+        "mighty"
+      ]
+    ]
+  },
+  "vainglorious-044": {
+    "base": [
+      [
+        "captainOfTheGuard",
+        "mercilessPursuit",
+        "stormguard",
+        "blastTremor",
+        "mighty"
+      ]
+    ],
+    "radiant": [
+      [
+        "captainOfTheGuard",
+        "mercilessPursuit",
+        "stormguard",
+        "blastTremor",
+        "mighty"
+      ]
+    ]
+  },
+  "vainglorious-054": {
+    "base": [
+      [
+        "melodiousTune",
+        "harmony",
+        "discord",
+        "powerBallad",
+        "mighty"
+      ]
+    ],
+    "radiant": [
+      [
+        "melodiousTune",
+        "harmony",
+        "discord",
+        "powerBallad",
+        "mighty"
+      ]
+    ]
+  },
+  "vainglorious-069": {
+    "base": [
+      [
+        "devastationFlail",
+        "wolfsMaw",
+        "overwhelm",
+        "ironMandate",
+        "mighty"
+      ]
+    ],
+    "radiant": [
+      [
+        "devastationFlail",
+        "wolfsMaw",
+        "overwhelm",
+        "ironMandate",
+        "mighty"
+      ]
+    ]
+  },
+  "vainglorious-080-3": {
+    "radiant": [
+      [
+        "A Unit Ignores Taunt",
+        "Discover from either exile",
+        "Armor that can't be lowered",
+        "A card from anywhere"
+      ]
+    ]
+  },
+  "vainglorious-080-4": {
+    "radiant": [
+      [
+        "Transform a Unit into an Animated Field Spell",
+        "End of turn: Double Attack and Health",
+        "Immune to Spells, Indestructible and Evasive",
+        "Gain Credits"
+      ]
+    ]
+  },
+  "vainglorious-080-5": {
+    "radiant": [
+      [
+        "State of the Game and The Rock",
+        "Infinite luck",
+        "Fusatron-3000",
+        "The strongest Units"
+      ]
+    ]
+  },
+  "vainglorious-081": {
+    "radiant": [
+      [
+        "Mimicked Frost Lich",
+        "Mimicked Shadowreaper",
+        "Mimicked The Hollow",
+        "Mimicked Bloodreaver"
+      ]
+    ]
   }
 }

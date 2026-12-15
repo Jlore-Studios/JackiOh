@@ -141,10 +141,6 @@ mod tests {
         s.card(ID).clone()
     }
 
-    fn chosen(unit: &CardInstance) -> Value {
-        json!([{ "pick": "instance", "instanceId": unit.id }])
-    }
-
     fn unlucky_in_hand(s: &mut Scenario, times: i32) {
         s.card_mut(ID).heroic = Some(HeroicMemory { unlucky: Some(times), ..HeroicMemory::default() });
     }
@@ -228,7 +224,7 @@ mod tests {
     fn tsukuyomi_allures_a_unit_and_those_beside_it() {
         let mut s = board(false, json!([VANILLA, VANILLA, VANILLA, VANILLA]), json!(filler(1)));
         let (left, middle, right, far) = (s.unit_at(P2, 1), s.unit_at(P2, 2), s.unit_at(P2, 3), s.unit_at(P2, 4));
-        s.play(ID, json!({ "modes": [TSUKUYOMI], "targets": chosen(&middle) }));
+        s.play(ID, json!({ "modes": [TSUKUYOMI], "targets": pick::instance(&middle) }));
         assert_eq!(s.state().delayed.len(), 3);
         back_to_p1(&mut s);
         for unit in [&left, &middle, &right] {
@@ -279,7 +275,7 @@ mod tests {
         let theirs: Vec<String> = s.hand(P2).into_iter().map(|card| card.id).collect();
         let target = s.unit_at(P2, 1);
         unlucky_in_hand(&mut s, RADIANT_UNLUCKY);
-        s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY], "targets": chosen(&target) }));
+        s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY], "targets": pick::instance(&target) }));
         assert_eq!(s.card(&target).controller, P1, "Allured now");
         let mine: Vec<String> = s.hand(P1).into_iter().map(|card| card.id).collect();
         assert_eq!(theirs.iter().filter(|id| mine.contains(id)).count(), MARKS, "stolen now");

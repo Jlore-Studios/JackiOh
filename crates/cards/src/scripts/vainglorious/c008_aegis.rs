@@ -65,10 +65,6 @@ mod tests {
         }))
     }
 
-    fn own_hero() -> Value {
-        json!({ "targets": [{ "pick": "hero", "player": "p2" }] })
-    }
-
     fn countered(s: &Scenario) -> bool {
         s.last_events()
             .iter()
@@ -94,7 +90,7 @@ mod tests {
                 json!({ "targets": [{ "pick": "hero", "player": "p1" }] }),
             )
         });
-        s.play(ECLIPSE, own_hero());
+        s.play(ECLIPSE, pick::targets(pick::hero("p2")));
         assert!(!countered(&s), "the base face counters nothing");
     }
 
@@ -102,10 +98,10 @@ mod tests {
     fn radiant_the_first_enemy_spell_each_turn_is_countered() {
         let mut s = shielded(true);
         assert!(hero_immune_to_spells(s.state(), P1));
-        s.play(ECLIPSE, own_hero());
+        s.play(ECLIPSE, pick::targets(pick::hero("p2")));
         assert!(countered(&s), "the first Spell is Countered");
         s.expect_health(P2, HERO_HEALTH);
-        s.play(ECLIPSE, own_hero());
+        s.play(ECLIPSE, pick::targets(pick::hero("p2")));
         assert!(!countered(&s), "the second is not");
         s.expect_health(P2, HERO_HEALTH - 3);
     }
@@ -125,13 +121,13 @@ mod tests {
         for player in [P1, P2] {
             s.state_mut().players[player].auto_end_turn = Some(false);
         }
-        s.play(ECLIPSE, own_hero());
+        s.play(ECLIPSE, pick::targets(pick::hero("p2")));
         assert!(countered(&s), "this turn's first");
-        s.play(ECLIPSE, own_hero());
+        s.play(ECLIPSE, pick::targets(pick::hero("p2")));
         assert!(!countered(&s), "this turn's second");
         s.end_turn().end_turn();
         assert_eq!(s.state().active, P2);
-        s.play(ECLIPSE, own_hero());
+        s.play(ECLIPSE, pick::targets(pick::hero("p2")));
         assert!(countered(&s), "the next turn's first is Countered again");
     }
 }

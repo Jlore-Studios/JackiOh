@@ -1044,19 +1044,19 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-081-1",
-        "unjudged: #5865, a held set's token: no sweep deals it yet",
+        "token that reaches a hand only from VG #81 The Mimicked Otherworld; the sweep deals no token, so no sweep flag can list it",
     ),
     (
         "vainglorious-081-3",
-        "unjudged: #5865, a held set's token: no sweep deals it yet",
+        "token that reaches a hand only from VG #81 The Mimicked Otherworld; the sweep deals no token, so no sweep flag can list it",
     ),
     (
         "vainglorious-081-4",
-        "unjudged: #5865, a held set's token: no sweep deals it yet",
+        "token that reaches a hand only from VG #81 The Mimicked Otherworld; the sweep deals no token, so no sweep flag can list it",
     ),
     (
         "vainglorious-081-5",
-        "unjudged: #5865, a held set's token: no sweep deals it yet",
+        "token that reaches a hand only from VG #81 The Mimicked Otherworld; the sweep deals no token, so no sweep flag can list it",
     ),
     (
         "vainglorious-084",

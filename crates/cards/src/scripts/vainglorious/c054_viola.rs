@@ -178,7 +178,7 @@ fn listens(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     };
     let note = def_id == HARMONY_NOTE || def_id == DISCORD_NOTE;
     let tune = ctx.live_self().is_some_and(|card| has_option(card, MELODIOUS))
-        && def_of(Some(&*ctx.state), def_id).type_ == CardType::Spell;
+        && played_type_of(ctx.state, event) == Some(CardType::Spell);
     note || tune
 }
 
@@ -198,7 +198,7 @@ fn on_resolution(ctx: &mut EffectContext<'_>, event: &GameEvent) -> Vec<Effect> 
     }
     if let Some(card) = ctx.live_self()
         && has_option(card, MELODIOUS)
-        && def_of(Some(&*ctx.state), def_id).type_ == CardType::Spell
+        && played_type_of(ctx.state, event) == Some(CardType::Spell)
     {
         let tune = memory_i32(card, TUNE_KEY) + 1;
         effects.push(remember(json_as(json!({ "key": TUNE_KEY, "value": tune }))));
