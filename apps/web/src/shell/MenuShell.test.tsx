@@ -21,7 +21,7 @@ import { clearReadCache } from "../net/readCache.ts";
 import { forgetRoomLink } from "../net/roomLink.ts";
 import { gameBannerTestid } from "../routes/GameBanner.tsx";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
-import { at, meBody, must, refusal, signIn, stubServer, type StubServer } from "../test/stubServer.ts";
+import { at, meBody, must, refusal, signIn, stubServer, type Reply, type StubServer } from "../test/stubServer.ts";
 import { friendsTestid } from "../together/testids.ts";
 import { useMenuShell } from "./context.ts";
 import { MenuShell, menuShellOn } from "./MenuShell.tsx";
@@ -490,12 +490,16 @@ describe("R3729001 the queue banner", () => {
 
   it("R3729001 the failure line clears on the next press, and a successful retry leaves the search", async () => {
     signIn("tok-retry");
-    let refuse = true;
+    const held: { release: ((reply: Reply) => void) | null } = { release: null };
     const server = stubServer((call) => {
       if (call.path === "/api/auth/me") return { status: 200, body: meBody({}) };
       if (call.method === "GET" && call.path === "/api/queue/population") return { status: 200, body: POPULATION };
       if (call.method === "DELETE" && call.path === "/api/queue") {
-        return refuse ? refusal(409, "busy", "Not now.") : { status: 200, body: { cancelled: true } };
+        // The first press is refused; the second is held until the test releases it.
+        if (server.to("DELETE", "/api/queue").length === 1) return refusal(409, "busy", "Not now.");
+        return new Promise<Reply>((resolve) => {
+          held.release = resolve;
+        });
       }
       return undefined;
     });
@@ -509,8 +513,16 @@ describe("R3729001 the queue banner", () => {
     fireEvent.click(within(banner).getByTestId(menuShellTestid.queueLeave));
     await screen.findByTestId(menuShellTestid.queueFailed, undefined, SLOW);
 
-    refuse = false;
     fireEvent.click(within(banner).getByTestId(menuShellTestid.queueLeave));
+    await waitFor(() => {
+      expect(server.to("DELETE", "/api/queue")).toHaveLength(2);
+    }, SLOW);
+    // The old line is gone while the retry is still in flight: the press cleared it.
+    expect(screen.getByTestId(menuShellTestid.queue)).toBeInTheDocument();
+    expect(screen.queryByTestId(menuShellTestid.queueFailed)).toBeNull();
+    act(() => {
+      held.release?.({ status: 200, body: { cancelled: true } });
+    });
     await waitFor(() => {
       expect(screen.queryByTestId(menuShellTestid.queue)).toBeNull();
     }, SLOW);
