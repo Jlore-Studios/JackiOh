@@ -50956,6 +50956,15 @@
       "failures": 0,
       "feedback_since": "2026-12-15T14:06:47Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-15T14:27:17Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "## State\n\n- Fix for CI failure on #7505 (`web (unit 4/6)`): `DragLayer.raf.test.tsx` line 591-592 asserted `style.left/top` but the branch moved the ghost to `translate`. Updated to `style.translate === \"420px 180px\"`. No source change needed; the missed assertion was the only stale one.\n- Done: reproduced locally, fixed, full drag set green (16 files, 276 tests), typecheck and eslint clean.\n- Left: nothing. Ready for harness checks.\n\n## Log\n\n- 2026-12-15: reproduced the failing test locally after building WASM; confirmed `expected '' to be '420px'` at `DragLayer.raf.test.tsx:591`.\n- 2026-12-15: fixed the stale assertion to `translate`; ran drag + CSS scan suites (276 passed), typecheck and eslint (clean).\n",
+        "provider": "muse-1",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the drag ghost follows the pointer with translate, not left/top\"} -->\n- CI's one failure was a stale assertion the branch missed, not a product bug. `DragLayer.raf.test.tsx:591-592` still read `style.left`/`style.top` (\"420px\"/\"180px\") after the ghost's position moved to the standalone `translate` property, so it got `\"\"`. I reproduced it locally (same `expected '' to \u2026\n- Verification: the full drag set from the plan passes \u2014 `src/game/drag`, `drag-layer`, `drag-continue`, `drag-blocked`, `motion`, `compositor-loops`, `layerBudget`, `surfaces`: 16 files, 276 tests green. `pnpm typecheck` and `eslint apps/web/src/game/drag` are clean. No Rust, spec, or ruling files c\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7505 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7505/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "interruptions": 0,
       "issue": 7502,
       "kind": "revise",
