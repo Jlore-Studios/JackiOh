@@ -52018,10 +52018,6 @@
       "refused_until": "2026-12-14T13:40:00Z",
       "spent": [
         {
-          "at": "2026-12-10T23:39:43Z",
-          "minutes": 32.3
-        },
-        {
           "at": "2026-12-11T00:38:14Z",
           "minutes": 25.7
         },
@@ -52816,16 +52812,13 @@
         {
           "at": "2026-12-14T23:43:54Z",
           "minutes": 0.5
+        },
+        {
+          "at": "2026-12-15T00:01:29Z",
+          "minutes": 3.9
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-10T20:21:44Z",
-          "cache": 496758,
-          "cost": 0.5338,
-          "input": 24,
-          "output": 6472
-        },
         {
           "at": "2026-12-10T21:29:10Z",
           "cache": 1082853,
@@ -54218,14 +54211,21 @@
           "cost": 0.2081,
           "input": 12,
           "output": 3448
+        },
+        {
+          "at": "2026-12-15T00:01:29Z",
+          "cache": 872366,
+          "cost": 0.4193,
+          "input": 34,
+          "output": 12174
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-15T04:40:00Z",
-          "utilization": 0.01
+          "utilization": 0.02
         },
-        "observed_at": "2026-12-14T23:43:54Z",
+        "observed_at": "2026-12-15T00:01:29Z",
         "status": "allowed"
       }
     },
@@ -74670,7 +74670,9 @@
   },
   "usage_spool": {
     "readings": [
-      "2026-12-14T23:53:43Z,muse-3,usage-command,before,49423628071,2,2026-12-15T02:52:00Z,8,2026-12-21T00:00:00Z,allowed,100,100,"
+      "2026-12-14T23:53:43Z,muse-3,usage-command,before,49423628071,2,2026-12-15T02:52:00Z,8,2026-12-21T00:00:00Z,allowed,100,100,",
+      "2026-12-14T23:48:18Z,claude-3,stream,call,49422661396,1,2026-12-15T04:40:00Z,,,allowed,,,",
+      "2026-12-14T23:49:18Z,claude-3,stream,call,49422661396,2,2026-12-15T04:40:00Z,,,allowed,,,"
     ],
     "runs": [
       "2026-12-14T23:59:59Z,49423628071,muse-3,muse-spark-1.3-contributor,review,7385,medium,approved,,6,0,0,0,,2,2,8,8,1.2,,none,,1,,,"
