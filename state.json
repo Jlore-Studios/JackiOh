@@ -76670,7 +76670,8 @@
       "2026-12-15T04:27:24Z,muse-3,usage-command,before,49462989694,1,2026-12-15T07:52:00Z,9,2026-12-21T00:00:00Z,allowed,100,100,"
     ],
     "runs": [
-      "2026-12-15T04:30:20Z,49463285567,claude-4,opus,plan,7433,medium,planned,,0.7,12,5447,217112,0.2327,6,6,,,5.3,,fresh,other,1,,,"
+      "2026-12-15T04:30:20Z,49463285567,claude-4,opus,plan,7433,medium,planned,,0.7,12,5447,217112,0.2327,6,6,,,5.3,,fresh,other,1,,,",
+      "2026-12-15T04:29:05Z,49462989694,muse-3,muse-spark-1.3-contributor,plan,7432,medium,planned,,1.6,0,0,0,,1,1,9,9,3.2,,none,,1,,,"
     ]
   },
   "version": 1
