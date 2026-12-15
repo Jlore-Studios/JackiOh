@@ -52310,10 +52310,13 @@
         ],
         "building": [],
         "ends": "2026-12-15T21:05:52Z",
+        "lifted": true,
+        "lifted_at": "2026-12-15T20:44:25Z",
         "paths": [
           "crates/tools/tests/acceptance.rs"
         ],
-        "since": "2026-12-15T19:05:52Z"
+        "since": "2026-12-15T19:05:52Z",
+        "why": "#7558, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
