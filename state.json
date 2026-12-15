@@ -49337,14 +49337,30 @@
     "7599": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49673473358",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-15T23:52:37Z",
-        "until": "2026-12-16T00:22:37Z"
-      },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7586,
+          7600,
+          7605
+        ],
+        "building": [
+          7586,
+          7600,
+          7605
+        ],
+        "ends": "2026-12-16T01:53:26Z",
+        "paths": [
+          "crates/ai/README.md",
+          "crates/engine/src/play_steps.rs",
+          "crates/engine/src/view_for.rs",
+          "crates/engine/src/testkit/invariants.rs",
+          "spec/10-engine-guide/10.8-viewfor.md",
+          "spec/08-catalog/8.12-stinkyscape-plus.md",
+          "crates/cards/patches/pending/<slug>.json"
+        ],
+        "since": "2026-12-15T23:53:26Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-15T23:47:54Z",
