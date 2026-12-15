@@ -52680,7 +52680,8 @@
     "7555": {
       "owner": "muse-1",
       "owner_since": "2026-12-15T19:10:41Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7556": {
       "owner": "muse-1",
@@ -79159,13 +79160,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T23:07:53Z",
-        "number": 4641,
-        "title": "Patch: a static check that every game-playing e2e spec sets its seed",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-15T06:47:28Z",
         "number": 7454,
         "title": "Patch: hold the \u00a78 note list the Radiant cross-tests read to the spec/08-catalog folder",
@@ -80555,6 +80549,13 @@
         "at": "2026-12-15T18:55:39Z",
         "number": 7554,
         "title": "Patch: an error frame answers only the send whose nonce it names, in both match clients",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T19:10:58Z",
+        "number": 7555,
+        "title": "Patch: the pinned fixture hashes live once in the shared table",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
