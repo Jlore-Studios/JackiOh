@@ -48660,6 +48660,8 @@
       }
     },
     "7450": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T04:56:49Z",
@@ -48673,8 +48675,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: pin the sweep report's Run line to the workflow's readers\"} -->\n- The test is in place and the sweep suite is green; the full tools suite is still running in the background and I will confirm it before handing off.\n- \u001b\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: pin the sweep report's Run line to the workflow's readers\"} -->\n- Added `report_run_line_matches_the_workflow_sed_readers` in `crates/tools/src/sweep.rs` (tests module, directly after its sibling `write_summary_line_matches_the_workflow_sed_reader`), pinning the `Run {date} (UTC): \u2026; N banned, M watched, K unswept` header that `.github/workflows/sweep.yml` parses\u2026\n- How I tested it (all commands run, all observed):\n- - `cargo test -p jackioh-tools sweep`: new test passes; 54 passed, 0 failed.\n- - `cargo test -p jackioh-tools` (full crate): all 16 test binaries ok, including 841 passed / 0 failed in the main binary.\n- - `cargo fmt --check`: clean (after collapsing one assert to a single line as rustfmt required).\n- - `cargo clippy -p jackioh-tools --all-targets -- -D warnings`: clean.\n- - `cargo jackioh spec check`: ok (3348 rulings, 7820 proofs) \u2014 the test cites R1678000 read-only, no new ruling.\n- - Negative checks with the workflow's real `sed` expressions against a true-shape header: renaming the `Run ` prefix, dropping `(UTC)`, and rewording the counts each make the corresponding reader return empty (and each breaks the new test by inspection: lost `find`, lost prefix/split, lost `contain\u2026\n- Decisions the issue left open, with rejected alternatives:\n- - Hard-coded the counts as `\"2 banned, 2 watched, 0 unswept\"` rather than recomputing them from `sweep_verdict` in the test, because recomputation would pass tautologically; rejected for proving nothing about `report()`. The values are the fixture's true verdict counts (fixture block: 2 ban, 2 watc\u2026\n- - Mirrored the three `sed` captures with `strip_prefix`/`split_once`/`find` string ops rather than shelling out to `sed` or adding a regex dependency; rejected subprocess/regex as platform-fragile and dependency-widening for a unit test.\n- - Found the header with `lines().find(|l| l.starts_with(\"Run \"))` rather than a fixed line index, so blank-line edits above it don't break the test and it can't be confused with the `// Sweep of record:` record-file header.\n- Look twice: the reader-3 mirror slices through the end of `\" unswept\"` (my first version used `split_once(\" unswept\")` and dropped the word the sed capture keeps \u2014 the test itself caught this on its first run).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7435 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7435/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7435,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T06:10:40Z",
         "from_run": "49467043898",
         "gates": [
           {
@@ -48793,7 +48798,14 @@
         "source": "build",
         "until": "2026-12-15T06:36:51Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-15T06:06:51Z",
+      "run_id": "pending:ac12e3ff-1797314985",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-15T06:10:40Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -48955,9 +48967,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T06:09:30Z",
+    "at": "2026-12-15T06:10:40Z",
     "url": "",
-    "what": "review #7449 on claude-1"
+    "what": "review #7450 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-15T05:45:06Z",
