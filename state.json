@@ -45597,6 +45597,8 @@
       }
     },
     "7387": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T23:46:20Z",
@@ -45610,8 +45612,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7378; head -c 3000 .bot-notes.md; git status --short | head; python3 - <<'E'\\nimport json\\nnb=json.load(open('analysis/notebooks/03-ai-sweep-and-gene\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7378; python3 - <<'E'\\nimport json\\nnb=json.load(open('analysis/notebooks/03-ai-sweep-and-generations.ipynb'))\\nfor i in (19,22,23,24,25,28,29):\\n pr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7378; sed -n 165,215p crates/ai/src/types.rs; sed -n 190,235p crates/ai/src/match_.rs; grep -n \\\"reason\\\" crates/ai/src/types.rs | head -20; grep -n \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7378; sed -n 205,226p analysis/tests/test_notebooks.py; sed -n 526,625p analysis/tests/test_notebooks.py; sed -n 796,900p analysis/tests/test_noteboo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7378; grep -n \\\"def row\\\\|def game\\\\|def write\\\\|def stats\\\" -A28 analysis/tests/test_duos_gate.py | head -120; grep -n \\\"DecisionReason\\\" -B2 -A12 c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7378; grep -n \\\"flagged\\\\|decisions_cut\\\\|decision_rows_cut\\\\|slowest_decision\\\" crates/ai/src/gate.rs | head -40; grep -n \\\"DECISION_ROWS\\\\|DUOS.*RO\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7378; grep -rn \\\"flagged\\\" crates --include=*.rs | grep -v \\\"tests/\\\" | head -15; sed -n 836,846p crates/ai/src/duos.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7378; python3 - <<'E'\\nimport json\\np='analysis/notebooks/03-ai-sweep-and-generations.ipynb'\\nraw=open(p,encoding='utf-8').read()\\nfor ind in (1,2):\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7378; mkdir -p /tmp/nbedit; cat > /tmp/nbedit/edit.py <<'E'\\nimport json\\np='analysis/notebooks/03-ai-sweep-and-generations.ipynb'\\nnb=json.loads(ope\u2026\n- bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7378; cat >> analysis/tests/test_notebooks.py <<'E'\\n\\n\\ndef reply_stats(determinizations, lines, replied, worlds_scored, **extra):\\n \\\"\\\"\\\"A searche\u2026\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7378; cat >> analysis/tests/test_notebooks.py <<'E'\\n\\n\\ndef reply_stats(determinizations, lines, replied, worlds_scored, **extra):\\n \\\"\\\"\\\"A searche\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7378; ls ~/.local/bin /usr/local/bin 2>/dev/null | head; which python3 pytest; python3 -c \\\"import nbformat,nbconvert,pandas,pytest;print('ok')\\\"; ls\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7378; cat analysis/pyproject.toml | sed -n 1,40p; (python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q pandas numpy matplotlib nbformat nbconve\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7378/analysis; /tmp/venv/bin/python --version; /tmp/venv/bin/python -c \\\"import pandas;print(pandas.__version__)\\\"; /tmp/venv/bin/python -m ipykernel\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7378/analysis; timeout 1200 /tmp/venv/bin/python -m pytest tests/test_notebooks.py -q 2>&1 | tail -4; /tmp/venv/bin/python -m pytest tests -q -x --de\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7378/analysis; /tmp/venv/bin/python - <<'E'\\nimport json,subprocess\\nnb=json.load(open('notebooks/03-ai-sweep-and-generations.ipynb'))\\nsrc=\\\"\\\\n\\\".j\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7378; printf '\\\\n## State\\\\n\\\\nDone: reply-health cells (Duos after cell 23, 1v1 after slowest cell) in notebook 03, 4 new tests in analysis/tests/te\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the sweep notebook shows the gates' reply health beside their slowest decisions\"} --> Notebook 03 now has a `### Reply health` section for the Duos gate and one for the 1v1 gate, each placed after that gate's slowest-decision cells. I changed nothing un\u2026"
       },
       "issue": 7378,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T00:03:04Z",
         "from_run": "49422661396",
         "gates": [
           {
@@ -45717,7 +45722,11 @@
         "source": "build",
         "until": "2026-12-15T00:31:45Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-15T00:01:45Z",
+      "run_id": "pending:ba8ee449-1797292943",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16824804817,
@@ -45735,6 +45744,9 @@
         "provider": "claude-3",
         "run": "49422661396"
       },
+      "started_at": "2026-12-15T00:03:04Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -45748,9 +45760,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T23:59:19Z",
+    "at": "2026-12-15T00:03:04Z",
     "url": "",
-    "what": "build #7342 on claude-4"
+    "what": "review #7387 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-14T23:37:17Z",
