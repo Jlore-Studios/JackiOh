@@ -3,7 +3,8 @@
 //! `discover_from_catalog` over the Terminus pool (`query::terminus_cards`), three different options
 //! shown to its caster alone; the pick reaches the hand on its base face. `script_v0_6_3b` keeps the
 //! seven named by id for replays (R767000). R4189000: in hand it glows while the library is empty, the
-//! Radiant face only while it is also the only card in hand.
+//! Radiant face only while it is also the only card in hand. The Radiant pick's carried win names the
+//! Expanse, not the pick, on `gameOver` (R7053001).
 
 use jackioh_engine::config::DISCOVER_OPTIONS;
 use jackioh_engine::effects::{WIN_ON_PLAY_KEY, add_to_hand, discover_from_catalog};
@@ -240,6 +241,37 @@ mod tests {
             let result = s.state().result.expect("its play wins");
             assert_eq!(result.winner, Winner::P1);
             assert_eq!(result.reason, GameOverReason::WonByEffect);
+        }
+
+        /// R7053001: the last `gameOver`'s `wonBy`.
+        fn won_by(events: &[GameEvent]) -> Option<String> {
+            events.iter().rev().find_map(|event| match event {
+                GameEvent::GameOver { won_by, .. } => Some(won_by.clone()),
+                _ => None,
+            })?
+        }
+
+        #[test]
+        fn r7053001_radiant_the_picks_carried_win_names_the_expanse() {
+            let mut s = expanse_offering_a_playable("olivian-wins", true, json!([]), json!([]));
+            let card = pick(&mut s).expect("the pick is in hand");
+            assert_eq!(card.memory.get(WIN_ON_PLAY_KEY), Some(&Value::Bool(true)));
+            s.play(card.id.as_str(), json!({}));
+            let result = s.state().result.expect("its play wins");
+            assert_eq!(result.winner, Winner::P1);
+            assert_eq!(result.reason, GameOverReason::WonByEffect);
+            assert_eq!(won_by(s.events()).as_deref(), Some(ID), "the maker, not {}", card.def_id);
+            assert_ne!(card.def_id, ID);
+        }
+
+        #[test]
+        fn r7053001_the_base_face_pick_carries_no_win_to_name() {
+            let mut s = expanse_offering_a_playable("olivian-base-wins", false, json!([]), json!([]));
+            let card = pick(&mut s).expect("the pick is in hand");
+            assert!(!card.memory.contains_key(WIN_ON_PLAY_KEY), "the base face carries no win");
+            s.play(card.id.as_str(), json!({}));
+            assert!(s.state().result.is_none(), "its play wins nothing");
+            assert_eq!(won_by(s.events()), None);
         }
 
         #[test]
