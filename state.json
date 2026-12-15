@@ -73233,7 +73233,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7419": {
+        "at": "2026-12-15T02:53:45Z",
+        "why": "Confirmed that apps/web/src/wasm/index.ts, the only caller named in crates/wasm/src/lib.rs:3, makes no normal call to any of the seven exports that remain defined in crates/wasm/src/lib.rs:287-503 and documented in crates/wasm/README.md:104-109."
+      }
+    },
     "auto_approved": [
       "2026-12-14T02:52:01Z",
       "2026-12-14T02:52:01Z",
