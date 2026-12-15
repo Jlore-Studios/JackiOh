@@ -662,7 +662,9 @@ jobs:
         run: |
           set -euo pipefail
           export TITLE=$PROMOTION_TITLE
-          open=$(gh issue list --repo "$REPO" --state open --search "in:title \"$TITLE\"" \
+          # Only an issue this step's token opened (`github-actions[bot]`) is this one; another under the
+          # same title is left alone (bot/tests/test_alert_issue_author.py).
+          open=$(gh issue list --repo "$REPO" --state open --search "in:title \"$TITLE\" author:app/github-actions" \
             --json number,title --jq "map(select(.title == env.TITLE)) | .[0].number // empty")
           if [ "$DEPLOY" = success ]; then
             if [ -n "$open" ]; then
