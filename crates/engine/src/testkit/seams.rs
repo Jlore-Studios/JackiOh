@@ -235,13 +235,10 @@ pub struct RunCard {
     pub radiant: bool,
     /// Set face-down as its list ended (`set_as`): a Trap's run (R3806000).
     pub face_down: bool,
-    /// R399, R546 (#7345): a copier's copy as its list ran (`copied_text_of`, the copy fixed while it
-    /// resolves), `Some(None)` for none; `None` for any other card. Read here, since the copy goes with the
-    /// copier and a Spell it casts moves the last Spell.
+    /// R399, R546 (#7345): a copier's copy as it ran, `Some(None)` for none; `None` for other cards.
     pub copied: Option<Option<String>>,
 }
 
-/// R399, R546: `card`'s copy as it runs, for a copier alone (`RunCard::copied`).
 fn copy_as_run(state: &crate::state::GameState, card: &crate::state::CardInstance) -> Option<Option<String>> {
     crate::subsystems::copied_text::copies_text(card)
         .then(|| crate::subsystems::copied_text::copied_text_of(state, card).map(|copy| copy.def_id))
