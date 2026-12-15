@@ -79484,7 +79484,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7567": {
+        "at": "2026-12-15T20:27:47Z",
+        "why": "Confirmed on main: the three previews place once with no resize listener (HoverPreview.tsx:61, CardList.tsx:160, LookHover.tsx:111) while the shared closer (useInspectTrigger.tsx:322) shuts on scroll but not resize, against the useBubble.ts:58 close-on-resize precedent and R5815000's moved-anchor rationale."
+      }
+    },
     "auto_approved": [
       "2026-12-14T20:38:36Z",
       "2026-12-14T20:38:36Z",
