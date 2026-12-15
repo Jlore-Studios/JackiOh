@@ -9,9 +9,9 @@
 
 import { useEffect, useState, type ReactElement } from "react";
 
-import { AccountError } from "../auth/AccountError.tsx";
 import Username from "../auth/Username.tsx";
 import { Dialog } from "../game/Dialog.tsx";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { getMe, type MeResponse } from "../net/api.ts";
 import { keptAccount, withSession } from "../net/gate.ts";
@@ -30,6 +30,7 @@ import { noteFriends, onFriendsPush } from "./socialPoll.ts";
 import { friendsTestid } from "./testids.ts";
 import { useFriendActions } from "./useFriendActions.ts";
 import { attempt } from "../net/errors.ts";
+import { ToastScope } from "../toast/Toast.tsx";
 import { UndoToast } from "../undo/UndoToast.tsx";
 
 /** What the server says to a challenge from a player in a game (`in_game`, `crates/server/src/api/decks.rs`), by kind of game. */
@@ -133,9 +134,10 @@ function FriendsPanel({
 
       {friends.kind === "loading" ? <Skeleton variant="rows" label={t("Loading your friends…")} /> : null}
       {friends.kind === "failed" ? (
-        <AccountError
-          message={friends.message}
-          retryAfterMs={friends.retryAfterMs}
+        <LoadFailed
+          compact
+          what={t("Your friends didn't load.")}
+          failure={friends}
           onRetry={reloadFriends}
           testId={friendsTestid.listError}
           retryTestId={friendsTestid.listRetry}
@@ -163,8 +165,10 @@ function FriendsPanel({
       >
         {t("See all friends")}
       </a>
-      {/* Inside the dialog, so Undo is a stop of its Tab order (the toast sits at the window's foot, fixed). */}
-      <UndoToast held={actions.held} onUndo={actions.undo} />
+      {/* R7325000: the dialog's own stack, so Undo shows over the scrim and is a stop of its Tab order. */}
+      <ToastScope>
+        <UndoToast held={actions.held} onUndo={actions.undo} onSend={actions.sendNow} />
+      </ToastScope>
     </Dialog>
   );
 }

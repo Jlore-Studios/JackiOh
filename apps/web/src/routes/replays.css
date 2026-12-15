@@ -1,54 +1,65 @@
-/* `/replays` (R768000): the recent games, one row each, its buttons together at its end: Download
-   JSON (R1141000), then Watch. */
+/* `/replays` (R768000, R7362001): a tavern menu, one card a game, its answers wrapping under its words. */
 
-.replays__section {
-  margin-top: 24px;
+.tavern.app-shell.replays .replays__body {
+  gap: var(--space-9);
 }
 
-.replays__list {
-  display: grid;
-  gap: 8px;
+.tavern.app-shell.replays .replays__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.tavern.app-shell.replays .replays__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.replays__row {
+.tavern.app-shell.replays .replays__row {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 14px;
+  gap: var(--space-4) var(--space-7);
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid color-mix(in srgb, var(--pal-brass-500) 35%, transparent);
   border-radius: var(--radius-md);
-  background: var(--bg-raised);
+  background: color-mix(in srgb, var(--pal-wood-800) 55%, transparent);
 }
 
-.replays__what {
-  flex: auto;
+.tavern.app-shell.replays .replays__what {
+  flex: 1 1 16em;
   min-width: 0;
+  color: var(--tavern-parchment);
   overflow-wrap: anywhere;
 }
 
-.replays__why {
-  color: var(--text-dim);
+.tavern.app-shell.replays .replays__when {
+  white-space: nowrap;
 }
 
-.replays__row > button {
-  flex: none;
-  min-height: 40px;
+.tavern.app-shell.replays .replays__why {
+  color: var(--tavern-text-dim);
 }
 
-@media (max-width: 420px) {
-  .replays__row {
-    flex-direction: column;
-    align-items: stretch;
-  }
+.tavern.app-shell.replays .replays__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4) var(--space-6);
+  margin-left: auto;
 }
 
-/* R2122000 on a phone or under a finger: a file field draws no ::before, so it is --hit-min tall
-   itself. */
-@media (pointer: coarse), (max-width: 600px) {
-  .replays input[type="file"] {
-    min-height: var(--hit-min);
-  }
+.tavern.app-shell.replays .replays__actions > [role="alert"] {
+  flex: 1 1 100%;
+  text-align: end;
+}
+
+.tavern.app-shell.replays .replays__file-failed {
+  margin: 0;
 }

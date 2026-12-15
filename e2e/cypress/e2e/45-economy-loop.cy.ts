@@ -52,7 +52,8 @@ import {
   DEV_TOOLS_FILL_CARD_BAR,
   DEV_TOOLS_FILL_COSMETIC_BAR,
   DEV_TOOLS_GIVE_QUEST,
-  DEV_TOOLS_STATUS,
+  DEV_TOOLS_STATUS_BARS,
+  DEV_TOOLS_STATUS_QUESTS,
   LANDING_DEV,
   PACK_CLOSE,
   PACK_SCENE,
@@ -234,11 +235,12 @@ function openDevTools(): void {
   cy.get(ts(DEV_TOOLS), { timeout: timeouts.view }).should("be.visible");
 }
 
-function pressDevTool(testid: string, alias: string): Cypress.Chainable<unknown> {
+/** Presses a Dev tool and reads its section's answer line, `status` (R7327000). */
+function pressDevTool(testid: string, alias: string, status: string): Cypress.Chainable<unknown> {
   cy.get(ts(testid)).should("not.be.disabled").click();
   return cy.wait(`@${alias}`).then((interception) => {
     expect(interception.response?.statusCode, `${testid}: the server's answer`).to.eq(200);
-    cy.get(ts(DEV_TOOLS_STATUS), { timeout: timeouts.view }).should("have.text", DEV_TOOL_DONE);
+    cy.get(ts(status), { timeout: timeouts.view }).should("have.text", DEV_TOOL_DONE);
     // A callback that ran a command yields through a chain, never a bare value (Cypress refuses the mix).
     return cy.wrap(interception.response?.body as unknown, { log: false });
   });
@@ -460,7 +462,7 @@ function redeemACardToken(loop: Loop): void {
   });
   cy.intercept("POST", "**/api/dev/bar/card").as("fillCardBar");
   openDevTools();
-  pressDevTool(DEV_TOOLS_FILL_CARD_BAR, "fillCardBar");
+  pressDevTool(DEV_TOOLS_FILL_CARD_BAR, "fillCardBar", DEV_TOOLS_STATUS_BARS);
   cy.then(() => {
     read<TokensBody>(econ(), "/api/tokens").then((tokens) => {
       expect(tokens.tokens.card, "R1310003: the full card token bar paid one card token").to.eq(held + 1);
@@ -521,7 +523,7 @@ function receiveAQuest(): void {
   cy.intercept("POST", "**/api/dev/quests").as("giveQuest");
   openDevTools();
   let given = "";
-  pressDevTool(DEV_TOOLS_GIVE_QUEST, "giveQuest").then((body) => {
+  pressDevTool(DEV_TOOLS_GIVE_QUEST, "giveQuest", DEV_TOOLS_STATUS_QUESTS).then((body) => {
     given = (body as { quest: { questId: string } }).quest.questId;
   });
   cy.then(() => {
@@ -571,7 +573,7 @@ function earnAFullArt(loop: Loop): void {
   openDevTools();
   for (const fill of THREE_FILLS_PAY) {
     read<TokensBody>(econ(), "/api/tokens").then((before) => {
-      pressDevTool(DEV_TOOLS_FILL_COSMETIC_BAR, "fillCosmeticBar");
+      pressDevTool(DEV_TOOLS_FILL_COSMETIC_BAR, "fillCosmeticBar", DEV_TOOLS_STATUS_BARS);
       read<TokensBody>(econ(), "/api/tokens").then((after) => {
         expect(heldOf(after, before.nextStep), `the fill paid the cycle's next step, ${before.nextStep} (for the ${fill} fill)`).to.eq(
           heldOf(before, before.nextStep) + 1,

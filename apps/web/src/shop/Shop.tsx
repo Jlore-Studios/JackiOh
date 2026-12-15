@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactElement } from "react";
 
 import { announceWallet } from "../economy/wallet.ts";
 import "../economy/spend.css";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import {
   getPacks,
@@ -22,7 +23,7 @@ import { packName, withOpening } from "../packs/packs.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import PackDetail from "./PackDetail.tsx";
 import { shopPacks, shopTestid, withBought } from "./shop.ts";
-import { messageOf } from "../net/errors.ts";
+import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import "./pack-grid.css";
 import "./shop.css";
 
@@ -51,7 +52,7 @@ export default function Shop({
   const [wallet, setWallet] = useState<WalletResponse | null>(
     () => cachedRead<WalletResponse>(token, keptPaths.wallet) ?? null,
   );
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<ReadFailure | null>(null);
   const [attempt, setAttempt] = useState(0);
   const readKey = JSON.stringify([token, revision, attempt]);
   const [readDone, setReadDone] = useState<string | null>(null);
@@ -77,7 +78,7 @@ export default function Shop({
           const keptInfo = cachedRead<PacksResponse>(token, keptPaths.packs);
           const keptWallet = cachedRead<WalletResponse>(token, keptPaths.wallet);
           if (keptInfo === undefined || keptWallet === undefined) {
-            setLoadError(messageOf(cause));
+            setLoadError(readFailureOf(cause));
           } else {
             setInfo(keptInfo);
             setWallet(keptWallet);
@@ -123,23 +124,16 @@ export default function Shop({
     <div className="form-card shop-panel" data-testid={shopTestid.panel}>
       <h2 className="shop-heading">{t("Jlore shop")}</h2>
       {loadError === null ? null : (
-        <>
-          <p className="notice" role="alert" data-testid={shopTestid.loadError}>
-            {t(loadError)}
-          </p>
-          <div className="account-actions">
-            <button
-              type="button"
-              data-testid={shopTestid.retry}
-              disabled={reading}
-              onClick={() => {
-                setAttempt((before) => before + 1);
-              }}
-            >
-              {t("Try again")}
-            </button>
-          </div>
-        </>
+        <LoadFailed
+          what={t("The card packs didn't load.")}
+          failure={loadError}
+          busy={reading}
+          testId={shopTestid.loadError}
+          retryTestId={shopTestid.retry}
+          onRetry={() => {
+            setAttempt((before) => before + 1);
+          }}
+        />
       )}
       {info === null || wallet === null ? (
         loadError === null ? (

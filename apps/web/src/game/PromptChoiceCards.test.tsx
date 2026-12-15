@@ -17,10 +17,12 @@ import { setMarkOf } from "../cards/setMark.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import type { Interaction } from "./actions.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
+import { BADGE_BUBBLE_TESTID } from "./badgeBubble.tsx";
 import { DISCOVER_OPTION_LIMIT } from "./contract.ts";
 import { MODE_TEXT } from "./modeText.ts";
 import Prompt from "./Prompt.tsx";
 import { baseView, card, emptySide, faceUpBackrow, pendingFor } from "../test/fixtures.ts";
+import { must } from "../test/stubServer.ts";
 
 afterEach(() => {
   act(() => {
@@ -349,6 +351,19 @@ describe("#2646 route 1: an engine prompt's short choices are choice cards", () 
     const five = ["Core", "Classic", "Classic+", "Meditative", "Stinkyscape"];
     renderPending(pendingFor("mode", five.map((set) => ({ key: `mode:${set}`, label: set })), { sourceDefId: "core-082" }));
     expectList("mode");
+  });
+
+  it("#7349 tapping a choice card's set mark reads the set's name and picks nothing", () => {
+    const sets = ["Core", "Classic+", "Meditative"];
+    const onAction = renderPending(pendingFor("mode", sets.map((set) => ({ key: `mode:${set}`, label: set })), { prompt: "KY's Trial: Discover a set", sourceDefId: "core-082" }));
+    const option = expectChoiceCard("mode:Core", "set");
+    const glyph = must(option.querySelector("img.prompt-set-mark"), "a set glyph");
+    const label = setMarkOf("Core").label;
+    expect(glyph).toHaveAttribute("title", label);
+    fireEvent.click(glyph);
+    expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toHaveTextContent(label);
+    expect(glyph).toHaveAttribute("title", label);
+    expect(onAction, "the tap reads without choosing").not.toHaveBeenCalled();
   });
 
   it("R2646000 an engine mode prompt names its asking card in its dialog's name and reads each option's words off it", () => {

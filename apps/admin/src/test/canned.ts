@@ -344,6 +344,30 @@ export const PIPELINE: PipelineResponse = {
     ],
   },
   gather: { available: true, value: [{ day: "2026-10-31", version: "0.3.8", played: 150, filed: 140 }] },
+  botToken: {
+    available: true,
+    value: {
+      latest: { accepted: true, at: AT - 2 * HOUR, url: `${RUN_URL}/50` },
+      lastAccepted: { accepted: true, at: AT - 2 * HOUR, url: `${RUN_URL}/50` },
+    },
+  },
+  superLines: {
+    available: true,
+    value: [
+      { date: "2026-10-31", run: 8, url: `${RUN_URL}/8`, commit: "b".repeat(40), halves: "report-only", gating: "not run", findings: 2, oldestDays: 4 },
+      { date: "2026-10-31", run: 7, url: `${RUN_URL}/7`, commit: "b".repeat(40), halves: "gating", gating: "failed", findings: null, oldestDays: null },
+    ],
+  },
+  waiting: {
+    available: true,
+    value: {
+      at: AT - 3 * HOUR,
+      issues: [
+        { number: 31, title: "CI: production promotion failed", url: "https://github.com/Jlore-Studios/JackiOh/issues/31", days: 6, assignees: ["ann", "bo"] },
+        { number: 35, title: "Gather: a gather run failed", url: "https://github.com/Jlore-Studios/JackiOh/issues/35", days: 0, assignees: [] },
+      ],
+    },
+  },
 };
 
 export function dashboardRoutes(): Record<string, Route> {

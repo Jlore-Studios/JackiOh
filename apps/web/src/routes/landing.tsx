@@ -16,10 +16,12 @@ import { CardFace } from "../cards/CardFace.tsx";
 import { useInspectTrigger } from "../cards/inspect/useInspectTrigger.tsx";
 import { readerName } from "../cards/chinese.ts";
 import { useFaceModel } from "../game/faces.ts";
+import { useOsReducedMotion } from "../game/useOsReducedMotion.ts";
 import { useCardSettings } from "../cards/settings.ts";
 import JlorePill from "../economy/JlorePill.tsx";
 import LanguageButton from "../i18n/LanguageButton.tsx";
 import { InboxBell } from "../inbox/InboxBell.tsx";
+import { Icon } from "../icons/Icon.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { useAccount, type Account } from "../net/gate.ts";
 import { BackLayer } from "../net/backLayers.ts";
@@ -45,7 +47,6 @@ import {
   type FanFace,
   type RandomSource,
 } from "./landingFan.ts";
-import { DevButton } from "./DevButton.tsx";
 import { NewsList, useNews } from "./NewsPanel.tsx";
 import { QuestsView, useQuests } from "./QuestsPanel.tsx";
 import { followInApp } from "./nav.tsx";
@@ -60,36 +61,15 @@ const DEV_ONLY = import.meta.env.MODE !== "production";
 /** R639: the card's detail dialog, loaded when a fan card is first opened, so the first screen stays light. */
 const CardDetailDialog = cardDetailChunk.Screen;
 
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
-
 type LandingMotion = "full" | "reduced";
 type LandingAccountState = "loading" | "anonymous" | "signed-in";
 
-function prefersReducedMotion(): boolean {
-  if (typeof window.matchMedia !== "function") return false;
-  return window.matchMedia(REDUCED_MOTION_QUERY).matches;
-}
-
 /** `data-motion` exposes the media query or setting to tests; CSS also honors both directly. */
 function useMotion(): LandingMotion {
-  const [reduced, setReduced] = useState(prefersReducedMotion);
+  const osReduces = useOsReducedMotion();
   const settingReduces = useSetting("reduceMotion");
 
-  useEffect(() => {
-    if (typeof window.matchMedia !== "function") return undefined;
-    const query = window.matchMedia(REDUCED_MOTION_QUERY);
-    const onChange = (): void => {
-      setReduced(query.matches);
-    };
-    onChange();
-    if (typeof query.addEventListener !== "function") return undefined;
-    query.addEventListener("change", onChange);
-    return () => {
-      query.removeEventListener("change", onChange);
-    };
-  }, []);
-
-  return reduced || settingReduces ? "reduced" : "full";
+  return osReduces || settingReduces ? "reduced" : "full";
 }
 
 function accountState(account: Account): LandingAccountState {
@@ -309,12 +289,14 @@ function Corner({ account }: { account: Account }): ReactElement | null {
   if (account.kind === "ready" || holdsSession) {
     return (
       <a
-        className="landing-corner-link top-bar-button top-bar-button--text"
+        className="landing-corner-link top-bar-button top-bar-button--text top-bar-button--compact"
         href={paths.account}
         data-testid={landingTestid.account}
         onClick={followInApp(paths.account)}
       >
-        {t("Account")}
+        {/* R7362000: under 360 px the account's glyph stands alone and the word is the link's hidden name. */}
+        <Icon name="account" className="top-bar-button__glyph" />
+        <span className="top-bar-button__word">{t("Account")}</span>
       </a>
     );
   }
@@ -660,8 +642,8 @@ export default function LandingRoute({ random = Math.random, economyLive = ECONO
               volume and reduced motion are reachable from the first screen too. A signed-in
               account's Jlore pill leads the language button and the gear, as in every top bar. */}
           <div className="landing-corner">
-            {/* R3156000: a dev account's door to the Dev tools, on a computer alone. */}
-            <DevButton account={account} />
+            {/* R3156000, R7327000: a dev account's door to the Dev tools, on a computer alone: the shell's one. */}
+            {shell?.dev}
             <Corner account={account} />
             <JlorePill />
             {/* R3729002: the inbox's bell, for a signed-in account, after the pill. */}

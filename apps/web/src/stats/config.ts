@@ -103,13 +103,7 @@ export const STATS_LOADING_TICK_MS = 200;
 /** R5219000: the time to expect before the server has told one, in ms (no load has finished since it started). */
 export const STATS_LOADING_GUESS_MS = 60_000;
 
-/** R5481000: how many decimal places the header's "Last updated {hours} hours ago" shows the hours to. */
-export const STATS_LAST_UPDATED_DIGITS = 1;
-
-/** R5481000: milliseconds in an hour. */
-export const STATS_MS_PER_HOUR = 3_600_000;
-
-/** R5481000: how often the chip redraws its hours on the page's own clock, in ms. */
+/** R5481000: how often the chip redraws its age on the page's own clock, in ms. */
 export const STATS_LAST_UPDATED_TICK_MS = 30_000;
 
 /** R5481000: how long the chip waits after an ask that failed before it asks again, in ms. */

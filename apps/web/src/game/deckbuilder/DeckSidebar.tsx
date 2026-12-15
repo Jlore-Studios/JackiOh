@@ -20,6 +20,7 @@ import { useOwnCopy } from "../../cards/fullArt.ts";
 import { readerName } from "../../cards/chinese.ts";
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { ariaKeyshortcuts, SHORTCUTS } from "../../shortcuts/shortcuts.ts";
+import { useToastClearance } from "../../toast/Toast.tsx";
 import { DECK_SIZE } from "./deckSize.ts";
 import { deckListOrder, tileCost } from "./filters.ts";
 import ManaCurve from "./ManaCurve.tsx";
@@ -187,9 +188,11 @@ export default function DeckSidebar(props: DeckSidebarProps): ReactElement {
   const list = useRef<HTMLUListElement>(null);
   useScrollEdges(list, cards.length);
   const listId = useId();
+  // R7325000: on a computer the toasts' stack sits beside the deck, over the pool, never over its actions.
+  const clearOfToasts = useToastClearance("end");
 
   return (
-    <aside className="db-sidebar" data-testid={DB_SIDEBAR} aria-label={deckName}>
+    <aside className="db-sidebar" data-testid={DB_SIDEBAR} aria-label={deckName} ref={clearOfToasts}>
       {head}
       <section
         className="db-deck"

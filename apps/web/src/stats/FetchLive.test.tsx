@@ -89,8 +89,7 @@ describe("R5274000 Fetch live", () => {
     expect(body).not.toMatch(/margin-top/);
     expect(body).toMatch(/border:[^;]*--pal-lacquer-400/);
     expect(body).toMatch(/background:[^;]*--pal-lacquer-400/);
-    const retry = /\.stats-retry-btn\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
-    expect(retry).toMatch(/margin-top:\s*8px\s*;/);
-    expect(retry).toMatch(/padding:\s*6px 14px\s*;/);
+    // R7364000
+    expect(css).not.toMatch(/\.stats-retry-btn\b/);
   });
 });

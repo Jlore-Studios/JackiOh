@@ -677,10 +677,16 @@ fn copies_listed(state: &GameState, table: &[(&str, &str)], source_id: &str) -> 
 /// (`copies_listed`).
 fn runs_listed(state: &GameState, table: &[(&str, &str)], card: &RunCard) -> bool {
     listed_or_fused(state, table, &card.def_id)
-        || card
-            .instance_id
-            .as_deref()
-            .is_some_and(|id| copies_listed(state, table, id))
+        || match &card.copied {
+            // #7345: as the copier ran.
+            Some(copy) => copy
+                .as_deref()
+                .is_some_and(|def_id| listed_or_fused(state, table, def_id)),
+            None => card
+                .instance_id
+                .as_deref()
+                .is_some_and(|id| copies_listed(state, table, id)),
+        }
 }
 
 /// A card's fields as JSON, by name: each optional field is absent when unset.
@@ -5706,10 +5712,14 @@ impl InvariantMonitor {
                     let chosen = self.chosen_exertion.as_ref().filter(|chosen| {
                         chosen.kind == crate::combat::ExertionKind::Attack && chosen.instance_id == declarer
                     });
+                    // #7377: a nested attack (R84's autopilot) by the Deft it was declared with, not the end's.
                     let deft = chosen.map_or_else(
                         || {
-                            find_instance(state, declarer)
-                                .is_some_and(|card| crate::layers::unit_has(state, card, KeywordKind::Deft))
+                            log.deft_for(declarer, index).unwrap_or_else(|| {
+                                find_instance(state, declarer).is_some_and(|card| {
+                                    crate::layers::unit_has(state, card, KeywordKind::Deft)
+                                })
+                            })
                         },
                         |chosen| chosen.deft,
                     );

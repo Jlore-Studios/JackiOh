@@ -6,10 +6,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { CatalogSnapshot, Collection } from "@jackioh/validator";
 
-import { AccountError } from "../auth/AccountError.tsx";
 import { FULL_ART_GATED, OwnCopy } from "../cards/fullArt.ts";
 import { CardDefsProvider } from "../cards/index.ts";
 import { ownedPortraits, PortraitsOwned, type PortraitOwnership } from "../emotes/ownedPortraits.ts";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { t } from "../i18n/i18n.ts";
 import { currentCatalog } from "../game/currentCatalog.ts";
 import DeckWorkshop from "../game/deckbuilder/DeckWorkshop.tsx";
@@ -32,11 +32,10 @@ import {
   type MeResponse,
   type OwnedCosmeticsResponse,
 } from "../net/api.ts";
-import { useAccount, type Account } from "../net/gate.ts";
+import { readFailureOf, useAccount, type Account, type ReadFailure } from "../net/gate.ts";
 import { navigate, paths, wantedDeck } from "../net/navigate.ts";
 import { cachedRead } from "../net/readCache.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
-import { messageOf } from "../net/errors.ts";
 
 type Loaded = {
   catalog: CatalogSnapshot;
@@ -68,7 +67,7 @@ function sameDecks(a: DecksResponse, b: DecksResponse): boolean {
 
 type Screen =
   | { kind: "loading" }
-  | { kind: "error"; message: string }
+  | ({ kind: "error" } & ReadFailure)
   /** `generation` counts the workshop's reopenings (R2125000): its store is made once, from the decks it opens on. */
   | { kind: "ready"; profileId: string; data: Loaded; generation: number };
 
@@ -192,10 +191,7 @@ function DecksScreen({ account, portraitsGated }: { account: Account; portraitsG
       .catch((cause: unknown) => {
         // A read that fails behind kept decks leaves them and says nothing.
         if (canceled || kept !== null) return;
-        setScreen({
-          kind: "error",
-          message: messageOf(cause),
-        });
+        setScreen({ kind: "error", ...readFailureOf(cause) });
       });
 
     return () => {
@@ -206,9 +202,9 @@ function DecksScreen({ account, portraitsGated }: { account: Account; portraitsG
   if (account.kind === "error") {
     return (
       <WorkshopFrame>
-        <AccountError
-          message={account.message}
-          retryAfterMs={account.retryAfterMs}
+        <LoadFailed
+          what={t("Your account didn't load.")}
+          failure={account}
           onRetry={() => {
             account.retry?.();
           }}
@@ -241,21 +237,15 @@ function DecksScreen({ account, portraitsGated }: { account: Account; portraitsG
   if (screen.kind === "error") {
     return (
       <WorkshopFrame>
-        <p className="notice" data-testid={DECKBUILDER_ERROR}>
-          {t(screen.message)}
-        </p>
-        <div className="row">
-          <button
-            type="button"
-            className="button-primary"
-            data-testid={DECKBUILDER_RETRY}
-            onClick={() => {
-              setAttempt((before) => before + 1);
-            }}
-          >
-            {t("Try again")}
-          </button>
-        </div>
+        <LoadFailed
+          what={t("Your decks didn't load.")}
+          failure={screen}
+          testId={DECKBUILDER_ERROR}
+          retryTestId={DECKBUILDER_RETRY}
+          onRetry={() => {
+            setAttempt((before) => before + 1);
+          }}
+        />
       </WorkshopFrame>
     );
   }
