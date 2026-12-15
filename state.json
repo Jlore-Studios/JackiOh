@@ -51700,15 +51700,8 @@
       "taken_asks": []
     },
     "7517": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49569326557",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-15T15:03:59Z",
-        "until": "2026-12-15T15:33:59Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T15:03:45Z",
         "difficulty": "medium",
@@ -51727,10 +51720,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7517/apps/web/src/assault/fight/ConfirmLeave.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7517/apps/web/src/game/ConfirmLeaveMatch.tsx\"}\n- Grep: {\"pattern\": \"ConfirmLeave\", \"path\": \"/home/runner/work/_temp/work/item-7517\", \"glob\": \"!{target,node_modules}/**\", \"output_mode\": \"content\", \"head_limit\": 80}\n- Grep: {\"pattern\": \"leaveDialog|leaveStay|leaveConfirm\", \"path\": \"/home/runner/work/_temp/work/item-7517\", \"glob\": \"!{target,node_modules}/**\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7517/apps/web/src/game/Dialog.test.tsx\", \"offset\": 215, \"limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7517/apps/web/src/assault/fight/FightScreen.tsx\", \"offset\": 355, \"limit\": 20}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7517/apps/web && sed -n 453p README.md | cut -c1-600; grep -n 'import.*i18n\\\\|\\\"Leave this fight' src/assault/fight/FightScreen.tsx; grep -rn \\\"Leave\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7517/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Testids: add an optional override, do not repoint the tests.** `FightScreen.test.tsx` (assault) us\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Presentation-only web refactor: one optional prop on a shared dialog, one call-site swap and one file deleted. It touches no engine, AI, migration or cross-crate design, and about 4 files change.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-15T14:56:51Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -51743,9 +51735,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-15T14:50:42Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49569326557",
+      "run_id": "pending:37ee156c-1797347309",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T14:56:51Z",
+      "started_at": "2026-12-15T15:09:27Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -51847,9 +51839,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T15:08:13Z",
+    "at": "2026-12-15T15:09:27Z",
     "url": "",
-    "what": "build #7516 on muse-4"
+    "what": "build #7517 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-15T14:49:39Z",
