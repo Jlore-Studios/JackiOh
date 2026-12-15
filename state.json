@@ -52783,6 +52783,13 @@
         "sha": "e0b2371a040d75a134e37599cecb47dee21fdaf9",
         "tiers": {}
       }
+    },
+    "7558": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-15T16:59:38Z",
+      "issue": 7512,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
