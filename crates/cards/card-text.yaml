@@ -14191,6 +14191,38 @@ vainglorious-091: # Coronation
     name: "加冕"
     base: "将一张随机英勇牌和一个帮助它变为强力的助手置入你的手牌。"
     radiant: "将一张随机光辉英勇牌和一个帮助它变为强力的光辉助手置入你的手牌。"
+vainglorious-091-1: # Black Cat Charm
+  flavour: Crossed its path on purpose.
+  voice:
+    cast: Tails again.
+  zh:
+    name: "黑猫护符"
+    base: "掷{coins}枚硬币。每有一枚正面朝上，抽一张牌。"
+    radiant: "厄运1\n掷{coins}枚硬币。每有一枚正面朝上，抽一张牌。"
+vainglorious-091-2: # Muster the Flock
+  flavour: Every throne needs a few volunteers.
+  voice:
+    cast: Fall in!
+  zh:
+    name: "召集羊群"
+    base: "召唤{sheep}只绵羊衍生物。"
+    radiant: "召唤{sheep}只光辉绵羊衍生物。"
+vainglorious-091-3: # Encore
+  flavour: The crowd always wants one more.
+  voice:
+    cast: Encore!
+  zh:
+    name: "安可"
+    base: "弃牌时施放：抽{draw}张牌。"
+    radiant: "弃牌时施放：抽{draw}张牌。"
+vainglorious-091-4: # Mousetrap
+  flavour: Baited with something shiny.
+  voice:
+    cast: Snap!
+  zh:
+    name: "捕鼠夹"
+    base: "冻结一个敌方单位。抽一张牌。"
+    radiant: "冻结一个敌方单位及其两侧的单位。抽一张牌。"
 vainglorious-092: # Capacitor Plate
   flavour: Stores every heal and gives it back with a spark.
   voice:

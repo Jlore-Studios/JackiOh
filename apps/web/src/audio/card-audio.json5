@@ -7248,6 +7248,18 @@
     "vainglorious-091": { // Coronation
       cast: { voice: "diva" },
     },
+    "vainglorious-091-1": { // Black Cat Charm
+      cast: { voice: "diva" },
+    },
+    "vainglorious-091-2": { // Muster the Flock
+      cast: { voice: "elder" },
+    },
+    "vainglorious-091-3": { // Encore
+      cast: { voice: "diva" },
+    },
+    "vainglorious-091-4": { // Mousetrap
+      cast: { voice: "elder" },
+    },
     "vainglorious-092": { // Capacitor Plate
       cast: { voice: "robot" },
     },

@@ -3661,6 +3661,10 @@ const VAINGLORIOUS: &[SpecRow] = &[
     row("89", "Eternal Forge", c(1), T::FieldSpell, &[], R::Common, NO_STATS, NO_STATS),
     row("90", "Armed and Dangerous", c(0), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
     row("91", "Coronation", c(1), T::Spell, &[G::Quickdraw], R::Mythic, NO_STATS, NO_STATS),
+    row("91.1", "Black Cat Charm", c(1), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("91.2", "Muster the Flock", c(2), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("91.3", "Encore", c(0), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("91.4", "Mousetrap", c(1), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
     row(
         "92",
         "Capacitor Plate",
