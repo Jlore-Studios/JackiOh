@@ -33,6 +33,7 @@ import { FX_PHONE_STAGE_LAYERS } from "./constants.ts";
 import { STARSHIP_CINEMATIC, STARSHIP_TUNING } from "./starship.ts";
 import { TAKEOVER_ART_LOOKS, TAKEOVER_TINTS } from "./takeover.ts";
 import { STINKYSCAPE_PLUS_TERMINUS_IDS, TERMINUS_IDS } from "./terminus/ids.ts";
+import { WIN_TUNING } from "./wins/build.ts";
 import type { FxAnchor, FxBox, FxDomCue, FxTakeoverCue, FxTakeoverStage, SetPieceShape, StarshipSize, TakeoverLook } from "./types.ts";
 
 /** A phone's window, the one R2803000's scenes play at, at an iPhone's 3x. */
@@ -66,6 +67,18 @@ const SHAPE_BEATS: Readonly<Record<SetPieceShape, number>> = {
   abyss: MOST_BEATS,
   crunch: MOST_BEATS,
   doom: MOST_BEATS,
+  // R7053000: the win pieces (fx/wins/), each at its most marks.
+  summit: 1,
+  seal: WIN_TUNING.strokes,
+  expanse: 1,
+  shatter: 1,
+  tearOpen: 1,
+  tide: WIN_TUNING.tideLanes,
+  nova: 0,
+  spirit: WIN_TUNING.paws,
+  photocopy: 2,
+  coda: WIN_TUNING.notes,
+  horizon: WIN_TUNING.horizonPullMax,
 };
 const SHAPES = Object.keys(SHAPE_BEATS) as SetPieceShape[];
 /** The figures a recipe lands on the whole board rather than a card (fx/cards: cnFleaMarket, chaosCalls, megabase, seance). */

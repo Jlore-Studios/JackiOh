@@ -16,6 +16,7 @@ import { renderBoard } from "../test/board.tsx";
 import { baseView, card, emptyHandView, emptySide, fullBoardView, hiddenCardsView } from "../test/fixtures.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import Board from "./Board.tsx";
+import { BADGE_BUBBLE_TESTID } from "./badgeBubble.tsx";
 import { BOARD_CARD_BUDGET, RIFFLE_LEAVES } from "./config.ts";
 import Hand, { HAND_EMPTY_TEXT, handEmptyTestid } from "./Hand.tsx";
 import { revealTestid } from "./reveal.ts";
@@ -251,6 +252,50 @@ describe("R1143 and R1141 the hand pile shows its size and its marks", () => {
     expect(hand.querySelectorAll(".card-back")).toHaveLength(2);
     expect(screen.getByTestId("hand-you")).not.toHaveAttribute("data-marked");
     expect(screen.queryByTestId("hand-marked-you")).toBeNull();
+  });
+
+  it("#7519 tapping either seat's cap pill opens its hand-size bubble", () => {
+    renderBoard(
+      baseView({
+        you: emptySide("p1", { hand: [card({ defId: "core-002" })], handCap: 12 }),
+        opponent: emptySide("p2", { hand: { count: 3 }, handCap: 12 }),
+      }),
+    );
+    for (const side of ["you", "opponent"] as const) {
+      const pill = screen.getByTestId(`hand-cap-${side}`);
+      // The pill keeps its text and its hover words; the bubble shows the same.
+      expect(pill).toHaveTextContent("/12");
+      expect(pill).toHaveAttribute("title", "Hand size 12 for the rest of the game");
+      fireEvent.click(pill);
+      const bubble = screen.getByTestId(BADGE_BUBBLE_TESTID);
+      expect(bubble).toHaveTextContent("Hand size 12 for the rest of the game");
+      expect(bubble).toHaveTextContent("Hand size");
+      expect(bubble).toHaveTextContent("rest of the game");
+      // A tap elsewhere dismisses it, as in badgeBubble.test.tsx.
+      fireEvent.pointerDown(document.body);
+      expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+    }
+  });
+
+  it("#7519 tapping the opponent seat's marked pill opens its steal bubble and names no card", () => {
+    renderBoard(
+      baseView({
+        opponent: emptySide("p2", { hand: { count: 2 }, handMarked: 2 }),
+      }),
+    );
+    const pill = screen.getByTestId("hand-marked-opponent");
+    expect(pill).toHaveTextContent("2 marked");
+    fireEvent.click(pill);
+    const bubble = screen.getByTestId(BADGE_BUBBLE_TESTID);
+    expect(bubble).toHaveTextContent("2 marked");
+    expect(bubble).toHaveTextContent("steal each marked card still in the hand");
+    expect(bubble).toHaveTextContent("caster's next turn");
+    // Only the count is public (R1141): the bubble names no card.
+    expect(within(bubble).queryByTestId(/^hand-card-/)).toBeNull();
+    expect(bubble.querySelector("[data-def-id]")).toBeNull();
+    expect(screen.queryByTestId("hand-marked-you")).toBeNull();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
   });
 });
 

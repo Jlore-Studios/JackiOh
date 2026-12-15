@@ -191,7 +191,12 @@ insteadOf?: string, } | { "type": "attackCancelled", attackerId: string, targetI
  * R845 (Meditative #19.1): an extra turn's banner turn; never `false`, so a normal turn serializes
  * and hashes as before.
  */
-extra?: true, } | { "type": "turnEnded", player: PlayerId, turn: number, unspentMana: number, } | { "type": "turnAutoEnded", player: PlayerId, turn: number, } | { "type": "promptOpened", player: PlayerId, choiceId?: string, kind?: PromptKind, } | { "type": "promptAnswered", player: PlayerId, choiceId?: string, } | { "type": "drawOffered", player: PlayerId, } | { "type": "drawAnswered", player: PlayerId, accept: boolean, } | { "type": "emoted", player: PlayerId, emote: EmoteId, } | { "type": "gameOver", winner: Winner, reason: GameOverReason, } | { "type": "cardAnnounced", player: PlayerId, instanceId: string, defId: string, cardType: CardType, costPaid: number, targets: Array<string>, row?: Row, lane?: number, 
+extra?: true, } | { "type": "turnEnded", player: PlayerId, turn: number, unspentMana: number, } | { "type": "turnAutoEnded", player: PlayerId, turn: number, } | { "type": "promptOpened", player: PlayerId, choiceId?: string, kind?: PromptKind, } | { "type": "promptAnswered", player: PlayerId, choiceId?: string, } | { "type": "drawOffered", player: PlayerId, } | { "type": "drawAnswered", player: PlayerId, accept: boolean, } | { "type": "emoted", player: PlayerId, emote: EmoteId, } | { "type": "gameOver", winner: Winner, reason: GameOverReason, 
+/**
+ * R7053001: the card whose held win ended the game (`winGame`, `altWin`, `flee` or a carried win),
+ * public once it wins; absent on every other ending and on a draw between two holders.
+ */
+wonBy?: string, } | { "type": "cardAnnounced", player: PlayerId, instanceId: string, defId: string, cardType: CardType, costPaid: number, targets: Array<string>, row?: Row, lane?: number, 
 /**
  * Never `false`.
  */
@@ -228,7 +233,7 @@ radiant?: true, credits: number, } | { "type": "marketSold", player: PlayerId, i
 /**
  * The card sold is Radiant; never `false`.
  */
-radiant?: true, credits: number, } | { "type": "starshipFused", player: PlayerId, instanceId: string, pieceId: string, defId: string, pieces: number, } | { "type": "starshipLaunched", player: PlayerId, instanceId: string, defId: string, name: string, pieces: Array<string>, } | { "type": "voteCast", player: PlayerId, instanceId: string, defId: string, votes: number, needed: number, } | { "type": "votedOut", player: PlayerId, ballots: Array<Ballot>, } | { "type": "fled", player: PlayerId, opponent: FleeOpponent, } | { "type": "starscapeTravelled", player: PlayerId, node: number, reward: StarscapeReward, } | { "type": "held", player: PlayerId, instanceId: string, defId: string, holderId: string, } | { "type": "boardReplaced", player: PlayerId, 
+radiant?: true, credits: number, } | { "type": "starshipFused", player: PlayerId, instanceId: string, pieceId: string, defId: string, pieces: number, fresh?: true, } | { "type": "starshipLaunched", player: PlayerId, instanceId: string, defId: string, name: string, pieces: Array<string>, } | { "type": "voteCast", player: PlayerId, instanceId: string, defId: string, votes: number, needed: number, } | { "type": "votedOut", player: PlayerId, ballots: Array<Ballot>, } | { "type": "fled", player: PlayerId, opponent: FleeOpponent, } | { "type": "starscapeTravelled", player: PlayerId, node: number, reward: StarscapeReward, } | { "type": "held", player: PlayerId, instanceId: string, defId: string, holderId: string, } | { "type": "boardReplaced", player: PlayerId, 
 /**
  * R3337000: the laid Stinkyscape Anomaly's code (`"WH"`, `"BF"`, …), set by Anomaly Found! and Call
  * to Chaos (Scape Edition). Public.

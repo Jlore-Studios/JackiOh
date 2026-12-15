@@ -8,7 +8,7 @@ import { createMatchClient, VOIDED_CLOSE_CODE, type Timers } from "../game/net.t
 import { baseView } from "../test/fixtures.ts";
 import { fakeSockets } from "../test/fakeSocket.ts";
 import { forfeitSeries, type SeriesView } from "./api.ts";
-import { ABANDON_TIMEOUT_MS, abandonLiveGame, canAbandon, concedeMatch } from "./abandon.ts";
+import { ABANDON_REFUSED_REASON, ABANDON_TIMEOUT_MS, ABANDON_TIMEOUT_REASON, abandonLiveGame, canAbandon, concedeMatch } from "./abandon.ts";
 import { writeSession } from "./session.ts";
 
 vi.mock("./api.ts", async (importOriginal) => {
@@ -46,6 +46,13 @@ afterEach(() => {
   vi.mocked(forfeitSeries).mockReset();
   window.localStorage.clear();
   window.sessionStorage.clear();
+});
+
+describe("R5381000 the reasons the banner names", () => {
+  it("R5381000 the two client-composed reasons are the sentences the dictionary and the banner hold", () => {
+    expect(ABANDON_REFUSED_REASON).toBe("The server did not let this tab into the match.");
+    expect(ABANDON_TIMEOUT_REASON).toBe("The server did not end the match in time.");
+  });
 });
 
 describe("R5381000 Abandon", () => {
@@ -105,7 +112,7 @@ describe("R5381000 Abandon", () => {
     const refusedTimers = manualTimers();
     const first = concedeMatch("m-1", "token-1", { socketFactory: refused.factory, timers: refusedTimers });
     refused.sockets[0]!.drop(4403, "not your match");
-    await expect(first).rejects.toThrow("The server did not let this tab into the match.");
+    await expect(first).rejects.toThrow(ABANDON_REFUSED_REASON);
     expect(refusedTimers.pending()).toEqual([]);
 
     const errored = fakeSockets();
@@ -124,7 +131,7 @@ describe("R5381000 Abandon", () => {
     silent.sockets[0]!.open();
     silent.sockets[0]!.deliver({ type: "view", view: live, legal: [{ type: "concede" }] });
     timers.fire();
-    await expect(third).rejects.toThrow("The server did not end the match in time.");
+    await expect(third).rejects.toThrow(ABANDON_TIMEOUT_REASON);
     expect(silent.sockets[0]!.closedWith).not.toBeNull();
     expect(timers.pending()).toEqual([]);
   });
@@ -216,7 +223,7 @@ describe("abandon states 6533", () => {
       const board = sockets[1]!;
       board.open();
       mine.drop(SEAT_TAKEN_CLOSE_CODE, "this game is open somewhere else");
-      await expect(abandon).rejects.toThrow("The server did not let this tab into the match.");
+      await expect(abandon).rejects.toThrow(ABANDON_REFUSED_REASON);
       expect(concedes(mine)).toBe(afterConcede ? 1 : 0);
       // No socket of the abandon's takes the seat back, and the board's is left alone.
       expect(sockets).toHaveLength(2);
@@ -233,7 +240,7 @@ describe("abandon states 6533", () => {
       const timers = stepTimers();
       const abandon = concedeMatch("m-1", "token-1", { socketFactory: factory, timers });
       sockets[0]!.drop(code, "");
-      await expect(abandon).rejects.toThrow("The server did not let this tab into the match.");
+      await expect(abandon).rejects.toThrow(ABANDON_REFUSED_REASON);
       expect(sockets).toHaveLength(1);
       expect(timers.pending()).toEqual([]);
     }
@@ -277,7 +284,7 @@ describe("abandon states 6533", () => {
     expect(concedes(next)).toBe(0);
     expect(await settledYet(abandon)).toBe(false);
     timers.timeout();
-    await expect(abandon).rejects.toThrow("The server did not end the match in time.");
+    await expect(abandon).rejects.toThrow(ABANDON_TIMEOUT_REASON);
     expect(next.closedWith).not.toBeNull();
     expect(timers.pending()).toEqual([]);
   });
@@ -315,7 +322,7 @@ describe("abandon states 6533", () => {
     expect(made).toBe(2);
     expect(await settledYet(abandon)).toBe(false);
     timers.timeout();
-    await expect(abandon).rejects.toThrow("The server did not end the match in time.");
+    await expect(abandon).rejects.toThrow(ABANDON_TIMEOUT_REASON);
     // The client is closed: its backoff is gone with it.
     expect(timers.pending()).toEqual([]);
   });
@@ -346,7 +353,7 @@ describe("abandon states 6533", () => {
         sockets[0]!.deliver({ type: "view", view: live, legal: [{ type: "endTurn" }] });
       }
       timers.timeout();
-      await expect(abandon).rejects.toThrow("The server did not end the match in time.");
+      await expect(abandon).rejects.toThrow(ABANDON_TIMEOUT_REASON);
       expect(concedes(sockets[0]!)).toBe(0);
       expect(sockets[0]!.closedWith).not.toBeNull();
       expect(timers.pending()).toEqual([]);

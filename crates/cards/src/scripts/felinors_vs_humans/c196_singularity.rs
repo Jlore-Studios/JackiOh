@@ -4,7 +4,7 @@
 //! Bob's Plan's pool holds it), Immutable on both faces, played from the hand.
 //! "In N turns" starts when it arrives (R4593005): the arrival's `Summoned` names it, and the trigger plants
 //! the controller's watched `delay` (R1181000) of the declared `turns` with a badge, so it drops when the
-//! card leaves the field (R174); due, its controller wins.
+//! card leaves the field (R174); due, its controller wins, the win naming it on `gameOver` (R7053001).
 
 use jackioh_engine::effects::{delay, win_game};
 use jackioh_engine::prelude::*;
@@ -101,6 +101,14 @@ mod tests {
         (bound, None)
     }
 
+    /// R7053001: the last `gameOver`'s `wonBy`.
+    fn won_by(events: &[GameEvent]) -> Option<String> {
+        events.iter().rev().find_map(|event| match event {
+            GameEvent::GameOver { won_by, .. } => Some(won_by.clone()),
+            _ => None,
+        })?
+    }
+
     mod base {
         use super::*;
 
@@ -109,6 +117,15 @@ mod tests {
             let mut s = played(false, "singularity-win-base");
             assert_eq!(s.unit_at(P1, 1).def_id, ID);
             assert_eq!(turns_to_win(&mut s, 7), (5, Some(Winner::P1)));
+        }
+
+        #[test]
+        fn r7053001_its_win_names_it() {
+            let mut s = played(false, "singularity-win-base");
+            assert_eq!(turns_to_win(&mut s, 7), (5, Some(Winner::P1)));
+            let result = s.state().result.expect("the game is over");
+            assert_eq!(result.reason, GameOverReason::WonByEffect);
+            assert_eq!(won_by(s.events()).as_deref(), Some(ID));
         }
 
         #[test]

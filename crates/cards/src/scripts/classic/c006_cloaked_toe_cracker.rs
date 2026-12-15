@@ -9,9 +9,9 @@
 use jackioh_engine::effects::gain_mana;
 use jackioh_engine::prelude::*;
 
-pub const ID: &str = "classic-006";
+use crate::query::TRAP_TYPES;
 
-const TRAP_TYPES: &[CardType] = &[CardType::Trap, CardType::FieldTrap];
+pub const ID: &str = "classic-006";
 
 fn your_traps(rule: CostRule) -> Vec<CostAura> {
     vec![CostAura {

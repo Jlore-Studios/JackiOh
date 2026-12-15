@@ -10,7 +10,7 @@
 //! S #80's, face-down and Dormant cards included. Both faces' caster then gets a `fatigueImmune` modifier,
 //! expiry `never`, so each later empty-deck draw is a counted fatigue draw that deals nothing (R4353020).
 //! Kept scripts (R767000): `script_v0_6_8b` has no immunity, `script_v0_6_6h` exiles the deck alone,
-//! `script_v0_6_4c` gives no Armor.
+//! `script_v0_6_4c` gives no Armor. The countdown's win names it on `gameOver` (R7053001).
 
 use jackioh_engine::prelude::*;
 
@@ -160,6 +160,25 @@ mod tests {
             assert_eq!(s.state().players[P1].hero.armor, 0, "the base face gives no Armor");
             let result = s.state().result.expect("the game is over");
             assert_eq!(result.reason, GameOverReason::WonByEffect);
+        }
+
+        /// R7053001: the last `gameOver`'s `wonBy`.
+        fn won_by(events: &[GameEvent]) -> Option<String> {
+            events.iter().rev().find_map(|event| match event {
+                GameEvent::GameOver { won_by, .. } => Some(won_by.clone()),
+                _ => None,
+            })?
+        }
+
+        #[test]
+        fn r7053001_its_win_names_it() {
+            let mut s = game("glimpse-base", false);
+            s.play(ID, json!({}));
+            let (turns, winner) = turns_to_win(&mut s, 12);
+            assert_eq!((turns, winner), (7, Some(Winner::P1)));
+            let result = s.state().result.expect("the game is over");
+            assert_eq!(result.reason, GameOverReason::WonByEffect);
+            assert_eq!(won_by(s.events()).as_deref(), Some(ID));
         }
 
         #[test]

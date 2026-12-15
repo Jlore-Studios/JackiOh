@@ -1016,6 +1016,97 @@ mod a_charge_body_is_walled_only_by_a_taunt_it_could_attack {
     }
 }
 
+/// R686 (#7231): the copy keeps a revealed Trap, aura and all.
+mod r686_the_dry_run_reads_a_revealed_trap {
+    use super::*;
+    use jackioh_engine::effects::damage;
+
+    /// C #88 Siphon Squad, its aura live once revealed.
+    const SIPHON: &str = "classic-088";
+    const FOUR: &str = "sco-siphoned-four";
+    fn four() -> CardDef {
+        def(
+            "siphoned-four",
+            json!({ "index": "23", "attack": 4, "health": 4 }),
+        )
+    }
+    const BURN: &str = "sco-siphon-burn";
+    const BURN_DAMAGE: i32 = 2;
+    fn burn() -> CardDef {
+        def(
+            "siphon-burn",
+            json!({ "index": "24", "cost": 1, "type": "Spell" }),
+        )
+    }
+
+    /// p1's ready 4/4 vs p2's Siphon Squad in lane 1; p2 at 4 plus the burn.
+    fn board(revealed: bool) -> GameState {
+        clear_overrides();
+        jackioh_cards::register_all();
+        let siphon = registered_catalog()
+            .get(SIPHON)
+            .cloned()
+            .expect("Siphon Squad is in the catalog");
+        let siphon_scripts = registered_scripts()
+            .get(SIPHON)
+            .cloned()
+            .expect("Siphon Squad has a script");
+        let mut state = game("r686-siphon-lethal", &[siphon, four(), burn()]);
+        let cry = Script {
+            cry: Some(hook(|_ctx| {
+                vec![damage(json_as(
+                    json!({ "to": { "of": "enemyHero" }, "amount": BURN_DAMAGE }),
+                ))]
+            })),
+            ..Script::default()
+        };
+        let mut scripts = registered_scripts().clone();
+        scripts.insert(SIPHON.to_string(), siphon_scripts);
+        scripts.insert(
+            BURN.to_string(),
+            CardScripts {
+                base: cry.clone(),
+                radiant: cry,
+            },
+        );
+        register_scripts(scripts);
+        state.phase = Phase::Main;
+        state.players.p1.mana.current = 4;
+        put(&mut state, FOUR, slot(P1, Row::Units, 1));
+        let squad = put(&mut state, SIPHON, slot(P2, Row::Backrow, 1));
+        assert_eq!(squad.face_up, None, "the Squad is set face-down");
+        if revealed {
+            state.players.p2.backrow[0]
+                .as_mut()
+                .expect("the Squad is in lane 1")
+                .revealed = Some(true);
+        }
+        state.players.p2.hero.health = 4 + BURN_DAMAGE;
+        state
+    }
+
+    fn burn_priority(state: &GameState) -> ScorePriority {
+        rank(state, P1, &no_options())
+            .into_iter()
+            .find(|entry| entry.def.id == BURN)
+            .expect("the burn is ranked")
+            .priority
+    }
+
+    #[test]
+    fn r686_a_revealed_siphon_squad_counts_in_the_dry_runs_lethal() {
+        // Revealed, the aura is live on the real state: 4 − 2 × 1.
+        let state = board(true);
+        assert_eq!(projected_board_damage(&state, P1), 2);
+        assert_ne!(burn_priority(&state), ScorePriority::Lethal);
+
+        // Unrevealed (R1149000), the stand-in: the burn finishes.
+        let state = board(false);
+        assert_eq!(projected_board_damage(&state, P1), 4);
+        assert_eq!(burn_priority(&state), ScorePriority::Lethal);
+    }
+}
+
 /// R636 (issue #7232): each Windfury attack is a full attack, and an attack on a hero takes no strike back, so
 /// the board's damage counts a hit per attack a Unit has left this turn, each its own entry in R5183000's
 /// series; a Charge body whose face prints Windfury brings two.

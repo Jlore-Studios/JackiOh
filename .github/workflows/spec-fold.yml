@@ -182,7 +182,7 @@ jobs:
             next="A person reads that step's log: a runner, network or GitHub failure needs only this workflow run again (Actions -> spec fold -> Run workflow), and a refused push or pull request may be \`BOT_GITHUB_TOKEN\`'s to rotate (docs/repository-secrets.md)."
           fi
           body=$(printf '%s\n' "$what" "" "$next")
-          open=$(gh issue list --repo "$REPO" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          open=$(gh issue list --repo "$REPO" --state open --search "in:title \"$title\" author:app/github-actions" --json number --jq '.[0].number // empty')
           # #6078: an issue for a person names one as it becomes theirs; a refused login leaves the others'.
           people() {
             [ "$who" = human ] || return 0

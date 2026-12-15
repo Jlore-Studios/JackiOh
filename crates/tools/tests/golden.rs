@@ -1,7 +1,9 @@
 //! `golden record` then `golden check` on the built `jackioh` (#1641, #2578): five recorded games replay
 //! clean, and a state hash doctored in the first is named by seed, step, hash and action, with exit 1;
 //! `--force` puts the cards named in both decks of every game recorded (#559); `golden check` with no file
-//! folds the hotseat, co-op and handicapped fixtures alone; and `golden bless`, retired, fails pointing to `golden record`.
+//! folds the hotseat, co-op, handicapped and run-start fixtures alone; `--start` and `--format` record a dungeon
+//! fight, dealt seats, last boards, Glitch boards or a format game that replays clean and names a doctored hash
+//! (#7332); and `golden bless`, retired, fails pointing to `golden record`.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -9,7 +11,12 @@ use std::process::{Command, Output};
 
 use serde_json::Value;
 
-use jackioh_engine::testkit::golden::HOTSEAT_HASH;
+use jackioh_engine::testkit::golden::{DUOS_HASH, HOTSEAT_HASH};
+
+#[path = "fixtures/hashes.rs"]
+mod hashes;
+
+use hashes::{HANDICAP_HASH, HANDICAP_SEED};
 
 const BIN: &str = env!("CARGO_BIN_EXE_jackioh");
 
@@ -236,7 +243,7 @@ fn golden_check_names_a_record_outside_the_golden_seed_range_and_exits_1() {
 }
 
 #[test]
-fn golden_check_with_no_file_folds_the_hotseat_duos_and_handicap_fixtures_alone_and_exits_0() {
+fn golden_check_with_no_file_folds_the_hotseat_duos_handicap_and_run_start_fixtures_alone_and_exits_0() {
     let output = jackioh(&["golden", "check"]);
     let out = stdout(&output);
     assert!(output.status.success(), "{out}{}", stderr(&output));
@@ -244,18 +251,259 @@ fn golden_check_with_no_file_folds_the_hotseat_duos_and_handicap_fixtures_alone_
         out.contains(&format!("hotseat fixture: folds to {HOTSEAT_HASH}")),
         "{out}"
     );
-    assert!(out.contains("duos fixture: folds to 899b90bf"), "{out}");
+    assert!(
+        out.contains(&format!("duos fixture: folds to {DUOS_HASH}")),
+        "{out}"
+    );
     assert!(
         out.contains(&format!("handicap fixture: folds to {HANDICAP_HASH}")),
+        "{out}"
+    );
+    assert!(
+        out.contains(&format!("run-start fixture: folds to {RUN_START_HASH}")),
         "{out}"
     );
     assert!(!out.contains("games replayed"), "{out}");
 }
 
+const RUN_START_FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/runstart-golden.json");
+/// golden.rs's `RUN_START_FIXTURE_SEED` and `RUN_START_HASH`, which a test outside the bin cannot read.
+const RUN_START_SEED: &str = "58";
+const RUN_START_HASH: &str = "8bd8bdd6";
+
+#[test]
+fn golden_check_file_replays_the_run_start_fixture_identically() {
+    let output = jackioh(&["golden", "check", "--file", RUN_START_FIXTURE]);
+    let out = stdout(&output);
+    assert!(output.status.success(), "{out}{}", stderr(&output));
+    assert!(out.contains("1 of 1 games replayed identically"), "{out}");
+    assert!(
+        out.contains(&format!("run-start fixture: folds to {RUN_START_HASH}")),
+        "{out}"
+    );
+}
+
+#[test]
+fn golden_record_run_start_core_regenerates_the_run_start_fixture_byte_for_byte() {
+    let dir = scratch("run-start-core");
+    let file = dir.join("runstart.json");
+    let range = format!("{RUN_START_SEED}..{RUN_START_SEED}");
+    let output = jackioh(&[
+        "golden",
+        "record",
+        "--seeds",
+        &range,
+        "--start",
+        "run",
+        "--core",
+        "--out",
+        file.to_str().unwrap(),
+    ]);
+    assert!(output.status.success(), "{}{}", stdout(&output), stderr(&output));
+    let recorded = fs::read_to_string(&file).unwrap();
+    assert_eq!(
+        recorded,
+        fs::read_to_string(RUN_START_FIXTURE).unwrap(),
+        "regenerate with: cargo jackioh golden record --seeds {range} --start run --core --out crates/tools/tests/fixtures/runstart-golden.json"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// The `args` keys a start or a format adds to a record, which a plain game's line holds none of.
+const START_KEYS: [&str; 4] = ["dealt", "lastBoards", "glitchBoards", "format"];
+
+/// One start of `golden record`: its flags, the seeds recorded and the `args` keys its line must carry.
+struct StartCase {
+    name: &'static str,
+    flags: &'static [&'static str],
+    seeds: &'static str,
+    keys: &'static [&'static str],
+}
+
+/// Each start of the gate, a format game, and a start and format over the handicapped wave's seed 224.
+const START_CASES: [StartCase; 6] = [
+    StartCase {
+        name: "run",
+        flags: &["--start", "run", "--core"],
+        seeds: "58..58",
+        keys: &["deckMarks", "handicaps"],
+    },
+    StartCase {
+        name: "dealt",
+        flags: &["--start", "dealt", "--core"],
+        seeds: "1..1",
+        keys: &["dealt"],
+    },
+    StartCase {
+        name: "last-boards",
+        flags: &["--start", "last-boards", "--core"],
+        seeds: "2..2",
+        keys: &["lastBoards"],
+    },
+    StartCase {
+        name: "glitch-boards",
+        flags: &["--start", "glitch-boards", "--core"],
+        seeds: "3..3",
+        keys: &["glitchBoards"],
+    },
+    StartCase {
+        name: "format",
+        flags: &["--format", "classic"],
+        seeds: "4..4",
+        keys: &["format"],
+    },
+    StartCase {
+        name: "handicapped-dealt-core-format",
+        flags: &["--start", "dealt", "--format", "core", "--core"],
+        seeds: "224..224",
+        keys: &["dealt", "format", "handicaps"],
+    },
+];
+
+fn record_case(case: &StartCase, out: &Path) {
+    let mut args = vec!["golden", "record", "--seeds", case.seeds];
+    args.extend(case.flags);
+    args.extend(["--out", out.to_str().unwrap()]);
+    let output = jackioh(&args);
+    assert!(
+        output.status.success(),
+        "{}: {}{}",
+        case.name,
+        stdout(&output),
+        stderr(&output)
+    );
+}
+
+#[test]
+fn golden_record_each_start_replays_clean_and_carries_only_its_own_inputs() {
+    for case in &START_CASES {
+        let dir = scratch(&format!("start-{}", case.name));
+        let file = dir.join("start.jsonl");
+        record_case(case, &file);
+        let text = fs::read_to_string(&file).unwrap();
+        let games: Vec<Value> = text
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect();
+        assert_eq!(games.len(), 1, "{}", case.name);
+        let args = &games[0]["args"];
+        for key in case.keys {
+            assert!(!args[key].is_null(), "{}: no {key} in {args}", case.name);
+        }
+        for key in START_KEYS {
+            assert_eq!(
+                !args[key].is_null(),
+                case.keys.contains(&key),
+                "{}: {key} in {args}",
+                case.name
+            );
+        }
+        let checked = jackioh(&["golden", "check", "--file", file.to_str().unwrap()]);
+        assert!(
+            checked.status.success(),
+            "{}: {}{}",
+            case.name,
+            stdout(&checked),
+            stderr(&checked)
+        );
+        assert!(
+            stdout(&checked).contains("1 of 1 games replayed identically"),
+            "{}: {}",
+            case.name,
+            stdout(&checked)
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+}
+
+#[test]
+fn golden_record_a_plain_game_carries_none_of_the_start_inputs() {
+    let dir = scratch("plain-keys");
+    let file = dir.join("plain.jsonl");
+    let output = jackioh(&[
+        "golden",
+        "record",
+        "--seeds",
+        "1..1",
+        "--out",
+        file.to_str().unwrap(),
+    ]);
+    assert!(output.status.success(), "{}{}", stdout(&output), stderr(&output));
+    let game: Value = serde_json::from_str(fs::read_to_string(&file).unwrap().trim()).unwrap();
+    for key in START_KEYS.into_iter().chain(["deckMarks"]) {
+        assert!(game["args"].get(key).is_none(), "{key} in {}", game["args"]);
+    }
+    assert!(game["args"]["handicaps"].is_null());
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn golden_check_names_the_seed_step_hash_and_action_of_a_doctored_hash_in_each_start() {
+    for case in &START_CASES {
+        let dir = scratch(&format!("doctor-{}", case.name));
+        let file = dir.join("start.jsonl");
+        record_case(case, &file);
+        let mut game: Value = serde_json::from_str(fs::read_to_string(&file).unwrap().trim()).unwrap();
+        let seed = game["seed"].as_str().unwrap().to_string();
+        let hash = game["steps"][2]["s"].as_str().unwrap().to_string();
+        game["steps"][2]["s"] = Value::from("00000000");
+        let action = game["steps"][2]["a"].to_string();
+        fs::write(&file, serde_json::to_string(&game).unwrap() + "\n").unwrap();
+
+        let output = jackioh(&["golden", "check", "--file", file.to_str().unwrap()]);
+        let out = stdout(&output);
+        assert_eq!(
+            output.status.code(),
+            Some(1),
+            "{}: {out}{}",
+            case.name,
+            stderr(&output)
+        );
+        let named =
+            format!("seed {seed} step 2: `s` expected 00000000, Rust has {hash}\n    action: {action}\n");
+        assert!(out.contains(&named), "{}: {out}", case.name);
+        assert!(out.contains("1 diverged"), "{}: {out}", case.name);
+        let _ = fs::remove_dir_all(&dir);
+    }
+}
+
+#[test]
+fn golden_record_start_conflicts_with_duos_and_radiant_and_a_bad_start_or_format_names_the_choices() {
+    let dir = scratch("start-conflicts");
+    let file = dir.join("x.json");
+    let out = file.to_str().unwrap();
+    for stray in [
+        vec!["--duos", "--start", "run"],
+        vec!["--duos", "--format", "core"],
+        vec!["--seeds", "1..1", "--start", "run", "--radiant"],
+    ] {
+        let mut args = vec!["golden", "record", "--out", out];
+        args.extend(stray.iter());
+        let output = jackioh(&args);
+        assert!(!output.status.success(), "{stray:?}: {}", stdout(&output));
+        assert!(
+            stderr(&output).contains("cannot be used with"),
+            "{stray:?}: {}",
+            stderr(&output)
+        );
+    }
+    for (flag, bad, choices) in [
+        ("--start", "plain", "run, dealt, last-boards, glitch-boards"),
+        ("--format", "nope", "core, classic, meditative, stinkyscape"),
+    ] {
+        let output = jackioh(&["golden", "record", "--seeds", "1..1", flag, bad, "--out", out]);
+        assert!(!output.status.success(), "{flag} {bad}: {}", stdout(&output));
+        assert!(
+            stderr(&output).contains(choices),
+            "{flag} {bad}: {}",
+            stderr(&output)
+        );
+    }
+    assert!(!file.exists());
+    let _ = fs::remove_dir_all(&dir);
+}
+
 const HANDICAP_FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/handicap-golden.json");
-/// golden.rs's `HANDICAP_FIXTURE_SEED` and `HANDICAP_HASH`, which a test outside the bin cannot read.
-const HANDICAP_SEED: &str = "224";
-const HANDICAP_HASH: &str = "a3eb4b0b";
 
 #[test]
 fn golden_check_file_replays_the_handicap_fixture_identically() {

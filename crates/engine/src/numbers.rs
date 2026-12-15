@@ -148,13 +148,24 @@ pub fn current_stats(state: &GameState, card: &CardInstance) -> Option<AttackHea
 
 /// B3.4 rule 3: the running face's Armor, Lucky and Spell Damage; Brittle (in force, else printed); declared
 /// Echo, Activate and Tribute. A Vanilla has none (§6.3) but keeps a given Brittle count (B3.3 rule 5).
+/// R6554000: Lucky and Unlucky as shown, less what cancelled off them; a Lucky cancelled to 0 is not listed.
 pub fn numbered_keywords_on(state: &GameState, card: &CardInstance) -> Vec<NumberedKeyword> {
     let mut out: Vec<NumberedKeyword> = Vec::new();
+    let (off_lucky, _) = crate::luck::face_offsets(card);
     let add = |out: &mut Vec<NumberedKeyword>, key: NumberedKey, printed: i32, better: ParamBetter| {
         if printed > 0 {
+            let tuned = crate::tuning::tuned_count(card, key.as_str(), printed);
+            let value = if key == NumberedKey::Lucky {
+                crate::luck::shown(tuned, off_lucky)
+            } else {
+                tuned
+            };
+            if value <= 0 {
+                return;
+            }
             out.push(NumberedKeyword {
                 key,
-                value: crate::tuning::tuned_count(card, key.as_str(), printed),
+                value,
                 better,
                 printed: Some(printed),
             });
@@ -225,7 +236,7 @@ pub fn numbered_keywords_on(state: &GameState, card: &CardInstance) -> Vec<Numbe
 }
 
 /// R5236021: printed Unlucky plus tuning steps from 0 (`tuning::unlucky_of`), listed while printed or the
-/// card rolls luck (`catalog::is_luck_based`), so a Nerf may add it.
+/// card rolls luck (`catalog::is_luck_based`), so a Nerf may add it. R6554000: less what cancelled off it.
 fn unlucky_entry(
     state: &GameState,
     card: &CardInstance,
@@ -243,7 +254,10 @@ fn unlucky_entry(
     }
     Some(NumberedKeyword {
         key: NumberedKey::Unlucky,
-        value: crate::tuning::unlucky_of(card, printed),
+        value: crate::luck::shown(
+            crate::tuning::unlucky_of(card, printed),
+            crate::luck::face_offsets(card).1,
+        ),
         better: ParamBetter::Down,
         printed: Some(printed),
     })

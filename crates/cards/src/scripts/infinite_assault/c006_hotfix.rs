@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #6 Hotfix (R4577000).
+//! SPEC §8.13 IA #6 Hotfix (R4577000, R81).
 //! TG #2's friendly target and buff (R656); whether the Unit is Created (R943) is read before anything
 //! resolves, so the draw follows the Unit chosen.
 

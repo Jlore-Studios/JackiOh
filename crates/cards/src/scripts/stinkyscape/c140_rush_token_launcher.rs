@@ -9,6 +9,7 @@
 //! (R53), which strikes back, as Core #60's tokens do; one the token may not attack (§4.2 step 2) takes
 //! none. The Activate is offered while such a zone exists, a Locked one included (R1862003), and under
 //! FvH #100's lasting GIGA only while the token's four zones fit (R5966000; `script_kept_5966` before it).
+//! The token's forced attack is its attack for the turn, so it declares none after it (R7167000).
 
 use jackioh_engine::effects::{forced_attacks, summon};
 use jackioh_engine::prelude::*;
@@ -157,6 +158,35 @@ mod tests {
         activate_actions_for(s.state(), P1, s.card(ID)).len()
     }
 
+    /// R7167000: the token's forced attack on a Unit striking back 0 is its attack for the turn, so its Rush
+    /// lets it declare none at the other Unit.
+    fn token_spent_by_its_forced_attack(radiant: bool) {
+        let mut s = launcher_on(radiant, json!({ "field": [R5966000_TOUGH, R5966000_TOUGH] }));
+        let target = s.unit_at(P2, 1).id;
+        let other = s.unit_at(P2, 2).id;
+        s.activate(ID, at(&target));
+        let tokens = summoned(s.last_events());
+        let [(token, _)] = tokens.as_slice() else {
+            panic!("one Rush Token: {tokens:?}");
+        };
+        assert_eq!(hits(s.last_events())[0], (target.clone(), s.stats(token.as_str()).attack));
+        s.expect_in_zone(token.as_str(), "field");
+        assert!(s.card(token.as_str()).exertion.attacked, "its forced attack spent it (R7167000)");
+        let unit = s.card(token.as_str()).clone();
+        let at_other = AttackTarget::Unit {
+            instance: s.card(other.as_str()).clone(),
+        };
+        assert!(!can_attack(s.state(), &unit, &at_other));
+        assert_eq!(
+            why_cannot_attack(s.state(), &unit, &at_other).map_err(|error| error.message),
+            Err("that unit has already acted this turn".to_string())
+        );
+        s.expect_refused_with(
+            |s| s.attack(token.as_str(), other.as_str()),
+            "that unit has already acted this turn",
+        );
+    }
+
     mod base {
         use super::*;
 
@@ -286,6 +316,11 @@ mod tests {
         }
 
         #[test]
+        fn r7167000_r1862003_the_rush_token_cannot_declare_an_attack_after_its_forced_one() {
+            token_spent_by_its_forced_attack(false);
+        }
+
+        #[test]
         fn r1086_an_equipped_host_takes_the_activate() {
             let mut s = weapon_board(
                 "s140-equip",
@@ -319,6 +354,11 @@ mod tests {
             for lane in &lanes {
                 assert!(struck.contains(lane), "{lane} is hit: {struck:?}");
             }
+        }
+
+        #[test]
+        fn r7167000_r1862003_the_radiant_rush_token_cannot_declare_an_attack_after_its_forced_one() {
+            token_spent_by_its_forced_attack(true);
         }
 
         #[test]

@@ -116,10 +116,12 @@ if (a === "run" && b === "list" && f("--workflow") === "super.yml" && f("--commi
   bot(Number(pos[2]), f("--body"));
 } else if (a === "pr" && b === "list") {
   out(st.prs.filter((p) => p.state === "open" && p.base === f("--base") && (f("--head") === undefined || p.head === f("--head")))
-    .map((p) => ({ number: p.number, headRefName: p.head, headRefOid: git(origin, "rev-parse", "refs/heads/" + p.head) })));
+    .map((p) => ({ number: p.number, headRefName: p.head, headRefOid: git(origin, "rev-parse", "refs/heads/" + p.head), isCrossRepository: p.crossRepository === true, author: { login: p.author } })));
 } else if (a === "pr" && b === "create") {
   const number = st.next++;
-  st.prs.push({ number, head: f("--head"), base: f("--base"), title: f("--title"), body: fs.readFileSync(f("--body-file"), "utf8"), labels: flag["--label"], assignees: (f("--assignee") || "").split(","), state: "open", merged: false, comments: [] });
+  // Its author, as gh names one: the Actions token's github-actions[bot], or the bot whose token PROMOTE_TOKEN is.
+  const author = ["x", "actions"].includes(process.env.GH_TOKEN) ? "app/github-actions" : "jgoetzmann-bot";
+  st.prs.push({ number, head: f("--head"), base: f("--base"), title: f("--title"), body: fs.readFileSync(f("--body-file"), "utf8"), labels: flag["--label"], assignees: (f("--assignee") || "").split(","), state: "open", merged: false, comments: [], author });
   printed += "https://github.com/acme/game/pull/" + number + "\n";
 } else if (a === "pr" && b === "close") {
   const p = st.prs.find((x) => x.number === Number(pos[2]));
@@ -166,7 +168,7 @@ process.stdout.write(printed);
 
 interface Comment { id: number; login: string; type: string; assoc: string; at: string; body: string }
 interface Issue { number: number; title: string; body: string; labels: string[]; assignees?: string[]; state: "open" | "closed"; reason: string; comments: Comment[]; createdAt?: string }
-interface Pr { number: number; head: string; base: string; title: string; body: string; labels: string[]; assignees?: string[]; state: string; merged: boolean; comments: string[]; locked?: boolean }
+interface Pr { number: number; head: string; base: string; title: string; body: string; labels: string[]; assignees?: string[]; state: string; merged: boolean; comments: string[]; locked?: boolean; author?: string; crossRepository?: boolean }
 interface SuperRun { databaseId: number; attempt: number; status: string; conclusion: string | null; url: string }
 interface StagingSuperRun { databaseId: number; headSha: string; conclusion: string; url: string; displayTitle: string }
 /** A GitHub deployment (deploy-staging.yml's job records one a deploy), its latest status's state. */

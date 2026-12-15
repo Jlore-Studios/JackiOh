@@ -35,6 +35,19 @@ const FACES: [(&str, bool, usize); 4] = [
 ];
 
 fn scene(miner: &str, radiant: bool, beside: &[&str], filling: &str, filler: usize) -> Scenario {
+    let enemy = json!({ "hand": ["core-011"], "library": DECK, "field": ["core-008"] });
+    scene_against(miner, radiant, beside, filling, filler, enemy)
+}
+
+/// `scene` against `enemy`, p2's side of the scenario.
+fn scene_against(
+    miner: &str,
+    radiant: bool,
+    beside: &[&str],
+    filling: &str,
+    filler: usize,
+    enemy: Value,
+) -> Scenario {
     register_cards();
     let mut hand = vec![json!({ "def": miner, "radiant": radiant })];
     hand.extend(beside.iter().map(|def| json!(def)));
@@ -42,8 +55,20 @@ fn scene(miner: &str, radiant: bool, beside: &[&str], filling: &str, filler: usi
     scenario(json!({
         "seed": "r6956", "active": AI, "turn": 9,
         "p1": { "hand": hand, "mana": MANA, "library": DECK },
-        "p2": { "hand": ["core-011"], "library": DECK, "field": ["core-008"] },
+        "p2": enemy,
     }))
+}
+
+/// #7130's enemy: no hand or library for `determinize` to fill from a pool (R380), no automatic turn end (R345).
+fn bare_scene(miner: &str, radiant: bool, beside: &[&str], filling: &str, filler: usize) -> Scenario {
+    let bare = json!({ "hand": [], "library": [], "field": ["core-008"] });
+    let mut s = scene_against(miner, radiant, beside, filling, filler, bare);
+    s.state_mut().players[opponent_of(AI)].auto_end_turn = Some(false);
+    assert!(
+        hidden_instance_ids(s.state(), AI).is_empty(),
+        "nothing hidden from the AI"
+    );
+    s
 }
 
 fn hard_scene(miner: &str, radiant: bool, crystals: i32, beside: &[Value], dead: usize) -> Scenario {
@@ -187,11 +212,11 @@ fn a_full_hand_plays_either_miner_and_mines_it_out_though_its_gains_burn() {
     }
 }
 
-/// Radiant Strip outscores the 7/7 until a full hand burns most of its gains.
+/// Radiant Strip outscores the 7/7 until a full hand burns most of its gains. #7441: against `bare_scene`.
 #[test]
 fn either_miner_yields_to_a_seven_seven_its_evaluation_scores_higher() {
     for (miner, radiant) in [(STRIP, false), (ICE, false), (ICE, true)] {
-        let s = scene(miner, radiant, &[SEVEN], SMALL, EASY_FILLER);
+        let s = bare_scene(miner, radiant, &[SEVEN], SMALL, EASY_FILLER);
         let mined_out = score(&mined(&played(s.state(), miner), miner));
         assert!(
             score(&played(s.state(), SEVEN)) > mined_out,
@@ -200,9 +225,11 @@ fn either_miner_yields_to_a_seven_seven_its_evaluation_scores_higher() {
         assert_eq!(ai_plays(&s, miner), HELD, "{miner} radiant {radiant}");
     }
 
+    // Its line buys off a Marketplace shelf rolled from set pools (R2250002); `bare_scene` plays the 7/7 on
+    // cursor 3 since R7321001.
     let s = scene(STRIP, true, &[SEVEN], SMALL, EASY_FILLER);
-    assert_eq!(ai_plays(&s, STRIP), every_cursor(2));
-    let s = scene(STRIP, true, &[SEVEN], SMALL, FULL_FILLER - 1);
+    assert_eq!(with_pool_shift(0, || ai_plays(&s, STRIP)), every_cursor(2));
+    let s = bare_scene(STRIP, true, &[SEVEN], SMALL, FULL_FILLER - 1);
     assert_eq!(ai_plays(&s, STRIP), HELD);
 }
 

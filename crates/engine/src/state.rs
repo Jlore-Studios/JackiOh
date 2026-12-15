@@ -526,6 +526,12 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub contained: Option<ContainedUntil>,
+    /// R6554000: what a given Lucky or Unlucky cancelled off the face's opposite, by keyword (`"Lucky"`,
+    /// `"Unlucky"`), the given entry lowered beside it (`luck::settle`); R78's reset clears it with the given
+    /// keywords (R215).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub given_luck_cancelled: Option<IndexMap<String, i32>>,
 }
 
 /// R783004, R1040, R1044: what a face-down set Trap carries until revealed: `cloaked`, set turn, Echo (none
@@ -1939,6 +1945,11 @@ pub struct GameState {
         ts(as = "Option<IndexMap<String, crate::wire::MadeBy>>", optional)
     )]
     pub makers: IndexMap<String, crate::wire::MadeBy>,
+    /// R7053001: each held win's card, by `win_conditions::ClaimKey`, for `gameOver`'s `wonBy`. Presentation
+    /// only: unread by rules, unhashed, in no view, dropped by AI redaction.
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<IndexMap<String, String>>", optional))]
+    pub win_cards: IndexMap<String, String>,
     /// R3049000: the win-rate snapshot handed in (`win_rates::kept_for_game`), for M #50 and M+ #2
     /// (`win_rates::win_rates_of`), frozen so every pick reads one table; absent (D14), the catalog's frozen
     /// table (R1266000). Never in a view.
@@ -2982,6 +2993,7 @@ pub fn new_instance(state: &mut impl NextId, def_id: &str, owner: PlayerId, zone
         started_in: None,
         attack_this_turn: None,
         contained: None,
+        given_luck_cancelled: None,
     };
     *next_id += 1;
     // R3548002: a minted Warhero Token's worth starts at 0; R3538002: past versions ride along.
@@ -3112,6 +3124,7 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
         radiant_world: None,
         generators: IndexMap::new(),
         makers: IndexMap::new(),
+        win_cards: IndexMap::new(),
         win_rates: None,
         // R6369000: set before anything reads a pool under the game's hold (`kept_for_game` below).
         format: options.format,

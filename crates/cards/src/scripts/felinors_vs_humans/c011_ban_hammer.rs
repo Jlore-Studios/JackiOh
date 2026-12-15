@@ -1,6 +1,6 @@
 //! SPEC §8.14 FvH #11 Ban Hammer (R5235000).
 //! Keywords only: catalog data (§6.1). Equip (R1086) fuses it into the host (R102); in a zone of its own it
-//! is a plain Unit.
+//! is a Poisonous Unit.
 
 use jackioh_engine::prelude::*;
 

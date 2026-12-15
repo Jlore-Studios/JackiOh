@@ -201,9 +201,16 @@ fn land_grant(ctx: &mut EffectContext<'_>, unit: &mut CardInstance, keyword: &Ke
     match find_instance_mut(ctx.sink.state, &unit.id) {
         Some(live) => {
             grant_onto(live, keyword);
-            *unit = live.clone();
+            // R6554000: a given Lucky or Unlucky cancels the other at once.
+            crate::luck::settle(ctx.sink.state, &unit.id);
+            if let Some(live) = find_instance(ctx.sink.state, &unit.id) {
+                *unit = live.clone();
+            }
         }
-        None => grant_onto(unit, keyword),
+        None => {
+            grant_onto(unit, keyword);
+            crate::luck::settle_instance(ctx.sink.state, unit);
+        }
     }
     if animated {
         crate::animated::owe_animation(ctx.sink.state, &unit.id, was);

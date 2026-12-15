@@ -562,6 +562,46 @@ describe("offline", () => {
     expect(store.getSnapshot().status.state).toBe("offline");
     expect(store.getSnapshot().status.message).toBe(OFFLINE_MESSAGE);
   });
+
+  // docs/implicit-states.md X16
+  it("R256 offline, the status line follows the mirror's latest write: refused, then kept again, then refused", async () => {
+    const server = fakeServer();
+    const clock = manualClock();
+    const kept = memoryStorage();
+    let refusing = true;
+    const flaky: StorageLike = {
+      getItem: (key) => kept.getItem(key),
+      setItem: (key, value) => {
+        if (refusing) throw new Error("QuotaExceededError: the storage is full");
+        kept.setItem(key, value);
+      },
+      removeItem: (key) => {
+        kept.removeItem(key);
+      },
+    };
+    const store = open({
+      api: server.api,
+      clock,
+      storage: flaky,
+      server: response([savedDeck("d1", "Aggro", [fixtureCardId(1)], 1)]),
+    });
+    server.state.offline = true;
+    store.updateDeck("d1", { name: "Aggro v2" });
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+    expect(store.getSnapshot().status).toEqual({ state: "offline", message: OFFLINE_UNKEPT_MESSAGE });
+
+    // Room freed up: the next edit's mirror write is kept, and the line says so at once.
+    refusing = false;
+    store.updateDeck("d1", { name: "Aggro v3" });
+    expect(kept.data.get(mirrorKey(PROFILE)) ?? "").toContain("Aggro v3");
+    expect(store.getSnapshot().status).toEqual({ state: "offline", message: OFFLINE_MESSAGE });
+
+    // Full again: the edit after that is in memory alone.
+    refusing = true;
+    store.updateDeck("d1", { name: "Aggro v4" });
+    expect(store.getSnapshot().status).toEqual({ state: "offline", message: OFFLINE_UNKEPT_MESSAGE });
+    expect(kept.data.get(mirrorKey(PROFILE)) ?? "").not.toContain("Aggro v4");
+  });
 });
 
 // The merge
@@ -1608,14 +1648,14 @@ describe("the catalog a deck was last saved under (R2097000)", () => {
   });
 });
 
-describe("a stale catalog (#7340)", () => {
+describe("R7340000 a stale catalog (#7340)", () => {
   const PATCH_VERSION = "patch-2-catalog";
 
   function staleServer(decks: SavedDeck[] = [], trios: SavedTrio[] = []): DecksResponse {
     return { ...response(decks, trios), catalogVersion: PATCH_VERSION };
   }
 
-  it("#7340 a server version newer than the client's marks the store stale before any save", async () => {
+  it("R7340000 a server version newer than the client's marks the store stale before any save", async () => {
     const server = fakeServer();
     const clock = manualClock();
     const storage = memoryStorage();
@@ -1633,7 +1673,7 @@ describe("a stale catalog (#7340)", () => {
     expect(parseMirror(storage.getItem(mirrorKey(PROFILE)))?.decks.map((entry) => entry.item.id)).toContain(id);
   });
 
-  it("#7340 a per-item 409 update_required marks the store stale and schedules no retry", async () => {
+  it("R7340000 a per-item 409 update_required marks the store stale and schedules no retry", async () => {
     const server = fakeServer();
     const clock = manualClock();
     const initial = response([savedDeck("d1", "Aggro", [], 1)]);
@@ -1656,7 +1696,7 @@ describe("a stale catalog (#7340)", () => {
     expect(clock.pending(), "a stale store schedules no retry").toBe(0);
   });
 
-  it("#7340 a whole-request 409 update_required marks the store stale instead of transient", async () => {
+  it("R7340000 a whole-request 409 update_required marks the store stale instead of transient", async () => {
     const server = fakeServer();
     const clock = manualClock();
     const message = "Update required.";
@@ -1677,7 +1717,7 @@ describe("a stale catalog (#7340)", () => {
     expect(store.getSnapshot().staleCatalog).toBe(true);
   });
 
-  it("#7340 other 409s still refuse without a reload prompt", async () => {
+  it("R7340000 other 409s still refuse without a reload prompt", async () => {
     const server = fakeServer();
     const clock = manualClock();
     const store = open({ api: server.api, clock });

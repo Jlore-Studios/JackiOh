@@ -21,6 +21,7 @@ import { paths } from "../net/navigate.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { REDUCED_MOTION_QUERY } from "../settings/motion.ts";
 import { setReducedMotion } from "../test/setup.ts";
+import { expectSkeleton } from "../test/skeleton.ts";
 import { seeded } from "../test/random.ts";
 import { PLAYER_STATS_KEY, PLAYER_STATS_VERSION, ROTATION_INTERVAL_MS, ROTATION_MIN_GAMES, ROTATION_SWAP_MS } from "../stats/config.ts";
 import { dropPlayerStatsCache } from "../stats/store.ts";
@@ -279,24 +280,43 @@ describe("B37 the corner slot", () => {
     expect(screen.queryByTestId(devButtonTestid.button)).toBeNull();
   });
 
-  it("B37 loading: the slot holds nothing while /api/auth/me is unanswered", async () => {
+  it("R7482000 while /api/auth/me is unanswered the slot holds Account's skeleton, its words a status line, until the slow notice offers Account", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     signIn();
     serve("hang");
     render(<LandingRoute />);
 
     expect(landing()).toHaveAttribute("data-account", "loading");
+    const status = screen.getByTestId(landingTestid.accountLoading);
+    expect(status).toHaveTextContent("Checking your account…");
+    expectSkeleton(status, "control");
+    const skeleton = status.closest(".skeleton");
+    expect(skeleton?.parentElement).toHaveClass("landing-corner");
+    expect(skeleton?.querySelector(".skeleton__control > .skeleton__word")).toHaveTextContent("Account");
     await act(async () => {
       await vi.advanceTimersByTimeAsync(GATE_SLOW_NOTICE_SECONDS * 1000 - 1);
     });
     expect(screen.queryByTestId(landingTestid.signIn)).toBeNull();
     expect(screen.queryByTestId(landingTestid.account)).toBeNull();
+    expect(screen.getByTestId(landingTestid.accountLoading)).toBeInTheDocument();
     expect(landing()).toHaveAttribute("data-account", "loading");
-    // Until the slow notice: then the session this device holds is offered its link.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1);
     });
     expect(screen.getByTestId(landingTestid.account)).toBeInTheDocument();
+    expect(screen.queryByTestId(landingTestid.accountLoading)).toBeNull();
+  });
+
+  it("R7482000 the answer puts Account where its skeleton stood, first in the corner", async () => {
+    signIn();
+    render(<LandingRoute />);
+    const corner = landing().querySelector(".landing-corner");
+    const skeleton = screen.getByTestId(landingTestid.accountLoading).closest(".skeleton");
+    expect(corner?.firstElementChild).toBe(skeleton);
+
+    const account = await screen.findByTestId(landingTestid.account, undefined, SLOW);
+    expect(corner?.firstElementChild).toBe(account);
+    expect(screen.queryByTestId(landingTestid.accountLoading)).toBeNull();
   });
 
   it("B37 a token the server refuses is anonymous: the slot offers landing-sign-in", async () => {

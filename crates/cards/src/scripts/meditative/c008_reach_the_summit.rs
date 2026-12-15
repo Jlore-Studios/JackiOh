@@ -4,7 +4,8 @@
 //! on draw not, R2179002; countered plays never), and the count rides the card through every zone. A copy
 //! starts at 0 (R57), making it Radiant keeps the level (R840). Each play gains only its own level's line
 //! (R841). The cost is a computed `cost` hook (R55) with R65's modifiers on top (R842). Ascent 1's target is
-//! a resolution prompt over any Unit or hero (§10.6, R81), random under a random cast (R843).
+//! a resolution prompt over any Unit or hero (§10.6, R81), random under a random cast (R843). Ascent 10's
+//! win names it on `gameOver` (R7053001).
 
 use jackioh_engine::prelude::*;
 
@@ -467,6 +468,26 @@ mod tests {
             s.play(SUMMIT, json!({}));
             let result = s.state().result.expect("the game ends");
             assert_eq!(result.winner, Winner::P2);
+        }
+
+        /// R7053001: the last `gameOver`'s `wonBy`.
+        fn won_by(events: &[GameEvent]) -> Option<String> {
+            events.iter().rev().find_map(|event| match event {
+                GameEvent::GameOver { won_by, .. } => Some(won_by.clone()),
+                _ => None,
+            })?
+        }
+
+        #[test]
+        fn r7053001_its_win_names_it() {
+            crate::register_all();
+            let mut s = board(BoardOptions { times_played: Some(10), ..Default::default() });
+            s.state_mut().players.p1.mana.current = 10;
+            s.play(SUMMIT, json!({}));
+            let result = s.state().result.expect("Ascent 10 wins");
+            assert_eq!(result.winner, Winner::P1);
+            assert_eq!(result.reason, GameOverReason::WonByEffect);
+            assert_eq!(won_by(s.events()).as_deref(), Some(ID));
         }
 
         #[test]

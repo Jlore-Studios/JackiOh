@@ -3,12 +3,18 @@
 // accepts the challenge from the bell, landing on the board; and a friend request from seat two is accepted
 // from the bell at every one of `MENU_SIZES`, each shooting the open inbox for the pull request
 // (`3729-inbox-<size>.png`; a whole shot wants a window larger than the size, `E2E_WINDOW_SIZE` in e2e/README.md).
+// R109 (#7457): every size reloads a menu as its seat one, about 20 requests each, and the shard's spec before
+// this one (47) spends the same accounts' minutes, so the sizes take turns between two pairs, and each test names
+// any refusal (support/refusals.ts). The browser is seat one, and p1 is already the busiest account before this spec
+// (42 and 53 run as p1 and p2 just ahead of it, 275 of 300 spent when the three had run, measured), so p1 is the
+// pair's seat two, which only calls the API, and p2 and p4 are the browsers.
 // Networked: it needs `E2E=1 cargo run --release -p jackioh-server`. Daily only, as every spec outside
 // scripts/shard-specs.mjs's SMOKE.
 
 import { inboxTestid } from "../../../apps/web/src/inbox/testids.ts";
 import { PRESENCE_HEARTBEAT_MS, SOCIAL_POLL_MS } from "../../../apps/web/src/wire/serverConfig.ts";
 import { MENU_SIZES, accounts, apiUrl, bearerHeaders, routes, timeouts, type E2EAccount } from "../../support/config.ts";
+import { expectNoRefusal, watchRefusals } from "../../support/refusals.ts";
 import { heroId, ts } from "../../support/testids.ts";
 import { challengeToastTestid, friendsTestid } from "../../../apps/web/src/together/testids.ts";
 
@@ -24,6 +30,8 @@ type FriendsBody = { friends: PlayerRef[]; incoming: RequestBody[]; outgoing: Re
 type ChallengeBody = { challengeId: string; from: PlayerRef; to: PlayerRef; roomCode: string };
 type ChallengesBody = { incoming: ChallengeBody[]; outgoing: ChallengeBody[] };
 type MeBody = { profile: { id: string }; username?: { name: string } };
+/** Two seats: seat two sends, seat one's browser answers. The ids and seat one's name are read in `before`. */
+type Pair = { one: () => E2EAccount; two: () => E2EAccount; oneId: string; oneName: string; twoId: string };
 
 function me(account: E2EAccount): Cypress.Chainable<MeBody> {
   return cy.request<MeBody>({ method: "GET", url: apiUrl("/api/auth/me"), headers: bearerHeaders(account.token) }).its("body");
@@ -77,106 +85,125 @@ function openInbox(): void {
 }
 
 describe("57 — the inbox (issue #3729)", () => {
-  const one = accounts.p1;
-  const two = accounts.p2;
-  let oneId = "";
-  let oneName = "";
-  let twoId = "";
+  const pairs: Pair[] = [
+    { one: accounts.p2, two: accounts.p1, oneId: "", oneName: "", twoId: "" },
+    { one: accounts.p4, two: accounts.p3, oneId: "", oneName: "", twoId: "" },
+  ];
+  /** The pair test `index` uses: the challenge from the first, then the sizes in turn from the second and the first, four loads each. */
+  const pairAt = (index: number): Pair => {
+    const pair = pairs[index % pairs.length];
+    if (pair === undefined) throw new Error(`no pair for test ${String(index)}`);
+    return pair;
+  };
 
   before(() => {
-    cy.freeAccount(one());
-    cy.freeAccount(two());
-    me(one()).then((body) => {
-      oneId = body.profile.id;
-      oneName = body.username?.name ?? "";
-    });
-    me(two()).then((body) => {
-      twoId = body.profile.id;
-    });
+    for (const pair of pairs) {
+      cy.freeAccount(pair.one());
+      cy.freeAccount(pair.two());
+      me(pair.one()).then((body) => {
+        pair.oneId = body.profile.id;
+        pair.oneName = body.username?.name ?? "";
+      });
+      me(pair.two()).then((body) => {
+        pair.twoId = body.profile.id;
+      });
+    }
   });
 
   beforeEach(() => {
-    cy.then(() => {
-      expect(oneName, "R1435: seat one has a username to be found by").to.not.eq("");
-      separate(one(), twoId, two(), oneId);
-    });
+    watchRefusals();
   });
+
+  /** Clears whatever an earlier run left between the pair's seats, then yields the pair. */
+  function begin(pair: Pair): Cypress.Chainable<Pair> {
+    return cy
+      .then(() => {
+        expect(pair.oneName, "R1435: seat one has a username to be found by").to.not.eq("");
+        separate(pair.one(), pair.twoId, pair.two(), pair.oneId);
+      })
+      .then(() => pair);
+  }
 
   it("R3729002 a challenge is accepted from the inbox after its toast has been sent away", () => {
     let roomCode = "";
     let matchId = "";
-
-    // Friends first: a challenge is for a friend (B48), and seat one's browser sends the heartbeat.
-    cy.request({ method: "POST", url: apiUrl("/api/friends/requests"), headers: bearerHeaders(two().token), body: { username: oneName } })
-      .its("status")
-      .should("eq", 201);
-    friendsOf(one()).then((body) => {
-      const request = body.incoming.find((got) => got.from.profileId === twoId);
-      expect(request, "the request reached seat one").to.not.eq(undefined);
-      cy.request({ method: "POST", url: apiUrl(`/api/friends/requests/${request?.requestId ?? ""}/accept`), headers: bearerHeaders(one().token) })
-        .its("status")
-        .should("eq", 200);
-    });
-    cy.visitAs(one(), routes.collection());
-    cy.get(ts(friendsTestid.button), { timeout: FRIENDS_TIMEOUT_MS }).should("be.visible");
-    cy.request({ method: "POST", url: apiUrl("/api/presence"), headers: bearerHeaders(one().token) }).its("status").should("eq", 204);
-
-    cy.then(() => {
-      cy.request<{ challengeId: string; roomCode: string }>({
-        method: "POST",
-        url: apiUrl("/api/challenges"),
-        headers: bearerHeaders(two().token),
-        body: { mode: "random", friendId: oneId },
-      }).then((created) => {
-        expect(created.status, "B48: a challenge to an online, idle friend").to.eq(201);
-        roomCode = created.body.roomCode;
-      });
-    });
-
-    // The toast pops on Collection; Later sends it away, and the challenge is still waiting in the inbox.
-    cy.then(() => {
-      cy.get(`${ts(challengeToastTestid.toast)}[data-room-code="${roomCode}"]`, { timeout: SOCIAL_TIMEOUT_MS }).within(() => {
-        cy.get(ts(challengeToastTestid.later)).click();
-      });
-      cy.get(`${ts(challengeToastTestid.toast)}[data-room-code="${roomCode}"]`).should("not.exist");
-    });
-    cy.location("pathname").should("eq", routes.collection());
-    openInbox();
-    cy.get(rows("challenge"), { timeout: timeouts.view }).should("have.length", 1).within(() => {
-      cy.get(ts(inboxTestid.left)).should("be.visible");
-      cy.get(ts(inboxTestid.accept)).should("not.be.disabled").click();
-    });
-    cy.location("pathname", { timeout: timeouts.view })
-      .should("match", MATCH_PATH)
-      .then((pathname) => {
-        matchId = MATCH_PATH.exec(pathname)?.[1] ?? "";
-        expect(matchId, "the match the accepted challenge made").to.not.eq("");
-      });
-    cy.get(ts(heroId("you")), { timeout: timeouts.view }).should("be.visible");
-    cy.then(() => {
-      cy.concedeAs(one(), matchId);
-    });
-  });
-
-  for (const size of MENU_SIZES) {
-    it(`R3729002 a friend request is accepted from the inbox at ${size.label}`, () => {
-      cy.viewport(size.width, size.height);
+    begin(pairAt(0)).then(({ one, two, oneId, oneName, twoId }) => {
+      // Friends first: a challenge is for a friend (B48), and seat one's browser sends the heartbeat.
       cy.request({ method: "POST", url: apiUrl("/api/friends/requests"), headers: bearerHeaders(two().token), body: { username: oneName } })
         .its("status")
         .should("eq", 201);
-      cy.visitAs(one(), routes.collection());
-      openInbox();
-      cy.get(rows("request"), { timeout: SOCIAL_TIMEOUT_MS }).should("have.length", 1);
-      cy.screenshot(`3729-inbox-${size.label}`, { capture: "viewport", overwrite: true });
-      cy.get(rows("request")).within(() => {
-        cy.get(ts(inboxTestid.accept)).click();
+      friendsOf(one()).then((body) => {
+        const request = body.incoming.find((got) => got.from.profileId === twoId);
+        expect(request, "the request reached seat one").to.not.eq(undefined);
+        cy.request({ method: "POST", url: apiUrl(`/api/friends/requests/${request?.requestId ?? ""}/accept`), headers: bearerHeaders(one().token) })
+          .its("status")
+          .should("eq", 200);
       });
-      cy.get(rows("request"), { timeout: timeouts.view }).should("not.exist");
-      friendsOf(one())
-        .its("friends")
-        .should((friends: PlayerRef[]) => {
-          expect(friends.map((friend) => friend.profileId), "the accepted request made seat two a friend").to.include(twoId);
+      cy.visitAs(one(), routes.collection());
+      cy.get(ts(friendsTestid.button), { timeout: FRIENDS_TIMEOUT_MS }).should("be.visible");
+      cy.request({ method: "POST", url: apiUrl("/api/presence"), headers: bearerHeaders(one().token) }).its("status").should("eq", 204);
+
+      cy.then(() => {
+        cy.request<{ challengeId: string; roomCode: string }>({
+          method: "POST",
+          url: apiUrl("/api/challenges"),
+          headers: bearerHeaders(two().token),
+          body: { mode: "random", friendId: oneId },
+        }).then((created) => {
+          expect(created.status, "B48: a challenge to an online, idle friend").to.eq(201);
+          roomCode = created.body.roomCode;
         });
+      });
+
+      // The toast pops on Collection; Later sends it away, and the challenge is still waiting in the inbox.
+      cy.then(() => {
+        cy.get(`${ts(challengeToastTestid.toast)}[data-room-code="${roomCode}"]`, { timeout: SOCIAL_TIMEOUT_MS }).within(() => {
+          cy.get(ts(challengeToastTestid.later)).click();
+        });
+        cy.get(`${ts(challengeToastTestid.toast)}[data-room-code="${roomCode}"]`).should("not.exist");
+      });
+      cy.location("pathname").should("eq", routes.collection());
+      openInbox();
+      cy.get(rows("challenge"), { timeout: timeouts.view }).should("have.length", 1).within(() => {
+        cy.get(ts(inboxTestid.left)).should("be.visible");
+        cy.get(ts(inboxTestid.accept)).should("not.be.disabled").click();
+      });
+      cy.location("pathname", { timeout: timeouts.view })
+        .should("match", MATCH_PATH)
+        .then((pathname) => {
+          matchId = MATCH_PATH.exec(pathname)?.[1] ?? "";
+          expect(matchId, "the match the accepted challenge made").to.not.eq("");
+        });
+      cy.get(ts(heroId("you")), { timeout: timeouts.view }).should("be.visible");
+      cy.then(() => {
+        cy.concedeAs(one(), matchId);
+      });
+      expectNoRefusal();
     });
-  }
+  });
+
+  MENU_SIZES.forEach((size, index) => {
+    it(`R3729002 a friend request is accepted from the inbox at ${size.label}`, () => {
+      begin(pairAt(index + 1)).then(({ one, two, oneName, twoId }) => {
+        cy.viewport(size.width, size.height);
+        cy.request({ method: "POST", url: apiUrl("/api/friends/requests"), headers: bearerHeaders(two().token), body: { username: oneName } })
+          .its("status")
+          .should("eq", 201);
+        cy.visitAs(one(), routes.collection());
+        openInbox();
+        cy.get(rows("request"), { timeout: SOCIAL_TIMEOUT_MS }).should("have.length", 1);
+        cy.screenshot(`3729-inbox-${size.label}`, { capture: "viewport", overwrite: true });
+        cy.get(rows("request")).within(() => {
+          cy.get(ts(inboxTestid.accept)).click();
+        });
+        cy.get(rows("request"), { timeout: timeouts.view }).should("not.exist");
+        friendsOf(one())
+          .its("friends")
+          .should((friends: PlayerRef[]) => {
+            expect(friends.map((friend) => friend.profileId), "the accepted request made seat two a friend").to.include(twoId);
+          });
+        expectNoRefusal();
+      });
+    });
+  });
 });

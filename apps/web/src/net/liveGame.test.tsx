@@ -19,12 +19,14 @@ import type { MeResponse } from "./api.ts";
 import { callWithRenewal, type Account } from "./gate.ts";
 import {
   MATCH_FOUND_STATUS,
+  QUEUE_FORMAT_KEY,
   QUEUE_SINCE_KEY,
   QUEUE_STORAGE_KEY,
   bannerGameOf,
   forgetQueued,
   liveGameOf,
   readQueued,
+  readQueuedFormat,
   readQueuedSince,
   rememberQueued,
   useLiveGame,
@@ -308,6 +310,26 @@ describe("R765 the queue this tab joined", () => {
     expect(readQueuedSince()).toBeNull();
     expect(window.sessionStorage.getItem(QUEUE_SINCE_KEY)).toBeNull();
     expect(readQueued()).toBeNull();
+  });
+
+  // docs/implicit-states.md L18 and Not states: the Format pick is kept and cleared with the mode; a queue kept
+  // before #6699, or a pick that is not one, reads "all".
+  it("R6371000 the format a tab queued in is written with the mode and cleared with it; none kept reads all", () => {
+    rememberQueued("random", 1_700_000_000_000, "random");
+    expect(readQueuedFormat()).toBe("random");
+    expect(window.sessionStorage.getItem(QUEUE_FORMAT_KEY)).toBe("random");
+    expect(window.localStorage.getItem(QUEUE_FORMAT_KEY), "never shared with other tabs").toBeNull();
+    forgetQueued();
+    expect(window.sessionStorage.getItem(QUEUE_FORMAT_KEY)).toBeNull();
+    expect(readQueuedFormat()).toBe("all");
+
+    // A queue kept before the pick: the mode and the moment, no format.
+    window.sessionStorage.setItem(QUEUE_STORAGE_KEY, "random");
+    window.sessionStorage.setItem(QUEUE_SINCE_KEY, "42");
+    expect(readQueued()).toBe("random");
+    expect(readQueuedFormat()).toBe("all");
+    window.sessionStorage.setItem(QUEUE_FORMAT_KEY, "no-such-format");
+    expect(readQueuedFormat()).toBe("all");
   });
 
   it("R3729001 a missing or malformed moment reads as none", () => {

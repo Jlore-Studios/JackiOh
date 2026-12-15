@@ -251,10 +251,15 @@ describe("tell, with a token and a Resend key", () => {
   it("opens one issue and sends one email, with the server's title, labels and key", async () => {
     await tell(SETTINGS, ALERT);
 
-    expect(network.calls).toHaveLength(3);
+    expect(network.calls).toHaveLength(4);
+    const [user] = network.to("user");
+    expect(user?.method).toBe("GET");
+    expect(user?.url.href).toBe("https://api.github.com/user");
     const [search] = network.to("search");
     expect(search?.method).toBe("GET");
-    expect(search?.url.searchParams.get("q")).toBe(`repo:${ALERT_REPO} is:issue is:open in:title "${TITLE}"`);
+    expect(search?.url.searchParams.get("q")).toBe(
+      `repo:${ALERT_REPO} is:issue is:open in:title "${TITLE}" author:${FakeNetwork.TOKEN_LOGIN}`,
+    );
     expect(search?.url.searchParams.get("per_page")).toBe("10");
 
     const [create] = network.to("create");
@@ -284,7 +289,7 @@ describe("tell, with a token and a Resend key", () => {
 
     await tell(SETTINGS, ALERT);
 
-    for (const call of [...network.to("search"), ...network.to("create")]) {
+    for (const call of [...network.to("user"), ...network.to("search"), ...network.to("create")]) {
       expect(call.headers.authorization).toBe("Bearer ghp_token");
       expect(call.headers["user-agent"]).toBe(ALERT_USER_AGENT);
       expect(call.headers.accept).toBe("application/vnd.github+json");
@@ -292,7 +297,8 @@ describe("tell, with a token and a Resend key", () => {
     }
     expect(network.to("create")[0]?.headers["content-type"]).toBe("application/json");
     expect(network.to("search")[0]?.headers["content-type"]).toBeUndefined();
-    expect(timeout).toHaveBeenCalledTimes(3);
+    expect(network.to("user")[0]?.headers["content-type"]).toBeUndefined();
+    expect(timeout).toHaveBeenCalledTimes(4);
     expect(timeout).toHaveBeenCalledWith(ALERT_TIMEOUT_MS);
   });
 
@@ -306,11 +312,8 @@ describe("tell, with a token and a Resend key", () => {
     expect(printed).not.toContain("owner@example.com");
   });
 
-  it("comments, and sends no email, on the open issue with exactly the title", async () => {
-    network.openIssues = [
-      { number: 9, title: `${TITLE} (older)`, html_url: "https://github.com/x/9" },
-      { number: 7, title: TITLE, html_url: "https://github.com/x/7" },
-    ];
+  it("comments, and sends no email, on the token's own open issue with exactly the title", async () => {
+    network.openIssues = [FakeNetwork.ownIssue(9, `${TITLE} (older)`), FakeNetwork.ownIssue(7, TITLE)];
 
     await tell(SETTINGS, ALERT);
 
@@ -322,14 +325,14 @@ describe("tell, with a token and a Resend key", () => {
   });
 
   it("logs the comment it filed, with the issue's address, or none when GitHub sends none", async () => {
-    network.openIssues = [{ number: 7, title: TITLE, html_url: "https://github.com/x/7" }];
+    network.openIssues = [FakeNetwork.ownIssue(7, TITLE)];
 
     await tell(SETTINGS, ALERT);
 
     expect(logs.info).toHaveBeenCalledWith("alert.filed", { kind: "commented", url: "https://github.com/x/7" });
 
     logs.info.mockClear();
-    network.openIssues = [{ number: 7, title: TITLE } as never];
+    network.openIssues = [{ number: 7, title: TITLE, user: { login: FakeNetwork.TOKEN_LOGIN } } as never];
 
     await tell(SETTINGS, ALERT);
 
@@ -363,13 +366,61 @@ describe("tell, with a token and a Resend key", () => {
   });
 
   it("ignores an issue whose title only holds the words, and opens a new one", async () => {
-    network.openIssues = [{ number: 9, title: `Re: ${TITLE}`, html_url: "https://github.com/x/9" }];
+    network.openIssues = [FakeNetwork.ownIssue(9, `Re: ${TITLE}`)];
 
     await tell(SETTINGS, ALERT);
 
     expect(network.to("comment")).toHaveLength(0);
     expect(network.to("create")).toHaveLength(1);
     expect(network.to("email")).toHaveLength(1);
+  });
+
+  it("ignores another account's open issue with exactly the title: opens its own and emails", async () => {
+    network.openIssues = [
+      { number: 7, title: TITLE, html_url: "https://github.com/x/7", user: { login: "someone-else" } },
+      { number: 8, title: TITLE, html_url: "https://github.com/x/8" },
+      { number: 9, title: TITLE, html_url: "https://github.com/x/9", user: "alerts-account" } as never,
+    ];
+
+    await tell(SETTINGS, ALERT);
+
+    expect(network.to("comment")).toHaveLength(0);
+    expect(network.to("create")).toHaveLength(1);
+    const [email] = network.to("email");
+    expect(email?.headers["idempotency-key"]).toBe(`jackioh-alert/${SITE}/server.unreachable/${FakeNetwork.issueUrl(1)}`);
+    expect(email?.body?.text).toContain(`Issue: ${FakeNetwork.issueUrl(1)}`);
+    expect(logs.info).toHaveBeenCalledWith("alert.filed", { kind: "opened", url: FakeNetwork.issueUrl(1) });
+  });
+
+  it("comments on the token's own issue, passing another account's with the same title", async () => {
+    network.openIssues = [
+      { number: 7, title: TITLE, html_url: "https://github.com/x/7", user: { login: "someone-else" } },
+      FakeNetwork.ownIssue(5, TITLE),
+    ];
+
+    await tell(SETTINGS, ALERT);
+
+    expect(network.to("comment").map((call) => call.url.pathname)).toEqual(["/repos/Jlore-Studios/JackiOh/issues/5/comments"]);
+    expect(network.to("create")).toHaveLength(0);
+    expect(network.to("email")).toHaveLength(0);
+  });
+
+  it.each([
+    ["an error", 401, { message: "Bad credentials" }, "GitHub answered 401"],
+    ["no login", 200, { id: 1 }, "GitHub answered no login for the token"],
+    ["an empty login", 200, { login: "" }, "GitHub answered no login for the token"],
+    ["no record", 200, null, "GitHub answered no login for the token"],
+  ])("falls back to the day's email, searching nothing, when GitHub answers the token's user with %s", async (_, status, user, message) => {
+    network.status.user = status;
+    network.user = user;
+
+    await tell(SETTINGS, ALERT);
+
+    expect(logs.error).toHaveBeenCalledWith("alert.issue.failed", message);
+    expect(network.to("search")).toHaveLength(0);
+    expect(network.to("create")).toHaveLength(0);
+    expect(network.to("comment")).toHaveLength(0);
+    expect(network.to("email")[0]?.headers["idempotency-key"]).toBe(`jackioh-alert/${SITE}/server.unreachable/2026-11-15`);
   });
 
   it("falls back to the day's email when GitHub answers an error, and never throws", async () => {
@@ -393,7 +444,7 @@ describe("tell, with a token and a Resend key", () => {
   });
 
   it("falls back when the comment fails: the notice goes by email too", async () => {
-    network.openIssues = [{ number: 7, title: TITLE, html_url: "https://github.com/x/7" }];
+    network.openIssues = [FakeNetwork.ownIssue(7, TITLE)];
     network.status.comment = 500;
 
     await tell(SETTINGS, ALERT);
@@ -403,7 +454,7 @@ describe("tell, with a token and a Resend key", () => {
   });
 
   it("falls back when GitHub's open issue has no number", async () => {
-    network.openIssues = [{ title: TITLE, html_url: "https://github.com/x/7" } as never];
+    network.openIssues = [{ title: TITLE, html_url: "https://github.com/x/7", user: { login: FakeNetwork.TOKEN_LOGIN } } as never];
 
     await tell(SETTINGS, ALERT);
 
@@ -464,6 +515,7 @@ describe("tell, with one way to tell", () => {
   it("emails alone with no token, the day's key and a line saying no issue", async () => {
     await tell({ ...SETTINGS, CREATE_ISSUES_TOKEN: undefined }, ALERT);
 
+    expect(network.to("user")).toHaveLength(0);
     expect(network.to("search")).toHaveLength(0);
     expect(network.to("create")).toHaveLength(0);
     const [email] = network.to("email");

@@ -1,16 +1,19 @@
-//! SPEC §8.13 IA #177 Predictive Text (R4577000, R4592000).
+//! SPEC §8.13 IA #177 Predictive Text (R4577000, R4592000, R7239000).
 
 use jackioh_engine::effects::{ForEachCardArgs, draw, for_each_card};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-177";
 
+const DRAW: i32 = 2;
+const RADIANT_DRAW: i32 = 3;
+
 fn predictive_text(radiant: bool) -> Script {
-    let count = if radiant { 3 } else { 2 };
+    let printed = if radiant { RADIANT_DRAW } else { DRAW };
     Script {
-        cry: Some(hook(move |_ctx| {
+        cry: Some(hook(move |ctx| {
             vec![
-                draw(json_as(json!({ "count": count }))),
+                draw(json_as(json!({ "count": param_or(&*ctx, "draw", printed) }))),
                 for_each_card(ForEachCardArgs {
                     cards: Arc::new(|each: &mut EffectContext<'_>| {
                         let opp = opponent_of(each.controller);
@@ -86,5 +89,13 @@ mod tests {
             s.play(ID, json!({}));
             assert_eq!(s.hand(P1).len(), 4);
         }
+    }
+
+    #[test]
+    fn r7239000_a_buffed_predictive_text_draws_three() {
+        let mut s = board(false, 3);
+        step_param(s.card_mut(ID), "draw", 1);
+        s.play(ID, json!({}));
+        assert_eq!(s.hand(P1).len(), 3);
     }
 }

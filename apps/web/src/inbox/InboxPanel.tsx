@@ -13,6 +13,7 @@
 
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 
+import { TryAgainButton } from "../auth/AccountError.tsx";
 import Username from "../auth/Username.tsx";
 import { isUrgent, perMoveRowText } from "../daily/order.ts";
 import { moveLine } from "../daily/DailyClockPill.tsx";
@@ -23,7 +24,7 @@ import { getLocale, t, useLocale } from "../i18n/i18n.ts";
 import { declineDailyChallenge } from "../net/daily.ts";
 import { attempt, messageOf } from "../net/errors.ts";
 import { getDecks, joinRoom } from "../net/api.ts";
-import { withSession } from "../net/gate.ts";
+import { readFailureOf, withSession, type ReadFailure } from "../net/gate.ts";
 import { leaveFirst, navigate, paths } from "../net/navigate.ts";
 import { lobbyLinkPath } from "../net/roomLink.ts";
 import { acceptFriendRequest, declineChallenge, declineFriendRequest } from "../net/social.ts";
@@ -74,11 +75,16 @@ function ChallengeRow({
   item,
   now,
   saved,
+  decksFailure,
+  onRetryDecks,
   panel,
 }: {
   item: Item<"challenge">;
   now: number;
   saved: SavedPicks | "failed" | null;
+  /** Why the decks would not read, while `saved` is `"failed"`. */
+  decksFailure: ReadFailure | null;
+  onRetryDecks: () => void;
   panel: Answering;
 }): ReactElement {
   const { challenge } = item;
@@ -99,6 +105,11 @@ function ChallengeRow({
           </span>
         ) : null}
         {challenge.mode !== "random" && saved === null ? <span className="inbox-row__meta">{t("Loading your decks…")}</span> : null}
+        {challenge.mode !== "random" && saved === "failed" && decksFailure !== null ? (
+          <span className="inbox-row__meta" data-testid={inboxTestid.decksFailed} role="alert">
+            {t("Your decks could not be loaded: {message}", { message: t(decksFailure.message) })}
+          </span>
+        ) : null}
       </span>
       <span className="together-row__actions">
         {choice === null ? null : (
@@ -124,6 +135,9 @@ function ChallengeRow({
             {t("Accept")}
           </button>
         )}
+        {challenge.mode !== "random" && saved === "failed" && decksFailure !== null ? (
+          <TryAgainButton retryAfterMs={decksFailure.retryAfterMs} onRetry={onRetryDecks} testId={inboxTestid.decksRetry} />
+        ) : null}
         {lobby ? (
           <button
             type="button"
@@ -381,6 +395,8 @@ export function InboxPanel({ id, items, now, status, onClose }: InboxPanelProps)
   const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
   /** The player's decks and trios, read once a Best of 1 or Conquest challenge is listed; null until read. */
   const [saved, setSaved] = useState<SavedPicks | "failed" | null>(null);
+  /** Why the decks would not read, with any rate-limit wait: the rows' notice while `saved` is `"failed"`. */
+  const [decksFailure, setDecksFailure] = useState<ReadFailure | null>(null);
 
   const shown = items.filter((item) => !gone.has(item.key));
   const needsDecks = shown.some((item) => item.kind === "challenge" && item.challenge.mode !== "random");
@@ -402,14 +418,22 @@ export function InboxPanel({ id, items, now, status, onClose }: InboxPanelProps)
       (answer) => {
         if (!canceled) setSaved({ decks: answer.decks, trios: answer.trios });
       },
-      () => {
-        if (!canceled) setSaved("failed");
+      (cause: unknown) => {
+        if (canceled) return;
+        setDecksFailure(readFailureOf(cause));
+        setSaved("failed");
       },
     );
     return () => {
       canceled = true;
     };
   }, [needsDecks, saved]);
+
+  /** R3729002: Try again on a challenge row reads the decks once more (the effect above re-fires on null); the lists' own retry is `UncheckedNotice`'s. */
+  const retryDecks = (): void => {
+    setSaved(null);
+    setDecksFailure(null);
+  };
 
   const answer = (key: string, work: () => Promise<unknown>): void => {
     if (busy !== null) return;
@@ -457,7 +481,7 @@ export function InboxPanel({ id, items, now, status, onClose }: InboxPanelProps)
           {shown.map((item) => {
             switch (item.kind) {
               case "challenge":
-                return <ChallengeRow key={item.key} item={item} now={now} saved={saved} panel={panel} />;
+                return <ChallengeRow key={item.key} item={item} now={now} saved={saved} decksFailure={decksFailure} onRetryDecks={retryDecks} panel={panel} />;
               case "invite":
                 return <InviteRow key={item.key} item={item} onClose={onClose} />;
               case "dailyMove":

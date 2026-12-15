@@ -344,8 +344,7 @@ fn flies_out_of_reach(auras: &AuraTable<'_>, attacker: &CardInstance, defender: 
     !auras.unit_has(attacker, KeywordKind::Flying) && !auras.unit_has(attacker, KeywordKind::Ranged)
 }
 
-/// R783002, R783003: the defender's half of `flies_out_of_reach`: Flying and not in Defense Position, so only a
-/// Flying or Ranged attacker reaches it (the scorer's Charge body reads it too).
+/// R783002, R783003: the defender's half of `flies_out_of_reach`: Flying and not in Defense Position.
 pub(crate) fn flies_aloft(auras: &AuraTable<'_>, defender: &CardInstance) -> bool {
     let view = auras.unit_view(defender);
     has_keyword(&view.keywords, KeywordKind::Flying) && view.position != Position::Def

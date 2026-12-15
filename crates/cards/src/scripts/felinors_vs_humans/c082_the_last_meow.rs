@@ -1,7 +1,7 @@
 //! SPEC §8.14 FvH #82 The Last Meow (R1, R63, R1136000, R1837000, R3539002, R5238009, R5260000, R5482000, R767000,
 //! R5888002, R5720001, R5382000, R6510008).
 //! Terminus is a family tag (R1837000). In order: `exile_hand` and `exile_board` of its caster (R3539002);
-//! `fill_board` with M #94, every unit zone, a Locked one included (R1136000), Radiant on Radiant, no Cry
+//! `fill_board` with FvH #82.1, every unit zone, a Locked one included (R1136000), Radiant on Radiant, no Cry
 //! (R1); then `watch_deaths` on Felinor (R5238009), run after each Felinor death's state check, so a dying
 //! Shrinking Felinor's own Death has summoned its smaller self first. R5260000: when the dead card was a
 //! Shrinking Felinor its caster controlled as it died and the caster then controls none, the caster loses
@@ -13,7 +13,7 @@
 //! `script_before_5888` keeps the printed 9/9 and 18/18 bodies (R767000). R5720001: a deck card counts as its
 //! owner knows it (`known_as`, R311, R312), so the cost shows nothing of the deck its owner cannot see;
 //! `script_kept_5720` read every deck card as it is (R767000). R6510008: it fills with FvH #82.1, and the
-//! last-one watch counts it and M #94 alike.
+//! last-one watch counts it and M #94 alike. The loss's win names it on `gameOver` (R7053001).
 
 use jackioh_engine::prelude::*;
 
@@ -310,6 +310,28 @@ mod tests {
             s.play(PLAGUE_NUKE, json!({}));
             let result = must(s.state().result, "the game is over");
             assert_eq!(result.winner, Winner::P2);
+        }
+
+        /// R7053001: the last `gameOver`'s `wonBy`.
+        fn won_by(events: &[GameEvent]) -> Option<String> {
+            events.iter().rev().find_map(|event| match event {
+                GameEvent::GameOver { won_by, .. } => Some(won_by.clone()),
+                _ => None,
+            })?
+        }
+
+        #[test]
+        fn r7053001_its_win_names_it() {
+            let mut s = meowed(false, json!([PLAGUE_NUKE, PLAGUE_NUKE, PLAGUE_NUKE]));
+            s.end_turn();
+            nuke_and_pass(&mut s);
+            nuke_and_pass(&mut s);
+            assert!(s.state().result.is_none());
+            s.play(PLAGUE_NUKE, json!({}));
+            let result = must(s.state().result, "the game is over");
+            assert_eq!(result.winner, Winner::P2);
+            assert_eq!(result.reason, GameOverReason::WonByEffect);
+            assert_eq!(won_by(s.events()).as_deref(), Some(ID), "the opponent's win names the Meow");
         }
     }
 

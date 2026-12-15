@@ -148,6 +148,8 @@ export default function ReplayPlayer({
     setPlaying(false);
     const target = Math.min(Math.max(index, 0), last);
     if (target !== current) show(target);
+    // Already on the board: still the newest move, so an older one's late answer is dropped.
+    else wanted.current += 1;
   }
 
   function goTurn(direction: 1 | -1): void {
@@ -160,6 +162,8 @@ export default function ReplayPlayer({
       },
       (cause: unknown) => {
         if (wanted.current !== ticket) return;
+        // Play pressed while the turn's page was out does not bump `wanted`: a failure stops it, as `show`'s does.
+        setPlaying(false);
         retryMove.current = () => {
           goTurn(direction);
         };

@@ -489,6 +489,115 @@ describe("R3729002 a live challenge in the inbox", () => {
     },
     TEST_MS,
   );
+
+  const OUT_OF_REACH = refusal(500, "internal", "The decks are out of reach.");
+  const TRIO = { id: "t-one", name: "Trio One", deckIds: ["d-aggro", "d-control", null], createdAt: 0, updatedAt: 0 };
+
+  it(
+    "R3729002 a failed decks read says so in the row, with no Accept, and Open in lobby stays",
+    async () => {
+      signIn("tok-inbox");
+      serve(world({ incoming: [challenge("ch-1", { mode: "bo1" })] }), (call) =>
+        call.method === "GET" && call.path === "/api/decks" ? OUT_OF_REACH : undefined,
+      );
+      shell();
+      const panel = await openPanel();
+      const notice = await within(panel).findByTestId(inboxTestid.decksFailed, undefined, SOON);
+      expect(notice).toHaveTextContent(/^Your decks could not be loaded: /);
+      expect(within(panel).getByTestId(inboxTestid.decksRetry)).toBeEnabled();
+      expect(within(panel).queryByTestId(inboxTestid.accept)).toBeNull();
+      expect(within(panel).getByTestId(inboxTestid.lobby)).toBeInTheDocument();
+    },
+    TEST_MS,
+  );
+
+  for (const mode of ["bo1", "bo3"] as const) {
+    it(
+      `R3729002 Try again reads the decks again and restores the remembered ${mode === "bo3" ? "trio" : "deck"} (${mode === "bo3" ? "Conquest" : "Best of 1"})`,
+      async () => {
+        signIn("tok-inbox");
+        window.localStorage.setItem(CHALLENGE_CHOICE_KEY, JSON.stringify({ mode, deckId: "d-control", trioId: mode === "bo3" ? TRIO.id : null }));
+        let failing = true;
+        const server = serve(world({ incoming: [challenge("ch-1", { mode })] }), (call) => {
+          if (call.method !== "GET" || call.path !== "/api/decks") return undefined;
+          return failing ? OUT_OF_REACH : { status: 200, body: { ...DECKS, trios: [TRIO] } };
+        });
+        shell();
+        const panel = await openPanel();
+        const retry = await within(panel).findByTestId(inboxTestid.decksRetry, undefined, SOON);
+        const line = row(panel, "challenge");
+
+        failing = false;
+        fireEvent.click(retry);
+        const accept = await within(panel).findByTestId(inboxTestid.accept, undefined, SOON);
+        expect(within(panel).queryByTestId(inboxTestid.decksFailed)).toBeNull();
+        expect(within(panel).queryByTestId(inboxTestid.decksRetry)).toBeNull();
+        // The same row, not remounted.
+        expect(row(panel, "challenge")).toBe(line);
+
+        fireEvent.click(accept);
+        await waitFor(() => {
+          expect(window.location.pathname).toBe(`/match/${JOINED_MATCH}`);
+        }, SOON);
+        expect(server.to("POST", "/api/rooms/HJK134/join")[0]?.body).toEqual(
+          mode === "bo3" ? { mode, trioId: TRIO.id } : { mode, deckId: "d-control" },
+        );
+      },
+      TEST_MS,
+    );
+  }
+
+  it(
+    "R3729002 a rate-limited decks read counts the wait down",
+    async () => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+      signIn("tok-inbox");
+      serve(world({ incoming: [challenge("ch-1", { mode: "bo1" })] }), (call) => {
+        if (call.method !== "GET" || call.path !== "/api/decks") return undefined;
+        const error = { code: "rate_limited", message: "slow down", details: { retryAfterMs: 60_000 } };
+        return { status: 429, body: { ...error, error } };
+      });
+      shell();
+      await settle({ advance: 1 });
+      const panel = await openPanel();
+      await settle({ advance: 1 });
+      const retry = await within(panel).findByTestId(inboxTestid.decksRetry, undefined, SOON);
+      expect(retry).toBeDisabled();
+      expect(retry).toHaveTextContent(/Try again in \d+ s/);
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R3729002 the lists' Try again still only refreshes the lists, not the decks",
+    async () => {
+      signIn("tok-inbox");
+      let failing = true;
+      const server = serve(world({ incoming: [challenge("ch-1", { mode: "bo1" })] }), (call) => {
+        if (call.method !== "GET") return undefined;
+        if (call.path === "/api/decks") return OUT_OF_REACH;
+        return failing && call.path === "/api/friends" ? refusal(500, "internal", "Out of reach.") : undefined;
+      });
+      shell();
+      const panel = await openPanel();
+      await within(panel).findByTestId(inboxTestid.decksFailed, undefined, SOON);
+      const retry = await within(panel).findByTestId(inboxTestid.retry, undefined, SOON);
+      const decksBefore = reads(server, "/api/decks");
+      const friendsBefore = reads(server, "/api/friends");
+
+      failing = false;
+      fireEvent.click(retry);
+      await waitFor(() => {
+        expect(reads(server, "/api/friends")).toBeGreaterThan(friendsBefore);
+      }, SOON);
+      await waitFor(() => {
+        expect(within(panel).queryByTestId(inboxTestid.unchecked)).toBeNull();
+      }, SOON);
+      expect(reads(server, "/api/decks")).toBe(decksBefore);
+      expect(within(panel).getByTestId(inboxTestid.decksFailed)).toBeInTheDocument();
+    },
+    TEST_MS,
+  );
 });
 
 describe("R3729002 the other kinds in the inbox", () => {

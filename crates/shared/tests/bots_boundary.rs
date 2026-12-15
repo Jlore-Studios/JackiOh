@@ -1,4 +1,4 @@
-//! The ladder bots' JSON boundary (`bots(call)`, `bot_decide`, #3103): each call answers what its function
+//! The ladder bots' JSON boundary (`bots(call)`, #3103): each call answers what its function
 //! does.
 
 use std::collections::BTreeSet;

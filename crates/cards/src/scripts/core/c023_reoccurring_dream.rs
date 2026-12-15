@@ -1,7 +1,7 @@
 //! #23 Reoccurring Dream (SPEC §8.2, R60, R68, §5.1, R1748003, R4, R74, R77, R987, R1438, R767000).
 //! The Radiant face restates the roll only, so it keeps the return (§8). The roll is one seeded draw
-//! (R60), its luck the face's Lucky plus any given, less the card's Unlucky (R5414000); the return runs
-//! in §2.2's cleanup (R68, §10.5).
+//! (R60), its luck the face's Lucky plus any given, less the card's Unlucky (R5414000) and what that
+//! cancelled off the face's Lucky (R6554000); the return runs in §2.2's cleanup (R68, §10.5).
 
 use jackioh_engine::prelude::*;
 
@@ -47,7 +47,13 @@ fn lucky(ctx: &EffectContext<'_>, printed: i32, unlucky: bool) -> i32 {
     let Some(me) = ctx.live_self() else {
         return printed;
     };
-    let less = if unlucky { card_unlucky(ctx.state, me) } else { 0 };
+    // R6554000: what cancelled off its face's Lucky comes off the fixed print too, so it rolls at the net
+    // it had before the Unlucky cancelled.
+    let less = if unlucky {
+        card_unlucky(ctx.state, me) + face_lucky_cancelled(me)
+    } else {
+        0
+    };
     printed + given_lucky_on(me) - less
 }
 
@@ -522,6 +528,35 @@ mod tests {
                 differs += i32::from(nerfed.0 != cast(&seed, true, false).0);
             }
             assert!(differs > 0, "Unlucky 1 never took the Radiant face's second roll away");
+        }
+
+        /// R6554000: a Nerf's Unlucky 1 cancels the Radiant face's Lucky 1 in the hand, so neither shows, and the
+        /// cast still rolls once: the plain base face's count and draws, as before the two cancelled.
+        #[test]
+        fn r6554000_a_nerfed_radiant_dream_rolls_once() {
+            crate::register_all();
+            for n in 1..=40 {
+                let seed = format!("dream-unlucky-{n}");
+                let mut s = dream_in(&seed, true, &OTHERS);
+                crate::nerf_unlucky(&mut s, DREAM, 1);
+                let id = s.card(DREAM).id.clone();
+                jackioh_engine::luck::settle(s.state_mut(), &id);
+                let keywords = card_keywords(s.state(), s.card(DREAM));
+                assert!(
+                    !keywords
+                        .iter()
+                        .any(|k| matches!(k.kind(), KeywordKind::Lucky | KeywordKind::Unlucky)),
+                    "{seed}: {keywords:?}"
+                );
+                assert_eq!(face_lucky_cancelled(s.card(DREAM)), 1, "{seed}");
+                let before = s.state().rng_cursor;
+                s.play(DREAM, json!({}));
+                let nerfed = (radiants_in_hand(&s), s.state().rng_cursor - before);
+                let mut plain = dream_in(&seed, false, &OTHERS);
+                let before = plain.state().rng_cursor;
+                plain.play(DREAM, json!({}));
+                assert_eq!(nerfed, (radiants_in_hand(&plain), plain.state().rng_cursor - before), "{seed}");
+            }
         }
 
         /// R5414000, R767000: the Nerfed base face rolls once under it; some seed's first roll hits where its

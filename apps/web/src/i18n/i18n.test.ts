@@ -21,11 +21,12 @@ import { ANOMALIES } from "../cards/anomalies.ts";
 import { DEFAULT_ORDER } from "../cards/inspect/CardList.tsx";
 import { MARK_WORDS, UNKNOWN_MARK_WORDS } from "../cards/marks.ts";
 import { CARD_SETTINGS_FIELDS } from "../cards/settings.ts";
-import { ACTION_UNCONFIRMED_ERROR, NOT_CONNECTED_ERROR } from "../game/net.ts";
+import { ACTION_UNCONFIRMED_ERROR, SOCKET_REFUSED_ERROR, NOT_CONNECTED_ERROR } from "../game/net.ts";
 import { DRAW_TEXT } from "../game/DrawOffer.tsx";
 import { MODE_TEXT, RADIANT_MODE_TEXT, modeText } from "../game/modeText.ts";
 import { BOARD_NAMES_OPTIONS } from "../settings/controls.tsx";
 import { SETTINGS_SLOTS } from "../settings/slots.ts";
+import { STALE_CATALOG_KEPT_MESSAGE, STALE_CATALOG_MESSAGE } from "../game/deckbuilder/sync.ts";
 import { assaultContent } from "../wasm/index.ts";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import chineseJson from "../../../../crates/cards/chinese.json";
@@ -400,9 +401,9 @@ describe("R711000 internationalisation and reader language", () => {
 
   it("#7012 the match client's own error sentences the board shows read in Chinese", async () => {
     // Each reaches `t()` through a variable (`t(error)` in Game.tsx), which the literal scan below cannot see.
-    // The refusal fallback in `game/net.ts` is not in the set: `routes/match.tsx` shows a refused socket in its
-    // own words and sends the server's reason (or that fallback) to the console only.
-    const OWN = [ACTION_UNCONFIRMED_ERROR, NOT_CONNECTED_ERROR] as const;
+    // `routes/match.tsx` shows a refused socket in its own words, but the refusal fallback is the client's
+    // sentence all the same, so it reads in Chinese wherever `t(error)` reaches it.
+    const OWN = [ACTION_UNCONFIRMED_ERROR, NOT_CONNECTED_ERROR, SOCKET_REFUSED_ERROR] as const;
     const net = readFileSync(join(SRC, "game", "net.ts"), "utf8");
     for (const sentence of OWN) expect(net, `net.ts no longer writes "${sentence}"`).toContain(sentence);
     for (const sentence of OWN) expect(t(sentence)).toBe(sentence);
@@ -457,6 +458,8 @@ describe("R711000 internationalisation and reader language", () => {
     for (const option of BOARD_NAMES_OPTIONS) fed.push({ table: "boardNames", value: option.label });
     for (const label of Object.values(LINE_LABELS)) fed.push({ table: "LINE_LABELS", value: label });
     fed.push({ table: "CardList", value: DEFAULT_ORDER });
+    // The workshop's stale-catalog banner (R7340000) reaches `t()` through these two constants.
+    for (const value of [STALE_CATALOG_MESSAGE, STALE_CATALOG_KEPT_MESSAGE]) fed.push({ table: "sync.ts", value });
     // The Infinite Assault's content (`crates/run/src/assault.json`) reaches `t()` only as variables: the ladder's,
     // briefing's and fight's enemy (a Commander level's is the Commander's name), each doctrine's name and line.
     const assault = assaultContent();
@@ -557,7 +560,23 @@ describe("R711000 internationalisation and reader language", () => {
     expect(walked.filter((path) => /\.test\.tsx?$/u.test(path) || path.startsWith(join("wire", "generated")))).toEqual([]);
   });
 
-const AMOUNT_PARAMS = new Set(["jlore", "price", "shortfall", "embers", "score", "xp", "games"]);
+const AMOUNT_PARAMS = new Set(["jlore", "price", "shortfall", "embers", "score", "xp", "games", "found", "total", "page"]);
+
+/**
+ * A param name the amount-grouping scan deliberately does not watch, with its one-line reason (R711000).
+ * A future edit that starts watching one of these fails `R711000 the KEEP names are not watched` below,
+ * so the rename is triaged instead of silently flagging clocks, names, costs and identifiers.
+ */
+const KEEP_RAW: Readonly<Record<string, string>> = {
+  count: "`Intl.PluralRules` reads the plain number, so a grouped string would pick the wrong plural (R711000)",
+  cost: "a card's cost is a game term (X stays a letter), not a counted amount (R711000)",
+  number: '"Deck {number}", "Trio {number}" and "(copy {number})" number the deck, they count nothing (R711000)',
+  seed: "a run's seed is an identifier the player copies back, not an amount (R711000)",
+  season: '"Season {season}" names the season the server sent, as a string (R711000)',
+  time: '"Next quest in {time}", "Time: {time}" and "Disconnected … in {time}" own their digits through countdownWords, formatRunTime or formatClock (R711000, R439)',
+  when: '"Last seen {when}" reads through agoWords, which owns its words (R711000)',
+  date: '"{date} · Best level …" reads through formatDay, which owns its digits (R711000)',
+};
 
 function groupedAmount(value: ts.Expression | undefined): boolean {
   return (
@@ -568,9 +587,18 @@ function groupedAmount(value: ts.Expression | undefined): boolean {
   );
 }
 
+/** Whether `params` is a `grouped({...})` whole-object call: `stats/showcase.ts` groups every count inside that
+ * helper, so the scan trusts the name (matched by name, as the helper is local to that module). */
+function isGroupedCall(params: ts.Expression): boolean {
+  return ts.isCallExpression(params) && ts.isIdentifier(params.expression) && params.expression.text === "grouped";
+}
+
 /**
- * Each `t()` amount printed bare, as `file:line`: a params object with a `jlore`, `price`, `shortfall`, `embers`, `score`, `xp` or `games` key
- * not valued by `formatNumber(…)` (shorthand `{ price }` included). Other params, like a card's `{cost}`, are left alone.
+ * Each `t()` amount printed bare, as `file:line`: a params object with a `jlore`, `price`, `shortfall`, `embers`,
+ * `score`, `xp`, `games`, `found`, `total` or `page` key not valued by `formatNumber(…)` (shorthand `{ price }`
+ * included), or a whole-object call to anything but `grouped(…)`. Other params, like a card's `{cost}` or a
+ * deck's `{number}`, are left alone (see `KEEP_RAW`); so are `{n}`, `{won}` and the other showcase names, which
+ * are too generic or reach the sentence pre-grouped in a local (`game/Prompt.tsx`'s plague `n`).
  */
 function ungroupedAmounts(path: string, text: string): string[] {
   // Neither doc comments (the walk never enters one) nor parent pointers (it goes down only, and `getStart` is
@@ -581,7 +609,7 @@ function ungroupedAmounts(path: string, text: string): string[] {
   const visit = (node: ts.Node): void => {
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "t") {
       const params = node.arguments[1];
-      if (params !== undefined && ts.isObjectLiteralExpression(params)) {
+      if (params !== undefined && !isGroupedCall(params) && ts.isObjectLiteralExpression(params)) {
         for (const prop of params.properties) {
           if (!ts.isPropertyAssignment(prop) && !ts.isShorthandPropertyAssignment(prop)) continue;
           const name = ts.isIdentifier(prop.name) ? prop.name.text : ts.isStringLiteral(prop.name) ? prop.name.text : null;
@@ -638,15 +666,30 @@ describe("R711000 grouped amounts", () => {
           "const b = t(`{price} Jlore`, { price: formatNumber(price) });",
           'const c = t("Short by {shortfall} Jlore", { shortfall: String(short) });',
           'const d = t("{count} packs", { count: 5 });',
+          'const e = t("Field guide {found}/{total}", { found: met.length, total: FIELD_GUIDE.length });',
+          'const f = t("Page {page}", { page: playerPage });',
+          'const g = t("Pay ({cost})", { cost: face.cost.text });',
+          "const h = t('{found} of {total} found', grouped({ found, total }));",
+          'const i = t("{found} of {total} found", { found: 3, total: 48 });',
         ].join("\n"),
       ),
-    ).toEqual(["probe.tsx:1 passes {jlore} without formatNumber", "probe.tsx:3 passes {shortfall} without formatNumber"]);
+    ).toEqual([
+      "probe.tsx:1 passes {jlore} without formatNumber",
+      "probe.tsx:3 passes {shortfall} without formatNumber",
+      "probe.tsx:5 passes {found} without formatNumber",
+      "probe.tsx:5 passes {total} without formatNumber",
+      "probe.tsx:6 passes {page} without formatNumber",
+      "probe.tsx:9 passes {found} without formatNumber",
+      "probe.tsx:9 passes {total} without formatNumber",
+    ]);
   });
 
   it("R711000 every amount the client prints under a grouped name passes through formatNumber", () => {
     // Amounts read grouped everywhere else (the Jlore pill, the run-over `Score: {score}`), so a `t()` call filling one under these names passes it
-    // through `formatNumber`: a bare number would print ungrouped here and grouped elsewhere. An amount under a new name (`total`, `cost`, the
-    // MarketPrompt's `gain`) gets past this scan and is grouped by hand at its call site.
+    // through `formatNumber`: a bare number would print ungrouped here and grouped elsewhere. A whole-object `grouped({…})` call passes too
+    // (`stats/showcase.ts` groups every count inside it). An amount under any other name gets past this scan and is grouped by hand at its call
+    // site; `KEEP_RAW` lists the names left raw on purpose, and `{n}`, `{won}` and the other showcase names stay out because they are generic
+    // or reach the sentence pre-grouped in a local (`game/Prompt.tsx`'s plague `n`).
     const files = sources(SRC);
     const flagged = files.flatMap((path) => {
       const text = readFileSync(path, "utf8");
@@ -678,6 +721,16 @@ describe("R711000 grouped amounts", () => {
       .filter((path) => path.endsWith(".tsx"))
       .flatMap((path) => ungroupedCounts(path, readFileSync(path, "utf8")));
     expect(flagged).toEqual([]);
+  });
+
+  it("R711000 the KEEP names are not watched, each with its reason", () => {
+    // A name the scan watches and the table keeps raw would flag the clocks, names, costs and identifiers it
+    // deliberately leaves alone, so watching one fails here with the name instead of somewhere in the scan.
+    for (const [name, why] of Object.entries(KEEP_RAW)) {
+      expect(why.length, name).toBeGreaterThan(0);
+      expect(why, name).toMatch(/\bR\d+/);
+      expect(AMOUNT_PARAMS.has(name), `${name}: watched, but KEEP_RAW keeps it raw`).toBe(false);
+    }
   });
 });
 

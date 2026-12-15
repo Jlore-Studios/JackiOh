@@ -1058,7 +1058,7 @@ function CardOption(props: {
           </pre>
         ) : face === null ? null : (
           <span className="cf-option">
-            <CardFace face={face} layout="full" worn={props.own === true} />
+            <CardFace face={face} layout="full" worn={props.own === true} eagerArt />
           </span>
         )}
         {caption === undefined ? null : (
@@ -2012,7 +2012,7 @@ function WaitingCard(props: { card: CardView; keep: boolean }) {
       role="img"
     >
       <span className="cf-option">
-        <CardFace face={face} layout="full" worn={own} />
+        <CardFace face={face} layout="full" worn={own} eagerArt />
       </span>
       <span className="prompt-card-verdict" aria-hidden="true">
         {props.keep ? t("Keep") : t("Redraw")}

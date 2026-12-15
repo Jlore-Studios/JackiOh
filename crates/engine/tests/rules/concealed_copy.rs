@@ -10,7 +10,7 @@ use jackioh_engine::subsystems::scorer::{
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::catalog::spell_def;
+use crate::rules::fixtures::catalog::{spell_def, unit_def};
 use crate::rules::fixtures::harness::run_effect;
 use crate::rules::fixtures::outside_data::register_outside_data;
 
@@ -22,6 +22,10 @@ const FILLER: &str = "fx-10";
 const OWN_BOARD: &str = "fx-3";
 const ANSWERED: &str = "answered";
 const PRIZE: i32 = 3;
+/// C #88 Siphon Squad, which reveals itself (R686).
+const SIPHON: &str = "classic-088";
+/// Ground Truth's stand-in (R4592003).
+const GROUND_TRUTH: &str = "cc-ground-truth";
 
 fn register() {
     register_outside_data();
@@ -298,5 +302,212 @@ mod r1714000_a_dry_runs_concealed_copy {
 
         s.answer(json!("C"));
         s.expect_health("p2", HERO_HEALTH - PRIZE);
+    }
+}
+
+fn register_revealing() {
+    clear_overrides();
+    jackioh_cards::register_all();
+    let siphon = registered_catalog()
+        .get(SIPHON)
+        .cloned()
+        .expect("Siphon Squad is in the catalog");
+    let siphon_scripts = registered_scripts()
+        .get(SIPHON)
+        .cloned()
+        .expect("Siphon Squad has a script");
+    register();
+    let mut catalog = registered_catalog().clone();
+    catalog.insert(SIPHON.to_string(), siphon);
+    catalog.insert(
+        GROUND_TRUTH.to_string(),
+        unit_def(
+            17143,
+            json!({ "id": GROUND_TRUTH, "name": "Ground Truth (fixture)", "attack": 1, "health": 1 }),
+        ),
+    );
+    register_catalog(catalog);
+    let reveals = Script {
+        static_flags: Some(StaticFlags {
+            reveals_opponents_hand: Some(true),
+            ..StaticFlags::default()
+        }),
+        ..Script::default()
+    };
+    let mut scripts = registered_scripts().clone();
+    scripts.insert(SIPHON.to_string(), siphon_scripts);
+    scripts.insert(
+        GROUND_TRUTH.to_string(),
+        CardScripts {
+            base: reveals.clone(),
+            radiant: reveals,
+        },
+    );
+    register_scripts(scripts);
+}
+
+/// p2's Siphon Squad in lane 1 (`revealed` or not), a face-down Snare each in lane 2, Ground Truth if asked.
+fn revealing_board(revealed: bool, ground_truth: bool) -> GameState {
+    register_revealing();
+    let mut p1_field = vec![json!(FILLER)];
+    if ground_truth {
+        p1_field.push(json!(GROUND_TRUTH));
+    }
+    let snare = json!({ "def": SNARE, "lane": 2, "counters": { "plague": 2 } });
+    let s = scenario(json!({
+        "seed": "r686-revealing-board",
+        "p1": { "hand": [FILLER], "field": p1_field, "backrow": [snare], "library": [FILLER] },
+        "p2": {
+            "hand": [FILLER, OWN_BOARD],
+            "field": [FILLER],
+            "backrow": [{ "def": SIPHON, "lane": 1 }, snare],
+            "library": [FILLER],
+        },
+    }));
+    let mut state = s.state().clone();
+    set_revealed(&mut state, P2, 1, revealed);
+    state
+}
+
+/// R686: reveals `player`'s `lane` backrow card, or stops.
+fn set_revealed(state: &mut GameState, player: PlayerId, lane: usize, revealed: bool) {
+    let card = state.players[player].backrow[lane - 1]
+        .as_mut()
+        .expect("a backrow card in that lane");
+    card.revealed = revealed.then_some(true);
+}
+
+fn backrow_def(state: &GameState, player: PlayerId, lane: usize) -> String {
+    state.players[player].backrow[lane - 1]
+        .as_ref()
+        .expect("a backrow card in that lane")
+        .def_id
+        .clone()
+}
+
+fn hand_defs(state: &GameState, player: PlayerId) -> Vec<String> {
+    state.players[player]
+        .hand
+        .iter()
+        .map(|card| card.def_id.clone())
+        .collect()
+}
+
+mod r686_r4592003_what_the_view_shows_the_copy_keeps {
+    use super::*;
+
+    #[test]
+    fn r686_a_revealed_trap_keeps_its_face_on_the_concealed_copy() {
+        for revealed in [false, true] {
+            let state = revealing_board(revealed, false);
+            let copy = concealed_copy(&state, P1);
+            let expected = if revealed { SIPHON } else { HIDDEN_TRAP_DEF_ID };
+            assert_eq!(backrow_def(&copy, P2, 1), expected, "revealed: {revealed}");
+            // R1149000: the mark its aura reads goes with it.
+            let squad = copy.players[P2].backrow[0]
+                .as_ref()
+                .expect("the Squad is in lane 1");
+            assert_eq!(squad.revealed, revealed.then_some(true));
+            // p2's Snare stays hidden; p1's own keeps its face.
+            assert_eq!(backrow_def(&copy, P2, 2), HIDDEN_TRAP_DEF_ID);
+            assert_eq!(backrow_def(&copy, P1, 2), SNARE);
+            assert_eq!(backrow_def(&concealed_copy(&state, P2), P2, 1), SIPHON);
+        }
+    }
+
+    #[test]
+    fn r4592003_ground_truth_keeps_the_opponents_hand_on_the_concealed_copy() {
+        for ground_truth in [false, true] {
+            let state = revealing_board(false, ground_truth);
+            let copy = concealed_copy(&state, P1);
+            if ground_truth {
+                assert_eq!(hand_defs(&copy, P2), hand_defs(&state, P2));
+            } else {
+                assert_eq!(hand_defs(&copy, P2), vec![HIDDEN_CARD_DEF_ID; 2]);
+            }
+            // SURFACE §6.5: stand-ins always defined.
+            assert!(copy.transient_defs.contains_key(HIDDEN_CARD_DEF_ID));
+            assert!(copy.transient_defs.contains_key(HIDDEN_TRAP_DEF_ID));
+            // No Ground Truth for p2: p1's hand stays hidden.
+            assert_eq!(
+                hand_defs(&concealed_copy(&state, P2), P1),
+                vec![HIDDEN_CARD_DEF_ID],
+                "ground truth: {ground_truth}"
+            );
+        }
+    }
+
+    #[test]
+    fn r686_r1714000_a_rollback_snapshots_revealed_trap_keeps_its_face() {
+        let mut state = revealing_board(true, false);
+        record_board_snapshot(&mut state);
+        // Each snapshot card is judged by its own mark.
+        set_revealed(&mut state, P2, 1, false);
+
+        let copy = concealed_copy(&state, P1);
+        let snapshot = copy.board_history.as_ref().and_then(|history| history.last());
+        let side = &snapshot.expect("the history holds a snapshot").sides[P2];
+        let held = |lane: usize| {
+            side.backrow[lane - 1]
+                .as_ref()
+                .expect("the snapshot holds the card")
+        };
+        assert_eq!(held(1).def_id, SIPHON);
+        assert_eq!(held(2).def_id, HIDDEN_TRAP_DEF_ID);
+        // R471: the stand-in keeps the public Plague Counters.
+        assert_eq!(held(2).counters.plague, Some(2));
+        assert_eq!(backrow_def(&copy, P2, 1), HIDDEN_TRAP_DEF_ID);
+    }
+
+    /// #7231 step 4: the copy blanks exactly what the hidden set hides.
+    #[test]
+    fn r1714000_the_copy_blanks_exactly_what_the_testkits_hidden_set_hides() {
+        let mut states: Vec<(String, GameState)> = Vec::new();
+        for revealed in [false, true] {
+            for ground_truth in [false, true] {
+                states.push((
+                    format!("revealed {revealed}, ground truth {ground_truth}"),
+                    revealing_board(revealed, ground_truth),
+                ));
+            }
+        }
+        // R419: revealed and hidden Trap snapshots.
+        let mut snapshot = revealing_board(true, false);
+        record_board_snapshot(&mut snapshot);
+        set_revealed(&mut snapshot, P2, 1, false);
+        states.push(("a snapshot".to_string(), snapshot));
+        // B5 E21: p2's lane-3 pile, hidden atop revealed, and its snapshot.
+        register_revealing();
+        let s = scenario(json!({
+            "seed": "r686-pile",
+            "p1": { "hand": [FILLER], "field": [FILLER], "library": [FILLER] },
+            "p2": {
+                "hand": [FILLER],
+                "backrow": [{ "def": SIPHON, "lane": 1 }, { "def": SNARE, "lane": 3 }, { "def": OTHER_SNARE, "stack": true }],
+                "library": [FILLER],
+            },
+        }));
+        let mut pile = s.state().clone();
+        let beneath = pile.players[P2]
+            .backrow_piles
+            .iter_mut()
+            .flatten()
+            .flatten()
+            .find(|card| card.def_id == SNARE)
+            .expect("the Snare is beneath the Other Snare");
+        beneath.revealed = Some(true);
+        record_board_snapshot(&mut pile);
+        assert_eq!(backrow_def(&concealed_copy(&pile, P1), P2, 3), HIDDEN_TRAP_DEF_ID);
+        states.push(("a pile".to_string(), pile));
+
+        for (name, state) in &states {
+            for viewer in [P1, P2] {
+                assert_eq!(
+                    concealed_copy_findings(state, viewer),
+                    Vec::<String>::new(),
+                    "{name}, viewer {viewer}"
+                );
+            }
+        }
     }
 }

@@ -23,6 +23,7 @@ import {
   edgeCachedRead,
   endBody,
   forServer,
+  isAdminPath,
   isEdgeCachedRead,
   isLoadingCheck,
   isModulePath,
@@ -487,13 +488,14 @@ function ownAnswer(body: string, status: number): Response {
   return new Response(body, { status, headers });
 }
 
-/** #6022: `AWAKE_PATH` only `viaAdmin`. */
+/** The dashboard's API (`ADMIN_PREFIX`, `AWAKE_PATH` among it) only `viaAdmin`. */
 async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmin: boolean): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (isModulePath(pathname)) return precompressedModule(await env.ASSETS.fetch(request));
+  // Only through the dashboard's binding, behind Cloudflare Access; the public hostnames start nothing for it.
+  if (!viaAdmin && isAdminPath(pathname)) return notFound();
   // #6022: no server route, so before the gate.
   if (pathname === AWAKE_PATH) {
-    if (!viaAdmin) return notFound();
     if (request.method !== "GET") {
       const refusal = ownAnswer("Method not allowed", 405);
       refusal.headers.set("Allow", "GET");
@@ -525,7 +527,7 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmi
   return server(env).fetch(forServer(request));
 }
 
-/** #6022: only the dashboard's binding reaches a named entrypoint; it adds `AWAKE_PATH`. */
+/** #6022: only the dashboard's binding reaches a named entrypoint; it adds the dashboard's API (`ADMIN_PREFIX`), `AWAKE_PATH` among it. */
 export class Admin extends WorkerEntrypoint<Env> {
   override fetch(request: Request): Promise<Response> {
     return handle(request, this.env, this.ctx, true);

@@ -54,7 +54,7 @@ them (its option reads the view's `Face-down card`, R177), its own library's ord
 it that came from the opponent or that it was never shown (R312), what changed on its other cards there, each read
 as its owner's list shows it, by the definition and face it went in with and its Created mark, unless its own
 prompt offers it (R2691000), the seed, the event history, how many ids the game has handed out (its id counter restarts one past the highest id the redaction names, R4824000), every card's hidden Nerfs, its own
-hand's too (R1845000), what the opponent bought at the Marketplace (R1853004), the opponent's Created cards' generators (R1956001), every Created card's maker, the game record's alone (R4672001), and what the opponent's play counts say of their face-down plays: a hidden card on their backrow takes its tags and its set off their counts and counts as a Trap among this turn's plays (R4804000)), and strips from the events its queues keep (an interrupted trap firing's under `data.firing` among them) what `view_for` strips of a
+hand's too (R1845000), what the opponent bought at the Marketplace (R1853004), the opponent's Created cards' generators (R1956001), every Created card's maker, the game record's alone (R4672001), each held win's card, which names an alt-win's card before it wins (R7053001), and what the opponent's play counts say of their face-down plays: a hidden card on their backrow takes its tags and its set off their counts and counts as a Trap among this turn's plays (R4804000)), and strips from the events its queues keep (an interrupted trap firing's under `data.firing` among them) what `view_for` strips of a
 hidden card. It keeps a match-made definition (a fused, crafted or past-version card's) while a string
 left in the redacted state names it, as `view_for` ships them (R243, R5666000). Every simulation runs on a `determinize`d copy whose hidden cards are resampled from the
 non-token cards of every set their own side has not shown (R185, R380, R2826000: the opponent's hidden
@@ -279,6 +279,12 @@ A hook of a card that prints a `chance` (`rolled_odds`) fires twice instead, a n
 to its floor and to certain (`odds_firing_price`), and prices `(1 − p)·miss + p·hit` at the chance as it
 reads now, a hit that ends the game in its controller's loss at `-AI_EVAL.lethal_threat` (R7388000): one
 firing priced a roll as it came out, so S+ #55 Thorium Reactor's 12% blow-up for 30 never showed.
+A staying card's hooks are also fired in a chain (`chained_firings`, R7391001), up to `AI_STAY_FIRING_PROBES`
+within `AI_STAY_FIRING_PROBE_NODES`; where the second firing's gain differs from the first's by more than
+`AI_STAY_FIRING_REPEAT`, `TurnHookPrice::later` keeps the later gains and `stay_hook_value` counts each
+turn's own firing from those already run since the root (`priced_on`). The Field Spells a hand card names
+in its `refs` are priced the same, set first (`summoned_field_spells`, R7391000): S+ #61 Jayaad's Shawarma
+Law.
 A unit holding an End of turn another card granted it (FvH #79's, R5237006) is priced the same, as the
 engine runs it as the unit's own, its price kept apart from a bare copy's of the same card (R5436000).
 A unit's Activate counts by one use (R2564000), and so does a face-up backrow card's, a Field Spell's
@@ -289,7 +295,11 @@ prices the best as the controller's evaluation after less before, each crystal a
 `unit_worth` adds `AI_EVAL.activation` of it for both sides' units, and `material` for each readable
 backrow card, inside its Brittle share, while it has a use left: a Unit whose Durability is spent prices none,
 whatever its root priced its key at (R5223001, R5236001). Durability is no keyword weight: the evaluation
-counts uses. A backrow card that stays, a Field Spell or a Field Trap, counts its turn hooks' firing and its
+counts uses. A Field Spell's Activate that leaves it fused with another definition (Ever Growing Tree,
+R7405000) adds what the fused text brings on the state after the use: one firing of each of its turn hooks
+and one use of its own Activate; a use the reply leaves unplayed for its rise alone is played out for the
+price. Once used, the fused card reads an ingredient's entry in `priced_entry`, so the lines after the use keep
+the price (R7405001). A backrow card that stays, a Field Spell or a Field Trap, counts its turn hooks' firing and its
 Activate's use once for each turn its decision's root expects the game to run on (R7319000): `decision_prices`
 reads `expected_turns_left` once on its probe world into `Prices::stay_turns` (the fewer of the turns each hero
 lasts at the other board's `face_threat` and of the turns each player has before the turn cap), and
@@ -368,6 +378,11 @@ the other, each crystal gained at `next_turn_mana`, summed over the events; `uni
 `AI_EVAL.trigger` of it for both sides' units, inside the Brittle share. A trigger on any other event, a card
 that can still evolve (R4648000), a hit that would kill the unit and the enemy's hand are never probed, and
 `GREEDY_EVAL` keeps 0.
+A Field Spell of the seat's own whose text answers a play counts by its first play of a turn (R7404000):
+`play_trigger_prices` takes each one acting face-up in its backrow and each one in its hand it could play now,
+set first, and on a sandbox copy within `AI_PLAY_TRIGGER_PROBE_NODES` casts a Mr. Vanilla for the seat on a
+fresh turn's log beside the same cast with the Field Spell as its hookless twin. The price joins the trigger
+prices, and `material` adds `AI_EVAL.trigger` of it, never below 0, over the Field Spell's stay (R7319000).
 A face-down Trap of the seat's own counts by what one reveal gives it (R7322000): `trap_prices` takes each
 of its set Traps and Field Traps whose triggers answer an event it can stage, and each such card in its hand
 it could set now, set first (R923001), and on a sandbox copy within `AI_TRAP_PROBE_NODES` stages each one:
@@ -764,7 +779,7 @@ set's ceiling; a record `--write` refuses opens an issue for a person instead. A
 `FIXTURE_BANNED_IDS` (issue #1113) is the frozen fixture pool: a copy of the table as it stood
 when the seeded fixtures were dealt from it. It is never updated with the table; a fixture that
 needs a new deal changes its seed instead. R290's tier games, the `cargo test` gate smokes behind
-`fixture_game_config`/`run_fixture_gate_games`, and the named practice seeds (R265's mulligan
+`fixture_game_config`, and the named practice seeds (R265's mulligan
 seeds, B34's walk, R677's glitch-swap) and spec 13's URL games deal the AI from it. `gate --full`,
 promotion, sweep and live practice keep the live table.
 
@@ -772,8 +787,8 @@ promotion, sweep and live practice keep the live table.
 
 `play_match(&MatchConfig, &mut MatchHooks) -> MatchRecord` plays one whole game between two
 controllers (the AI, `greedy_action` or `random_action`, §10.7's random policy) and returns its log,
-hash and bookkeeping; `play_ai_turn` plays one AI turn out. The gates (`run_gate_games`, `AI_GATE`) are
-three matchups whose subject alternates seats, every game folded back to its hash. A run of n games
+hash and bookkeeping; `play_ai_turn` plays one AI turn out. The gates (`AI_GATE`, played by `cargo jackioh gate` through
+`play_gate_game`) are three matchups whose subject alternates seats, every game folded back to its hash. A run of n games
 needs `gate_needed(matchup, n)` wins (SPEC §9.9's rule); only wins count. Hard against
 Easy's floor is 75%, below the brief's 80%, by the user's decision (R4132001).
 

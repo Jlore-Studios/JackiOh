@@ -5,7 +5,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::{spell_def, token_def, unit_def, vanilla_catalog, vanilla_deck};
-use crate::rules::fixtures::harness::{ids, live};
+use crate::rules::fixtures::harness::{back_slot, ids, live, unit_slot};
 
 fn rush_token() -> CardDef {
     token_def("rush", [Tag::Token])
@@ -49,22 +49,6 @@ fn put(state: &mut GameState, def_id: &str, at: ZoneSlot, stack: bool) -> CardIn
     let ok = place_on_field(state, &mut card, at, PlaceOnFieldOptions { stack: Some(stack) });
     assert!(ok);
     live(state, &card.id).clone()
-}
-
-fn unit_slot(player: PlayerId, lane: i32) -> ZoneSlot {
-    ZoneSlot {
-        player,
-        row: Row::Units,
-        lane,
-    }
-}
-
-fn back_slot(player: PlayerId, lane: i32) -> ZoneSlot {
-    ZoneSlot {
-        player,
-        row: Row::Backrow,
-        lane,
-    }
 }
 
 fn lanes(slots: &[ZoneSlot]) -> Vec<i32> {

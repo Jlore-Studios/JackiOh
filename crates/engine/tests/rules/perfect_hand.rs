@@ -10,8 +10,10 @@ use std::cmp::Ordering;
 
 use jackioh_engine::config::HAND_CAP_MAX;
 use jackioh_engine::effects::mana::refresh_mana;
-use jackioh_engine::subsystems::perfect_hand::{rank_perfect_hand, replace_hand_with_perfect};
-use jackioh_engine::subsystems::scorer::compare_scored;
+use jackioh_engine::subsystems::perfect_hand::{
+    deal_perfect_hand, rank_perfect_hand, replace_hand_with_perfect,
+};
+use jackioh_engine::subsystems::scorer::{Scored, compare_scored};
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
@@ -678,5 +680,90 @@ mod r1446_the_perfect_pool_is_every_set_that_ships {
             .map(|entry| entry.id)
             .collect();
         assert!(base.iter().all(|id| !shipped.contains(id)));
+    }
+}
+
+mod r7407000_the_hand_is_dealt_from_the_cards_its_player_could_play {
+    use super::*;
+
+    /// A 50/50 for 9: the best stats per mana, past 4 mana.
+    fn dear() -> CardDef {
+        unit("dear", "Classic", 4930, 50, 50, json!([]), json!({ "cost": 9 }))
+    }
+
+    fn dealing_scripts(playable_first: bool) -> CardScripts {
+        let cry = move |radiant: bool| Script {
+            cry: Some(hook(move |_ctx| {
+                vec![
+                    replace_hand_with_perfect(json_as(
+                        json!({ "radiant": radiant, "playableFirst": playable_first }),
+                    )),
+                    refresh_mana(json_as(json!({ "amount": ALL_MANA }))),
+                ]
+            })),
+            ..Script::default()
+        };
+        CardScripts {
+            base: cry(false),
+            radiant: cry(true),
+        }
+    }
+
+    /// Two quiet spells held, `dear` in the catalog.
+    fn dealing(seed: &str, playable_first: bool) -> Holding {
+        let held = holding(seed, &[quiet_spell().id, quiet_spell().id], false, None);
+        let mut catalog = registered_catalog().clone();
+        catalog.insert(dear().id, dear());
+        register_catalog(catalog);
+        let mut scripts = registered_scripts();
+        scripts.insert(zealot().id, dealing_scripts(playable_first));
+        register_scripts(scripts);
+        held
+    }
+
+    fn ranked_def_ids(scored: &[Scored]) -> Vec<String> {
+        scored.iter().map(|entry| entry.def.id.clone()).collect()
+    }
+
+    #[test]
+    fn r7407000_a_card_its_player_could_not_play_after_the_refresh_arrives_after_every_card_they_could() {
+        let Holding { state, zealot_id, .. } = dealing("r7407000-dead", true);
+        let asked = || json_as(json!({ "selfDefId": zealot().id }));
+        let ranked = ranked_def_ids(&rank_perfect_hand(&state, P1, asked()));
+        assert_eq!(
+            ranked.first(),
+            Some(&dear().id),
+            "the scorer ranks the 9-cost body first"
+        );
+        let dealt = ranked_def_ids(&deal_perfect_hand(&state, P1, asked()));
+        assert_eq!(sorted(dealt.clone()), sorted(ranked));
+        assert_eq!(dealt.first(), Some(&big_body().id));
+        assert_eq!(dealt.last(), Some(&dear().id), "every other card is playable");
+        let after = cast(&state, &zealot_id).state;
+        let hand = p1_hand_def_ids(&after);
+        assert_eq!(hand, dealt.into_iter().take(2).collect::<Vec<_>>());
+        assert!(!hand.contains(&dear().id));
+        // Read after the Refresh: the zealot left 0 mana.
+        assert_eq!(after.players.p1.mana.current, 4);
+    }
+
+    #[test]
+    fn r7407000_r767000_without_playable_first_the_hand_is_the_ranking_as_it_stands() {
+        let Holding { state, zealot_id, .. } = dealing("r7407000-kept", false);
+        let expected: Vec<String> = rank_ids(&state, false).into_iter().take(2).collect();
+        let hand = p1_hand_def_ids(&cast(&state, &zealot_id).state);
+        assert_eq!(hand, expected);
+        assert_eq!(hand.first(), Some(&dear().id));
+    }
+
+    #[test]
+    fn r7407000_off_its_player_s_main_phase_the_deal_is_the_ranking() {
+        let Holding { mut state, .. } = dealing("r7407000-off-turn", true);
+        state.active = P2;
+        let asked = || json_as(json!({ "selfDefId": zealot().id }));
+        assert_eq!(
+            ranked_def_ids(&deal_perfect_hand(&state, P1, asked())),
+            ranked_def_ids(&rank_perfect_hand(&state, P1, asked()))
+        );
     }
 }

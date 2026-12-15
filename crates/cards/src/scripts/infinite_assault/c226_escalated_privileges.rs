@@ -1,4 +1,4 @@
-//! IA #226 Escalated Privileges (SPEC §8.13 row 226, R4577000).
+//! IA #226 Escalated Privileges (SPEC §8.13 row 226, R4577000, R7239000).
 //! `give_from_hand`: `count` distinct random cards (R60) become the stealer's (R12), hidden per
 //! zone (R97), the hand cap burning the overflow into the stealer's graveyard (§2.4); a short hand
 //! takes what there is and draws no number for the rest (R129).
@@ -12,11 +12,11 @@ const RADIANT_COUNT: i32 = 3;
 
 fn privileges(count: i32) -> Script {
     Script {
-        cry: Some(hook(move |_| {
+        cry: Some(hook(move |ctx| {
             vec![give_from_hand(json_as(json!({
                 "from": "enemy",
                 "cards": "random",
-                "count": count,
+                "count": param_or(&*ctx, "cards", count),
             })))]
         })),
         ..Script::default()
@@ -99,5 +99,18 @@ mod tests {
             assert_eq!(s.hand(P1).len(), 1 + 3);
             assert_eq!(s.hand(P2).len(), 4 - 3);
         }
+    }
+
+    #[test]
+    fn r7239000_a_buffed_steal_takes_three() {
+        let mut s = scenario(json!({
+            "seed": "privileges-buffed",
+            "p1": { "hand": [{ "def": ID }], "library": crate::filler(10) },
+            "p2": { "hand": [STOCKPILE, STOCKPILE, STOCKPILE, STOCKPILE], "library": crate::filler(10) },
+        }));
+        step_param(s.card_mut(ID), "cards", 1);
+        s.play(ID, json!({}));
+        assert_eq!(s.hand(P1).len(), 3);
+        assert_eq!(s.hand(P2).len(), 1);
     }
 }

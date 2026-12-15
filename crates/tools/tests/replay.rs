@@ -22,6 +22,11 @@ const HOTSEAT: &str = concat!(
 /// The recorded co-op game `golden.rs` folds.
 const DUOS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/duos-golden.json");
 
+/// The pinned handicapped 1v1 record `golden.rs` folds.
+const HANDICAP: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/handicap-golden.json");
+/// `crates/tools/src/golden.rs`'s `HANDICAP_HASH`, which a test outside the bin cannot read.
+const HANDICAP_HASH: &str = "a3eb4b0b";
+
 fn replay(stdin: &str) -> Output {
     let mut child = Command::new(BIN)
         .arg("replay")
@@ -98,6 +103,55 @@ fn replay_duos_game_prints_one_line_with_hash_and_refused_at_only() {
         answer,
         json!({"hash": DUOS_HASH, "refusedAt": null}),
         "the co-op game folds to its pinned hash"
+    );
+}
+
+#[test]
+fn replay_handicapped_game_prints_pinned_hash() {
+    let record: Value =
+        serde_json::from_str(&std::fs::read_to_string(HANDICAP).expect("read the handicap fixture"))
+            .expect("parse the handicap fixture");
+    let log: Vec<Value> = record["steps"]
+        .as_array()
+        .expect("the handicap record holds steps")
+        .iter()
+        .map(|step| step["a"].clone())
+        .collect();
+    let input = json!({
+        "seed": record["args"]["seed"].clone(),
+        "decks": record["args"]["decks"].clone(),
+        "handicaps": record["args"]["handicaps"].clone(),
+        "log": log,
+    });
+    assert!(
+        input["handicaps"].is_object(),
+        "the handicapped input carries its handicaps"
+    );
+    let output = replay(&input.to_string());
+    let out = stdout(&output);
+    let err = stderr(&output);
+    assert!(output.status.success(), "replay exits 0:\n{out}{err}");
+    assert_eq!(
+        out.trim().lines().count(),
+        1,
+        "stdout is one answer line:\n{out}\nstderr:\n{err}"
+    );
+    let answer: Value = serde_json::from_str(out.trim())
+        .unwrap_or_else(|e| panic!("stdout parses as one JSON object ({e}):\n{out}\nstderr:\n{err}"));
+    let object = answer
+        .as_object()
+        .unwrap_or_else(|| panic!("the answer is an object:\n{out}\nstderr:\n{err}"));
+    let mut names: Vec<&str> = object.keys().map(String::as_str).collect();
+    names.sort_unstable();
+    assert_eq!(
+        names,
+        ["errors", "hash"],
+        "the answer names exactly these fields:\n{out}"
+    );
+    assert_eq!(
+        answer,
+        json!({"hash": HANDICAP_HASH, "errors": []}),
+        "the handicapped game folds to its pinned hash"
     );
 }
 

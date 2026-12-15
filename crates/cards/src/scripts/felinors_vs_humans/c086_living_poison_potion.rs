@@ -1,4 +1,4 @@
-//! FvH #86 Living Poison Potion (SPEC §8.14 row 86).
+//! FvH #86 Living Poison Potion (SPEC §8.14 row 86; R386).
 //! M+ #11's shape. Activate (R384), tributing itself as its cost on the base face (C #84), paid first:
 //! `toxic_all` on every enemy Unit, no hero, ticking at the start of each poisoned Unit's controller's turn
 //! past Armor (R3540001). Radiant: no cost, once a turn, the potion staying.

@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #99 Recall (R4577000).
+//! SPEC §8.13 IA #99 Recall (R4577000, R7239000).
 //! IA #110 Infinite Loop's shape, adding to hand: one match-rng pick (R60) over `deaths_this_game`
 //! (R4589000), a fresh copy on the face it died with (R4577002), two copies from the one pick on
 //! the Radiant face (R4589001); no deaths, nothing (R129).
@@ -18,7 +18,7 @@ fn recall(copies: i32) -> Script {
             let Some(picked) = ctx.rng.pick(&deaths).cloned() else {
                 return vec![];
             };
-            (0..copies)
+            (0..param_or(&*ctx, "copies", copies))
                 .map(|_| {
                     add_to_hand(json_as(json!({
                         "defId": picked.def_id.clone(),
@@ -71,6 +71,22 @@ mod tests {
         use super::*;
 
         #[test]
+        fn with_no_friendly_death_it_adds_nothing() {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [{ "def": ID }],
+                    "field": [FODDER],
+                    "library": ["infiniteassault-097", FILLER, FILLER],
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": crate::filler(3) },
+            }));
+            s.play(ID, json!({}));
+            assert!(s.hand(P1).is_empty());
+        }
+
+
+        #[test]
         fn r4589001_adds_a_unit_that_died() {
             let s = recalled(false);
             assert_eq!(recalled_count(&s), 1);
@@ -85,5 +101,23 @@ mod tests {
             let s = recalled(true);
             assert_eq!(recalled_count(&s), 2);
         }
+    }
+
+    #[test]
+    fn r7239000_a_buffed_radiant_recall_adds_three_copies() {
+        let mut s = scenario(json!({
+            "p1": {
+                "hand": [HIT_JOB, { "def": ID, "radiant": true }],
+                "field": [FODDER],
+                "library": ["infiniteassault-097", FILLER, FILLER],
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "library": crate::filler(3) },
+        }));
+        step_param(s.card_mut(ID), "copies", 1);
+        let fodder = s.unit_at(P1, 1);
+        s.play(HIT_JOB, pick::targets(pick::instance(&fodder)));
+        s.play(ID, json!({}));
+        assert_eq!(recalled_count(&s), 3);
     }
 }

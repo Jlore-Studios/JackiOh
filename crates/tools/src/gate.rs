@@ -464,6 +464,11 @@ fn play_gate_with(
         .par_iter()
         .map(|&n| play_timed_game(config_for(matchup, n, AI_GATE_BUDGET, series), subject_seat_of(n)))
         .collect();
+    timed_run(matchup, timed)
+}
+
+/// A matchup's report on its timed games, in the order played.
+fn timed_run(matchup: Matchup, timed: Vec<TimedGateGame>) -> TimedRun {
     let games: Vec<GateGame> = timed.iter().map(|timed| timed.game.clone()).collect();
     let wins = games.iter().filter(|game| game.won).count() as i32;
     let turn_cap_draws = games
@@ -1482,15 +1487,24 @@ mod tests {
     //! The gates' smoke run: every check that reads no game, and each matchup's games held to
     //! `gateNeeded(matchup, games)` and B31. ai-vs-random plays `SMOKE_GAMES`; the greedy and hard-vs-easy
     //! smokes play the CLI smoke's `AI_GATE.smoke_seeds` (§9.9, R2977000) on the frozen fixture pool
-    //! (#1113); ai-vs-random keeps the live table.
+    //! (#1113); ai-vs-random keeps the live table, unrotated (`play_gate_unshifted`).
 
     use super::*;
     use jackioh_ai::{MatchRecord, SimPanic};
 
     const SMOKE_GAMES: i32 = 4;
 
-    fn smoke(name: &str) {
-        smoke_with(name, SMOKE_GAMES, play_gate);
+    /// `play_gate` on unrotated pools (#3117), held in each rayon job: a worker keeps its own shift.
+    fn play_gate_unshifted(matchup: Matchup, played: &[i32]) -> TimedRun {
+        let timed: Vec<TimedGateGame> = played
+            .par_iter()
+            .map(|&n| {
+                let _unshifted = jackioh_engine::testkit::hold_pool_shift(0);
+                let config = game_config(matchup, n, AI_GATE_BUDGET, AI_GATE.seed_series);
+                play_timed_game(config, subject_seat_of(n))
+            })
+            .collect();
+        timed_run(matchup, timed)
     }
 
     /// Issue #1113: the seeded fixtures' smoke: the same games, dealt from the frozen fixture pool.
@@ -1567,9 +1581,10 @@ mod tests {
         check_gate_rule().unwrap();
     }
 
+    /// R4513000's rate needs all four games, a tuned outcome: under the pool probe Easy lost one (#7441).
     #[test]
     fn b28_b31_the_easy_ai_wins_against_the_random_policy_and_every_game_is_clean() {
-        smoke("ai-vs-random");
+        smoke_with("ai-vs-random", SMOKE_GAMES, play_gate_unshifted);
     }
 
     #[test]

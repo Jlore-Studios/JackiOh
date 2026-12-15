@@ -147,9 +147,7 @@ fn charge_hit(
     if !has_room_to_play(state, viewer, face) {
         return None;
     }
-    // §4.2 step 3: only a Taunt the body may legally attack binds it; one no attack may name or a carried one
-    // binds nobody (R3543002, R3551003, R446). Restrictions that hang on the body's future zone (R3546001,
-    // R3554003) still wall, so this never claims a lethal the attack refuses.
+    // §4.2 step 3 (R3543002, R3551003, R446); future-zone bars still wall (R3546001, R3554003).
     let enemy = opponent_of(viewer);
     let wall: Vec<&CardInstance> = crate::zones::active_units_of(state, enemy)
         .into_iter()
@@ -161,8 +159,7 @@ fn charge_hit(
     {
         return None;
     }
-    // R783002, R783003: a Flying Taunt in Attack Position binds only a Flying or Ranged body: its face's, or one
-    // the viewer's lends or own auras may give it on arrival (R1859007, R5237008, R1194000).
+    // R783002, R783003: an all-aloft wall binds only a body that reaches it.
     if !wall.is_empty() && charge_body_reaches_aloft(auras, viewer, face) {
         return None;
     }
@@ -581,16 +578,6 @@ fn stand_in(id: &str, type_: CardType) -> CardDef {
     }
 }
 
-/// R33: a face-down Trap the viewer does not control.
-fn hidden_trap(state: &GameState, card: &CardInstance, viewer: PlayerId) -> bool {
-    card.controller != viewer
-        && card.face_up != Some(true)
-        && matches!(
-            crate::faces::card_type_of(state, card),
-            CardType::Trap | CardType::FieldTrap
-        )
-}
-
 /// R471: Plague Counters are public, so the stand-in keeps them.
 fn hide_shown_trap(card: &mut CardInstance) {
     let plague = card.counters.plague;
@@ -607,6 +594,8 @@ fn hide(card: &mut CardInstance, def_id: &str) {
     card.cost_override = None;
     card.memory = IndexMap::new();
     card.granted_keywords = vec![];
+    // R6554000: what a given Lucky or Unlucky cancelled, which would tell that it had one.
+    card.given_luck_cancelled = None;
     card.buffs.attack = 0;
     card.buffs.health = 0;
     // R311: the library's shown-card record names it too.
@@ -631,9 +620,12 @@ fn hide(card: &mut CardInstance, def_id: &str) {
     card.enchantments = None;
 }
 
-/// R222, §9.1, §10.8: the opponent's hand, both libraries (§3) and others' face-down traps (R33) become
-/// stand-ins.
+/// R222, §9.1, §10.8: libraries, the opponent's hand bar Ground Truth (R4592003) and the hidden backrow
+/// (R33, R686) become stand-ins.
 fn conceal_from(base: &mut GameState, viewer: PlayerId) {
+    let opponent = opponent_of(viewer);
+    // R4592003: read before anything is blanked, as `view_for` does.
+    let hand_shown = crate::revealed_hand::hand_revealed_to(base, opponent, viewer);
     base.transient_defs.insert(
         HIDDEN_CARD_DEF_ID.to_string(),
         stand_in(HIDDEN_CARD_DEF_ID, CardType::Spell),
@@ -642,9 +634,10 @@ fn conceal_from(base: &mut GameState, viewer: PlayerId) {
         HIDDEN_TRAP_DEF_ID.to_string(),
         stand_in(HIDDEN_TRAP_DEF_ID, CardType::Trap),
     );
-    let opponent = opponent_of(viewer);
-    for card in base.players[opponent].hand.iter_mut() {
-        hide(card, HIDDEN_CARD_DEF_ID);
+    if !hand_shown {
+        for card in base.players[opponent].hand.iter_mut() {
+            hide(card, HIDDEN_CARD_DEF_ID);
+        }
     }
     for player in [viewer, opponent] {
         for card in base.players[player].library.iter_mut() {
@@ -658,7 +651,7 @@ fn conceal_from(base: &mut GameState, viewer: PlayerId) {
                 .iter()
                 .flatten()
                 .chain(side.backrow_piles.iter().flatten().flatten())
-                .filter(|card| hidden_trap(state, card, viewer))
+                .filter(|card| !crate::preview::backrow_is_public(state, card, viewer))
                 .map(|card| card.id.clone())
                 .collect()
         };
@@ -677,18 +670,18 @@ fn conceal_from(base: &mut GameState, viewer: PlayerId) {
             }
         }
     }
-    // R419, R1714000: a Rollback snapshot's face-down trap comes back as the stand-in.
+    // R419, R686, R1714000: a snapshot's face-down trap becomes the stand-in.
     let mut history = base.board_history.take();
     for snapshot in history.iter_mut().flatten() {
         for player in [viewer, opponent] {
             let side = &mut snapshot.sides[player];
             for card in side.backrow.iter_mut().flatten() {
-                if hidden_trap(base, card, viewer) {
+                if !crate::preview::backrow_is_public(base, card, viewer) {
                     hide_shown_trap(card);
                 }
             }
             for card in side.backrow_piles.iter_mut().flatten().flatten() {
-                if hidden_trap(base, card, viewer) {
+                if !crate::preview::backrow_is_public(base, card, viewer) {
                     hide(card, HIDDEN_TRAP_DEF_ID);
                 }
             }

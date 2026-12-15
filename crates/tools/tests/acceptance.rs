@@ -54,6 +54,9 @@
 //!  - Layout (R5289000): `cargo jackioh format-json --check` passes on the tree;
 //!  - Random fuses (R5560000): every card script whose code calls `fuse_random_into(` or
 //!    `fuse_generated(` names `simplest`, set or set off (CLAUDE.md rule 15);
+//!  - Win pieces (R7053000): every card script whose code calls `win_game`, `flee` or `alt_win`, or sets
+//!    `WIN_ON_PLAY_KEY`, and every Wincon or Losecon card (or a card it names), has a win piece in
+//!    `apps/web/src/fx/wins/winCards.json` (CLAUDE.md rule 15);
 //!  - Unique draws (R3563000, #5876, #5879, #5880): no card script says in its header
 //!    that its random picks repeat while its code calls a draw R3563000 makes unique;
 //!  - Core comments (#5880): a Core script cites the §8 note holding the card it names, and no card script
@@ -2203,6 +2206,8 @@ const SHARED_TEST_HELPERS: &[SharedHelpers] = &[
             "input",
             "by",
             "put_at",
+            "unit_slot",
+            "back_slot",
             "selection_ids",
             "panics_with",
             "cloak",
@@ -3793,6 +3798,133 @@ fn r5560000_the_scan_flags_a_random_fuse_without_simplest_and_passes_na_tech() {
         random_fuses_without_simplest(root),
         [format!("{CARD_SCRIPTS}/planted/c000.rs")]
     );
+}
+
+/// R7053000: the web's manifest of win pieces, catalog id to win key.
+const WIN_CARDS: &str = "apps/web/src/fx/wins/winCards.json";
+/// R7053000: the cards that could win the game when the rule was made; the scan finds at least these.
+const WIN_CARDS_TODAY: usize = 11;
+/// R7053000: what a card script's code calls or sets to win (or lose) the game.
+const WIN_VERBS: [&str; 4] = ["win_game", "flee", "alt_win", "WIN_ON_PLAY_KEY"];
+
+/// Whether `line` names `word` whole: no identifier character on either side.
+fn names_word(line: &str, word: &str) -> bool {
+    let ident = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    line.match_indices(word).any(|(at, _)| {
+        let before = line[..at].chars().next_back();
+        let after = line[at + word.len()..].chars().next();
+        !before.is_some_and(ident) && !after.is_some_and(ident)
+    })
+}
+
+/// R7053000: a card script's catalog id, if its code can win or lose the game: it calls `win_game`,
+/// `flee` or `alt_win`, or sets `WIN_ON_PLAY_KEY`, in its code (no comment, nothing under `#[cfg(test)]`).
+fn win_card_of(source: &str) -> Option<String> {
+    let code: Vec<String> = jackioh_cards::code_lines::script_code(source).collect();
+    if !code
+        .iter()
+        .any(|line| WIN_VERBS.iter().any(|verb| names_word(line, verb)))
+    {
+        return None;
+    }
+    code.iter().find_map(|line| {
+        let rest = line.strip_prefix("pub const ID: &str = \"")?;
+        rest.split('"').next().map(str::to_string)
+    })
+}
+
+/// R7053000: the catalog ids of every card script under `root`'s CARD_SCRIPTS that can win the game.
+fn win_cards_in(root: &Path) -> BTreeSet<String> {
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    files
+        .iter()
+        .filter_map(|file| win_card_of(&fs::read_to_string(file).unwrap_or_default()))
+        .collect()
+}
+
+#[test]
+fn r7053000_every_card_that_can_win_has_a_win_animation() {
+    let root = repo();
+    let manifest: Value =
+        serde_json::from_str(&fs::read_to_string(root.join(WIN_CARDS)).expect("winCards.json"))
+            .expect("its JSON");
+    let manifest = manifest.as_object().expect("winCards.json maps ids to keys");
+    let winners = win_cards_in(&root);
+    assert!(
+        winners.len() >= WIN_CARDS_TODAY,
+        "the scan found only {} cards that can win: {winners:?}",
+        winners.len()
+    );
+    let missing: Vec<&String> = winners.iter().filter(|id| !manifest.contains_key(*id)).collect();
+    assert!(
+        missing.is_empty(),
+        "a card that can win the game has no win piece (R7053000): add it to {WIN_CARDS} with a key, spec and planner of its own in apps/web/src/fx/wins/: {missing:?}"
+    );
+    // A card tagged Wincon or Losecon has a piece, or names a card that has one (Alteran Reach's Edge of the Universe).
+    let catalog: Value = serde_json::from_str(
+        &fs::read_to_string(root.join("crates/cards/catalog.json")).expect("catalog.json"),
+    )
+    .expect("its JSON");
+    let untagged: Vec<String> = catalog
+        .as_object()
+        .expect("catalog.json maps ids to cards")
+        .iter()
+        .filter(|(_, card)| {
+            card["tags"]
+                .as_array()
+                .is_some_and(|tags| tags.iter().any(|tag| tag == "Wincon" || tag == "Losecon"))
+        })
+        .filter(|(id, card)| {
+            !manifest.contains_key(*id)
+                && !card["refs"].as_array().is_some_and(|refs| {
+                    refs.iter()
+                        .filter_map(Value::as_str)
+                        .any(|r| manifest.contains_key(r))
+                })
+        })
+        .map(|(id, _)| id.clone())
+        .collect();
+    assert!(
+        untagged.is_empty(),
+        "a Wincon or Losecon card has no win piece and names no card that has one (R7053000): {untagged:?}"
+    );
+}
+
+#[test]
+fn r7053000_the_win_scan_reads_code_not_tests_or_comments() {
+    let win = "pub const ID: &str = \"set-001\";\npub fn script() -> CardScripts {\n    let won = win_game(json_as(json!({})));\n    CardScripts::default()\n}\n";
+    assert_eq!(win_card_of(win).as_deref(), Some("set-001"));
+    for verb in [
+        "flee(json_as(json!({})))",
+        "alt_win(args)",
+        "card.memory.insert(WIN_ON_PLAY_KEY.into(), true.into())",
+    ] {
+        let other = win.replace("win_game(json_as(json!({})))", verb);
+        assert_eq!(win_card_of(&other).as_deref(), Some("set-001"), "{verb}");
+    }
+    let commented = win.replace("    let won = win_game", "    // let won = win_game");
+    assert_eq!(win_card_of(&commented), None, "a comment wins nothing");
+    let tested = "pub const ID: &str = \"set-002\";\npub fn script() -> CardScripts {\n    CardScripts::default()\n}\n#[cfg(test)]\nmod tests {\n    fn t() {\n        let won = win_game(json_as(json!({})));\n    }\n}\n";
+    assert_eq!(win_card_of(tested), None, "a call in its tests is no script's");
+    let longer = win.replace("win_game(", "can_win_game(");
+    assert_eq!(
+        win_card_of(&longer),
+        None,
+        "another name holding the verb is not it"
+    );
+    let scratch = Scratch(std::env::temp_dir().join(format!(
+        "jackioh-win-cards-{}-{}",
+        std::process::id(),
+        SCRATCH.fetch_add(1, Ordering::Relaxed)
+    )));
+    let root = scratch.0.as_path();
+    let _ = fs::remove_dir_all(root);
+    let planted = root.join(CARD_SCRIPTS).join("planted");
+    fs::create_dir_all(&planted).expect("the planted directory");
+    fs::write(planted.join("c001.rs"), win).expect("the planted script");
+    fs::write(planted.join("c002.rs"), tested).expect("a script whose tests win");
+    assert_eq!(win_cards_in(root), BTreeSet::from(["set-001".to_string()]));
 }
 
 /// The Core cards' scripts, one card or token a file (`cNNN_slug.rs`, `cNNN_k_slug.rs`, `t_slug.rs`).

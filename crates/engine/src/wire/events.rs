@@ -772,6 +772,11 @@ pub enum GameEvent {
     GameOver {
         winner: Winner,
         reason: GameOverReason,
+        /// R7053001: the card whose held win ended the game (`winGame`, `altWin`, `flee` or a carried win),
+        /// public once it wins; absent on every other ending and on a draw between two holders.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        won_by: Option<String>,
     },
     // B3 and B5 events: each has BUILD M5-T4 rows in the client's `ANIMATIONS` and `SOUND_CUES` and follows
     // R97 in `viewFor`.
@@ -1148,14 +1153,17 @@ pub enum GameEvent {
         credits: i32,
     },
     /// R1852000 (Stinkyscape's Starship, §6.1): `player`'s Starship Piece `piece_id` died and a copy fused
-    /// into their Dormant Starship `instance_id`, now of `pieces` pieces. Public, each card judged where it
-    /// is (R97).
+    /// into their Dormant Starship `instance_id`, now of `pieces` pieces. `fresh`: a card made it
+    /// fuse, no death (R7373000). Public, each card judged where it is (R97).
     StarshipFused {
         player: PlayerId,
         instance_id: String,
         piece_id: String,
         def_id: String,
         pieces: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+        fresh: Option<bool>,
     },
     /// R1852003 (§6.3 Launch): `player` launched Starship `instance_id` as `name`; `pieces` are its
     /// definitions, oldest first. Its fused Cries and "When launched" answer this (§6.2). Public, judged
@@ -1808,6 +1816,7 @@ mod tests {
         let over = GameEvent::GameOver {
             winner: Winner::Draw,
             reason: GameOverReason::TurnCap,
+            won_by: None,
         };
         assert_eq!(
             serde_json::to_string(&over).unwrap(),
@@ -1819,6 +1828,31 @@ mod tests {
         // R1855000, R2652001, R2783000, R3536005, R3554005, R3857000, R3925000, R5045000 and R5183000's
         // events; the Resource tray's three went (R2250000).
         assert_eq!(GAME_EVENT_TYPES.len(), 99);
+    }
+
+    #[test]
+    fn r7053001_won_by_rides_game_over_only_when_a_card_won() {
+        let won = GameEvent::GameOver {
+            winner: Winner::P1,
+            reason: GameOverReason::WonByEffect,
+            won_by: Some("meditative-008".into()),
+        };
+        let json = serde_json::to_string(&won).unwrap();
+        assert_eq!(
+            json,
+            r#"{"type":"gameOver","winner":"p1","reason":"won-by-effect","wonBy":"meditative-008"}"#
+        );
+        assert_eq!(serde_json::from_str::<GameEvent>(&json).unwrap(), won);
+        let plain: GameEvent =
+            serde_json::from_str(r#"{"type":"gameOver","winner":"p2","reason":"hero-death"}"#).unwrap();
+        assert_eq!(
+            plain,
+            GameEvent::GameOver {
+                winner: Winner::P2,
+                reason: GameOverReason::HeroDeath,
+                won_by: None,
+            }
+        );
     }
 
     /// R1360, D14: `absorbed` is on the wire only when Armor took part of the hit, so an Armor-free hit reads

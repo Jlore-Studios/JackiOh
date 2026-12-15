@@ -71,7 +71,7 @@ export type WorkshopSnapshot = {
   limits: WorkshopLimits;
   /** R2119000: the deck or trio whose deletion the undo toast holds (`hide`), listed nowhere above. */
   held: HeldItem | null;
-  /** #7340: the server's catalog moved past this workshop's build, so saves stop until a reload. */
+  /** R7340000: the server's catalog moved past this workshop's build, so saves stop until a reload. */
   staleCatalog: boolean;
 };
 
@@ -357,7 +357,7 @@ export const OFFLINE_MESSAGE = "Offline. Your changes are kept on this device.";
 export const OFFLINE_UNKEPT_MESSAGE = "Offline. This device could not keep your changes, so a reload will lose them.";
 
 /**
- * #7340: what the status line and the reload banner say while the server's catalog is newer than
+ * #7340, R7340000: what the status line and the reload banner say while the server's catalog is newer than
  * this workshop's build. Saves stop until a reload; the wording promises the edits are kept, never
  * that every card will land, since a patch may have removed one.
  */

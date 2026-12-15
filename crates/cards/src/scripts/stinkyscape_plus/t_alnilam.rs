@@ -4,7 +4,7 @@
 //! Untributable stops a Sacrifice (R1220), so only a Death that is no destroy (health taken away, R69)
 //! reaches it; exile or a Transform loses nothing. A Brittle count that runs out crumbles it, a destroy
 //! Indestructible ignores, the count staying at 0 (B3.3 rule 3), so at the controller's next Start of turn
-//! the spent count loses it (R3569003).
+//! the spent count loses it (R3569003). Either loss's win names it on `gameOver` (R7053001).
 
 use jackioh_engine::prelude::*;
 
@@ -57,7 +57,7 @@ mod tests {
         s
     }
 
-    fn settled(s: &mut Scenario, effects: Vec<Effect>) {
+    fn settled(s: &mut Scenario, effects: Vec<Effect>) -> Vec<GameEvent> {
         let mut rng = create_rng(&s.state().seed, s.state().rng_cursor);
         let mut events: Vec<GameEvent> = Vec::new();
         {
@@ -76,6 +76,15 @@ mod tests {
             settle(&mut sink, SettleOptions::default());
         }
         s.state_mut().rng_cursor = rng.cursor();
+        events
+    }
+
+    /// R7053001: the last `gameOver`'s `wonBy`.
+    fn won_by(events: &[GameEvent]) -> Option<String> {
+        events.iter().rev().find_map(|event| match event {
+            GameEvent::GameOver { won_by, .. } => Some(won_by.clone()),
+            _ => None,
+        })?
     }
 
     /// R850: "its controller loses", not p1: an Alnilam of p2's that dies makes p1 win, on both faces.
@@ -160,6 +169,29 @@ mod tests {
             let result = s.state().result.expect("the game is over");
             assert_eq!(result.winner, Winner::P2);
             assert_eq!(result.reason, GameOverReason::WonByEffect);
+        }
+
+        #[test]
+        fn r7053001_its_win_names_it() {
+            // Its Death: its controller loses, and the other seat's win names it.
+            let mut s = game(false);
+            let id = s.unit_at(P1, 1).id;
+            s.card_mut(id.as_str()).buffs.health = -10;
+            let events = settled(&mut s, vec![]);
+            let result = s.state().result.expect("the game is over");
+            assert_eq!(result.winner, Winner::P2);
+            assert_eq!(result.reason, GameOverReason::WonByEffect);
+            assert_eq!(won_by(&events).as_deref(), Some(ID));
+
+            // Its spent Brittle count at its controller's turn start.
+            let mut s = game(false);
+            for _ in 0..3 {
+                next_turn_of(&mut s, P1);
+            }
+            let result = s.state().result.expect("the spent count lost the game");
+            assert_eq!(result.winner, Winner::P2);
+            assert_eq!(result.reason, GameOverReason::WonByEffect);
+            assert_eq!(won_by(s.events()).as_deref(), Some(ID));
         }
 
         #[test]

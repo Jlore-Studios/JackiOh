@@ -170,7 +170,7 @@ function SyncStatusLine({ status }: { status: SyncStatus }): ReactElement {
 }
 
 /**
- * #7340: the server's catalog moved past this workshop's build. Saves stop here — the store sends
+ * #7340, R7340000: the server's catalog moved past this workshop's build. Saves stop here — the store sends
  * nothing and schedules no retry — and the banner offers the way forward: a full load, which reads
  * the fresh catalog and re-validates the edits the mirror kept. Removed-by-the-patch cards cannot be
  * re-saved, so the banner promises kept edits, never that all will land.

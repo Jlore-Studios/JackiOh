@@ -129,10 +129,10 @@ export function CardActions({
                   close();
                 }}
               >
-                {/* #7434: the glyph alone is hover-only words, so the caption prints them: a touch
-                    sender reads which ping each button sends before the tap sends it. */}
-                <span className="duos-ping-wheel__glyph" aria-hidden="true">{PING_GLYPH[kind]}</span>
-                <span className="duos-ping-wheel__caption">{t(PING_LABEL[kind])}</span>
+                <span aria-hidden="true">{PING_GLYPH[kind]}</span>
+                <span className="duos-ping-wheel__label" aria-hidden="true">
+                  {t(PING_LABEL[kind])}
+                </span>
               </button>
             ))}
           </div>

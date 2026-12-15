@@ -10649,6 +10649,808 @@
   }
 }
 
+/* R7053000: each game-winning card's win piece (fx/wins/), over the whole layer like the set pieces
+   above, every part timed off `--fx-hold` (the win's hold) and gone by --fx-ms (R200): the result
+   overlay shows once the entry ends. A beat (`.fx-setPiece-beat`) marks a step of the piece (a stroke, a
+   paw print, a note). Each part is the card's own look in the board's colors, never a card face (R202).
+   Transform and opacity only. */
+
+/* M #8 Reach the Summit: a peak rises from the board's foot, and the summit star climbs it and flares. */
+.fx-setPiece[data-shape="summit"] .fx-setPiece-dark {
+  animation: fx-set-piece-dark var(--fx-hold) var(--ease-in) both;
+}
+
+.fx-setPiece-peak {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 90vmin;
+  height: 78%;
+  translate: -50% 0;
+  transform-origin: 50% 100%;
+  clip-path: polygon(0 100%, 50% 0, 100% 100%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--fx-tint-core) 70%, var(--pal-white)) 0,
+    color-mix(in srgb, var(--fx-tint-rim) 45%, var(--pal-black)) 30%,
+    color-mix(in srgb, var(--pal-black) 85%, transparent) 100%
+  );
+  animation: fx-win-peak var(--fx-hold) var(--ease-out) both;
+}
+
+@keyframes fx-win-peak {
+  0% {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 0.95;
+  }
+}
+
+.fx-setPiece-summitStar {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  width: 9vmin;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  background: radial-gradient(circle, var(--pal-white) 0, var(--fx-tint-core) 55%, var(--fx-tint-rim) 100%);
+  animation: fx-win-summit-star var(--fx-ms) var(--ease-out) both;
+}
+
+@keyframes fx-win-summit-star {
+  0% {
+    transform: translateY(60vh) scale(0.4) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  55% {
+    transform: translateY(0) scale(1) rotate(144deg);
+    opacity: 1;
+  }
+  70% {
+    transform: translateY(0) scale(2.6) rotate(180deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0) scale(2) rotate(216deg);
+    opacity: 0;
+  }
+}
+
+.fx-setPiece[data-shape="summit"] .fx-setPiece-beat {
+  top: 22%;
+  left: 50%;
+  width: 6vmin;
+}
+
+/* M #20 Aestheticize the Game: the board washes to paper, strokes paint it shut, and the seal stamps it. */
+.fx-setPiece-wash {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--pal-parchment) 55%, transparent);
+  animation: fx-win-wash var(--fx-ms) var(--ease-out) both;
+}
+
+@keyframes fx-win-wash {
+  0% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.8;
+  }
+  85% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.fx-setPiece-brush {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  background: repeating-linear-gradient(
+    176deg,
+    transparent 0,
+    transparent 9%,
+    color-mix(in srgb, var(--pal-ink-900) 80%, transparent) 9%,
+    color-mix(in srgb, var(--pal-ink-900) 60%, transparent) 15%,
+    transparent 15%,
+    transparent 20%
+  );
+  animation: fx-win-brush var(--fx-hold) steps(4, end) both;
+}
+
+@keyframes fx-win-brush {
+  0% {
+    transform: scaleX(0);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0.9;
+  }
+}
+
+.fx-setPiece-seal {
+  position: absolute;
+  left: var(--fx-x);
+  top: var(--fx-y);
+  width: 30vmin;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: var(--radius-md);
+  border: 1.6vmin solid color-mix(in srgb, var(--pal-red-600) 85%, var(--pal-black));
+  background: color-mix(in srgb, var(--pal-red-600) 70%, transparent);
+  box-shadow: inset 0 0 0 1.2vmin color-mix(in srgb, var(--pal-white) 30%, transparent);
+  animation: fx-win-seal calc(var(--fx-ms) - var(--fx-hold) * 0.82) var(--ease-in) calc(var(--fx-hold) * 0.82) both;
+}
+
+@keyframes fx-win-seal {
+  0% {
+    transform: scale(2.4) rotate(-14deg);
+    opacity: 0;
+  }
+  25% {
+    transform: scale(1) rotate(-6deg);
+    opacity: 1;
+  }
+  85% {
+    transform: scale(1) rotate(-6deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.05) rotate(-6deg);
+    opacity: 0;
+  }
+}
+
+.fx-setPiece[data-shape="seal"] .fx-setPiece-beat {
+  display: none;
+}
+
+/* S #4 Olivian Expanse: the rift widens into a starry expanse whose rim sweeps out over the board. */
+.fx-setPiece[data-shape="expanse"] .fx-setPiece-dark {
+  animation: fx-set-piece-dark var(--fx-hold) var(--ease-in) both;
+}
+
+.fx-setPiece-nebula {
+  position: absolute;
+  left: var(--fx-x);
+  top: var(--fx-y);
+  width: 70vmin;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: var(--radius-round);
+  background:
+    radial-gradient(circle at 30% 40%, var(--pal-white) 0, transparent 1.2%),
+    radial-gradient(circle at 70% 30%, var(--pal-white) 0, transparent 1%),
+    radial-gradient(circle at 55% 75%, var(--pal-white) 0, transparent 1.4%),
+    radial-gradient(circle, color-mix(in srgb, var(--fx-tint-rim) 70%, var(--pal-black)) 0, color-mix(in srgb, var(--fx-tint-glow) 40%, transparent) 45%, transparent 70%);
+  animation: fx-win-nebula var(--fx-ms) var(--ease-in) both;
+}
+
+@keyframes fx-win-nebula {
+  0% {
+    transform: scale(0.05) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  70% {
+    transform: scale(1.8) rotate(60deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(2) rotate(70deg);
+    opacity: 0;
+  }
+}
+
+.fx-setPiece-expanseRim {
+  position: absolute;
+  left: var(--fx-x);
+  top: var(--fx-y);
+  width: 40vmin;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: var(--radius-round);
+  border: 1vmin solid color-mix(in srgb, var(--fx-tint-core) 80%, var(--pal-white));
+  box-shadow: 0 0 30px 8px color-mix(in srgb, var(--fx-tint-glow) 70%, transparent);
+  animation: fx-win-expanse-rim var(--fx-hold) var(--ease-in) calc(var(--fx-hold) * 0.35) both;
+}
+
+@keyframes fx-win-expanse-rim {
+  0% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+
+.fx-setPiece[data-shape="expanse"] .fx-setPiece-beat {
+  display: none;
+}
+
+/* S #4.4 Last Word: rime creeps in from the edges, and the whole frame shatters at the end of the hold. */
+.fx-setPiece-rime {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 160px 70px color-mix(in srgb, var(--fx-tint-rim) 65%, transparent);
+  background: color-mix(in srgb, var(--fx-tint-core) 12%, transparent);
+  animation: fx-win-rime var(--fx-hold) var(--ease-in) both;
+}
+
+@keyframes fx-win-rime {
+  0% {
+    transform: scale(1.3);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0.95;
+  }
+}
+
+.fx-setPiece-shards {
+  position: absolute;
+  left: var(--fx-x);
+  top: var(--fx-y);
+  width: 100vmin;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: conic-gradient(
+    from 11deg,
+    color-mix(in srgb, var(--pal-white) 70%, transparent) 0deg 3deg,
+    color-mix(in srgb, var(--fx-tint-rim) 40%, transparent) 3deg 40deg,
+    color-mix(in srgb, var(--pal-white) 70%, transparent) 40deg 42deg,
+    color-mix(in srgb, var(--fx-tint-glow) 30%, transparent) 42deg 95deg,
+    color-mix(in srgb, var(--pal-white) 70%, transparent) 95deg 97deg,
+    color-mix(in srgb, var(--fx-tint-rim) 40%, transparent) 97deg 170deg,
+    color-mix(in srgb, var(--pal-white) 70%, transparent) 170deg 172deg,
+    color-mix(in srgb, var(--fx-tint-glow) 30%, transparent) 172deg 250deg,
+    color-mix(in srgb, var(--pal-white) 70%, transparent) 250deg 252deg,
+    color-mix(in srgb, var(--fx-tint-rim) 40%, transparent) 252deg 360deg
+  );
+  clip-path: polygon(50% 0, 88% 18%, 100% 60%, 70% 100%, 22% 92%, 0 45%, 14% 10%);
+  animation: fx-win-shards calc(var(--fx-ms) - var(--fx-hold)) var(--ease-out) var(--fx-hold) both;
+}
+
+@keyframes fx-win-shards {
+  0% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.6) rotate(18deg);
+    opacity: 0;
+  }
+}
+
+.fx-setPiece[data-shape="shatter"] .fx-setPiece-beat {
+  display: none;
+}
+
+/* S #148.1 Edge of the Universe: the frame tears open down its middle, and the light escapes up it. */
+.fx-setPiece[data-shape="tearOpen"] .fx-setPiece-dark {
+  animation: fx-set-piece-dark var(--fx-hold) var(--ease-in) both;
+}
+
+.fx-setPiece-rent {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 26vmin;
+  translate: -50% 0;
+  clip-path: polygon(50% 0, 62% 18%, 54% 34%, 66% 52%, 56% 70%, 64% 86%, 50% 100%, 36% 86%, 44% 70%, 34% 52%, 46% 34%, 38% 18%);
+  background: linear-gradient(90deg, var(--fx-tint-glow), var(--pal-white) 50%, var(--fx-tint-rim));
+  animation: fx-win-rent calc(var(--fx-ms) - var(--fx-hold) * 0.3) var(--ease-out) calc(var(--fx-hold) * 0.3) both;
+}
+
+@keyframes fx-win-rent {
+  0% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  15% {
+    transform: scaleX(0.3);
+    opacity: 1;
+  }
+  60% {
+    transform: scaleX(2.4);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(3);
+    opacity: 0;
+  }
+}
+
+.fx-setPiece-escape {
+  position: absolute;
+  left: 50%;
+  bottom: 10%;
+  width: 4vmin;
+  height: 40vmin;
+  translate: -50% 0;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(0deg, transparent, var(--pal-white) 70%, var(--fx-tint-core));
+  animation: fx-win-escape var(--fx-hold) var(--ease-in) both;
+}
+
+@keyframes fx-win-escape {
+  0% {
+    transform: translateY(0) scaleY(0.2);
+    opacity: 0;
+  }
+  40% {
+    transform: translateY(0) scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-90vh) scaleY(1.4);
+    opacity: 0;
+  }
+}
+
+.fx-setPiece[data-shape="tearOpen"] .fx-setPiece-beat {
+  display: none;
+}
+
+/* S+ #79 A Glimpse into the Endless Sea: the tide rises from the board's foot and swallows the field. */
+.fx-setPiece-swell {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 100%;
+  transform-origin: 50% 100%;
+  background: linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--pal-blue-800) 92%, transparent) 0,
+    color-mix(in srgb, var(--fx-tint-rim) 70%, var(--pal-blue-600)) 75%,
+    color-mix(in srgb, var(--fx-tint-core) 60%, transparent) 100%
+  );
+  animation: fx-win-swell var(--fx-ms) var(--ease-in-out) both;
+}
+
+@keyframes fx-win-swell {
+  0% {
+    transform: translateY(100%);
+    opacity: 0.9;
+  }
+  70% {
+    transform: translateY(0);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+}
+
+.fx-setPiece-foam {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: 0;
+  height: 7vmin;
+  border-radius: var(--radius-pill);
+  background: repeating-radial-gradient(circle at 50% 100%, color-mix(in srgb, var(--pal-white) 85%, transparent) 0, transparent 3vmin);
+  animation: fx-win-foam var(--fx-ms) var(--ease-in-out) both;
+}
+
+@keyframes fx-win-foam {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  70% {
+    transform: translate(6vmin, -84vh);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(8vmin, -84vh);
+    opacity: 0;
+  }
+}
+
+.fx-setPiece[data-shape="tide"] .fx-setPiece-beat {
+  display: none;
+}
+
+/* S+ Alnilam: a star swells over its controller's side, and goes supernova with a shockwave. */
+.fx-setPiece[data-shape="nova"] .fx-setPiece-dark {
+  animation: fx-set-piece-dark var(--fx-hold) var(--ease-in) both;
+}
+
+.fx-setPiece-novaCore {
+  position: absolute;
+  left: var(--fx-x);
+  top: var(--fx-y);
+  width: 20vmin;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: var(--radius-round);
+  background: radial-gradient(circle, var(--pal-white) 0, var(--fx-tint-core) 35%, var(--fx-tint-rim) 60%, transparent 72%);
+  animation: fx-win-nova-core var(--fx-ms) var(--ease-in) both;
+}
+
+@keyframes fx-win-nova-core {
+  0% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  65% {
+    transform: scale(1.8);
+    opacity: 1;
+  }
+  72% {
+    transform: scale(4.6);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(5);
+    opacity: 0;
+  }
+}
+
+.fx-setPiece-shock {
+  position: absolute;
+  left: var(--fx-x);
+  top: var(--fx-y);
+  width: 30vmin;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: var(--radius-round);
+  border: 1.4vmin solid color-mix(in srgb, var(--pal-white) 85%, var(--fx-tint-core));
+  animation: fx-win-shock calc(var(--fx-ms) - var(--fx-hold)) var(--ease-out) var(--fx-hold) both;
+}
+
+@keyframes fx-win-shock {
+  0% {
+    transform: scale(0.3);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+
+.fx-setPiece[data-shape="nova"] .fx-setPiece-beat {
+  display: none;
+}
+
+/* FvH #82 The Last Meow: dusk falls, paw prints cross the board, and the last Felinor's ghost rises. */
+.fx-setPiece-dusk {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pal-slate-900) 75%, transparent), color-mix(in srgb, var(--fx-tint-glow) 25%, transparent));
+  animation: fx-win-dusk var(--fx-ms) var(--ease-out) both;
+}
+
+@keyframes fx-win-dusk {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.fx-setPiece-wisp {
+  position: absolute;
+  left: var(--fx-x);
+  top: var(--fx-y);
+  width: 24vmin;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  /* A cat's head: two ears over a round face. */
+  clip-path: polygon(8% 4%, 34% 30%, 66% 30%, 92% 4%, 96% 60%, 80% 88%, 50% 98%, 20% 88%, 4% 60%);
+  background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--pal-white) 85%, transparent) 0, color-mix(in srgb, var(--fx-tint-core) 60%, transparent) 55%, transparent 80%);
+  animation: fx-win-wisp var(--fx-ms) var(--ease-out) both;
+}
+
+@keyframes fx-win-wisp {
+  0% {
+    transform: translateY(0) scale(0.6);
+    opacity: 0;
+  }
+  30% {
+    transform: translateY(-4vh) scale(1);
+    opacity: 0.9;
+  }
+  75% {
+    transform: translateY(-18vh) scale(1.1);
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateY(-26vh) scale(1.2);
+    opacity: 0;
+  }
+}
+
+/* Each paw print, the `--fx-beat-index`-th of `--fx-beats`, across the board. */
+.fx-setPiece[data-shape="spirit"] .fx-setPiece-beat {
+  left: calc(50% + (var(--fx-beat-index, 0) - (var(--fx-beats, 1) - 1) / 2) * 12vmin);
+  top: 50%;
+  width: 4vmin;
+  background: color-mix(in srgb, var(--fx-tint-core) 80%, var(--pal-white));
+}
+
+/* FvH #196 Plagiarized: Singularity: the board goes to grey toner, the copier's light passes, and a
+   smudged horizon prints in the middle. */
+.fx-setPiece-toner {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--pal-stone-500) 45%, transparent) 0, color-mix(in srgb, var(--pal-stone-500) 45%, transparent) 2px, transparent 2px, transparent 5px);
+  animation: fx-win-toner var(--fx-ms) steps(6, end) both;
+}
+
+@keyframes fx-win-toner {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  90% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.fx-setPiece-smudge {
+  position: absolute;
+  left: var(--fx-x);
+  top: var(--fx-y);
+  width: 50vmin;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: var(--radius-round);
+  background: radial-gradient(circle, var(--pal-black) 0, var(--pal-black) 30%, color-mix(in srgb, var(--pal-slate-700) 70%, transparent) 50%, transparent 70%);
+  animation: fx-win-smudge var(--fx-ms) var(--ease-in) both;
+}
+
+@keyframes fx-win-smudge {
+  0% {
+    transform: scale(0.1, 0.1);
+    opacity: 0;
+  }
+  45% {
+    transform: scale(1, 1);
+    opacity: 0.95;
+  }
+  70% {
+    transform: scale(2.2, 0.8) skewX(-12deg);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(2.6, 0.7) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+.fx-setPiece-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 6vmin;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--pal-white) 85%, var(--pal-verdigris-400)) 50%, transparent);
+  animation: fx-win-scan var(--fx-hold) linear calc(var(--fx-hold) * 0.2) both;
+}
+
+@keyframes fx-win-scan {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(95vh);
+    opacity: 0.6;
+  }
+}
+
+.fx-setPiece[data-shape="photocopy"] .fx-setPiece-beat {
+  display: none;
+}
+
+/* S++ #39 Coda Aeterna: a staff sweeps in over the emptied field, its notes light, and a fermata holds. */
+.fx-setPiece[data-shape="coda"] .fx-setPiece-dark {
+  animation: fx-set-piece-dark var(--fx-hold) var(--ease-in) both;
+}
+
+.fx-setPiece-staff {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - 8vmin);
+  height: 16vmin;
+  transform-origin: 0 50%;
+  background: repeating-linear-gradient(180deg, color-mix(in srgb, var(--fx-tint-core) 85%, var(--pal-white)) 0, color-mix(in srgb, var(--fx-tint-core) 85%, var(--pal-white)) 2px, transparent 2px, transparent 4vmin);
+  animation: fx-win-staff var(--fx-ms) var(--ease-out) both;
+}
+
+@keyframes fx-win-staff {
+  0% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  20% {
+    transform: scaleX(1);
+    opacity: 0.9;
+  }
+  85% {
+    transform: scaleX(1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+.fx-setPiece-fermata {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - 22vmin);
+  width: 20vmin;
+  height: 10vmin;
+  translate: -50% 0;
+  border-radius: var(--radius-pill) var(--radius-pill) 0 0; /* a 10vmin half-circle: the pill clamps to the 20x10vmin box */
+  border: 1.4vmin solid var(--fx-tint-core);
+  border-bottom: 0;
+  animation: fx-win-fermata calc(var(--fx-ms) - var(--fx-hold) * 0.85) var(--ease-overshoot) calc(var(--fx-hold) * 0.85) both;
+}
+
+@keyframes fx-win-fermata {
+  0% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  30% {
+    transform: scale(1.3);
+    opacity: 1;
+  }
+  80% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* Each note of the chord on the staff, the `--fx-beat-index`-th of `--fx-beats`. */
+.fx-setPiece[data-shape="coda"] .fx-setPiece-beat {
+  left: calc(50% + (var(--fx-beat-index, 0) - (var(--fx-beats, 1) - 1) / 2) * 14vmin);
+  top: calc(50% + 4vmin - var(--fx-beat-index, 0) * 2vmin);
+  width: 4vmin;
+  border-radius: var(--radius-round);
+}
+
+/* IA #216.1 Singularity: a black disk opens in the middle, its accretion ring turns, and the board falls in. */
+.fx-setPiece-disk {
+  position: absolute;
+  left: var(--fx-x);
+  top: var(--fx-y);
+  width: 36vmin;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: var(--radius-round);
+  background: radial-gradient(circle, var(--pal-black) 0, var(--pal-black) 55%, color-mix(in srgb, var(--fx-tint-rim) 50%, var(--pal-black)) 68%, transparent 72%);
+  animation: fx-win-disk var(--fx-ms) var(--ease-in) both;
+}
+
+@keyframes fx-win-disk {
+  0% {
+    transform: scale(0.05);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  70% {
+    transform: scale(2.2);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.fx-setPiece-accretion {
+  position: absolute;
+  left: var(--fx-x);
+  top: var(--fx-y);
+  width: 80vmin;
+  height: 26vmin;
+  translate: -50% -50%;
+  border-radius: var(--radius-round);
+  background: radial-gradient(ellipse, transparent 0, transparent 40%, color-mix(in srgb, var(--fx-tint-core) 85%, var(--pal-white)) 48%, color-mix(in srgb, var(--fx-tint-glow) 60%, transparent) 60%, transparent 72%);
+  animation: fx-win-accretion var(--fx-ms) var(--ease-in) both;
+}
+
+@keyframes fx-win-accretion {
+  0% {
+    transform: rotate(-20deg) scale(0.3);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  70% {
+    transform: rotate(160deg) scale(1.2);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(200deg) scale(0.2);
+    opacity: 0;
+  }
+}
+
+.fx-setPiece-lensing {
+  position: absolute;
+  inset: 0;
+  transform-origin: var(--fx-x) var(--fx-y);
+  background: radial-gradient(circle at var(--fx-x) var(--fx-y), transparent 0, transparent 20%, color-mix(in srgb, var(--pal-black) 80%, transparent) 60%);
+  animation: fx-win-lensing var(--fx-hold) var(--ease-in) both;
+}
+
+@keyframes fx-win-lensing {
+  0% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0.95;
+  }
+}
+
+.fx-setPiece[data-shape="horizon"] .fx-setPiece-beat {
+  width: 1.6vmin;
+}
+
 /* R3338000: the still frame Reduce Motion draws: each part at rest, holding nothing. */
 .fx-setPiece[data-still="true"],
 .fx-setPiece[data-still="true"] * {

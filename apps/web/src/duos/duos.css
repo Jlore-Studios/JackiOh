@@ -355,14 +355,7 @@
   pointer-events: auto;
 }
 
-/* #7434: the caption prints the ping's words, so a touch sender reads each button before the tap sends
-   it. A mouse reads them on the button's title, and the wheel keeps its compact size there; the caption
-   shows on a touch screen only (the coarse-pointer rule below). */
-.duos-ping-wheel__glyph {
-  line-height: 1;
-}
-
-.duos-ping-wheel__caption {
+.duos-ping-wheel__label {
   display: none;
 }
 
@@ -737,27 +730,28 @@
 /* A finger's targets (B29): the ping wheel's buttons and the pass control grow to 40px on a touch
    screen, where 24px is under a fingertip. */
 @media (pointer: coarse) {
-  .duos-ping-wheel__ping {
-    display: flex;
-    flex-direction: column;
+  .duos-ping-wheel {
+    flex-wrap: wrap;
     justify-content: center;
-    gap: var(--space-1);
+  }
+
+  .duos-ping-wheel__ping {
     width: auto;
     min-width: 40px;
     height: auto;
     min-height: 40px;
-    padding: var(--space-1) var(--space-2);
+    padding-inline: var(--space-2);
     border-radius: var(--radius-sm);
     font-size: 20px;
   }
 
-  .duos-ping-wheel__caption {
+  /* #7433: on touch each ping prints what it sends, read before the tap that sends it. */
+  .duos-ping-wheel__label {
     display: block;
-    max-width: 16ch;
+    max-width: 5em;
     font-size: var(--type-xs);
-    line-height: 1.15;
+    line-height: 1.1;
     text-align: center;
-    text-wrap: balance;
   }
 
   .duos-pass {

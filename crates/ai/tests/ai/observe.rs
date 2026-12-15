@@ -341,6 +341,23 @@ mod redact_b9 {
         );
     }
 
+    /// R7053001: held wins' cards are the game record's alone: redact drops every one
+    #[test]
+    fn r7053001_redact_drops_the_win_record() {
+        let (a, _) = pair();
+        let mut held = a.clone();
+        held.win_cards
+            .insert("wonByEffect:p2".to_string(), "meditative-008".to_string());
+        held.win_cards
+            .insert("m7".to_string(), "meditative-020".to_string());
+        let public = redact(&held, AI);
+        assert!(public.win_cards.is_empty());
+        assert_eq!(
+            serde_json::to_value(&public).expect("serializable"),
+            serde_json::to_value(redact(&a, AI)).expect("serializable")
+        );
+    }
+
     #[test]
     fn r185_b9_the_hidden_set_is_the_opponents_hand_and_library_plus_the_backrow_the_seat_cannot_read() {
         let (a, _) = pair();

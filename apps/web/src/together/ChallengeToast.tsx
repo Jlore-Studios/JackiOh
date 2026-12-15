@@ -24,12 +24,13 @@ import { readPlayLean, writePlayLean } from "../game/playLean.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { getLobby } from "../lobby/api.ts";
 import { getDecks, getMe, joinRoom, type ModeChoice } from "../net/api.ts";
-import { withSession } from "../net/gate.ts";
+import { readFailureOf, withSession, type ReadFailure } from "../net/gate.ts";
 import { liveGameOf, type LiveGame } from "../net/liveGame.ts";
 import { currentPath, leaveFirst, navigate } from "../net/navigate.ts";
 import { lobbyLinkPath } from "../net/roomLink.ts";
 import { declineChallenge, type Challenge } from "../net/social.ts";
 import { QueueFound } from "../routes/GameBanner.tsx";
+import { TryAgainButton } from "../auth/AccountError.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { Toast } from "../toast/Toast.tsx";
 import {
@@ -68,6 +69,10 @@ export function ChallengeToast(): ReactElement {
   const [error, setError] = useState<string | null>(null);
   const [found, setFound] = useState<LiveGame | null>(null);
   const [saved, setSaved] = useState<SavedPicks | "failed" | null>(null);
+  /** Why the decks would not read, with any rate-limit wait: the notice's words while `saved` is `"failed"`. */
+  const [decksFailure, setDecksFailure] = useState<ReadFailure | null>(null);
+  /** Try again: each press reads the decks once more. */
+  const [deckReads, setDeckReads] = useState(0);
   const [picks, setPicks] = useState<Readonly<Record<string, string>>>({});
   /** R2031000: the "More cards from" pick made in a toast, by challenge; until then the device's online pick. */
   const [leans, setLeans] = useState<Readonly<Record<string, LeanPick | null>>>({});
@@ -108,6 +113,7 @@ export function ChallengeToast(): ReactElement {
   // A toast that needs a deck reads the player's decks as it appears, and again for the next one:
   // gone, it drops what it read.
   if (!needsDecks && saved !== null) setSaved(null);
+  if (!needsDecks && decksFailure !== null) setDecksFailure(null);
   useEffect(() => {
     if (!needsDecks) return;
     let canceled = false;
@@ -115,14 +121,23 @@ export function ChallengeToast(): ReactElement {
       (answer) => {
         if (!canceled) setSaved({ decks: answer.decks, trios: answer.trios });
       },
-      () => {
-        if (!canceled) setSaved("failed");
+      (cause: unknown) => {
+        if (canceled) return;
+        setDecksFailure(readFailureOf(cause));
+        setSaved("failed");
       },
     );
     return () => {
       canceled = true;
     };
-  }, [needsDecks]);
+  }, [needsDecks, deckReads]);
+
+  /** R1831000: Try again reads the decks once more; the remembered pick comes back with them. */
+  const retryDecks = (): void => {
+    setSaved(null);
+    setDecksFailure(null);
+    setDeckReads((reads) => reads + 1);
+  };
 
   // While a challenge of the player's own is open or just sent, each read asks for a game the friend's join
   // may have started: an accepted challenge, or one sent since the last read, is not listed (`follow.ts`).
@@ -307,6 +322,16 @@ export function ChallengeToast(): ReactElement {
             }}
           >
             {challenge.mode !== "random" && saved === null ? <Skeleton variant="panel" label={t("Loading your decks…")} /> : null}
+            {challenge.mode !== "random" && saved === "failed" && decksFailure !== null ? (
+              <>
+                <p className="notice" data-testid={challengeToastTestid.decksFailed} role="alert">
+                  {t("Your decks could not be loaded: {message}", { message: t(decksFailure.message) })}
+                </p>
+                <div className="row">
+                  <TryAgainButton retryAfterMs={decksFailure.retryAfterMs} onRetry={retryDecks} testId={challengeToastTestid.decksRetry} />
+                </div>
+              </>
+            ) : null}
             {challenge.mode !== "random" && list.length > 0 && pick !== null ? (
               <label className="challenge-toast__pick">
                 {challenge.mode === "bo3" ? t("Your trio") : t("Your deck")}
