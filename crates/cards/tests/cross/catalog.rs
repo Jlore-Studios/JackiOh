@@ -5308,7 +5308,9 @@ mod the_catalyst_prime_and_acclaimed_tags_spec_5_7_8_6_8_7_patch_v0_2_y {
                     "stinkyscapeplus-004-1",
                     "stinkyscapeplus-005",
                     "stinkyscapeplus-061"
-                ])
+                ]),
+                // R5865100: VG #38 Miho and #69 Yates (v5 prints Acclaimed).
+                strings(&["vainglorious-038", "vainglorious-069"]),
             ]
             .concat()
         );
