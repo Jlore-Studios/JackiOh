@@ -220,9 +220,10 @@ The dungeon map's node icons are drawn SVGs (`dungeon/map/NodeIcon.tsx`): single
 anywhere under `dungeon/`, held by `dungeon/noEmoji.test.ts`; add a node kind's glyph there, never a
 character.
 
-A menu panel waiting on a read draws a skeleton, `skeleton/Skeleton.tsx` (R2115000), in one of four
-shapes: a card `grid`, list `rows`, `table` rows or a generic `panel`, each a fixed number of blocks
-and never a count from the read. The sentence it printed stays as a visually hidden `role="status"`
+A menu panel waiting on a read draws a skeleton, `skeleton/Skeleton.tsx` (R2115000), in one of five
+shapes: a card `grid`, list `rows`, `table` rows, a generic `panel` or a top-bar `control`'s pill, each a fixed number of blocks
+and never a count from the read. The `control` is Home's Account while the account loads (R7482000): one pill, no mark,
+as wide as its word, which it holds unseen, and sized by `routes/top-bar.css` as the text pill it stands for. The sentence it printed stays as a visually hidden `role="status"`
 line with the same testid, and the blocks are `aria-hidden`. The blocks shimmer only under
 `data-motion="full"` (the OS's preference and the settings panel's both stop it) and sit inside a
 root that clips them, so the one-screen rule holds. Over them the blocks' layer draws the JackiOh

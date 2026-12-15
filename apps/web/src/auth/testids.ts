@@ -6,6 +6,7 @@ export const landingTestid = {
   root: "landing",
   signIn: "landing-sign-in",
   account: "landing-account",
+  accountLoading: "landing-account-loading",
   /** #1577: the Play door. */
   play: "landing-play",
   /** #1307: the collection screen. */
