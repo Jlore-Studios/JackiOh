@@ -51173,9 +51173,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T13:05:23Z",
+    "at": "2026-12-15T13:06:22Z",
     "url": "",
-    "what": "spot-check #7489 on claude-4"
+    "what": "suggestions (tests) on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-15T12:53:09Z",
@@ -77648,181 +77648,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T14:51:54Z",
-        "number": 6226,
-        "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-09T10:36:36Z",
-        "number": 6197,
-        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-15T08:21:49Z",
-        "number": 7467,
-        "title": "Patch: share one lane-guard helper between the Black Hole and slash-void fuzz checks",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-15T08:21:59Z",
-        "number": 7468,
-        "title": "Patch: Classic #6 reuses the shared TRAP_TYPES list",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-15T08:30:45Z",
-        "number": 7470,
-        "title": "Patch: the AI prices the traps its own plays reveal",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-15T08:30:53Z",
-        "number": 7471,
-        "title": "Patch: the AI prices a Field Spell's event triggers",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-15T08:31:00Z",
-        "number": 7472,
-        "title": "Patch: one predicate answers whether a unit's triggers are staged",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-14T11:12:21Z",
-        "number": 7218,
-        "title": "Patch: the greedy baseline determinizes with the shown-cost match",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-14T11:12:15Z",
-        "number": 7217,
-        "title": "Patch: the sweep flags a card the AI plays but never Activates",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-13T19:11:35Z",
-        "number": 7081,
-        "title": "Patch: the Duos gate's and the sweep's JSON lines are held to the analysis loader's columns",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-13T17:15:52Z",
-        "number": 7056,
-        "title": "Patch: concurrent queue-population polls share one count",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-13T16:32:35Z",
-        "number": 7048,
-        "title": "Patch: the showcase badge and the replay readout read in the reader's digits",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-13T13:21:30Z",
-        "number": 7017,
-        "title": "Patch: the gate merge help points at the failure triage, not a missing module",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-13T11:10:16Z",
-        "number": 6993,
-        "title": "Patch: the practice AI's mark-holds watch the board root, not the whole page",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-12T19:01:31Z",
-        "number": 6834,
-        "title": "Patch: the Duos analysis holds its per-decision sums to uncut games",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-12T13:12:44Z",
-        "number": 6776,
-        "title": "Patch: the sleep tests share the Worker SLEEP_AFTER deadline",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-12T04:14:36Z",
-        "number": 6692,
-        "title": "Patch: a players page exactly full no longer answers a cursor to an empty page",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-25T14:17:43Z",
-        "number": 1901,
-        "title": "Patch: the in-memory store refuses the deletes postgres refuses",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-25T13:04:16Z",
-        "number": 1897,
-        "title": "Patch: an under-age answer retries the owed account deletion",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-25T03:34:29Z",
-        "number": 1819,
-        "title": "Patch: the inline confirms on the series, friends and creator screens take focus and answer Escape",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-24T06:50:31Z",
-        "number": 1773,
-        "title": "Patch: at the 1v1, practice and lesson tables the focus lands on the result's reopen button and stays inside the Leave dialog, as the co-op table's already does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-24T06:51:16Z",
-        "number": 1772,
-        "title": "Patch: turning public player statistics off reaches the account or says it didn't, with Try again, and a settings reset reaches it too",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-24T03:23:44Z",
-        "number": 1762,
-        "title": "Patch: the Luau lint refuses what makes a custom script's answer run-dependent",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-24T03:21:50Z",
-        "number": 1761,
-        "title": "Patch: an e2e spec drives the together safety flows \u2014 report, block, unblock, remove",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-24T03:05:52Z",
-        "number": 1753,
-        "title": "Patch: a finished co-op match refuses a seat's attach past its window, in-memory actor or not",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-23T13:02:03Z",
         "number": 1716,
         "title": "Patch: a failed clock persist is retried, not marked written",
@@ -79046,159 +78871,184 @@
         "title": "Patch: the drag ghost follows the pointer with translate, not left/top",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
-      }
-    ],
-    "declined": [
+      },
+      {
+        "at": "2026-12-15T08:07:34Z",
+        "number": 7464,
+        "title": "Patch: the corpus replay proves it uses the pinned format",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-11T23:42:10Z",
+        "number": 6641,
+        "title": "Patch: the admin Worker's forwarded routes are held to the server's route table",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
       {
         "at": "2026-12-11T15:37:51Z",
         "number": 6564,
         "title": "Patch: price Mineral Launcher's launch so Hard plays its base face",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-12-11T12:12:43Z",
         "number": 6537,
         "title": "Patch: the Zephyrs scorer's Charge check needs a four-zone fit for a GIGA face",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-12-11T12:11:51Z",
         "number": 6535,
         "title": "Patch: hold generation.json to the tip of its training history lane",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-12-10T19:22:13Z",
         "number": 6404,
         "title": "Patch: a cross-test holds every live script's param key to its card's declared params",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-12-10T06:00:18Z",
         "number": 6319,
         "title": "Patch: the fuzz holds swept attacks to their forecast, as it already does plain ones",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-12-09T23:34:32Z",
         "number": 6275,
         "title": "Patch: the pool probe also rotates the shared and run suites on the daily run",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-12-09T20:40:29Z",
         "number": 6263,
         "title": "Patch: the hourly daily-games sweep reads the server's answer, so the Worker stops counting it as open forever",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-12-09T19:21:47Z",
         "number": 6253,
         "title": "Patch: a Defense Position card shakes sideways when it is hit instead of standing upright mid-shake",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-12-09T19:20:55Z",
         "number": 6251,
         "title": "Patch: an edited e2e spec too heavy for one smoke shard fails the smoke list instead of sitting it out",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-12-09T18:08:48Z",
         "number": 6242,
         "title": "Patch: the seven Alt art and four scene component specs share one body each, and their copied pixel helpers live once in e2e/support",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-12-09T18:08:41Z",
         "number": 6241,
         "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-12-09T18:07:11Z",
         "number": 6239,
         "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-12-09T16:49:12Z",
         "number": 6237,
         "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-12-09T14:51:54Z",
         "number": 6226,
         "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-12-09T10:36:36Z",
         "number": 6197,
         "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
-        "at": "2026-12-14T11:12:21Z",
-        "number": 7218,
-        "title": "Patch: the greedy baseline determinizes with the shown-cost match",
+        "at": "2026-12-09T09:15:27Z",
+        "number": 6193,
+        "title": "Patch: Cast on Discard shares the GIGA-aware room check",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
-        "at": "2026-12-14T11:12:15Z",
-        "number": 7217,
-        "title": "Patch: the sweep flags a card the AI plays but never Activates",
+        "at": "2026-12-09T08:22:35Z",
+        "number": 6185,
+        "title": "Patch: deck and trio saves refuse a write based on a stale copy",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
-        "at": "2026-12-13T19:11:35Z",
-        "number": 7081,
-        "title": "Patch: the Duos gate's and the sweep's JSON lines are held to the analysis loader's columns",
+        "at": "2026-12-09T08:22:03Z",
+        "number": 6184,
+        "title": "Patch: e2e deck checks read the engine's numbers and the catalog instead of restating them",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
-        "at": "2026-12-13T17:15:52Z",
-        "number": 7056,
-        "title": "Patch: concurrent queue-population polls share one count",
+        "at": "2026-12-09T05:45:20Z",
+        "number": 6171,
+        "title": "Patch: dealt cards clear the shadow watch on filler evidence, not only when forced",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
-        "at": "2026-12-13T16:32:35Z",
-        "number": 7048,
-        "title": "Patch: the showcase badge and the replay readout read in the reader's digits",
+        "at": "2026-12-09T04:50:42Z",
+        "number": 6157,
+        "title": "Patch: the mutation check of a branch's changed lines counts the new files it has not committed yet",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
-        "at": "2026-12-13T13:21:30Z",
-        "number": 7017,
-        "title": "Patch: the gate merge help points at the failure triage, not a missing module",
+        "at": "2026-12-09T02:10:07Z",
+        "number": 6147,
+        "title": "Patch: Share-as-GIF opens on the preset closest to the viewer's screen",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
-        "at": "2026-12-13T11:10:16Z",
-        "number": 6993,
-        "title": "Patch: the practice AI's mark-holds watch the board root, not the whole page",
+        "at": "2026-12-09T01:25:28Z",
+        "number": 6143,
+        "title": "Patch: a forced-card comparison measures what pricing team auras would gain Big D-fender and Ace Hunter Jay, and records it",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
-        "at": "2026-12-12T19:01:31Z",
-        "number": 6834,
-        "title": "Patch: the Duos analysis holds its per-decision sums to uncut games",
+        "at": "2026-12-09T00:03:06Z",
+        "number": 6139,
+        "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-12T13:12:44Z",
-        "number": 6776,
-        "title": "Patch: the sleep tests share the Worker SLEEP_AFTER deadline",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-12T04:14:36Z",
-        "number": 6692,
-        "title": "Patch: a players page exactly full no longer answers a cursor to an empty page",
-        "why": "closed unbuilt by a person (not planned)"
-      },
+      }
+    ],
+    "declined": [
       {
         "at": "2026-10-25T14:17:43Z",
         "number": 1901,
@@ -80248,16 +80098,176 @@
         "number": 5534,
         "title": "Patch: a change to how the AI plays one card is screened on deals that hold that card",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T08:07:34Z",
+        "number": 7464,
+        "title": "Patch: the corpus replay proves it uses the pinned format",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-11T23:42:10Z",
+        "number": 6641,
+        "title": "Patch: the admin Worker's forwarded routes are held to the server's route table",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-11T15:37:51Z",
+        "number": 6564,
+        "title": "Patch: price Mineral Launcher's launch so Hard plays its base face",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-11T12:12:43Z",
+        "number": 6537,
+        "title": "Patch: the Zephyrs scorer's Charge check needs a four-zone fit for a GIGA face",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-11T12:11:51Z",
+        "number": 6535,
+        "title": "Patch: hold generation.json to the tip of its training history lane",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-10T19:22:13Z",
+        "number": 6404,
+        "title": "Patch: a cross-test holds every live script's param key to its card's declared params",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-10T06:00:18Z",
+        "number": 6319,
+        "title": "Patch: the fuzz holds swept attacks to their forecast, as it already does plain ones",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T23:34:32Z",
+        "number": 6275,
+        "title": "Patch: the pool probe also rotates the shared and run suites on the daily run",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T20:40:29Z",
+        "number": 6263,
+        "title": "Patch: the hourly daily-games sweep reads the server's answer, so the Worker stops counting it as open forever",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T19:21:47Z",
+        "number": 6253,
+        "title": "Patch: a Defense Position card shakes sideways when it is hit instead of standing upright mid-shake",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T19:20:55Z",
+        "number": 6251,
+        "title": "Patch: an edited e2e spec too heavy for one smoke shard fails the smoke list instead of sitting it out",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T18:08:48Z",
+        "number": 6242,
+        "title": "Patch: the seven Alt art and four scene component specs share one body each, and their copied pixel helpers live once in e2e/support",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T18:08:41Z",
+        "number": 6241,
+        "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T18:07:11Z",
+        "number": 6239,
+        "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T16:49:12Z",
+        "number": 6237,
+        "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T14:51:54Z",
+        "number": 6226,
+        "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T10:36:36Z",
+        "number": 6197,
+        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T09:15:27Z",
+        "number": 6193,
+        "title": "Patch: Cast on Discard shares the GIGA-aware room check",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T08:22:35Z",
+        "number": 6185,
+        "title": "Patch: deck and trio saves refuse a write based on a stale copy",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T08:22:03Z",
+        "number": 6184,
+        "title": "Patch: e2e deck checks read the engine's numbers and the catalog instead of restating them",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T05:45:20Z",
+        "number": 6171,
+        "title": "Patch: dealt cards clear the shadow watch on filler evidence, not only when forced",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T04:50:42Z",
+        "number": 6157,
+        "title": "Patch: the mutation check of a branch's changed lines counts the new files it has not committed yet",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T02:10:07Z",
+        "number": 6147,
+        "title": "Patch: Share-as-GIF opens on the preset closest to the viewer's screen",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T01:25:28Z",
+        "number": 6143,
+        "title": "Patch: a forced-card comparison measures what pricing team auras would gain Big D-fender and Ace Hunter Jay, and records it",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T00:03:06Z",
+        "number": 6139,
+        "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-15T12:27:42Z",
-    "last_area": "ui",
-    "last_run": "2026-12-15T12:27:42Z",
+    "idle_since": "2026-12-15T13:06:22Z",
+    "last_area": "tests",
+    "last_run": "2026-12-15T13:06:22Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
-    "survey_on_at": "2026-12-15T12:27:42Z",
+    "running": {
+      "1": {
+        "area": "tests",
+        "count": 4,
+        "last_run": "2026-12-15T13:06:22Z",
+        "provider": "muse-1",
+        "rejudge": [],
+        "run_id": "pending:25d5faaa-1797339936",
+        "taken_asks": []
+      }
+    },
+    "survey_on_at": "2026-12-15T13:06:22Z",
     "taken_asks": []
   },
   "usage": null,
