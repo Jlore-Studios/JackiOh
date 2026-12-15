@@ -1006,6 +1006,7 @@
     },
     "comments": {
       "recent": [
+        false,
         false
       ]
     },
