@@ -54204,15 +54204,24 @@
     "what": "plan #7586 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-15T21:26:24Z",
+    "at": "2026-12-15T21:38:34Z",
     "notes": [
-      "delivered suggest on muse-4 (run 49648997471): suggested",
-      "started plan #7578 on muse-4 (run 49652225743)",
-      "started plan #7579 on claude-8 (run 49652367557)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7556 behind #7550 (being built now) (`crates/tools/tests/acceptance.rs`), until 15:33 at most",
-      "#7579: typed it Task",
-      "#7578: typed it Task",
-      "runner gate: started 0 of 2 waiting run(s); 2 wait for room (87 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered plan #7582 on claude-8 (run 49654965441): planned",
+      "delivered build #5324 on claude-7 (run 49653038158): interrupted",
+      "delivered suggest on muse-3 (run 49650039288): suggested",
+      "delivered build #7550 on claude-4 (run 49643256856): built",
+      "started review #7587 on claude-4 (run 49656313783)",
+      "started build #7582 on claude-8 (run 49656462496)",
+      "started review #7573 on claude-1 (run 49656597740)",
+      "started plan #7585 on muse-3 (run 49656742118)",
+      "started plan #7586 on claude-3 (run 49656883729)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 51%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-16T01:30:00Z; it can start a build or a plan again in 2h 35m; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7579 behind #7556 (being built now) and #7587 (`crates/tools/tests/acceptance.rs`), until 17:42 at most",
+      "#7586: typed it Feature",
+      "#7585: typed it Task",
+      "#7584: typed it Task",
+      "#7583: typed it Task",
+      "#7582: typed it Task",
+      "#7581: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -54916,7 +54925,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-15T21:26:24Z",
+  "loop_tick": "2026-12-15T21:38:34Z",
   "machine_disk": {
     "issue": null,
     "reading": {
