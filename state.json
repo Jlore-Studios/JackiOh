@@ -51332,7 +51332,8 @@
     "7506": {
       "owner": "muse-1",
       "owner_since": "2026-12-15T13:28:13Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7507": {
       "owner": "muse-1",
@@ -77793,13 +77794,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-23T02:42:21Z",
-        "number": 1693,
-        "title": "Patch: the fuzz starts games with dealt seats, last boards and Glitch boards in combination, as a live match does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-23T02:44:16Z",
         "number": 1692,
         "title": "Patch: the phone's game-log toggle shows when new lines landed while it was closed",
@@ -79192,6 +79186,13 @@
         "title": "Patch: the fixture pre-flight check learns the handicap fields the engine accepts",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-15T13:28:33Z",
+        "number": 7506,
+        "title": "Patch: replay-check's boundary pins the uncarried-catalog refusal",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
