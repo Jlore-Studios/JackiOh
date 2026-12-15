@@ -52539,7 +52539,8 @@
     "7552": {
       "owner": "muse-3",
       "owner_since": "2026-12-15T18:54:06Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7553": {
       "owner": "muse-3",
@@ -79015,13 +79016,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T23:07:37Z",
-        "number": 4646,
-        "title": "Patch: run-sim writes its per-run rows as machine-readable JSONL",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T22:57:18Z",
         "number": 4645,
         "title": "Patch: a fuzz rotation offers and answers draws",
@@ -80413,6 +80407,13 @@
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T18:54:28Z",
+        "number": 7552,
+        "title": "Patch: the turn clock's fuse spark rides translate, not left/top",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
