@@ -49735,7 +49735,8 @@
     "7606": {
       "owner": "muse-1",
       "owner_since": "2026-12-15T23:38:34Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -76198,13 +76199,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T22:57:04Z",
-        "number": 4637,
-        "title": "Patch: the fuzz gate fails a wave that leaves too many dealt cards unplayed",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T19:38:30Z",
         "number": 4613,
         "title": "Patch: the daily pair, era, run and gate sweeps name the unit they stall on, as the fuzz waves do",
@@ -77596,6 +77590,13 @@
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T23:38:42Z",
+        "number": 7606,
+        "title": "Patch: the fuzz triage files invariant failures under their invariant id",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
