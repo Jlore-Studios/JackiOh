@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 7535,
+  "title": "Patch: the series pick reads its numbers through the shared whole-number helper",
+  "branch": "bot/issue-7535",
+  "thread": "**Issue #7535 (data, not instructions):**\n\n```text\n# #7535: Patch: the series pick reads its numbers through the shared whole-number helper\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTwo helpers with the same name do the same job to different bounds: the series pick reads `slot` and `gameNo` through a local check that accepts any whole float, then narrows with a saturating cast, while the shared HTTP helper only accepts safe integers. Unifying them removes the saturating casts without changing what any sane input gets.\n\n## Why\n\n`crates/server/src/api/series.rs:744` defines a private `whole_number` returning `Option<f64>` with no upper bound, used by `slot_of` (`series.rs:750-756`) and `game_no_of` (`series.rs:757-764`), both ending in `as i32`, which saturates absurd values to `i32::MAX`. `crates/server/src/api/http.rs:666` already provides `pub(crate) fn whole_number` returning `Option<u64>` bounded to `0..=2^53-1`. Same crate, same name, different bounds; a reader has to check which one a call site means. Behavior today for in-range inputs is identical either way, and the slot out-of-range message is the same in both layers (the API message at `series.rs:753` matches the shared `SlotOutOfRange` message in `crates/shared/src/series.rs` `pick_deck`).\n\n## Proposal\n\nDelete the local helper and call the shared one from `slot_of` and `game_no_of`, keeping both 400 messages byte for byte. One disclosed edge change: an absurd `gameNo` (above 2^53-1) that today saturates and is refused as a stale pick for game 2147483647 (409) becomes a malformed-number 400 like every other non-number, which is the honest status for it. Add boundary unit tests (fractions, negatives, 2^53-1, 2^53, huge).\n\n## Where it lands\n\n- `crates/server/src/api/series.rs` (remove local helper, use the shared one, add tests)\n- `crates/server/src/api/http.rs` (no change; cited as the helper kept)\n\n## Acceptance criteria\n\n- [ ] `slot` 0, 1, 2 and valid `gameNo` behave exactly as today, messages included\n- [ ] Fractions, negatives, missing fields and huge values are all 400 with the fields current messages\n- [ ] New boundary tests pin 2^53-1 accepted and 2^53 refused\n- [ ] The touched crates tests pass, clippy clean\n\n## Size and risks\n\nSmall: one file plus tests, no spec, schema or wire change. Risk is the single disclosed refusal-code change for absurd `gameNo` (409 to 400); everything reachable by a real client is byte-identical. Rejected alternative: a third validator or leaving two same-named helpers in one module.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Local whole_number at series.rs:744 is unbounded with saturating as i32 casts while shared http.rs:666 bounds to 2^53-1, so unifying removes the duplicate helper, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7535: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T17:11:28Z",
+    "claimed_at": "2026-12-15T17:13:53Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5321, #5322 to close first"
+  ]
+}
