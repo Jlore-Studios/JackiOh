@@ -52032,6 +52032,8 @@
       }
     },
     "7541": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T17:12:55Z",
@@ -52045,8 +52047,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dev-run deck builder takes its seat as a PlayerId\"} -->\n- Changed `dev_deck` in [crates/ai/src/dev_run.rs](/home/runner/work/_temp/work/item-7532/crates/ai/src/dev_run.rs) to take `seat: PlayerId` instead of `seat: &str`, building the stream name with `seat.as_str()` so the `${seed}:p1-deck` / `${seed}:p2-deck` streams stay byte-identical. Updated the two\u2026\n- How tested (commands run, output seen):\n- - `cargo test -p jackioh-ai --features jackioh-engine/testkit dev_run` \u2014 8 passed, 0 failed, with no test edits (the pinned-stream tests hold the refactor byte-identical). Note: `--features testkit` alone does not resolve for this crate; the engine's feature must be named `jackioh-engine/testkit`.\n- - `cargo fmt --check` \u2014 clean.\n- - `cargo clippy -p jackioh-ai --all-targets -- -D warnings` \u2014 clean, no warnings.\n- Decisions the issue did not settle: passed `PlayerId::P1`/`P2` directly at both call sites rather than routing through `seated()`, because these functions have no subject seat so it would add indirection; rejected retyping the `\"p1\"`/`\"p2\"` spellings or using `Debug`/`Display`/serde output, since a\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7532 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7532/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7532,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T17:44:05Z",
         "from_run": "49599446976",
         "gates": [
           {
@@ -52174,7 +52179,14 @@
         "source": "build",
         "until": "2026-12-15T18:12:27Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-15T17:42:27Z",
+      "run_id": "pending:37ec72cd-1797356597",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-15T17:44:05Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -52188,9 +52200,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T17:40:21Z",
+    "at": "2026-12-15T17:44:05Z",
     "url": "",
-    "what": "suggestions (tests) on muse-1"
+    "what": "review #7541 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-15T17:17:13Z",
