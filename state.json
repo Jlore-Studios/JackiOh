@@ -73767,7 +73767,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7429": {
+        "at": "2026-12-15T04:14:16Z",
+        "why": "useEngineReady swallows a failed module load (useEngineReady.ts:24) so engine-free screens pin their fallback forever (WhenEngineReady.tsx:16), and EngineGate already proves the notice-plus-retry pattern (apps/web/src/main.tsx:403-419) the plan mirrors on every listed site."
+      }
+    },
     "auto_approved": [
       "2026-12-14T03:45:58Z",
       "2026-12-14T03:59:18Z",
