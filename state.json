@@ -52025,13 +52025,6 @@
     "7544": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49611552444",
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-12-15T18:22:47Z",
-        "until": "2026-12-15T18:52:47Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T18:22:33Z",
         "difficulty": "hard",
@@ -52040,6 +52033,17 @@
         "why": "Rule line 1 (engine rules): six of the seven call sites are in crates/engine/src/, and the earlier hard rating cannot be lowered"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7548
+        ],
+        "building": [],
+        "ends": "2026-12-15T20:29:18Z",
+        "paths": [
+          "crates/engine/src/draw.rs"
+        ],
+        "since": "2026-12-15T18:29:18Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-15T18:18:16Z",
