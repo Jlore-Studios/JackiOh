@@ -48186,6 +48186,15 @@
       "failures": 0,
       "feedback_since": "2026-12-15T08:43:55Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-15T09:16:43Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-1",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cd apps/web/src/guards; grep -n \\\"EXEMPT\\\\b\\\" refusal-alert.test.tsx | head -20; sed -n 820,900p refusal-alert.test.tsx; git diff 2d818c5af0b6861ecaa37030b40b26adaf172764...HEAD -- ../ro\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7442 && python3 - <<'E'\\np='apps/web/src/guards/refusal-alert.test.tsx'\\ns=open(p).read()\\nk=' \\\"routes/NewsPanel.tsx\\\": READ,\\\\n'\\nassert k in s\\ns=\u2026\n- Bash: {\"command\": \"grep -n \\\"^## State\\\" -A12 .bot-notes.md | head -30\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a failed Abandon and a refused match socket say why, in the player's language\"} --> The failing check was real, and I fixed it. The fix is one entry added to `apps/web/src/guards/refusal-alert.test.tsx`. I did not rerun the whole web suite. **Cause.** `\u2026"
+      },
       "interruptions": 0,
       "issue": 7411,
       "kind": "revise",
