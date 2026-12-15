@@ -1,8 +1,9 @@
-//! SPEC §8.16 VG #75 Stable Potion (R5865303, R5865304, R5865935).
+//! SPEC §8.16 VG #75 Stable Potion (R59, R5865303, R5865304, R5865935).
 //! Its extra effect is stamped once under `effect` (R5865304): as it enters a hand, else at resolution.
-//! `damage` to the declared enemy, then the effect; Freeze, Nerf, Allure pass a hero by (R5865935).
+//! `damage` to the declared enemy, then, past the state check, the effect: Freeze, Nerf, Allure pass a hero
+//! by and a Unit the hit destroyed takes nothing (R5865935, R59).
 
-use jackioh_engine::effects::degrade;
+use jackioh_engine::effects::{after_state_check, degrade};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-075";
@@ -38,39 +39,42 @@ fn face(radiant: bool) -> Script {
         enters_hand: Some(hook(|_ctx| vec![stamp_effect()])),
         cry: Some(hook(move |ctx| {
             let chosen = json!({ "of": "chosen" });
-            let mut effects = vec![damage(json_as(json!({ "to": chosen, "amount": param(&*ctx, "damage") })))];
             let pick = printed(ctx);
-            let unit = instance_of(ctx, &TargetSpec::Chosen { index: None });
-            match pick {
-                FREEZE => {
-                    if unit.is_some() {
-                        let mut args = json!({ "target": chosen });
-                        if radiant {
-                            args["forever"] = json!(true);
+            let spec = TargetSpec::Chosen { index: None };
+            let at_hero = matches!(
+                jackioh_engine::effects::resolve_target(ctx, &spec),
+                Some(jackioh_engine::damage::DamageTarget::Hero { .. })
+            );
+            let hit = damage(json_as(json!({ "to": chosen, "amount": param(&*ctx, "damage") })));
+            vec![
+                hit,
+                after_state_check(move |after| {
+                    let unit = instance_of(after, &TargetSpec::Chosen { index: None });
+                    if !at_hero && unit.is_none() {
+                        return vec![];
+                    }
+                    let chosen = json!({ "of": "chosen" });
+                    match (pick, unit) {
+                        (FREEZE, Some(_)) => {
+                            let mut args = json!({ "target": chosen });
+                            if radiant {
+                                args["forever"] = json!(true);
+                            }
+                            vec![freeze(json_as(args))]
                         }
-                        effects.push(freeze(json_as(args)));
+                        (BURN, _) => vec![burn(json_as(json!({ "to": chosen, "amount": param(&*after, "burn") })))],
+                        (TOXIC, _) => vec![toxic(json_as(json!({ "to": chosen, "amount": param(&*after, "toxic") })))],
+                        (LIFESTEAL, _) => vec![damage(json_as(json!({
+                            "to": chosen,
+                            "amount": param(&*after, "extra"),
+                            "lifesteal": true,
+                        })))],
+                        (NERF, Some(_)) => vec![degrade(json_as(json!({ "target": chosen })))],
+                        (ALLURE, Some(unit)) => vec![allure_unit(json_as(json!({ "instanceId": unit.id })))],
+                        _ => vec![],
                     }
-                }
-                BURN => effects.push(burn(json_as(json!({ "to": chosen, "amount": param(&*ctx, "burn") })))),
-                TOXIC => effects.push(toxic(json_as(json!({ "to": chosen, "amount": param(&*ctx, "toxic") })))),
-                LIFESTEAL => effects.push(damage(json_as(json!({
-                    "to": chosen,
-                    "amount": param(&*ctx, "extra"),
-                    "lifesteal": true,
-                })))),
-                NERF => {
-                    if unit.is_some() {
-                        effects.push(degrade(json_as(json!({ "target": chosen }))));
-                    }
-                }
-                ALLURE => {
-                    if let Some(unit) = unit {
-                        effects.push(allure_unit(json_as(json!({ "instanceId": unit.id }))));
-                    }
-                }
-                _ => {}
-            }
-            effects
+                }),
+            ]
         })),
         ..Script::default()
     }
@@ -218,8 +222,14 @@ mod tests {
         for effect in [FREEZE, NERF, ALLURE] {
             let mut s = potion(false, effect);
             let before = s.state().players[P2].hero.health;
+            let delayed = s.state().delayed.len();
             at_hero(&mut s);
             assert_eq!(s.state().players[P2].hero.health, before - 2);
+            let unit = s.unit(P2, 1).expect("the Unit beside it").id.clone();
+            assert!(s.card(unit.as_str()).frozen.is_none(), "no Unit frozen in the hero's place");
+            assert!(!s.events().iter().any(|event| matches!(event, GameEvent::Degraded { .. })), "no Nerf");
+            assert!(marks_on(s.state(), &unit).is_empty(), "no Allure mark");
+            assert_eq!(s.state().delayed.len(), delayed, "no Allure scheduled");
         }
     }
 
@@ -229,5 +239,64 @@ mod tests {
         let before = s.state().players[P2].hero.health;
         at_hero(&mut s);
         assert_eq!(s.state().players[P2].hero.health, before - 3);
+    }
+
+    fn effects_seen(s: &Scenario, unit: &str) -> Vec<&'static str> {
+        let card = s.card(unit).clone();
+        let mut seen = Vec::new();
+        if card.frozen.is_some() {
+            seen.push("freeze");
+        }
+        if jackioh_engine::afflictions::burn_on(&card) > 0 {
+            seen.push("burn");
+        }
+        if jackioh_engine::afflictions::toxic_on(&card) > 0 {
+            seen.push("toxic");
+        }
+        if damage_taken(s, unit) == 3 {
+            seen.push("lifesteal");
+        }
+        if s.events().iter().any(|event| matches!(event, GameEvent::Degraded { .. })) {
+            seen.push("nerf");
+        }
+        if marks_on(s.state(), unit).iter().any(|mark| mark.mark == jackioh_engine::effects::ALLURE_MARK) {
+            seen.push("allure");
+        }
+        seen
+    }
+
+    #[test]
+    fn r5865304_an_unstamped_potion_draws_one_effect_as_it_resolves() {
+        for seed in ["unstamped-a", "unstamped-b", "unstamped-c", "unstamped-d", "unstamped-e"] {
+            let mut s = scenario(json!({
+                "seed": seed,
+                "p1": { "hand": [ID, SPELL], "library": filler(6), "mana": 10 },
+                "p2": { "hand": [SPELL], "field": [TARGET], "library": filler(6) },
+            }));
+            assert!(stamped_number(s.card(ID), EFFECT).is_none());
+            let unit = at_unit(&mut s);
+            assert!(damage_taken(&s, &unit) >= 2, "{seed}");
+            let seen = effects_seen(&s, &unit);
+            assert_eq!(seen.len(), 1, "{seed}: exactly one effect: {seen:?}");
+        }
+    }
+
+    #[test]
+    fn r5865935_a_unit_the_first_hit_destroyed_takes_nothing_more() {
+        const FRAIL: &str = "stand-in (1) 2/2";
+        for effect in [BURN, LIFESTEAL] {
+            let mut s = scenario(json!({
+                "p1": { "hand": [ID, SPELL], "library": filler(6), "mana": 10 },
+                "p2": { "hand": [SPELL], "field": [FRAIL], "library": filler(6) },
+            }));
+            let id = s.card(ID).id.clone();
+            s.card_mut(&id).stamped = Some(IndexMap::from([(EFFECT.to_string(), effect)]));
+            s.state_mut().players[P1].hero.health -= 5;
+            let healed_from = s.state().players[P1].hero.health;
+            let unit = at_unit(&mut s);
+            s.expect_in_zone(unit.as_str(), "graveyard");
+            assert_eq!(jackioh_engine::afflictions::burn_on(s.card(unit.as_str())), 0, "no Burn on it");
+            assert_eq!(s.state().players[P1].hero.health, healed_from, "no Lifesteal off it");
+        }
     }
 }
