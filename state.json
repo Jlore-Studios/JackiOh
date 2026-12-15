@@ -1510,6 +1510,13 @@
     "5324": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49650730700",
+        "model": "opus",
+        "provider": "claude-7",
+        "since": "2026-12-15T21:33:22Z",
+        "until": "2026-12-15T22:03:22Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
