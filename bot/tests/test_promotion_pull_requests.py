@@ -9,8 +9,12 @@ branch is called. And each way one merges (a passing super run, `/skip-super`, a
 reason) passes its commit through `vet` first: a commit of `_staging` whose push-to-main CI passed.
 merge_pr refuses a commit `vet` did not pass in the same run.
 
+promote-production.yml's jobs that read a `workflow_run` act only on a run of this repository's own
+branches: `github.event.workflow_run.head_repository.full_name == github.repository`.
+
 The cases run the real script in a throwaway clone, against a `gh` stand-in that keeps its state in
-JSON, runs each --jq through the real jq and merges for real with git."""
+JSON, runs each --jq through the real jq and merges for real with git; and they evaluate the
+workflow's `if:` expressions for runs of this repository and of a fork."""
 
 from __future__ import annotations
 
@@ -53,12 +57,179 @@ def promoters_default(script: str) -> list[str]:
     return found[0].split(",")
 
 
+# --- the workflow's `if:` expressions ------------------------------------------------------------
+
 def job_block(text: str, job: str) -> str:
     """The lines of one job of a workflow's `jobs:`."""
     start = re.search(rf"(?m)^  {re.escape(job)}:\n", text)
     assert start, job
     end = re.compile(r"(?m)^  [A-Za-z0-9_-]+:\n|^\S").search(text, start.end())
     return text[start.end(): end.start() if end else len(text)]
+
+
+def job_names(text: str) -> list[str]:
+    jobs = text[re.search(r"(?m)^jobs:\n", text).end():]
+    return re.findall(r"(?m)^  ([A-Za-z0-9_-]+):\n", jobs)
+
+
+def job_if(text: str, job: str) -> str:
+    """A job's `if:` expression, a folded block read as one line, without `${{ }}`."""
+    lines = job_block(text, job).split("\n")
+    for k, line in enumerate(lines):
+        head = re.match(r"^    if: ?(.*)$", line)
+        if not head:
+            continue
+        value = head.group(1).strip()
+        if value in (">-", ">", "|", "|-"):
+            body = []
+            for more in lines[k + 1:]:
+                if more.strip() and len(more) - len(more.lstrip(" ")) <= 4:
+                    break
+                body.append(more.strip())
+            value = " ".join(b for b in body if b)
+        value = value.strip()
+        if value.startswith("${{") and value.endswith("}}"):
+            value = value[3:-2].strip()
+        return value
+    return ""
+
+
+TOKEN = re.compile(r"\s+|(?P<s>'(?:[^']|'')*')|(?P<op>&&|\|\||==|!=|!|\(|\)|,)"
+                   r"|(?P<id>[A-Za-z_][A-Za-z0-9_-]*(?:\.(?:[A-Za-z_][A-Za-z0-9_-]*|\*))*)")
+
+
+def lookup(context: dict, name: str):
+    value = [context]
+    for part in name.split("."):
+        nxt = []
+        for v in value:
+            if part == "*" and isinstance(v, list):
+                nxt.extend(v)
+            elif part == "*" and isinstance(v, dict):
+                nxt.extend(v.values())
+            elif isinstance(v, dict):
+                nxt.append(v.get(part))
+            else:
+                nxt.append(None)
+        value = nxt
+    return value if "*" in name.split(".") else value[0]
+
+
+def _eq(a, b) -> bool:
+    if isinstance(a, str) and isinstance(b, str):
+        return a.lower() == b.lower()
+    return a == b
+
+
+FUNCTIONS = {
+    "startsWith": lambda a, b: str(a or "").lower().startswith(str(b or "").lower()),
+    "contains": lambda a, b: any(_eq(x, b) for x in a) if isinstance(a, list) else str(b or "").lower() in str(a or "").lower(),
+    "fromJSON": json.loads,
+    "cancelled": lambda: False,
+    "always": lambda: True,
+}
+
+
+def evaluate(expression: str, context: dict) -> bool:
+    """A GitHub Actions expression, as far as the workflow's jobs use the language: contexts,
+    strings, ==, !=, !, &&, ||, parentheses and the functions above."""
+    out = []
+    pos = 0
+    while pos < len(expression):
+        m = TOKEN.match(expression, pos)
+        if not m or m.end() == pos:
+            raise ValueError(f"cannot read {expression[pos:pos + 40]!r}")
+        pos = m.end()
+        if m.group("s") is not None:
+            out.append(repr(m.group("s")[1:-1].replace("''", "'")))
+        elif m.group("op") is not None:
+            op = m.group("op")
+            out.append({"&&": " and ", "||": " or ", "!": " not ", "==": " == ", "!=": " != "}.get(op, op))
+        elif m.group("id") is not None:
+            name = m.group("id")
+            if name in FUNCTIONS and expression[pos:].lstrip().startswith("("):
+                out.append(f"_f[{name!r}]")
+            elif name in ("true", "false", "null"):
+                out.append({"true": "True", "false": "False", "null": "None"}[name])
+            else:
+                out.append(f"_c({name!r})")
+    # == and != compare strings without case, as GitHub does.
+    source = re.sub(r"(_c\('[^']*'\)|'(?:[^'\\]|\\.)*')\s*(==|!=)\s*(_c\('[^']*'\)|'(?:[^'\\]|\\.)*')",
+                    lambda g: f"{'' if g.group(2) == '==' else 'not '}_eq({g.group(1)}, {g.group(3)})", "".join(out))
+    return bool(eval(source, {"__builtins__": {}}, {"_f": FUNCTIONS, "_c": lambda n: lookup(context, n), "_eq": _eq}))
+
+
+def run_of(name: str, event: str, branch: str, conclusion: str, head_repository: str) -> dict:
+    """The context of a `workflow_run` event: a finished run of workflow `name`."""
+    return {
+        "github": {
+            "event_name": "workflow_run",
+            "repository": REPO,
+            "event": {"workflow_run": {"name": name, "event": event, "head_branch": branch, "conclusion": conclusion,
+                                       "head_repository": {"full_name": head_repository}}},
+        },
+        "vars": {},
+        "needs": {},
+        "inputs": {},
+    }
+
+
+#: The runs promote-production.yml wakes on, as (workflow, event, branch, conclusion).
+RUNS = (
+    ("CI", "push", "main", "success"),
+    ("super", "pull_request", "promote/20261215-abc1234", "success"),
+    ("super", "pull_request", "promote/20261215-abc1234", "failure"),
+    ("super", "schedule", "_staging", "success"),
+)
+
+
+class WorkflowTests(unittest.TestCase):
+    def setUp(self):
+        self.text = WORKFLOW.read_text(encoding="utf-8")
+
+    def test_the_promote_job_wakes_on_this_repositorys_runs_and_never_on_a_forks(self):
+        expression = job_if(self.text, "promote")
+        for run in RUNS:
+            with self.subTest(run):
+                own = evaluate(expression, run_of(*run, REPO))
+                fork = evaluate(expression, run_of(*run, "someone/game"))
+                # A failed super run on a promotion pull request wakes it too: the script says so.
+                self.assertTrue(own, run)
+                self.assertFalse(fork, run)
+
+    def test_the_report_job_reports_a_failed_promotion_only_for_this_repositorys_run(self):
+        expression = job_if(self.text, "report")
+        for head_repository, want in ((REPO, True), ("someone/game", False)):
+            with self.subTest(head_repository):
+                context = run_of("super", "pull_request", "promote/20261215-abc1234", "success", head_repository)
+                context["needs"] = {"promote": {"result": "failure", "outputs": {"refused": ""}},
+                                    "deploy": {"result": "skipped"}}
+                self.assertEqual(evaluate(expression, context), want)
+
+    def test_every_job_that_reads_a_workflow_run_needs_this_repositorys_branch(self):
+        reading = [job for job in job_names(self.text) if "github.event.workflow_run." in job_if(self.text, job)]
+        self.assertEqual(sorted(reading), ["promote", "report"])
+        for job in reading:
+            for run in RUNS:
+                for promote in ("failure", "success", "skipped"):
+                    with self.subTest(job=job, run=run, promote=promote):
+                        context = run_of(*run, "someone/game")
+                        context["needs"] = {"promote": {"result": promote, "outputs": {"refused": ""}},
+                                            "deploy": {"result": "skipped"}}
+                        self.assertFalse(evaluate(job_if(self.text, job), context))
+
+    def test_the_evaluation_sees_the_check_it_is_about(self):
+        # Without the head_repository clause, the fork's super run on a promote/ branch would wake the
+        # job: so the cases above fail when the clause goes.
+        clause = "&& github.event.workflow_run.head_repository.full_name == github.repository\n"
+        block = job_block(self.text, "promote")
+        self.assertEqual(block.count(clause), 1)
+        changed = self.text.replace(block, block.replace(clause, ""))
+        self.assertTrue(evaluate(job_if(changed, "promote"),
+                                 run_of("super", "pull_request", "promote/20261215-abc1234", "success", "someone/game")))
+        # And an expression the evaluator reads wrongly would show here.
+        self.assertTrue(evaluate("!cancelled() && (a.b == 'X' || contains(fromJSON('[\"y\"]'), c))", {"a": {"b": "x"}}))
+        self.assertFalse(evaluate("a.b != 'x' || !(c.d == 'e')", {"a": {"b": "X"}, "c": {"d": "e"}}))
 
 
 class IdentityTests(unittest.TestCase):
