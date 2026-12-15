@@ -73050,7 +73050,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7414": {
+        "at": "2026-12-15T02:15:13Z",
+        "why": "The gap is real: non-browsable piles get the hover title but no tap, click, or key path (Board.tsx:390-404, registry line 34), and small screens hide pile labels, so the name and Fatigue words are unreachable there."
+      }
+    },
     "auto_approved": [
       "2026-12-14T02:52:01Z",
       "2026-12-14T02:52:01Z",
