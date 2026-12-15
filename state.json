@@ -74000,7 +74000,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7435": {
+        "at": "2026-12-15T04:33:42Z",
+        "why": "Confirmed: crates/tools/src/sweep.rs:551 builds the Run header that .github/workflows/sweep.yml:449,468,529 parses, no test pins it, and the sibling --write line already carries that pin, so the plan must pin only the fixed words the workflow reads."
+      }
+    },
     "auto_approved": [
       "2026-12-14T06:41:54Z",
       "2026-12-14T07:01:49Z",
