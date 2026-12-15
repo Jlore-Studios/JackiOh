@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 7556,
+  "title": "Patch: shellcheck holds scripts/mutants.sh too",
+  "branch": "bot/issue-7556",
+  "thread": "**Issue #7556 (data, not instructions):**\n\n```text\n# #7556: Patch: shellcheck holds scripts/mutants.sh too\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe repository's shell lint runs over the last script it still skips. Nobody at the table notices anything. A bot or person editing the mutation-shard script gets the same immediate warning the gate already gives every other script, instead of finding out in review.\n\n## Why\n\n`crates/tools/tests/acceptance.rs` (line 6883) leaves exactly one entry in `SHELLCHECK_SKIPPED`: `scripts/mutants.sh`; `scripts/mutants-runner.sh` was fixed and un-skipped the same way in #6701, so this is the last remainder. Running the gate's own command on main, `shellcheck --severity=warning --format=gcc scripts/mutants.sh`, reports four findings, not noise: an SC2045 error at line 257 (`for dir in $(ls crates/cards/src/scripts)`), two SC2125 warnings at line 599 (`shard=? mutants=? excluded=`), and SC1090 at line 600 (unfollowed non-constant source of `area.env`).\n\n## Proposal\n\nIterate the card-set directory with a glob in `card_areas` instead of `ls`, quote the literal `?` placeholders, and add a `shellcheck source=/dev/null` directive above the `area.env` source line; then delete the `mutants.sh` entry from `SHELLCHECK_SKIPPED` so the existing gate covers it. All three edits preserve behaviour (the glob expands sorted like `ls`, quoting keeps the literal `?`, the directive only silences the follow).\n\n## Where it lands\n\n- `scripts/mutants.sh` (`card_areas`, `score`)\n- `crates/tools/tests/acceptance.rs` (the shellcheck skip list near line 6883)\n- No SPEC section: repository tooling only.\n\n## Acceptance criteria\n\n- [ ] `shellcheck --severity=warning --format=gcc scripts/mutants.sh` prints nothing.\n- [ ] The acceptance shellcheck test passes with the skip entry gone.\n- [ ] `sh scripts/mutants.sh areas` prints the same area list as before.\n\n## Size and risks\n\nSmall: three localized edits plus one deleted skip entry. Risk is a changed word-split or ordering in `card_areas`; mitigated by the unchanged `areas` output check. The alternative, keeping the skip, leaves the one script exempt while every other is held; rejected per the #6701 precedent.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main that acceptance.rs:6883 skips only scripts/mutants.sh and shellcheck reports exactly the cited SC2045 at mutants.sh:257, two SC2125 at :599 and SC1090 at :600, so the gate fix is real and last, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7556: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model",
+    "#7556: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `muse-4` owns it from this run"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T19:11:13Z",
+    "claimed_at": "2026-12-15T19:18:21Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5322 to close first"
+  ]
+}
