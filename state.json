@@ -47463,6 +47463,13 @@
     "7432": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49462989694",
+        "model": "muse-spark-1.3-contributor",
+        "provider": "muse-3",
+        "since": "2026-12-15T04:32:11Z",
+        "until": "2026-12-15T05:02:11Z"
+      },
       "difficulty_by": {
         "at": "2026-12-15T04:32:00Z",
         "difficulty": "medium",
