@@ -46811,7 +46811,7 @@
       "taken_asks": []
     },
     "7420": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-15T03:04:06Z",
@@ -46846,25 +46846,24 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7420/crates/tools/tests/fuzz_json.rs\"}\n- Grep: {\"pattern\": \"fn .*rotat|team_b|TeamB|seed % 4|seed - 1|fn setup_for\", \"path\": \"/home/runner/work/_temp/work/item-7420/crates/tools/src/duos_fuzz.rs\", \"output_mode\": \"content\", \"head_limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7420/crates/tools/src/duos_fuzz.rs\", \"offset\": 196, \"limit\": 20}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7420/crates/tools/src/duos_fuzz.rs\", \"offset\": 1376, \"limit\": 56}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7420/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Shared helper, not a Duos-only copy.** `play` in `crates/tools/tests/fuzz_json.rs` hardcodes `--se\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Test-only change to one file, crates/tools/tests/fuzz_json.rs; it touches no engine, AI, migration or cross-crate code, and it changes far fewer than 40 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-7",
-      "owner_since": "2026-12-15T02:58:05Z",
-      "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-3",
+      "owner_since": "2026-12-15T05:15:02Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-15T03:04:09Z",
       "planned_by": "`claude-7` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-7",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-7",
+      "provider": "claude-3",
       "queued_at": "2026-12-15T02:54:06Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49451144318",
+      "run_id": "pending:0d0dd7fb-1797311646",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T02:58:05Z",
+      "started_at": "2026-12-15T05:15:02Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -48081,9 +48080,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T05:12:03Z",
+    "at": "2026-12-15T05:15:02Z",
     "url": "",
-    "what": "review #7442 on claude-1"
+    "what": "build #7420 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-15T04:51:01Z",
