@@ -30,8 +30,10 @@ import {
   type OwnUsername,
   type ProfileResponse,
 } from "../net/api.ts";
-import { announceAccountChange } from "../net/gate.ts";
+import { announceAccountChange, readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { PortraitArt } from "../emotes/PortraitArt.tsx";
+import { EmptyState } from "../empty/EmptyState.tsx";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { formatDateTime, formatNumber, t } from "../i18n/i18n.ts";
 import { NotificationSettings } from "../daily/NotificationSettings.tsx";
 import { rankCaption } from "../rank/rank.ts";
@@ -114,7 +116,7 @@ export const accountTestid = {
   winRate: "account-win-rate",
   signOut: "account-sign-out",
   error: "account-error",
-  /** #1568: a failed read offers Try again beside the alert. */
+  /** #1568: a failed read offers Try again. */
   retry: "account-retry",
   loading: "account-loading",
   redeem: "account-redeem",
@@ -209,7 +211,7 @@ function LadderBadges({ rank, testid }: { rank: OwnRankResponse; testid: string 
 }
 
 /** The Match history's read: the newest games, or that the read failed (which never hides the rest). */
-type History = { rows: OnlineReplayListing[] } | "failed";
+type History = { rows: OnlineReplayListing[] } | { failed: ReadFailure };
 
 /** A section's title in the list and over its panel. */
 function sectionTitle(section: AccountSection): string {
@@ -238,7 +240,7 @@ export default function AccountRoute({ token, me }: AccountRouteProps): ReactEle
   // R2778000: the All random ladder's, read beside it.
   const [randomRank, setRandomRank] = useState<OwnRankResponse | null>(null);
   const [history, setHistory] = useState<History | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ReadFailure | null>(null);
   const [attempt, setAttempt] = useState(0);
   const section = accountSectionOf(useSearch());
   // Open in Sign-in & security where a provider link's outcome is said (R3025000), or where the one to
@@ -259,7 +261,7 @@ export default function AccountRoute({ token, me }: AccountRouteProps): ReactEle
         if (!canceled) setProfile(next);
       })
       .catch((cause: unknown) => {
-        if (!canceled) setError(messageOf(cause));
+        if (!canceled) setError(readFailureOf(cause));
       });
     // R612: the visible rank, read beside the record. A failure here never hides the record:
     // the screen shows what it has and says nothing about the rest.
@@ -278,8 +280,8 @@ export default function AccountRoute({ token, me }: AccountRouteProps): ReactEle
       .then((next) => {
         if (!canceled) setHistory({ rows: next.replays });
       })
-      .catch(() => {
-        if (!canceled) setHistory("failed");
+      .catch((cause: unknown) => {
+        if (!canceled) setHistory({ failed: readFailureOf(cause) });
       });
     return () => {
       canceled = true;
@@ -290,7 +292,7 @@ export default function AccountRoute({ token, me }: AccountRouteProps): ReactEle
   const visible: readonly AccountSection[] = pending ? PENDING_ACCOUNT_SECTIONS : ACCOUNT_SECTIONS;
   const shown: AccountSection = section !== null && visible.includes(section) ? section : "overview";
   const headingId = useId();
-  const last = history === null || history === "failed" ? undefined : history.rows[0];
+  const last = history === null || "failed" in history ? undefined : history.rows[0];
 
   return (
     <div className="app-shell tavern account-screen one-screen" data-testid={accountTestid.screen}>
@@ -300,24 +302,16 @@ export default function AccountRoute({ token, me }: AccountRouteProps): ReactEle
         <Wordmark />
         <div className="one-screen__body one-screen__stack">
           {error !== null ? (
-            <>
-              <p className="notice" data-testid={accountTestid.error} role="alert">
-                {t(error)}
-              </p>
-              <div className="row">
-                <button
-                  type="button"
-                  className="button-primary"
-                  data-testid={accountTestid.retry}
-                  onClick={() => {
-                    setError(null);
-                    setAttempt((before) => before + 1);
-                  }}
-                >
-                  {t("Try again")}
-                </button>
-              </div>
-            </>
+            <LoadFailed
+              what={t("Your account didn't load.")}
+              failure={error}
+              testId={accountTestid.error}
+              retryTestId={accountTestid.retry}
+              onRetry={() => {
+                setError(null);
+                setAttempt((before) => before + 1);
+              }}
+            />
           ) : null}
 
           {!pending && profile === null && error === null ? (
@@ -609,22 +603,25 @@ function PendingOverview({ me }: { me: MeResponse }): ReactElement {
 /** Match history: the newest online games as `/replays` words them, each with the way to watch it there. */
 function MatchHistory({ history, onRetry }: { history: History | null; onRetry: () => void }): ReactElement {
   if (history === null) return <Skeleton variant="rows" label={t("Loading your match history…")} />;
-  if (history === "failed") {
+  if ("failed" in history) {
     return (
-      <div className="account-section__stack">
-        <p className="notice" role="alert" data-testid={accountTestid.historyError}>
-          {t("We couldn't load your match history.")}
-        </p>
-        <div className="row">
-          <button type="button" className="button-primary" data-testid={accountTestid.historyRetry} onClick={onRetry}>
-            {t("Try again")}
-          </button>
-        </div>
-      </div>
+      <LoadFailed
+        what={t("Your match history didn't load.")}
+        failure={history.failed}
+        onRetry={onRetry}
+        testId={accountTestid.historyError}
+        retryTestId={accountTestid.historyRetry}
+      />
     );
   }
   if (history.rows.length === 0) {
-    return <p data-testid={accountTestid.historyEmpty}>{t("No online game of yours is kept yet.")}</p>;
+    return (
+      <EmptyState
+        text={t("No online game of yours is kept yet.")}
+        testId={accountTestid.historyEmpty}
+        action={{ label: t("Find a match"), to: paths.play }}
+      />
+    );
   }
   return (
     <div className="account-section__stack">

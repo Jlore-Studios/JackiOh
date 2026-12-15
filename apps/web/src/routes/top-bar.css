@@ -124,7 +124,7 @@
 }
 
 /* A phone, 320 to 600 px: the line takes a row of its own under Back (a bar with no Back keeps it on the
-   first row, R7326000). A fifth control in the bar left no room for
+   first row where it fits, R7326000, R7362000). A fifth control in the bar left no room for
    Back, the pill, the button and the gear on one row, so the language button steps aside (the gear's
    Gameplay tab holds Language, #785), the gaps close, and Back and the landing's link give up some of
    their side padding. */
@@ -134,18 +134,25 @@
     flex: 1 1 100%;
   }
 
-  /* R7326000: a bar with no Back (a screen the shell's navigation holds) has the room Back took, so its
-     line keeps the first row, at its start, beside the end group, the title ellipsized rather than wrapped. */
-  .screen-nav > .screen-nav__line:first-child {
-    order: 0;
-    flex: 1 1 0;
-    min-width: 0;
+  /* R7362000 */
+  .screen-nav__end {
+    gap: var(--space-4);
   }
 
-  .screen-nav > .screen-nav__line:first-child .page-title {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  /* R7326000, R7362000: with no Back the title keeps the first row where it fits, else wraps whole under the
+     end group (a reversed wrap; the status row, first in order, stays last). */
+  .screen-nav:has(> .screen-nav__line:first-child) {
+    flex-wrap: wrap-reverse;
+  }
+
+  .screen-nav > .screen-nav__line:first-child {
+    order: 0;
+    flex: 1 0 auto;
+    max-width: 100%;
+  }
+
+  .screen-nav:has(> .screen-nav__line:first-child) > .screen-nav__status {
+    order: -1;
   }
 
   /* #3223: a board's rail (the replay player's) carries the screen's title too, and its height budget
@@ -182,6 +189,40 @@
   .screen-nav:has(.friends-button) .top-bar-button--text,
   .landing .landing-corner:has(> .friends-button) .top-bar-button--text {
     padding: 0 10px;
+  }
+}
+
+/* R7362000: under 360 px Back and Account are their glyph in a --hit-min circle, the word their hidden name. */
+.top-bar-button__glyph,
+:is(.screen-nav, .landing-corner) .top-bar-button__glyph {
+  display: none;
+}
+
+@media (max-width: 359px) {
+  :is(.screen-nav, .landing-corner) .top-bar-button.top-bar-button--text.top-bar-button--compact {
+    position: relative;
+    justify-content: center;
+    width: var(--hit-min);
+    min-width: var(--hit-min);
+    padding: 0;
+    border-radius: var(--radius-round);
+  }
+
+  :is(.screen-nav, .landing-corner) .top-bar-button--compact .top-bar-button__glyph {
+    display: block;
+  }
+
+  :is(.screen-nav, .landing-corner) .top-bar-button--compact .arrow-icon {
+    margin-inline-end: 0;
+  }
+
+  :is(.screen-nav, .landing-corner) .top-bar-button--compact .top-bar-button__word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 

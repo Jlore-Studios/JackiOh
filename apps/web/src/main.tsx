@@ -48,7 +48,7 @@ import {
 import { createRoot } from "react-dom/client";
 
 import { GATE_SLOW_NOTICE_SECONDS } from "@jackioh/server-config";
-import { AccountError } from "./auth/AccountError.tsx";
+import { LoadFailed } from "./failed/LoadFailed.tsx";
 import { adoptAuthRedirect, sessionKeyOf } from "./auth/redirect.ts";
 import { dropStaleSignUpConsent } from "./auth/consent.ts";
 import ConsentPrompt from "./auth/ConsentPrompt.tsx";
@@ -279,9 +279,9 @@ export function Loading({ what, slow = false, testId, children, skeleton }: Load
 function GateError({ account }: { account: Extract<Account, { kind: "error" }> }): ReactElement {
   return (
     <ShellPanel>
-      <AccountError
-        message={account.message}
-        retryAfterMs={account.retryAfterMs}
+      <LoadFailed
+        what={t("Your account didn't load.")}
+        failure={account}
         onRetry={() => {
           account.retry?.();
         }}
@@ -290,7 +290,7 @@ function GateError({ account }: { account: Extract<Account, { kind: "error" }> }
       >
         <HomeLink testId={shellTestid.home} />
         <SignOutButton />
-      </AccountError>
+      </LoadFailed>
     </ShellPanel>
   );
 }
@@ -905,7 +905,8 @@ export function App(): ReactElement {
   return (
     <>
       {/* R3728000: see THE MENUS' SHELL above. */}
-      {menuShellOn(path) ? <MenuShell path={path}>{boundary}</MenuShell> : boundary}
+      {/* R7363000: the shell's column is the `main`, else this. */}
+      {menuShellOn(path) ? <MenuShell path={path}>{boundary}</MenuShell> : <main className="app-main">{boundary}</main>}
       <QueueFound game={found} />
       {/* R7325000: toast/stack.ts */}
       {signedIn ? <ChallengeToast /> : null}

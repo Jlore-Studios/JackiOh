@@ -34,6 +34,7 @@ export const inboxTestid = {
   recentOpen: "inbox-recent-open",
   recentEmpty: "inbox-recent-empty",
   recentError: "inbox-recent-error",
+  recentRetry: "inbox-recent-retry",
   older: "inbox-older",
   toast: "notification-toast",
   toastOpen: "notification-toast-open",

@@ -3,7 +3,7 @@
 // link on any path is scrubbed and handed to `/login`. `main.tsx` mounts itself outside vitest, hence
 // `await import`; a session is seeded under an older build's `localStorage` key (R632 moves it).
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -16,6 +16,7 @@ import {
 } from "@jackioh/server-config";
 import { clearConsumedAuthRedirect } from "../auth/redirect.ts";
 import { inviteTestid, landingTestid, loginTestid, shellTestid } from "../auth/testids.ts";
+import { loadFailedTestid } from "../failed/LoadFailed.tsx";
 import { API_UNREACHABLE_MESSAGE } from "../net/api.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { COOP_LINK_STORAGE_KEY, ROOM_LINK_STORAGE_KEY } from "../net/roomLink.ts";
@@ -258,7 +259,10 @@ describe("B40 a check that runs long", () => {
     });
     await flushMicrotasks();
 
-    expect(screen.getByTestId(shellTestid.error).textContent).toBe(API_UNREACHABLE_MESSAGE);
+    // R7364000
+    const words = screen.getByTestId(shellTestid.error);
+    expect(words.querySelector(".failed-state__title")?.textContent).toBe("Your account didn't load.");
+    expect(within(words).getByTestId(loadFailedTestid.reason).textContent).toBe(API_UNREACHABLE_MESSAGE);
     expect(screen.getByTestId(shellTestid.retry)).toBeEnabled();
   });
 });
@@ -270,7 +274,9 @@ describe("B40 the gate's error panel", () => {
     at(paths.invite);
     render(<App />);
     const panel = await screen.findByTestId(shellTestid.error, undefined, SLOW);
-    expect(panel.textContent).toBe(API_UNREACHABLE_MESSAGE);
+    // R7364000
+    expect(within(panel).getByTestId(loadFailedTestid.reason).textContent).toBe(API_UNREACHABLE_MESSAGE);
+    expect(within(panel).queryByTestId(loadFailedTestid.detail)).toBeNull();
     expect(panel.textContent).not.toMatch(/Failed to fetch|could not be reached:/);
   });
 

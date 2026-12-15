@@ -19,8 +19,8 @@ use crate::config::{AI_EVAL, AI_SEARCH};
 use crate::evaluate::{NextSwing, Prices, evaluate_priced, is_shipyard};
 use crate::reply::{reply_score, trade_value};
 use crate::simulate::{
-    AnswersTried, LineStatus, UNPAID_SURCHARGE, added_below_printed, best_auto_answer, close_line,
-    create_sub_counter, lane_free_signature, line_status, own_prompt_answered, own_prompt_score,
+    AnswersTried, LineStatus, UNPAID_SURCHARGE, added_below_printed, added_play_score, best_auto_answer,
+    close_line, create_sub_counter, lane_free_signature, line_status, own_prompt_answered, own_prompt_score,
     search_signature, simulate, static_score, unit_lanes,
 };
 use crate::types::{NodeCounter, SearchBudget};
@@ -52,6 +52,8 @@ struct OpenLine {
     yarded: bool,
     /// R6714001: `cleave_granted` of its last step.
     granted_cleave: Option<f64>,
+    /// R7318000: a step of its line played a card for a Tribute of `AI_SEARCH.tribute_line_units` or more.
+    tributed: bool,
 }
 
 /// R5419001: whether `action`, taken at `before`, answered the seat's own prompt of an
@@ -118,6 +120,16 @@ fn yard_played(before: &GameState, action: Option<&ActionBody>) -> bool {
         return false;
     };
     find_instance(before, instance_id).is_some_and(|card| is_shipyard(before, card))
+}
+
+/// R7318000: whether `action` played a card paying a Tribute of at least `AI_SEARCH.tribute_line_units`
+/// Units (its set's own count: a Sheep Token worth 2 is one Unit lost).
+fn tribute_paid(action: Option<&ActionBody>) -> bool {
+    matches!(
+        action,
+        Some(ActionBody::Play { tributes: Some(tributes), .. })
+            if tributes.len() >= AI_SEARCH.tribute_line_units.max(1)
+    )
 }
 
 /// R6714001: when `action` gave an own Unit on the field Cleave, its best `trade_value` among its legal
@@ -256,6 +268,7 @@ pub fn beam_search(
         cleared: false,
         yarded: false,
         granted_cleave: None,
+        tributed: false,
     }];
     let mut left_open: Vec<OpenLine> = Vec::new();
     let mut lane_variants: Vec<(GameState, Vec<ActionBody>)> = Vec::new();
@@ -349,11 +362,21 @@ pub fn beam_search(
                     |(_, score)| *score,
                 );
                 let reached = answered.as_ref().map_or(&next, |(state, _)| state);
+                // R7321001: a card the step handed below its printed cost ranks the child at its play too.
+                // A spent counter leaves it held, as `own_prompt_answered` leaves it unanswered.
+                let score = if AI_SEARCH.added_card_play_read {
+                    added_play_score(&line.state, reached, seat, NextSwing::Enemy, counter, prices)
+                        .flatten()
+                        .map_or(score, |played| score.max(played))
+                } else {
+                    score
+                };
                 let discounted =
                     line.discounted || discount_played(&line.state, actions.last(), reached, seat);
                 let answers_discount = discounted && answers_listed_prompt(&line.state, actions.last(), seat);
                 let cleared = line.cleared || clear_played(&line.state, actions.last());
                 let yarded = line.yarded || yard_played(&line.state, actions.last());
+                let tributed = line.tributed || tribute_paid(actions.last());
                 let granted_cleave = cleave_granted(&line.state, actions.last(), reached, seat, prices);
                 let mut child = OpenLine {
                     state: next,
@@ -365,6 +388,7 @@ pub fn beam_search(
                     cleared,
                     yarded,
                     granted_cleave,
+                    tributed,
                 };
                 if child.answers_discount && child.free_steps < free_depth {
                     child.free_steps += 1;
@@ -389,6 +413,7 @@ pub fn beam_search(
                         cleared: line.cleared,
                         yarded: line.yarded,
                         granted_cleave: None,
+                        tributed: line.tributed,
                     });
                 } else {
                     let score = static_score(&next, seat, root_turn, prices);
@@ -462,6 +487,13 @@ pub fn beam_search(
             by_score_desc(attack(a), attack(b)).then_with(|| by_score_desc(a.score, b.score))
         });
         next_frontier.extend(granted.into_iter().take(grant_room));
+        // R7318000: and a line that paid a Tribute of `tribute_line_units` Units or more, best first.
+        let kept_tributes = next_frontier.iter().filter(|line| line.tributed).count();
+        let tribute_room = (AI_SEARCH.tribute_lines.max(0) as usize).saturating_sub(kept_tributes);
+        let (tributed, rest): (Vec<OpenLine>, Vec<OpenLine>) = rest
+            .into_iter()
+            .partition(|line| line.tributed && !line.discounted);
+        next_frontier.extend(tributed.into_iter().take(tribute_room));
         next_frontier.extend(rest.into_iter().filter(|line| line.discounted).take(room));
         let kept: IndexSet<String> = next_frontier
             .iter()

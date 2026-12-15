@@ -29,6 +29,14 @@
   overflow-x: visible;
 }
 
+/* R7362002: the stats tabs' phone size (R7324002), two rows; one class over tavern.css's button rule. */
+@media (max-width: 600px) {
+  .tavern.app-shell.lobby.together-screen .together-tablist button.tabs__tab[role="tab"] {
+    padding-inline: var(--space-6);
+    font-size: var(--type-md);
+  }
+}
+
 .tavern.together-screen .together-panels {
   flex: 1 1 auto;
   min-height: 0;
