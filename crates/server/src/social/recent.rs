@@ -41,9 +41,8 @@ pub async fn get_recent(app: &Arc<App>, req: Req) -> ApiResult {
         .map(|row| row.other(&me).to_string())
         .collect();
 
-    // Newest first, one entry per opponent. Each page's new candidates are checked for blocks before the
-    // cap counts them, so a blocked one uses up no place; the next page starts after the page's last row,
-    // ranked or not, since ranked rows are dropped only here.
+    // Newest first, one entry per opponent. A blocked one uses up no place; the next page starts after the
+    // page's last row, ranked or not.
     let mut seen: BTreeSet<String> = BTreeSet::new();
     let mut found: Vec<(String, i64)> = Vec::new();
     let mut before: Option<ReplayCursor> = None;
