@@ -49667,6 +49667,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-15T08:36:39Z",
+        "family": "claude",
+        "kind": "plan",
+        "notes": "# Plan (sonnet, medium)\n\nRated hard under rule line 2: the change edits `crates/ai/src/evaluate.rs`, the AI's evaluation code. It is behavior-neutral, but when I'm torn between the ratings I take the harder one.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI): the change edits crates/ai/src/evaluate.rs, the AI's evaluation code; it is behavior-neutral by intent, but I am torn on a behavior-neutral refactor there, so I take the harder rating.\"} -->\n\n# Notes\n\n",
+        "provider": "claude-3",
+        "reason": "planned on sonnet",
+        "trail": "- said: Rated hard under rule line 2: the change edits `crates/ai/src/evaluate.rs`, the AI's evaluation code. It is behavior-neutral, but when I'm torn between the ratings I take the harder one. <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI): the change edits crates/ai/src/evaluate.rs, the AI's e\u2026"
+      },
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
