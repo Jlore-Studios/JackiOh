@@ -53824,7 +53824,8 @@
     "7582": {
       "owner": "muse-1",
       "owner_since": "2026-12-15T21:39:58Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7583": {
       "owner": "muse-2",
@@ -80307,13 +80308,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T21:58:05Z",
-        "number": 5859,
-        "title": "Patch: the AI prices Starship Piece grants on its deck cards, so it casts Kethspiracy",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-07T19:15:44Z",
         "number": 5803,
         "title": "Patch: a card's complexity level counts only the script it plays now, not the old scripts kept for replays, so Tmack Trav reads Simple and the Logic Bombs leave the Busted level",
@@ -81705,6 +81699,13 @@
         "at": "2026-12-15T21:40:05Z",
         "number": 7581,
         "title": "Patch: the dashboard shares one fetch-with-timeout and one slash helper",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T21:40:54Z",
+        "number": 7582,
+        "title": "Patch: one origin normalization in the CORS layer",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
