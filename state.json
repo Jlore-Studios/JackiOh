@@ -47798,6 +47798,8 @@
       }
     },
     "7438": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T04:06:54Z",
@@ -47811,8 +47813,11 @@
         "trail": "- Bash: {\"command\": \"head -c 1500 .bot-notes.md; sed -n 505,560p crates/server/src/api/replays.rs; sed -n 135,175p crates/server/src/social/friends.rs\"}\n- Bash: {\"command\": \"grep -n \\\"^use\\\\|HashMap\\\" crates/server/src/api/replays.rs crates/server/src/social/friends.rs | head -40\"}\n- said: IndexMap is already imported in replays.rs. Edit both.\n- bash: {\"command\": \"true\"}\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7409/crates/server/src/api/replays.rs\", \"old_string\": \" let profiles: Vec<Profile> = tx.profiles_get_many(&opponents).await?;\\n \u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7409/crates/server/src/api/replays.rs\", \"old_string\": \" username: profiles\\n .iter()\\n .find(|found| found.id == opponent)\\n .ma\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7409/crates/server/src/social/friends.rs\", \"old_string\": \" let lobbies = tx.lobbies_open_of_hosts(&online, now_ms()).await?;\\n t\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7409/crates/server/src/social/friends.rs\", \"old_string\": \"use std::sync::Arc;\", \"new_string\": \"use std::collections::HashMap;\\nu\u2026\n- Bash: {\"command\": \"cargo fmt --check 2>&1 | head -30; ls crates/server/tests; cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -20\", \"timeout\": 600000}\n- said: Fmt and clippy clean. Now tests.\n- Bash: {\"command\": \"cargo test -p jackioh-server --test server friends 2>&1 | tail -8; cargo test -p jackioh-server --test server replays 2>&1 | tail -8\", \"timeout\": 600000}\n- Bash: {\"command\": \"printf '\\\\n## State\\\\nDone: both edits made (replays.rs IndexMap, friends.rs HashMap first-wins). fmt, clippy, friends+replays tests green. Optional test skipped.\\\\n' >> .bot-notes.md\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the replays and friends lists index their joined rows once\"} --> Both list endpoints now build their lookup once instead of scanning the fetched rows for each output row. Nothing a player sees changes. - **`list_replays`** (`crates/server/src/api/replay\u2026"
       },
       "issue": 7409,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T04:45:59Z",
         "from_run": "49460425049",
         "gates": [
           {
@@ -47936,7 +47941,11 @@
         "source": "build",
         "until": "2026-12-15T05:14:23Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-15T04:44:23Z",
+      "run_id": "pending:38546e09-1797309904",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16845010143,
@@ -47954,6 +47963,9 @@
         "provider": "claude-1",
         "run": "49460425049"
       },
+      "started_at": "2026-12-15T04:45:59Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -47967,9 +47979,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T04:41:26Z",
+    "at": "2026-12-15T04:45:59Z",
     "url": "",
-    "what": "revise #7386 on muse-3"
+    "what": "review #7438 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-15T04:27:06Z",
