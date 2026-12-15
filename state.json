@@ -49780,7 +49780,8 @@
     "7486": {
       "owner": "muse-4",
       "owner_since": "2026-12-15T10:42:40Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -76237,13 +76238,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-30T10:02:24Z",
-        "number": 5534,
-        "title": "Patch: a change to how the AI plays one card is screened on deals that hold that card",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-15T07:23:57Z",
         "number": 7458,
         "title": "Patch: in-play card art loads eagerly instead of lazily",
@@ -77634,6 +77628,13 @@
         "at": "2026-12-15T10:42:53Z",
         "number": 7485,
         "title": "Patch: the AI prices a chance roll by its odds in every probe, not one sample",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T10:43:02Z",
+        "number": 7486,
+        "title": "Patch: a cross-test holds every chance-keyed roll a price probe can stage to the odds blend",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
