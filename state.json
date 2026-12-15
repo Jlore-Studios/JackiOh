@@ -47165,16 +47165,24 @@
         ],
         "builder": "claude",
         "built_by": "claude-7",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "crates/engine/src/testkit/invariants.rs"
+          ],
+          "from": "937c6286cac5ca1526e929773455e99b93d26cd5",
+          "main": "93c49809f7d16aefe1f0f6815e3cdc7a80afecf6"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-7",
-            "run": "49503742818",
+            "run": "49517655793",
             "tier": "strong"
           }
         ],
-        "sha": "937c6286cac5ca1526e929773455e99b93d26cd5",
+        "sha": "99af301adfc40a72b279b5eeb5b8b2178fe46ed6",
         "tiers": {
           "claude": "strong"
         }
