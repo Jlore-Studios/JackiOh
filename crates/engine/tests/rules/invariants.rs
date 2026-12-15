@@ -454,8 +454,7 @@ fn i12_effect_switches_and_forced_attacks_spend_nothing() {
     );
 }
 
-/// Fuzz seed 18 of #7276's Radiant rotation: forced attacks past a one-attack allowance count none (as
-/// `combat::spend_attack` counts them), so a Windfury given after them leaves one declared attack.
+/// Fuzz seed 18 (#7276): forced attacks past the allowance count none, so a later Windfury leaves one.
 #[test]
 fn r7167000_i2_forced_attacks_past_the_allowance_leave_a_later_windfurys_attack() {
     let (mut state, attacker_id, defender_id) = exertion_state("i2-forced-past", "fx-1");

@@ -1,18 +1,7 @@
-//! R6554000: Lucky and Unlucky cancel each other out, as +1/+1 and -1/-1 counters do (MTG CR 704.5q). Whenever a
-//! card holds both, the smaller comes off both, for good, and the card keeps only the difference.
-//!
-//! Three layers settle where each lives, in this order:
-//! 1. a face printing both (a fusion's summed print) reads as their difference (`net_print`, through
-//!    `layers::printed_keywords_of`), so the shared definition is never touched;
-//! 2. the face as tuning leaves it, against itself: what came off its Lucky and its Unlucky is
-//!    `Tuning.luckCancelled`, kept in every zone as tuning is (R78, R386);
-//! 3. a given keyword, against another given one (the `grantedKeywords` entries are lowered) and then against
-//!    the face: the given entry is lowered and what it took off the face is `CardInstance.givenLuckCancelled`,
-//!    which goes when the given keywords go (R78, R215).
-//!
-//! The face settles first, so the given layer's reset never leaves a face holding both. Reads take the
-//! offsets off once (`face_offsets`, `shown`); `tuning::tuned_count` and `tuning::unlucky_of` stay on the
-//! tuned number. Pure: no rng is drawn.
+//! R6554000: Lucky and Unlucky cancel as +1/+1 and -1/-1 counters do (MTG CR 704.5q): the smaller comes off
+//! both, for good. Settled in order: a face printing both (`net_print`); the tuned face against itself
+//! (`Tuning.luckCancelled`, kept as tuning is, R78, R386); given keywords against each other, then the face
+//! (`givenLuckCancelled`, gone with them, R215). Pure: no rng.
 
 use indexmap::IndexMap;
 
@@ -59,21 +48,19 @@ impl Pair {
     }
 }
 
-/// R6554000: what cancellation took off the face's Lucky and Unlucky, `(lucky, unlucky)`: the face's own
-/// (`Tuning.luckCancelled`) plus what a given keyword took (`givenLuckCancelled`).
+/// What cancellation took off the face's `(lucky, unlucky)`, tuned and given.
 pub fn face_offsets(card: &CardInstance) -> (i32, i32) {
     let tuned = Pair::of(card.tuning.as_ref().and_then(|t| t.luck_cancelled.as_ref()));
     let given = Pair::of(card.given_luck_cancelled.as_ref());
     (tuned.lucky + given.lucky, tuned.unlucky + given.unlucky)
 }
 
-/// R6554000: a face number left after `off` came off it, never below 0.
+/// A face number less `off`, never below 0.
 pub fn shown(tuned: i32, off: i32) -> i32 {
     (tuned - off).max(0)
 }
 
-/// R6554000: a face printing both Lucky and Unlucky (a fusion's summed print, R5359002) reads as their
-/// difference; anything else is left as it is.
+/// A face printing both (a fusion's, R5359002) reads as their difference.
 pub fn net_print(keywords: Vec<Keyword>) -> Vec<Keyword> {
     let (Some(lucky), Some(unlucky)) = (numbered_sum(&keywords, LUCKY), numbered_sum(&keywords, UNLUCKY))
     else {
@@ -90,7 +77,7 @@ pub fn net_print(keywords: Vec<Keyword>) -> Vec<Keyword> {
     )
 }
 
-/// R6554000: a face's keywords as tuning leaves them, less what cancellation took off its Lucky and Unlucky.
+/// A tuned face's keywords less what cancellation took.
 pub(crate) fn shown_face(keywords: Vec<Keyword>, card: &CardInstance) -> Vec<Keyword> {
     let (off_lucky, off_unlucky) = face_offsets(card);
     let mut out = keywords;
@@ -119,8 +106,7 @@ fn with_kind_at(keywords: Vec<Keyword>, kind: KeywordKind, n: i32) -> Vec<Keywor
     out
 }
 
-/// Whether anything beside the (netted) print can put Lucky or Unlucky on the card: only then can it hold
-/// both, so only then is there anything to settle.
+/// Whether anything beside the print gives the card Lucky or Unlucky, so it may hold both.
 fn may_hold_both(card: &CardInstance) -> bool {
     let luck = |kind: KeywordKind| kind == LUCKY || kind == UNLUCKY;
     let keyed = |map: Option<&IndexMap<String, i32>>| {
@@ -140,9 +126,8 @@ fn may_hold_both(card: &CardInstance) -> bool {
         })
 }
 
-/// R6554000 on a card not (or not yet) in `state`: cancel what it holds of both, the face first, then the
-/// given keywords against each other and against the face (none while the face is off: Vanilla or Dormant,
-/// §10.4).
+/// Settle a card not (or not yet) in `state`: the face, then the given keywords (none while Vanilla or
+/// Dormant, §10.4).
 pub fn settle_instance(state: &GameState, card: &mut CardInstance) {
     if !may_hold_both(card) {
         return;
@@ -157,8 +142,7 @@ pub fn settle_instance(state: &GameState, card: &mut CardInstance) {
     let (mut tuned, mut given) = (had_tuned, had_given);
     let (mut given_lucky, mut given_unlucky) = (had_lucky, had_unlucky);
 
-    // A source that shrank (a removed Lucky, a lowered number) leaves no more to take off than it has; what
-    // it cancelled stays gone from the other side.
+    // A shrunk source has no more to give; what it cancelled stays gone.
     tuned.lucky = tuned.lucky.min(face_lucky);
     tuned.unlucky = tuned.unlucky.min(face_unlucky);
     given.lucky = given.lucky.min(face_lucky - tuned.lucky);
@@ -170,8 +154,7 @@ pub fn settle_instance(state: &GameState, card: &mut CardInstance) {
         .max(0);
     tuned.lucky += both;
     tuned.unlucky += both;
-    // What a given keyword had cancelled, the face's own opposite took instead: that given keyword is back
-    // to cancel again below, so the total is what cancelling once would leave.
+    // What the face's own opposite took from a given keyword's share goes back to cancel below.
     let back_unlucky = (given.lucky - (face_lucky - tuned.lucky)).max(0);
     given.lucky -= back_unlucky;
     given_unlucky += back_unlucky;
@@ -209,7 +192,7 @@ pub fn settle_instance(state: &GameState, card: &mut CardInstance) {
     }
 }
 
-/// R6554000: settle the card `card_id`, wherever it is; right after anything puts Lucky or Unlucky on it.
+/// Settle `card_id` wherever it is, after anything gives it Lucky or Unlucky.
 pub fn settle(state: &mut GameState, card_id: &str) {
     let Some(card) = find_instance(state, card_id) else {
         return;
@@ -226,8 +209,7 @@ pub fn settle(state: &mut GameState, card_id: &str) {
     }
 }
 
-/// R6554000: settle every card that may hold both, as the state check begins (§4.5): what no write site
-/// settled (a face change, a copy's text) is caught before anything reads it again.
+/// Settle every card that may hold both as the state check begins (§4.5), for what no write site settled.
 pub fn settle_all(state: &mut GameState) {
     let ids: Vec<String> = every_instance(state)
         .filter(|card| may_hold_both(card))

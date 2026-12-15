@@ -451,8 +451,7 @@ pub fn tags_of(state: &GameState, card: &CardInstance) -> Vec<Tag> {
 }
 
 /// §6.1, R1438: a card's Lucky X: its face's print (B3.4) plus every Lucky given (B5 E38). R5236020: less
-/// every Unlucky, so below 0 rolls as the worst of the extra rolls. R6554000: the two cancel as they land, so
-/// this is the one kind the card has left.
+/// every Unlucky, so below 0 rolls as the worst of the extra rolls. R6554000: the two cancel.
 pub fn lucky_on(state: &GameState, card: &CardInstance) -> i32 {
     let keywords = crate::layers::card_keywords(state, card);
     let lucky = crate::tuning::numbered_sum(&keywords, KeywordKind::Lucky).unwrap_or(0);
@@ -466,8 +465,7 @@ pub fn given_lucky_on(card: &CardInstance) -> i32 {
     crate::tuning::numbered_sum(&card.granted_keywords, KeywordKind::Lucky).unwrap_or(0)
 }
 
-/// R6554000: how much Lucky cancellation took off the card's face, for a fixed roll (D14, `given_lucky_on`)
-/// to take off too, so it rolls at the net it had before the Unlucky cancelled.
+/// R6554000: the Lucky cancellation took off the face, for a fixed roll (D14) to take off too.
 pub fn face_lucky_cancelled(card: &CardInstance) -> i32 {
     crate::luck::face_offsets(card).0
 }

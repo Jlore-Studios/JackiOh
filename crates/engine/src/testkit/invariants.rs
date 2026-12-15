@@ -35,8 +35,8 @@
 //!   I10 no prompt open for a player who is not the active player (§10.6, R1279000, R5710000).
 //!   I11 no Unit token, by definition, in a graveyard, exile pile or `held` (§3, §3.2, R11).
 //!   I12 a chosen switch and a declared attack share no turn and stint without layered Deft (R49), nor two
-//!      switches; effects (R20) spend nothing, Windfury's first attack spends the switch (R636), and a forced
-//!      attack spends its attack (R7167000), so a chosen switch after one is caught, though it may follow one.
+//!      switches; effects (R20) spend nothing, Windfury's first attack spends the switch (R636), a forced one
+//!      its attack (R7167000).
 //!   I13 a card a seat may play with no listed play carries `playReason`, and only then (§10.8, R979000,
 //!      R1571000, R2975000); not for a tutorial seat (R2533000).
 //!   I14 every action `legal_actions` lists, `reduce` accepts (§10.2), I8's converse: up to `I14_ACTION_CAP`
@@ -87,8 +87,7 @@
 //!      settled-state complement of I27.
 //!   I29 a card lying on a unit zone, no Unit, is no attacker or target, takes no combat damage and switches
 //!      no position (R4665000, §3.2: `lying_step_findings`, `lying_listing_findings`).
-//!   I30 a settled state holds no card, in any zone, whose keywords (§10.4 layers 1 to 4) carry both Lucky and
-//!      Unlucky (R6554000, `luck_findings`): judged off `layers::card_keywords`, never `luck`.
+//!   I30 no settled card's keywords carry both Lucky and Unlucky (R6554000).
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -3303,8 +3302,7 @@ pub fn void_standing_findings(state: &GameState) -> Vec<String> {
     found
 }
 
-/// I30 (R6554000): each card of a settled state, in any pile or slot, whose keywords (§10.4 layers 1 to 4)
-/// carry both Lucky and Unlucky, which cancel as they land. Reads `layers::card_keywords` only.
+/// I30 (R6554000): each settled card whose keywords carry both Lucky and Unlucky.
 pub fn luck_findings(state: &GameState) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     for placed in placed_cards(state) {
@@ -4146,8 +4144,7 @@ pub fn prompt_blocked_action(
     }
 }
 
-/// The turn and stint of an instance's latest attack, declared or forced (R7167000), and how many it has made
-/// in them.
+/// An instance's latest attack's turn and stint, declared or forced, and how many it made in them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct AttackMark {
     turn: i32,
@@ -5598,8 +5595,7 @@ impl InvariantMonitor {
                             self.credit_kill(&previous);
                         }
                     }
-                    // R7167000: a forced attack spends its attack (below) but readies nothing (R424), and may earn
-                    // a credit (R1869002).
+                    // R7167000: a forced attack spends (below), readies nothing (R424), may earn a credit.
                     let previous = self.attack.take();
                     // R1203: a Prime's attack waits behind its joiners' forced ones.
                     if *forced {
@@ -5617,12 +5613,10 @@ impl InvariantMonitor {
                         self.behind_joiners.clear();
                     }
                     if *forced {
-                        // R7167000, R1202: it counts as its declarer's attack, Windfast's for a substitute; I2
-                        // (never extra) and I12's attack after switch (R53 ignores one) do not judge it.
+                        // R1202: its declarer's attack; I2 and I12 do not judge it.
                         let declarer = instead_of.as_deref().unwrap_or(attacker_id);
                         let current = self.stint_of(declarer);
-                        // R7167000: counted only while attacks are left, as `combat::spend_attack` counts it,
-                        // so a later allowance (a given Windfury) leaves a declared attack to make.
+                        // Counted only while attacks are left, as `combat::spend_attack` does.
                         let per_turn = log.allowance_for(declarer, index).unwrap_or_else(|| {
                             find_instance(state, declarer)
                                 .map_or(1, |card| crate::combat::attacks_per_turn(state, card))

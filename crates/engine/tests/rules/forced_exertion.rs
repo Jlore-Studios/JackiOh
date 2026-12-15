@@ -11,11 +11,9 @@ use crate::rules::fixtures::harness::{
 
 const SPENT_REFUSAL: &str = "that unit has already acted this turn";
 
-/// R3550001: "can attack N times per turn" with N = 3, a 3/30 so it outlives its trades.
 const THRICE: &str = "fe-thrice";
 const THRICE_ATTACKS: i32 = 3;
 
-/// `harness::setup_catalog`'s cards (through `board`) plus `THRICE`, on this thread only.
 fn register_thrice() {
     let mut defs: CardDefs = registered_catalog().clone();
     defs.insert(
@@ -59,7 +57,6 @@ fn on_unit(instance: &CardInstance) -> AttackTarget {
     }
 }
 
-/// `declare_attack` on a Unit, both read live: the refusal, if any.
 fn declare(sink: &mut EngineSink<'_>, attacker_id: &str, target_id: &str) -> Option<String> {
     let attacker = live(sink.state, attacker_id);
     let target = on_unit(&live(sink.state, target_id));
@@ -68,7 +65,6 @@ fn declare(sink: &mut EngineSink<'_>, attacker_id: &str, target_id: &str) -> Opt
         .map(|error| error.message)
 }
 
-/// `force_attack` on a Unit, both read live.
 fn force(sink: &mut EngineSink<'_>, attacker_id: &str, target_id: &str) {
     let attacker = live(sink.state, attacker_id);
     let target = on_unit(&live(sink.state, target_id));

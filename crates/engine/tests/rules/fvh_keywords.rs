@@ -37,7 +37,6 @@ const JINXED: &str = "fvh-kw-jinxed";
 const CURSED: &str = "fvh-kw-cursed";
 const DOOMED: &str = "fvh-kw-doomed";
 const BLESSED: &str = "fvh-kw-blessed";
-/// A 0/10 Unit printing no Lucky whose text flips a coin, so it has a luck roll (R1444).
 const COIN: &str = "fvh-kw-coin";
 /// A 0/10 Unit: Durability 3, Fragile, Unlucky 2, "Activate: gain 1 mana".
 const SHOWN: &str = "fvh-kw-shown";
@@ -194,7 +193,6 @@ fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// `COIN`: a wall whose text flips a coin.
 fn coin_flipper(index: u32) -> CardDef {
     let mut def = wall(index, COIN, json!([]), vec![]);
     for face in [&mut def.base, &mut def.radiant] {

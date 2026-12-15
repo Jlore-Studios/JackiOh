@@ -1367,11 +1367,8 @@ pub fn declare_attack(
     declare_instead(sink, &attacker, &target, None, false)
 }
 
-/// §4.2 step 4's first sentence: `unit` spends one attack (R44), declared or, since R7167000, forced. R636:
-/// only a repeat writes `attacks`, so an ordinary exertion keeps its two-flag shape (serializes and hashes as
-/// before). R7167000: a forced attack counts only while attacks are left (R3550001), so a spent unit stays
-/// spent and nothing counts past its allowance; it is never refused. R4591002, R7167001: either counts
-/// toward an attack-count limit acting against its side.
+/// §4.2 step 4: `unit` spends one attack (R44), declared or forced (R7167000: only while attacks are left,
+/// never refused). R636: only a repeat writes `attacks`. R4591002, R7167001: either counts toward a limit.
 pub(crate) fn spend_attack(state: &mut GameState, unit: &CardInstance, forced: bool) {
     let allowance = find_instance(state, &unit.id).map(|live| attacks_per_turn(state, live));
     if let (Some(allowance), Some(live)) = (allowance, find_instance_mut(state, &unit.id)) {
@@ -1610,7 +1607,7 @@ pub(crate) fn force_attack_instead(
         None => Some(attacker.clone()),
     };
     if let Some(spender) = spender {
-        // R5646000, R7167000: the allowance the spend is held to, for the fuzz monitor's I2.
+        // R5646000: for the fuzz monitor's I2.
         #[cfg(feature = "testkit")]
         crate::testkit::seams::record_attack_allowance(sink, &spender);
         spend_attack(sink.state, &spender, true);

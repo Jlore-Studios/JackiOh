@@ -536,9 +536,7 @@ fn x_items(
                 });
             }
             Some(printed) => {
-                // R5236021: Unlucky steps from 0. R6554000: Lucky and Unlucky move as shown, less what
-                // cancelled off them, so a Buff brings no cancelled Lucky back and a Nerf never takes the
-                // Lucky left below the floor.
+                // R5236021: Unlucky steps from 0. R6554000: Lucky and Unlucky move as shown.
                 let stepped = with_x_step(card, &key, delta);
                 let (off_lucky, off_unlucky) = crate::luck::face_offsets(card);
                 let after = match entry.key {

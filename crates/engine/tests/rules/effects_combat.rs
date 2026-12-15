@@ -411,7 +411,6 @@ mod forced_attacks_on_s6_3_forced_attack_s4_2_r53_c9 {
             [live(&state, &second).damage, live(&state, &third).damage],
             [0, 0]
         );
-        // R7167000: only the attack made spent anything.
         assert_eq!(live(&state, &first).exertion, spent());
         for attacker in [&second, &third] {
             assert_eq!(live(&state, attacker).exertion, unused());
@@ -888,7 +887,6 @@ mod cancel_attack_s6_3_cancel_an_attack_s4_2_step_4_r44_c96 {
     fn r7167000_r121_a_forced_attack_opens_no_window_so_nothing_can_cancel_it() {
         let (mut state, attacker, defender, backrow) = swing("forced-window", &[canceller().id]);
         let trap = backrow[0].clone();
-        // R7167000: it outlives the strike back, so its spent exertion reads.
         live_mut(&mut state, &attacker).buffs.health = 10;
         let mut sink = Bench::new(&state);
 
@@ -897,7 +895,7 @@ mod cancel_attack_s6_3_cancel_an_attack_s4_2_step_4_r44_c96 {
         force_attack(&mut sink.sink(&mut state), &attacker, &on_unit(&defender));
         assert!(state.declared_attack.is_none());
         assert_eq!(live(&state, &defender).damage, 3);
-        // R7167000: it spent the exertion; with no window, R44's cancel has nothing to give back.
+        // R7167000: spent; R44's cancel has no window.
         assert!(live(&state, &attacker).exertion.attacked);
 
         // The forced declaration still reaches traps via §10.3's check (only the window is skipped), where

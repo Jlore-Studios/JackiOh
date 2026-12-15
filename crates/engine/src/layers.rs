@@ -72,7 +72,7 @@ pub fn face_of(state: &GameState, instance: &CardInstance) -> FaceStats {
     let def = def_of(Some(state), &instance.def_id);
     let face = if instance.radiant { &def.radiant } else { &def.base };
     let stats = worn_stats_override(def, instance).or_else(|| x_stats_of(state, face, instance));
-    // R6554000: less what Lucky and Unlucky cancelled off each other.
+    // R6554000: less what cancelled.
     let keywords = crate::luck::shown_face(tuned_face_keywords(state, instance), instance);
     let tuning_attack = instance
         .tuning
@@ -134,8 +134,7 @@ pub fn printed_keywords_of(state: &GameState, instance: &CardInstance) -> Vec<Ke
     crate::luck::net_print(printed)
 }
 
-/// B3.4: the running face's keywords as tuning leaves them, before Lucky and Unlucky cancel (R6554000,
-/// `luck::settle_instance` reads it); `face_of` takes the cancelled amounts off.
+/// B3.4: the running face's keywords as tuning leaves them, before Lucky and Unlucky cancel (R6554000).
 pub fn tuned_face_keywords(state: &GameState, instance: &CardInstance) -> Vec<Keyword> {
     tuned_keywords(&printed_keywords_of(state, instance), instance)
 }

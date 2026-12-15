@@ -1,7 +1,5 @@
-//! R6554000: Lucky and Unlucky cancel each other out as they land, as +1/+1 and -1/-1 counters do (MTG CR
-//! 704.5q), for good, wherever the card is; the controller's Luck (R987) stays a bonus added at roll time. On
-//! `luck-cancel-` fixtures from 6554100 through `scenario()`; grants through `grantKeyword`, Nerfs and Buffs
-//! through `tune_once` at many rng cursors.
+//! R6554000: Lucky and Unlucky cancel as they land, for good, wherever the card is; Luck (R987) stays a roll
+//! bonus.
 
 use jackioh_engine::effects::{TuneDirection, destroy, grant_keyword, lose_keyword, tune_once};
 use jackioh_engine::layers::{card_keywords, unit_view};
@@ -12,24 +10,18 @@ use jackioh_engine::view_for::view_for;
 
 use crate::rules::fixtures::harness::{both, by, live, run_effect, run_settled, setup_catalog};
 
-/// A (0) 1/5 vanilla for libraries and hands.
 const PLAIN: &str = "luck-cancel-plain";
-/// 0/10 Units printing Lucky 1, 2 and 3.
 const LUCKY_ONE: &str = "luck-cancel-lucky-1";
 const LUCKY_TWO: &str = "luck-cancel-lucky-2";
 const LUCKY_THREE: &str = "luck-cancel-lucky-3";
-/// A 0/10 Unit printing Lucky 2 and Unlucky 1, as a fusion's summed face may.
 const BOTH: &str = "luck-cancel-both";
-/// A 0/10 Unit giving its controller Luck 1 (R987).
 const CHARM: &str = "luck-cancel-charm";
 
 const ONE: i32 = 1;
 const TWO: i32 = 2;
 const THREE: i32 = 3;
 const WALL_HEALTH: i32 = 10;
-/// The face of the roll the tests draw.
 const ROLL_RANGE: i32 = 6;
-/// How many rng cursors a Nerf or Buff is drawn at.
 const SAMPLES: u32 = 120;
 
 fn unit(index: u32, id: &str, keywords: Value) -> CardDef {
@@ -99,7 +91,6 @@ fn register() {
     register_scripts(merged);
 }
 
-/// p1's main phase, setup as given, plain libraries and no self-ending turn.
 fn board(seed: &str, p1: Value) -> Scenario {
     register();
     let mut p1 = p1;
@@ -114,7 +105,6 @@ fn board(seed: &str, p1: Value) -> Scenario {
     s
 }
 
-/// The `kind` total in `keywords`, 0 if none.
 fn count(keywords: &[Keyword], kind: KeywordKind) -> i32 {
     keywords
         .iter()
@@ -123,7 +113,6 @@ fn count(keywords: &[Keyword], kind: KeywordKind) -> i32 {
         .sum()
 }
 
-/// `(Lucky, Unlucky)` in the card's keywords (§10.4 layers 1 to 4).
 fn luck_on(state: &GameState, id: &str) -> (i32, i32) {
     let keywords = card_keywords(state, &live(state, id));
     (
@@ -132,7 +121,6 @@ fn luck_on(state: &GameState, id: &str) -> (i32, i32) {
     )
 }
 
-/// Give `id` `keyword` as `grantKeyword` does (§10.4), wherever it is.
 fn give(state: &mut GameState, id: &str, keyword: Keyword) {
     run_effect(
         state,
@@ -144,7 +132,6 @@ fn give(state: &mut GameState, id: &str, keyword: Keyword) {
     );
 }
 
-/// The draws a roll of `id`'s net luck plus its controller's Luck takes (`Rng::lucky`, R987).
 fn roll_draws(state: &mut GameState, id: &str) -> u32 {
     let id = id.to_string();
     let before = state.rng_cursor;
@@ -160,7 +147,6 @@ fn roll_draws(state: &mut GameState, id: &str) -> u32 {
     state.rng_cursor - before
 }
 
-/// One Nerf or Buff of `id` at rng `cursor`; its events.
 fn tuned_at(state: &mut GameState, id: &str, direction: TuneDirection, cursor: u32) -> Vec<GameEvent> {
     state.rng_cursor = cursor;
     let target = live(state, id);
@@ -174,8 +160,6 @@ fn tuned_at(state: &mut GameState, id: &str, direction: TuneDirection, cursor: u
     events
 }
 
-/// The first cursor's Nerf that gave `id` Unlucky (its X row's only live number on a Lucky 1 card), from
-/// `state`.
 fn nerfed_with_unlucky(state: &GameState, id: &str) -> GameState {
     (0..SAMPLES)
         .find_map(|cursor| {
@@ -194,7 +178,6 @@ fn nerfed_with_unlucky(state: &GameState, id: &str) -> GameState {
         .expect("some Nerf adds Unlucky")
 }
 
-/// `id` destroyed and §4.5's check run: in its owner's graveyard.
 fn destroyed(s: &mut Scenario, id: &str) {
     run_settled(
         s.state_mut(),
