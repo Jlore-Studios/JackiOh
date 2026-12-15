@@ -81626,15 +81626,6 @@
         "run_id": "49617965648",
         "taken_asks": []
       },
-      "3": {
-        "area": "ui",
-        "count": 4,
-        "last_run": "2026-12-15T18:42:30Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "49618195449",
-        "taken_asks": []
-      },
       "4": {
         "area": "rules",
         "count": 4,
