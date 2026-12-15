@@ -5382,7 +5382,7 @@ impl InvariantMonitor {
         found
     }
 
-    /// Feeds an action's events to the shadow; runs I2, I4, I5, I7, I9–I12, I16–I21, I23 and I22 per random
+    /// Feeds an action's events to the shadow; runs I2, I4, I5, I7, I9–I12, I16–I21, I23, I24, I29 and I22 per random
     /// `target` draw (I19, I21: `before`'s run record, R5432000, R5500000).
     pub fn after(&mut self, events: &[GameEvent], state: &GameState) -> Vec<String> {
         let record = crate::testkit::seams::take_run_record();
@@ -6144,7 +6144,7 @@ impl DuosInvariantMonitor {
             .collect()
     }
 
-    /// Feeds an action's events to both duels' monitors (I2, I4, I5, I7, I9–I12, I16, I17, I19–I21, I23, I29), I22
+    /// Feeds an action's events to both duels' monitors (I2, I4, I5, I7, I9–I12, I16, I17, I19–I21, I23, I24, I29), I22
     /// per draw by duel, and pool bounds (§13.4).
     pub fn after(&mut self, events: &[DuosEvent], state: &DuosState) -> Vec<String> {
         // I22: the draws, taken before the duels' `after`s would file all under the first; seeds name duels.
