@@ -167,6 +167,7 @@ export const COMPONENT_TITLES: readonly { tag: string; where: string; forwards?:
   { tag: "BackLink", where: "the top bar's printed page title" },
   { tag: "CardListPreview", where: "the hover list's heading" },
   { tag: "CardListSheet", where: "the list sheet's heading and aria-label" },
+  { tag: "ConfirmLeaveMatch", where: "the leave dialog's h2 heading, passed on to Dialog (the fight screen's 'Leave this fight?')" },
   { tag: "Chip", forwards: true, where: "the deckbuilder chip passes it to its own button's hover title; FilterBar.tsx registers each call site" },
   { tag: "ControlButton", forwards: true, where: "the board's control passes it to its button's hover title; Board.tsx registers each call site" },
   { tag: "DeckPreview", where: "the preview's printed h3 heading and its card count line" },
