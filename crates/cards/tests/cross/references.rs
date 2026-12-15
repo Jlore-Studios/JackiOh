@@ -25,7 +25,10 @@ fn dealt_by_a_rule(card: &CardDef) -> bool {
 
 /// R1420: tokens of an unshipped set landed before the card that names them, by that card's id; the entry
 /// empties once the maker is in the catalog.
-const MAKER_STILL_TO_COME: &[(&str, &[&str])] = &[];
+const MAKER_STILL_TO_COME: &[(&str, &[&str])] = &[
+    // Vainglorious #4 Mobile Losers waits on the designer's #4.2-#4.5 (#7316).
+    ("vainglorious-004", &["vainglorious-004-1"]),
+];
 
 /// R381 (B2.8): card names that are also rules words; a text using one names that card only when its `refs`
 /// lists it. R3535001: "Fuse" and "Duo" join them for the Stinkyscape+ set's #107 and #36.
