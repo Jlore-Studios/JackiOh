@@ -47524,13 +47524,6 @@
     "7434": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49463430818",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-15T04:43:25Z",
-        "until": "2026-12-15T05:13:25Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T04:43:14Z",
         "difficulty": "medium",
@@ -47539,6 +47532,19 @@
         "why": "Only `apps/web` changes (the hold test, its registry and a handful of touch paths), with no engine, AI, cross-crate, migration or 40-file change, so no rule line holds."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7414
+        ],
+        "building": [
+          7414
+        ],
+        "ends": "2026-12-15T06:47:03Z",
+        "paths": [
+          "apps/web/src/game/touchTitles.registry.ts"
+        ],
+        "since": "2026-12-15T04:47:03Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-15T04:31:07Z",
