@@ -642,7 +642,7 @@ mod tests {
         for id in &ids {
             s.play(id.as_str(), json!({}));
         }
-        assert!(s.stats(&viola(&s)).keywords.contains(&Keyword::SpellDamage { n: 2 }));
+        assert!(s.stats(viola(&s)).keywords.contains(&Keyword::SpellDamage { n: 2 }));
     }
 
     /// R5865400: Mighty discards the hand first, then runs every option; the Cry's Notes stay.
