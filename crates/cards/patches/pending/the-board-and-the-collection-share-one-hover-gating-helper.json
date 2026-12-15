@@ -1,0 +1,17 @@
+{
+  "title": "Patch: the board and the collection share one hover-gating helper",
+  "sources": "issue #7365",
+  "notes": "Issue #7365: the board and the collection each kept a private copy of the hover gate, the two Hover previews switches and the mouse-like pointer test. Both now call one shared helper, and the coarse-pointer test names the shared constant. No preview behaviour changes, and no card plays differently.",
+  "player": {
+    "title": "Card previews share one hover check",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "The board and the collection now share one hover check, so they can no longer disagree about when a card preview opens."
+    ]
+  },
+  "cards": [],
+  "visual": true
+}

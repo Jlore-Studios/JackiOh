@@ -1,5 +1,6 @@
-// R5481000: /stats' header chip "Last updated {hours} hours ago". The server works out the age (`loadedAgoMs`, in
-// ms) so a client whose clock is off still prints the right hours (rule 7). The page asks on mount and every
+// R5481000: /stats' header chip "Last updated …". The server works out the age (`loadedAgoMs`, in ms) so a client
+// whose clock is off still prints the right age (rule 7); R7324003: in the coarsest whole unit a person says, "just
+// now", "5 min ago", "3 h ago" (the friends list's `agoWords`), never "0.0 hours ago". The page asks on mount and every
 // `STATS_LOADING_POLL_MS` while a load runs or for `STATS_LAST_UPDATED_IDLE_ASKS` answers with neither, then counts
 // on with its own clock. R3205000: a hidden tab sends no ask and draws no tick; showing it reads once.
 
@@ -7,24 +8,16 @@ import { type ReactElement, useEffect, useState } from "react";
 
 import { pollWhileVisible } from "../game/net.ts";
 import { useVisibleNow } from "../game/visibleNow.ts";
-import { formatNumber, t } from "../i18n/i18n.ts";
+import { t } from "../i18n/i18n.ts";
 import { getStatsLoading } from "../net/api.ts";
+import { agoWords } from "../together/friendGroups.ts";
 import {
-  STATS_LAST_UPDATED_DIGITS,
   STATS_LAST_UPDATED_IDLE_ASKS,
   STATS_LAST_UPDATED_RETRY_MS,
   STATS_LAST_UPDATED_TICK_MS,
   STATS_LOADING_POLL_MS,
-  STATS_MS_PER_HOUR,
 } from "./config.ts";
 import { statsTestid } from "./testids.ts";
-
-export function lastUpdatedHours(agoMs: number): string {
-  return formatNumber(agoMs / STATS_MS_PER_HOUR, {
-    minimumFractionDigits: STATS_LAST_UPDATED_DIGITS,
-    maximumFractionDigits: STATS_LAST_UPDATED_DIGITS,
-  });
-}
 
 export function LastUpdated(): ReactElement | null {
   const [heard, setHeard] = useState<{ agoMs: number; at: number } | null>(null);
@@ -90,7 +83,7 @@ export function LastUpdated(): ReactElement | null {
   if (heard === null) return null;
   return (
     <span className="stats-current-patch" data-testid={statsTestid.lastUpdated}>
-      {t("Last updated {hours} hours ago", { hours: lastUpdatedHours(heard.agoMs + Math.max(0, now - heard.at)) })}
+      {t("Last updated {ago}", { ago: agoWords(heard.agoMs + Math.max(0, now - heard.at)) })}
     </span>
   );
 }

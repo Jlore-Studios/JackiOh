@@ -876,3 +876,14 @@ pub async fn release_room(
     }
     Ok(released)
 }
+
+/// `release_room` over each of `codes`, stopping at the first error (§9.5, R1689000).
+pub async fn release_rooms(
+    tx: &mut crate::db::store::Tx<'_>,
+    codes: Vec<String>,
+) -> Result<(), crate::db::store::StoreError> {
+    for code in codes {
+        release_room(tx, &code).await?;
+    }
+    Ok(())
+}

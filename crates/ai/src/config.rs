@@ -228,6 +228,9 @@ pub struct AiSearch {
     /// opponent's board threatens lethal, as many switches to Defense that lower that threat
     /// (`wall_switches`) are kept after them.
     pub position_switches: i32,
+    /// R7321001: whether the beam ranks a child whose step handed the seat a card below its printed cost at
+    /// the better of holding and playing it (`simulate::added_play_score`). false ranks it held.
+    pub added_card_play_read: bool,
     /// R4595002: how many lines with a step that played a `discount_def_ids` card and made the seat's
     /// other hand cards cheaper the beam keeps past its width at each depth, best first, so the plays the
     /// discount pays for are searched; the end-of-turn score still judges them.
@@ -240,7 +243,10 @@ pub struct AiSearch {
     /// Aura is dormant and marks no line), IA #18 and FvH #156 Prompt Engineer (Created cards), IA #58 and
     /// FvH #153 Overclocked Core (Spells), IA #187 Fine-Tuner (cards from the opponent's deck) and IA #237
     /// Thermal Runaway (every card). R5419001's and R5419002's reads of a listed card's own prompt find none
-    /// of the eight, which opens none; a listed card that opens one joins them.
+    /// of the eight, which opens none; a listed card that opens one joins them. R7320000: and two Spells whose
+    /// play also gives mana back, so a step in it reads as a card spent and no more: Core #78 /fullsend
+    /// (Replenish 3, every card (1) less this turn) and FvH #3 KY's Pocket Galaxy (every card in hand and deck
+    /// now costs (2); its Radiant face Replenishes all).
     /// Test-pinned: Spells, and each Unit cheapens its scope alone on both faces (`DISCOUNT_SHAPES`); and each
     /// card of the shape is here or in `DISCOUNT_WAIVED` (#7155).
     pub discount_def_ids: &'static [&'static str],
@@ -272,6 +278,11 @@ pub struct AiSearch {
     /// R6714001: lines that just gave an own Unit Cleave it can swing into a row this turn the beam keeps past
     /// its width per depth, with `AI_EVAL.cleave_board_read`.
     pub cleave_grant_lines: i32,
+    /// R7318000: the lines a step of which paid a Tribute of `tribute_line_units` Units or more that the beam
+    /// keeps past its width per depth, as R5858000's clears: what the body buys shows only later.
+    pub tribute_lines: i32,
+    /// R7318000: the fewest Units a Tribute sacrifices for `tribute_lines` to keep its line.
+    pub tribute_line_units: usize,
     /// R5419003: how many of the steps `discount_answer_lines` keeps the beam leaves out of
     /// `SearchBudget.max_depth`, so Half-True Craft a Card's Discovers leave its line the steps the rest
     /// of the turn takes.
@@ -391,6 +402,8 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     // R4793000: on; its screen against R4792000's control was inconclusive (R4319000).
     hand_grants_signed: true,
     position_switches: 2,
+    // R7321001: by reasoning, unscreened (issue #7321); hand_value.rs's r7321001_ tests settle it.
+    added_card_play_read: true,
     discount_lines: 1,
     // R5224002: #34 unscreened, though shipped: a line the listing keeps is played and scored like any
     // other, so only a game that deals #34 changes.
@@ -408,6 +421,9 @@ pub const AI_SEARCH: AiSearch = AiSearch {
         "felinorsvshumans-153",
         "infiniteassault-187",
         "infiniteassault-237",
+        // R7320000: unscreened, as R5224002's listing; enabling_spells.rs's r7320000_ tests settle it.
+        "core-078",
+        "felinorsvshumans-003",
     ],
     // R5679001, R6340000, R6420000, R6495000: unscreened, as R5224002's listing; discount_lines.rs's
     // r5679001_, r6340000_, r6420000_ and r6495000_ tests settle it.
@@ -438,6 +454,9 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     yard_lines: 1,
     // R6714001: as `AI_EVAL.cleave_board_read` (its comment); cleave.rs's r6714001_ tests settle it.
     cleave_grant_lines: 1,
+    // R7318000: tribute.rs's r7318000_ tests settle it.
+    tribute_lines: 1,
+    tribute_line_units: 2,
     // R5419003: Half-True Craft a Card's three Discovers on its Radiant face; unscreened.
     discount_answer_depth: 3,
     // R5679003: 100 until #5679.
@@ -1471,6 +1490,9 @@ pub struct EvalWeights {
     /// for each time its controller's turn runs them) that `material` adds for each backrow card the seat
     /// can read, either side's, and `unit_worth` adds for each unit on the field.
     pub turn_hook: f64,
+    /// R7319000: the share of a staying card's per-turn firing (`evaluate::stay_firings`) each turn past the
+    /// next keeps of the one before; at 0 it counts one firing.
+    pub stay_turn_share: f64,
     /// R5868000: the pieces a Dormant shipyard is expected to hold at its launch; `evaluate::yard_price`
     /// counts a fuse for each still to come, at least one. At 1 it counts one (R3575402).
     pub yard_launch_pieces: f64,
@@ -1500,6 +1522,9 @@ pub struct EvalWeights {
     /// `unit_worth` adds, inside the Brittle share, the seat's units and the enemy's alike. At 0 nothing
     /// reads it and the root spends no probe node on it.
     pub trigger: f64,
+    /// R7322000: the share of one reveal's worth of an own face-down Trap (`evaluate::trap_prices`), times
+    /// its chance (`evaluate::reveal_chance`), that `material` adds. At 0 the root probes nothing.
+    pub trap_reveal: f64,
     /// R3822000: for each point of damage a unit's Burn and Toxic will deal it over `AI_AFFLICTION_TICKS`
     /// of its controller's turn starts (`evaluate::afflicted`), up to its health, the share of a `health`
     /// point taken off its worth; a Divine Shield a tick takes costs the same share of
@@ -1742,6 +1767,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // R2477000: an untuned start, as R2424000's. At 1.0 Hard against Easy sat on its smoke floor of 16,
     // and #4448's screen at 1.0 was reverted.
     turn_hook: 0.5,
+    // R7319000: R5419000's three quarters a turn, read the other way (four firings at most). Unscreened; the
+    // r7319000_ scenes hold it.
+    stay_turn_share: 0.75,
     // R5868000: 4 left the open-board scene at 4 of 6 seeds. With `yard_lines` and `AI_YARD_PROBES`: 400 games
     // on improve-dev, 199-201, edge -0.005 (-0.015 to 0.005), 1 decided (0-1), 4 diverged vs control 4e8e2fcc6:
     // inconclusive (R4319000); the r5868000_ scene settles it.
@@ -1762,6 +1790,8 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // R5247000: an untuned start, as R2688000's: half of what one of each event a unit's text answers
     // gives. #5247's screen at 0.5 was inconclusive (R4319000); its scenes hold 0.5.
     trigger: 0.5,
+    // R7322000: an untuned start, as R5247000's. Unscreened; the r7322000_ scenes hold it.
+    trap_reveal: 0.5,
     // R3822000: untuned starts. A point of damage still to come at half a point of health now, a hero's
     // coming life at half its cost on the curve, and a unit a tick kills at Brittle's `brittle_discount`,
     // since both ends come at the same stage. #5006's screen of `unit_affliction` at 1.0 was inconclusive
@@ -1939,7 +1969,6 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("core-059", DISCOUNT_OFF_PLAY),
     ("core-072", DISCOUNT_UNFOUND),
     ("core-077", DISCOUNT_UNFOUND),
-    ("core-078", DISCOUNT_UNFOUND),
     ("core-082", DISCOUNT_UNFOUND),
     ("core-087", DISCOUNT_THEIRS),
     ("core-093", DISCOUNT_OFF_PLAY),
@@ -1947,7 +1976,6 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("core-098", DISCOUNT_OFF_PLAY),
     ("core-099", DISCOUNT_UNFOUND),
     ("felinorsvshumans-002", DISCOUNT_UNFOUND),
-    ("felinorsvshumans-003", LISTING_CANDIDATE),
     ("felinorsvshumans-074-1", DISCOUNT_UNFOUND),
     ("felinorsvshumans-087", LISTING_CANDIDATE),
     ("felinorsvshumans-107", DISCOUNT_UNFOUND),
@@ -2442,6 +2470,13 @@ pub const AI_TRIGGER_PROBE_SPELL: &str = "core-010";
 /// R5247000: the damage the trigger probes deal the unit itself, the least hit there is.
 pub const AI_TRIGGER_PROBE_DAMAGE: i32 = 1;
 
+/// R7322000: the most nodes a decision's Trap reveal probes (`evaluate::trap_prices`) spend: about two
+/// Traps, one prompting.
+pub const AI_TRAP_PROBE_NODES: usize = 16;
+
+/// R7322000: the most prompts one staged reveal answers by their first answer (`evaluate::answered_out`).
+pub const AI_TRAP_PROBE_ANSWERS: usize = 4;
+
 /// The greedy baseline's own evaluation (baselines.rs): AI_EVAL exactly as it stood when the quality
 /// gates were fixed on the seed series `gate:v2`, frozen, so tuning AI_EVAL changes the AI and never its
 /// yardstick. Every term and keyword AI_EVAL gained since (R346, #1602, #1886, …) is 0 here, and every
@@ -2539,6 +2574,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     slumber_waiting_share: 0.0,
     death: 0.0,
     turn_hook: 0.0,
+    stay_turn_share: 0.0,
     yard_launch_pieces: 0.0,
     activation: 0.0,
     attack_hook: 0.0,
@@ -2546,6 +2582,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     evolve: 0.0,
     evolve_event_share: 0.0,
     trigger: 0.0,
+    trap_reveal: 0.0,
     unit_affliction: 0.0,
     unit_doomed: 0.0,
     hero_affliction: 0.0,
@@ -2701,6 +2738,9 @@ pub const AI_MULLIGAN_CURVE: AiMulliganCurve = AiMulliganCurve {
     first_turn_max_cost: 1,
     max_first_turn: 2,
     early_turn: 2,
+    // #7343, at 2: 400 games on improve-dev, 200-200, edge +0.000 (+0.000 to +0.000), 0 decided (0–0),
+    // 1 diverged vs control 760527f70: inconclusive (R4319000), so it stays 1 and decide.rs's curve_
+    // tests settle it.
     keep_without_early: 1,
 };
 
@@ -2897,7 +2937,7 @@ mod tests {
         }
     }
 
-    const DISCOUNT_SHAPES: [(&str, DiscountShape); 10] = [
+    const DISCOUNT_SHAPES: [(&str, DiscountShape); 12] = [
         ("infiniteassault-072", DiscountShape::Spell),
         ("felinorsvshumans-034", DiscountShape::Spell),
         // The Trickster's Cry: the next Trap, Field Trap or Field Spell.
@@ -2946,6 +2986,9 @@ mod tests {
                 full: None,
             },
         ),
+        // R7320000: /fullsend and KY's Pocket Galaxy.
+        ("core-078", DiscountShape::Spell),
+        ("felinorsvshumans-003", DiscountShape::Spell),
     ];
 
     /// R7036000: `play_cost` (what `discount_played` reads) of the held cards at `cheapened` and `full`,
@@ -3161,6 +3204,7 @@ mod tests {
             slumber_waiting_share,
             death,
             turn_hook,
+            stay_turn_share,
             yard_launch_pieces,
             activation,
             attack_hook,
@@ -3168,6 +3212,7 @@ mod tests {
             evolve,
             evolve_event_share,
             trigger,
+            trap_reveal,
             unit_affliction,
             unit_doomed,
             hero_affliction,
@@ -3263,6 +3308,7 @@ mod tests {
         assert_eq!(slumber_waiting_share, 0.0, "slumber_waiting_share");
         assert_eq!(death, 0.0, "death");
         assert_eq!(turn_hook, 0.0, "turn_hook");
+        assert_eq!(stay_turn_share, 0.0, "stay_turn_share");
         assert_eq!(yard_launch_pieces, 0.0, "yard_launch_pieces");
         assert_eq!(activation, 0.0, "activation");
         assert_eq!(attack_hook, 0.0, "attack_hook");
@@ -3270,6 +3316,7 @@ mod tests {
         assert_eq!(evolve, 0.0, "evolve");
         assert_eq!(evolve_event_share, 0.0, "evolve_event_share");
         assert_eq!(trigger, 0.0, "trigger");
+        assert_eq!(trap_reveal, 0.0, "trap_reveal");
         assert_eq!(unit_affliction, 0.0, "unit_affliction");
         assert_eq!(unit_doomed, 0.0, "unit_doomed");
         assert_eq!(hero_affliction, 0.0, "hero_affliction");

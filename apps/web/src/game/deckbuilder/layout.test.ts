@@ -81,6 +81,20 @@ describe("R3956000 the Cards tab's set row", () => {
   });
 });
 
+describe("R7362003 the Cards tab's toolbar on a phone", () => {
+  it("R7362003 at 600 px and under the toolbar spans the panel and Filters stands beside the sets; Cosmetics keeps its row", () => {
+    const css = sheet("collection/browse.css");
+    const phone = css.indexOf("@media (max-width: 600px) {");
+    expect(phone, "the phone's query").toBeGreaterThanOrEqual(0);
+    const cards = rule(css, ".collection-screen .collection-cards:not(.collection-cards--cosmetics)", phone);
+    expect(cards.replace(/\s+/gu, " ")).toContain('grid-template-areas: "bar bar" "sets filters" "grid grid";');
+    // Wider than a phone the toolbar keeps Filters beside it, and over 1024 px the filters are the sidebar.
+    expect(rule(css, ".collection-screen .collection-cards").replace(/\s+/gu, " ")).toContain(
+      'grid-template-areas: "bar filters" "sets sets" "grid grid";',
+    );
+  });
+});
+
 describe("R4349000 the deck editor's Compare with picker", () => {
   it("R4349000 from 601 to 760 px on a tall screen the label sits over the select, which takes the body's size", () => {
     const workshop = sheet("game/deckbuilder/workshop.css");

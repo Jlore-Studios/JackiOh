@@ -22,7 +22,7 @@ export type GisIdConfiguration = {
 
 export type GisButtonConfiguration = {
   type: "standard";
-  theme: "outline";
+  theme: "filled_black";
   size: "large";
   text: "continue_with";
   shape: "rectangular";
@@ -37,10 +37,10 @@ export const OAUTH_BUTTON_WIDTH_PX = 200;
 /** Both sign-in buttons' height: GIS's `size: "large"` is this tall; auth.css's `--auth-oauth-height` repeats it (R3217000). */
 export const OAUTH_BUTTON_HEIGHT_PX = 40;
 
-/** Google's button in its light theme, as R666's own Google button was drawn (#1890). */
+/** Google's button in its dark theme (R7326002), as R666's own Google button is drawn (#1890) and Roblox's is dark. */
 export const GIS_BUTTON: GisButtonConfiguration = {
   type: "standard",
-  theme: "outline",
+  theme: "filled_black",
   size: "large",
   text: "continue_with",
   shape: "rectangular",

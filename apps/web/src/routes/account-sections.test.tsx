@@ -21,8 +21,9 @@ import {
   type OwnRankResponse,
 } from "../net/api.ts";
 import { getDailySettings } from "../net/daily.ts";
-import { navigate } from "../net/navigate.ts";
+import { navigate, paths } from "../net/navigate.ts";
 import { SESSION_STORAGE_KEY } from "../net/session.ts";
+import { expectLoadFailed } from "../test/failed.ts";
 import AccountRoute, { accountTestid } from "./account.tsx";
 import {
   ACCOUNT_HISTORY_ROWS,
@@ -326,11 +327,22 @@ describe("R3733000 match history", () => {
     expect(await screen.findByTestId(accountTestid.historyEmpty)).toHaveTextContent("No online game of yours is kept yet.");
   });
 
+  it("R7364000 an empty history is the empty state, with Find a match as /replays has it", async () => {
+    vi.mocked(getReplays).mockResolvedValue({ replays: [], nextBefore: null });
+    openAt("history");
+    const words = await screen.findByTestId(accountTestid.historyEmpty);
+    const empty = words.closest<HTMLElement>('[data-testid="empty-state"]');
+    if (empty === null) throw new Error("the history's empty words sit in no empty state");
+    expect(within(empty).getByRole("link", { name: "Find a match" })).toHaveAttribute("href", paths.play);
+  });
+
   it("R3733000 a failed history read says so with Try again, and the rest of the screen stays", async () => {
     vi.mocked(getReplays).mockRejectedValueOnce(new Error("down")).mockResolvedValue({ replays: [game("m1")], nextBefore: null });
     openAt("history");
 
-    expect(await screen.findByTestId(accountTestid.historyError)).toHaveAttribute("role", "alert");
+    // R7364000
+    const failed = expectLoadFailed(await screen.findByTestId(accountTestid.historyError), "Your match history didn't load.");
+    expect(failed).toHaveAttribute("role", "status");
     expect(screen.queryByTestId(accountTestid.error)).toBeNull();
     expect(await screen.findByTestId(accountTestid.rank)).toBeInTheDocument();
 

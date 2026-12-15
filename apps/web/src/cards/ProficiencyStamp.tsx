@@ -5,8 +5,11 @@
 // the face, clear of every part (stamps.css). Drawn state only (CLAUDE.md rule 7).
 
 import type { ReactElement } from "react";
+import { createPortal } from "react-dom";
 
 import { formatNumber, t } from "../i18n/i18n.ts";
+import { BADGE_BUBBLE_TESTID } from "../game/badgeBubble.tsx";
+import { useBubble } from "../game/useBubble.ts";
 import { isStampLevel } from "./stamps.ts";
 
 import "./stamps.css";
@@ -64,17 +67,53 @@ const TAILS = [tailPath(-1), tailPath(1)] as const;
 
 /** R3013002: the stamp of `level`, or nothing for a level no stamp has. */
 export function ProficiencyStamp({ level }: { level: number }): ReactElement | null {
+  // #7349: the stamp's name, which the stamp keeps in its hover title only, its shape telling the
+  // level. A tap reads it in a bubble beside the stamp; the tap stops here, so reading never
+  // selects or plays the card beneath (FoldedKeywords.tsx), and so does a tap on the bubble
+  // itself, which React would send back up through the portal. Mouse hover keeps the title.
+  const { at, open, bubbleId, badge, bubble, toggle } = useBubble<HTMLSpanElement>();
   if (!isStampLevel(level)) return null;
   const label = t("Level {level} stamp", { level: formatNumber(level) });
   return (
-    <span className="cf-stamp" data-stamp={level} role="img" aria-label={label} title={label}>
-      <svg viewBox={`0 0 ${VIEW} ${VIEW}`} aria-hidden="true" focusable="false">
-        {level >= TAILS_FROM && TAILS.map((tail) => <path key={tail} className="cf-stamp-tail" d={tail} />)}
-        {level >= ROSETTE_FROM && <path className="cf-stamp-rim" d={ROSETTE} />}
-        <circle className="cf-stamp-rim" cx={CENTRE} cy={CENTRE} r={RING_R} strokeWidth={INK_WIDTH} />
-        {level >= INNER_RING_FROM && <circle className="cf-stamp-inner" cx={CENTRE} cy={CENTRE} r={INNER_RING_R} strokeWidth={INNER_INK_WIDTH} strokeDasharray={DASH} />}
-        {level >= STAR_FROM && <path className="cf-stamp-star" d={STAR} />}
-      </svg>
-    </span>
+    <>
+      <span
+        ref={badge}
+        className="cf-stamp"
+        data-stamp={level}
+        role="img"
+        aria-label={label}
+        title={label}
+        data-open={open ? "true" : undefined}
+        onClick={(event) => {
+          event.stopPropagation();
+          toggle();
+        }}
+      >
+        <svg viewBox={`0 0 ${VIEW} ${VIEW}`} aria-hidden="true" focusable="false">
+          {level >= TAILS_FROM && TAILS.map((tail) => <path key={tail} className="cf-stamp-tail" d={tail} />)}
+          {level >= ROSETTE_FROM && <path className="cf-stamp-rim" d={ROSETTE} />}
+          <circle className="cf-stamp-rim" cx={CENTRE} cy={CENTRE} r={RING_R} strokeWidth={INK_WIDTH} />
+          {level >= INNER_RING_FROM && <circle className="cf-stamp-inner" cx={CENTRE} cy={CENTRE} r={INNER_RING_R} strokeWidth={INNER_INK_WIDTH} strokeDasharray={DASH} />}
+          {level >= STAR_FROM && <path className="cf-stamp-star" d={STAR} />}
+        </svg>
+      </span>
+      {at === null
+        ? null
+        : createPortal(
+            <span
+              ref={bubble}
+              id={bubbleId}
+              className="modifier-full"
+              data-testid={BADGE_BUBBLE_TESTID}
+              role="note"
+              tabIndex={-1}
+              style={at}
+              onClick={(event) => event.stopPropagation()}
+            >
+              {label}
+            </span>,
+            document.body,
+          )}
+    </>
   );
 }

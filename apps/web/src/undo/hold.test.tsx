@@ -51,7 +51,7 @@ function Harness({ timer, log }: { timer: UndoTimer; log: string[] }): ReactElem
       <button type="button" onClick={sendNow}>
         now
       </button>
-      <UndoToast held={held} onUndo={undo} />
+      <UndoToast held={held} onUndo={undo} onSend={sendNow} />
     </div>
   );
 }
@@ -83,7 +83,7 @@ describe("R2119000 the undo hold", () => {
   it("R2119000 sends nothing until UNDO_WINDOW_MS has passed, then sends once", async () => {
     const { log, tick } = mount();
     fireEvent.click(screen.getByText("first"));
-    expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent("first deleted · Undo");
+    expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent(/^first deleted\s*Undo$/);
     await tick(UNDO_WINDOW_MS - 1);
     expect(log).toEqual([]);
     await tick(1);
@@ -112,7 +112,7 @@ describe("R2119000 the undo hold", () => {
     fireEvent.click(screen.getByText("second"));
     expect(log).toEqual(["send first false"]);
     expect(screen.getAllByTestId(UNDO_TOAST)).toHaveLength(1);
-    expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent("second deleted · Undo");
+    expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent(/^second deleted\s*Undo$/);
     await tick(UNDO_WINDOW_MS - 1);
     expect(log, "the second has a window of its own").toEqual(["send first false"]);
     await tick(1);
@@ -224,9 +224,10 @@ describe("R2119000 the undo hold", () => {
     fireEvent.click(screen.getByText("first"));
     expect(screen.getByTestId(UNDO_TOAST)).toHaveAttribute("data-motion", "reduced");
 
-    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "undo.css"), "utf8").replace(/\s+/g, " ");
-    expect(css).toContain('.undo-toast[data-motion="reduced"] { animation: none; }');
-    expect(css).toContain("@media (prefers-reduced-motion: reduce) { .undo-toast { animation: none; } }");
+    // R7325000: the card is the one stack's, whose sheet cuts its entrance and keeps it inside the insets.
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../toast/toast.css"), "utf8").replace(/\s+/g, " ");
+    expect(css).toContain('.toast[data-motion="reduced"] { animation: none; }');
+    expect(css).toContain("@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }");
     for (const side of ["left", "right", "bottom"]) expect(css).toContain(`env(safe-area-inset-${side})`);
   });
 });
@@ -239,7 +240,7 @@ describe("R3059000 a double click", () => {
     fireEvent.click(screen.getByText("second"));
     expect(log).toEqual(["refused second"]);
     expect(screen.getAllByTestId(UNDO_TOAST)).toHaveLength(1);
-    expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent("first deleted · Undo");
+    expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent(/^first deleted\s*Undo$/);
     await tick(UNDO_WINDOW_MS - UNDO_REPEAT_MS);
     expect(log, "the window is the first's own").toEqual(["refused second"]);
     await tick(1);
@@ -261,7 +262,7 @@ describe("R3059000 a double click", () => {
     await tick(UNDO_REPEAT_MS);
     fireEvent.click(screen.getByText("second"));
     expect(log).toEqual(["send first false"]);
-    expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent("second deleted · Undo");
+    expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent(/^second deleted\s*Undo$/);
   });
 
   it("R3059000 a refused hold does not extend the guard", async () => {
@@ -272,7 +273,7 @@ describe("R3059000 a double click", () => {
     await tick(100);
     fireEvent.click(screen.getByText("second"));
     expect(log).toEqual(["refused second", "send first false"]);
-    expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent("second deleted · Undo");
+    expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent(/^second deleted\s*Undo$/);
   });
 
   it("R3059000 Undo ends the guard, so a deletion right after it is taken", () => {
@@ -282,7 +283,7 @@ describe("R3059000 a double click", () => {
     expect(clock.pending(), "the guard's timer is gone with the hold's").toBe(0);
     fireEvent.click(screen.getByText("second"));
     expect(log).toEqual(["restore first"]);
-    expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent("second deleted · Undo");
+    expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent(/^second deleted\s*Undo$/);
   });
 
   // #4550, docs/implicit-states.md §15 U9.
@@ -295,6 +296,6 @@ describe("R3059000 a double click", () => {
     expect(clock.pending(), "the guard's timer is gone with the hold's").toBe(0);
     fireEvent.click(screen.getByText("second"));
     expect(log).toEqual(["send first false"]);
-    expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent("second deleted · Undo");
+    expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent(/^second deleted\s*Undo$/);
   });
 });

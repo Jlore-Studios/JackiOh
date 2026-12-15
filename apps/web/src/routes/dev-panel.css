@@ -1,23 +1,10 @@
-/* R3156000 (#3156): the front screen's Dev button and the dialog it opens (DevButton.tsx), for a
-   computer alone (devPanel.ts). */
+/* R3156000 (#3156), R7327000 (#7327): the Dev button, in the top bar of every menu screen for a computer
+   alone (DevButton.tsx, made once by the menus' shell; devPanel.ts), and the dialog it opens, the Dev
+   tools (DevTools.tsx) in sections. */
 
-.landing .landing-corner .landing-dev-button {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 18px;
-  border: 1px dashed var(--tavern-brass);
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--tavern-night) 65%, transparent);
-  color: var(--tavern-gold-pale);
-  font: inherit;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.landing .landing-corner .landing-dev-button:hover {
-  border-color: var(--tavern-gold);
-  background: color-mix(in srgb, var(--tavern-wood) 75%, transparent);
+/* The button wears the top bar's one skin (top-bar.css, `top-bar-button`); a dashed edge marks it a dev's. */
+:is(.screen-nav, .landing-corner) .top-bar-button.dev-button {
+  border-style: dashed;
 }
 
 /* R3221000: the panel is a Dialog (Dialog.tsx), its scrim, layer and ✕ the dialog's. Portalled to the
@@ -29,9 +16,9 @@
 
 .dialog.dev-panel {
   align-items: stretch;
-  gap: 14px;
+  gap: var(--space-6);
   box-sizing: border-box;
-  width: min(880px, 100%);
+  width: min(1040px, 100%);
   max-height: calc(100dvh - 48px);
   padding: var(--space-8) var(--space-9) var(--space-9);
   overflow-y: auto;
@@ -47,13 +34,179 @@
   color: var(--tavern-gold-pale);
 }
 
-/* A wide screen: each row of tools side by side, wrapping, rather than the account card's column. */
-.tavern.app-shell .dev-panel .account-actions {
-  flex-direction: row;
-  flex-wrap: wrap;
+.tavern.app-shell .dev-tools {
+  gap: var(--space-6);
 }
 
-.tavern.app-shell .dev-panel .account-actions > button {
-  width: auto;
-  flex: 1 1 200px;
+/* A section's note, a step under the lede (the shell's paragraphs are dim already). */
+.dev-tools__note {
+  font-size: var(--type-md);
+}
+
+/* R7327000: Economy across the top, the three short sections side by side under it, and the Danger zone
+   across the foot, in the order the sections are written, so the panel fits a laptop's window unscrolled. */
+.dev-tools__sections {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    "economy economy economy"
+    "bars quests stats"
+    "danger danger danger";
+  gap: var(--space-6);
+}
+
+.dev-tools__section--economy {
+  grid-area: economy;
+}
+
+.dev-tools__section--bars {
+  grid-area: bars;
+}
+
+.dev-tools__section--quests {
+  grid-area: quests;
+}
+
+.dev-tools__section--stats {
+  grid-area: stats;
+}
+
+.dev-tools__section--danger {
+  grid-area: danger;
+}
+
+.dev-tools__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-6) var(--space-7) var(--space-7);
+  border: 1px solid color-mix(in srgb, var(--tavern-brass) 40%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--tavern-night) 55%, transparent);
+}
+
+/* Economy: XP to a track and Jlore side by side, the fill and the unlock under both. */
+.dev-tools__section.dev-tools__section--economy {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  column-gap: var(--space-9);
+}
+
+.dev-tools__section--economy > :is(.dev-tools__heading, .dev-tools__answer, .dev-tools__row--across) {
+  grid-column: 1 / -1;
+}
+
+.dev-tools__heading {
+  margin: 0;
+  color: var(--tavern-gold-pale);
+  font-size: var(--type-lg);
+  font-weight: 700;
+}
+
+/* The clears: a red edge round the zone and its heading in the danger's ink. */
+.dev-tools__section.dev-tools__section--danger {
+  border-color: var(--tavern-danger);
+  background: color-mix(in srgb, var(--tavern-danger) 8%, var(--tavern-night));
+}
+
+.dev-tools__section--danger .dev-tools__heading {
+  color: var(--tavern-danger-text);
+}
+
+/* A row of tools: fields and their button side by side, the button level with the fields' boxes. */
+.dev-tools__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+.tavern.app-shell .dev-tools .dev-tools__row > button {
+  flex: 1 1 auto;
+  min-height: var(--hit-min);
+}
+
+.dev-tools__field {
+  display: flex;
+  flex: 1 1 140px;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.tavern.app-shell .dev-tools .dev-tools__field label {
+  margin-top: 0;
+  font-size: var(--type-md);
+}
+
+/* The pickers drawn as the form's boxes are (tavern.css's input), on the tavern's well. */
+.tavern.app-shell .dev-tools select {
+  min-height: var(--hit-min);
+  padding: 0 var(--space-6);
+  border: 1px solid color-mix(in srgb, var(--pal-brass-500) 50%, transparent);
+  border-radius: var(--radius-md);
+  background-color: var(--tavern-well);
+  color: var(--tavern-parchment);
+  font: inherit;
+}
+
+.tavern.app-shell .dev-tools input:not(.code-field__input) {
+  min-height: var(--hit-min);
+}
+
+/* R7327000: a section's answer, beside the tools that asked: jade for done, the danger's ink for a refusal.
+   Under the tavern shell, so it outweighs the shell's paragraph ink. */
+.tavern.app-shell .dev-tools__answer {
+  display: flex;
+  max-width: none;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+}
+
+/* Nothing to say yet: out of the flow, so it takes no gap, and still a live region. */
+.tavern.app-shell .dev-tools__answer[data-answer="none"] {
+  position: absolute;
+  padding: 0;
+  border: 0;
+}
+
+.tavern.app-shell .dev-tools__answer[data-answer="working"] {
+  color: var(--tavern-text-dim);
+}
+
+.tavern.app-shell .dev-tools__answer[data-answer="done"] {
+  border-color: color-mix(in srgb, var(--legal) 55%, transparent);
+  background: color-mix(in srgb, var(--legal) 12%, transparent);
+  color: var(--legal);
+}
+
+.tavern.app-shell .dev-tools__answer[data-answer="failed"] {
+  border-color: var(--tavern-danger);
+  background: color-mix(in srgb, var(--tavern-danger) 14%, transparent);
+  color: var(--tavern-danger-text);
+}
+
+.dev-tools__answer-icon {
+  flex: none;
+}
+
+/* R7327000: a clear's question, in the row's place: the question, then Cancel, then the clear, at the end. */
+.dev-tools__row.dev-tools__question {
+  align-items: center;
+}
+
+.tavern.app-shell .dev-tools .dev-tools__question > p {
+  flex: 1 1 auto;
+  max-width: none;
+  color: var(--tavern-parchment);
+  font-weight: 600;
+}
+
+.tavern.app-shell .dev-tools .dev-tools__question > button {
+  flex: 0 0 auto;
 }

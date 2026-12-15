@@ -96,6 +96,7 @@ import { closeSequence, useSequenceSecondsLeft } from "./sequenceClock.ts";
 import MarketPrompt from "./MarketPrompt.tsx";
 import { faceModelIn, liveFace, sameFaceInfo } from "./faces.ts";
 import { useKept } from "./useKept.ts";
+import { lastInputWasKey } from "./focusKeeper.ts";
 import { DISCOVER_OPTION_LIMIT, X_CARD_LIMIT, sideOf, testid } from "./contract.ts";
 import { abilityLabel, usesWords } from "./ActivateControl.tsx";
 import { ChoiceCard, choiceSeed, type ChoiceArt } from "./ChoiceCard.tsx";
@@ -158,8 +159,13 @@ const ANSWER_COLUMNS = 1;
 const ANSWER_STOP = "none";
 /** C #18's 0 to 10 sit as 0–5 over 6–10: the arrows move by this, and prompt.css lays the pad out by it. */
 const NUMBER_PAD_COLUMNS = 6;
-/** B5 E18's kinds take the focus as they open, so a keyboard player can answer at once. */
-const FOCUS_ON_OPEN: ReadonlySet<PromptKind> = new Set(["number", "answer", "cell", "reward", "pick"]);
+/** B5 E18's kinds take the focus as they open; R7363003 adds the mulligan and a keyboard play's zone. */
+const FOCUS_ON_OPEN: ReadonlySet<PromptKind> = new Set(["number", "answer", "cell", "reward", "pick", "mulligan", "zone"]);
+/** R7363003: the first of the `lit` zones in the board's Tab order. */
+function firstLitZone(lit: readonly string[]): HTMLElement | undefined {
+  const wanted = new Set(lit);
+  return [...document.querySelectorAll<HTMLElement>('[data-testid^="zone-"]')].find((zone) => wanted.has(zone.dataset.testid ?? ""));
+}
 /** R404: the reward picker's header; the engine's prompt names the quest after one of its own. */
 const QUEST_COMPLETE = "Quest complete!";
 const QUEST_COMPLETE_PREFIX = /^quest complete[:!]?\s*/i;
@@ -1436,18 +1442,24 @@ function PromptModal(props: {
 
   const pressed = (key: string): boolean => selected.includes(key);
 
-  const live = useRef({ pick, keys: picker.boardKeys, lanes: picker.lanes, boardOnly: picker.boardOnly === true });
+  const live = useRef({ pick, keys: picker.boardKeys, lanes: picker.lanes, boardOnly: picker.boardOnly === true, lit: props.boardTestids });
   useLayoutEffect(() => {
-    live.current = { pick, keys: picker.boardKeys, lanes: picker.lanes, boardOnly: picker.boardOnly === true };
+    live.current = { pick, keys: picker.boardKeys, lanes: picker.lanes, boardOnly: picker.boardOnly === true, lit: props.boardTestids };
   });
   useEffect(() => {
     if (readOnly || !FOCUS_ON_OPEN.has(picker.chrome)) return;
-    // #3864: a board-only cell prompt has no list to focus: its first lit zone takes the focus, and Tab walks the rest.
-    const litZone = live.current.boardOnly
-      ? [...(live.current.keys?.keys() ?? [])]
-          .map((id) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`))
-          .find((element) => element !== null && element !== undefined)
-      : undefined;
+    // R7363003: only a play begun from the keyboard; a tap or a drag keeps its focus.
+    if (picker.chrome === "zone" && !lastInputWasKey()) return;
+    // #3864: a board-only cell prompt has no list to focus: its first lit zone takes the focus, and Tab walks the
+    // rest. R7363003: so does a play's zone, which names no keys: its first lit zone in the board's order.
+    const keys = live.current.keys;
+    const litZone = !live.current.boardOnly
+      ? undefined
+      : keys === undefined
+        ? firstLitZone(live.current.lit)
+        : [...keys.keys()]
+            .map((id) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`))
+            .find((element) => element !== null && element !== undefined);
     const first =
       litZone ?? panel.current?.querySelector<HTMLElement>('[data-testid^="prompt-option-"]:not([aria-disabled="true"])');
     first?.focus({ preventScroll: true });

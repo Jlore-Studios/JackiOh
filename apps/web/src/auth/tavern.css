@@ -717,7 +717,14 @@
     margin: 0;
   }
 
-  .tavern.app-shell.auth-screen > .panel--auth {
+  /* R7326002: the sign-in screen's scrolling region (`.auth-scroll`) steps aside, so its board and footer
+     take the grid's rows as the reset screen's do. */
+  .tavern.app-shell.auth-screen > .auth-scroll {
+    display: contents;
+  }
+
+  .tavern.app-shell.auth-screen > .panel--auth,
+  .tavern.app-shell.auth-screen > .auth-scroll > .panel--auth {
     grid-column: 2;
     grid-row: 2;
     position: relative;
@@ -726,7 +733,8 @@
 
   /* The footer takes a row of its own under the board: auto-placed beside it, its longest line (#3380's labels)
      widened that margin and narrowed the board, wrapping the create-account terms onto a third line. */
-  .tavern.app-shell.auth-screen > .site-footer {
+  .tavern.app-shell.auth-screen > .site-footer,
+  .tavern.app-shell.auth-screen > .auth-scroll > .site-footer {
     grid-column: 1 / -1;
     grid-row: 3;
   }

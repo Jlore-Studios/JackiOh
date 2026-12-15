@@ -11,7 +11,8 @@ import { useSyncExternalStore } from "react";
 
 import { tokenClaim } from "../auth/claims.ts";
 import { t } from "../i18n/i18n.ts";
-import { attempt, messageOf } from "../net/errors.ts";
+import { attempt } from "../net/errors.ts";
+import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { paths } from "../net/navigate.ts";
 import { getNotifications, markNotificationsRead, type FeedNotification } from "../net/notifications.ts";
 import { readSession } from "../net/session.ts";
@@ -21,7 +22,7 @@ import { reloadSocial } from "../together/socialPoll.ts";
 export type FeedReads = {
   readonly rows: readonly FeedNotification[];
   readonly nextBefore: number | null;
-  readonly error: string | null;
+  readonly error: ReadFailure | null;
   readonly loaded: boolean;
 };
 
@@ -62,7 +63,7 @@ export async function openFeed(): Promise<void> {
   generation += 1;
   const started = generation;
   const page = await attempt(() => getNotifications()).catch((cause: unknown) => {
-    if (started === generation) publish({ ...reads, error: messageOf(cause) });
+    if (started === generation) publish({ ...reads, error: readFailureOf(cause) });
     return null;
   });
   if (page === null || started !== generation) return;
@@ -103,7 +104,7 @@ export async function loadOlderFeed(): Promise<void> {
     const oldest = reads.rows.at(-1)?.id ?? Number.POSITIVE_INFINITY;
     publish({ ...reads, rows: [...reads.rows, ...page.notifications.filter((row) => row.id < oldest)], nextBefore: page.nextBefore, error: null });
   } catch (cause) {
-    if (owner === who) publish({ ...reads, error: messageOf(cause) });
+    if (owner === who) publish({ ...reads, error: readFailureOf(cause) });
   } finally {
     loadingOlder = false;
   }

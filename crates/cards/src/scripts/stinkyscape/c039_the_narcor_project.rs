@@ -1,7 +1,8 @@
 //! SPEC §8.10 Stinkyscape 39 The Narcor Project (R1861001, R1861002, R1840001).
 //! Brittle 4 printed (§6.1, R385, R638). End of turn gain_resources (R62, S #T-narcor, R1840002, R2250000).
 //! Activate (§6.2, R384) discards Narcor and calls lower_brittle (R2250000, R2250001). Death if Brittle
-//! destroyed: forRestOfGame gains Narcors at end of each turn (C+ #52, R1861002, R127).
+//! destroyed: forRestOfGame gains its controller two Narcors (Red Narcors on Radiant) at the end of each of
+//! their turns, the one it died on included (C+ #52, R1861002, R127).
 
 use jackioh_engine::effects::{discard_resource, for_rest_of_game, gain_resources, lower_brittle};
 use jackioh_engine::prelude::*;

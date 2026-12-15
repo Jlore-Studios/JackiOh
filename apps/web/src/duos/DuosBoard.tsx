@@ -578,6 +578,8 @@ export function DuosBoard({
       view={foldedOwn}
       legal={replay ? NOTHING : duelLegal}
       onAction={replay ? ignore : sendDuel}
+      // R7363001; a replay's is the player's PageTitle.
+      heading={replay ? undefined : t("Co-op match")}
       forecast={ownForecast}
       replay={replay}
       musicKey={musicKey}
@@ -666,6 +668,7 @@ export function DuosBoard({
           view={foldedMate}
           legal={NOTHING}
           onAction={ignore}
+          heading={replay ? undefined : t("Co-op match")}
           replay
           musicKey={musicKey}
           resultForm="chip"

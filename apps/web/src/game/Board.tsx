@@ -35,7 +35,7 @@ import Hero from "./Hero.tsx";
 import Log from "./Log.tsx";
 import Marketplace from "./Marketplace.tsx";
 import MatchMenu from "./MatchMenu.tsx";
-import { usePhoneBar } from "./phoneBar.ts";
+import { usePhoneBar, useTurnPlate } from "./phoneBar.ts";
 import { offerDrawControlText } from "./DrawOffer.tsx";
 import CornerProps from "./arena/CornerProps.tsx";
 import SandSurface from "./SandSurface.tsx";
@@ -52,10 +52,10 @@ import { CardListPreview, CardListSheet, useInspectTrigger, type CardListEntry, 
 import { SettingsButton, useSetting } from "../settings/index.ts";
 import AudioToggle from "../audio/AudioToggle.tsx";
 import { getAudioEngine } from "../audio/engine.ts";
-import LanguageButton from "../i18n/LanguageButton.tsx";
 import { FriendsButton } from "../together/FriendsButton.tsx";
 import { formatNumber, formatSeconds, t } from "../i18n/i18n.ts";
 import { EventTag } from "./EventTag.tsx";
+import { FOCUS_HOME } from "./focusKeeper.ts";
 import { ActingProvider } from "./spent.ts";
 import { KeywordLossProvider, keywordLossesFrom } from "./keywordLoss.ts";
 import { AwakeningProvider, awakeningsFrom } from "./awakening.ts";
@@ -593,7 +593,7 @@ function ControlButton({
   return (
     <button
       type="button"
-      className={cx("control", `control-${control}`, control === "end-turn" && "button-primary")}
+      className={cx("control", `control-${control}`, control === "end-turn" && "button-primary", control === "concede" && "button-danger")}
       data-testid={testId}
       title={title}
       data-legal={legalAttr(legal)}
@@ -628,6 +628,7 @@ export default function Board({
   turnClock,
   endTurnLabel,
   matchStatus,
+  turnNote,
   boardRail,
   heroAside,
   boardNotices,
@@ -679,9 +680,32 @@ export default function Board({
   // R4734000: a finished game's End turn is its own state, so it never reads Enemy turn after a game.
   // R5770000: nobody's turn has started in the mulligan, so End turn is its own state for both seats.
   const endTurnState = view.result !== null ? "over" : view.phase === "mulligan" ? "mulligan" : !ownTurn ? "enemy" : !endTurnLegal ? "locked" : actionsRemain ? "ready" : "waiting";
+  // The plate's words, and End turn's housing's name (R7363002).
+  const whose =
+    view.result !== null
+      ? t("Game over")
+      : view.phase === "mulligan"
+        ? t("Mulligan")
+        : view.active === view.viewer
+          ? t("Your turn")
+          : t("Opponent's turn");
+  // R7329001: beside the turn plate End turn names no turn; upright on a phone it does (R4734000, R5770000).
+  const plate = useTurnPlate();
+  const endTurnWords = endTurnLabel ?? t("End turn");
+  const sunk = endTurnState === "over" || endTurnState === "mulligan" || endTurnState === "enemy";
+  const endTurnText = !sunk
+    ? armed
+      ? t("Confirm end turn")
+      : endTurnWords
+    : plate
+      ? endTurnWords
+      : endTurnState === "over"
+        ? t("Game over")
+        : endTurnState === "mulligan"
+          ? t("Mulligan")
+          : t("Opponent's turn");
   const offerDrawText = offerDrawControlText(view);
-  // #2645: on a phone the bar holds End turn, the Marketplace's toggle, the log's, ⋯ and the gear, and
-  // Offer draw, Concede and Friends are rows of ⋯'s menu (MatchMenu.tsx).
+  // #2645: on a phone Friends is a row of ⋯'s menu (MatchMenu.tsx).
   const phoneBar = usePhoneBar();
   // The menu is the seat's that opened it (a hotseat hand-over closes it); it and the shop are never open together.
   const [menuFor, setMenuFor] = useState<PlayerId | null>(null);
@@ -837,26 +861,22 @@ export default function Board({
           {boardRail === undefined ? null : <div className="board-rail">{boardRail}</div>}
           {/* Whose turn, above End turn wherever the controls have a column of their own (board.css
               hides it on a phone held upright, where the shell's banner says it). The banner is the
-              live region, so this copy stays out of the accessibility tree. */}
+              live region, so the turn's words stay out of the accessibility tree. R7329000: the
+              route's note (practice's "AI is thinking…", its own live region) is the plate's last
+              line, and on a phone held upright it stands alone in the bar's row. */}
           <div
             className="turn-plate"
             data-side={view.result !== null ? "over" : view.phase === "mulligan" ? "mulligan" : sideOf(view, view.active)}
-            aria-hidden="true"
           >
-            <span className="turn-plate-number">
+            <span className="turn-plate-number" aria-hidden="true">
               {turnBefore}
               {formatNumber(view.turn)}
               {turnAfter}
             </span>
-            <span className="turn-plate-whose">
-              {view.result !== null
-                ? t("Game over")
-                : view.phase === "mulligan"
-                  ? t("Mulligan")
-                  : view.active === view.viewer
-                    ? t("Your turn")
-                    : t("Opponent's turn")}
+            <span className="turn-plate-whose" aria-hidden="true">
+              {whose}
             </span>
+            {turnNote === undefined || turnNote === null ? null : <span className="turn-plate-note">{turnNote}</span>}
           </div>
           {matchStatus === undefined ? null : <div className="board-status">{matchStatus}</div>}
           {/* R1200: while a Mayor acts every target is drawn at random, so the board says so. */}
@@ -865,11 +885,12 @@ export default function Board({
               {t("Targets are random")}
             </div>
           ) : null}
-          <div className="turn-mechanism" data-turn-state={endTurnState}>
+          {/* R7363002: the keyboard's focus waits here while End turn is disabled. */}
+          <div className="turn-mechanism" data-turn-state={endTurnState} role="group" aria-label={whose} tabIndex={-1} {...{ [FOCUS_HOME]: "turn" }}>
             <ControlButton
               control="end-turn"
               testId={testid.endTurn}
-              label={endTurnState === "over" ? t("Game over") : endTurnState === "mulligan" ? t("Mulligan") : endTurnState === "enemy" ? t("Opponent's turn") : armed ? t("Confirm end turn") : (endTurnLabel ?? t("End turn"))}
+              label={endTurnText}
               highlight={highlight}
               animating={animating}
               confirm={armed ? "armed" : undefined}
@@ -882,9 +903,6 @@ export default function Board({
           {market === undefined ? null : (
             <Marketplace view={view} legal={market.legal} onAction={market.onAction} open={marketOpen} onOpenChange={openMarket} />
           )}
-          {phoneBar ? null : offerDraw}
-          {phoneBar ? null : concede}
-          {phoneBar ? null : controlExtras}
           {/* Phones only (board.css): the log's own place on the board is hidden there. */}
           <button
             type="button"
@@ -897,27 +915,27 @@ export default function Board({
           >
             <span className="log-toggle-icon" aria-hidden="true" />
           </button>
-          {phoneBar ? (
-            <MatchMenu
-              open={menuOpen}
-              onOpenChange={openMenu}
-              dot={offerDraw !== null && offerDrawText.title !== undefined}
-              glow={(offerDraw === null ? undefined : glowAttr(highlight, testid.offerDraw)) ?? glowAttr(highlight, testid.concede)}
-              animating={(offerDraw === null ? undefined : animating?.get(testid.offerDraw)) ?? animating?.get(testid.concede)}
-            >
-              {offerDraw}
-              {concede}
-              {controlExtras}
-              <FriendsButton placement="menu" />
-            </MatchMenu>
-          ) : (
+          {/* R7329000: nothing that ends the game sits beside End turn: those are ⋯'s rows, Concede last.
+              The language is the settings' (R1916000). */}
+          <MatchMenu
+            open={menuOpen}
+            onOpenChange={openMenu}
+            dot={offerDraw !== null && offerDrawText.title !== undefined}
+            glow={(offerDraw === null ? undefined : glowAttr(highlight, testid.offerDraw)) ?? glowAttr(highlight, testid.concede)}
+            animating={(offerDraw === null ? undefined : animating?.get(testid.offerDraw)) ?? animating?.get(testid.concede)}
+          >
+            {offerDraw}
+            {controlExtras}
+            {phoneBar ? <FriendsButton placement="menu" /> : null}
+            {concede}
+          </MatchMenu>
+          {phoneBar ? null : (
             <>
               {/* Task 2's mute, beside the gear that holds the rest of its controls: a fixed corner button
                   sat on the practice HUD's Menu and the match bar's clock (integration). */}
               <AudioToggle className="audio-toggle--bar" />
-              {/* #1831: friends, and chat with one, from the board, beside the language button and the gear. */}
+              {/* #1831: friends, and chat with one, from the board, beside the gear. */}
               <FriendsButton placement="game" />
-              <LanguageButton placement="game" />
             </>
           )}
           <SettingsButton placement="game" />

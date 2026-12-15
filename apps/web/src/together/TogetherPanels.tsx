@@ -4,9 +4,9 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
-import { AccountError } from "../auth/AccountError.tsx";
 import Username from "../auth/Username.tsx";
 import { EmptyState } from "../empty/EmptyState.tsx";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { formatDateTime, t, useLocale } from "../i18n/i18n.ts";
 import { attempt, messageOf } from "../net/errors.ts";
 import {
@@ -180,9 +180,9 @@ export function RecentTab({ onAdded }: { onAdded: () => void }): ReactElement {
       <p className="lobby-note">{t("People you played in a room, a lobby, a challenge or a daily game.")}</p>
       {recent.kind === "loading" ? <Skeleton variant="rows" label={t("Loading…")} /> : null}
       {recent.kind === "failed" ? (
-        <AccountError
-          message={recent.message}
-          retryAfterMs={recent.retryAfterMs}
+        <LoadFailed
+          what={t("The players you played didn't load.")}
+          failure={recent}
           onRetry={reload}
           testId={togetherTestid.recentError}
           retryTestId={togetherTestid.recentRetry}
@@ -265,22 +265,15 @@ export function SharedTab({ onOpen, wanted = null }: { onOpen: (replay: SharedRe
     <section className="lobby-card together-panel" id={SHARED_ANCHOR} aria-label={t("Shared with me")}>
       {shared.kind === "loading" ? <Skeleton variant="rows" label={t("Loading…")} /> : null}
       {shared.kind === "failed" ? (
-        <>
-          <p className="notice" role="alert">
-            {t(shared.message)}
-          </p>
-          <div className="row">
-            <button
-              type="button"
-              data-testid={togetherTestid.sharedRetry}
-              onClick={() => {
-                reloadShared();
-              }}
-            >
-              {t("Try again")}
-            </button>
-          </div>
-        </>
+        <LoadFailed
+          what={t("The replays shared with you didn't load.")}
+          failure={shared}
+          testId={togetherTestid.sharedError}
+          retryTestId={togetherTestid.sharedRetry}
+          onRetry={() => {
+            reloadShared();
+          }}
+        />
       ) : null}
       {shared.kind === "ready" && shared.value.shared.length === 0 ? (
         <EmptyState text={t("When a friend shares a replay with you, it is listed here.")} testId={togetherTestid.noShared} />

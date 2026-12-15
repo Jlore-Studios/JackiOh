@@ -17,6 +17,7 @@ import "./top-bar.css";
 export const navTestid = {
   back: "nav-back",
   account: "nav-account",
+  header: "page-header",
 } as const;
 
 export type BackLinkProps = {
@@ -36,14 +37,15 @@ export type BackLinkProps = {
   showSettings?: boolean;
   /** The Jlore pill; off on signed-out screens, where a session only lands as the screen leaves. */
   showWallet?: boolean;
+  /** R7326000: the page-level tools, at the head of the end group, as Home's corner holds them. */
+  tools?: ReactNode;
 };
 
 /**
- * The top bar's one layout (R3218000, routes/top-bar.css): Back, the title and the extras, a flexible
- * spacer, then the end group (the Jlore pill, Friends, language, the gear), the gear always last.
- * Inside the menus' shell (R3728000, R3728002) Friends is the shell's navigation's and the inbox's bell
- * (R3729002) stands after the pill, and the bar ends with the shell's status row, under the rest. Uses
- * `navigate`, not history, so direct links stay in the app.
+ * The page header (R7326000), every menu screen's one top bar, in R3218000's layout (routes/top-bar.css): Back,
+ * the title and actions, a spacer, then the end group, the gear always last. Inside the menus' shell (R3728000,
+ * R3728002) a destination draws no Back and the inbox's bell (R3729002) stands after the pill. Uses `navigate`,
+ * not history, so direct links stay in the app.
  */
 export function BackLink({
   to = paths.landing,
@@ -55,28 +57,34 @@ export function BackLink({
   testId = navTestid.back,
   showSettings = true,
   showWallet = true,
+  tools,
 }: BackLinkProps): ReactElement {
   useLocale();
   const shell = useMenuShell();
+  // R7326000: the shell's navigation already holds this screen.
+  const back = shell?.destination !== true;
   return (
-    <nav className="row screen-nav">
-      <button
-        type="button"
-        className="link-button top-bar-button top-bar-button--text"
-        data-testid={testId}
-        data-route={to}
-        onClick={() => {
-          if (onPress !== undefined) {
-            onPress();
-            return;
-          }
-          onLeave?.();
-          navigate(to);
-        }}
-      >
-        <ArrowIcon direction="back" />
-        {label === undefined ? t("Back") : t(label)}
-      </button>
+    <nav className="row screen-nav" data-testid={navTestid.header}>
+      {back ? (
+        <button
+          type="button"
+          className="link-button top-bar-button top-bar-button--compact top-bar-button--text"
+          data-testid={testId}
+          data-route={to}
+          onClick={() => {
+            if (onPress !== undefined) {
+              onPress();
+              return;
+            }
+            onLeave?.();
+            navigate(to);
+          }}
+        >
+          <ArrowIcon direction="back" />
+          {/* R7362000: under 360 px the arrow stands alone and the word is the button's hidden name. */}
+          <span className="top-bar-button__word">{label === undefined ? t("Back") : t(label)}</span>
+        </button>
+      ) : null}
       {title === undefined && children === undefined ? null : (
         <div className="screen-nav__line">
           {title === undefined ? null : <PageTitle>{title}</PageTitle>}
@@ -85,6 +93,9 @@ export function BackLink({
       )}
       {showSettings ? (
         <div className="screen-nav__end">
+          {/* R7327000 */}
+          {showWallet ? shell?.dev : null}
+          {tools}
           {showWallet && onPress === undefined ? <JlorePill /> : null}
           {/* R3729002: the inbox's bell, after the pill, inside the shell, where Friends is the rail's; off the
               shell the Friends button below carries the requests and challenges as it did. */}

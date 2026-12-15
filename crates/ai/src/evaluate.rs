@@ -28,23 +28,25 @@ use jackioh_engine::{
     ActionBody, AltWinCondition, AttackHealth, AttackTarget, CardDef, CardInstance, CardType, CastOptions,
     CostOptions, DamageArgs, DamageTarget, EngineSink, FengShuiOutcome, GameEvent, GameEventType, GameState,
     Grant, HasHook, HookArgs, HookName, Keyword, KeywordKind, ModifierExpiry, ModifierKind, NumberedKey,
-    PLAYER_IDS, ParamBetter, Phase, PlayerId, PlayerState, Position, Rng, Row, SandboxOp, SeatOutcome,
-    SettleOptions, Slumber, SpawnZone, Tag, TriggerHolder, TriggerZone, UnitView, Zone, ZoneName,
-    acting_with_flag, active_brittle_count, active_units_of, acts_to_awaken, animated_with_stats, armor_of,
-    attack_restriction, attacks_per_turn, awaken_card, backrow_is_public, board_totals, brittle_due_by,
-    burn_on, cannot_attack, card_at, card_keywords, card_type_of_face, cast_card, converts_to,
-    credit_lapsing, damage_pool_of, deal_damage, death_hook_of, effective_cost, effective_life, exit_mark,
+    PERCENT, PLAYER_IDS, ParamBetter, ParamValueOptions, Phase, PlayerId, PlayerState, Position, Rng, Row,
+    SandboxOp, SeatOutcome, SettleOptions, Slumber, SpawnZone, Tag, TriggerHolder, TriggerZone, Tuning,
+    UnitView, Zone, ZoneName, acting_with_flag, active_brittle_count, active_units_of, acts_to_awaken,
+    animated_with_stats, apply_sandbox, armor_of, attack_restriction, attack_targets, attacks_per_turn,
+    awaken_card, backrow_is_public, board_totals, brittle_due_by, burn_on, can_attack, cannot_attack,
+    card_at, card_keywords, card_type_of_face, cast_card, converts_to, credit_lapsing, damage_pool_of,
+    deal_damage, death_hook_of, declare_attack, declared_or, effective_cost, effective_life, exit_mark,
     face_of, find_def, find_instance, find_instance_mut, first_entry_zone, flags_of, freed_by_tribute,
     frozen_next_turn, gauntlet_acts, giga, has_keyword, heal_multiplier_of, hero_armor_of, hero_burn_of,
     hero_toxic_of, hull_def_of, in_hole, is_asleep, is_dormant_starship, is_extra_turn_card, is_giga,
     is_locked, is_open, is_sick, is_slumbering, is_standing_unit, is_starship_piece, is_temporary_card,
-    is_tradable, lasting_text_dormant, left_field_after, legal_actions, lost_refreshes_left,
-    modifier_is_live, new_instance, outcome_for, owed_mana_of, own_cost, params_of,
-    pays_credits_like_a_resource, pile_at, plague_on, playable_from_graveyard, query_cost, queue_hook,
-    reborn_body_of, reset_instance, script_of, settle, slots_of, starship_pieces_of, start_slumber_on_field,
-    stats_with_buffs, stays_sick, stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move,
-    takes_strike_back, toxic_on, tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has,
-    unit_view, units_on_field_of, why_sandbox_refused, with_pool_hold, yard_at_turn_start,
+    is_tradable, is_trap_type, lasting_text_dormant, left_field_after, legal_actions, lost_refreshes_left,
+    luck_of, lucky_on, modifier_is_live, new_instance, outcome_for, override_of, owed_mana_of, own_cost,
+    param_value, params_of, pays_credits_like_a_resource, pile_at, plague_on,
+    playable_from_graveyard, printed_cost, query_cost, queue_hook, reborn_body_of, reset_instance, script_of,
+    settle, slots_of, starship_pieces_of, start_slumber_on_field, stats_with_buffs, stays_sick,
+    stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move, takes_strike_back, toxic_on,
+    tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of,
+    why_sandbox_refused, with_pool_hold, yard_at_turn_start,
 };
 use serde::{Deserialize, Serialize};
 
@@ -54,13 +56,15 @@ use crate::config::{
     AI_CLEAVE_BASE_SHARE, AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEATH_PROBE_NODES, AI_EVAL, AI_EVOLVE_PROBE_NODES,
     AI_FENG_SHUI_ROCK, AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_INFINITE_MANA_MIN_FREED,
     AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS, AI_PROMPT_ACTIVATION_PROBE_NODES,
-    AI_SEARCH, AI_TAXED_PLAYS, AI_TRADED_UNFREED, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES,
-    AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES, AI_YARD_LAUNCH_PROBE_NODES,
-    AI_YARD_PROBES, EvalWeights,
+    AI_SEARCH, AI_TAXED_PLAYS, AI_TRADED_UNFREED, AI_TRAP_PROBE_ANSWERS, AI_TRAP_PROBE_NODES,
+    AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT,
+    AI_TURN_HOOK_PROBE_NODES, AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights,
 };
 use crate::crits::{crit_expected_share, crit_odds, crit_strike, printed_crit_odds, strike_pierces};
 use crate::reply::{Known, answered_activation, hidden_card_ids};
-use crate::simulate::{create_sub_counter, events_surcharge, note_sim_panic, simulate};
+use crate::simulate::{
+    AnswersTried, best_auto_answer, create_sub_counter, events_surcharge, note_sim_panic, simulate,
+};
 use crate::types::NodeCounter;
 
 /// The life `player` started with, which anchors the hero value and `closing` (R964000): HERO_HEALTH in 1v1;
@@ -438,12 +442,16 @@ pub struct Prices {
     pub evolutions: Vec<EvolvePrice>,
     /// R5247000: what one of each event the root stages gives through each unit's text that answers it.
     pub triggers: Vec<TriggerPrice>,
+    /// R7322000: what one reveal of each face-down Trap of the seat's gives it, its hand's set first.
+    pub traps: Vec<TrapPrice>,
     /// R4188000: in a Duos duel, the deciding seat and what its teammate's enemy board will take off the pool
     /// next round (`duos_pool_loss`); None in 1v1.
     pub pool_loss: Option<(PlayerId, i32)>,
     /// R5413000: the crystals infinite mana frees each side (`infinite_mana_freed`), read once on the probe
     /// world so no line's plays move them. Empty outside a decision: `infinite_mana_worth` reads the state.
     pub infinite_freed: Vec<(PlayerId, f64)>,
+    /// R7319000: `expected_turns_left` on the probe world; `None` outside a decision (one firing).
+    pub stay_turns: Option<i32>,
 }
 
 impl Prices {
@@ -456,8 +464,10 @@ impl Prices {
         awakenings: Vec::new(),
         evolutions: Vec::new(),
         triggers: Vec::new(),
+        traps: Vec::new(),
         pool_loss: None,
         infinite_freed: Vec::new(),
+        stay_turns: None,
     };
 
     /// R4188000: the pool's coming loss if `seat` is the seat it was read for, else 0 (the opponent is scored
@@ -508,6 +518,55 @@ fn turn_hook_price(state: &GameState, card: &CardInstance, w: &EvalWeights, pric
     }
     let runs = 1 + extra_runs(state, card.controller, Multiplied::TurnHooks).max(0);
     entry.price * f64::from(runs) + entry.opponent_turn
+}
+
+/// R7319000: whether `card`'s running face is a Field Spell or a Field Trap, which stays on the field.
+fn stays_on_field(state: &GameState, card: &CardInstance) -> bool {
+    matches!(
+        card_type_of_face(state, &card.def_id, card.radiant),
+        CardType::FieldSpell | CardType::FieldTrap
+    )
+}
+
+/// R7319000: the firings a backrow card's per-turn text counts in `material`: one outside a decision, for a
+/// card that does not stay and at a zero share; else the root's `stay_turns`, capped by Brittle and `uses`.
+fn stay_firings(
+    state: &GameState,
+    card: &CardInstance,
+    uses: Option<i32>,
+    w: &EvalWeights,
+    prices: &Prices,
+) -> f64 {
+    let Some(turns) = prices.stay_turns else {
+        return 1.0;
+    };
+    if w.stay_turn_share == 0.0 || !stays_on_field(state, card) {
+        return 1.0;
+    }
+    let turns = [active_brittle_count(card), uses]
+        .into_iter()
+        .flatten()
+        .fold(turns, i32::min)
+        .max(1);
+    let share = w.stay_turn_share;
+    if share >= 1.0 {
+        return f64::from(turns);
+    }
+    (1.0 - share.powi(turns)) / (1.0 - share)
+}
+
+/// R7319000: the turns the game is expected to run on, at least one: the fewer of the turns each hero lasts
+/// at the other board's `face_threat` and each player's half of the turns the cap leaves (§2.5).
+pub fn expected_turns_left(state: &GameState) -> i32 {
+    let mut turns = (TURN_CAP_PLAYER_TURNS - state.turn).max(0) / 2;
+    for player in PLAYER_IDS {
+        let threat = face_threat(state, player.opponent());
+        if threat > 0 {
+            let life = (effective_life(state, player) + hero_armor_of(state, player)).max(1);
+            turns = turns.min((life + threat - 1) / threat);
+        }
+    }
+    turns.max(1)
 }
 
 /// R2564000, R2603000: one use of a card's Activate as the root priced it (`activation_prices`), keyed by
@@ -1072,6 +1131,19 @@ fn cost_shift(state: &GameState, card: &CardInstance) -> i32 {
     }
 }
 
+/// R7320001: the crystals an own hand card's price stands from its printed cost, dearer positive:
+/// `cost_shift` with no `costOverride`, else `own_cost` less `printed_cost`, each floored at 0 and read within
+/// `cap`. 0 for an X cost.
+fn price_shift(state: &GameState, card: &CardInstance, cap: f64) -> f64 {
+    if override_of(card).is_none() {
+        return f64::from(cost_shift(state, card));
+    }
+    match own_cost(state, card) {
+        None => 0.0,
+        Some(own) => f64::from(own.max(0)).min(cap) - f64::from(printed_cost(state, card).max(0)).min(cap),
+    }
+}
+
 /// R5246000, B3.4, R386: the open Nerfs on hand `card`, each a written step that made it worse for its
 /// holder: a crystal dearer (R65), each `TUNE_STAT_TOTAL` (or part) its attack plus health stands below its
 /// face, a non-harmful keyword lost or a harmful one gained (a Nerf's Crater, R2657005), and a numbered
@@ -1250,10 +1322,11 @@ fn doomed_hand_card_value(state: &GameState, card: &CardInstance, doomed: bool, 
         ),
         _ => w.radiant_in_hand,
     };
+    // R7320001: a `costOverride` counts as its `costMod` does.
     let shift = if def.is_none() {
         0.0
     } else {
-        w.hand_cost_delta * f64::from(cost_shift(state, card))
+        w.hand_cost_delta * price_shift(state, card, w.hand_cost_cap)
     };
     // No reading at a zero share.
     let uplift = match def {
@@ -1874,19 +1947,22 @@ fn hero_side(state: &GameState, player: PlayerId, ticks: i32, w: &EvalWeights) -
 /// R5455000: what marks written on `side`'s library cards would add in hand: per card differing from its
 /// `knownAs` record (R311) by an unrecorded Radiant face or a nonzero `costMod`, its `hand_card_value` less
 /// that of the record's face with no `costMod`. A card with no record (never shown to its owner, R312, or a
-/// placeholder) is skipped; at the root none differs, as `redact` rebuilds each (R2691000).
+/// placeholder) is skipped; at the root none differs, as `redact` rebuilds each (R2691000). R7320001: a
+/// `costOverride` is such a mark too (FvH #3 KY's Pocket Galaxy's deck), the record holding none.
 fn library_marks_worth(state: &GameState, side: &PlayerState, w: &EvalWeights) -> f64 {
     let mut worth = 0.0;
     for card in &side.library {
         let Some(known) = &card.known_as else {
             continue;
         };
-        if card.radiant == known.radiant && card.cost_mod == 0 {
+        if card.radiant == known.radiant && card.cost_mod == 0 && override_of(card).is_none() {
             continue;
         }
         let mut recorded = card.clone();
         recorded.radiant = known.radiant;
         recorded.cost_mod = 0;
+        recorded.cost_override = None;
+        recorded.embiggen_cost_override = None;
         worth += hand_card_value(state, card, w) - hand_card_value(state, &recorded, w);
     }
     worth
@@ -1953,11 +2029,21 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
                 let kept = brittle_share(card, w).min(plague_share(state, card, w));
                 value += kept * (w.backrow_base + w.backrow_per_cost * f64::from(query_cost(def)));
                 // R2477000, R2565000: one firing of its turn hooks; either side's, as the seat can read it.
-                value += w.turn_hook * turn_hook_price(state, card, w, prices);
+                // R7319000: a card that stays fires once each turn it stays.
+                let hooks = turn_hook_price(state, card, w, prices);
+                if hooks != 0.0 {
+                    value += w.turn_hook * hooks * stay_firings(state, card, None, w, prices);
+                }
                 // R2687000: its Death, outside the Brittle share as a unit's (R2424000): a crumble destroys.
                 value += w.death * death_price(state, card, w, prices);
-                // R2603000: one use of its Activate, inside the Brittle share as a unit's (R2564000).
-                value += kept * w.activation * activation_price(state, card, w, prices);
+                // R2603000, R2564000: its Activate inside the Brittle share; R7319000: each turn it stays.
+                let uses = activation_price(state, card, w, prices);
+                if uses != 0.0 {
+                    let left = subsystems::durability_left(state, card);
+                    value += kept * w.activation * uses * stay_firings(state, card, left, w, prices);
+                }
+                // R7322000: one reveal of the seat's own face-down Trap, at its chance, inside the Brittle share.
+                value += kept * trap_reveal_worth(state, seat, card, w, prices);
                 // B3.1: a Unit in waiting (`unit_worth` brings its own Brittle share), with stats (R2280000).
                 if w.animated_share != 0.0 && animated_with_stats(state, card).is_some() {
                     value += w.animated_share * unit_worth(state, card, w, prices);
@@ -3445,6 +3531,20 @@ fn settled_charging(
     charged: bool,
     step: impl FnOnce(&mut EngineSink<'_>),
 ) -> Option<Option<GameState>> {
+    Some(
+        settled_raw(before, counter, charged, step)?
+            .filter(|after| after.pending.is_none() && after.result.is_none()),
+    )
+}
+
+/// `settled_charging`'s step, the state as it left it, an open prompt or an ended game included; `Some(None)`
+/// for a panic (`note_sim_panic`).
+fn settled_raw(
+    before: &GameState,
+    counter: &dyn NodeCounter,
+    charged: bool,
+    step: impl FnOnce(&mut EngineSink<'_>),
+) -> Option<Option<GameState>> {
     if !counter.take() {
         return None;
     }
@@ -3457,7 +3557,7 @@ fn settled_charging(
                     }
                 }
             }
-            Some((after.pending.is_none() && after.result.is_none()).then_some(after))
+            Some(Some(after))
         }
         Err(payload) => {
             note_sim_panic(counter, payload.as_ref());
@@ -3475,19 +3575,73 @@ fn gain_over(after: &GameState, before: &GameState, owner: PlayerId) -> f64 {
 }
 
 /// R2477000: one firing of `holder`'s `hook` on `before` (`gain_over`), queued as its controller's turn
-/// queues it (`queue_hook`, R68); one node, as in `settled_once`.
+/// queues it (`queue_hook`, R68); one node, as in `settled_once`. R7388000: a chance card's at its odds.
 fn hook_firing_price(
     before: &GameState,
     holder: &TriggerHolder,
     hook: HookName,
     counter: &dyn NodeCounter,
 ) -> Option<Option<f64>> {
+    if let Some(odds) = rolled_odds(before, &holder.card) {
+        let Some(miss) = odds_firing_price(before, holder, hook, counter, 0)? else {
+            return Some(None);
+        };
+        let Some(hit) = odds_firing_price(before, holder, hook, counter, PERCENT)? else {
+            return Some(None);
+        };
+        return Some(Some((1.0 - odds) * miss + odds * hit));
+    }
     let Some(after) = settled_once(before, counter, |sink| {
         queue_hook(sink, holder, hook);
     })?
     else {
         return Some(None);
     };
+    Some(Some(gain_over(&after, before, holder.controller)))
+}
+
+/// R7388000: `card`'s `chance` as it reads now, in [0, 1]; `None` when it prints none.
+fn rolled_odds(state: &GameState, card: &CardInstance) -> Option<f64> {
+    if !params_of(state, &card.def_id)
+        .iter()
+        .any(|param| param.key == CHANCE_KEY)
+    {
+        return None;
+    }
+    let percent = param_value(state, Some(card), CHANCE_KEY, ParamValueOptions::default()).clamp(0, PERCENT);
+    Some(f64::from(percent) / f64::from(PERCENT))
+}
+
+/// R7388000: one firing with the card's `chance` set to `percent`; a loss costs `lethal_threat`.
+fn odds_firing_price(
+    before: &GameState,
+    holder: &TriggerHolder,
+    hook: HookName,
+    counter: &dyn NodeCounter,
+    percent: i32,
+) -> Option<Option<f64>> {
+    let mut tuned = before.clone();
+    if let Some(card) = find_instance_mut(&mut tuned, &holder.card.id) {
+        card.tuning
+            .get_or_insert_with(Tuning::default)
+            .set
+            .get_or_insert_with(IndexMap::new)
+            .insert(CHANCE_KEY.to_string(), percent);
+    }
+    let Some(after) = settled_raw(&tuned, counter, false, |sink| {
+        queue_hook(sink, holder, hook);
+    })?
+    else {
+        return Some(None);
+    };
+    if after.pending.is_some() {
+        return Some(None);
+    }
+    if let Some(result) = &after.result {
+        return Some(
+            (outcome_for(result, holder.controller) == SeatOutcome::Loss).then_some(-AI_EVAL.lethal_threat),
+        );
+    }
     Some(Some(gain_over(&after, before, holder.controller)))
 }
 
@@ -4608,6 +4762,367 @@ pub fn trigger_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCount
         }
     }
     priced
+}
+
+/// R7322000: one reveal's worth of an own face-down Trap (`trap_prices`), keyed as `ActivationPrice`.
+pub type TrapPrice = ActivationPrice;
+
+/// R7322000, R7388000: the key a card's chance roll reads (R386).
+const CHANCE_KEY: &str = "chance";
+
+/// R7322000: a chance Trap's `revealChance` key.
+const REVEAL_CHANCE_KEY: &str = CHANCE_KEY;
+
+/// R7322000: the events the root stages for a Trap of the seat's, its opponent's or on its own side.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum TrapEvent {
+    /// An enemy probe Unit attacks (§4.2).
+    Attack,
+    /// The opponent casts a probe Unit (§10.5).
+    PlayedUnit,
+    /// The opponent casts a Vanilla probe Spell.
+    PlayedSpell,
+    /// A probe Unit of the seat's destroyed (R923003).
+    DiedOwn,
+}
+
+impl TrapEvent {
+    const ALL: [TrapEvent; 4] = [Self::Attack, Self::PlayedUnit, Self::PlayedSpell, Self::DiedOwn];
+
+    /// The event types its staging emits.
+    fn answers(self) -> &'static [GameEventType] {
+        match self {
+            Self::Attack => &[GameEventType::AttackDeclared],
+            Self::PlayedUnit | Self::PlayedSpell => &[
+                GameEventType::CardAnnounced,
+                GameEventType::CardPlayed,
+                GameEventType::CardResolved,
+            ],
+            Self::DiedOwn => &[GameEventType::Destroyed],
+        }
+    }
+}
+
+/// R7322000: whether `card` is a face-down Trap or Field Trap of `seat`'s (R33) whose reveal is priced: not
+/// Vanilla, and not set by its Cloaked (R783006).
+fn priced_trap(state: &GameState, seat: PlayerId, card: &CardInstance) -> bool {
+    card.controller == seat
+        && card.face_up != Some(true)
+        && card.set_as.is_none()
+        && !card.vanilla
+        && is_trap_type(state, card)
+}
+
+/// R7322000: the `TrapEvent`s `card`'s triggers answer, in `TrapEvent::ALL`'s order.
+fn trap_events_of(state: &GameState, card: &CardInstance) -> Vec<TrapEvent> {
+    let triggers = &script_of(state, card).triggers;
+    TrapEvent::ALL
+        .into_iter()
+        .filter(|event| {
+            triggers.iter().any(|trigger| {
+                event
+                    .answers()
+                    .iter()
+                    .any(|answered| trigger.on.contains(answered))
+            })
+        })
+        .collect()
+}
+
+/// R7322000, R1849009: the chance `trap` reveals on the opponent's coming turn: 1 with no `revealChance`;
+/// else its `chance` rolled again for luck (R987, R5236020), once per possible attacker for an attack Trap.
+pub fn reveal_chance(state: &GameState, trap: &CardInstance) -> f64 {
+    let Some(printed) = flags_of(state, trap).reveal_chance else {
+        return 1.0;
+    };
+    let percent = declared_or(state, trap, REVEAL_CHANCE_KEY, printed).clamp(0, PERCENT);
+    let chance = f64::from(percent) / f64::from(PERCENT);
+    let lucky = lucky_on(state, trap) + luck_of(state, trap.controller);
+    let rolls = 1 + lucky.saturating_abs();
+    let hit = if lucky > 0 {
+        1.0 - (1.0 - chance).powi(rolls)
+    } else {
+        chance.powi(rolls)
+    };
+    let answers_attacks = script_of(state, trap)
+        .triggers
+        .iter()
+        .any(|trigger| trigger.on.contains(&GameEventType::AttackDeclared));
+    if !answers_attacks {
+        return hit;
+    }
+    1.0 - (1.0 - hit).powi(coming_attackers(state, trap.controller.opponent()).max(1))
+}
+
+/// R7322000: `player`'s Units that could declare an attack on its coming turn.
+fn coming_attackers(state: &GameState, player: PlayerId) -> i32 {
+    let count = active_units_of(state, player)
+        .into_iter()
+        .filter(|unit| unit_view(state, unit).attack > 0 && !cannot_attack(state, unit))
+        .count();
+    i32::try_from(count).unwrap_or(i32::MAX)
+}
+
+/// R7322000: `trap` on sandbox `state` with its `chance` set to `PERCENT`, so the probe prices a reveal.
+fn certain_reveal(state: &mut GameState, trap_id: &str) {
+    let Some(card) = find_instance(state, trap_id) else {
+        return;
+    };
+    if flags_of(state, card).reveal_chance.is_none()
+        || !params_of(state, &card.def_id)
+            .iter()
+            .any(|param| param.key == REVEAL_CHANCE_KEY)
+    {
+        return;
+    }
+    if let Some(card) = find_instance_mut(state, trap_id) {
+        card.tuning
+            .get_or_insert_with(Tuning::default)
+            .set
+            .get_or_insert_with(IndexMap::new)
+            .insert(REVEAL_CHANCE_KEY.to_string(), PERCENT);
+    }
+}
+
+/// R7322000: whether `trap_id` stands armed on `state`: on the field, face-down.
+fn armed(state: &GameState, trap_id: &str) -> bool {
+    find_instance(state, trap_id)
+        .is_some_and(|card| card.zone.z() == ZoneName::Field && card.face_up != Some(true))
+}
+
+/// R7322000: `state` with its open prompts answered by their first answer, at most `AI_TRAP_PROBE_ANSWERS`.
+/// `None`: counter spent; `Some(None)`: a prompt left or refused, or the game over.
+fn answered_out(mut state: GameState, counter: &dyn NodeCounter) -> Option<Option<GameState>> {
+    for _ in 0..AI_TRAP_PROBE_ANSWERS {
+        if state.result.is_some() {
+            return Some(None);
+        }
+        let Some(answerer) = state.pending.as_ref().map(|pending| pending.player_id) else {
+            return Some(Some(state));
+        };
+        match best_auto_answer(
+            &state,
+            answerer,
+            AnswersTried::First,
+            counter,
+            "trap",
+            Prices::NONE,
+        )? {
+            Ok(next) => state = next,
+            Err(_) => return Some(None),
+        }
+    }
+    Some((state.pending.is_none() && state.result.is_none()).then_some(state))
+}
+
+/// R7322000: a probe attacker's target: `seat`'s hero where allowed, else the first `attack_targets` lists.
+fn probe_attack_target(state: &GameState, attacker: &CardInstance, seat: PlayerId) -> Option<AttackTarget> {
+    let hero = DamageTarget::Hero { player: seat };
+    if can_attack(state, attacker, &hero) {
+        return Some(hero);
+    }
+    attack_targets(state, attacker).into_iter().next()
+}
+
+/// R7322000: sandbox `state` after `event`, drained and answered (`answered_out`); `None` once spent.
+fn stage_trap_event(
+    state: &GameState,
+    seat: PlayerId,
+    event: TrapEvent,
+    probe: Option<&str>,
+    counter: &dyn NodeCounter,
+) -> Option<Option<GameState>> {
+    let opp = seat.opponent();
+    let staged = match event {
+        TrapEvent::Attack => {
+            let Some(attacker) = probe.and_then(|id| find_instance(state, id)).cloned() else {
+                return Some(None);
+            };
+            let Some(target) = probe_attack_target(state, &attacker, seat) else {
+                return Some(None);
+            };
+            settled_raw(state, counter, true, |sink| {
+                let _ = declare_attack(sink, &attacker, &target);
+            })?
+        }
+        TrapEvent::PlayedUnit => settled_raw(state, counter, true, |sink| {
+            cast_probe(sink, opp, AI_TRIGGER_PROBE_UNIT, false);
+        })?,
+        TrapEvent::PlayedSpell => settled_raw(state, counter, true, |sink| {
+            cast_probe(sink, opp, AI_TRIGGER_PROBE_SPELL, true);
+        })?,
+        TrapEvent::DiedOwn => {
+            let Some(victim) = probe else {
+                return Some(None);
+            };
+            let destroy = SandboxOp::Destroy {
+                instance_id: victim.to_string(),
+            };
+            if why_sandbox_refused(state, &destroy).is_err() {
+                return Some(None);
+            }
+            settled_raw(state, counter, true, |sink| {
+                // Checked above (`why_sandbox_refused`).
+                let _ = apply_sandbox(sink, &destroy);
+            })?
+        }
+    };
+    match staged {
+        Some(after) => answered_out(after, counter),
+        None => Some(None),
+    }
+}
+
+/// R7322000: what `event` on sandbox `before` gives `seat` through `trap`'s reveal (`certain_reveal`), as
+/// `gain_over` the same event with the Trap Vanilla. `None`: counter spent; `Some(None)`: no reveal.
+fn trap_event_price(
+    before: &GameState,
+    seat: PlayerId,
+    trap: &CardInstance,
+    event: TrapEvent,
+    counter: &dyn NodeCounter,
+) -> Option<Option<f64>> {
+    let (mut base, probe) = match event {
+        TrapEvent::Attack | TrapEvent::DiedOwn => {
+            let side = if event == TrapEvent::Attack {
+                seat.opponent()
+            } else {
+                seat
+            };
+            let Some((placed, id)) = spawn_probe_unit(before, seat, side, counter)? else {
+                return Some(None);
+            };
+            (placed, Some(id))
+        }
+        TrapEvent::PlayedUnit | TrapEvent::PlayedSpell => (before.clone(), None),
+    };
+    // §4.1: the attacker stands ready, as one the opponent's turn found on its field.
+    if event == TrapEvent::Attack
+        && let Some(attacker) = probe.as_deref().and_then(|id| find_instance_mut(&mut base, id))
+    {
+        attacker.summoned_turn = None;
+    }
+    if !armed(&base, &trap.id) {
+        return Some(None);
+    }
+    let Some(trap) = find_instance(&base, &trap.id).cloned() else {
+        return Some(None);
+    };
+    let mut tuned = base.clone();
+    certain_reveal(&mut tuned, &trap.id);
+    let Some(hooked) = stage_trap_event(&tuned, seat, event, probe.as_deref(), counter)? else {
+        return Some(None);
+    };
+    if armed(&hooked, &trap.id) {
+        return Some(None);
+    }
+    let (twin, granted) = hookless_twin(&base, &trap);
+    let Some(plain) = stage_trap_event(&twin, seat, event, probe.as_deref(), counter)? else {
+        return Some(None);
+    };
+    let plain = with_text_back(plain, &trap, &granted);
+    Some(Some(gain_over(&hooked, &plain, seat)))
+}
+
+/// R7322000: the mean `trap_event_price` of `trap` over the events that reveal it; `None` once spent.
+fn trap_probe(
+    before: &GameState,
+    seat: PlayerId,
+    trap: &CardInstance,
+    counter: &dyn NodeCounter,
+) -> Option<Option<f64>> {
+    let mut total = 0.0;
+    let mut revealed = 0;
+    for event in trap_events_of(before, trap) {
+        if let Some(price) = trap_event_price(before, seat, trap, event, counter)? {
+            total += price;
+            revealed += 1;
+        }
+    }
+    Some((revealed > 0).then(|| total / f64::from(revealed)))
+}
+
+/// R7322000, R923001: `trap_probe` for a Trap in `seat`'s hand, set first in its first open backrow zone.
+fn set_trap_probe(
+    world: &GameState,
+    seat: PlayerId,
+    card: &CardInstance,
+    counter: &dyn NodeCounter,
+) -> Option<Option<f64>> {
+    let Some(slot) = first_entry_zone(world, seat, Row::Backrow) else {
+        return Some(None);
+    };
+    let Some((placed, set)) = spawn_at(world, seat, card, slot, counter)? else {
+        return Some(None);
+    };
+    trap_probe(&placed, seat, &set, counter)
+}
+
+/// R7322000: the reveal prices of `seat`'s face-down Traps (`priced_trap`), then of those in hand it could set
+/// now, on probe world `world` (R185), within `AI_TRAP_PROBE_NODES`. The opponent's are never probed.
+pub fn trap_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCounter) -> Vec<TrapPrice> {
+    if AI_EVAL.trap_reveal == 0.0 || world.pending.is_some() || world.result.is_some() {
+        return Vec::new();
+    }
+    let crystals = world.players[seat].mana.current;
+    let set = slots_of(seat, Row::Backrow)
+        .into_iter()
+        .filter_map(|slot| card_at(world, slot))
+        .filter(|card| priced_trap(world, seat, card))
+        .map(|card| (card, false));
+    let held = world.players[seat]
+        .hand
+        .iter()
+        .filter(|card| {
+            matches!(
+                card_type_of_face(world, &card.def_id, card.radiant),
+                CardType::Trap | CardType::FieldTrap
+            ) && own_cost(world, card).is_some_and(|cost| cost <= crystals)
+        })
+        .map(|card| (card, true));
+    let mut candidates: Vec<(TrapPrice, &CardInstance, bool)> = Vec::new();
+    for (card, in_hand) in set.chain(held) {
+        if !trap_events_of(world, card).is_empty() && !candidates.iter().any(|(key, _, _)| key.is_for(card)) {
+            candidates.push((TrapPrice::key(card), card, in_hand));
+        }
+    }
+    if candidates.is_empty() {
+        return Vec::new();
+    }
+    let sandbox = sandbox_copy(world);
+    let probes = create_sub_counter(counter, AI_TRAP_PROBE_NODES);
+    let mut priced = Vec::new();
+    for (key, card, in_hand) in candidates {
+        let probed = if in_hand {
+            set_trap_probe(&sandbox, seat, card, &probes)
+        } else {
+            trap_probe(&sandbox, seat, card, &probes)
+        };
+        match probed {
+            None => break,
+            Some(None) => {}
+            Some(Some(price)) => priced.push(TrapPrice { price, ..key }),
+        }
+    }
+    priced
+}
+
+/// R7322000: `w.trap_reveal` × `card`'s root reveal price, never below 0, × `reveal_chance`; 0 for any other
+/// card.
+fn trap_reveal_worth(
+    state: &GameState,
+    seat: PlayerId,
+    card: &CardInstance,
+    w: &EvalWeights,
+    prices: &Prices,
+) -> f64 {
+    if w.trap_reveal == 0.0 || prices.traps.is_empty() || !priced_trap(state, seat, card) {
+        return 0.0;
+    }
+    match priced_entry(state, &prices.traps, card) {
+        Some(entry) if entry.price > 0.0 => w.trap_reveal * entry.price * reveal_chance(state, card),
+        _ => 0.0,
+    }
 }
 
 /// R4648000: whether `card`'s own turn or attack text evolves it (S #91 the Propagation's Wasp, S+ #161 Space
