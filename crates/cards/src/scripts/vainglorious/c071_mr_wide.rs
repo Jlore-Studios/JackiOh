@@ -84,6 +84,12 @@ mod tests {
         let mut s = board(false, json!([]));
         let mut card = held(&s);
         s.state_mut().players[P1].hand.retain(|held| held.id != card.id);
+        card.set_as = Some(SetAs {
+            reveal: RevealAt::Cloaked,
+            set_turn: s.state().turn - 1,
+            echo: None,
+            revealing: None,
+        });
         let slot = jackioh_engine::zones::ZoneSlot {
             player: P1,
             row: Row::Backrow,

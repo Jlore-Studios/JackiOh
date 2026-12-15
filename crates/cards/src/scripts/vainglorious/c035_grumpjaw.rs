@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #35 Grumpjaw (R5865100, R5865208, R1850003, R5865851). Activate Attack (`cost.attack`,
+//! SPEC §8.16 VG #35 Grumpjaw (R5865100, R5865208, R1850003, R5865851, R5865856). Activate Attack (`cost.attack`,
 //! R5865208): used in place of one of its attacks, it Stacks one declared Unit of either side beneath it,
 //! not itself and not an Immutable one (`hold_beneath`): the Unit leaves as an exiled card does and, when
 //! the pile unstacks, comes back under its **owner's** control (`HoldRelease::ItsOwner`, R5865851). Radiant
@@ -188,5 +188,32 @@ mod tests {
         assert_eq!(held.len(), 1);
         assert_eq!(held[0].card.id, enemy);
         assert_eq!(held[0].to, P2);
+    }
+
+    #[test]
+    fn r5865856_i4_reads_an_activate_attack_as_a_spent_attack() {
+        let s = board(false, json!([{ "def": ENEMY, "position": "ATK" }]));
+        let grump = s.unit_at(P1, 1).id;
+        let enemy = s.unit_at(P2, 1).id;
+        let mut monitor = create_invariant_monitor(s.state());
+        let body = ActionBody::Activate {
+            instance_id: grump.clone(),
+            ability: None,
+            targets: Some(vec![Selection::Instance {
+                instance_id: enemy.clone(),
+            }]),
+            modes: None,
+            tributes: None,
+        };
+        monitor.before(s.state(), P1, &body);
+        let action = Action {
+            body,
+            player_id: P1,
+            nonce: "i4".to_string(),
+        };
+        let result = jackioh_engine::reduce::reduce(s.state(), &action);
+        assert_eq!(result.error, None);
+        let found = monitor.after(&result.events, &result.state);
+        assert!(found.iter().all(|problem| !problem.contains("I4")), "{found:?}");
     }
 }
