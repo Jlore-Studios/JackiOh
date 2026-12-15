@@ -152,8 +152,9 @@ pub fn record_counts(record: &MatchRecord, ai_seat: PlayerId) -> (i32, i32) {
 /// The first error `record_counts` charged to a game, for a person to replay it (triage only: no flag,
 /// threshold or ban reads it, and no run's is compared with another's, for a message can vary with the
 /// clock, R5679005): the first thrown error, else `ai_seat`'s first refused action, else the first
-/// search panic a decision caught. It reads only what `record_counts` counts, so the greedy seat's
-/// refusals stay out (R5679004). A fallback has no message and yields `None`.
+/// search panic a decision caught, else the first fallback row's action. It reads only what
+/// `record_counts` counts, so the greedy seat's refusals stay out (R5679004). A fallback row with no
+/// action names nothing, and an empty or timeout-only record still yields `None`.
 pub fn first_error_of(record: &MatchRecord, ai_seat: PlayerId) -> Option<ThrownError> {
     if let Some(thrown) = record.thrown.first() {
         return Some(thrown.clone());
@@ -168,10 +169,23 @@ pub fn first_error_of(record: &MatchRecord, ai_seat: PlayerId) -> Option<ThrownE
             ),
         });
     }
-    record.first_sim_panic.as_ref().map(|caught| ThrownError {
-        seat: caught.seat,
-        message: format!("search panic: {}", caught.message),
-    })
+    if let Some(caught) = record.first_sim_panic.as_ref() {
+        return Some(ThrownError {
+            seat: caught.seat,
+            message: format!("search panic: {}", caught.message),
+        });
+    }
+    record
+        .decision_rows
+        .iter()
+        .filter(|row| row.fallback)
+        .filter_map(|row| {
+            row.action.as_ref().map(|action| ThrownError {
+                seat: row.seat,
+                message: format!("fallback \"{}\"", action.action_type().as_str()),
+            })
+        })
+        .next()
 }
 
 fn is_zero(count: &i32) -> bool {
@@ -226,8 +240,9 @@ pub struct SweepStats {
 
 /// The first game of a sweep line that erred or timed out, to replay that one game: the line's first game
 /// that erred, else its first that timed out. `error` is that game's first error (`first_error_of`), absent
-/// when it has no message (a fallback, or a game that only timed out). Triage only: no flag, threshold or
-/// ban reads it and no run's is compared with another's, for a message can vary with the clock (R5679005).
+/// when it has no message (a fallback row with no action names nothing, or a game that only timed
+/// out). Triage only: no flag, threshold or ban reads it and no run's is compared with another's, for
+/// a message can vary with the clock (R5679005).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SweepFirstFailure {

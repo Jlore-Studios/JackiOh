@@ -163,6 +163,20 @@ export function leaveFirst(then: () => void): boolean {
   return false;
 }
 
+/**
+ * The error reporter's per-screen hook: every screen change, Back/Forward included. Unlike the
+ * private `subscribe`, this wires no reader bookkeeping; the handler compares pathnames itself,
+ * so overlay-only `popstate` consumption resets nothing.
+ */
+export function onNavigated(onChange: () => void): () => void {
+  window.addEventListener(NAVIGATED, onChange);
+  window.addEventListener("popstate", onChange);
+  return () => {
+    window.removeEventListener(NAVIGATED, onChange);
+    window.removeEventListener("popstate", onChange);
+  };
+}
+
 /** R1754000: a `popstate` off a guarded page puts its address back before any screen reads it. */
 function heldPop(): boolean {
   const guard = leaveGuard;
