@@ -52027,6 +52027,8 @@
       }
     },
     "7538": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T16:25:30Z",
@@ -52040,8 +52042,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 1,50p crates/tools/src/fuzz.rs\"}\n- Bash: {\"command\": \"sed -n 75,92p crates/engine/src/testkit/invariants.rs\"}\n- Bash: {\"command\": \"grep -n \\\"I30\\\" crates/tools/README.md crates/tools/src/fuzz.rs crates/engine/src/testkit/invariants.rs | cut -c1-200; grep -n \\\"fn after\\\\b\\\\|fn after(\\\" crates/engine/src/testkit/invar\u2026\n- Bash: {\"command\": \"cd crates/engine/src/testkit; grep -n \\\"lucky_beside\\\\|fn .*i30\\\\|I30\\\" invariants.rs | head; sed -n 5375,5390p invariants.rs; sed -n 6135,6150p invariants.rs; grep -o \\\"I30[^|]\\\\{0,150\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7511; sed -n 3375,3392p crates/engine/src/testkit/invariants.rs; grep -n \\\"lucky_unlucky_findings\\\\|fn lucky\\\" crates/engine/src/testkit/invariants.r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7511; grep -n \\\"luck_findings\\\" -r crates | head; grep -n \\\"I30\\\" -r crates/tools/src | head -3; sed -n 5925,5990p crates/engine/src/testkit/invarian\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7511; sed -n 855,875p crates/engine/src/testkit/invariants.rs; grep -n \\\"fn branch_state_findings\\\" -A25 crates/engine/src/testkit/invariants.rs | he\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7511; python3 - <<'EOF'\\np='crates/tools/src/fuzz.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\"//! R4353002); played path and each Duos duel.\\n\\\"\\\"\\\"\\nnew=\\\"\\\"\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7511; grep -n \\\"R4353002\\\" crates/tools/src/fuzz.rs | head -3; sed -n 35,40p crates/tools/src/fuzz.rs; grep -o \\\"and I19, I21 and I23 against.\\\\{200\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7511; python3 - <<'EOF'\\np='crates/tools/src/fuzz.rs'\\ns=open(p).read()\\nold=\\\"//! (R450, R452, R1200, R1839000, R4353002); played path and each Duos\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7511; git diff --stat; cargo clippy -p jackioh-tools -p jackioh-engine --all-targets -- -D warnings 2>&1 | tail -3\", \"timeout\": 900000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz monitor's prose lists name every invariant it runs\"} --> The three prose lists now name every invariant the fuzz monitor runs. This is comments and prose only, with no behavior change, no new test and no ruling. - **`crates/tools/src/fuzz.rs`:*\u2026"
       },
       "issue": 7511,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T17:25:39Z",
         "from_run": "49589036652",
         "gates": [
           {
@@ -52170,7 +52175,11 @@
         "source": "build",
         "until": "2026-12-15T17:51:45Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-15T17:21:45Z",
+      "run_id": "pending:b6464820-1797355500",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16907618676,
@@ -52188,6 +52197,9 @@
         "provider": "claude-8",
         "run": "49589036652"
       },
+      "started_at": "2026-12-15T17:25:39Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -52201,9 +52213,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T17:24:42Z",
+    "at": "2026-12-15T17:25:39Z",
     "url": "",
-    "what": "review #7536 on muse-4"
+    "what": "review #7538 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-15T16:59:08Z",
