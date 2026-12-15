@@ -126,6 +126,7 @@ pub mod stinkyscape_plus_s14;
 pub mod stinkyscape_plus_turrets;
 pub mod strike_back;
 pub mod style;
+pub mod summoned_fields;
 pub mod support;
 pub mod surface;
 pub mod swing_turns;
