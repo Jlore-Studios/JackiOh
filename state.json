@@ -49520,7 +49520,8 @@
     "7470": {
       "owner": "muse-4",
       "owner_since": "2026-12-15T08:30:27Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7471": {
       "owner": "muse-4",
@@ -75990,13 +75991,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-19T18:00:21Z",
-        "number": 1286,
-        "title": "Patch: the AI prices a curse in a deck as harm to whoever draws it",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-19T12:18:28Z",
         "number": 1283,
         "title": "Patch: the AI's lethal holds against every trap a face-down card could be, not three guesses",
@@ -77388,6 +77382,13 @@
         "at": "2026-12-15T08:21:59Z",
         "number": 7468,
         "title": "Patch: Classic #6 reuses the shared TRAP_TYPES list",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T08:30:45Z",
+        "number": 7470,
+        "title": "Patch: the AI prices the traps its own plays reveal",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
