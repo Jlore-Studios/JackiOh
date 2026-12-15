@@ -31,7 +31,10 @@
 #   workflow_run       a super run on staging that passed: the daily promotion. A finished super run on a
 #                      promotion pull request (`promote/*`): it merges when the run passed, and says so
 #                      on the issue when it did not. A green push-to-main CI run wakes it too, to bring
-#                      the issue's queue up to date (and to make up a dropped wake-up).
+#                      the issue's queue up to date (and to make up a dropped wake-up). Only a run of
+#                      this repository's own branches counts (`head_repository`): a fork's pull request
+#                      into production, whatever its branch is called, wakes no job here
+#                      (bot/tests/test_promotion_pull_requests.py).
 #   workflow_dispatch  by hand (Actions -> promote production -> Run workflow): `/promote` for the
 #                      `sha` given or staging's commit, or `/skip-super` when
 #                      `skip_super_reason` is filled; `redeploy` deploys production as it is.
@@ -131,6 +134,7 @@ jobs:
     if: >-
       vars.PIPELINE_OWNER != 'false' && (github.event_name == 'workflow_dispatch'
       || (github.event_name == 'workflow_run'
+        && github.event.workflow_run.head_repository.full_name == github.repository
         && ((github.event.workflow_run.name == 'CI' && github.event.workflow_run.conclusion == 'success'
             && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
           || (github.event.workflow_run.name == 'super' && github.event.workflow_run.event == 'pull_request'
@@ -149,7 +153,8 @@ jobs:
     name: promote production
     # A workflow_run fires for every completed CI or super run, and an issue_comment for every comment
     # in the repository; only a green push to main, a passing super run on staging, a super run on a
-    # promotion pull request, or a command on the production issue gets past here. The label is `RELEASE_LABEL` in
+    # promotion pull request, each of a branch of this repository (a fork's run has another
+    # head_repository), or a command on the production issue gets past here. The label is `RELEASE_LABEL` in
     # scripts/promote-production.sh, which the test holds equal. The concurrency group is the job's,
     # not the workflow's, so a comment that wakes nothing never takes the place of a run waiting its
     # turn; and every run reconciles with the super run, so one that GitHub drops from the group's
@@ -642,6 +647,7 @@ jobs:
     if: >-
       vars.PIPELINE_OWNER != 'false' && (!cancelled() && (needs.deploy.result == 'success' || needs.deploy.result == 'failure'
         || (needs.promote.result == 'failure' && github.event_name == 'workflow_run'
+          && github.event.workflow_run.head_repository.full_name == github.repository
           && github.event.workflow_run.name == 'super' && needs.promote.outputs.refused != 'true')))
     name: report
     needs: [promote, deploy]
@@ -662,7 +668,9 @@ jobs:
         run: |
           set -euo pipefail
           export TITLE=$PROMOTION_TITLE
-          open=$(gh issue list --repo "$REPO" --state open --search "in:title \"$TITLE\"" \
+          # Only an issue this step's token opened (`github-actions[bot]`) is this one; another under the
+          # same title is left alone (bot/tests/test_alert_issue_author.py).
+          open=$(gh issue list --repo "$REPO" --state open --search "in:title \"$TITLE\" author:app/github-actions" \
             --json number,title --jq "map(select(.title == env.TITLE)) | .[0].number // empty")
           if [ "$DEPLOY" = success ]; then
             if [ -n "$open" ]; then

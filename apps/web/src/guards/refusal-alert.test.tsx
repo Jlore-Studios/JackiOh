@@ -857,6 +857,7 @@ const EXEMPT: Record<string, string> = {
   "inbox/InboxPanel.tsx": ACTION,
   "replay/OpenedReplay.tsx": READ,
   "replay/ReplayPlayer.tsx": READ,
+  "routes/GameBanner.tsx": "the live banner's Abandon is a one-press action with no pick beside it: pressing it again clears the last failure (R5381000)",
   "routes/NewsPanel.tsx": READ,
   "routes/QuestsPanel.tsx": ACTION,
   "shop/CosmeticPacks.tsx": ACTION,

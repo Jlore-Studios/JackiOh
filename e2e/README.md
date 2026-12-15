@@ -215,7 +215,9 @@ for contract reasons rather than rules reasons.
    `localStorage["jackioh.e2e.session"] = { accessToken }` at boot, because spec 05 reloads
    mid-match and the session has to survive it. Already true:
    `apps/web/src/net/session.ts` reads that key alongside the one a real sign-in writes (in the tab's
-   `sessionStorage`, R632).
+   `sessionStorage`, R632), in every build but a production one: `build:e2e`, the dev server and the
+   component specs are development builds, while `build` and `build:staging` drop the key
+   (`apps/web/scripts/check-production-bundle.mjs` refuses a bundle that names it).
    `cy.signIn` / `cy.visitAs` write it, and `support/config.ts` is the only place it is spelled.
 7. **The socket path.** `ws://<host>/ws/match` — `WS_PATH` in
    `crates/server/src/actor/ws_server.rs`. A handshake off that path is never upgraded, so this is

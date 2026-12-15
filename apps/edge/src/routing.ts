@@ -337,12 +337,20 @@ export async function edgeCachedRead(
 }
 
 /**
+ * The header `@cloudflare/containers` (0.3.7, `Container.fetch`) reads to pick the container port a request
+ * goes to, in place of `defaultPort`; its own `switchPort` sets it. Only the Worker chooses the port.
+ */
+export const CONTAINER_PORT_HEADER = "cf-container-target-port";
+
+/**
  * The request as the server sees it. R190: the per-IP limits read the `X-Forwarded-For` entry
  * `TRUSTED_PROXY_HOPS` places from the right, so the Worker replaces whatever the caller wrote with
- * the one address Cloudflare saw (`CF-Connecting-IP`), and `TRUSTED_PROXY_HOPS` is 1.
+ * the one address Cloudflare saw (`CF-Connecting-IP`), and `TRUSTED_PROXY_HOPS` is 1. A caller's
+ * `CONTAINER_PORT_HEADER` is dropped, so every request reaches the server's own port (`SERVER_PORT`).
  */
 export function forServer(request: Request): Request {
   const headers = new Headers(request.headers);
+  headers.delete(CONTAINER_PORT_HEADER);
   const caller = request.headers.get("CF-Connecting-IP");
   if (caller === null) headers.delete("X-Forwarded-For");
   else headers.set("X-Forwarded-For", caller);
@@ -373,6 +381,18 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = Object.freeze(
 /** #4297: sets `SECURITY_HEADERS` on a Worker-synthesized answer's headers. */
 export function withSecurityHeaders(headers: Headers): void {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value);
+}
+
+/**
+ * The dev dashboard's API (apps/admin), `AWAKE_PATH` among it: answered only through the `Admin` entrypoint,
+ * which only the dashboard's Worker binds, behind Cloudflare Access (apps/admin/README.md, Three locks). The
+ * public entrypoint answers it 404 on every hostname, starting nothing. `/api/dev/*` is not under it: the
+ * web's Dev tools call those routes on the site itself.
+ */
+export const ADMIN_PREFIX = "/api/admin/";
+
+export function isAdminPath(pathname: string): boolean {
+  return pathname.startsWith(ADMIN_PREFIX);
 }
 
 /** #6022: answered by the `Server` object, never the container, through the `Admin` entrypoint only. */
