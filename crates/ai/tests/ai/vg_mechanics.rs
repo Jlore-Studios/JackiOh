@@ -231,19 +231,20 @@ mod heroic {
         );
     }
 
-    /// Five mana and nothing else to spend it on, its library all (9) cards: Mighty, every option, beats any
-    /// one. (With a library of cheap Units the AI draws for (2) and plays what it drew instead.)
+    /// At 8 health before an enemy board that swings for 8, five mana and nothing else in hand: Mend alone
+    /// leaves three mana idle, Mighty heals as much and strikes and draws too, so it pays the premium.
     #[test]
     fn heroic_the_ai_plays_mighty_when_its_mana_has_no_better_use() {
         let state = board(
             "ai-vg-heroic-mighty",
-            json!({ "health": 20, "hand": [HEROIC], "mana": MIGHTY_PRICE, "library": [DUD, DUD, DUD, DUD] }),
-            json!({ "library": LIBRARY }),
+            json!({ "health": 8, "hand": [HEROIC], "mana": MIGHTY_PRICE, "library": LIBRARY }),
+            json!({ "field": [VANILLA, VANILLA], "library": LIBRARY }),
         );
         let decision = decided(&state, "ai-vg-heroic-mighty");
         assert_eq!(
             played(&decision),
-            Some((hand_id(&state, HEROIC), true, vec![MIGHTY.to_string()]))
+            Some((hand_id(&state, HEROIC), true, vec![MIGHTY.to_string()])),
+            "{decision:?}"
         );
     }
 

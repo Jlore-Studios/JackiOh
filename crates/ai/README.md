@@ -950,6 +950,12 @@ instead, when it only words like the shape), and a listing is a change of its ow
 tests (`docs/ADDING_CARDS.md` §4). Each waiver table is sorted by id, so a new entry goes in its place. A card
 reworded out of a shape fails until its waiver goes.
 
+`candidates.rs`'s `text_hold_pins` hold the phrase lists the holds read (`SUPPORT_PHRASES` for a card that
+gives a Unit Taunt or a "+", `FREEING_PHRASES` for one that vanillas a Unit or makes the seat's Units attack)
+to a word-by-word reading of every face. A new face either side counts differently fails them: add its
+phrase when the reading is right (Vainglorious #6's "your units and hero gain"), or narrow the reading when
+it misreads (#43's "freeze what they attack" makes nothing attack).
+
 **Teaching the AI a card.** The search plays every card through the engine, so a card the AI should play by
 its text needs nothing; a card's own AI reading goes in one of these, each with its ruling and scene tests in
 `tests/ai/`:

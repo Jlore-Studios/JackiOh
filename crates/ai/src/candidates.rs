@@ -1149,6 +1149,8 @@ const SUPPORT_PHRASES: &[&str] = &[
     "your units have ",
     "your other units have ",
     "your units gain ",
+    "your units and hero gain ",
+    "your hero and units have ",
     "aura: units have ",
     "adjacent units have ",
     "units can't be in defense position and have ",
@@ -2993,18 +2995,22 @@ mod text_hold_pins {
         })
     }
 
-    /// Whether the text vanillas a Unit or makes one of its owner's Units attack.
+    /// Whether the text vanillas a Unit, not an enemy or what attacks ("its target", Vainglorious #44), or
+    /// makes one of its owner's Units attack, not freeze "what they attack" (Vainglorious #43).
     fn reads_as_freeing(text: &str) -> bool {
         sentences(text).iter().any(|words| {
             (0..words.len()).any(|at| match bare(words[at]) {
                 "vanilla" => {
                     let noun = at > 0 && matches!(bare(words[at - 1]), "a" | "an" | "the");
-                    !noun && !matches!(words.get(at + 1).map(|word| bare(word)), Some("copy" | "copies"))
+                    let object = &words[at + 1..(at + 3).min(words.len())];
+                    !noun
+                        && !matches!(words.get(at + 1).map(|word| bare(word)), Some("copy" | "copies"))
+                        && !mentions(object, &["enemy", "enemies", "its"])
                 }
                 "attack" | "attacks" => {
                     let stat = at > 0
                         && (words[at - 1].contains(['+', '−', '}'])
-                            || matches!(bare(words[at - 1]), "the" | "of"));
+                            || matches!(bare(words[at - 1]), "the" | "of" | "more" | "less"));
                     if stat || words.get(at + 1).is_some_and(|next| bare(next) == "position") {
                         return false;
                     }
@@ -3018,7 +3024,7 @@ mod text_hold_pins {
                     (own || all)
                         && !mentions(
                             &subject,
-                            &["enemy", "this", "after", "when", "whenever", "if", "can"],
+                            &["enemy", "this", "after", "when", "whenever", "if", "can", "what"],
                         )
                 }
                 _ => false,
