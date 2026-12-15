@@ -75577,7 +75577,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7595": {
+        "at": "2026-12-15T23:00:49Z",
+        "why": "Confirmed DeckDrag.tsx:224 still writes left/top per move while DragLayer.tsx:335 rides translate, so copy the shipped rAF pattern keeping only the ghost offset and its one test."
+      }
+    },
     "auto_approved": [
       "2026-12-14T22:21:15Z",
       "2026-12-14T22:53:42Z",
