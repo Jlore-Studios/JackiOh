@@ -53323,6 +53323,7 @@
       "run_id": "49648843598",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1015,
       "started_at": "2026-12-15T21:13:29Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -80655,9 +80656,33 @@
         "title": "Patch: the client-error report budget restarts on each screen",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "e8093540aefc065e4acf35cffc783f079156d583",
+        "issue": 7544,
+        "merged_at": "2026-12-15T22:20:36Z",
+        "n": 1015,
+        "pr": 7571,
+        "queued_at": "2026-12-15T22:20:36Z",
+        "sha": "b8806898377df71c7aba4ad7ada0727addc043c4",
+        "status": "queued",
+        "title": "Patch: the seven seat parsers read through the shared is_player_id",
+        "tries": 0
       }
     ],
-    "count": 1014
+    "count": 1015
   },
   "statistics": {
     "at": "2026-12-15T22:14:10Z"
