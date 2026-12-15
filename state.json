@@ -46502,17 +46502,25 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-3",
+        "built_by": "claude-4",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/game/deckbuilder/DeckWorkshop.tsx"
+          ],
+          "from": "e886d1c908fafff7004283717c9ff0d3abcb9dd3",
+          "main": "0eb3aeaf2f6c1312be029eb86deaf0ab1e5cc21b"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-3",
-            "run": "49444016115",
+            "provider": "claude-4",
+            "run": "49466091847",
             "tier": "strong"
           }
         ],
-        "sha": "e886d1c908fafff7004283717c9ff0d3abcb9dd3",
+        "sha": "a0af1777915c11623776259ee1771798ba3d895b",
         "tiers": {
           "claude": "strong"
         }
