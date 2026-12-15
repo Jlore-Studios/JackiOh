@@ -78111,7 +78111,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7516": {
+        "at": "2026-12-15T14:50:13Z",
+        "why": "Confirmed the race at apps/web/src/game/net.ts:867 and apps/web/src/duos/socket.ts:325 where any ack clears unanswered last set at net.ts:1070 so ack(A) hides pending B, with R6914000 tests updated to the sent nonce."
+      }
+    },
     "auto_approved": [
       "2026-12-14T15:28:45Z",
       "2026-12-14T15:28:48Z",
