@@ -49337,6 +49337,13 @@
     "7599": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49673473358",
+        "model": "opus",
+        "provider": "claude-6",
+        "since": "2026-12-15T23:52:37Z",
+        "until": "2026-12-16T00:22:37Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
