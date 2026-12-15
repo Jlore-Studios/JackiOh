@@ -52970,6 +52970,7 @@
       "queued_at": "2026-12-15T19:42:22Z",
       "run_id": "49631242085",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1005,
       "started_at": "2026-12-15T19:46:02Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -79537,9 +79538,33 @@
         "title": "Patch: the craft ghost follows the pointer with translate, not left/top",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "f7543123745345b926be7d674f0e58a12c113c11",
+        "issue": 7554,
+        "merged_at": "2026-12-15T20:36:43Z",
+        "n": 1005,
+        "pr": 7561,
+        "queued_at": "2026-12-15T20:36:43Z",
+        "sha": "7c77c6e99c48749f8c3f35b3a7f2d159fc22dced",
+        "status": "queued",
+        "title": "Patch: an error frame answers only the send whose nonce it names, in both match clients",
+        "tries": 0
       }
     ],
-    "count": 1004
+    "count": 1005
   },
   "statistics": {
     "at": "2026-12-15T20:30:19Z"
