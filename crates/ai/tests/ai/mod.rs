@@ -39,6 +39,7 @@ pub mod evaluate;
 pub mod evaluate_v020;
 pub mod evasive;
 pub mod even_trades;
+pub mod ever_growing_tree;
 pub mod evolve;
 pub mod exile;
 pub mod feng_shui;

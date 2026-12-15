@@ -410,11 +410,22 @@ trait HullKeyed {
 /// R5156000: the entry of `entries` priced for `card`: its exact definition's first, then, for a Starship
 /// hull holding fused pieces (R3539004) that none keys, the first whose definition maps to the same hull,
 /// its other keys alike. So a shipyard whose piece fused in at a turn start the reply played still reads
-/// its root's prices. Every other card reads its exact entry or none.
+/// its root's prices. A fusion reads an ingredient's entry (R7405000); every other card its exact one or none.
 fn priced_entry<'a, T: HullKeyed>(state: &GameState, entries: &'a [T], card: &CardInstance) -> Option<&'a T> {
     let exact = |entry: &&T| entry.def_id() == card.def_id && entry.same_but_def(card);
     if let Some(entry) = entries.iter().find(exact) {
         return Some(entry);
+    }
+    // R7405000: a card a use fused into reads its own ingredient's entry.
+    if card.starship.is_none()
+        && let Some(parts) = subsystems::fuse::fused_ingredients(state, &card.def_id)
+    {
+        let kept = entries
+            .iter()
+            .find(|entry| entry.same_but_def(card) && parts.iter().any(|part| part == entry.def_id()));
+        if kept.is_some() {
+            return kept;
+        }
     }
     card.starship.as_ref()?;
     let hull = hull_def_of(state, &card.def_id);
@@ -3858,7 +3869,12 @@ fn in_own_main(state: &GameState, player: PlayerId) -> bool {
 /// R2564000: what the use of `unit`'s Activate that took `turn` to `after` gives its controller (its
 /// evaluation's rise plus `AI_EVAL.next_turn_mana` per net crystal gained); `None` when the use prompts, ends
 /// the game, takes the card off the field, or gives nothing.
-fn use_price(turn: &GameState, after: &GameState, unit: &CardInstance) -> Option<f64> {
+fn use_price(
+    turn: &GameState,
+    after: &GameState,
+    unit: &CardInstance,
+    counter: &dyn NodeCounter,
+) -> Option<f64> {
     if after.pending.is_some() || after.result.is_some() {
         return None;
     }
@@ -3868,8 +3884,86 @@ fn use_price(turn: &GameState, after: &GameState, unit: &CardInstance) -> Option
     if !wakes && !find_instance(after, &unit.id).is_some_and(|card| card.zone.z() == ZoneName::Field) {
         return None;
     }
-    let price = gain_over(after, turn, unit.controller);
+    let price = gain_over(after, turn, unit.controller) + gained_text_price(turn, after, unit, counter);
     (price > 0.0).then_some(price)
+}
+
+/// R7405000: the best of `uses` whose own prompt's answer changes `unit`'s text (`use_price`, which adds the
+/// text gained), each answer tried, a node each; `None`: counter spent; `Some(None)`: none gains.
+fn fusing_use_price(
+    turn: &GameState,
+    controller: PlayerId,
+    uses: &[ActionBody],
+    unit: &CardInstance,
+    counter: &dyn NodeCounter,
+) -> Option<Option<f64>> {
+    let mut best: Option<f64> = None;
+    for action in uses {
+        if !counter.take() {
+            return None;
+        }
+        let Ok(next) = crate::reply::reduce_for(turn, controller, action, counter)? else {
+            continue;
+        };
+        if next
+            .pending
+            .as_ref()
+            .is_none_or(|pending| pending.player_id != controller)
+        {
+            continue;
+        }
+        for answer in legal_actions(&next, controller) {
+            let Ok(after) = simulate(&next, controller, &answer, counter, Prices::NONE)? else {
+                continue;
+            };
+            let fused = find_instance(&after, &unit.id).is_some_and(|card| card.def_id != unit.def_id);
+            if let Some(price) = use_price(turn, &after, unit, counter).filter(|_| fused) {
+                best = Some(best.map_or(price, |kept: f64| kept.max(price)));
+            }
+        }
+    }
+    Some(best)
+}
+
+/// R7405000: what a use gave `unit` by changing its text (a fusion, R77), probed on `after`: one firing of
+/// its turn hooks beyond those it had (`turn_hook_probe`), plus the best use of an Activate it gained, as
+/// `price_uses` reads one; 0 when its definition stands or the counter is spent.
+fn gained_text_price(
+    turn: &GameState,
+    after: &GameState,
+    unit: &CardInstance,
+    counter: &dyn NodeCounter,
+) -> f64 {
+    let changed = find_instance(after, &unit.id).is_some_and(|card| card.def_id != unit.def_id);
+    if !changed {
+        return 0.0;
+    }
+    let own = |probed: Option<(f64, f64)>| probed.map_or(0.0, |(own, opponent)| own + opponent);
+    let hooks = if AI_EVAL.turn_hook == 0.0 {
+        0.0
+    } else {
+        let before = turn_hook_probe(turn, unit.controller, &unit.id, counter).flatten();
+        own(turn_hook_probe(after, unit.controller, &unit.id, counter).flatten()) - own(before)
+    };
+    let uses: Vec<ActionBody> = legal_actions(after, unit.controller)
+        .into_iter()
+        .filter(
+            |action| matches!(action, ActionBody::Activate { instance_id, .. } if *instance_id == unit.id),
+        )
+        .collect();
+    let hidden = IndexSet::new();
+    let gained = match answered_activation(
+        after,
+        unit.controller.opponent(),
+        &uses,
+        &hidden,
+        counter,
+        Prices::NONE,
+    ) {
+        Known::Played(used) => gain_over(&used, after, unit.controller).max(0.0),
+        _ => 0.0,
+    };
+    hooks + gained
 }
 
 /// R2564000, R2603000: prices into `priced` the best use of each of `controller`'s `activate_sources` on
@@ -3903,9 +3997,16 @@ fn price_uses(
         }
         match answered_activation(turn, controller.opponent(), &uses, hidden, counter, Prices::NONE) {
             Known::Cut => return false,
-            Known::Nothing => {}
+            Known::Nothing => match fusing_use_price(turn, controller, &uses, unit, counter) {
+                None => return false,
+                Some(None) => {}
+                Some(Some(price)) => priced.push(ActivationPrice {
+                    price,
+                    ..ActivationPrice::key(unit)
+                }),
+            },
             Known::Played(after) => {
-                if let Some(price) = use_price(turn, &after, unit) {
+                if let Some(price) = use_price(turn, &after, unit, counter) {
                     priced.push(ActivationPrice {
                         price,
                         ..ActivationPrice::key(unit)

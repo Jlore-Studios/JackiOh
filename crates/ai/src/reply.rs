@@ -400,7 +400,7 @@ fn ranked_attacks(
 
 /// One opponent action reduced with its surcharges: `None` if the counter cannot pay them
 /// (R4809000), else the state reached, or the refusal or caught panic as `Err`.
-fn reduce_for(
+pub(crate) fn reduce_for(
     state: &GameState,
     actor: PlayerId,
     action: &ActionBody,
