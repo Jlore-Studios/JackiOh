@@ -51955,7 +51955,8 @@
     "7533": {
       "owner": "muse-2",
       "owner_since": "2026-12-15T17:10:42Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7534": {
       "owner": "muse-2",
@@ -78433,13 +78434,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-31T20:02:33Z",
-        "number": 2608,
-        "title": "Patch: the fuzz monitor checks that no hand grows past its cap and no library past 60",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
         "at": "2026-10-31T19:58:15Z",
         "number": 2606,
         "title": "Patch: a stolen card on your side says it is the opponent's",
@@ -79831,6 +79825,13 @@
         "at": "2026-12-15T16:56:01Z",
         "number": 7532,
         "title": "Patch: the dev-run deck builder takes its seat as a PlayerId",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T17:11:03Z",
+        "number": 7533,
+        "title": "Patch: Recently played keeps scanning past bot opponents so a human list stays full",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
