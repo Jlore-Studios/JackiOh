@@ -46221,9 +46221,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T01:39:44Z",
+    "at": "2026-12-15T01:47:00Z",
     "url": "",
-    "what": "review #7385 on muse-1"
+    "what": "suggestions (client) on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-15T01:41:59Z",
@@ -72666,62 +72666,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-19T12:18:28Z",
-        "number": 1283,
-        "title": "Patch: the AI's lethal holds against every trap a face-down card could be, not three guesses",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-19T05:36:39Z",
-        "number": 1268,
-        "title": "Patch: a friend's challenge shows its time left, and the challenger is told when it was declined or lapsed",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
-        "at": "2026-10-19T18:00:17Z",
-        "number": 1265,
-        "title": "Patch: the AI prices a hand card at the cost it was set to, so an \"It costs (0)\" card counts",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-18T21:57:41Z",
-        "number": 1241,
-        "title": "Patch: Duos replays load a page at a time",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-18T16:16:57Z",
-        "number": 1196,
-        "title": "Patch: solo Duos practice against the AI team in the browser",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
-        "at": "2026-10-18T04:18:03Z",
-        "number": 1193,
-        "title": "Patch: a random deck dealt to a player holds at least two Traps or Field Traps",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-18T01:48:53Z",
-        "number": 1170,
-        "title": "Patch: require a local test module for every card script",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
-        "at": "2026-10-17T23:17:41Z",
-        "number": 1158,
-        "title": "Patch: live games and replays render their pinned catalog",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-17T20:03:26Z",
         "number": 1128,
         "title": "Patch: record Duos matches in player and card statistics",
@@ -74067,59 +74011,65 @@
         "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
-      }
-    ],
-    "declined": [
+      },
+      {
+        "at": "2026-12-11T23:42:10Z",
+        "number": 6641,
+        "title": "Patch: the admin Worker's forwarded routes are held to the server's route table",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
       {
         "at": "2026-12-11T15:37:51Z",
         "number": 6564,
         "title": "Patch: price Mineral Launcher's launch so Hard plays its base face",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
-        "at": "2026-12-14T11:12:15Z",
-        "number": 7217,
-        "reason": "It adds the neverActivated flag R6496000 explicitly rejected in its Rejected line, without naming that decision or citing what changed since it",
-        "title": "Patch: the sweep flags a card the AI plays but never Activates",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-14T11:12:22Z",
-        "number": 7218,
-        "reason": "It drops greedy match_shown_cost Some(false) that R762 and R4216000 kept off so the gates yardstick does not move, without naming those decisions or a change",
-        "title": "Patch: the greedy baseline determinizes with the shown-cost match",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-13T11:10:16Z",
-        "number": 6993,
-        "title": "Patch: the practice AI's mark-holds watch the board root, not the whole page",
+        "at": "2026-12-11T12:12:43Z",
+        "number": 6537,
+        "title": "Patch: the Zephyrs scorer's Charge check needs a four-zone fit for a GIGA face",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
-        "at": "2026-12-12T19:01:31Z",
-        "number": 6834,
-        "title": "Patch: the Duos analysis holds its per-decision sums to uncut games",
+        "at": "2026-12-11T12:11:51Z",
+        "number": 6535,
+        "title": "Patch: hold generation.json to the tip of its training history lane",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
-        "at": "2026-12-12T13:12:44Z",
-        "number": 6776,
-        "title": "Patch: the sleep tests share the Worker SLEEP_AFTER deadline",
+        "at": "2026-12-10T19:22:13Z",
+        "number": 6404,
+        "title": "Patch: a cross-test holds every live script's param key to its card's declared params",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
-        "at": "2026-12-12T04:14:36Z",
-        "number": 6692,
-        "title": "Patch: a players page exactly full no longer answers a cursor to an empty page",
+        "at": "2026-12-10T06:00:18Z",
+        "number": 6319,
+        "title": "Patch: the fuzz holds swept attacks to their forecast, as it already does plain ones",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
-        "at": "2026-12-13T19:11:35Z",
-        "number": 7081,
-        "title": "Patch: the Duos gate's and the sweep's JSON lines are held to the analysis loader's columns",
+        "at": "2026-12-09T23:34:32Z",
+        "number": 6275,
+        "title": "Patch: the pool probe also rotates the shared and run suites on the daily run",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
+      {
+        "at": "2026-12-09T20:40:29Z",
+        "number": 6263,
+        "title": "Patch: the hourly daily-games sweep reads the server's answer, so the Worker stops counting it as open forever",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      }
+    ],
+    "declined": [
       {
         "at": "2026-12-13T17:15:52Z",
         "number": 7056,
@@ -75274,11 +75224,59 @@
         "number": 6197,
         "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-11T23:42:10Z",
+        "number": 6641,
+        "title": "Patch: the admin Worker's forwarded routes are held to the server's route table",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-11T15:37:51Z",
+        "number": 6564,
+        "title": "Patch: price Mineral Launcher's launch so Hard plays its base face",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-11T12:12:43Z",
+        "number": 6537,
+        "title": "Patch: the Zephyrs scorer's Charge check needs a four-zone fit for a GIGA face",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-11T12:11:51Z",
+        "number": 6535,
+        "title": "Patch: hold generation.json to the tip of its training history lane",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-10T19:22:13Z",
+        "number": 6404,
+        "title": "Patch: a cross-test holds every live script's param key to its card's declared params",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-10T06:00:18Z",
+        "number": 6319,
+        "title": "Patch: the fuzz holds swept attacks to their forecast, as it already does plain ones",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T23:34:32Z",
+        "number": 6275,
+        "title": "Patch: the pool probe also rotates the shared and run suites on the daily run",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T20:40:29Z",
+        "number": 6263,
+        "title": "Patch: the hourly daily-games sweep reads the server's answer, so the Worker stops counting it as open forever",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-15T01:32:31Z",
-    "last_area": "server",
-    "last_run": "2026-12-15T01:32:31Z",
+    "idle_since": "2026-12-15T01:47:00Z",
+    "last_area": "client",
+    "last_run": "2026-12-15T01:47:00Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -75291,9 +75289,18 @@
         "rejudge": [],
         "run_id": "49439150077",
         "taken_asks": []
+      },
+      "2": {
+        "area": "client",
+        "count": 4,
+        "last_run": "2026-12-15T01:47:00Z",
+        "provider": "muse-1",
+        "rejudge": [],
+        "run_id": "pending:32285eb2-1797299188",
+        "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-15T01:32:31Z",
+    "survey_on_at": "2026-12-15T01:47:00Z",
     "taken_asks": []
   },
   "usage": null,
