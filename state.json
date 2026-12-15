@@ -53922,6 +53922,13 @@
     "7583": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T21:56:07Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "Only testkit code in crates/engine/src/testkit and crates/tools/src/fuzz.rs changes: no engine rules, no AI, no migration, a handful of files, so none of the hard lines holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
