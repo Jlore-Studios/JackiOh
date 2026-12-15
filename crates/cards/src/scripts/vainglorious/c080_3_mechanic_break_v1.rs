@@ -1,12 +1,9 @@
 //! SPEC §8.16 VG #80.3 Mechanic Break mk1 (R5865100, R5865304, R5865312, R81, R90, R50, R5865963, R5865964,
 //! R5865970).
-//! A Spell token of #80 Yile. Its four effects, in the order printed: (0) a Unit Ignores Taunt (R5865963: one of
-//! its controller's Units, picked as it resolves, remembers `IGNORES_TAUNT_KEY`, which §4.2's Taunt step reads
-//! and R78 clears as it leaves the field); (1) `discover_from_exiles` (R5865312), a Radiant copy of the pick
-//! added to its caster's hand, the pick left in exile (R5865970); (2) `gain_unlowerable_hero_armor` of the declared `armor` (3); (3) `add_from_anywhere`.
-//! Base: the effect fixed at random as the card is made (R5865304: Yile's `add_to_hand` stamps `effect`); one
-//! made unstamped (a copy of nothing stamped, a Discover) fixes it from the match rng as it resolves
-//! (R5865964). Radiant: "Choose one", declared with the play (R81), the Unit with it (R90).
+//! A Spell token of #80 Yile printing four effects: (0) one of its controller's Units Ignores Taunt (remembers
+//! `IGNORES_TAUNT_KEY` for §4.2's Taunt step; cleared leaving the field, R78); (1) `discover_from_exiles`, a
+//! Radiant copy of the pick to hand, the pick left in exile (R5865970); (2) gain 3 unlowerable Armor; (3)
+//! `add_from_anywhere`. Base: the effect stamped as it is made, else drawn as it resolves. Radiant: Choose one.
 
 use jackioh_engine::combat::IGNORES_TAUNT_KEY;
 use jackioh_engine::effects::{
@@ -52,7 +49,6 @@ pub(crate) fn fixed_effect(ctx: &mut EffectContext<'_>, count: usize) -> usize {
     ctx.rng.pick(&options).copied().unwrap_or(0)
 }
 
-/// The Radiant face's chosen mode's index.
 pub(crate) fn chosen_effect(ctx: &EffectContext<'_>, modes: &[&str]) -> Option<usize> {
     let chosen = ctx.modes.first()?;
     modes.iter().position(|mode| *mode == chosen.as_str())

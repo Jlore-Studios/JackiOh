@@ -1,7 +1,6 @@
 //! SPEC §8.16 VG #34 Taka (R5865100, R1, R5237001).
-//! Base Cry (R1): Evasive on itself by `grant_for_turns` with `turns` 1 (R5237001), so until its
-//! controller's next turn starts (VG2 #34). The Radiant face prints Evasive and has no Cry; Frenzy and
-//! Poisonous are catalog data.
+//! Base Cry (R1): Evasive until its controller's next turn starts (R5237001). The Radiant face prints Evasive
+//! and has no Cry.
 
 use jackioh_engine::prelude::*;
 

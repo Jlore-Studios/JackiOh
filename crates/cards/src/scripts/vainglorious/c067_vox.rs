@@ -1,7 +1,5 @@
-//! SPEC §8.16 VG #67 Vox (R5865100, R5865214, R3554006). Rush and Windfury (Radiant also Frenzy) are
-//! catalog data. After a hit Vox deals, attacking or striking back, the same amount jumps to a Unit next
-//! to the hit one, and on until no unhit neighbour is left: each Unit of the hit one's adjacent group is
-//! hit once (`StaticFlags.chains_attack_damage`).
+//! SPEC §8.16 VG #67 Vox (R5865100, R5865214, R3554006). After a hit Vox deals, attacking or striking back,
+//! each Unit of the hit one's adjacent group is hit once for the same amount (`chains_attack_damage`).
 
 use jackioh_engine::prelude::*;
 

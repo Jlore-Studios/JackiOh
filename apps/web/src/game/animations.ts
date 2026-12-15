@@ -964,15 +964,14 @@ export const ANIMATIONS: { [K in GameEventType]: AnimationRow<K> } = {
     testid: "hero-<side>",
     target: (e, view) => testid.hero(sideOf(view, e.controller)),
   },
-  // R5865403: a Heroic option of a card begins to resolve, its key for the option's own look; a marker,
-  // since the option's effects animate, resolved at once on an existing keyframe as `hookResolving` is.
+  // R5865403: a Heroic option begins to resolve: a marker, resolved at once as `hookResolving` is.
   heroicOption: {
     animation: "jk-loss-pop",
     durationMs: 0,
     testid: "hero-<side>",
     target: (e, view) => testid.hero(sideOf(view, e.player)),
   },
-  // R5865402: a luck-based roll kept less than its best; a marker beside the roll's own entry.
+  // R5865402: a luck-based roll kept less than its best; a marker.
   unlucky: {
     animation: "jk-loss-pop",
     durationMs: 0,

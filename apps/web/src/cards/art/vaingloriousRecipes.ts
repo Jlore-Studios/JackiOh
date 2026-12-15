@@ -1,16 +1,9 @@
 // R5865552: the held Vainglorious set's placeholder art, one scene recipe per entry, drawn through the procedural painter
-// as Infinite Assault's (R4577009), Felinors vs Humans' (R5264000) and Stinkyscape++'s (#5689) are (ART.md). The set is a
-// battle arena's item shop and its heroes, drawn in JackiOh's own storybook look (Classic's family, its ink line), never
-// another game's: an Item stands on the shop's counter under its chandelier, its kind choosing what it is (`ITEM_DETAILS`),
-// a hero holds a lane before two rival towers, a spell bursts over the lanes, a field is the arena seen from its edge and
-// a trap is a ward hidden in the brush. `hashId(id)` varies offsets and flips so no two are alike; a Legendary and a
-// Mythic draw a set piece over their template (`setPiece`), from counted parts, so each clears its floor (richness.ts).
-// No part turns (`rotate`) and no paint is gold, which is Radiant's. Presentation only (CLAUDE.md rule 7): a recipe is
-// read by the card's id alone, and only `VAINGLORIOUS_PREFIX` ids are keys, so no shipped picture moves (R503).
-//
-// The table is the set's entries in card order, its tokens after their card, each row its template, the rank its
-// printed rarity asks for and its own subject; an Item's row takes its kind's detail (`ITEM_DETAILS`) unless it names
-// its own part. It holds a row for each entry the catalog has landed (vainglorious.test.ts holds the two together).
+// as Infinite Assault's (R4577009), Felinors vs Humans' (R5264000) and Stinkyscape++'s (#5689) are (ART.md): an arena's
+// item shop and heroes in Classic's storybook look. An Item stands on the shop counter as its kind (`ITEM_DETAILS`), a
+// hero holds a lane, a spell bursts over it, a field is the arena, a trap a ward in the brush; a Legendary or Mythic adds
+// a set piece (`setPiece`) to clear its floor. Nothing turns and nothing is gold (Radiant's). Only `VAINGLORIOUS_PREFIX`
+// ids are keys, so no shipped picture moves (R503). The table runs in card order, tokens after their card.
 
 import { hashId, round2, seededRandom } from "./hash.ts";
 import type { PaletteName, SceneLayer, ScenePlacement, SceneRecipe } from "./scene.ts";
@@ -35,10 +28,7 @@ export type VgDetail = {
 /** The six Item tags the set prints, each an Item's kind (R5865552). */
 export type ItemTag = "Item" | "Defense-Item" | "Power-Item" | "Crystal-Item" | "Utility-Item" | "Consumable-Item";
 
-/**
- * What an Item of each kind is on the counter: a plain Item a chest, a Defense Item a shield, a Power Item a blade, a
- * Crystal Item a cut crystal, a Utility Item a map and a Consumable a flask. The colours are its tag chip's (cards.css).
- */
+/** What an Item of each kind is on the counter, in its tag chip's colours (cards.css). */
 export const ITEM_DETAILS: Readonly<Record<ItemTag, VgDetail>> = {
   Item: { prop: "chest", paint: "brass-500" },
   "Defense-Item": { prop: "shield", paint: "blue-600" },
@@ -201,7 +191,7 @@ type Layers = Readonly<Record<SceneLayer, readonly ScenePlacement[]>>;
 type Drawn = Pick<SceneRecipe, "sky" | "light"> & { readonly layers: Layers };
 
 const TEMPLATES: Readonly<Record<VgTemplate, (v: Vary, detail: VgDetail) => Drawn>> = {
-  // The item shop: the item on its counter under a chandelier and the shop's bunting, its wares on the shelves behind.
+  // The item shop: the item on its counter, its wares behind.
   shop: (v, d) => ({
     sky: ["wood-900", "brass-800"],
     light: { x: 50, y: 60, r: 36, paint: "orange-400", opacity: 0.32 },
@@ -227,7 +217,7 @@ const TEMPLATES: Readonly<Record<VgTemplate, (v: Vary, detail: VgDetail) => Draw
       particles: [motes(v, "orange-400"), sparks(v, "white")],
     },
   }),
-  // A hero on a lane at sunset, a tower of each side behind and the side's banner beside.
+  // A hero on a lane at sunset, the towers behind.
   hero: (v, d) => ({
     sky: ["blue-800", "orange-400"],
     light: { x: 50, y: 52, r: 36, paint: "orange-400", opacity: 0.3 },
@@ -276,7 +266,7 @@ const TEMPLATES: Readonly<Record<VgTemplate, (v: Vary, detail: VgDetail) => Draw
       particles: [sparks(v, "cyan-400"), motes(v, "violet-300")],
     },
   }),
-  // The arena from its edge: the two sides' fortresses, the lanes between and the jungle's trees.
+  // The arena from its edge.
   field: (v, d) => ({
     sky: ["green-900", "blue-800"],
     light: { x: 50, y: 56, r: 38, paint: "jade-400", opacity: 0.3 },
@@ -299,7 +289,7 @@ const TEMPLATES: Readonly<Record<VgTemplate, (v: Vary, detail: VgDetail) => Draw
       particles: [motes(v, "white"), { part: "leaves", x: v.move(50), y: v.move(64), scale: 1 }],
     },
   }),
-  // A ward in the brush at night: its eye in the tall grass, a snare beside it and the far tower half seen.
+  // A ward in the brush at night.
   trap: (v, d) => ({
     sky: ["slate-900", "green-900"],
     light: { x: 50, y: 66, r: 34, paint: "violet-300", opacity: 0.3 },

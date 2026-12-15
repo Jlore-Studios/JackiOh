@@ -1,7 +1,6 @@
 //! SPEC §8.16 VG #5 Oakheart (R5865100, R5865203).
-//! A Field Spell whose `StaticFlags.hero_health_aura` (A5, R5865203) lends its controller's hero 10
-//! (Radiant 20) max health and health while it acts, the declared `heroHealth` (R386); when it stops, max
-//! health falls back and health only as far as the new max (Hearthstone's aura rule).
+//! A Field Spell lending its controller's hero 10 (Radiant 20) max health and health while it acts (A5,
+//! R5865203), the declared `heroHealth` (R386); when it stops, health falls only as far as the new max.
 
 use jackioh_engine::prelude::*;
 

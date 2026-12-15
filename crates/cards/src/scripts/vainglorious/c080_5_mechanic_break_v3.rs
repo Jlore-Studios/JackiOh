@@ -1,14 +1,10 @@
 //! SPEC §8.16 VG #80.5 Mechanic Break mk3 (R5865100, R5865304, R5865312, R5865311, R81, R467, R64, R5865964,
 //! R5865966, R5865967).
-//! A Spell token of #80.2. Its four effects, in the order printed: (0) summon Classic #41 State of the Game
-//! and Core #66 The Rock, each marked `TAUNT_WORKS_KEY` and switched to Defense Position with no exertion
-//! (R20), so their Taunt works though they are Indestructible (R5865966 waives R347 and R2179000 for them);
-//! (1) add API Key Fishing (M #21) and Dice of Doom (S #154) to the hand, then `gain_infinite_luck`
-//! (R5865312); (2) summon a Fusatron-3000 (#80.6) and run its Cry (R467) as this Spell's effect, since its Immune to
-//! Spells turns a Spell's trigger away; (3) fill the unit zones with
-//! the strongest Units (R5865967: the highest-cost non-token Units of the catalog pool, one per open zone as
-//! R64 fills them, distinct, ties at the cut drawn from the match rng). Base: the effect fixed as it is made
-//! (R5865304), else drawn as it resolves (R5865964). Radiant: "Choose one", declared with the play (R81).
+//! A Spell token of #80.2 printing four effects: (0) summon Classic #41 and Core #66 in Defense Position, no
+//! exertion (R20), their Taunt working though Indestructible (R5865966 waives R347, R2179000); (1) add M #21
+//! and S #154 to the hand, then `gain_infinite_luck`; (2) summon a Fusatron-3000 (#80.6), its Cry run as this
+//! Spell's; (3) fill the unit zones with the strongest Units (R5865967). Base: stamped, else drawn. Radiant:
+//! Choose one.
 
 use jackioh_engine::layers::TAUNT_WORKS_KEY;
 use jackioh_engine::prelude::*;

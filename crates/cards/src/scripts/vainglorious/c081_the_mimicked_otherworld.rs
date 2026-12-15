@@ -1,7 +1,6 @@
 //! SPEC §8.16 VG #81 The Mimicked Otherworld (R5865100, R60, R81, R4).
-//! Base: one of the four Mimicked Field Spells (#81.1, #81.3, #81.4, #81.5; never #81.2, a Unit) drawn from the
-//! match rng (R60) and added to the hand. Radiant: "Choose one", declared with the play (R81), of the four,
-//! added Radiant. A full hand burns the card (R4).
+//! Base: one of the four Mimicked Field Spells (#81.1, #81.3, #81.4, #81.5) at random (R60) to hand. Radiant:
+//! "Choose one" of the four, declared with the play (R81), added Radiant. A full hand burns it (R4).
 
 use jackioh_engine::prelude::*;
 

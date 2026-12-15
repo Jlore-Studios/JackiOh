@@ -1,13 +1,11 @@
 //! SPEC §8.16 VG #80.4 Mechanic Break mk2 (R5865100, R5865304, R5237006, R1840005, R5113001, R81, R90, R5865963,
 //! R5865964, R5865965, R5865216).
-//! A Spell token of #80.1. Its printed effects, in order: (0) transform a Unit into a Field Spell with Animated
-//! on your turn (`become_animated_field_spell`, R5865216; R5865965); (1) give a Unit "End of turn: Double this one's Attack and Health" (`grant_ability`, `on:
-//! EndOfTurn`, R5237006: at its holder's controller's end of turn, a `buff` of its Attack and Health as they
-//! stand; lost leaving the field, R78); (2) give a Unit Immune to Spells, Indestructible and Evasive
-//! (`grant_keywords`, R5113001); (3) gain the declared `credits` (200, R1840005). "A Unit" is one of its controller's
-//! Units (R5865963), picked as it resolves on the base face, declared with the mode on the Radiant (R81, R90).
-//! The base face's stamp (R5865304) and an unstamped card's draw (R5865964) range over all four; the Radiant
-//! face offers all four.
+//! A Spell token of #80.1 printing four effects: (0) a Unit becomes a Field Spell, Animated on your turn; (1) a
+//! Unit gains "End of turn: double this one's Attack and Health" (R5237006, lost leaving the field, R78); (2) a
+//! Unit gains Immune to Spells, Indestructible and Evasive (R5113001); (3) gain 200 credits (R1840005). A Unit
+//! is its controller's (R5865963), picked as it resolves, declared with the Radiant mode (R81, R90).
+//! (0) is A16's `become_animated_field_spell` (R5865216, R5865965); the stamp (R5865304), an unstamped draw
+//! (R5865964) and the Radiant modes reach all four.
 
 use jackioh_engine::effects::{GainMarketCreditsArgs, gain_market_credits};
 use jackioh_engine::items::become_animated_field_spell;
@@ -49,7 +47,6 @@ fn hardened(target: &TargetSpec) -> Vec<Effect> {
     })]
 }
 
-/// The printed effect `printed` on `target` (a Unit's).
 fn on_unit(printed: usize, target: TargetSpec, radiant: bool) -> Vec<Effect> {
     match printed {
         0 => vec![become_animated_field_spell(target)],

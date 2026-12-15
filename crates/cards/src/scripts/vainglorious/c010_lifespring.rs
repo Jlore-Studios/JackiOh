@@ -1,17 +1,15 @@
 //! SPEC §8.16 VG #10 Lifespring (R5865100, R5865202, R5865801).
-//! A Field Spell. At the end of its controller's turn it heals their hero and each of their Units that has
-//! taken no damage since the start of the opponent's last turn (A3's damaged-on-turn record, R5865202,
-//! which `StaticFlags.reads_damage_turns` opens): 40% of its missing health, rounded down (Radiant: 50% of
-//! its max health), the declared `percent` (R386). A heal of 0 is not made (R5865801).
+//! A Field Spell. At its controller's end of turn it heals their hero and each Unit undamaged since the
+//! opponent's last turn began (A3's record): 40% of its missing health (Radiant: 50% of its max), the
+//! declared `percent` (R386). A heal of 0 is not made.
 
 use jackioh_engine::damage::DamageTarget;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-010";
 
-/// Each heal "heal by `percent`% of its missing (Radiant: max) health" makes on the controller's side,
-/// the hero first and then the Units in zone order, only those undamaged since their last turn when
-/// `only_undamaged` (R5865801: a heal of 0 is left out).
+/// The heals `percent`% of missing (Radiant: max) health makes, hero first, then Units in zone order; with
+/// `only_undamaged`, only those undamaged since their last turn (R5865801: a heal of 0 is left out).
 pub(crate) fn renewal(ctx: &EffectContext<'_>, of_max: bool, only_undamaged: bool) -> Vec<Effect> {
     let percent = param(ctx, "percent");
     let player = ctx.controller;
