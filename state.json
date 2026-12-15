@@ -78574,17 +78574,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "ai",
-        "count": 4,
-        "last_run": "2026-12-15T08:11:11Z",
-        "provider": "muse-4",
-        "rejudge": [],
-        "run_id": "49494891020",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-15T08:11:11Z",
     "taken_asks": []
   },
