@@ -49305,6 +49305,7 @@
       "queued_at": "2026-12-15T23:15:11Z",
       "run_id": "49671986430",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1020,
       "started_at": "2026-12-15T23:16:05Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -76108,9 +76109,33 @@
         "title": "Patch: the seven seat parsers read through the shared is_player_id",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse-2",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-2"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "9c12ae22037c8ea221cf21ecf6f75a25542be9bc",
+        "issue": 7581,
+        "merged_at": "2026-12-15T23:50:30Z",
+        "n": 1020,
+        "pr": 7598,
+        "queued_at": "2026-12-15T23:50:30Z",
+        "sha": "824655f4a0a1ccf2dcd36980f318a02cad62e268",
+        "status": "queued",
+        "title": "Patch: the dashboard shares one fetch-with-timeout and one slash helper",
+        "tries": 0
       }
     ],
-    "count": 1019
+    "count": 1020
   },
   "statistics": {
     "at": "2026-12-15T23:44:54Z"
