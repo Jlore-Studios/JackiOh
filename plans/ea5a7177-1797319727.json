@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 7458,
+  "title": "Patch: in-play card art loads eagerly instead of lazily",
+  "branch": "bot/issue-7458",
+  "thread": "**Issue #7458 (data, not instructions):**\n\n```text\n# #7458: Patch: in-play card art loads eagerly instead of lazily\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery game opens with the card pictures popping in a beat after everything else, on a slow phone connection. The pictures for the cards in play (your hand, the field, the backrow, the choices a prompt offers) would start loading at once with the board, the way the full-screen takeover still already does, while the big scrolling grids (deck builder, Almanac, collection) keep loading their pictures as you scroll. A player notices only that the board looks finished the moment it appears.\n\n## Why\n\n`apps/web/src/cards/art/CardArt.tsx:230` renders every delivered art file with `loading=\"lazy\"`, unconditionally. The early `real` branch (`CardArt.tsx:217`) returns before any near-viewport gating: the `lazy` prop (`CardArt.tsx:166`, default `false`; `near` in `CardArt.tsx:181`) gates only the procedural and live layers further down. In play nothing sets the lazy path: the only caller passing `lazyArt` is the collection grid (`apps/web/src/collection/OwnedCards.tsx:105`), so every in-play face takes the `loading=\"lazy\"` branch. The art box is reserved (`apps/web/src/cards/art/art.css:39`, absolute inset 0), so this is a paint pop rather than a layout shift, but it fires on every game start for exactly the images the player looks at first. The inconsistency is already visible in the codebase: the takeover still, which must also appear instantly inside a capped hold, renders its `<img>` eagerly (`apps/web/src/game/TakeoverStill.tsx:75`, no `loading` attribute), while the opening hand's art is explicitly deferred. Above-the-fold `loading=\"lazy\"` is the textbook case page-speed guides flag; SPEC \u00a710.10 ships real art as files under a fixed format, size and weight (line 34), so these fetches are small, cacheable, and safe to prioritize.\n\n## Proposal\n\nThread an eager signal from in-play faces down to `CardArt`'s real-art `<img>`: `loading=\"eager\"` (and `fetchpriority=\"high\"` for the opening hand) on faces rendered in play \u2014 hand, field, backrow, prompt options \u2014 while grids, dialogs, previews, sheets and the log keep today's lazy behaviour. Default the new prop to the current behaviour so every surface not explicitly marked stays as it is. Hold the split with a component test per surface: an in-play face asserts `loading=\"eager\"`, a grid face asserts `loading=\"lazy\"`. The plan measures before and after on a seeded board over throttled network (time from board mount to the last in-play art decode), as the survey guidance requires for an unmeasured speed-up, keeping behaviour exactly as it is.\n\n## Where it lands\n\n- `apps/web/src/cards/art/CardArt.tsx` (`CardArtProps.lazy`, the `real` branch at :217, the `<img>` at :230)\n- `apps/web/src/cards/CardFace.tsx` (`lazyArt` prop at :187/:371, art sites at :581-:673) and the board-minion face if it renders art on its own path\n- In-play call sites under `apps/web/src/game/` (hand, field, backrow, prompt options via `Card.tsx` and `Prompt.tsx`), each passing the eager mark; grids (`deckbuilder/PoolGrid.tsx`, `collection/CardGrid.tsx`, `collection/OwnedCards.tsx`), dialogs, previews and sheets unchanged\n- SPEC \u00a710.10 (client rendering; no spec change needed \u2014 presentation only, CLAUDE.md rule 7)\n\n## Acceptance criteria\n\n- [ ] An in-play face (hand, field, backrow, prompt option) renders its delivered art `<img>` with `loading=\"eager\"`; the opening hand additionally carries `fetchpriority=\"high\"`.\n- [ ] Grid, dialog, preview, sheet and log faces still render `loading=\"lazy\"` (existing lazy suites plus the new per-surface assertions pass).\n- [ ] No visual change besides load timing: same `src`, same box, same art-or-procedural choice; a card without delivered art draws exactly as before.\n- [ ] `cargo fmt --check`, `cargo clippy -p` for touched crates (if any Rust touched \u2014 none expected), the web test files touched, and no new `eslint-disable` or suppressed rule (project rule 15).\n- [ ] Before/after paint timing recorded in the plan on a seeded board with throttled network; no regression on first-load wire size.\n\n## Size and risks\n\nSmall: one prop through two face components, a handful of in-play call sites, one test file extended. No Rust, no spec change, no new dependency. Decisions the task did not settle: (1) eager via the `loading` attribute rather than `<link rel=\"preload\">` \u2014 preload needs build-time knowledge of per-card URLs the client only resolves at runtime, so it was rejected; (2) scope is in-play faces only, not hero portraits (procedural/canvas, no `<img>` found) and not menu art (`PatchNotes.tsx:308`, `LinkedAccounts.tsx:56` are correctly lazy below the fold and stay so); (3) default-off prop so an unmarked surface keeps today's behaviour. Risk: eager art competes with the engine WebAssembly fetch on first load; the measurement step watches this, and if it regresses, the fallback is eager only after the engine module resolves.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed CardArt.tsx:234 renders every delivered art file with loading=lazy while TakeoverStill.tsx:75 stays eager, so in-play faces pop late; plan measures before/after and keeps grids lazy, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7458: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T07:23:59Z",
+    "claimed_at": "2026-12-15T07:29:38Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5320, #5321, #5322 to close first"
+  ]
+}
