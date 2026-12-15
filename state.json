@@ -69798,42 +69798,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-22T09:07:58Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 4486,
-        "head": "787a4851a7376d44fece5b7e83b594ef25e7ad2e",
-        "issue": 4466,
-        "merged_at": "2026-11-22T08:59:54Z",
-        "n": 445,
-        "pr": 4481,
-        "queued_at": "2026-11-22T08:59:54Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/45005388686",
-        "sha": "1a51cecb641054e727cef7b4254e6f550a999a51",
-        "started_at": "2026-11-22T09:00:02Z",
-        "status": "done",
-        "title": "Patch: the shadow-ban sweep plays each swept card Radiant too",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-3",
           "tier": "strong"
         },
@@ -73311,7 +73275,9 @@
           "provider": "muse-2"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-15T03:12:55Z",
         "every": 5,
+        "findings": 0,
         "head": "175ca978ebf15d095c98da0e5e2a53751bc11795",
         "issue": 7355,
         "merged_at": "2026-12-15T03:03:55Z",
@@ -73324,12 +73290,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:8712d1f7-1797303934",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49452307992",
         "sha": "d4648f48288a47dd86ece0741ae3d223970dc910",
         "started_at": "2026-12-15T03:06:29Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the corpus replay proves it uses the pinned Glitch boards",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 945
