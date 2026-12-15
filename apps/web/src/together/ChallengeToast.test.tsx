@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LEAN_NEWEST } from "@jackioh/shared";
 
 import { PLAY_LEAN_SET_KEY, readPlayLean } from "../game/LeanNewest.tsx";
-import { getDecks } from "../net/api.ts";
+import { ApiRequestError, getDecks } from "../net/api.ts";
 import { guardLeaving } from "../net/navigate.ts";
 import { forgetRoomLink, readRoomLink } from "../net/roomLink.ts";
 import type { Challenge, PlayerRef } from "../net/social.ts";
@@ -316,6 +316,78 @@ describe("B57 the challenge toast", () => {
       render(<ChallengeToast />);
       expect(await screen.findByTestId(challengeToastTestid.lobby, undefined, SOON)).toBeInTheDocument();
       expect(screen.queryByTestId(challengeToastTestid.accept)).toBeNull();
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R1831000 a failed decks read says so, with no deck picker or Accept, and Open in lobby stays",
+    async () => {
+      signIn("tok-toast");
+      serve({ incoming: [INCOMING], outgoing: [] }, (call) =>
+        call.method === "GET" && call.path === "/api/decks" ? refusal(500, "internal", "The decks are out of reach.") : undefined,
+      );
+      render(<ChallengeToast />);
+      const notice = await screen.findByTestId(challengeToastTestid.decksFailed, undefined, SOON);
+      expect(notice).toHaveTextContent(/^Your decks could not be loaded: /);
+      expect(screen.getByTestId(challengeToastTestid.decksRetry)).toBeEnabled();
+      expect(screen.queryByTestId(challengeToastTestid.deck)).toBeNull();
+      expect(screen.queryByTestId(challengeToastTestid.accept)).toBeNull();
+      expect(screen.getByTestId(challengeToastTestid.lobby)).toBeInTheDocument();
+    },
+    TEST_MS,
+  );
+
+  for (const [mode, label] of [
+    ["bo1", "Best of 1"],
+    ["bo3", "Conquest"],
+  ] as const) {
+    it(
+      `R1831000 Try again reads the decks again and restores the remembered ${mode === "bo3" ? "trio" : "deck"} (${label})`,
+      async () => {
+        signIn("tok-toast");
+        window.localStorage.setItem(
+          CHALLENGE_CHOICE_KEY,
+          JSON.stringify({ mode, deckId: "d-control", trioId: mode === "bo3" ? TRIO.id : null }),
+        );
+        let reads = 0;
+        const server = serve({ incoming: [{ ...INCOMING, mode }], outgoing: [] }, (call) => {
+          if (call.method !== "GET" || call.path !== "/api/decks") return undefined;
+          reads += 1;
+          return reads === 1 ? refusal(500, "internal", "The decks are out of reach.") : undefined;
+        });
+        render(<ChallengeToast />);
+        const toast = await screen.findByTestId(challengeToastTestid.toast, undefined, SOON);
+        fireEvent.click(await screen.findByTestId(challengeToastTestid.decksRetry, undefined, SOON));
+
+        const picker = await within(toast).findByTestId(challengeToastTestid.deck, undefined, SOON);
+        expect((picker as HTMLSelectElement).value).toBe(mode === "bo3" ? TRIO.id : "d-control");
+        expect(within(toast).getByTestId(challengeToastTestid.accept)).toBeInTheDocument();
+        expect(within(toast).queryByTestId(challengeToastTestid.decksFailed)).toBeNull();
+        expect(within(toast).queryByTestId(challengeToastTestid.decksRetry)).toBeNull();
+        // The same card: it was not remounted.
+        expect(screen.getByTestId(challengeToastTestid.toast)).toBe(toast);
+        expect(server.to("GET", "/api/decks")).toHaveLength(2);
+      },
+      TEST_MS,
+    );
+  }
+
+  it(
+    "R1831000 a rate-limited decks read counts the wait down",
+    async () => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+      signIn("tok-toast");
+      serve({ incoming: [INCOMING], outgoing: [] });
+      vi.mocked(getDecks).mockRejectedValue(
+        new ApiRequestError(429, { code: "rate_limited", message: "slow down", details: { retryAfterMs: 60_000 } }),
+      );
+      render(<ChallengeToast />);
+      await settle({ advance: 1 });
+      const retry = await screen.findByTestId(challengeToastTestid.decksRetry, undefined, SOON);
+      expect(retry).toBeDisabled();
+      expect(retry).toHaveTextContent(/Try again in \d+ s/);
+      expect(screen.getByTestId(challengeToastTestid.decksFailed)).toBeInTheDocument();
     },
     TEST_MS,
   );
