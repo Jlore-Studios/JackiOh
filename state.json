@@ -50842,6 +50842,8 @@
       }
     },
     "7500": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T11:01:53Z",
@@ -50855,8 +50857,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: group the Field guide and players pager counts and hold the scan\"} -->\n- Still collecting the rerun gate's terminal result; this line will be replaced by the full report on wake.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the remaining reader-facing counts read grouped, held by the grouping scan\"} -->\n- ## What changed and why\n- The last two reader-facing counts that skipped `formatNumber` now read grouped in grouping locales, and the `R711000` amount-grouping scan in the web tests now watches their names so the next raw count fails instead of shipping \u2014 the fourth fix in the `#6818` / `#7073` / `#7200` series (SPEC \u00a710.10\u2026\n- - [FieldGuide.tsx](/absolute/path/apps/web/src/tutorial/FieldGuide.tsx): `fieldGuideLabel(found, total)` wraps both counts in `formatNumber`; the button and the dialog description use it.\n- - [stats.tsx](/absolute/path/apps/web/src/routes/stats.tsx): `playersPageLabel(page)` wraps the pager in `formatNumber`; the players pager renders through it.\n- - Triage finds from the widened scan, grouped the same way: `cosmeticSlotOutcome` token bars ([shop.ts](/absolute/path/apps/web/src/shop/shop.ts)), craft points/LOC meters ([CraftEditor.tsx](/absolute/path/apps/web/src/game/craft/CraftEditor.tsx)), first-share/fatigue percents ([GamesPanel.tsx](/ab\u2026\n- - [i18n.test.ts](/absolute/path/apps/web/src/i18n/i18n.test.ts): `AMOUNT_PARAMS` gains `found`, `total`, `page`; the repo-wide scan also accepts a whole-object `grouped({...})` call (so [showcase.ts](/absolute/path/apps/web/src/stats/showcase.ts) keeps passing); probe cases cover each new name pass\u2026\n- - Grouping-locale tests: [FieldGuide.test.tsx](/absolute/path/apps/web/src/tutorial/FieldGuide.test.tsx) (`fieldGuideLabel(1200, 1200)` under zh-CN contains no `1200`) and [stats.test.tsx](/absolute/path/apps/web/src/routes/stats.test.tsx) (`playersPageLabel(1024)` under zh-CN contains no `1024`; z\u2026\n- ## How it was tested\n- - `pnpm --dir apps/web test src/i18n/i18n.test.ts src/tutorial/FieldGuide.test.tsx src/routes/stats.test.tsx`: 234/234 pass.\n- - Full changed-suite gate (`sh scripts/build-wasm.sh && pnpm exec vitest run --project web --changed origin/main` with the three excludes): 3956/3957 pass, 158/159 files; sole failure is `FriendsButton.test.tsx:207` (`TestTimeoutError` at 15 s), a file this diff does not touch.\n- - `cargo fmt --check` clean; `pnpm --dir apps/web typecheck` clean; `eslint` clean on all 8 touched files; `cargo jackioh spec check` ok (3361 rulings, 7857 proofs).\n- ## Decisions\n- - Kept pass-1 scope unchanged: `n`, `share`, `won` and other showcase/games names stay unwatched (generic or pre-grouped in a local), and deck/trio `{number}` plus card `{cost}` stay out deliberately per the issue. Rejected alternative: a blanket hold-every-numeric-param rule, which would flag cloc\u2026\n- - Extracted `fieldGuideLabel` / `playersPageLabel` helpers instead of mocking `FIELD_GUIDE` length or driving the pager 1,023 pages: the lowest-friction seam that still fails without the fix.\n- ## Findings\n- - **Blocking `checks` (FriendsButton timeout): does not hold against this code.** Five gate runs now show the identical single failure; the file imports none of the 8 changed modules (verified by grep \u2014 no FieldGuide, stats route, GamesPanel, shop, or CraftEditor imports, and the `i18n.ts` runtime \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7430 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7430/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7430,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T12:43:52Z",
         "from_run": "49524882464",
         "gates": [
           {
@@ -50978,7 +50983,14 @@
         "source": "build",
         "until": "2026-12-15T13:11:21Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-15T12:41:21Z",
+      "run_id": "pending:86aeb024-1797338592",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-15T12:43:52Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -50992,9 +51004,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T12:42:56Z",
+    "at": "2026-12-15T12:43:52Z",
     "url": "",
-    "what": "review #7499 on claude-1"
+    "what": "review #7500 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-15T12:21:16Z",
