@@ -1,0 +1,121 @@
+{
+  "seed": 818,
+  "catalogVersion": "v0.8.5",
+  "decks": [
+    [
+      "classicplus-044",
+      "felinorsvshumans-065",
+      "infiniteassault-170",
+      "meditative-088",
+      "infiniteassault-171",
+      "infiniteassault-114",
+      "stinkyscape-070",
+      "infiniteassault-080",
+      "stinkyscapeplus-079",
+      "core-012",
+      "classicplus-025",
+      "stinkyscapeplus-098",
+      "traininggrounds-023",
+      "infiniteassault-223",
+      "core-055",
+      "stinkyscape-058",
+      "stinkyscapeplus-023",
+      "meditative-006",
+      "meditative-012",
+      "infiniteassault-213",
+      "core-080",
+      "stinkyscapeplusplus-002",
+      "stinkyscape-169",
+      "infiniteassault-072",
+      "traininggrounds-042"
+    ],
+    [
+      "infiniteassault-119",
+      "classic-076",
+      "infiniteassault-201",
+      "felinorsvshumans-143",
+      "felinorsvshumans-074",
+      "stinkyscapeplus-067",
+      "classic-029",
+      "felinorsvshumans-133",
+      "stinkyscapeplus-073",
+      "stinkyscapeplus-004",
+      "core-054",
+      "infiniteassault-107",
+      "stinkyscapeplus-031",
+      "stinkyscape-136",
+      "infiniteassault-059",
+      "felinorsvshumans-088",
+      "core-042",
+      "infiniteassault-130",
+      "infiniteassault-063",
+      "meditative-041",
+      "felinorsvshumans-027",
+      "felinorsvshumans-057",
+      "meditativeplus-012",
+      "infiniteassault-220",
+      "felinorsvshumans-165"
+    ]
+  ],
+  "start": "last-boards",
+  "lastBoards": [
+    [
+      {
+        "defId": "core-003",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscapeplusplus-003",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-031",
+        "radiant": true
+      },
+      {
+        "defId": "core-091",
+        "radiant": false
+      },
+      {
+        "defId": "meditative-085",
+        "radiant": true
+      },
+      {
+        "defId": "t-1:infiniteassault-049+stinkyscape-143",
+        "radiant": false
+      }
+    ],
+    [
+      {
+        "defId": "meditative-080",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-169",
+        "radiant": true
+      },
+      {
+        "defId": "meditativeplus-007",
+        "radiant": true
+      },
+      {
+        "defId": "meditative-073",
+        "radiant": false
+      },
+      {
+        "defId": "felinorsvshumans-186",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscapeplusplus-019",
+        "radiant": true
+      },
+      {
+        "defId": "t-1:felinorsvshumans-002+infiniteassault-094",
+        "radiant": false
+      }
+    ]
+  ],
+  "endings": true,
+  "found": "rust (fuzz, daily size 1/4) on #7350 (run 49424857389): I6 read the gameOver's wonBy as a stinkyscapeplus-079 copy in p1's library leaked; the card that won is public once it wins (R7053001), and I6 drops wonBy since #7350."
+}
