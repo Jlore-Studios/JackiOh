@@ -49517,11 +49517,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-15T08:36:46Z",
+        "at": "2026-12-15T08:59:05Z",
         "difficulty": "hard",
         "provider": "claude-4",
-        "tier": "medium",
-        "why": "Rule 2 (The AI): the change extends `trigger_prices` and `spawned_trigger_probe` in `crates/ai/src/evaluate.rs`, which is the AI's evaluation, so it is rated hard."
+        "tier": "strong",
+        "why": "Rule 2 (The AI): it extends trigger_prices, spawned_trigger_probe and the backrow material reader in crates/ai/src/evaluate.rs, the AI's evaluation"
       },
       "failures": 0,
       "forced": false,
