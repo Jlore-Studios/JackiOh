@@ -49464,7 +49464,7 @@
       "taken_asks": []
     },
     "7471": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-15T08:59:05Z",
@@ -49501,25 +49501,24 @@
         "reason": "planned on opus",
         "trail": "ced_trap|fn turn_hook|fn hook_prices|fn staged_events|fn hookless\", \"path\": \"crates/ai/src/evaluate.rs\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7471/crates/ai/src/evaluate.rs\", \"offset\": 4280, \"limit\": 560}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7471/crates/ai/src/evaluate.rs\", \"offset\": 480, \"limit\": 340}\n- Grep: {\"pattern\": \"trigger_price\\\\(|turn_hook_price\\\\(|activation_price\\\\(|death_price\\\\(|stay_firings\\\\(\", \"path\": \"crates/ai/src\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7471/crates/cards/src/scripts/stinkyscape/c023_warp_disruptor.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7471/crates/ai/src/evaluate.rs\", \"offset\": 3540, \"limit\": 300}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7471/crates/ai/src/evaluate.rs\", \"offset\": 1960, \"limit\": 110}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7471/crates/ai/src/evaluate.rs\", \"offset\": 1020, \"limit\": 60}\n- Bash: {\"command\": \"wc -l crates/ai/tests/ai/triggers.rs; grep -n \\\"fn \\\\|^const\\\\|^use\\\\|^mod\\\\|R[0-9]\\\" crates/ai/tests/ai/triggers.rs | head -120\", \"description\": \"Survey trigger test file structure\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7471/crates/ai/tests/ai/triggers.rs\"}\n- Grep: {\"pattern\": \"trigger:|AI_TRIGGER_PROBE|R5247000|R4319000\", \"path\": \"crates/ai/src/config.rs\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7471/crates/ai/src/config.rs\", \"offset\": 1636, \"limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7471/crates/ai/src/config.rs\", \"offset\": 2290, \"limit\": 25}\n- Grep: {\"pattern\": \"fn dormant_worth|fn slumber_worth|fn readable_by|fn active_units_of|fn spawn_hand_card|fn spawn_hand_unit|fn is_trap_type|fn is_standing_unit\", \"path\": \"crates\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7471/crates/ai/src/evaluate.rs\", \"offset\": 105, \"limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7471/crates/ai/src/evaluate.rs\", \"offset\": 1725, \"limit\": 70}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7471/crates/ai/src/evaluate.rs\", \"offset\": 3060, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7471/crates/engine/src/zones.rs\", \"offset\": 1600, \"limit\": 55}\n- Bash: {\"command\": \"grep -n \\\"pub enum CardType\\\" -A 14 crates/engine/src/*.rs crates/engine/src/**/*.rs 2>/dev/null | head -20; grep -n \\\"pub fn is_trap_type\\\" -A 8 crates/engine/src/traps.rs; grep -n \\\"fn\u2026\n- Bash: {\"command\": \"grep -rn \\\"pub fn unit_view\\\\b\\\\|pub fn unit_view(\\\" crates/engine/src | head; grep -rn \\\"pub fn face_of\\\\|fn face_of(\\\" crates/ai/src crates/engine/src | head -3; grep -n \\\"fn script_of\u2026\n- Bash: {\"command\": \"sed -n 60,100p crates/engine/src/layers.rs; sed -n 590,610p crates/engine/src/layers.rs; grep -rn \\\"pub fn script_of\\\" crates/engine/src | head -3\", \"description\": \"Read face_of and unit\u2026\n- Bash: {\"command\": \"cat spec/rulings/R4319000.md | head -40; ls spec/rulings/R5247* spec/rulings/R7319* spec/rulings/R7322* 2>/dev/null\", \"description\": \"Read screen ruling and list related rulings\"}\n- Bash: {\"command\": \"cat spec/rulings/R5247000.md; grep -n \\\"screen\\\\|arena --set improve-dev\\\\|control\\\" training/improve.md | head -40\", \"description\": \"Read R5247000 and improve.md screen notes\"}\n- Bash: {\"command\": \"sed -n 1,12p spec/rulings/R7322000.md | cut -c1-600; echo ----; ls spec/pending | head; echo; grep -n \\\"Adding a ruling\\\" -A 30 spec/README.md | head -50\", \"description\": \"Check a siblin\u2026\n- Bash: {\"command\": \"wc -c spec/rulings/R5247000.md; awk 'f>=2{print} /^---$/{f++}' spec/rulings/R5247000.md | wc -c; grep -c \\\"R5247000\\\" crates/tools/ruling-notes-unrewritten.txt; ls spec/rulings/R7471* 2>\u2026\n- Bash: {\"command\": \"sed -n 54,100p training/improve.md\", \"description\": \"Read the screen procedure in improve.md\"}\n- Bash: {\"command\": \"grep -n \\\"R5247000\\\\|trigger_prices\\\\|trigger prices\\\" crates/ai/README.md docs/*.md training/*.md spec/09*/*.md spec/09*.md 2>/dev/null | head; grep -rn \\\"trigger_prices\\\" crates --incl\u2026\n- Bash: {\"command\": \"sed -n 358,372p crates/ai/README.md; sed -n 565,580p crates/ai/src/decide.rs\", \"description\": \"Read README trigger section and decide call site\"}\n- Bash: {\"command\": \"grep -n \\\"fragment\\\" docs/issues-and-patches.md | head -20; ls patches 2>/dev/null | head; ls docs/patches 2>/dev/null | head -3\", \"description\": \"Check whether AI changes need patch fra\u2026\n- Bash: {\"command\": \"sed -n 120,135p docs/issues-and-patches.md; sed -n 176,186p docs/issues-and-patches.md\", \"description\": \"Read patch kind and claims rules\"}\n- Bash: {\"command\": \"grep -n \\\"backrow_base\\\" crates/ai/src/*.rs | head; grep -n \\\"fn card_type_of_face\\\\|pub fn face_type_of\\\" -r crates/engine/src | head -3\", \"description\": \"Find other backrow card value \u2026\n- Bash: {\"command\": \"grep -n \\\"comments check\\\" -A 6 crates/tools/README.md | head -20\", \"description\": \"Look up what comments check enforces\"}\n- Bash: {\"command\": \"grep -n \\\"ai\\\" crates/tools/comment-density.json | head -10; head -c 600 crates/tools/comment-density.json\", \"description\": \"Check comment-density ceilings for the AI crate\"}\n- Bash: {\"command\": \"sed -n 1,40p crates/tools/src/comments.rs | grep -v \\\"^use\\\" | head -40\", \"description\": \"Read how comment density is measured\"}\n- Bash: {\"command\": \"ls crates/ai/tests/ | head; grep -n \\\"mod triggers\\\\|mod support\\\" crates/ai/tests/ai/main.rs 2>/dev/null; grep -n \\\"\\\\[\\\\[test\\\\]\\\\]\\\" -A 3 crates/ai/Cargo.toml | head\", \"description\": \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7471/.bot-plan.md\", \"content\": \"## Goal\\n\\nTwo corrections to the issue. First, writing a price entry is not enough. The backrow walk in `material` (`\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI): it extends trigger_prices, spawned_trigger_probe and the backrow material reader in crates/ai/src/evaluate.rs, the AI's evaluation\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-4",
-      "owner_since": "2026-12-15T08:33:48Z",
-      "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-6",
+      "owner_since": "2026-12-15T11:09:18Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-15T08:59:08Z",
       "planned_by": "`claude-4` (claude, `opus`, strong)",
       "planned_by_id": "claude-4",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-4",
+      "provider": "claude-6",
       "queued_at": "2026-12-15T08:30:56Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49500469276",
+      "run_id": "pending:becdafb9-1797332910",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T08:45:02Z",
+      "started_at": "2026-12-15T11:09:18Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -50362,9 +50361,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T11:08:15Z",
+    "at": "2026-12-15T11:09:18Z",
     "url": "",
-    "what": "review #7488 on claude-4"
+    "what": "build #7471 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-15T10:49:27Z",
