@@ -26,6 +26,7 @@ import { DRAW_TEXT } from "../game/DrawOffer.tsx";
 import { MODE_TEXT, RADIANT_MODE_TEXT, modeText } from "../game/modeText.ts";
 import { BOARD_NAMES_OPTIONS } from "../settings/controls.tsx";
 import { SETTINGS_SLOTS } from "../settings/slots.ts";
+import { STALE_CATALOG_KEPT_MESSAGE, STALE_CATALOG_MESSAGE } from "../game/deckbuilder/sync.ts";
 import { assaultContent } from "../wasm/index.ts";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import chineseJson from "../../../../crates/cards/chinese.json";
@@ -457,6 +458,8 @@ describe("R711000 internationalisation and reader language", () => {
     for (const option of BOARD_NAMES_OPTIONS) fed.push({ table: "boardNames", value: option.label });
     for (const label of Object.values(LINE_LABELS)) fed.push({ table: "LINE_LABELS", value: label });
     fed.push({ table: "CardList", value: DEFAULT_ORDER });
+    // The workshop's stale-catalog banner (R7340000) reaches `t()` through these two constants.
+    for (const value of [STALE_CATALOG_MESSAGE, STALE_CATALOG_KEPT_MESSAGE]) fed.push({ table: "sync.ts", value });
     // The Infinite Assault's content (`crates/run/src/assault.json`) reaches `t()` only as variables: the ladder's,
     // briefing's and fight's enemy (a Commander level's is the Commander's name), each doctrine's name and line.
     const assault = assaultContent();
