@@ -48464,6 +48464,13 @@
         "sha": "f1ab0c8dc22274bccb86c3aafdda809b3cfc884f",
         "tiers": {}
       }
+    },
+    "7449": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-15T05:06:26Z",
+      "issue": 7419,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
