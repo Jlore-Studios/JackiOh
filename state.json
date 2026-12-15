@@ -46862,7 +46862,8 @@
     "7419": {
       "owner": "muse-4",
       "owner_since": "2026-12-15T02:53:43Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7420": {
       "owner": "muse-4",
@@ -73318,13 +73319,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-18T00:02:19Z",
-        "number": 4139,
-        "title": "Patch: the phone hand fan keeps a finger-wide strip per card past seven cards",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-20T23:04:02Z",
         "number": 4338,
         "title": "Patch: the AI's static attack valuation counts collateral damage and kills from sweeping attacks",
@@ -74719,6 +74713,13 @@
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T02:53:57Z",
+        "number": 7419,
+        "title": "Patch: drop the WebAssembly bindings nothing calls",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
