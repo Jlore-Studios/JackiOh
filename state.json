@@ -75152,13 +75152,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T09:15:27Z",
-        "number": 6193,
-        "title": "Patch: Cast on Discard shares the GIGA-aware room check",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T08:22:35Z",
         "number": 6185,
         "title": "Patch: deck and trio saves refuse a write based on a stale copy",
@@ -76550,15 +76543,17 @@
         "title": "Patch: screen the AI's finalist node reserve on the improve-dev set",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T06:47:29Z",
+        "number": 7454,
+        "reason": "The missing-test claim is wrong: every_catalog_note_is_read_by_the_radiant_stats_test already exists at crates/tools/tests/acceptance.rs:5592 on origin/main",
+        "title": "Patch: hold the \u00a78 note list the Radiant cross-tests read to the spec/08-catalog folder",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-27T20:35:36Z",
-        "number": 5168,
-        "title": "Patch: a unit in Defense Position stays on its side while it shakes, pulses or takes a buff",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-27T20:54:13Z",
         "number": 5157,
@@ -77752,6 +77747,13 @@
         "number": 4730,
         "title": "Patch: a banned account's open queue tickets pair with no one",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T06:47:29Z",
+        "number": 7454,
+        "reason": "The missing-test claim is wrong: every_catalog_note_is_read_by_the_radiant_stats_test already exists at crates/tools/tests/acceptance.rs:5592 on origin/main",
+        "title": "Patch: hold the \u00a78 note list the Radiant cross-tests read to the spec/08-catalog folder",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": null,
