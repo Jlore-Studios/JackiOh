@@ -79200,7 +79200,7 @@
         "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": null,
+    "idle_since": "2026-12-15T09:56:35Z",
     "last_area": "client",
     "last_run": "2026-12-15T09:17:27Z",
     "provider": null,
