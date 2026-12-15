@@ -45,16 +45,14 @@ import {
 } from "./i18n.ts";
 import LanguageButton from "./LanguageButton.tsx";
 import zhCN from "./zh-CN.json";
+import { files } from "../test/sourceFiles.ts";
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 /** Every non-test source under `dir`: no `*.test.ts(x)`, no `test/` folder, no `wire/generated/`. */
 function sources(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return name === "test" || relative(SRC, path) === join("wire", "generated") ? [] : sources(path);
-    return /\.(ts|tsx)$/u.test(name) && !/\.test\.tsx?$/u.test(name) ? [path] : [];
-  });
+  const options = { excludeTests: true, excludeWireGenerated: true };
+  return files(dir, ".ts", options).concat(files(dir, ".tsx", options));
 }
 
 function literals(node: ts.Expression): (ts.StringLiteral | ts.NoSubstitutionTemplateLiteral)[] {

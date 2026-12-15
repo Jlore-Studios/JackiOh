@@ -125,12 +125,8 @@ const RULES_ONLY_ROWS: Readonly<Record<TableSection, readonly string[]>> = {
     "Hand aura",
     "When they meet",
     "Cast from the deck",
-    // R5865010: Vainglorious's, a held set with no card yet; its first card that prints the term brings it.
-    "Cast on Discard",
   ],
   "§6.3": [
-    // R5865020: Vainglorious's, a held set with no card yet; its first card that prints the term brings it.
-    "Heroic",
     "Summon",
     "Destroy",
     "Sacrifice",
@@ -304,6 +300,8 @@ const TRIGGERS: readonly TriggerTermId[] = [
   "Evolves when",
   // R5236030: Felinors vs Humans' Endless Evolve, §6.2's.
   "Endless Evolve",
+  // R5865551: Vainglorious's Cast on Discard (R5865010).
+  "Cast on Discard",
 ];
 
 /** R512: §6.1's statuses that are not keyword kinds. */
@@ -350,6 +348,8 @@ const VERBS_6_3: readonly VerbTermId[] = [
   "Replenish",
   // R4751000: Overload (X) is the printed name of the next-turn mana loss (§6.3).
   "Overload",
+  // R5865551: Vainglorious's Heroic (R5865020), its Mighty play's label an alias.
+  "Heroic",
 ];
 
 /**
@@ -872,6 +872,8 @@ describe("B11: GLOSSARY and KEYWORD_MARK", () => {
       Replenish: ["replenish"],
       // R4593011: the Infinite Assault's #206 Thought Accelerator prints "Your Dormant Units awaken." (§8.13).
       Awaken: ["awaken", "awakens"],
+      // R5865551: a Heroic card labels its dearer version "Mighty (+N):", which bolds as Heroic.
+      Heroic: ["Mighty"],
     };
     for (const [key, entry] of Object.entries(GLOSSARY)) {
       expect(entry.aliases, key).toEqual(printed[key as GlossaryTermId] ?? []);
@@ -1168,6 +1170,23 @@ describe("R910000: a trigger or verb bolds wherever a card uses it, in every cas
     expect(termsIn("The first Unit you stack onto this is fused into it.")).toEqual(["Fuse"]);
     // The §6.3 rows kept rules-only stay plain, as Hearthstone prints them.
     expect(termsIn("Summon a Unit. Draw 2. Discard 1. Destroy a Trap. Deal 3 damage.")).toEqual([]);
+  });
+});
+
+describe("R5865551: Heroic and Cast on Discard are terms, and Heroic Power is no Heroic", () => {
+  it("R5865551 Heroic bolds with its Mighty label, Cast on Discard bolds, and #98 Heroic Power's name stays plain", () => {
+    expect(GLOSSARY.Heroic.section).toBe("§6.3");
+    expect(GLOSSARY.Heroic.aliases).toEqual(["Mighty"]);
+    expect(GLOSSARY["Cast on Discard"].section).toBe("§6.2");
+    expect(termsOf("Heroic\nMighty (+2): Draw 2.")).toEqual([
+      { text: "Heroic", term: "Heroic" },
+      { text: "Mighty", term: "Heroic" },
+    ]);
+    expect(termsOf("Cast on Discard: Draw 4.")).toEqual([{ text: "Cast on Discard:", term: "Cast on Discard" }]);
+    expect(termsIn("Heroic Power")).toEqual([]);
+    expect(termsIn("Add a random Heroic card and a Heroic Power to your hand.")).toEqual(["Heroic"]);
+    // Cast on draw keeps its own term beside the new one.
+    expect(termsIn("Cast on draw. Cast on Discard.")).toEqual(["Cast on draw", "Cast on Discard"]);
   });
 });
 

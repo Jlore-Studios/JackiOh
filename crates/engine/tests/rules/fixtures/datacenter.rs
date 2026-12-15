@@ -169,6 +169,7 @@ fn guard_script() -> Script {
                 cap: Some(GUARD_CAP),
                 divisor: None,
                 guards_self: None,
+                self_only: None,
             }]
         })),
         ..Script::default()

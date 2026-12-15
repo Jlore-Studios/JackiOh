@@ -78,11 +78,15 @@ mod r5680000_r5677000_the_set_held_then_shipped {
     }
 
     #[test]
-    fn r5680000_its_row_ends_the_table_and_it_follows_felinors_vs_humans_in_the_catalog_order() {
-        assert_eq!(SET_TABLE.last().map(|row| row.set), Some(SPP));
+    fn r5680000_its_row_comes_just_before_vainglorious_and_after_felinors_vs_humans() {
+        let rows: Vec<SetName> = SET_TABLE.iter().map(|row| row.set).collect();
+        assert_eq!(rows[rows.len() - 2..], [SPP, SetName::Vainglorious]);
         let at = |set: SetName| CATALOG_SETS.iter().position(|listed| *listed == set);
         assert_eq!(at(SPP), at(SetName::FelinorsVsHumans).map(|place| place + 1));
-        assert_eq!(CATALOG_SETS.last(), Some(&SPP));
+        assert_eq!(
+            CATALOG_SETS[CATALOG_SETS.len() - 2..],
+            [SPP, SetName::Vainglorious]
+        );
     }
 
     #[test]

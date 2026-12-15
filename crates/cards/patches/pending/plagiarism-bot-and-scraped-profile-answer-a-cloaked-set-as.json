@@ -1,0 +1,29 @@
+{
+  "title": "Patch: Plagiarism Bot and Scraped Profile answer a Cloaked set as the Trap it was set as",
+  "sources": "issue #7249",
+  "notes": "Issue #7249: Plagiarism Bot copied a Spell set face-down and Scraped Profile sprang on a face-down Cloaked set, typing each play off its printed definition. Both now type the play with played_type_of, as Backdoor already does; the replaced scripts are kept for replays, and a source scan refuses the definition read in any live play listener. The kept scripts take both cards over COMPLICATED_CODE_LINES, so every shipped reader of the complexity lists plays differently (R2173001); the fragment claims those readers.",
+  "player": {
+    "title": "Hidden sets stay hidden from Scrapers",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "Plagiarism Bot and Scraped Profile no longer answer a card set face-down: a Cloaked set counts as the Trap it was set as."
+    ]
+  },
+  "cards": [],
+  "plays": [
+    "classicplus-031",
+    "classicplus-043",
+    "felinorsvshumans-114",
+    "meditative-059",
+    "stinkyscape-109",
+    "stinkyscape-111",
+    "stinkyscapeplus-005",
+    "stinkyscapeplus-006",
+    "stinkyscapeplus-017",
+    "stinkyscapeplus-018",
+    "stinkyscapeplusplus-042"
+  ]
+}

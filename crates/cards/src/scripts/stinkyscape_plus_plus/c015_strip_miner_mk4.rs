@@ -1,6 +1,5 @@
 //! SPEC §8.15 S++ #15 Strip Miner mk4 (R5236020, R1852000, R384, R5382003, R5680002, R5680001, R6510000,
-//! R7203003).
-//! Gain `resources` Resources at its net luck.
+//! R7203003, R7203011, R767000). Gain `resources` Resources at its net luck.
 
 use jackioh_engine::effects::{GainResourcesArgs, gain_lucky_resources};
 use jackioh_engine::prelude::*;
@@ -9,7 +8,7 @@ pub const ID: &str = "stinkyscapeplusplus-015";
 
 const USES: i32 = 1;
 
-fn miner(radiant: bool) -> Script {
+fn miner(radiant: bool, repeats: bool) -> Script {
     let label = if radiant {
         "Gain random Radiant Stinkyscape Resources"
     } else {
@@ -28,6 +27,7 @@ fn miner(radiant: bool) -> Script {
             vec![gain_lucky_resources(GainResourcesArgs {
                 count: param(&*ctx, "resources"),
                 radiant: radiant.then_some(true),
+                repeats: repeats.then_some(true),
                 ..GainResourcesArgs::default()
             })]
         }),
@@ -40,8 +40,15 @@ fn miner(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: miner(false),
-        radiant: miner(true),
+        base: miner(false, true),
+        radiant: miner(true, true),
+    }
+}
+
+pub fn script_before_7203() -> CardScripts {
+    CardScripts {
+        base: miner(false, false),
+        radiant: miner(true, false),
     }
 }
 
@@ -49,7 +56,7 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-    use super::ID;
+    use super::{ID, script_before_7203};
 
     const WATER: &str = "stinkyscapeplusplus-t-water";
     const HEAVY_WATER: &str = "stinkyscapeplusplus-t-heavy-water";
@@ -169,6 +176,29 @@ mod tests {
             assert!(crate::card_def(ID).tags.contains(&Tag::Miner));
             let miners = crate::query::pool_ids(&crate::query::miners());
             assert!(miners.contains(&ID.to_string()), "{miners:?}");
+        }
+
+        #[test]
+        fn r7203011_one_use_can_gain_the_same_resource_twice() {
+            let repeated = (0..4 * SEEDS).any(|n| {
+                let mut s = board(&format!("spp-015-repeat-{n}"), false);
+                s.activate(ID, json!({}));
+                let ids: Vec<String> = gained(&s).into_iter().map(|card| card.def_id).collect();
+                (1..ids.len()).any(|at| ids[..at].contains(&ids[at]))
+            });
+            assert!(repeated, "some seed repeats a Resource within one use");
+        }
+
+        #[test]
+        fn r767000_the_kept_script_keeps_one_uses_resources_distinct() {
+            crate::under_kept(ID, script_before_7203(), || {
+                for n in 0..SEEDS {
+                    let mut s = board(&format!("spp-015-kept-{n}"), false);
+                    s.activate(ID, json!({}));
+                    let ids: Vec<String> = gained(&s).into_iter().map(|card| card.def_id).collect();
+                    assert!((1..ids.len()).all(|at| !ids[..at].contains(&ids[at])), "{ids:?}");
+                }
+            });
         }
     }
 

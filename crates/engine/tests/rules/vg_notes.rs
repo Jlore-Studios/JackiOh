@@ -1,5 +1,4 @@
-//! Vainglorious note tracking (B10) on `vg-notes-` fixtures: plays a card tracks on itself, its newest kept,
-//! shown on its unit and spent all at once (R5865314; VG #54 Viola, #54.1, #54.2 Power Ballad).
+//! VG tracked notes (B10, R5865314).
 
 use jackioh_engine::effects::{self, TrackPlayArgs, tracked_plays_of};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -8,11 +7,8 @@ use jackioh_engine::zones::active_units_of;
 
 use crate::rules::fixtures::harness::{Bench, both, setup_catalog};
 
-/// (0) 1/9 Unit: the card tracking notes.
 const VIOLA: &str = "vg-notes-viola";
-/// (0) Spell with no text.
 const NOTE: &str = "vg-notes-note";
-/// (0) 1/1 vanilla Unit.
 const PAWN: &str = "vg-notes-pawn";
 
 const KEEP: i32 = 3;

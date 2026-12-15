@@ -1,5 +1,4 @@
-//! Vainglorious DC Glitch pieces (B11) on `vg-glitch-` fixtures: a hero immune through two of its player's
-//! turns and losing the game (R5865305), and a percentage roll with Lucky (R5865306).
+//! VG DC Glitch (B11, R5865305, R5865306).
 
 use jackioh_engine::effects::{self, LoseGameArgs, MakeHeroImmuneArgs, PlayerSpec};
 use jackioh_engine::rng::Rng;
@@ -8,7 +7,6 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{Bench, both, setup_catalog};
 
-/// (0) 1/1 vanilla Unit, so each side has a play and no turn auto-ends.
 const PAWN: &str = "vg-glitch-pawn";
 
 const MANA: i32 = 10;
@@ -134,7 +132,7 @@ mod r5865305_immune_through_the_opponents_next_two_turns_and_losing {
     fn r5865305_losing_the_game_makes_the_opponent_the_winner() {
         let mut s = board("vg-glitch-lose");
         run(&mut s, effects::lose_game(LoseGameArgs::default()), P1);
-        let result = s.state().result.clone().expect("the game is over");
+        let result = s.state().result.expect("the game is over");
         assert_eq!(result.winner, Winner::from(P2));
     }
 }

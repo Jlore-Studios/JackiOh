@@ -19,6 +19,8 @@ const WALL: &str = "vg-attacks-wall";
 const ATTACK: i32 = 3;
 const RAMP_ATTACKS: i32 = 3;
 const RAMP_PERCENT: i32 = 15;
+/// Enough for three ramped attacks of 14 (14, 16, 18).
+const ENEMY_HEALTH: i32 = 100;
 
 fn unit(index: u32, id: &str, attack: i32, health: i32) -> CardDef {
     let face = json!({ "attack": attack, "health": health, "keywords": [], "text": id });
@@ -98,8 +100,8 @@ fn board(seed: &str, p1_field: Value, p2_field: Value) -> Scenario {
     let mut s = scenario(json!({
         "seed": seed,
         "active": "p1",
-        "p1": { "field": atk(p1_field), "hand": [], "library": [] },
-        "p2": { "field": atk(p2_field), "hand": [], "library": [] },
+        "p1": { "field": atk(p1_field), "hand": [], "library": [WALL, WALL, WALL, WALL] },
+        "p2": { "field": atk(p2_field), "hand": [], "library": [WALL, WALL, WALL, WALL] },
     }));
     for player in [P1, P2] {
         s.state_mut().players[player].auto_end_turn = Some(false);
@@ -161,6 +163,7 @@ mod r5865209_each_attack_adds_a_percent_of_the_base_attack {
     fn ramped(seed: &str, def: &str) -> Vec<i32> {
         let mut s = board(seed, json!([def]), json!([]));
         let flail = s.unit_at(P1, 1).id;
+        s.state_mut().players[P2].hero.health = ENEMY_HEALTH;
         let target = json_as(json!({ "of": "instance", "instanceId": flail }));
         run_effect(
             s.state_mut(),

@@ -212,6 +212,7 @@ fn hero_guards_of(state: &GameState, player: PlayerId) -> Vec<HeroGuard> {
                 None => Vec::new(),
             },
         )
+        .filter(|guard| guard.self_only != Some(true))
         .collect()
 }
 
@@ -256,7 +257,7 @@ pub fn unit_damage_cap(state: &GameState, unit: &CardInstance) -> Option<i32> {
             radiant: unit.radiant,
         })
         .iter()
-        .filter(|guard| guard.guards_self == Some(true))
+        .filter(|guard| guard.guards_self == Some(true) || guard.self_only == Some(true))
         .filter_map(|guard| guard.cap.map(|cap| cap.max(0)))
         .min()
     });

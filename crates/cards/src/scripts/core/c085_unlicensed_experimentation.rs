@@ -73,6 +73,7 @@ fn matching_permanents(
                     if !kept && is_slumbering(card) {
                         return None;
                     }
+                    // R61: field permanents, not the play (R783005).
                     if type_key(def_of(Some(&*ctx.state), &card.def_id).type_) == wanted {
                         Some(card.clone())
                     } else {

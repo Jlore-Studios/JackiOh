@@ -514,6 +514,48 @@ impl<'a> AuraTable<'a> {
     }
 }
 
+/// R1859007, R5237008, R1194000: whether `player`'s live lends or own auras could give an unlanded Unit `kind`.
+/// No `applies` and no R4508000 exception is read: both can only overstate the grant.
+pub(crate) fn player_may_grant(auras: &AuraTable<'_>, player: PlayerId, kind: KeywordKind) -> bool {
+    let state = auras.state;
+    let lent = state.players[player]
+        .mods
+        .iter()
+        .any(|modifier| match &modifier.kind {
+            ModifierKind::UnitsHaveKeyword { keyword, .. }
+            | ModifierKind::CardsHaveKeyword { keyword, .. } => {
+                keyword.kind() == kind && crate::mana::modifier_is_live(state, modifier)
+            }
+            _ => false,
+        });
+    if lent {
+        return true;
+    }
+    let own: Vec<&str> = aura_sources(state)
+        .into_iter()
+        .filter(|source| source.controller == player)
+        .map(|source| source.id.as_str())
+        .collect();
+    if own.is_empty() {
+        return false;
+    }
+    let grants = |entries: &[SourcedAura<'_>]| {
+        entries.iter().any(|sourced| {
+            own.contains(&sourced.source)
+                && sourced
+                    .entry
+                    .mod_
+                    .keywords
+                    .as_deref()
+                    .is_some_and(|keywords| has_keyword(keywords, kind))
+        })
+    };
+    match auras.entries.as_deref() {
+        Some(entries) => grants(entries),
+        None => grants(&aura_entries(state)),
+    }
+}
+
 /// §6.1: keywords are "computed as a set per unit", viewed once (§10.8); Armor (§10.4), Lucky X and
 /// Durability (R5359004) sum, so keep every entry.
 fn as_set(keywords: &[Keyword]) -> Vec<Keyword> {
@@ -572,6 +614,14 @@ fn layered_view(instance: &CardInstance, layered: Layered) -> UnitView {
         armor,
         position: layered.position,
     }
+}
+
+/// R5865966 (VG #80.5): a Unit whose Taunt works though it is Indestructible (R347, R2179000 waived).
+pub const TAUNT_WORKS_KEY: &str = "tauntWorks";
+
+/// R5865966: whether `TAUNT_WORKS_KEY` marks this Unit (R78 clears it off the field).
+pub fn taunt_works(instance: &CardInstance) -> bool {
+    instance.memory.get(TAUNT_WORKS_KEY) == Some(&serde_json::Value::Bool(true))
 }
 
 /// §10.4's attack before layer 5's floor, for KY's Constant: a delta off a −2 shown as 0 would land short.
@@ -715,9 +765,10 @@ fn compute_layers_on(
     // R46: an Indestructible unit that would have died loses Taunt this turn; R347: it never has Taunt. A
     // spent Divine Shield or Reborn is gone (§6.1, §4.5 step 4).
     let taunt_suppressed = instance.taunt_suppressed_turn == Some(state.turn)
-        || keywords
-            .iter()
-            .any(|keyword| keyword.kind() == KeywordKind::Indestructible);
+        || (!taunt_works(instance)
+            && keywords
+                .iter()
+                .any(|keyword| keyword.kind() == KeywordKind::Indestructible));
     let shield_spent = instance.divine_shield_spent == Some(true);
     let reborn_spent = instance.reborn_spent == Some(true);
     // R783013: a used Flashback is gone for good.
