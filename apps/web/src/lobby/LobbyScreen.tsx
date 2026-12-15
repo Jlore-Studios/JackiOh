@@ -28,7 +28,7 @@ import { readPlayFormat, writePlayFormat } from "../game/playFormat.ts";
 import { Icon } from "../icons/Icon.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { dropInvite } from "../inbox/invites.ts";
-import { Loading } from "../main.tsx";
+import { Loading } from "../shell/Loading.tsx";
 import { ApiRequestError, joinRoom, type ModeChoice, type QueueMode, type SavedDeck } from "../net/api.ts";
 import { joinDuosRoom } from "../net/duos.ts";
 import { MODE_LABEL } from "../net/liveGame.ts";
