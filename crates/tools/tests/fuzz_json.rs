@@ -1,4 +1,4 @@
-//! `jackioh fuzz --json` on the built binary (#6751): one seed per wave `scripts/fuzz-slice.sh` plays.
+//! `jackioh fuzz --json` on the built binary (#6751): the plain and handicap waves play one seed each, the Duos wave four.
 
 use std::process::{Command, Output};
 
@@ -6,10 +6,11 @@ use serde_json::Value;
 
 const BIN: &str = env!("CARGO_BIN_EXE_jackioh");
 
-fn play(flags: &[&str]) -> Value {
+fn play(flags: &[&str], seeds: u64) -> Value {
     let mut args = vec!["fuzz"];
     args.extend_from_slice(flags);
-    args.extend_from_slice(&["--from", "1", "--seeds", "1", "--json"]);
+    let seeds_arg = seeds.to_string();
+    args.extend_from_slice(&["--from", "1", "--seeds", &seeds_arg, "--json"]);
     let output: Output = Command::new(BIN).args(&args).output().expect("jackioh runs");
     let out = String::from_utf8_lossy(&output.stdout).into_owned();
     let err = String::from_utf8_lossy(&output.stderr).into_owned();
@@ -17,7 +18,7 @@ fn play(flags: &[&str]) -> Value {
         .unwrap_or_else(|e| panic!("stdout is not one JSON object ({e}):\n{out}\nstderr:\n{err}"));
     assert!(report.is_object(), "stdout is not an object:\n{out}");
     assert_eq!(report["from"], 1, "{out}{err}");
-    assert_eq!(report["ran"], 1, "{out}{err}");
+    assert_eq!(report["ran"], seeds, "{out}{err}");
     let failures = report["failures"]
         .as_array()
         .unwrap_or_else(|| panic!("`failures` is not an array:\n{out}{err}"));
@@ -29,7 +30,7 @@ fn play(flags: &[&str]) -> Value {
     );
     assert_eq!(
         report["passed"].as_u64(),
-        Some(1 - failures.len() as u64),
+        Some(seeds - failures.len() as u64),
         "`passed` is not ran minus the failures:\n{out}{err}"
     );
     for failure in failures {
@@ -48,15 +49,19 @@ fn play(flags: &[&str]) -> Value {
 
 #[test]
 fn fuzz_json_plain_wave_is_one_object_with_the_queues_fields() {
-    play(&[]);
+    play(&[], 1);
 }
 
 #[test]
 fn fuzz_json_handicap_wave_is_one_object_with_the_queues_fields() {
-    play(&["--handicap"]);
+    play(&["--handicap"], 1);
 }
 
 #[test]
 fn fuzz_json_duos_wave_is_one_object_with_the_queues_fields() {
-    play(&["--duos"]);
+    // Seeds 1 to 4 rotate team B through the AI team at Medium, Hard, then people (R3731002), then Easy
+    // (`duos_fuzz.rs` pins seeds 1, 2 and 4, and seed 3 as people), so a pull request plays every
+    // team-B setup through the shipped binary. The dealt-seats dimension (16 seeds) stays with the
+    // queue slice and the daily run.
+    play(&["--duos"], 4);
 }
