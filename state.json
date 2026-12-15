@@ -54064,6 +54064,13 @@
     "7586": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T22:01:50Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rule 2: it changes `AI_REPLY.reserve_steps` in `crates/ai/src/config.rs`, which sets how the AI's search splits its node budget, so it touches the AI's search."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
