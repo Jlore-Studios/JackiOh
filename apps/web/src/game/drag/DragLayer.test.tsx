@@ -6,6 +6,9 @@
 // measures (the reticle, the arrow's origin, the ghost's place), which needs boxes jsdom does
 // not lay out.
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { ActionBody, PlayerView } from "@jackioh/shared";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState, type ReactElement } from "react";
@@ -314,8 +317,31 @@ describe("#3347 a card goes home, or lands, from where its ghost is", () => {
     const home = el("drag-returning-card");
     expect(home.style.left).toBe("40px");
     expect(home.style.top).toBe("640px");
+    expect(home.style.translate).toBe("");
     expect(home.style.getPropertyValue("--return-dx")).toBe("380px");
     expect(home.style.getPropertyValue("--return-dy")).toBe("-440px");
+  });
+
+  it("#7502 the spring-home ghost keeps left/top and no inline translate", () => {
+    render(<Board />);
+    boxed(el("hand-card-h1"), 10, 600, 60, 80);
+    lift(el("hand-card-h1"));
+    expect(el("drag-ghost").style.left).toBe("");
+    moveOver([], 500, 300);
+    release(500, 300);
+    const home = el("drag-returning-card");
+    expect(home.style.left).not.toBe("");
+    expect(home.style.top).not.toBe("");
+    expect(home.style.translate).toBe("");
+  });
+
+  it("#7502 .drag-ghost sits at the origin and will-change names translate, not left/top", () => {
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "drag.css"), "utf8");
+    const rule = /\n\.drag-ghost \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule).toMatch(/left:\s*0;/);
+    expect(rule).toMatch(/top:\s*0;/);
+    expect(rule).toMatch(/will-change:\s*translate;/);
+    expect(rule).not.toMatch(/will-change:[^;]*(left|top)/);
   });
 
   it("#3347 a card played lands from its ghost's centre, not the pointer's", () => {
