@@ -49462,13 +49462,6 @@
     },
     "7486": {
       "action": "build",
-      "archived": {
-        "at": "2026-12-15T12:16:00Z",
-        "branch": "",
-        "head": "",
-        "pr": null,
-        "why": "Merge #7485 (the pull request that blends the trap, activation and trigger probes at their odds) into main. Then re-queue #7486 with `bot:build` so the guard test is built on that base."
-      },
       "asks": [],
       "died": 0,
       "difficulty_by": {
