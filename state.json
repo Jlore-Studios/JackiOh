@@ -52657,7 +52657,16 @@
       "failures": 0,
       "feedback_since": "2026-12-15T17:54:50Z",
       "issue": 7542,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "28937c7410e5c7600f8dc7a732503a8f8044181b",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
