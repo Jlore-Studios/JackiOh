@@ -48042,6 +48042,7 @@
       "run_id": "49483932578",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 965,
       "started_at": "2026-12-15T06:59:16Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -76096,9 +76097,33 @@
         "title": "Patch: every pile answers a tap with its name, count and Fatigue line",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "1827e80af6f74a116efd25bc22c63e50365004d7",
+        "issue": 7439,
+        "merged_at": "2026-12-15T10:32:10Z",
+        "n": 965,
+        "pr": 7446,
+        "queued_at": "2026-12-15T10:32:10Z",
+        "sha": "90dcf8276f9da539e1a049c0db7fa4c298faba05",
+        "status": "queued",
+        "title": "Patch: daily super run failed",
+        "tries": 0
       }
     ],
-    "count": 964
+    "count": 965
   },
   "statistics": {
     "at": "2026-12-15T10:30:29Z"
