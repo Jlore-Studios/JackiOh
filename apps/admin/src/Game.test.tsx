@@ -219,7 +219,6 @@ describe("Game", () => {
     expect(screen.getByTestId(testids.gameNext)).toBeEnabled();
   });
 
-  // State 32: the last page offers no Next, and a seat's page that answers after a switch is dropped.
   it("R6024000 the last page offers no Next, and a page answering after a seat switch is not shown", async () => {
     let answer!: (reply: { body: unknown }) => void;
     const late = new Promise<{ body: unknown }>((resolve) => {

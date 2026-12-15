@@ -221,14 +221,13 @@ describe("Live", () => {
     const [first] = screen.getAllByTestId(testids.liveMatch);
     if (first === undefined) throw new Error("a row");
     const button = within(first).getByTestId(testids.liveOpen);
-    // The pointer goes down before the click: input after the idle wait reads once.
+    // Pointer down, then click: one read after the idle wait.
     fireEvent.pointerDown(button);
     fireEvent.click(button);
     await advance(0);
     expect(fake.sent("GET", LIVE_URL)).toHaveLength(lists + 1);
     expect(screen.getByTestId(testids.game)).toHaveAttribute("data-match-id", "m-1");
     expect(fake.sent("GET", game)).toHaveLength(1);
-    // The list is gone, so that read's answer starts nothing.
     await advance(LIVE_POLL_MS * 3);
     expect(fake.sent("GET", LIVE_URL)).toHaveLength(lists + 1);
   });
