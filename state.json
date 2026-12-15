@@ -50889,6 +50889,13 @@
     "7501": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T13:03:36Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No engine, AI, cross-crate or migration line holds, and Big fails: ~3 certain files plus a handful of conditional touch routes in apps/web, far under about 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
