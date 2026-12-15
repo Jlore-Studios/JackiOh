@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 7606,
+  "title": "Patch: the fuzz triage files invariant failures under their invariant id",
+  "branch": "bot/issue-7606",
+  "thread": "**Issue #7606 (data, not instructions):**\n\n```text\n# #7606: Patch: the fuzz triage files invariant failures under their invariant id\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the daily fuzz catches a game-breaking bug, a script files it into a report-only issue so a person can triage it. Invariant failures were meant to be filed under their short invariant id (like I7), but the triage looks for a line shape the fuzz never prints, so every one is filed under a 60-character snippet of its signature instead. After the fix the daily table shows the short id, which is easier to scan and group.\n\n## Why\n\n- `scripts/failures.py` expects invariant signatures shaped `invariant: I7 ...` (its `FUZZ_INVARIANT` and the comment above it), matched against the stripped signature line of each `--- signature N/M ---` bucket.\n- The fuzz builds every signature as `[stage] <blanked message>` (`signature_of` in `crates/tools/src/fuzz.rs`), so an invariant failure's line starts with `[invariant] ` and can never match `^invariant: `.\n- Nothing in the tree prints `invariant: I...` lines: a repo-wide search finds only an unrelated struct field (`crates/shared/tests/host_fuzz.rs`) and the reader's own comment. The reader (introduced in #6158) was stale from birth; the bracket format predates it (v0.3.0-era fuzz tool).\n- The bug class is already here, in the same file: two days earlier the triage's pool-probe parsing was held to the probe's report (#6889: `pool_probe.rs` reads `PROBE_START`/`PROBE_END` out of `scripts/failures.py` and pins its report to them), and the fuzz header/signature, Duos seed, and gate merge lines all pin their parser agreement the #6850 way. `FUZZ_INVARIANT` is the last jackioh-specific expectation in `failures.py` without such a pin (the rest I checked either have one or match robustly).\n- Impact is contained, stated honestly: signatures are blanked and stable and triage keys are per-seed, so nothing mis-groups; only the human-readable suffix degrades to a 60-char blob, and the comment teaches the next reader a format that does not exist.\n\n## Proposal\n\n- Take the invariant id from the failure's `message: ` line, which the parser already collects and whose text the monitor writes with its id leading (`crates/engine/src/testkit/invariants.rs` header: messages lead with id and SPEC reference so signatures group one bug). The blanked signature cannot supply the id (`blank_numbers` erases digits, keeping only `R`/`\u00a7` refs).\n- Update `FUZZ_INVARIANT` and its comment to the real line shapes with an example.\n- Add a unit test in `crates/tools/src/fuzz.rs` mirroring the sibling reader pins: read the regex out of `scripts/failures.py` the way the pool-probe test reads its markers, plant an invariant failure, and assert the parsed key is the id.\n- Alternative considered and rejected: emit `invariant: <id>` signatures from the fuzz instead. It rewrites every invariant signature string for a datum the message line already carries, so the reader-side fix is the smaller change.\n\n## Where it lands\n\n- `scripts/failures.py` (`FUZZ_INVARIANT` and its comment; no workflow or `.github/` change)\n- `crates/tools/src/fuzz.rs` (unit test only; the binary's report output is unchanged)\n- No SPEC section, no ruling: triage tooling only.\n\n## Acceptance criteria\n\n- [ ] A planted invariant failure's triage key carries the invariant id (e.g. `I21`), not a 60-character snippet; the new test fails on `main` and passes with the fix.\n- [ ] The existing reader-pin tests still pass (`fuzz.rs` header/signature pins, `duos_fuzz.rs` seed-line pin, `gate.rs` merge-line pin, the pool-probe marker test).\n- [ ] `cargo test -p jackioh-tools` (lib tests incl. the new one) and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` are clean.\n- [ ] Nothing under `.github/`, `.harness/`, `.squishy/` or `bot/` is touched.\n\n## Size and risks\n\nSmall: about a ten-line reader/comment edit plus a ~30-line unit test; `difficulty:medium`, `priority:low` via class `checks`. Risk is cosmetic: the next daily triage table keys invariant failures by short id instead of snippet, with per-seed grouping unchanged. The merge queue, corpus, golden, and perf checks are untouched since no binary output changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: signature_of (crates/tools/src/fuzz.rs:3243) emits `[invariant] ...` so FUZZ_INVARIANT (scripts/failures.py:122) never matches, and invariant messages lead with the id (invariants.rs:759), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7606: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T23:38:47Z",
+    "claimed_at": "2026-12-15T23:40:29Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
