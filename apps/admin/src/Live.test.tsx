@@ -207,7 +207,6 @@ describe("Live", () => {
     expect(urls(fake).slice(-2)).toEqual([AWAKE_URL, LIVE_URL]);
   });
 
-  // docs/implicit-states.md DP23
   it("R4691001 idle on the list, a pointer down on a row's Open reads the list once before the game replaces it", async () => {
     const game = "/api/admin/matches/m-1?seat=p1";
     const fake = await open({

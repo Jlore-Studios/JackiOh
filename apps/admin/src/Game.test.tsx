@@ -190,7 +190,6 @@ describe("Game", () => {
     expect(fake.sent("GET", "/api/admin/replays/m-3?seat=p2&from=0")).toHaveLength(1);
   });
 
-  // docs/implicit-states.md state 32: `froms` holds each page start once, so Previous is always the one before.
   it("R6024000 Next is off while its page is out or failed, so a second press never stacks the same start and Previous takes one press", async () => {
     const first = "/api/admin/replays/m-3?seat=p1&from=0";
     const second = "/api/admin/replays/m-3?seat=p1&from=2";
@@ -219,7 +218,6 @@ describe("Game", () => {
     expect(screen.getByTestId(testids.gameNext)).toBeEnabled();
   });
 
-  // State 32: the last page offers no Next, and a seat's page that answers after a switch is dropped.
   it("R6024000 the last page offers no Next, and a page answering after a seat switch is not shown", async () => {
     let answer!: (reply: { body: unknown }) => void;
     const late = new Promise<{ body: unknown }>((resolve) => {
