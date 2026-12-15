@@ -51921,14 +51921,17 @@
     "what": "plan #7519 on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-15T14:35:32Z",
+    "at": "2026-12-15T14:49:39Z",
     "notes": [
-      "delivered review #7513 on claude-4 (run 49563067729): approved",
-      "delivered suggest on muse-3 (run 49562254272): suggested",
-      "delivered revise #7503 on claude-6 (run 49557813677): approved",
-      "started suggest on muse-3 (run 49565947211)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7501 behind #7461 (`apps/web/src/game/touchTitles.test.ts`, `apps/web/src/game/touchTitles.registry.ts`, `apps/web/src/duos/CardActions.tsx`), until 09:05 at most; #7511 behind #6835, #7276 and #7428 (`crates/tools/README.md`, `crates/engine/src/testkit/invariants.rs`), until 10:22 at most",
-      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (63 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#7517 approved itself",
+      "delivered review #7515 on claude-4 (run 49567075601): approved",
+      "delivered suggest on muse-3 (run 49565947211): suggested",
+      "started plan #7519 on muse-3 (run 49570446861)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7501 behind #7461 (`apps/web/src/game/touchTitles.test.ts`, `apps/web/src/game/touchTitles.registry.ts`, `apps/web/src/duos/CardActions.tsx`), until 09:05 at most; #7511 behind #6835, #7276 and #7428 (`crates/tools/README.md`, `crates/engine/src/testkit/invariants.rs`), until 10:22 at most; #7512 behind #7428, #7494, #7503 and #7510 (`crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md`, `crates/ai/src/decide.rs` and 1 more), until 10:55 at most",
+      "#7519: typed it Task",
+      "#7517: typed it Task",
+      "#7516: typed it Task",
+      "runner gate: started 0 of 2 waiting run(s); 2 wait for room (84 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -52632,7 +52635,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-15T14:35:32Z",
+  "loop_tick": "2026-12-15T14:49:39Z",
   "machine_disk": {
     "issue": null,
     "reading": {
