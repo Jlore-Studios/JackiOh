@@ -33,9 +33,8 @@ const PLAIN_UNIT_COST = 2;
 const COSTS: Record<string, number> = {
   [CARDS.myPawn]: 1,
   [BEAR_HONEYPOT]: 1,
-  // (6) since issue #4353, past the 4 mana a turn gives: each Float of seat 1's while he is in hand lowers
-  // it (R1563000, R4353025), so he is played once a Float has brought him within reach.
-  [CARDS.sillySilas]: 6,
+  // (4) since issue #7203, with no Float reducing it (R7203012).
+  [CARDS.sillySilas]: 4,
   [CARDS.pocketChaos]: 4,
 };
 

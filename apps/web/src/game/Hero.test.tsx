@@ -226,6 +226,57 @@ describe("#2877 the hero's status tray", () => {
     expect(screen.queryByTestId("tray-list-you")).toBeNull();
   });
 
+  it("#7301 the tray's +N list closes on an outside press, a resize, a capturing scroll and a tab away, and reopens on a second tap", () => {
+    mockLayout("desktop");
+    const onParentClick = vi.fn();
+    render(
+      <div onClick={onParentClick} data-testid="parent">
+        {withCatalog(<Hero view={trayView()} side="you" />)}
+      </div>,
+    );
+    const more = () => screen.getByTestId("tray-more-you");
+    const open = () => {
+      fireEvent.click(more());
+      return screen.getByTestId("tray-list-you");
+    };
+
+    // The chip's tap stops at the chip, so it never reaches the hero beneath.
+    fireEvent.click(more());
+    expect(onParentClick).not.toHaveBeenCalled();
+    fireEvent.click(more());
+
+    let list = open();
+    // The list is a portal into the body, and the chip names it.
+    expect(list.parentElement).toBe(document.body);
+    expect(more()).toHaveAttribute("aria-controls", list.getAttribute("id"));
+    expect(more()).toHaveAttribute("aria-expanded", "true");
+    // A press on the list itself reads on; a press elsewhere closes it.
+    fireEvent.pointerDown(list);
+    expect(screen.getByTestId("tray-list-you")).toBeInTheDocument();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByTestId("tray-list-you")).toBeNull();
+
+    open();
+    fireEvent(window, new Event("resize"));
+    expect(screen.queryByTestId("tray-list-you")).toBeNull();
+
+    open();
+    fireEvent.scroll(document.body);
+    expect(screen.queryByTestId("tray-list-you")).toBeNull();
+
+    list = open();
+    // A blur onto the list (reading it) keeps it open; a blur elsewhere closes it.
+    fireEvent.blur(more(), { relatedTarget: list });
+    expect(screen.getByTestId("tray-list-you")).toBeInTheDocument();
+    fireEvent.blur(more(), { relatedTarget: document.body });
+    expect(screen.queryByTestId("tray-list-you")).toBeNull();
+
+    open();
+    fireEvent.click(more());
+    expect(screen.queryByTestId("tray-list-you")).toBeNull();
+    expect(more()).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("#2877 modifiers-<side> is present with zero modifiers, and exactly the allowance shows no +N", () => {
     mockLayout("desktop");
     const { unmount } = render(withCatalog(<Hero view={baseView()} side="you" />));

@@ -32,6 +32,7 @@ use crate::simulate::{
     simulate,
 };
 use crate::types::{NodeCounter, StoppedBy};
+use crate::unstoppable::sure_step;
 
 struct Frame {
     state: Rc<GameState>,
@@ -80,6 +81,22 @@ fn charge_dive(branches: &mut [Branch], mut branch: usize, gap: f64, tried: usiz
             at.aside |= at.dive > dive_moves;
         }
         branch = parent;
+    }
+}
+
+/// R7233000: the lethal hint alone walks `Sure` steps (`sure_step`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Steps {
+    Any,
+    Sure,
+}
+
+impl Steps {
+    fn allow(self, before: &GameState, after: &GameState, seat: PlayerId) -> bool {
+        match self {
+            Steps::Any => true,
+            Steps::Sure => sure_step(before, after, seat),
+        }
     }
 }
 
@@ -144,6 +161,7 @@ fn wins_on(
     line: &[ActionBody],
     counter: &dyn NodeCounter,
     prices: &Prices,
+    steps: Steps,
 ) -> Option<Verdict> {
     for det in worlds {
         let mut state = det.clone();
@@ -158,6 +176,7 @@ fn wins_on(
                 None => return None,
                 Some(Err(error)) if error == UNPAID_SURCHARGE => return Some(Verdict::Unpaid),
                 Some(Err(_)) => return Some(Verdict::Dead),
+                Some(Ok(next)) if !steps.allow(&state, &next, seat) => return Some(Verdict::Dead),
                 Some(Ok(next)) => state = next,
             }
         }
@@ -297,12 +316,20 @@ fn judge(
     visited: &mut IndexSet<String>,
     counter: &dyn NodeCounter,
     prices: &Prices,
+    steps: Steps,
 ) -> Option<Verdict> {
     if let Some(result) = &next.result {
         if result.winner.player() != Some(seat) {
             return Some(Verdict::Dead);
         }
-        return wins_on(dets.get(1..).unwrap_or_default(), seat, line, counter, prices);
+        return wins_on(
+            dets.get(1..).unwrap_or_default(),
+            seat,
+            line,
+            counter,
+            prices,
+            steps,
+        );
     }
     if line.len() as i32 >= AI_SEARCH.lethal_max_depth {
         return Some(Verdict::Dead);
@@ -318,7 +345,13 @@ fn judge(
 
 /// Stage 1: depth-first in move order, with a visited set on `position_key` (R4806000). A step whose
 /// surcharge the slice cannot pay is skipped like a refused one, but the walk then ends `Cut` (R4807000).
-fn depth_first(dets: &[GameState], seat: PlayerId, counter: &dyn NodeCounter, prices: &Prices) -> Walk {
+fn depth_first(
+    dets: &[GameState],
+    seat: PlayerId,
+    counter: &dyn NodeCounter,
+    prices: &Prices,
+    steps: Steps,
+) -> Walk {
     let root = &dets[0]; // `find_lethal` rules out an empty slice.
     let mut visited: IndexSet<String> = IndexSet::new();
     visited.insert(position_key(root, seat));
@@ -339,11 +372,22 @@ fn depth_first(dets: &[GameState], seat: PlayerId, counter: &dyn NodeCounter, pr
                 unpaid |= error == UNPAID_SURCHARGE;
                 continue;
             }
+            Some(Ok(next)) if !steps.allow(&frame.state, &next, seat) => continue,
             Some(Ok(next)) => next,
         };
         let mut line: Vec<ActionBody> = frame.line.as_ref().clone();
         line.push(frame.action.clone());
-        let Some(verdict) = judge(dets, seat, &line, &next, root.turn, &mut visited, counter, prices) else {
+        let Some(verdict) = judge(
+            dets,
+            seat,
+            &line,
+            &next,
+            root.turn,
+            &mut visited,
+            counter,
+            prices,
+            steps,
+        ) else {
             return Walk::Cut;
         };
         match verdict {
@@ -419,6 +463,7 @@ fn best_first(
     near: &dyn NodeCounter,
     far: &dyn NodeCounter,
     prices: &Prices,
+    steps: Steps,
 ) -> Walk {
     let root = &dets[0]; // `find_lethal` rules out an empty slice.
     let mut visited: IndexSet<String> = IndexSet::new();
@@ -458,11 +503,22 @@ fn best_first(
                     break;
                 }
                 Some(Err(_)) => continue,
+                Some(Ok(next)) if !steps.allow(&node.state, &next, seat) => continue,
                 Some(Ok(next)) => next,
             };
             let mut line = node.line.clone();
             line.push(action);
-            let Some(verdict) = judge(dets, seat, &line, &next, root.turn, &mut visited, far, prices) else {
+            let Some(verdict) = judge(
+                dets,
+                seat,
+                &line,
+                &next,
+                root.turn,
+                &mut visited,
+                far,
+                prices,
+                steps,
+            ) else {
                 return Walk::Cut;
             };
             match verdict {
@@ -503,7 +559,17 @@ pub fn find_lethal_with_quick_nodes(
     quick_nodes: usize,
     prices: &Prices,
 ) -> Option<Vec<ActionBody>> {
-    walks(dets, seat, counter, limit, counter, limit, quick_nodes, prices)
+    walks(
+        dets,
+        seat,
+        counter,
+        limit,
+        counter,
+        limit,
+        quick_nodes,
+        prices,
+        Steps::Any,
+    )
 }
 
 /// R4788000: `find_lethal` for a decision whose allowance was scaled down (decide.rs `scaled_budget`): past
@@ -528,6 +594,7 @@ pub fn find_lethal_reaching(
         reach,
         AI_SEARCH.lethal_quick_nodes as usize,
         prices,
+        Steps::Any,
     )
 }
 
@@ -544,6 +611,7 @@ fn walks(
     reach: usize,
     quick_nodes: usize,
     prices: &Prices,
+    steps: Steps,
 ) -> Option<Vec<ActionBody>> {
     let root = dets.first()?;
     if limit == 0 || !can_lose(root, seat.opponent()) {
@@ -556,7 +624,7 @@ fn walks(
     let start = counter.used();
     let first = {
         let quick = create_sub_counter(counter, limit.min(quick_nodes));
-        depth_first(dets, seat, &quick, prices)
+        depth_first(dets, seat, &quick, prices, steps)
     };
     match first {
         Walk::Line(line) => return Some(line),
@@ -576,9 +644,9 @@ fn walks(
         let rest = create_sub_counter(counter, left);
         if reach > limit {
             let far = create_sub_counter(beyond, reach.saturating_sub(spent));
-            best_first(dets, seat, &rest, &far, prices)
+            best_first(dets, seat, &rest, &far, prices, steps)
         } else {
-            best_first(dets, seat, &rest, &rest, prices)
+            best_first(dets, seat, &rest, &rest, prices, steps)
         }
     };
     match second {
@@ -598,7 +666,7 @@ pub fn trim_lethal(
     prices: &Prices,
 ) -> Option<Vec<ActionBody>> {
     for start in (1..line.len()).rev() {
-        if wins_on(dets, seat, &line[start..], counter, prices)? == Verdict::Lethal {
+        if wins_on(dets, seat, &line[start..], counter, prices, Steps::Any)? == Verdict::Lethal {
             line.drain(..start);
             break;
         }
@@ -607,7 +675,7 @@ pub fn trim_lethal(
     while at < line.len() {
         let mut without = line.clone();
         without.remove(at);
-        match wins_on(dets, seat, &without, counter, prices) {
+        match wins_on(dets, seat, &without, counter, prices, Steps::Any) {
             None => break,
             Some(Verdict::Lethal) => {
                 line = without;
@@ -620,7 +688,7 @@ pub fn trim_lethal(
 }
 
 /// R2102000: practice AI lethal hint (SPEC §9.9): like `decide` (R185), checks that `find_lethal` wins on
-/// determinizations sampled from `redact(state, seat)` within budget.
+/// determinizations sampled from `redact(state, seat)` within budget, by sure steps alone (R7233000).
 pub fn lethal_hint(state: &GameState, seat: PlayerId, should_stop: Option<&dyn Fn() -> bool>) -> bool {
     let own_main = state.active == seat && state.phase == Phase::Main;
     if state.result.is_some() || state.pending.is_some() || !own_main {
@@ -634,7 +702,20 @@ pub fn lethal_hint(state: &GameState, seat: PlayerId, should_stop: Option<&dyn F
             .map(|_| determinize_on(&public, seat, &mut rng, DeterminizeOptions::default(), &ground))
             .collect();
         let counter = create_node_counter(LETHAL_HINT_NODES, should_stop);
-        find_lethal(&worlds, seat, &counter, LETHAL_HINT_NODES, Prices::NONE).is_some()
+        let quick = AI_SEARCH.lethal_quick_nodes as usize;
+        let nodes = LETHAL_HINT_NODES;
+        walks(
+            &worlds,
+            seat,
+            &counter,
+            nodes,
+            &counter,
+            nodes,
+            quick,
+            Prices::NONE,
+            Steps::Sure,
+        )
+        .is_some()
     }))
     .unwrap_or(false)
 }
@@ -693,7 +774,13 @@ mod tests {
         );
         assert!(
             matches!(
-                depth_first(std::slice::from_ref(&trapped), P1, &quick(), Prices::NONE),
+                depth_first(
+                    std::slice::from_ref(&trapped),
+                    P1,
+                    &quick(),
+                    Prices::NONE,
+                    Steps::Any
+                ),
                 Walk::Cut
             ),
             "a walk that skipped a step it could not pay for read as a searched tree"
@@ -706,17 +793,20 @@ mod tests {
         let line = [swing(&worlds[0])];
         assert_eq!(swing(&worlds[0]), swing(&worlds[1]));
         assert_eq!(
-            wins_on(&worlds[1..], P1, &line, &quick(), Prices::NONE),
+            wins_on(&worlds[1..], P1, &line, &quick(), Prices::NONE, Steps::Any),
             Some(Verdict::Unpaid)
         );
         let roomy = create_node_counter(AI_BUDGET.lethal_nodes, None);
         assert_eq!(
-            wins_on(&worlds[1..], P1, &line, &roomy, Prices::NONE),
+            wins_on(&worlds[1..], P1, &line, &roomy, Prices::NONE, Steps::Any),
             Some(Verdict::Dead),
             "My Pawn cancels the lethal attack"
         );
         assert!(
-            matches!(depth_first(&worlds, P1, &quick(), Prices::NONE), Walk::Cut),
+            matches!(
+                depth_first(&worlds, P1, &quick(), Prices::NONE, Steps::Any),
+                Walk::Cut
+            ),
             "a lethal the slice could not pay to prove on the other world read as a searched tree"
         );
     }
@@ -726,7 +816,7 @@ mod tests {
         let worlds = [vanilla_into(5, true), vanilla_into(5, true)];
         assert_eq!(surcharge_nodes(&worlds[0], P1, &swing(&worlds[0])), 0);
         assert!(matches!(
-            depth_first(&worlds, P1, &quick(), Prices::NONE),
+            depth_first(&worlds, P1, &quick(), Prices::NONE, Steps::Any),
             Walk::Exhausted
         ));
     }
@@ -905,7 +995,7 @@ mod tests {
         let nodes = create_node_counter(AI_BUDGET.lethal_nodes * 2, None);
         let near = create_sub_counter(&nodes, cost);
         let far = create_sub_counter(&nodes, AI_BUDGET.lethal_nodes);
-        match best_first(dets, P1, &near, &far, Prices::NONE) {
+        match best_first(dets, P1, &near, &far, Prices::NONE, Steps::Any) {
             Walk::Line(line) => {
                 assert_eq!(line.len(), 2, "{line:?}");
                 assert_eq!(
@@ -917,7 +1007,7 @@ mod tests {
         }
         let alone = create_sub_counter(&nodes, cost);
         assert!(matches!(
-            best_first(dets, P1, &alone, &alone, Prices::NONE),
+            best_first(dets, P1, &alone, &alone, Prices::NONE, Steps::Any),
             Walk::Cut
         ));
     }
@@ -937,7 +1027,17 @@ mod tests {
             let nodes = create_node_counter(limit * 4, None);
             let beyond = create_sub_counter(&nodes, limit * 2);
             let counter = create_sub_counter(&beyond, cost);
-            walks(dets, P1, &counter, limit, &beyond, reach, 0, Prices::NONE)
+            walks(
+                dets,
+                P1,
+                &counter,
+                limit,
+                &beyond,
+                reach,
+                0,
+                Prices::NONE,
+                Steps::Any,
+            )
         };
         assert_eq!(
             walk(limit),
