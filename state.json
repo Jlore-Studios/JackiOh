@@ -52789,6 +52789,8 @@
       }
     },
     "7558": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-15T16:59:38Z",
@@ -52802,8 +52804,11 @@
         "trail": "aid: Tools tests green. Now the ratchet checks and clippy; kicking off the improve-dev screen in parallel.\n- Bash: {\"command\": \"grep -n \\\"improve-dev\\\\|--set\\\" training/improve.md | head -10; cargo jackioh arena --help 2>&1 | head -30\", \"timeout\": 900000}\n- Bash: {\"command\": \"cp /home/runner/work/JackiOh/JackiOh/target/release/jackioh /tmp/jackioh-treat; echo \\\"- run3: improve-dev screen started: /tmp/jackioh-treat arena --a self --b bin:/tmp/jackioh-control \u2026\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -8; cargo jackioh spec check 2>&1 | tail -5\", \"timeout\": 900000}\n- Bash: {\"command\": \"cargo clippy -p jackioh-ai -p jackioh-tools --all-targets -- -D warnings 2>&1 | grep -E \\\"^(warning|error)\\\" -A6 | head -40; echo CLIPPY_EXIT=${PIPESTATUS[0]}\", \"timeout\": 1800000}\n- Bash: {\"command\": \"git diff analysis/jackioh_records/__init__.py analysis/README.md analysis/notebooks/ analysis/tests/test_notebooks.py\"}\n- Bash: {\"command\": \"grep -n \\\"line-length\\\\|ruff\\\" analysis/pyproject.toml; awk 'length > 120 {print FILENAME\\\": \\\"FNR\\\": \\\"length}' analysis/jackioh_records/__init__.py analysis/README.md analysis/tests/te\u2026\n- said: No line-length lint; I'll tidy the two over-long lines I introduced and make the planted pass-panic row realistic (a pass panic ends the turn, it doesn't send a pass).\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef edit(p,pairs):\\n s=open(p).read()\\n for old,new in pairs:\\n assert s.count(old)==1,(p,old)\\n s=s.replace(old,new)\\n open(p,'w').write(s)\\nedit('analysis/jackioh_re\u2026\n- Bash: {\"command\": \"grep -n \\\"def row\\\" -A14 analysis/tests/test_duos_gate.py | head -20; grep -n \\\"^from\\\\|^import\\\" analysis/tests/test_notebooks.py | head\"}\n- Bash: {\"command\": \"echo \\\"- run3: tidied analysis docstring/README, pass-panic notebook row now sends endTurn; rerunning analysis tests\\\" >> .bot-notes.md; (~/.local/bin/uv run --project analysis pytest an\u2026\n- Bash: {\"command\": \"grep -n \\\"test\\\\s*=\\\" -B3 .github/ci/rust-test.toml | grep -E \\\"name|test|\\\\[\\\" | head -40\"}\n- Bash: {\"command\": \"cargo test -p jackioh-ai --lib --test ai 2>&1 | grep -E \\\"^test .*FAILED|test result|^error|panicked at\\\" | grep -v \\\"ai-test\\\" | tail -15\", \"timeout\": 3600000}\n- Bash: {\"command\": \"tail -3 /tmp/analysis-tests.log; tail -5 /tmp/screen.log; echo \\\"- run3: ai lib (167) + ai (1507) green; analysis tests rerun done\\\" >> .bot-notes.md\"}\n- Bash: {\"command\": \"ps aux | grep -c \\\"[j]ackioh-treat arena\\\"; ls -la /tmp/screen.log; nproc\"}\n- Bash: {\"command\": \"cargo jackioh classify --base origin/main --parent-bin /tmp/jackioh-control --claims 2>&1 | tail -15\", \"timeout\": 1800000}\n- Bash: {\"command\": \"cargo jackioh patches check 2>&1 | tail -2; cargo jackioh catalog check 2>&1 | tail -2; git status --short\", \"timeout\": 900000}\n- Bash: {\"command\": \"echo \\\"- run3: classify --claims prints 'classify: Internal'; patches/catalog check ok. Running ai_slow.\\\" >> .bot-notes.md; cargo test -p jackioh-ai --test ai_slow 2>&1 | grep -E \\\"^tes\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test acceptance 2>&1 | grep -E \\\"^test .*FAILED|test result|^error\\\" | tail -5\", \"timeout\": 3600000}\n- Bash: {\"command\": \"echo \\\"- run3: ai_slow 153 ok, tools acceptance 130 ok. Waiting on improve-dev screen (/tmp/screen.log).\\\" >> .bot-notes.md; cat /tmp/screen.log | tail -5; ps aux | grep -c \\\"[j]ackioh-t\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State')\\nj=s.index('## Log')\\ns=s[:i]+'''## State\\n\\n- Run 3 (opus): ALL CODE DONE per plan. decide.rs `submitted` t\u2026\n- Bash: {\"command\": \"until ! pgrep -f \\\"jackioh-treat arena\\\" >/dev/null; do sleep 20; done; tail -30 /tmp/screen.log\", \"timeout\": 3600000}\n- said: The improve-dev screen is still running (400 paired games against the base build); everything else is done and green. Waiting for it to finish.\n- Bash: {\"command\": \"until ! pgrep -f \\\"jackioh-treat arena\\\" >/dev/null; do sleep 20; done; tail -30 /tmp/screen.log\", \"timeout\": 600000, \"run_in_background\": true}\n- Bash: {\"command\": \"cat /tmp/screen.log | tail -5; ps -o etime= -p $(pgrep -f \\\"jackioh-treat arena\\\" | head -1)\"}\n- Bash: {\"command\": \"until ! pgrep -f \\\"jackioh-treat arena\\\" >/dev/null; do sleep 15; done; echo finished\", \"timeout\": 600000}\n- Bash: {\"command\": \"ps -o etime= -p $(pgrep -f \\\"jackioh-treat arena\\\" | head -1); wc -c /tmp/screen.log\"}\n- Bash: {\"command\": \"until ! pgrep -f \\\"jackioh-treat arena\\\" >/dev/null; do sleep 15; done; echo finished; tail -30 /tmp/screen.log\", \"timeout\": 3600000, \"run_in_background\": true}\n- Bash: {\"command\": \"until ! pgrep -f \\\"jackioh-treat arena\\\" >/dev/null; do sleep 15; done; echo finished\", \"timeout\": 600000}\n- Bash: {\"command\": \"for i in $(seq 1 36); do pgrep -f \\\"jackioh-treat arena\\\" >/dev/null || break; sleep 15; done; ps -o etime= -p $(pgrep -f \\\"jackioh-treat arena\\\" | head -1) 2>/dev/null || tail -30 /tmp/\u2026\n- Bash: {\"command\": \"for i in $(seq 1 37); do pgrep -f \\\"jackioh-treat arena\\\" >/dev/null || break; sleep 15; done; ps -o etime= -p $(pgrep -f \\\"jackioh-treat arena\\\" | head -1) 2>/dev/null || tail -30 /tmp/\u2026\n- Bash: {\"command\": \"for i in $(seq 1 38); do pgrep -f \\\"jackioh-treat arena\\\" >/dev/null || break; sleep 15; done; ps -o etime=,pcpu= -p $(pgrep -f \\\"jackioh-treat arena\\\" | head -1) 2>/dev/null || tail -30\u2026\n- Bash: {\"command\": \"pkill -f \\\"until ! pgrep\\\" ; tail -40 /tmp/screen.log; wc -l /tmp/screen.log\"}\n- tool error: Exit code 144\n- Bash: {\"command\": \"tail -40 /tmp/screen.log; wc -l /tmp/screen.log\"}\n- Bash: {\"command\": \"grep -c '\\\"simPanics\\\":[1-9]' /tmp/screen.log; grep -c '\\\"fallbacks\\\":[1-9]' /tmp/screen.log; sed -i 's/^- Left: improve-dev screen running.*/- improve-dev screen DONE: 400 games, 200-20\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI's submission trial and Duos pass count record the panics they swallow\"} --> ## What changed The AI swallowed a caught panic in two places; both now record it like every other spot on its path. **1. The submission trial (`crates/ai/src/decide.rs`)\u2026"
       },
       "issue": 7512,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T19:23:20Z",
         "from_run": "49596514862",
         "gates": [
           {
@@ -52928,7 +52933,11 @@
         "source": "build",
         "until": "2026-12-15T19:51:34Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-15T19:21:34Z",
+      "run_id": "pending:66735d12-1797362546",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16920497033,
@@ -52946,6 +52955,9 @@
         "provider": "claude-8",
         "run": "49596514862"
       },
+      "started_at": "2026-12-15T19:23:20Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -52959,9 +52971,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T19:18:21Z",
+    "at": "2026-12-15T19:23:20Z",
     "url": "",
-    "what": "plan #7556 on muse-4"
+    "what": "review #7558 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-15T19:01:24Z",
