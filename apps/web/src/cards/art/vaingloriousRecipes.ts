@@ -152,6 +152,10 @@ export const VAINGLORIOUS_SCENE_CARDS: readonly (readonly [string, VgTemplate, V
   ["vainglorious-089", "field", "plain", { prop: "anvil" }], // Eternal Forge
   ["vainglorious-090", "spell", "plain", { prop: "dagger" }], // Armed and Dangerous
   ["vainglorious-091", "spell", "mythic", { prop: "crown" }], // Coronation
+  ["vainglorious-091-1", "spell", "mythic", { prop: "eye" }], // Black Cat Charm
+  ["vainglorious-091-2", "spell", "mythic", { prop: "beast" }], // Muster the Flock
+  ["vainglorious-091-3", "spell", "mythic", { prop: "bell" }], // Encore
+  ["vainglorious-091-4", "spell", "mythic", { prop: "chest" }], // Mousetrap
   ["vainglorious-092", "shop", "plain", { ...ITEM_DETAILS["Defense-Item"], prop: "shield" }], // Capacitor Plate
 
 ];
