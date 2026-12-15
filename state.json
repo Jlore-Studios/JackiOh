@@ -53981,11 +53981,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-15T21:55:29Z",
+        "at": "2026-12-15T22:10:37Z",
         "difficulty": "hard",
         "provider": "claude-3",
-        "tier": "medium",
-        "why": "Rule 1: it edits engine rules code in crates/engine/src/ (alt_play.rs, animated.rs, statuses.rs, fuse.rs), and it also touches crates/cards and crates/tools, so it's rated hard when in doubt."
+        "tier": "strong",
+        "why": "Rule 1 (engine rules): about 16 files under crates/engine/src (alt_play, fuse, statuses, play_steps, \u2026) plus crates/ai/src (rule 2), about 28 files in all"
       },
       "failures": 0,
       "forced": false,
