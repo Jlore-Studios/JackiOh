@@ -49500,7 +49500,16 @@
       "failures": 0,
       "feedback_since": "2026-12-15T23:08:21Z",
       "issue": 7595,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "fbe09483f032868d46b56d22d2e8f300ec363f96",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
