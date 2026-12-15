@@ -49421,8 +49421,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-3",
-      "owner_since": "2026-12-15T10:45:40Z",
-      "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
+      "owner_since": "2026-12-15T17:55:37Z",
+      "owner_why": "its turn came (it conflicts with `main` now), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-15T10:51:05Z",
       "planned_by": "`claude-3` (claude, `sonnet`, medium)",
@@ -49797,12 +49797,12 @@
       "forced": false,
       "interruptions": 0,
       "issue": 7485,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
-      "queued_at": "2026-12-15T12:01:07Z",
+      "queued_at": "2026-12-15T17:55:37Z",
       "run_id": "49582826727",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -49822,9 +49822,17 @@
         "provider": "claude-3",
         "run": "49582826727"
       },
+      "source": "conflict",
       "started_at": "2026-12-15T15:57:43Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "sonnet",
+        "provider": "claude-3",
+        "since": "2026-12-15T17:55:37Z",
+        "until": "2026-12-15T18:25:37Z",
+        "why": "it conflicts with `main` now"
+      },
       "votes": {
         "approvals": [
           "claude"
@@ -49844,18 +49852,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          7510,
-          7503
-        ],
-        "ends": "2026-12-15T19:05:02Z",
-        "from_run": "49582826727",
-        "head": "6ec3732e11be85abe57ca0869c234dda82c7c7f6",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-15T17:05:02Z"
       }
     },
     "7495": {
