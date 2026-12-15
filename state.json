@@ -53642,9 +53642,11 @@
         "by": "`claude` (strong)",
         "sha": "ba18c441812e7573fb738703873633309fd43f20"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T20:39:56Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-15T21:02:18Z",
         "family": "claude",
@@ -53654,6 +53656,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -40; sed -n 312,332p apps/web/src/duos/duos.css; sed -n 50,60p apps/web/src/surfaces.test.ts; sed -n 440,500p apps/web/src/surfaces.test.ts; sed -n 1,15p apps/we\u2026\n- Bash: {\"command\": \"cd apps/web/src && sed -i '320s/z-index: 70;/z-index: var(--z-toast);/' duos/duos.css && sed -i 's|\\\"duos/duos.css\\\": 12,|\\\"duos/duos.css\\\": 11,|' surfaces.test.ts && git diff --stat && \u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7569/apps/web/src/surfaces.test.ts\", \"old_string\": \" it(\\\"#2109 the board's components set none inline\\\", () => {\", \"new_string\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7569 && pnpm --dir apps/web test src/surfaces.test.ts 2>&1 | tail -15; pnpm exec eslint apps/web/src/surfaces.test.ts 2>&1 | tail; pnpm --dir apps/we\u2026\n- Bash: {\"command\": \"sed -i 's|/z-index:\\\\\\\\s\\\\*(\\\\[^;\\\\]+);/|/z-index:\\\\\\\\s*([^;\\\\\\\\s][^;]*);/|' apps/web/src/surfaces.test.ts && sed -n 489p apps/web/src/surfaces.test.ts && pnpm exec eslint apps/web/src/s\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web exec vitest run src/surfaces.test.ts 2>&1 | grep -E \\\"Tests|passed|failed\\\"; pnpm --dir apps/web typecheck 2>&1 | tail -3\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Duos card bar names its layer through the token\"} --> `.duos-card-actions` now spells its layer as `z-index: var(--z-toast);`, the same as `.trade-bar`. `--z-toast` is 70, so nothing the player sees changes. **What changed** - `apps/web/src/duos/duo\u2026"
       },
+      "interruptions": 0,
       "issue": 7569,
       "kind": "review",
       "live": "reviewing",
