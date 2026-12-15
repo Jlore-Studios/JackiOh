@@ -49772,7 +49772,7 @@
       }
     },
     "7478": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-15T09:54:20Z",
@@ -49806,10 +49806,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium, since the change is web-client only (three small files plus tests and a dictionary), with no engine, AI, migration or cross-crate change. I'll read the code before drafting the plan.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7478/apps/web/src/practice/earning.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7478/apps/web/src/routes/practice.tsx\", \"offset\": 890, \"limit\": 100}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7478/apps/web/src/practice/PracticeResult.tsx\", \"offset\": 120, \"limit\": 90}\n- Bash: {\"command\": \"cd apps/web/src && sed -n 1,118p practice/PracticeResult.tsx | grep -n \\\"Props\\\\|on[A-Z][a-zA-Z]*\\\\|earning\\\" | head -40; grep -rn \\\"PracticeResult\\\\b\\\" --include=*.tsx --include=*.ts . \u2026\n- Bash: {\"command\": \"grep -n \\\"unreachable\\\" routes/practice.test.tsx practice/*.test.* | head -20; grep -n \\\"PracticeResult\\\" routes/practice.tsx | head; grep -n \\\"earning=\\\" routes/practice.tsx; sed -n 315\u2026\n- Bash: {\"command\": \"sed -n 2734,2760p routes/practice.test.tsx; sed -n 1305,1335p routes/practice.tsx; grep -n '\\\"Try again\\\"' i18n/zh-CN.json; grep -n \\\"unreachable\\\\|refused\\\" practice/PracticeResult.test\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7478/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Factor the claim, don't duplicate it.** `apps/web/src/routes/practice.tsx:917-956` builds `settleT\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule lines 1-5 don't hold: the change is confined to apps/web (practice route, result dialog, earning text, zh-CN and tests), about 8 files, with no engine, AI, migration or cross-crate change.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-15T09:49:19Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -49822,9 +49821,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-15T09:43:46Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49511784725",
+      "run_id": "pending:6ada8ccc-1797335916",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T09:49:19Z",
+      "started_at": "2026-12-15T11:59:19Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -50500,9 +50499,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T11:54:41Z",
+    "at": "2026-12-15T11:59:19Z",
     "url": "",
-    "what": "review #7493 on muse-4"
+    "what": "build #7478 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-15T11:47:08Z",
