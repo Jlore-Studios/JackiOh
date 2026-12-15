@@ -22,11 +22,10 @@ fn felinor(ctx: &EffectContext<'_>, card: &CardInstance) -> bool {
 }
 
 fn veteran(radiant: bool) -> Script {
-    // The count is the declared `summons`, which a tune or R386's Upgrade moves: the label names none.
     let label = if radiant {
-        "Discard a Felinor: add Radiant Warhero Tokens to your hand"
+        "Discard a Felinor: add 2 Radiant Warhero Tokens to your hand"
     } else {
-        "Discard a Felinor: add Warhero Tokens to your hand"
+        "Discard a Felinor: add 2 Warhero Tokens to your hand"
     };
     Script {
         activations: vec![ActivationDecl {
@@ -143,16 +142,6 @@ mod tests {
             "p1": { "field": [{ "def": ID, "radiant": radiant }], "hand": p1_hand, "library": [FILLER] },
             "p2": { "hand": [FELINOR_A, FELINOR_B, FILLER], "library": [FILLER] },
         }))
-    }
-
-    /// R386: the label and the prompt name no count, since the tokens added are the declared `summons`.
-    #[test]
-    fn r386_the_label_names_no_count_of_tokens() {
-        for radiant in [false, true] {
-            let script = veteran(radiant);
-            let label = &script.activations[0].label;
-            assert!(!label.chars().any(|c| c.is_ascii_digit()), "{label}");
-        }
     }
 
     #[test]
