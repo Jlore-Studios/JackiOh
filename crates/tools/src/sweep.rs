@@ -125,9 +125,7 @@ fn ban_takes(set: SetName) -> bool {
     set_row(set).shadow_ban_share.is_some()
 }
 
-/// R7323000: whether `set` shipped before the shadow ban existed (Core, Classic, Classic+), whose cards no sweep,
-/// lane or person ever bans (R732000). A sweep that flags one watches it instead (`report`), so the report
-/// keeps its verdict, which the card's AI competence reads (R6823000), and `--write` takes the report.
+/// R7323000: whether the ban never takes `set` (R732000); `report` watches a flagged card of one.
 fn ban_never_takes(set: SetName) -> bool {
     matches!(set, SetName::Core | SetName::Classic | SetName::ClassicPlus)
 }
@@ -518,7 +516,6 @@ fn report(first: &[SweepResult], second: &[SweepPass2], elapsed: Option<i64>, da
         .iter()
         .map(|id| sweep_verdict(&own_of(id), second))
         .collect();
-    // R7323000: a flagged card of a set the ban never takes is watched under its flags, not banned.
     let never_banned = |id: &str| {
         jackioh_cards::CATALOG
             .get(id)
@@ -1247,9 +1244,8 @@ fn run_check(reports: &[String]) -> Result<()> {
 /// start no sweep. R6963000: when either holds, also every non-token card of `ban_sets` in `unswept` (the
 /// reports' unswept ids no later report judged) and in `unjudged` (the waiver list's unjudged ids), gated to
 /// the sets the ban takes from like the suspects: a Classic, Classic+ or Core card can never be banned
-/// (R732000), and before R7323000 a sweep of record that flagged one made `sweep --write` refuse the whole
-/// report; a flagged one is now watched (`report`), and a person sweeps those sets by dispatch. Verdict-less
-/// cards alone start no sweep either. Sorted, each once.
+/// (R732000); a person sweeps those sets by dispatch (R7323000). Verdict-less cards alone start no sweep
+/// either. Sorted, each once.
 fn due_ids(
     ai_changed: bool,
     ban: &[(&str, &str)],
@@ -1815,7 +1811,6 @@ mod tests {
         assert!(TABLE_HEAD.iter().all(|head| head.matches('|').count() == bars));
     }
 
-    // A card of a set the ban takes, since a flagged Core card is watched instead (R7323000).
     #[test]
     fn the_report_names_the_radiant_face() {
         jackioh_cards::register_all();
@@ -1888,9 +1883,7 @@ mod tests {
         assert!(table[1].contains(" | hard | base | cleared | "), "{printed}");
     }
 
-    // R7323000: a flagged card of a set the ban never takes (Core, Classic, Classic+) is written to the
-    // report's watch table under its flags, so `--write` takes the report and keeps every verdict in it; a
-    // flagged card of a set the ban takes is still banned.
+    // R7323000: a flagged Core card is watched; a flagged Meditative card is still banned.
     #[test]
     fn r7323000_a_flagged_card_of_an_earlier_set_is_watched_under_its_flags() {
         jackioh_cards::register_all();
