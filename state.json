@@ -48670,7 +48670,8 @@
     "7460": {
       "owner": "muse-2",
       "owner_since": "2026-12-15T07:24:38Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -75125,13 +75126,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T23:34:32Z",
-        "number": 6275,
-        "title": "Patch: the pool probe also rotates the shared and run suites on the daily run",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T20:40:29Z",
         "number": 6263,
         "title": "Patch: the hourly daily-games sweep reads the server's answer, so the Worker stops counting it as open forever",
@@ -76522,6 +76516,13 @@
         "at": "2026-12-15T07:24:45Z",
         "number": 7459,
         "title": "Patch: a failed saved-decks read on the challenge accept surfaces says so, with Try again",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T07:24:56Z",
+        "number": 7460,
+        "title": "Patch: the decks-read Try-agains wait out a rate limit instead of re-firing at once",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
