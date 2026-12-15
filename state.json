@@ -79386,7 +79386,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7562": {
+        "at": "2026-12-15T20:00:17Z",
+        "why": "Confirmed on main that fallbacks count as errors (sweep.rs:146) yet first_error_of returns None for them (sweep.rs:157), so fallback-only failures print seed-only while rows keep fallbacks past the cap (match_.rs:203)."
+      }
+    },
     "auto_approved": [
       "2026-12-14T19:12:01Z",
       "2026-12-14T19:12:01Z",
