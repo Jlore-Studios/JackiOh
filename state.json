@@ -45673,6 +45673,8 @@
       }
     },
     "7393": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T23:40:05Z",
@@ -45686,8 +45688,11 @@
         "trail": "- Work is complete except the spec check still compiling in the background \u2014 I'll report when its result arrives.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the deck sync waits out the server's rate-limit wait instead of retrying on a fixed timer\"} -->\n- The deck autosave now honors a 429's stated wait. `failureOf` reads `details.retryAfterMs` via the existing `retryAfterMsOf` (429 branch only), the transient failure carries it, and `scheduleRetry` waits the longer of the fixed `RETRY_MS` and the stated wait, keeping the clock-time deadline as `ret\u2026\n- How tested: `pnpm --dir apps/web exec vitest run src/game/deckbuilder/sync.test.ts` \u2014 69 passed, including 6 new R192 store tests (wait honored with nothing sent at `RETRY_MS` and landing at the wait, no-field 429, other-code 429, short wait, 503/401 carrying a wait field, edit during the wait re-a\u2026\n- Decisions the issue left open: `retryAt` lives in `SyncStatus` as a clock-time deadline rather than a remaining-ms duration, so the component's `useSecondsUntil` hook (which reads `Date.now()`) works unchanged in production where the clocks agree; the component test starts its manual clock at `Date\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7341 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7341/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7341,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T00:30:06Z",
         "from_run": "49421624629",
         "gates": [
           {
@@ -45798,7 +45803,14 @@
         "source": "build",
         "until": "2026-12-15T00:57:53Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-15T00:27:53Z",
+      "run_id": "pending:f96a1404-1797294565",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-15T00:30:06Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -45959,9 +45971,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T00:13:02Z",
+    "at": "2026-12-15T00:30:06Z",
     "url": "",
-    "what": "revise #7308 on claude-3"
+    "what": "review #7393 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-15T00:21:13Z",
