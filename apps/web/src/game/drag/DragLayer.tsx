@@ -297,8 +297,8 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
     }
 
     /**
-     * #7125: one frame's position write for the flight in progress: the ghost's `left`/`top`
-     * exactly as its render sets them (a number's `px`, unrounded), or every coordinate the arrow
+     * #7125: one frame's position write for the flight in progress: the ghost's `translate`
+     * exactly as its render sets it (`ghostTranslate`, unrounded; #7502: never `left`/`top`, which cost a layout per write), or every coordinate the arrow
      * paints, recomputed with the render's own `arrowGeometry`. Only nodes already drawn are
      * touched; a render that changes the shape re-syncs them itself.
      */
@@ -332,8 +332,7 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
       }
       const ghost = document.querySelector('[data-testid="drag-ghost"]');
       if (ghost instanceof HTMLElement) {
-        ghost.style.left = `${pointer.x}px`;
-        ghost.style.top = `${pointer.y}px`;
+        ghost.style.translate = ghostTranslate(pointer);
       }
     }
 
@@ -843,6 +842,11 @@ function sourceCard(view: PlayerView, instanceId: string): CardView | null {
   return null;
 }
 
+/** #7502: a ghost's position as the standalone `translate`, from the layer's origin (`.drag-ghost` sits at 0, 0). */
+function ghostTranslate(at: Point): string {
+  return `${at.x}px ${at.y}px`;
+}
+
 /** The ghost has no card testid, so it cannot be mistaken for the card it represents. */
 function DragGhost(props: {
   card: CardView | null;
@@ -865,7 +869,10 @@ function DragGhost(props: {
   const face = props.card === null ? null : model;
   const text = face === null ? info.text : face.text.full;
   const stats = face === null ? (info.attack === undefined || info.health === undefined ? null : { attack: info.attack, health: info.health }) : face.stats;
-  const style: CSSProperties & Record<`--${string}`, string> = { left: props.at.x, top: props.at.y };
+  // #7502: the position rides the standalone `translate` (compositor-only), apart from `transform`'s centering and tilt.
+  // The spring-home ghost keeps `left`/`top`: its `drag-return` keyframes own `translate`.
+  const style: CSSProperties & Record<`--${string}`, string> =
+    props.returning === undefined ? { translate: ghostTranslate(props.at) } : { left: props.at.x, top: props.at.y };
   if (props.tilt !== undefined) style["--drag-tilt"] = `${round(props.tilt)}deg`;
   if (props.returning !== undefined) {
     style["--return-dx"] = `${props.returning.dx}px`;

@@ -10,6 +10,8 @@ import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { QUEUE_POPULATION_POLL_SECONDS } from "@jackioh/server-config";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { API_UNREACHABLE_MESSAGE } from "../net/api.ts";
 import { over, upTo } from "../breakpoints.ts";
 import { useMarkBoardShown } from "../game/boardShown.ts";
 import { QUEUE_FORMAT_KEY, forgetQueued, readQueued, rememberQueued } from "../net/liveGame.ts";
@@ -19,7 +21,7 @@ import { clearReadCache } from "../net/readCache.ts";
 import { forgetRoomLink } from "../net/roomLink.ts";
 import { gameBannerTestid } from "../routes/GameBanner.tsx";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
-import { at, meBody, must, signIn, stubServer, type StubServer } from "../test/stubServer.ts";
+import { at, meBody, must, refusal, signIn, stubServer, type Reply, type StubServer } from "../test/stubServer.ts";
 import { friendsTestid } from "../together/testids.ts";
 import { useMenuShell } from "./context.ts";
 import { MenuShell, menuShellOn } from "./MenuShell.tsx";
@@ -346,6 +348,7 @@ describe("R3728002 the status row", () => {
       }, SLOW);
       expect(server.to("DELETE", "/api/queue")).toHaveLength(1);
       expect(readQueued()).toBeNull();
+      expect(screen.queryByTestId(menuShellTestid.queueFailed)).toBeNull();
     },
     TEST_MS,
   );
@@ -386,6 +389,7 @@ describe("R3729001 the queue banner", () => {
   afterEach(() => {
     vi.useRealTimers();
     resetVisibility();
+    resetLocaleForTests();
   });
 
   it.each([paths.play, paths.collection, paths.landing, paths.replays])(
@@ -424,7 +428,7 @@ describe("R3729001 the queue banner", () => {
     const server = stubServer((call) => {
       if (call.path === "/api/auth/me") return { status: 200, body: meBody({}) };
       if (call.method === "GET" && call.path === "/api/queue/population") return { status: 200, body: POPULATION };
-      if (call.method === "DELETE" && call.path === "/api/queue") return { status: 409, body: { code: "busy", message: "Not now." } };
+      if (call.method === "DELETE" && call.path === "/api/queue") return refusal(409, "busy", "Not now.");
       return undefined;
     });
     rememberQueued("bo3");
@@ -446,6 +450,85 @@ describe("R3729001 the queue banner", () => {
     }, SLOW);
     expect(screen.getByTestId(menuShellTestid.queue)).toBeInTheDocument();
     expect(readQueued()).toBe("bo3");
+    // The refusal is worded next to the banner, wherever the player is.
+    const failed = await screen.findByTestId(menuShellTestid.queueFailed, undefined, SLOW);
+    expect(failed).toHaveTextContent("Leaving the queue did not go through. Not now.");
+    expect(failed).toHaveAttribute("role", "alert");
+  });
+
+  it.each([
+    ["en", "Leaving the queue did not go through.", API_UNREACHABLE_MESSAGE],
+    ["zh-CN", "未能退出排队。", "无法连接 JackiOh。请检查网络连接后重试。"],
+  ] as const)(
+    "R3729001 an unreachable server on Cancel says so in %s and keeps the search",
+    async (locale, lead, reason) => {
+      signIn("tok-unreachable");
+      await setLocale(locale);
+      const server = stubServer((call) => {
+        if (call.path === "/api/auth/me") return { status: 200, body: meBody({}) };
+        if (call.method === "GET" && call.path === "/api/queue/population") return { status: 200, body: POPULATION };
+        if (call.method === "DELETE" && call.path === "/api/queue") throw new TypeError("Failed to fetch");
+        return undefined;
+      });
+      rememberQueued("bo1");
+      render(
+        <MenuShell path={paths.collection}>
+          <StatusRow />
+        </MenuShell>,
+      );
+      const banner = await screen.findByTestId(menuShellTestid.queue, undefined, SLOW);
+      fireEvent.click(within(banner).getByTestId(menuShellTestid.queueLeave));
+      const failed = await screen.findByTestId(menuShellTestid.queueFailed, undefined, SLOW);
+      expect(failed).toHaveTextContent(lead);
+      expect(failed).toHaveTextContent(reason);
+      expect(server.to("DELETE", "/api/queue")).toHaveLength(1);
+      expect(screen.getByTestId(menuShellTestid.queue)).toBeInTheDocument();
+      expect(readQueued()).toBe("bo1");
+    },
+    TEST_MS,
+  );
+
+  it("R3729001 the failure line clears on the next press, and a successful retry leaves the search", async () => {
+    signIn("tok-retry");
+    const held: { release: ((reply: Reply) => void) | null } = { release: null };
+    const server = stubServer((call) => {
+      if (call.path === "/api/auth/me") return { status: 200, body: meBody({}) };
+      if (call.method === "GET" && call.path === "/api/queue/population") return { status: 200, body: POPULATION };
+      if (call.method === "DELETE" && call.path === "/api/queue") {
+        // The first press is refused; the second is held until the test releases it.
+        if (server.to("DELETE", "/api/queue").length === 1) return refusal(409, "busy", "Not now.");
+        return new Promise<Reply>((resolve) => {
+          held.release = resolve;
+        });
+      }
+      return undefined;
+    });
+    rememberQueued("bo1");
+    render(
+      <MenuShell path={paths.landing}>
+        <StatusRow />
+      </MenuShell>,
+    );
+    const banner = await screen.findByTestId(menuShellTestid.queue, undefined, SLOW);
+    fireEvent.click(within(banner).getByTestId(menuShellTestid.queueLeave));
+    await screen.findByTestId(menuShellTestid.queueFailed, undefined, SLOW);
+
+    fireEvent.click(within(banner).getByTestId(menuShellTestid.queueLeave));
+    await waitFor(() => {
+      expect(server.to("DELETE", "/api/queue")).toHaveLength(2);
+    }, SLOW);
+    // The old line is gone while the retry is still in flight: the press cleared it.
+    expect(screen.getByTestId(menuShellTestid.queue)).toBeInTheDocument();
+    expect(screen.queryByTestId(menuShellTestid.queueFailed)).toBeNull();
+    act(() => {
+      held.release?.({ status: 200, body: { cancelled: true } });
+    });
+    await waitFor(() => {
+      expect(screen.queryByTestId(menuShellTestid.queue)).toBeNull();
+    }, SLOW);
+    expect(screen.queryByTestId(menuShellTestid.queueFailed)).toBeNull();
+    expect(server.to("DELETE", "/api/queue")).toHaveLength(2);
+    expect(readQueued()).toBeNull();
   });
 
   it("R3729001 the clock reads the time waited in m:ss, floored, never below zero", () => {

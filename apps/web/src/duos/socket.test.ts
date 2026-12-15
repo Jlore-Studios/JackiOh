@@ -854,7 +854,37 @@ describe("R6914000 co-op action sent as the socket drops", () => {
   it("R6914000 an ack clears the pending send, so a later drop sets no error", () => {
     const h = connected();
     h.client.send({ kind: "concede" });
-    h.socket().deliver({ type: "ack", nonce: "n", seq: 1 });
+    const nonce = (h.socket().frames().at(-1) as { nonce: string }).nonce;
+    h.socket().deliver({ type: "ack", nonce, seq: 1 });
+    h.socket().drop(1006);
+    expect(h.client.snapshot().error).toBeNull();
+  });
+
+  it("R6914000 an ack for the first of two rapid sends leaves the second pending, so a drop warns", () => {
+    const h = connected();
+    h.client.send({ kind: "concede" });
+    h.client.send({ kind: "concede" });
+    const [first] = h
+      .socket()
+      .frames()
+      .slice(-2)
+      .map((frame) => (frame as { nonce: string }).nonce);
+    h.socket().deliver({ type: "ack", nonce: first, seq: 1 });
+    h.socket().drop(1006);
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+    expect(h.client.snapshot().errorCode).toBe("transport");
+  });
+
+  it("R6914000 an ack for the second of two rapid sends clears the pending send, so a drop sets no error", () => {
+    const h = connected();
+    h.client.send({ kind: "concede" });
+    h.client.send({ kind: "concede" });
+    const [, second] = h
+      .socket()
+      .frames()
+      .slice(-2)
+      .map((frame) => (frame as { nonce: string }).nonce);
+    h.socket().deliver({ type: "ack", nonce: second, seq: 2 });
     h.socket().drop(1006);
     expect(h.client.snapshot().error).toBeNull();
   });

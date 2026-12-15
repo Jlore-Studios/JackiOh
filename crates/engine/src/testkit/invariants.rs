@@ -41,7 +41,8 @@
 //!      R1571000, R2975000); not for a tutorial seat (R2533000).
 //!   I14 every action `legal_actions` lists, `reduce` accepts (§10.2), I8's converse: up to `I14_ACTION_CAP`
 //!      per seat, on a copy, held to the stateless invariants (I5, I7, I10, I11, I16, I17) and to I19, I21
-//!      and I23. At setup and every `I14_GATE_STRIDE`-th state; not in Duos.
+//!      and I23. At setup and every `I14_GATE_STRIDE`-th state; in Duos on every seat's `duos_legal_actions`
+//!      through `duos_reduce`, each duel a branch changes held so, and the pools (§13.4, R7358000).
 //!   I15 each Activate ability a seat may see is `usable` exactly when listed, else carries `reason` (§10.8,
 //!      R384, R3061000).
 //!   I16 every card's record agrees with its pile (§3.2, R78, R766): `zone`, `owner` and `controller` (R747,
@@ -99,7 +100,7 @@ use crate::config::{
     BACKROW_ZONES, FATIGUE_DAMAGE, MANA_CEILING, MIN_CHOSEN_X, MIN_PLAGUE_PAYMENT, UNIT_ZONES,
 };
 use crate::damage::DamageTarget;
-use crate::duos::{DuosState, duos_view_for};
+use crate::duos::{DuosReduceResult, DuosState, duos_legal_actions, duos_view_for};
 use crate::layers::AuraTable;
 use crate::play_choices::PlayAction;
 use crate::prompts::prompt_owner_of;
@@ -112,10 +113,10 @@ use crate::testkit::played_attack::PlayedAttack;
 use crate::testkit::seams::{GameStep, RunCard, RunLog, RunRecord, SpanBy, TargetDraw, TargetDrawBy};
 use crate::wire::{
     Action, ActionBody, ActivationView, AttackHealth, BackrowView, CardType, CardView, DUOS_DUELS,
-    DUOS_SEATS, DuosActionBody, DuosEvent, DuosSeat, DuosView, Enchantment, GameEvent, GameOverReason,
-    GameResult, HandView, Keyword, KeywordKind, PLAYER_IDS, PerPlayer, Phase, PlagueSpend, PlayerId,
-    PlayerView, Position, PromptKind, RedirectWhat, RevealAt, Row, Selection, SwapWhat, Team, Tuning,
-    TuningChange, Zone, ZoneChoice, ZoneName, has_keyword, opponent_of,
+    DUOS_SEATS, DuosAction, DuosActionBody, DuosEvent, DuosSeat, DuosView, Enchantment, GameEvent,
+    GameOverReason, GameResult, HandView, Keyword, KeywordKind, PLAYER_IDS, PerPlayer, Phase, PlagueSpend,
+    PlayerId, PlayerView, Position, PromptKind, RedirectWhat, RevealAt, Row, Selection, SwapWhat, Team,
+    Tuning, TuningChange, Zone, ZoneChoice, ZoneName, has_keyword, opponent_of,
 };
 
 /// I6 in the 1,000-seed gate: every this-many-th state plus setup's and the last (a 25% time budget); the
@@ -3845,8 +3846,8 @@ pub fn unlisted_accepted(state: &GameState, player: PlayerId, legal: &[ActionBod
 }
 
 /// I14's sample: up to `I14_ACTION_CAP` actions, spread evenly from a start set by `rng_cursor` (read, not
-/// drawn).
-fn sampled(legal: &[ActionBody], rotate: u32) -> Vec<&ActionBody> {
+/// drawn); a 1v1 or a Duos listing.
+fn sampled<T>(legal: &[T], rotate: u32) -> Vec<&T> {
     let len = legal.len();
     if len <= I14_ACTION_CAP {
         return legal.iter().collect();
@@ -3945,6 +3946,132 @@ pub fn listed_findings(
                 action: action.clone(),
                 events: Vec::new(),
             }),
+        }
+    }
+    found
+}
+
+/// I14 for one Duos seat (§10.2, R7358000): each `sampled` action of `legal` (its `duos_legal_actions`)
+/// reduced on a copy under `I14_NONCE`; a refusal or panic is a finding in the sender's duel, and each duel
+/// the branch changed is held to the stateless invariants and I19, I21 and I23 in its own name, the pools to
+/// §13.4. Never fed to a duel monitor, whose shadows (I2, I4, I12) follow the played game. Empty when clean.
+pub fn duos_listed_refused(
+    state: &DuosState,
+    seat: DuosSeat,
+    legal: &[DuosActionBody],
+    reducer: impl Fn(&DuosState, &DuosAction) -> DuosReduceResult,
+) -> Vec<String> {
+    let sender = seat.duel();
+    let Some(game) = state.duels.get(sender) else {
+        return Vec::new();
+    };
+    // A copy with no history: a duel replays a nonce it applied (§9.3) rather than reduce it.
+    let mut probed = state.clone();
+    for duel in &mut probed.duels {
+        duel.applied = Vec::new();
+    }
+    // Each duel's starting Dormant cards (I19), Units Immune to Spells (I21) and Immutable cards (I23).
+    let steps: Vec<(SlumberStep, ImmuneStep, ImmutableStep)> = probed
+        .duels
+        .iter()
+        .map(|duel| (slumber_step(duel), immune_step(duel), immutable_step(duel)))
+        .collect();
+    let at = format!(
+        "round {}, duel turn {} (seed {})",
+        state.round, game.turn, state.seed
+    );
+    let mut found: Vec<String> = Vec::new();
+    for body in sampled(legal, game.rng_cursor) {
+        let action = DuosAction {
+            seat,
+            nonce: I14_NONCE.to_string(),
+            body: body.clone(),
+        };
+        let sent = serde_json::to_string(body).unwrap_or_default();
+        // I19 and I21: the branch's own run record (R5432000, R5500000); each duel reads its seed's streams.
+        crate::testkit::seams::start_run_record();
+        let reduced = catch_unwind(AssertUnwindSafe(|| reducer(&probed, &action)));
+        let record = crate::testkit::seams::take_run_record();
+        let result = match reduced {
+            Ok(result) => result,
+            Err(payload) => {
+                found.push(format!(
+                    "duel {sender}: I14 listed action panicked: {seat} sent {sent} in {at}, though \
+                     duos_legal_actions lists it, and duos_reduce threw: {} (§10.2)",
+                    panic_text(&*payload)
+                ));
+                continue;
+            }
+        };
+        if let Some(error) = &result.error {
+            found.push(format!(
+                "duel {sender}: I14 listed action refused: {seat} sent {sent} in {at}, though duos_legal_actions \
+                 lists it, and duos_reduce refused it: {error} (§10.2)"
+            ));
+            continue;
+        }
+        let duel_events = duos_duel_events(&result.events);
+        for (duel, events) in duel_events.iter().enumerate() {
+            let (Some(before), Some(after), Some((slumber, immune, immutable))) = (
+                probed.duels.get(duel),
+                result.state.duels.get(duel),
+                steps.get(duel),
+            ) else {
+                continue;
+            };
+            // A duel the branch left as it was is the state `after` already held.
+            if events.is_empty() && after == before {
+                continue;
+            }
+            let log = record
+                .as_ref()
+                .map(|record| record.log_for(&after.seed, events))
+                .unwrap_or_default();
+            let branch = branch_state_findings(events, after)
+                .into_iter()
+                .chain(slumber_reach_findings(slumber, events, after, &log))
+                .chain(immune_reach_findings(immune, events, after, &log))
+                .chain(immutable_text_findings(immutable, events, after, &log));
+            found.extend(branch.map(|finding| {
+                format!("duel {duel}: I14 branch: after {seat} sent {sent} (listed, not played) in {at}: {finding}")
+            }));
+        }
+        found.extend(duos_pool_findings(&result.state).into_iter().map(|finding| {
+            format!(
+                "duel {sender}: I14 branch: after {seat} sent {sent} (listed, not played) in {at}: {finding}"
+            )
+        }));
+    }
+    found
+}
+
+/// A Duos step's duel events, split by duel.
+fn duos_duel_events(events: &[DuosEvent]) -> [Vec<GameEvent>; DUOS_DUELS] {
+    let mut duel_events: [Vec<GameEvent>; DUOS_DUELS] = [Vec::new(), Vec::new()];
+    for event in events {
+        if let DuosEvent::Duel { duel, event } = event {
+            let idx = *duel as usize;
+            if idx < DUOS_DUELS {
+                duel_events[idx].push(event.clone());
+            }
+        }
+    }
+    duel_events
+}
+
+/// The team pool bounds (§13.4): no pool above its cap, none at or below 0 while the game is live.
+fn duos_pool_findings(state: &DuosState) -> Vec<String> {
+    let mut found = Vec::new();
+    for &team in Team::ALL {
+        let pool = state.teams[team].pool;
+        let cap = state.teams[team].rules.pool_health;
+        if pool > cap {
+            found.push(format!("pool bound: team {team} pool {pool} > cap {cap} (§13.4)"));
+        }
+        if state.result.is_none() && pool <= 0 {
+            found.push(format!(
+                "pool bound: live game has team {team} pool {pool} <= 0 (§13.4)"
+            ));
         }
     }
     found
@@ -6152,15 +6279,7 @@ impl DuosInvariantMonitor {
         // I19 and I21: the run record, taken once; each duel reads its seed's streams (R5432000, R5500000).
         let record = crate::testkit::seams::take_run_record();
         let mut found = Vec::new();
-        let mut duel_events: [Vec<GameEvent>; DUOS_DUELS] = [Vec::new(), Vec::new()];
-        for event in events {
-            if let DuosEvent::Duel { duel, event } = event {
-                let idx = *duel as usize;
-                if idx < DUOS_DUELS {
-                    duel_events[idx].push(event.clone());
-                }
-            }
-        }
+        let duel_events = duos_duel_events(events);
         for (duel, duel_events_list) in duel_events.iter().enumerate().take(DUOS_DUELS) {
             if duel < state.duels.len() {
                 let violations =
@@ -6175,17 +6294,21 @@ impl DuosInvariantMonitor {
                 None => v,
             }));
         }
-        for &team in Team::ALL {
-            let pool = state.teams[team].pool;
-            let cap = state.teams[team].rules.pool_health;
-            if pool > cap {
-                found.push(format!("pool bound: team {team} pool {pool} > cap {cap} (§13.4)"));
-            }
-            if state.result.is_none() && pool <= 0 {
-                found.push(format!(
-                    "pool bound: live game has team {team} pool {pool} <= 0 (§13.4)"
-                ));
-            }
+        found.extend(duos_pool_findings(state));
+        found
+    }
+
+    /// I14 on every seat's `duos_legal_actions` (§10.2, R7358000), each through `reducer` on a copy; reads no
+    /// duel monitor and feeds none (`duos_listed_refused`). Empty once the game is over.
+    pub fn listed(
+        &self,
+        state: &DuosState,
+        reducer: impl Fn(&DuosState, &DuosAction) -> DuosReduceResult,
+    ) -> Vec<String> {
+        let mut found: Vec<String> = Vec::new();
+        for seat in DUOS_SEATS {
+            let legal = duos_legal_actions(state, seat);
+            found.extend(duos_listed_refused(state, seat, &legal, &reducer));
         }
         found
     }

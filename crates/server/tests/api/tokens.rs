@@ -33,8 +33,8 @@ use crate::support::store::{fake, uuid};
 
 use super::packs::open_pack;
 use crate::support::common::{
-    PROFILE, assert_busy, everything, full, grant_item, held, hold_turns, poster, price, three_cards, to,
-    until_claims,
+    PROFILE, api_expect, assert_busy, everything, full, grant_item, held, hold_turns, not_offered, poster,
+    price, three_cards, to, until_claims,
 };
 
 const USER: &str = "u1";
@@ -84,8 +84,7 @@ async fn fund(app: &App, jlore: i64) {
 
 async fn buy(app: &Arc<App>, token: &str) {
     fund(app, price()).await;
-    let (status, _, body) = call(app, "POST", "/api/packs/buy", Some(token), json!({ "pack": "Core" })).await;
-    assert_eq!(status, 200, "{body}");
+    api_expect(200, app, "POST", "/api/packs/buy", token, json!({ "pack": "Core" })).await;
 }
 
 async fn counter_of(app: &App, counter: Counter) -> i64 {
@@ -324,9 +323,7 @@ async fn r1305002_a_card_token_unlocks_a_chosen_card_once() {
         assert_eq!(everything(&app).await, before);
     }
 
-    let (status, _, body) =
-        call(&app, "POST", "/api/tokens/redeem-card", Some(&token), json!({ "cardId": cards[0] })).await;
-    assert_eq!(status, 200, "{body}");
+    api_expect(200, &app, "POST", "/api/tokens/redeem-card", &token, json!({ "cardId": cards[0] })).await;
     assert_eq!(owned_map(&app, PROFILE).await.expect("the collection")[&cards[0]], 1);
     assert_eq!(held(&app, InventoryItem::CardToken, "").await, 1);
     let grants = fake(&app).lock().await.tables.grants.clone();
@@ -563,8 +560,7 @@ async fn r1833000_a_rare_token_buys_foil_sunburst_not_table_marble_and_no_token_
 #[tokio::test]
 async fn r1305004_get_tokens_reads_bars_cycle_and_tokens() {
     let (app, token) = setup().await;
-    let (status, _, body) = call(&app, "GET", "/api/tokens", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "GET", "/api/tokens", &token, Value::Null).await;
     assert_eq!(
         body,
         json!({
@@ -587,8 +583,7 @@ async fn r1305004_get_tokens_reads_bars_cycle_and_tokens() {
     grant_item(&app, InventoryItem::CardToken, "", 2).await;
     grant_item(&app, InventoryItem::CosmeticToken, "Rare", 1).await;
     grant_item(&app, InventoryItem::CosmeticPack, "", 3).await;
-    let (status, _, body) = call(&app, "GET", "/api/tokens", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "GET", "/api/tokens", &token, Value::Null).await;
     assert_eq!(
         body,
         json!({
@@ -606,12 +601,10 @@ async fn r1305004_get_tokens_reads_bars_cycle_and_tokens() {
     );
 
     set_counter(&app, Counter::CosmeticTokenCycle, 5).await;
-    let (status, _, body) = call(&app, "GET", "/api/tokens", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "GET", "/api/tokens", &token, Value::Null).await;
     assert_eq!(body["nextStep"], json!("cosmeticPack"));
     set_counter(&app, Counter::CosmeticTokenCycle, 6).await;
-    let (status, _, body) = call(&app, "GET", "/api/tokens", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "GET", "/api/tokens", &token, Value::Null).await;
     assert_eq!(body["nextStep"], json!("rare"));
 }
 
@@ -627,8 +620,7 @@ async fn r2728000_get_tokens_answers_the_current_step_s_size_and_legendary_token
         (8, "legendary", COSMETIC_TOKEN_BAR_SIZE_LEGENDARY),
     ] {
         set_counter(&app, Counter::CosmeticTokenCycle, cycle).await;
-        let (status, _, body) = call(&app, "GET", "/api/tokens", Some(&token), Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        let body = api_expect(200, &app, "GET", "/api/tokens", &token, Value::Null).await;
         assert_eq!(body["nextStep"], json!(next_step), "{cycle}");
         assert_eq!(body["cosmeticBar"], json!({ "points": 40, "size": size }), "{cycle}");
     }
@@ -637,8 +629,7 @@ async fn r2728000_get_tokens_answers_the_current_step_s_size_and_legendary_token
         [100, 100, 50]
     );
     grant_item(&app, InventoryItem::CosmeticToken, "Legendary", 2).await;
-    let (status, _, body) = call(&app, "GET", "/api/tokens", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "GET", "/api/tokens", &token, Value::Null).await;
     assert_eq!(body["tokens"]["cosmeticLegendary"], json!(2));
     assert_eq!(body["tokens"]["cosmeticEpic"], json!(0));
 }
@@ -940,11 +931,7 @@ async fn r2655000_r2725001_a_token_refuses_an_unoffered_card_and_a_retired_full_
     ] {
         let (status, answer) =
             redeem(json!({ "token": token, "cosmeticId": cosmetic, "cardId": bare })).await;
-        assert_eq!(
-            (status, answer["error"]["message"].clone()),
-            (400, json!("that cosmetic is not offered on that card")),
-            "{cosmetic}: {answer}"
-        );
+        not_offered(status, &answer, &cosmetic);
     }
     // Offered, Full art is a Legendary chase above Rare and Epic (R1305003, R2728000): 409.
     for (cosmetic, token) in
@@ -1056,11 +1043,7 @@ async fn r2940000_a_token_refuses_a_version_not_offered() {
         [(VERSION_ALT_ART_ID, "Rare"), (VERSION_SKETCH_ID, "Rare"), (VERSION_ALT_FULL_ART_ID, "Legendary")]
     {
         let (status, answer) = redeem(json!({ "token": tier, "cosmeticId": cosmetic, "cardId": bare })).await;
-        assert_eq!(
-            (status, answer["error"]["message"].clone()),
-            (400, json!("that cosmetic is not offered on that card")),
-            "{cosmetic}: {answer}"
-        );
+        not_offered(status, &answer, &cosmetic);
     }
     // R3015004: Alt full art before Alt art is a 400.
     let (status, answer) =
@@ -1104,11 +1087,7 @@ async fn r2942000_an_epic_token_refuses_a_version_not_offered() {
     for cosmetic in part_three {
         let (status, answer) =
             redeem(json!({ "token": "Epic", "cosmeticId": cosmetic, "cardId": bare })).await;
-        assert_eq!(
-            (status, answer["error"]["message"].clone()),
-            (400, json!("that cosmetic is not offered on that card")),
-            "{cosmetic}: {answer}"
-        );
+        not_offered(status, &answer, &cosmetic);
     }
     assert_eq!(everything(&app).await, before);
     for cosmetic in part_three {
@@ -1142,11 +1121,7 @@ async fn r2943000_a_legendary_token_refuses_a_version_not_offered() {
     for cosmetic in part_four {
         let (status, answer) =
             redeem(json!({ "token": "Legendary", "cosmeticId": cosmetic, "cardId": bare })).await;
-        assert_eq!(
-            (status, answer["error"]["message"].clone()),
-            (400, json!("that cosmetic is not offered on that card")),
-            "{cosmetic}: {answer}"
-        );
+        not_offered(status, &answer, &cosmetic);
     }
     assert_eq!(everything(&app).await, before);
     for cosmetic in part_four {
@@ -1180,11 +1155,7 @@ async fn r2944000_no_token_buys_a_mythic_version_and_none_where_not_offered() {
     for cosmetic in part_five {
         let (status, answer) =
             redeem(json!({ "token": "Legendary", "cosmeticId": cosmetic, "cardId": bare })).await;
-        assert_eq!(
-            (status, answer["error"]["message"].clone()),
-            (400, json!("that cosmetic is not offered on that card")),
-            "{cosmetic}: {answer}"
-        );
+        not_offered(status, &answer, &cosmetic);
         // On the card it is offered, a Mythic chase, which no token buys: a 409 (R2728000).
         let (status, answer) =
             redeem(json!({ "token": "Legendary", "cosmeticId": cosmetic, "cardId": card })).await;
@@ -1220,11 +1191,7 @@ async fn r3017000_a_token_buys_a_part_six_level_only_where_offered() {
         (VERSION_TAROT_ID, "Epic"),
     ] {
         let (status, answer) = redeem(json!({ "token": tier, "cosmeticId": cosmetic, "cardId": bare })).await;
-        assert_eq!(
-            (status, answer["error"]["message"].clone()),
-            (400, json!("that cosmetic is not offered on that card")),
-            "{cosmetic}: {answer}"
-        );
+        not_offered(status, &answer, &cosmetic);
     }
     assert_eq!(everything(&app).await, before);
     for (cosmetic, tier) in [(VERSION_NIGHT_ID, "Rare"), (night_animated, "Epic")] {

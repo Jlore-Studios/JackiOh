@@ -526,6 +526,13 @@ struct Duos {
     match_id: String,
 }
 
+async fn seated() -> (Duos, WsClient, WsClient) {
+    let h = duos("easy").await;
+    let (a1, a2) = h.seated().await;
+    h.ai_mulligans_answered(&a1).await;
+    (h, a1, a2)
+}
+
 async fn duos(difficulty: &str) -> Duos {
     duos_with(difficulty, None, None, None).await
 }
@@ -621,16 +628,15 @@ impl Duos {
     }
 
     async fn replay(&self, who: &Account) -> Value {
-        let (status, body) = api(
+        api_expect(
+            200,
             &self.app,
             "GET",
             &format!("/api/duos/matches/{}/replay", self.match_id),
             &who.token,
             Value::Null,
         )
-        .await;
-        assert_eq!(status, 200, "{body}");
-        body
+        .await
     }
 
     async fn steps(&self, who: &Account) -> Vec<Value> {
@@ -708,9 +714,7 @@ mod b35_the_socket {
 
     #[tokio::test(start_paused = true)]
     async fn b35_an_applied_action_is_acked_to_its_sender_and_pushes_fresh_views_to_both_humans() {
-        let h = duos("easy").await;
-        let (a1, a2) = h.seated().await;
-        h.ai_mulligans_answered(&a1).await;
+        let (_h, a1, a2) = seated().await;
         let (a1_from, a2_from) = (a1.received(), a2.received());
         let keep = keep_whole_hand(&last_view(&a1)).expect("A1 owes its mulligan");
 
@@ -735,9 +739,7 @@ mod b35_the_socket {
 
     #[tokio::test(start_paused = true)]
     async fn b35_an_illegal_action_answers_illegal_action_with_its_nonce_and_changes_nothing() {
-        let h = duos("easy").await;
-        let (a1, a2) = h.seated().await;
-        h.ai_mulligans_answered(&a1).await;
+        let (h, a1, a2) = seated().await;
         let logged = h.logged().await.len();
         let (a1_from, a2_from) = (a1.received(), a2.received());
 
@@ -765,9 +767,7 @@ mod b35_the_socket {
 
     #[tokio::test(start_paused = true)]
     async fn b35_b10_a_duel_concede_or_a_draw_offer_is_refused_as_illegal() {
-        let h = duos("easy").await;
-        let (a1, a2) = h.seated().await;
-        h.ai_mulligans_answered(&a1).await;
+        let (_h, a1, a2) = seated().await;
         let a2_from = a2.received();
 
         for (nonce, body) in [
@@ -789,9 +789,7 @@ mod b35_the_socket {
 
     #[tokio::test(start_paused = true)]
     async fn b35_a_frame_that_is_no_message_answers_malformed_and_changes_nothing() {
-        let h = duos("easy").await;
-        let (a1, a2) = h.seated().await;
-        h.ai_mulligans_answered(&a1).await;
+        let (_h, a1, a2) = seated().await;
         let (a1_from, a2_from) = (a1.received(), a2.received());
 
         a1.send_text("this is not json").await;
@@ -1051,9 +1049,7 @@ mod b38_the_round_clock {
 
     #[tokio::test(start_paused = true)]
     async fn b38_a_round_its_seats_leave_open_is_closed_by_the_round_clock() {
-        let h = duos("easy").await;
-        let (a1, a2) = h.seated().await;
-        h.ai_mulligans_answered(&a1).await;
+        let (h, a1, a2) = seated().await;
         h.keep(&a1, "a1-keep").await;
         h.keep(&a2, "a2-keep").await;
         let (r1_index, r1_at, r1) = a1
@@ -1077,9 +1073,7 @@ mod b38_the_round_clock {
 
     #[tokio::test(start_paused = true)]
     async fn b38_the_clock_frame_names_the_round_deadline() {
-        let h = duos("easy").await;
-        let (a1, a2) = h.seated().await;
-        h.ai_mulligans_answered(&a1).await;
+        let (h, a1, a2) = seated().await;
         let from = a1.received();
         h.keep(&a1, "a1-keep").await;
         h.keep(&a2, "a2-keep").await;
@@ -1109,9 +1103,7 @@ mod b39_pings {
 
     #[tokio::test(start_paused = true)]
     async fn b39_a_ping_is_relayed_to_the_teammate_alone_stamped_with_the_senders_seat() {
-        let h = duos("easy").await;
-        let (a1, a2) = h.seated().await;
-        h.ai_mulligans_answered(&a1).await;
+        let (_h, a1, a2) = seated().await;
         let (a1_from, a2_from) = (a1.received(), a2.received());
         let target = at_hero(0, "p2");
 
@@ -1131,9 +1123,7 @@ mod b39_pings {
 
     #[tokio::test(start_paused = true)]
     async fn b39_every_ping_kind_and_target_shape_is_relayed() {
-        let h = duos("easy").await;
-        let (a1, a2) = h.seated().await;
-        h.ai_mulligans_answered(&a1).await;
+        let (_h, a1, a2) = seated().await;
         let own_hand = hand_len(&last_view(&a1)["view"]["own"]);
         assert!(own_hand > 0, "A1 holds an opening hand");
         let last_lane = int(UNIT_ZONES) - 1;
@@ -1158,9 +1148,7 @@ mod b39_pings {
 
     #[tokio::test(start_paused = true)]
     async fn b39_a_ping_of_the_wrong_shape_is_dropped() {
-        let h = duos("easy").await;
-        let (a1, a2) = h.seated().await;
-        h.ai_mulligans_answered(&a1).await;
+        let (_h, a1, a2) = seated().await;
         let (a1_from, a2_from) = (a1.received(), a2.received());
         let zones = int(UNIT_ZONES);
 
@@ -1191,9 +1179,7 @@ mod b39_pings {
 
     #[tokio::test(start_paused = true)]
     async fn b39_pings_past_the_rate_limit_are_dropped_silently_until_the_window_passes() {
-        let h = duos("easy").await;
-        let (a1, a2) = h.seated().await;
-        h.ai_mulligans_answered(&a1).await;
+        let (_h, a1, a2) = seated().await;
         let (a1_from, a2_from) = (a1.received(), a2.received());
         let limit = count(PING_RATE_LIMIT);
 
@@ -1214,9 +1200,7 @@ mod b39_pings {
 
     #[tokio::test(start_paused = true)]
     async fn b39_a_hand_target_on_the_enemy_side_or_past_the_hand_is_dropped() {
-        let h = duos("easy").await;
-        let (a1, a2) = h.seated().await;
-        h.ai_mulligans_answered(&a1).await;
+        let (_h, a1, a2) = seated().await;
         let frame = last_view(&a1);
         let own_hand = hand_len(&frame["view"]["own"]);
         let mate_hand = hand_len(&frame["view"]["teammate"]);
@@ -1249,9 +1233,7 @@ mod b39_pings {
 
     #[tokio::test(start_paused = true)]
     async fn b39_pings_never_enter_a_view_the_action_log_or_the_replay() {
-        let h = duos("easy").await;
-        let (a1, a2) = h.seated().await;
-        h.ai_mulligans_answered(&a1).await;
+        let (h, a1, a2) = seated().await;
         let logged = h.logged().await.len();
         let (a1_from, a2_from) = (a1.received(), a2.received());
 
@@ -1291,9 +1273,7 @@ mod b40_b42_the_log_the_replay_and_the_end {
 
     #[tokio::test(start_paused = true)]
     async fn b40_b41_each_applied_action_adds_one_replay_step_seen_from_the_callers_own_seat() {
-        let h = duos("easy").await;
-        let (a1, a2) = h.seated().await;
-        h.ai_mulligans_answered(&a1).await;
+        let (h, a1, a2) = seated().await;
         let before = h.logged().await.len();
         let keep = keep_whole_hand(&last_view(&a1)).expect("A1 owes its mulligan");
 
@@ -1400,7 +1380,8 @@ mod b40_b42_the_log_the_replay_and_the_end {
     async fn b41_the_replay_is_404_to_an_account_that_holds_no_seat() {
         let h = duos("easy").await;
 
-        let (status, body) = api(
+        let body = api_expect(
+            404,
             &h.app,
             "GET",
             &format!("/api/duos/matches/{}/replay", h.match_id),
@@ -1408,8 +1389,6 @@ mod b40_b42_the_log_the_replay_and_the_end {
             Value::Null,
         )
         .await;
-
-        assert_eq!(status, 404, "{body}");
         assert!(body["steps"].is_null(), "{body}");
         assert!(h.live(&h.outsider).await.is_null());
     }
@@ -2190,13 +2169,6 @@ mod r835000_r835002_the_abuse_guards {
         }
     }
 
-    async fn seated() -> (Duos, WsClient, WsClient) {
-        let h = duos("easy").await;
-        let (a1, a2) = h.seated().await;
-        h.ai_mulligans_answered(&a1).await;
-        (h, a1, a2)
-    }
-
     #[tokio::test(start_paused = true)]
     async fn r835000_the_refusal_past_the_threshold_alerts_once_and_the_threshold_stays_silent() {
         let logs = record_logs();
@@ -2473,9 +2445,7 @@ mod r2881000_watching_a_coop_game {
 
     #[tokio::test(start_paused = true)]
     async fn r2881000_a_friend_watches_the_friends_coop_seat_spectate_delay_ms_late_with_no_legal_actions() {
-        let h = duos("easy").await;
-        let (a1, a2) = h.seated().await;
-        h.ai_mulligans_answered(&a1).await;
+        let (h, a1, a2) = seated().await;
         let fan = account(&h.app, 4, "Fay").await;
         befriend(&h.app, &fan, &h.host).await;
         let watcher = watch(&h, &fan, &h.host).await;
@@ -2583,9 +2553,7 @@ mod r2881000_watching_a_coop_game {
     #[tokio::test(start_paused = true)]
     async fn r2881000_a_watcher_is_held_to_the_friends_duos_view_for_and_never_sent_a_ping_or_the_ai_teams_hand()
      {
-        let h = duos("easy").await;
-        let (a1, a2) = h.seated().await;
-        h.ai_mulligans_answered(&a1).await;
+        let (h, a1, a2) = seated().await;
         let fan = account(&h.app, 4, "Fay").await;
         befriend(&h.app, &fan, &h.host).await;
         let watcher = watch(&h, &fan, &h.host).await;
@@ -2807,9 +2775,7 @@ mod r2881000_watching_a_coop_game {
 
     #[tokio::test(start_paused = true)]
     async fn r2881000_a_watchers_frames_never_reach_the_coop_game() {
-        let h = duos("easy").await;
-        let (a1, a2) = h.seated().await;
-        h.ai_mulligans_answered(&a1).await;
+        let (h, a1, a2) = seated().await;
         let fan = account(&h.app, 4, "Fay").await;
         befriend(&h.app, &fan, &h.host).await;
         let watcher = watch(&h, &fan, &h.host).await;
@@ -2839,9 +2805,7 @@ mod r2881000_watching_a_coop_game {
     /// R2990000: from its own hand (R2990001), to everyone but its sender.
     #[tokio::test(start_paused = true)]
     async fn r2990000_a_coop_watchers_emote_reaches_both_people_and_the_other_watcher_and_never_the_game() {
-        let h = duos("easy").await;
-        let (a1, a2) = h.seated().await;
-        h.ai_mulligans_answered(&a1).await;
+        let (h, a1, a2) = seated().await;
         let fan = account(&h.app, 4, "Fay").await;
         let pal = account(&h.app, 5, "Pal").await;
         befriend(&h.app, &fan, &h.host).await;
@@ -3465,7 +3429,8 @@ mod registry_states_4114 {
         let h = duos("easy").await;
         let held = registry(&h.app);
         let late_guest = account(&h.app, 4, "Dee").await;
-        let (status, created) = api(
+        let created = api_expect(
+            201,
             &h.app,
             "POST",
             "/api/duos/rooms",
@@ -3473,11 +3438,11 @@ mod registry_states_4114 {
             json!({ "difficulty": "easy", "random": true }),
         )
         .await;
-        assert_eq!(status, 201, "{created}");
         let code = created["code"].as_str().expect("a room code");
         assert_eq!(held.drain().await, 1);
 
-        let (status, joined) = api(
+        let joined = api_expect(
+            200,
             &h.app,
             "POST",
             &format!("/api/duos/rooms/{code}/join"),
@@ -3485,7 +3450,6 @@ mod registry_states_4114 {
             json!({ "random": true }),
         )
         .await;
-        assert_eq!(status, 200, "{joined}");
         let late_id = joined["matchId"].as_str().expect("a match id").to_string();
         assert!(!held.has(&late_id), "left live after the drain");
 

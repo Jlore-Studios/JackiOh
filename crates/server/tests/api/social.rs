@@ -184,8 +184,7 @@ mod r3210000_presence_on_every_request {
         api_expect(429, &app, "GET", "/api/social", &bea.token, Value::Null).await;
         assert_eq!(status_of(&app, &ada, &bea).await, "offline");
 
-        let (status, _, body) = call(&app, "GET", "/api/social", Some("not-a-token"), Value::Null).await;
-        assert_eq!(status, 401, "{body}");
+        api_expect(401, &app, "GET", "/api/social", "not-a-token", Value::Null).await;
         assert_eq!(status_of(&app, &ada, &bea).await, "offline");
     }
 
