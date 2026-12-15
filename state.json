@@ -49776,20 +49776,15 @@
     "what": "plan #7483 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-15T10:09:47Z",
+    "at": "2026-12-15T10:33:25Z",
     "notes": [
-      "delivered suggest on muse-1 (run 49513679650): suggested",
-      "delivered build #7430 on muse-4 (run 49511100399): blocked",
-      "delivered revise #7466 on muse-3 (run 49510378145): built",
-      "delivered review #7428 on claude-7 (run 49503742818): approved",
-      "started revise #7428 on claude-7 (run 49517655793)",
-      "started suggest on muse-1 (run 49517863486)",
-      "started suggest on muse-3 (run 49518057262)",
-      "started suggest on muse-4 (run 49518259730)",
+      "delivered review #7446 on claude-8 (run 49520093023): reviewed",
+      "delivered suggest on muse-1 (run 49517863486): suggested",
+      "started plan #7483 on muse-1 (run 49521126573)",
       "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7467 behind #6835, #7276 and #7428 (`crates/engine/src/testkit/invariants.rs`), until 04:46 at most; #7470 behind #7452 (being built now) and #7476 (`crates/ai/src/evaluate.rs`, `crates/ai/src/config.rs`, `crates/ai/README.md`), until 05:17 at most; #7471 behind #7452 (being built now) and #7476 (`crates/ai/src/evaluate.rs`, `crates/ai/src/config.rs`, `crates/ai/README.md`), until 05:06 at most; #7478 behind #7442 (`apps/web/src/i18n/zh-CN.json`), until 05:56 at most",
-      "pruned 1 plan file(s) older than 7 days",
-      "merge queue: #7447: its queue build on 8533068c never started, no CI run of it 5m0s after its ref was made; took it out of the merge queue and put it back at the back of it",
-      "runner gate: started 0 of 9 waiting run(s); 9 wait for room (90 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#7484: typed it Task",
+      "#7483: typed it Task",
+      "runner gate: started 0 of 7 waiting run(s); 7 wait for room (107 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -50493,7 +50488,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-15T10:09:47Z",
+  "loop_tick": "2026-12-15T10:33:25Z",
   "machine_disk": {
     "issue": null,
     "reading": {
