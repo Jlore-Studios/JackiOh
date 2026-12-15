@@ -48702,11 +48702,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-15T06:46:36Z",
+        "at": "2026-12-15T07:03:18Z",
         "difficulty": "hard",
-        "provider": "claude-3",
-        "tier": "medium",
-        "why": "Rule 2: the change tunes the AI's search split (`AI_FINALIST_RESERVE_DIVISOR` in `crates/ai/src/config.rs`, used by `beam_split` in `crates/ai/src/decide.rs`), which changes its decisions."
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "Rule 2 (the AI): the change tunes AI_FINALIST_RESERVE_DIVISOR in crates/ai/src/config.rs, the split of decide's search between the beam and the finalists' re-scoring, which moves the AI's decisions at the Duos and ladder budgets, not only on scaled-down states"
       },
       "failures": 0,
       "forced": false,
