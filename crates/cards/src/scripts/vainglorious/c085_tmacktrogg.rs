@@ -121,7 +121,7 @@ mod tests {
             s.end_turn();
             assert_eq!(s.state().active, P2);
             assert!(!s.hand(P2).iter().any(|card| card.id == drawn), "radiant {radiant}: it was cast as drawn");
-            assert!(s.events().iter().any(|event| cast_on_draw_event(event)), "radiant {radiant}: a cast on draw");
+            assert!(s.events().iter().any(cast_on_draw_event), "radiant {radiant}: a cast on draw");
             assert_eq!(s.stats(&trogg).attack, printed, "radiant {radiant}");
         }
     }
