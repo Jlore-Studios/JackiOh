@@ -17,10 +17,11 @@ function reloadPage(): void {
   window.location.reload();
 }
 
-export function FetchLive({ reload = reloadPage }: { reload?: () => void }): ReactElement | null {
+/** R7324000: `dev`, the page's own read of the account, shows the button before the answer is kept. */
+export function FetchLive({ reload = reloadPage, dev }: { reload?: () => void; dev?: boolean }): ReactElement | null {
   const [asked, setAsked] = useState<Asked>("no");
   const token = readSession()?.accessToken ?? null;
-  if (token === null || keptAccount()?.isDev !== true) return null;
+  if (token === null || (dev ?? keptAccount()?.isDev === true) !== true) return null;
   const fetchLive = (): void => {
     setAsked("asking");
     void devStatsRefresh(token).then(reload, () => {
