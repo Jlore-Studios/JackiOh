@@ -76,6 +76,7 @@ pub mod outside_data;
 pub mod pierce;
 pub mod pinned;
 pub mod play_for_outs;
+pub mod play_triggers;
 pub mod plays_per_turn;
 pub mod pools_and_conversion;
 pub mod position_model;
