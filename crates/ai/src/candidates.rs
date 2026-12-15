@@ -2984,7 +2984,7 @@ mod text_hold_pins {
                 "attack" | "attacks" => {
                     let stat = at > 0
                         && (words[at - 1].contains(['+', '−', '}'])
-                            || matches!(bare(words[at - 1]), "the" | "of"));
+                            || matches!(bare(words[at - 1]), "the" | "of" | "more" | "less"));
                     if stat || words.get(at + 1).is_some_and(|next| bare(next) == "position") {
                         return false;
                     }
