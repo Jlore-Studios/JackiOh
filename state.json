@@ -81757,15 +81757,6 @@
         "rejudge": [],
         "run_id": "49619958814",
         "taken_asks": []
-      },
-      "4": {
-        "area": "rules",
-        "count": 4,
-        "last_run": "2026-12-15T18:52:20Z",
-        "provider": "muse-4",
-        "rejudge": [],
-        "run_id": "49620200735",
-        "taken_asks": []
       }
     },
     "survey_on_at": "2026-12-15T18:52:20Z",
