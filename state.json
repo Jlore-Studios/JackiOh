@@ -79498,6 +79498,10 @@
       "7567": {
         "at": "2026-12-15T20:27:47Z",
         "why": "Confirmed on main: the three previews place once with no resize listener (HoverPreview.tsx:61, CardList.tsx:160, LookHover.tsx:111) while the shared closer (useInspectTrigger.tsx:322) shuts on scroll but not resize, against the useBubble.ts:58 close-on-resize precedent and R5815000's moved-anchor rationale."
+      },
+      "7569": {
+        "at": "2026-12-15T20:28:00Z",
+        "why": "Confirmed on main: .duos-card-actions hardcodes z-index 70 (duos.css:320) while its 1v1 copy rides var(--z-toast) (trade.css:7), which is 70 (surfaces.css:81); one declaration removes a silent drift the README's one-spelling rule already forbids."
       }
     },
     "auto_approved": [
