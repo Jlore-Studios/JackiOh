@@ -191,6 +191,31 @@ mod r5865209_each_attack_adds_a_percent_of_the_base_attack {
     }
 
     #[test]
+    fn r5865940_the_forecast_of_each_attack_counts_its_rise() {
+        let mut s = board("r5865940", json!([FLAIL]), json!([]));
+        let flail = s.unit_at(P1, 1).id;
+        s.state_mut().players[P2].hero.health = ENEMY_HEALTH;
+        let target = json_as(json!({ "of": "instance", "instanceId": flail }));
+        run_effect(
+            s.state_mut(),
+            ramp_attacks(target, RAMP_ATTACKS, RAMP_PERCENT),
+            P1,
+        );
+        for _ in 0..RAMP_ATTACKS {
+            let forecast = jackioh_engine::query::combat_forecast(s.state(), P1);
+            let dealt = forecast
+                .attacks
+                .iter()
+                .find(|entry| entry.attacker_id == flail && entry.target_id.starts_with("hero"))
+                .expect("the attack on the hero is forecast")
+                .dealt;
+            let before = enemy_health(&s);
+            s.attack(flail.as_str(), "hero");
+            assert_eq!(before - enemy_health(&s), dealt);
+        }
+    }
+
+    #[test]
     fn r5865209_it_leaves_with_the_unit() {
         let mut s = board("r5865209-reset", json!([FLAIL]), json!([]));
         let flail = s.unit_at(P1, 1).id;

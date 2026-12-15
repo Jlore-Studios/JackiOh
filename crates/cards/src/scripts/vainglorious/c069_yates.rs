@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #69 Yates (R5865100, R5865020, R5865209, R5865401, R5865403, R5865990, R5865991,
-//! R5865992, R5865993; §6.3).
+//! R5865992, R5865993, R5865938, R5865939, R5865941; §6.3).
 //! Heroic, in printed order when Mighty, which costs no mana but opens once its holder plays a card whose name
 //! holds M, O, U, S and E with Yates in hand (Radiant: either player's play, R5865401). Options (R5865403):
 //! Devastation Flail, 3 attacks a turn, each 15% of his Attack more (R5865209); Wolf's Maw moves an enemy Unit
@@ -249,5 +249,46 @@ mod tests {
         s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY], "zone": 1, "targets": pick(&wall) }));
         assert_eq!(s.card(&enemy).damage, OVERWHELM_FACING);
         assert_eq!(pile(&s, P1, 2)[0], yates(&s).id);
+    }
+
+    #[test]
+    fn r5865938_the_card_a_rotation_uncovers_is_sick_as_if_it_entered_this_turn() {
+        let mut s = board(false, json!([{ "def": WALL, "lane": 2 }]), json!([]));
+        let wall = s.unit_at(P1, 2);
+        s.play(ID, json!({ "modes": [MANDATE], "zone": 1, "targets": pick(&wall) }));
+        s.end_turn();
+        s.end_turn();
+        let me = yates(&s);
+        s.activate(&me, json!({ "ability": ROTATE_PILE_ABILITY }));
+        assert_eq!(s.card(&wall).summoned_turn, Some(s.state().turn));
+        assert!(s.stats(&wall).keywords.contains(&Keyword::Charge), "its Charge lets it attack all the same");
+    }
+
+    #[test]
+    fn r5865939_mighty_progress_held_in_hand_is_no_field_state() {
+        let mut s = board(true, json!([]), json!([]));
+        s.card_mut(ID).heroic = Some(HeroicMemory { spelled: Some(true), ..HeroicMemory::default() });
+        let found = branch_state_findings(&[], s.state());
+        assert!(!found.iter().any(|finding| finding.contains("heroic")), "{found:?}");
+    }
+
+    #[test]
+    fn r5865941_a_unit_moved_onto_a_zone_may_uncover_what_stands_there_within_the_step() {
+        let mut s = board(false, json!([{ "def": WALL, "lane": 1 }]), json!([]));
+        let wall = s.unit_at(P1, 1);
+        let turn = s.state().turn;
+        s.card_mut(&wall).summoned_turn = Some(turn - 1);
+        let mut monitor = create_invariant_monitor(s.state());
+        let mut after = s.state().clone();
+        find_instance_mut(&mut after, &wall.id).expect("the wall").summoned_turn = Some(turn);
+        let moved = GameEvent::UnitMoved {
+            instance_id: "yates".to_string(),
+            player: P1,
+            row: Row::Units,
+            from_lane: 2,
+            to_lane: 1,
+        };
+        let found = monitor.after(&[moved], &after);
+        assert!(!found.iter().any(|finding| finding.starts_with("I4")), "{found:?}");
     }
 }
