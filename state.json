@@ -52251,7 +52251,8 @@
     "7544": {
       "owner": "muse-1",
       "owner_since": "2026-12-15T17:53:13Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -78711,13 +78712,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-30T03:10:22Z",
-        "number": 5459,
-        "title": "Patch: a request that changes something runs to its end on the server, even when the player's connection drops midway",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-30T03:10:26Z",
         "number": 5456,
         "title": "Patch: a Plagiarized card made mid-game reads every play and death of the game, not only those after it appeared",
@@ -80108,6 +80102,13 @@
         "at": "2026-12-15T17:46:02Z",
         "number": 7542,
         "title": "Patch: the craft ghost follows the pointer with translate, not left/top",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T17:53:21Z",
+        "number": 7544,
+        "title": "Patch: the seven seat parsers read through the shared is_player_id",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
