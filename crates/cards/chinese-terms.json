@@ -210,6 +210,7 @@
     "Combo": { "label": "连击", "rule": "如果本回合之前已打出X张或更多的牌，获得额外效果" },
     "Echo": { "label": "回响", "rule": "将这张牌额外施放X次" },
     "Cast on draw": { "label": "抽到时施放", "rule": "抽到时自动打出，然后再抽一张牌" },
+    "Cast on Discard": { "label": "弃牌时施放", "rule": "被弃置时，从墓地自动施放" },
     "Quickdraw": { "label": "快拔", "rule": "代替一次抽牌，开局即在你的起始手牌中" },
     "Replenish": { "label": "回复法力", "rule": "返还已花费的法力值，不会超过你的法力值上限" },
     "Overload": { "label": "过载", "rule": "你在下个回合少相应数量的法力值" },

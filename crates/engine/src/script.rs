@@ -1055,6 +1055,9 @@ pub struct HeroGuard {
     /// R2179005: the cap holds on hits on the guarding Unit too, at §4.4 step 3 after its Armor (C+ #11).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub guards_self: Option<bool>,
+    /// R5865454 (VG #54 Viola's Immune): on the guarding Unit alone, never its hero.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub self_only: Option<bool>,
 }
 
 pub type HeroGuardHook = Arc<dyn for<'a> Fn(HookArgs<'a>) -> Vec<HeroGuard> + Send + Sync>;

@@ -7,11 +7,11 @@
 // the `modifiers-<side>` element, always in the DOM so `modifierChanged` has an element to fade
 // even when its last badge is gone (BUILD M5-T4); R860's secrets keep `secrets-<side>` and R847's
 // flag keeps `rift-spent-<side>`, each with the chip markup Hero.tsx drew. Past the layout's
-// allowance (`heroLayout.ts`) the last slot is a `+N` chip opening every entry in a bubble placed
-// and dismissed the way `ModifierBadge.tsx`'s bubble is; each modifier in it is still a
+// allowance (`heroLayout.ts`) the last slot is a `+N` chip opening every entry in a bubble opened
+// with the shared `useBubble` hook; each modifier in it is still a
 // `ModifierBadge`, so #2321's full label opens per entry there too.
 
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactElement } from "react";
+import type { ReactElement } from "react";
 import { createPortal } from "react-dom";
 
 import type { ModifierView, SideView } from "@jackioh/shared";
@@ -23,7 +23,8 @@ import { Icon } from "../cards/index.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { animTestid } from "./animations.ts";
 import { BadgeBubble } from "./badgeBubble.tsx";
-import { bubblePlacement, ModifierBadge } from "./ModifierBadge.tsx";
+import { ModifierBadge } from "./ModifierBadge.tsx";
+import { useBubble } from "./useBubble.ts";
 import { type AnimatingMap, type Side } from "./contract.ts";
 import { useHeroTrayAllowance } from "./heroLayout.ts";
 import { secretBadgeText } from "./secrets.ts";
@@ -153,32 +154,7 @@ export default function HeroTray({
   const visibleSecrets = visible.filter((entry) => entry.kind === "secret");
   const visibleRift = visible.some((entry) => entry.kind === "rift");
 
-  const [at, setAt] = useState<CSSProperties | null>(null);
-  const listId = useId();
-  const more = useRef<HTMLButtonElement>(null);
-  const list = useRef<HTMLSpanElement>(null);
-  const open = at !== null;
-
-  useEffect(() => {
-    if (!open) return;
-    function close(): void {
-      setAt(null);
-    }
-    function onPointer(event: PointerEvent): void {
-      if (!(event.target instanceof Node)) return;
-      if (more.current?.contains(event.target) === true || list.current?.contains(event.target) === true) return;
-      close();
-    }
-    window.addEventListener("pointerdown", onPointer);
-    // The list is placed once; a scroll or a resize would leave it behind, so it goes.
-    window.addEventListener("resize", close);
-    window.addEventListener("scroll", close, true);
-    return () => {
-      window.removeEventListener("pointerdown", onPointer);
-      window.removeEventListener("resize", close);
-      window.removeEventListener("scroll", close, true);
-    };
-  }, [open ]);
+  const { at, open, bubbleId, badge: more, bubble: list, toggle, onBlur } = useBubble<HTMLButtonElement>();
 
   const modifiersId = animTestid.modifiers(side);
 
@@ -240,17 +216,12 @@ export default function HeroTray({
           data-more={String(hidden)}
           title={t("{count} more effects", { count: formatNumber(hidden) })}
           aria-expanded={open}
-          aria-controls={open ? listId : undefined}
+          aria-controls={open ? bubbleId : undefined}
           onClick={(event) => {
             event.stopPropagation();
-            const rect = more.current?.getBoundingClientRect();
-            setAt(open || rect === undefined ? null : bubblePlacement(rect));
+            toggle();
           }}
-          // Focus leaving for anything but the list (Tab away) closes it, as a badge's bubble does.
-          onBlur={(event) => {
-            if (open && !(event.relatedTarget instanceof Node && list.current?.contains(event.relatedTarget) === true))
-              setAt(null);
-          }}
+          onBlur={onBlur}
         >
           {`+${formatNumber(hidden)}`}
         </button>
@@ -261,7 +232,7 @@ export default function HeroTray({
             // tabIndex -1: a click on the list focuses it, so reading it is no blur that closes it.
             <span
               ref={list}
-              id={listId}
+              id={bubbleId}
               className="hero-tray-list modifier-full"
               data-testid={`tray-list-${side}`}
               role="note"

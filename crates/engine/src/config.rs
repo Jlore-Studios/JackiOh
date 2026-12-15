@@ -1275,8 +1275,11 @@ pub const FUSED_MIN_PARTS: usize = 2;
 /// §8 #95: "summon 3 random 3-cost Units" (`subsystems::call_to_chaos`).
 pub const CHAOS_UNIT_COUNT: i32 = 3;
 pub const CHAOS_UNIT_COST: i32 = 3;
-/// §8 #95: "heal your hero 50" — a hero heal has no cap (§6.3 Heal).
-pub const CHAOS_HEAL: i32 = 50;
+/// §8 #95: "heal your hero 35" since #7203 (R7203008) — a hero heal has no cap (§6.3 Heal).
+pub const CHAOS_HEAL: i32 = 35;
+/// R7203008: its 50 before #7203 (`CHAOS_EFFECTS_BEFORE_7203`), as the Rush Tokens' 3.
+pub const CHAOS_HEAL_BEFORE_7203: i32 = 50;
+pub const CHAOS_RUSH_TOKENS_BEFORE_7203: i32 = 3;
 /// R5700053: its 30 before #5700 (`CHAOS_EFFECTS_BEFORE_5700`), as the next.
 pub const CHAOS_HEAL_BEFORE_5700: i32 = 30;
 pub const CHAOS_RUSH_TOKENS_BEFORE_5700: i32 = 5;
@@ -1284,8 +1287,8 @@ pub const CHAOS_RUSH_TOKENS_BEFORE_5700: i32 = 5;
 pub const CHAOS_MANA: i32 = 4;
 /// §8 #95: "add 3 random cards to hand costing 0".
 pub const CHAOS_ADDED_CARDS: i32 = 3;
-/// §8 #95 and §7: "summon 3 Radiant Rush Tokens", the token's own Radiant face from the catalog.
-pub const CHAOS_RUSH_TOKENS: i32 = 3;
+/// §8 #95 and §7: "summon 2 Radiant Rush Tokens" since #7203 (R7203008), the token's own Radiant face.
+pub const CHAOS_RUSH_TOKENS: i32 = 2;
 /// §8 #95: "every card in your hand and library costs 2 less".
 pub const CHAOS_COST_DISCOUNT: i32 = 2;
 /// §8 #95: random Field Spells or Traps summoned into your backrow.

@@ -739,11 +739,13 @@ fn place_with(
         return false;
     }
     // R5865215: a wide Unit lands only on three free unit zones.
-    let wide = if instance.zone.z() == ZoneName::Field {
-        crate::giga::is_wide(instance)
-    } else {
-        crate::giga::enters_wide(state, instance)
-    };
+    // R5865855: set in the backrow it is one card in one zone.
+    let wide = slot.row == Row::Units
+        && if instance.zone.z() == ZoneName::Field {
+            crate::giga::is_wide(instance)
+        } else {
+            crate::giga::enters_wide(state, instance)
+        };
     if wide
         && !crate::giga::wide_fits(slot, |s| {
             s == slot || (is_empty(state, s) && !is_reserved(state, s))
