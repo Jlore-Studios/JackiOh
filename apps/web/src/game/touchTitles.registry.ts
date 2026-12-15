@@ -92,8 +92,7 @@ export const TITLES: readonly TitleEntry[] = [
   { file: "cards/RulesText.tsx", expr: "span.title", className: "cf-tuned", path: "sheet", why: "a number a buff or nerf changed; the inspect sheet lists each tuning change in words (StateNotes)" },
   { file: "cards/RulesText.tsx", expr: "span.title", className: "cf-value", path: "bubble", why: "the value is printed in braces after its formula; a tap on it opens what it counts in a bubble beside it (useBubble)" },
   { file: "cards/Tallies.tsx", expr: "tallyWords(tally)", path: "sheet", why: "the pill prints a short count; the inspect sheet spells each tally in words (StateNotes)" },
-  { file: "cards/inspect/CardDetail.tsx", expr: "t(\"From the card's current script\")", path: "desktop-only", why: "a caveat on the complexity words printed beside it; it has no tap path" },
-  { file: "cards/inspect/StateNotes.tsx", expr: "t(\"From the card's current script\")", path: "desktop-only", why: "a caveat on the complexity words printed beside it; it has no tap path" },
+  { file: "cards/inspect/ComplexityRating.tsx", expr: "t(\"From the card's current script\")", path: "bubble", why: "a caveat on the complexity words of the detail view and the inspect sheet; a tap on the words opens it in a bubble beside them (useBubble)" },
 ];
 
 // A capitalised tag's `title` is that component's prop: `where` says where the words go. A tag with `forwards: true`
