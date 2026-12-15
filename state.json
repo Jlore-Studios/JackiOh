@@ -47122,13 +47122,6 @@
     "7424": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49456030408",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-2",
-        "since": "2026-12-15T03:44:49Z",
-        "until": "2026-12-15T04:14:49Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T03:44:38Z",
         "difficulty": "medium",
@@ -47137,6 +47130,17 @@
         "why": "single-crate paged loop in crates/server with no engine, AI, migration, or multi-crate design: medium by the rule"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7304
+        ],
+        "building": [],
+        "ends": "2026-12-15T05:50:40Z",
+        "paths": [
+          "crates/server/README.md"
+        ],
+        "since": "2026-12-15T03:50:40Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-15T03:39:45Z",
