@@ -53970,7 +53970,8 @@
     "7585": {
       "owner": "muse-3",
       "owner_since": "2026-12-15T21:48:39Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7586": {
       "owner": "muse-3",
@@ -80471,13 +80472,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T12:43:06Z",
-        "number": 5768,
-        "title": "Patch: a socket signs in only through the credential its handshake offers, so a sign-in token in a socket's address opens nothing",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-07T08:46:11Z",
         "number": 5753,
         "title": "Patch: every luck roll reads a card's luck through one engine helper and calls the Lucky roll even at no luck, so a change to how luck works lands in one place",
@@ -81869,6 +81863,13 @@
         "at": "2026-12-15T21:41:09Z",
         "number": 7584,
         "title": "Patch: every hand-written Trap pair reads the shared TRAP_TYPES",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T21:48:50Z",
+        "number": 7585,
+        "title": "Patch: the AI's fallback candidate rankers count the panics they skip",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
