@@ -78336,6 +78336,9 @@
     "readings": [
       "2026-12-15T08:11:44Z,claude-3,stream,call,49494683539,25,2026-12-15T09:40:00Z,,,allowed,,,",
       "2026-12-15T08:12:29Z,claude-3,stream,call,49494683539,26,2026-12-15T09:40:00Z,,,allowed,,,"
+    ],
+    "runs": [
+      "2026-12-15T08:16:51Z,49494683539,claude-3,sonnet+opus,review,7465,medium,approved,,5.3,32,7591,808817,0.686,25,26,,,1.6,,none,,1,,,"
     ]
   },
   "version": 1
