@@ -46829,13 +46829,6 @@
     "7420": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49451144318",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-15T03:04:15Z",
-        "until": "2026-12-15T03:34:15Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T03:04:06Z",
         "difficulty": "medium",
@@ -46844,6 +46837,18 @@
         "why": "Test-only change to one file, crates/tools/tests/fuzz_json.rs; it touches no engine, AI, migration or cross-crate code, and it changes far fewer than 40 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7386,
+          7202
+        ],
+        "building": [],
+        "ends": "2026-12-15T05:06:24Z",
+        "paths": [
+          "crates/tools/tests/fuzz_json.rs"
+        ],
+        "since": "2026-12-15T03:06:24Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-15T02:59:54Z",
