@@ -51904,6 +51904,13 @@
     "7532": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T17:09:36Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Rule 2 (the AI's decisions or its search) decides it: dev_deck is a dev-run deck-stream label helper, not a decision or search, so byte-identical typing stays medium."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
