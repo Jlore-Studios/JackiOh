@@ -52694,7 +52694,8 @@
     "7556": {
       "owner": "muse-1",
       "owner_since": "2026-12-15T19:10:50Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -79168,13 +79169,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-15T06:47:28Z",
-        "number": 7454,
-        "title": "Patch: hold the \u00a78 note list the Radiant cross-tests read to the spec/08-catalog folder",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T22:53:39Z",
         "number": 7359,
         "title": "Patch: the Assault walks fire an illegal action per step, as the run map fuzz does",
@@ -80564,6 +80558,13 @@
         "at": "2026-12-15T19:10:58Z",
         "number": 7555,
         "title": "Patch: the pinned fixture hashes live once in the shared table",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T19:11:07Z",
+        "number": 7556,
+        "title": "Patch: shellcheck holds scripts/mutants.sh too",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
