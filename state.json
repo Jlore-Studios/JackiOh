@@ -46369,7 +46369,7 @@
       "verdict_rounds": 0
     },
     "7411": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-15T02:13:37Z",
@@ -46406,10 +46406,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7411/apps/web/src/net/abandon.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7411/apps/web/src/routes/GameBanner.tsx\", \"offset\": 100, \"limit\": 150}\n- Grep: {\"pattern\": \"refused this match socket\", \"path\": \"/home/runner/work/_temp/work/item-7411\", \"glob\": \"!target\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7411/apps/web/src/game/net.ts\", \"offset\": 985, \"limit\": 25}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7411/apps/web/src/game/Game.tsx\", \"offset\": 1125, \"limit\": 20}\n- Grep: {\"pattern\": \"abandon|Abandon\", \"path\": \"/home/runner/work/_temp/work/item-7411/apps/web/src\", \"glob\": \"*.test.{ts,tsx}\", \"output_mode\": \"count\"}\n- Grep: {\"pattern\": \"It could not be abandoned\", \"path\": \"/home/runner/work/_temp/work/item-7411\", \"glob\": \"!{target,node_modules}\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7411/apps/web/src/routes/GameBanner.test.tsx\", \"offset\": 170, \"limit\": 150}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7411; cat spec/rulings/R5381000.md | cut -c1-1500; grep -n \\\"refused\\\\|did not\\\" apps/web/src/net/abandon.test.ts | head -30; sed -n 1715,1730p apps/\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7411/apps/web/src/i18n/i18n.test.ts\", \"offset\": 396, \"limit\": 22}\n- Grep: {\"pattern\": \"refused\", \"path\": \"/home/runner/work/_temp/work/item-7411/apps/web/src/game/Game.tsx\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7411; cat spec/pending/7233.md | head -20; grep -n \\\"sentencesIn\\\\|literal\\\" apps/web/src/i18n/i18n.test.ts | sed -n 1,20p; grep -n \\\"7012\\\\|did not\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7411/apps/web/src; grep -n \\\"refused\\\\|\\\\.error\\\\|error=\\\" routes/match.tsx | head -30; grep -rn \\\"ACTION_UNCONFIRMED_ERROR\\\" --include=*.ts* . | gre\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7411/apps/web/src; grep -rln \\\"createMatchClient\\\\|useMatchClient\\\\|useMatch(\\\" --include=*.ts* . | grep -v test; grep -n \\\"error\\\" routes/match.tsx \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7411/.bot-plan.md\", \"content\": \"## Goal\\n\\nOne correction to the issue's board item. `apps/web/src/routes/match.tsx:516-521` already replaces a refuse\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Web-client-only change in a handful of files under apps/web, with a spec note edit; it touches none of the hard lines (no engine, AI, cross-crate design, migration or ~40 files).\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-15T02:10:27Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -46422,9 +46421,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-15T02:03:35Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49444519313",
+      "run_id": "pending:bfa0fafb-1797308253",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T02:10:27Z",
+      "started_at": "2026-12-15T04:18:29Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -47438,9 +47437,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T04:17:21Z",
+    "at": "2026-12-15T04:18:29Z",
     "url": "",
-    "what": "plan #7430 on claude-7"
+    "what": "build #7411 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-15T03:43:11Z",
