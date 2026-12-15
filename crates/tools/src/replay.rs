@@ -210,6 +210,14 @@ mod tests {
         assert_eq!(hash_state_json(value).unwrap(), json!({ "hash": HOTSEAT_HASH }));
     }
 
+    /// R7053001: held wins' cards move no hash.
+    #[test]
+    fn r7053001_hash_state_mode_leaves_out_the_win_record() {
+        let (_, mut value) = folded_hotseat();
+        value["winCards"] = json!({ "wonByEffect:p1": "meditative-008", "m3": "meditative-020" });
+        assert_eq!(hash_state_json(value).unwrap()["hash"], HOTSEAT_HASH);
+    }
+
     #[test]
     fn hash_state_mode_leaves_out_applied_opening_generators_and_makers() {
         let (_, value) = folded_hotseat();

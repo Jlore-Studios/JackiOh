@@ -36,6 +36,7 @@ import { planAnomaly } from "./anomaly.ts";
 import { planSetPiece } from "./setPieces.ts";
 import { planBattleship } from "./battleship.ts";
 import { planTerminus, planTerminusFollow } from "./terminus/index.ts";
+import { planWin } from "./wins/index.ts";
 import { shiftCues } from "./terminus/build.ts";
 import { planStarship } from "./starship.ts";
 import { shotCue } from "./stage.ts";
@@ -1195,15 +1196,25 @@ export function planFx(entry: AnimationEntry, view: PlayerView, env: FxPlanEnv):
   const battleship = planBattleship(entry, view, env);
   // R3337003: and an Anomaly's rift, its side's cards going and its board's coming.
   const anomaly = planAnomaly(entry, view, env);
+  // R7053000: and a winning card's win piece, its `gameOver`.
+  const win = planWin(entry, view, env);
   const replaced = (event: GameEvent): boolean =>
-    
+    win?.replaces.has(event) === true ||
     motif?.replaces.has(event) === true ||
     setPiece?.replaces.has(event) === true ||
     terminus?.replaces.has(event) === true ||
     starship?.replaces.has(event) === true ||
     battleship?.replaces.has(event) === true ||
     anomaly?.replaces.has(event) === true;
-  const cues: FxCue[] = [...(motif?.cues ?? []), ...(setPiece?.cues ?? []), ...(terminus?.cues ?? []), ...(starship?.cues ?? []), ...(battleship?.cues ?? []), ...(anomaly?.cues ?? [])];
+  const cues: FxCue[] = [
+    ...(motif?.cues ?? []),
+    ...(setPiece?.cues ?? []),
+    ...(terminus?.cues ?? []),
+    ...(starship?.cues ?? []),
+    ...(battleship?.cues ?? []),
+    ...(anomaly?.cues ?? []),
+    ...(win?.cues ?? []),
+  ];
   if (entry.sweep !== undefined) {
     // R3405000: a signature's recipe draws its own play's or hook's events in the sweep, out of the fog.
     const own = planSignatureSweep(entry, view, env);
@@ -1236,6 +1247,7 @@ export function planFx(entry: AnimationEntry, view: PlayerView, env: FxPlanEnv):
     ...(starship?.replaces ?? []),
     ...(battleship?.replaces ?? []),
     ...(anomaly?.replaces ?? []),
+    ...(win?.replaces ?? []),
     ...beats.replaces,
   ]);
   const system = planSystemMoment(entry, view, env, systemSkip);
