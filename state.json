@@ -48035,16 +48035,25 @@
         ],
         "builder": "claude",
         "built_by": "claude-1",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/game/net.ts",
+            "apps/web/src/i18n/i18n.test.ts"
+          ],
+          "from": "331ba6f41d78d1ea1dc7394a26144e1c98503298",
+          "main": "2d818c5af0b6861ecaa37030b40b26adaf172764"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-1",
-            "run": "49469063172",
+            "run": "49475812185",
             "tier": "strong"
           }
         ],
-        "sha": "331ba6f41d78d1ea1dc7394a26144e1c98503298",
+        "sha": "4897ed6a99795ad62227536fe25cf321e600b241",
         "tiers": {
           "claude": "strong"
         }
