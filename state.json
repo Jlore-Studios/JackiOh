@@ -48527,13 +48527,6 @@
     "7453": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49484987503",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-12-15T07:25:43Z",
-        "until": "2026-12-15T07:55:43Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T07:25:32Z",
         "difficulty": "hard",
@@ -48542,6 +48535,17 @@
         "why": "Big: the audit reads 534 scripts and three \u00a78 notes (286 KB); 16 files are already known to change and the reading adds more, likely past the about-40-files line; the bot's own hard rating can't be lowered anyway"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7276
+        ],
+        "building": [],
+        "ends": "2026-12-15T09:27:07Z",
+        "paths": [
+          "spec/08-catalog/8.13-infinite-assault.md"
+        ],
+        "since": "2026-12-15T07:27:07Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-15T07:21:49Z",
