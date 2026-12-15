@@ -46,12 +46,9 @@ pub fn damage_now(read: &Read) -> i32 {
 
 fn cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let ctx: &EffectContext<'_> = ctx;
-    // Out of a graveyard (C #54 Rewind) its placement finds nothing (`placePlague` is none off the
-    // field), so it adds nothing to N.
-    let placed = ctx.self_.as_ref().filter(|card| card.zone.z() == ZoneName::Field);
     let amount = damage_now(&Read {
         state: ctx.state,
-        self_: placed,
+        self_: ctx.self_.as_ref(),
         radiant: ctx.radiant,
         controller: ctx.controller,
         tokens: &|| param(ctx, "tokens"),
