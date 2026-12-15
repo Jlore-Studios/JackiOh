@@ -174,7 +174,7 @@ mod tests {
         #[test]
         fn r4353001_a_units_cry_and_a_spell_may_both_target_it_and_the_spells_destroy_lands() {
             crate::register_all();
-            let mut s = menace_board(json!({ "hand": [HIT_JOB, { "def": POSTDOC, "radiant": true }, FILLER] }));
+            let mut s = menace_board(json!({ "hand": [HIT_JOB, card_spec(POSTDOC, true), FILLER] }));
             let menace = s.card("core-019").id.clone();
 
             s.play(POSTDOC, json!({ "targets": pick::id(&menace) }));

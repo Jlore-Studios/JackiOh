@@ -66,7 +66,7 @@ mod tests {
     /// p1 holds Edwin of `radiant`'s face behind `plays` free plays; p2 has a card so its turns never end alone.
     fn board(radiant: bool, plays: usize) -> Scenario {
         let mut hand = vec![json!(CHEAP); plays];
-        hand.push(json!({ "def": ID, "radiant": radiant }));
+        hand.push(json!(card_spec(ID, radiant)));
         hand.push(json!(FILLER));
         scenario(json!({
             "p1": { "hand": hand, "mana": 10, "library": [FILLER, FILLER, FILLER] },

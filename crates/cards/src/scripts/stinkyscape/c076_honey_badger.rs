@@ -42,7 +42,7 @@ mod tests {
 
     fn landing(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(4) },
             "p2": { "hand": [FILLER], "library": filler(4), "field": [VANILLA] },
         }))
     }
@@ -109,7 +109,7 @@ mod tests {
     fn its_death_fuses_nothing_it_is_no_starship_piece() {
         let mut s = scenario(json!({
             "p1": { "hand": [HIT_JOB, FILLER], "field": [ID], "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         let me = s.card(ID).clone();
         assert!(!has_keyword(&s.stats(&me).keywords, KeywordKind::StarshipPiece));

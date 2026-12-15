@@ -90,7 +90,7 @@ mod tests {
         scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "field": field,
                 "library": crate::filler(3),
                 "mana": 10,
@@ -156,7 +156,7 @@ mod tests {
             s.play(ID, json!({}));
             assert_eq!(s.unit_at(P1, UNIT_ZONES).def_id, ID, "it takes the last open zone");
             assert_eq!(s.count("summoned"), 1, "only its own landing");
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
         }
     }
 
@@ -208,7 +208,7 @@ mod tests {
             let first = must(offered.first().cloned(), "an option");
             s.answer(pick::mode(&first));
             assert_eq!(s.last_count("summoned"), 0, "no zone, no summon");
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
         }
     }
 }

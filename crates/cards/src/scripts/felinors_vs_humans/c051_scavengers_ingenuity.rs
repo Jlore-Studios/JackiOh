@@ -84,8 +84,8 @@ mod tests {
     fn board(radiant: bool, library: Value) -> Scenario {
         scenario(json!({
             "seed": "scavengers-ingenuity",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": library },
-            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": library },
+            "p2": idle(),
         }))
     }
 

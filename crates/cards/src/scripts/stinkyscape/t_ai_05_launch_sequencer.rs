@@ -40,8 +40,8 @@ mod tests {
     fn cast(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": "launch-sequencer",
-            "p1": { "hand": [{ "def": SEQUENCER, "radiant": radiant }, FILLER], "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p1": { "hand": [card_spec(SEQUENCER, radiant), FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.play(SEQUENCER, json!({}));
         s
@@ -75,7 +75,7 @@ mod tests {
                 "library": filler(4),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.state_mut().players.p1.auto_end_turn = Some(false);
         s.play(SEQUENCER, json!({}));

@@ -353,7 +353,7 @@ mod tests {
             assert_eq!(drawn_by(s.events(), P1), 2);
             assert_eq!(s.state().active, P2);
             assert!(fired(&s));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.end_turn();
             assert_eq!(s.state().active, P1);
             let keep = open(&s);
@@ -606,7 +606,7 @@ mod tests {
             let mut s = tax_board(json!({ "p1Hand": [STOCKPILE], "p1Library": [JELLY_BEAN, FELINORS] }));
             s.play(STOCKPILE, json!({}));
             assert!(fired(&s));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(def_ids(&s.hand(P1)), [FELINORS]);
             assert_eq!(def_ids(&s.hand(P2)), [VANILLA]);
         }

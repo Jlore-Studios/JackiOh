@@ -162,7 +162,7 @@ mod tests {
             #[test]
             fn r4353001_an_immutable_unit_it_fires_on_takes_its_damage_and_tesla_animates() {
                 crate::register_all();
-                let mut s = setup(json!({ "hand": [{ "def": MENACE, "radiant": true }, FILLER], "mana": 10 }), json!({}), false);
+                let mut s = setup(json!({ "hand": [card_spec(MENACE, true), FILLER], "mana": 10 }), json!({}), false);
                 let menace = s.card(MENACE).clone();
 
                 s.play(&menace, json!({ "zone": 2 }));

@@ -190,7 +190,7 @@ mod tests {
             #[test]
             fn deals_4_and_with_max_mana_4_draws_1_even_with_no_mana_left() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": BURN, "radiant": true }, ANCHOR], "library": [A], "mana": 0 },
+                    "p1": { "hand": [card_spec(BURN, true), ANCHOR], "library": [A], "mana": 0 },
                     "p2": { "hand": [ANCHOR] },
                 }));
 
@@ -204,7 +204,7 @@ mod tests {
             fn s2_3_with_max_mana_3_it_draws_nothing_however_much_mana_is_left() {
                 let mut s = scenario(json!({
                     "turn": 5,
-                    "p1": { "hand": [{ "def": BURN, "radiant": true }, ANCHOR], "library": [A], "mana": 9 },
+                    "p1": { "hand": [card_spec(BURN, true), ANCHOR], "library": [A], "mana": 9 },
                     "p2": { "hand": [ANCHOR] },
                 }));
                 assert_eq!(s.view(PlayerId::P1).you.mana.max, 3);
@@ -218,7 +218,7 @@ mod tests {
             #[test]
             fn r386_a_degrade_of_the_threshold_to_5_stops_max_mana_4_drawing() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": BURN, "radiant": true }, ANCHOR], "library": [A] },
+                    "p1": { "hand": [card_spec(BURN, true), ANCHOR], "library": [A] },
                     "p2": { "hand": [ANCHOR] },
                 }));
                 step_param(s.card_mut(BURN), "threshold", 1);

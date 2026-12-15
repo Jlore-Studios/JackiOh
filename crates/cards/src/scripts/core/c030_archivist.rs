@@ -100,7 +100,7 @@ mod tests {
 
             s.play("core-030", json!({ "modes": ["highest"] }));
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(def_ids(&s.hand(P1)), strings(&["core-025"])); // #25 at 4 is the dearest
             assert_eq!(s.unit(P1, 1).map(|card| card.def_id.clone()).as_deref(), Some("core-030"));
         }
@@ -198,7 +198,7 @@ mod tests {
 
             s.play("core-030", json!({ "modes": [] }));
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(sorted(def_ids(&s.hand(P1))), strings(&["core-010", "core-025"])); // 0 and 4
             let unit_id = s.unit(P1, 1).map(|card| card.id.clone()).unwrap_or_default();
             s.expect_stats(&unit_id, json!({ "attack": 8, "maxHealth": 10 }));

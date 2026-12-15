@@ -128,7 +128,7 @@ mod tests {
             s.expect_in_zone(&target, "graveyard");
             assert!(s.backrow("p2", 3).is_none());
             assert!(s.state().players.p2.locks.backrow[2]);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
         }
 
         /// R1081000: a Unit in a backrow zone is no backrow card (§6.1 Animated).
@@ -186,7 +186,7 @@ mod tests {
 
         #[test]
         fn r3777000_radiant_steals_a_set_cloaked_unit_still_set_and_locks_its_original_zone() {
-            let (mut s, id) = set_by_p2(CRACKER, json!([]), json!({ "def": MAGIC_JAMMED, "radiant": true }));
+            let (mut s, id) = set_by_p2(CRACKER, json!([]), json!(card_spec(MAGIC_JAMMED, true)));
             assert!(listed(&s, &id));
 
             s.play(MAGIC_JAMMED, json!({ "targets": pick::id(&id) }));
@@ -279,7 +279,7 @@ mod tests {
         #[test]
         fn radiant_steals_the_target_into_the_same_lane_and_locks_its_original_zone_r15_sec3_2() {
             let mut s = scn(json!({
-                "p1": { "hand": [{ "def": MAGIC_JAMMED, "radiant": true }, SPARE], "library": [SPARE] },
+                "p1": { "hand": [card_spec(MAGIC_JAMMED, true), SPARE], "library": [SPARE] },
                 "p2": { "backrow": [{ "def": SHEEPISH, "lane": 2 }], "hand": [SPARE], "library": [SPARE] },
             }));
             let target = s.backrow("p2", 2).expect("Sheepish in p2's backrow lane 2");
@@ -300,7 +300,7 @@ mod tests {
         fn radiant_steals_into_the_first_free_zone_when_the_same_lane_is_taken_r15() {
             let mut s = scn(json!({
                 "p1": {
-                    "hand": [{ "def": MAGIC_JAMMED, "radiant": true }, SPARE],
+                    "hand": [card_spec(MAGIC_JAMMED, true), SPARE],
                     "backrow": [
                         { "def": MANA_WELL, "lane": 1 },
                         { "def": MANA_WELL, "lane": 2 },
@@ -320,7 +320,7 @@ mod tests {
         #[test]
         fn r33_the_thief_reads_a_stolen_face_down_trap_and_its_owner_stops_reading_it() {
             let mut s = scn(json!({
-                "p1": { "hand": [{ "def": MAGIC_JAMMED, "radiant": true }, SPARE], "library": [SPARE] },
+                "p1": { "hand": [card_spec(MAGIC_JAMMED, true), SPARE], "library": [SPARE] },
                 "p2": { "backrow": [{ "def": SHEEPISH, "lane": 2 }], "hand": [SPARE], "library": [SPARE] },
             }));
             let target = s.backrow("p2", 2).expect("Sheepish in p2's backrow lane 2");

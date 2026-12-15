@@ -203,7 +203,7 @@ mod tests {
         fn patch_v0_1_1_the_radiant_face_prints_rush_alone_so_it_may_attack_a_unit_the_turn_it_lands() {
             let mut s = scenario(json!({
                 "seed": SEED,
-                "p1": { "hand": [{ "def": MROW, "radiant": true }, FILLER] },
+                "p1": { "hand": [card_spec(MROW, true), FILLER] },
                 "p2": { "hand": [FILLER], "field": [GARY] },
             }));
 

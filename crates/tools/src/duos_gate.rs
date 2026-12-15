@@ -5,7 +5,8 @@
 //! a team on the 1v1 greedy baseline, `DUOS_GATE_GAMES_SMOKE` games each without `--games`. Games are pure
 //! in their opponent and number, so they run in parallel. A matchup passes when the AI team wins at least
 //! `DuosOpponent::win_floor` of them (a draw counts for nothing) with no refused action, AI fallback,
-//! caught search panic (#1429), caught pool-loss panic (`DuosGateGame::pool_panics`, B32, #1429) or game
+//! caught search panic (#1429), caught pool-loss or pass-count panic (`DuosGateGame::pool_panics`,
+//! `pass_panics`, B32, #1429) or game
 //! that does not fold from its own action log to its live end state
 //! (`DuosGateGame::replay_errors`); else the gate exits 1, one message per failed matchup. Each game prints as
 //! one `[gate duos]` JSON line, its AI team's per-decision rows included (`DuosGateGame::decisions`,
@@ -399,6 +400,17 @@ fn verdict(report: &DuosGateReport, played: &[DuosGateGame]) -> Result<()> {
             None => format!("{} ({} pool-loss panics)", game.seed, game.pool_panics),
         })
         .collect();
+    let pass_panicked: Vec<String> = played
+        .iter()
+        .filter(|game| game.pass_panics > 0)
+        .map(|game| match &game.first_pass_panic {
+            Some(first) => format!(
+                "{} ({} pass-count panics, the first in {}'s pass count: {})",
+                game.seed, game.pass_panics, first.seat, first.message
+            ),
+            None => format!("{} ({} pass-count panics)", game.seed, game.pass_panics),
+        })
+        .collect();
     let did_not_replay: Vec<String> = played
         .iter()
         .filter(|game| game.replay_errors > 0)
@@ -412,8 +424,9 @@ fn verdict(report: &DuosGateReport, played: &[DuosGateGame]) -> Result<()> {
     Err(anyhow!(
         "the Duos gate failed against the {} team: {} wins and {} draws in {} games ({:.3}), {} needed; \
          {} actions refused, none allowed; {} fallback actions, none allowed; {} search panics, none \
-         allowed; {} pool-loss panics, none allowed; {} replay errors, none allowed; not won: {}; refused: \
-         {}; fell back: {}; panicked: {}; pool loss failed: {}; did not replay: {}",
+         allowed; {} pool-loss panics, none allowed; {} pass-count panics, none allowed; {} replay errors, \
+         none allowed; not won: {}; refused: {}; fell back: {}; panicked: {}; pool loss failed: {}; pass \
+         count failed: {}; did not replay: {}",
         report.opponent,
         report.wins,
         report.draws,
@@ -424,12 +437,14 @@ fn verdict(report: &DuosGateReport, played: &[DuosGateGame]) -> Result<()> {
         report.fallbacks,
         report.sim_panics,
         report.pool_panics,
+        report.pass_panics,
         report.replay_errors,
         listed(&not_won),
         listed(&refused),
         listed(&fell_back),
         listed(&panicked),
         listed(&pool_panicked),
+        listed(&pass_panicked),
         listed(&did_not_replay)
     ))
 }
@@ -469,6 +484,8 @@ mod tests {
             first_sim_panic: None,
             pool_panics: 0,
             first_pool_panic: None,
+            pass_panics: 0,
+            first_pass_panic: None,
             decisions: Vec::new(),
             decisions_cut: 0,
             replay_hash: "00000000".to_string(),
@@ -635,6 +652,32 @@ mod tests {
     }
 
     #[test]
+    fn b32_a_pass_count_panic_fails_the_duos_gate_with_every_game_won_and_names_its_seed_seat_and_message() {
+        let mut played: Vec<DuosGateGame> = (1..=DUOS_GATE_GAMES_SMOKE).map(|n| game(n, true)).collect();
+        assert!(verdict(&duos_gate_report(DuosOpponent::Random, &played), &played).is_ok());
+
+        played[2].pass_panics = 2;
+        played[2].first_pass_panic = Some(DuosSimPanic {
+            seat: DuosSeat::A2,
+            message: "a teammate's hand broke".into(),
+        });
+        let error = verdict(&duos_gate_report(DuosOpponent::Random, &played), &played)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains(&format!(
+                "pass count failed: {DUOS_GATE_SERIES}:3 (2 pass-count panics, the first in a2's pass count: \
+                 a teammate's hand broke)"
+            )),
+            "{error}"
+        );
+        assert!(error.contains("2 pass-count panics, none allowed"), "{error}");
+        assert!(error.contains("0 pool-loss panics, none allowed"), "{error}");
+        assert!(error.contains("; pool loss failed: none"), "{error}");
+        assert!(error.contains("; panicked: none"), "{error}");
+    }
+
+    #[test]
     fn b32_no_games_is_no_pass() {
         assert!(verdict(&duos_gate_report(DuosOpponent::Random, &[]), &[]).is_err());
     }
@@ -652,6 +695,7 @@ mod tests {
             fallback: false,
             sim_panics: 0,
             pool_panic: false,
+            pass_panic: false,
         }
     }
 

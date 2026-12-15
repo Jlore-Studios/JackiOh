@@ -364,7 +364,7 @@ mod tests {
         #[test]
         fn r3565002_radiant_every_rung_is_radiant() {
             for (mode, ladder) in [(ALPHA_MODE, ALPHA), (BETA_MODE, BETA)] {
-                let mut s = setup(json!([{ "def": ID, "radiant": true }, STAND_IN]), json!({}));
+                let mut s = setup(json!([card_spec(ID, true), STAND_IN]), json!({}));
                 cast(&mut s, mode);
                 assert_eq!(held(&s, P1, ladder[0]), vec![true], "{mode}");
                 s.play(ladder[0], json!({ "zone": 1 }));
@@ -376,7 +376,7 @@ mod tests {
 
         #[test]
         fn r3565002_radiant_the_badge_is_the_radiant_text_and_the_ladder() {
-            let mut s = setup(json!([{ "def": ID, "radiant": true }]), json!({}));
+            let mut s = setup(json!([card_spec(ID, true)]), json!({}));
             cast(&mut s, BETA_MODE);
             let text = crate::card_def(ID).radiant.text;
             assert_eq!(s.view(P1).you.modifiers[0].label, format!("{text} (β)"));

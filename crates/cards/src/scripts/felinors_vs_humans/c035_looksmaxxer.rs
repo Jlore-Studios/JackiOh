@@ -65,7 +65,7 @@ mod tests {
     fn played_beside(radiant: bool, strong: Value, sturdy: Value) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "field": [strong],
                 "library": filler(4),
                 "mana": 10,
@@ -87,7 +87,7 @@ mod tests {
     fn read_through_the_layers(radiant: bool) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "field": [STRONG],
                 "library": filler(4),
                 "mana": 10,

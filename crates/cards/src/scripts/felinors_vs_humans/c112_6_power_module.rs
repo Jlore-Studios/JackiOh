@@ -40,7 +40,7 @@ mod tests {
     fn doubled(radiant: bool) -> (i32, i32) {
         let mut s = scenario(json!({
             "p1": { "field": [{ "def": ID, "lane": 1, "radiant": radiant }], "hand": ["core-005"], "library": filler(4) },
-            "p2": { "hand": ["core-005"], "library": filler(4) },
+            "p2": idle(),
         }));
         s.end_turn();
         s.end_turn();

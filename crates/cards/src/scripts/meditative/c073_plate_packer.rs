@@ -92,7 +92,7 @@ mod tests {
     fn radiant_two_per_point() {
         let mut s = scenario(json!({
             "p1": {
-                "hand": [{ "def": PACKER, "radiant": true }, FILLER],
+                "hand": [card_spec(PACKER, true), FILLER],
                 "field": [{ "def": "core-008", "lane": 2 }],
                 "health": 30, "armor": 2,
             },

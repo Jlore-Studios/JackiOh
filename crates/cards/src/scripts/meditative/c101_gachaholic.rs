@@ -97,7 +97,7 @@ mod tests {
 
     fn holding(seed: &str, radiant: bool, others: usize) -> Scenario {
         crate::register_all();
-        let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(ID, radiant))];
         hand.extend((0..others).map(|_| json!(FILLER)));
         crate::scenario(json!({
             "seed": seed,

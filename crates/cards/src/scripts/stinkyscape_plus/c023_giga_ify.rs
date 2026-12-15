@@ -89,7 +89,7 @@ mod tests {
     const OVERFLOW_ERROR: &str = "felinorsvshumans-129";
 
     fn holding(radiant: bool, seed: &str, others: Value) -> Scenario {
-        let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(ID, radiant))];
         hand.extend(others.as_array().cloned().unwrap_or_default());
         weapon_board(seed, json!({ "hand": hand, "mana": 10 }), json!({}))
     }
@@ -138,7 +138,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = weapon_board(
                 "s23-enemy-hand",
-                json!({ "hand": [{ "def": ID, "radiant": radiant }, UNIT], "mana": 10 }),
+                json!({ "hand": [card_spec(ID, radiant), UNIT], "mana": 10 }),
                 json!({ "hand": [UNIT, FIELD_SPELL] }),
             );
             let own = held_id(&s, UNIT);
@@ -167,7 +167,7 @@ mod tests {
             let field_spell = held_id(&s, FIELD_SPELL);
             assert!(pick::instance_ids(&s.play_targets(ID)).contains(&field_spell));
             play_with(&mut s, vec![field_spell.clone()]);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             for keyword in ["GIGA", "Indestructible"] {
                 assert!(
                     keyword_kinds(&s, &field_spell).contains(&keyword.to_string()),
@@ -206,7 +206,7 @@ mod tests {
             let mut s = holding(false, "s23-giga", json!([UNIT, SPELL]));
             let unit = held_id(&s, UNIT);
             play_with(&mut s, vec![unit.clone()]);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             for keyword in ["GIGA", "Indestructible"] {
                 assert!(keyword_kinds(&s, &unit).contains(&keyword.to_string()), "hand has {keyword}");
             }
@@ -249,7 +249,7 @@ mod tests {
             s.play(SPELL, json!({}));
             let unit = held_id(&s, UNIT);
             play_with(&mut s, vec![unit.clone()]);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.expect_in_zone(OVERFLOW_ERROR, "graveyard");
             s.expect_in_zone(unit.as_str(), "graveyard");
             assert!(keyword_kinds(&s, &unit).is_empty(), "{:?}", keyword_kinds(&s, &unit));
@@ -260,7 +260,7 @@ mod tests {
         fn r90_with_no_permanent_it_still_resolves() {
             let mut s = holding(false, "s23-empty", json!([SPELL]));
             s.play(ID, json!({}));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.expect_in_zone(ID, "graveyard");
         }
     }
@@ -274,7 +274,7 @@ mod tests {
             let unit = held_id(&s, UNIT);
             let trap = held_id(&s, TRAP);
             play_with(&mut s, vec![unit.clone(), trap.clone()]);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             for id in [&unit, &trap] {
                 for keyword in ["GIGA", "Indestructible"] {
                     assert!(keyword_kinds(&s, id).contains(&keyword.to_string()));
@@ -294,7 +294,7 @@ mod tests {
             let mut s = holding(true, "s23-radiant-one", json!([UNIT, SPELL]));
             let unit = held_id(&s, UNIT);
             play_with(&mut s, vec![unit.clone()]);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             for keyword in ["GIGA", "Indestructible"] {
                 assert!(keyword_kinds(&s, &unit).contains(&keyword.to_string()), "hand has {keyword}");
             }
@@ -305,7 +305,7 @@ mod tests {
         fn r90_with_no_permanent_it_still_resolves() {
             let mut s = holding(true, "s23-radiant-empty", json!([SPELL]));
             s.play(ID, json!({}));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.expect_in_zone(ID, "graveyard");
         }
     }

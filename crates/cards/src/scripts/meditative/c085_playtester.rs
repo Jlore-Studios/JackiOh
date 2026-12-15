@@ -92,7 +92,7 @@ mod tests {
                 "field": [{ "def": PLAYTESTER, "radiant": radiant_face, "lane": 1 }],
                 "library": filler(4),
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -127,7 +127,7 @@ mod tests {
                 let mut s = standing("playtester", false);
                 let before = hand_ids(&s);
                 s.start_turn();
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 let made = books_added(&s, &before);
                 assert_eq!(made.len(), 1);
                 assert!(!made[0].radiant);
@@ -160,7 +160,7 @@ mod tests {
                 let mut s = standing("playtester-foe", false);
                 let before = hand_ids(&s);
                 s.end_turn();
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert!(books_added(&s, &before).is_empty());
             }
 
@@ -173,7 +173,7 @@ mod tests {
                         "field": [{ "def": PLAYTESTER, "lane": 1 }],
                         "library": filler(4),
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.start_turn();
                 assert!(s.events().iter().any(|event| matches!(event, GameEvent::Burned { .. })));
@@ -202,7 +202,7 @@ mod tests {
                 let mut s = standing("playtester-radiant", true);
                 let before = hand_ids(&s);
                 s.start_turn();
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 let made = books_added(&s, &before);
                 assert_eq!(made.len(), 1);
                 assert!(made[0].radiant);

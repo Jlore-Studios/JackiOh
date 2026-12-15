@@ -258,7 +258,7 @@ mod tests {
                 "seed": "prime-exile",
                 "p1": {
                     "mana": 8,
-                    "hand": [{ "def": PRIME, "radiant": true }],
+                    "hand": [card_spec(PRIME, true)],
                     "field": [{ "def": CN_UNIT, "lane": 1 }],
                     "library": [VANILLA],
                 },

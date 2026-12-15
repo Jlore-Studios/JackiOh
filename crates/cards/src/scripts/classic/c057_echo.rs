@@ -119,7 +119,7 @@ mod tests {
                     vec![Value::Null],
                 );
                 s.play(ECHO, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 s.expect_in_zone(ECHO, "graveyard");
                 s.expect_mana(PlayerId::P1, 4);
                 // What it copied is the last Spell, so a second Echo copies The Coin too, never Echo.
@@ -220,7 +220,7 @@ mod tests {
 
             #[test]
             fn r399_r243_in_its_owners_hand_its_view_carries_that_spells_face_and_numbers_under_echos_name_and_cost() {
-                let mut s = scenario(json!({ "p1": { "hand": [{ "def": WILDFIRE, "radiant": true }, ECHO] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [card_spec(WILDFIRE, true), ECHO] } }));
                 s.play(WILDFIRE, json!({ "targets": pick::hero("p2") }));
                 let card = own_view(&s, PlayerId::P1).expect("Echo in p1's hand view");
                 assert_eq!(card["defId"], ECHO);
@@ -267,7 +267,7 @@ mod tests {
 
             #[test]
             fn r399_r386_it_resolves_the_copied_script_on_the_face_recorded_with_that_faces_declared_number() {
-                let mut s = scenario(json!({ "p1": { "hand": [{ "def": WILDFIRE, "radiant": true }, ECHO] }, "p2": { "field": [MENACE] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [card_spec(WILDFIRE, true), ECHO] }, "p2": { "field": [MENACE] } }));
                 s.play(WILDFIRE, json!({ "targets": pick::hero("p2") }));
                 let menace = s.card(MENACE).id.clone();
                 s.play(ECHO, json!({ "targets": [{ "pick": "instance", "instanceId": menace }] }));
@@ -300,14 +300,14 @@ mod tests {
                     "p2": { "hand": [WILDFIRE, VANILLA] },
                 }));
                 s.play(WILDFIRE, json!({ "targets": [{ "pick": "hero", "player": "p1" }] }));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 let card = own_view(&s, PlayerId::P1).expect("Echo in p1's hand view");
                 assert_eq!(card["defId"], ECHO);
                 assert_eq!(card["cost"], 1);
                 assert_eq!(card["copies"]["defId"], WILDFIRE);
                 s.end_turn();
                 s.play(ECHO, json!({ "targets": pick::hero("p2") }));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 let played = s
                     .last_events()
                     .iter()
@@ -474,7 +474,7 @@ mod tests {
             #[test]
             fn s6_2_echo_1_the_copied_text_resolves_once_more_asking_a_fresh_pick_for_the_repeat() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [WILDFIRE, { "def": ECHO, "radiant": true }, VANILLA] },
+                    "p1": { "hand": [WILDFIRE, card_spec(ECHO, true), VANILLA] },
                     "p2": { "field": [MENACE], "hand": [VANILLA] },
                 }));
                 s.play(WILDFIRE, json!({ "targets": pick::hero("p2") }));
@@ -489,7 +489,7 @@ mod tests {
             #[test]
             fn r399_a_radiant_echo_after_a_played_echo_copies_the_spell_that_echo_copied_never_echo_echo_1_repeats_that_text() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [WILDFIRE, ECHO, { "def": ECHO, "radiant": true }, VANILLA], "mana": 9 },
+                    "p1": { "hand": [WILDFIRE, ECHO, card_spec(ECHO, true), VANILLA], "mana": 9 },
                     "p2": { "hand": [VANILLA] },
                 }));
                 let plain = s.hand(PlayerId::P1).iter().find(|card| card.def_id == ECHO && !card.radiant).map(|card| card.id.clone());
@@ -510,7 +510,7 @@ mod tests {
 
             #[test]
             fn r386_its_echo_is_a_numbered_keyword_upgrade_moves_as_an_x_one_step_more_is_one_more_repeat() {
-                let mut s = scenario(json!({ "p1": { "hand": [WILDFIRE, { "def": ECHO, "radiant": true }, VANILLA] }, "p2": { "hand": [VANILLA] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [WILDFIRE, card_spec(ECHO, true), VANILLA] }, "p2": { "hand": [VANILLA] } }));
                 let id = s.card(ECHO).id.clone();
                 let echo = find_instance_mut(s.state_mut(), &id).expect("the Echo is in p1's hand");
                 let tuning = tuning_of(echo);
@@ -524,9 +524,9 @@ mod tests {
 
             #[test]
             fn r3048000_with_no_spell_played_yet_its_echo_1_repeats_the_coins_text() {
-                let mut s = scenario(json!({ "p1": { "hand": [{ "def": ECHO, "radiant": true }, VANILLA] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [card_spec(ECHO, true), VANILLA] } }));
                 s.play(ECHO, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 s.expect_in_zone(ECHO, "graveyard");
                 // 4 mana, Echo's (1) paid, then The Coin's base "Gain 1 mana" twice: the play and its repeat.
                 s.expect_mana(PlayerId::P1, 5);
@@ -536,7 +536,7 @@ mod tests {
             #[test]
             fn r3048000_once_a_spell_has_been_played_a_radiant_echo_repeats_that_spell_not_the_coin() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [WILDFIRE, { "def": ECHO, "radiant": true }, VANILLA] },
+                    "p1": { "hand": [WILDFIRE, card_spec(ECHO, true), VANILLA] },
                     "p2": { "field": [MENACE], "hand": [VANILLA] },
                 }));
                 s.play(WILDFIRE, json!({ "targets": pick::hero("p2") }));

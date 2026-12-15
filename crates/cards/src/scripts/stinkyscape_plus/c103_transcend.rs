@@ -45,7 +45,7 @@ mod tests {
     fn board(radiant: bool, field: Value) -> Scenario {
         scenario(json!({
             "seed": "transcend",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "field": field, "library": filler(3), "mana": 10 },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "field": field, "library": filler(3), "mana": 10 },
             "p2": { "hand": [FILLER], "field": ["core-019"], "library": filler(4) },
         }))
     }
@@ -93,7 +93,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "transcend-backrow",
                 "p1": {
-                    "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                    "hand": [card_spec(ID, radiant), FILLER],
                     "backrow": [MANA_WELL],
                     "library": filler(3),
                     "mana": 10,

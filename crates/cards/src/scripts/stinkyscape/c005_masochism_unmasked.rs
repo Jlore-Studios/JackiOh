@@ -108,7 +108,7 @@ mod tests {
     }
 
     fn sorcerers(radiant: bool, count: usize) -> Value {
-        json!(vec![json!({ "def": SORCERER, "radiant": radiant }); count])
+        json!(vec![json!(card_spec(SORCERER, radiant)); count])
     }
 
     fn hit_self(s: &mut Scenario, zone: i32) {

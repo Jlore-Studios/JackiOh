@@ -112,7 +112,7 @@ mod tests {
     fn with_coin(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
-                "hand": [{ "def": TWINSPELL, "radiant": radiant }, COIN, VANILLA],
+                "hand": [card_spec(TWINSPELL, radiant), COIN, VANILLA],
                 "mana": 4,
                 "library": LIBRARY
             },

@@ -185,7 +185,7 @@ mod tests {
                 s.play(DIVIDEND, json!({ "x": 3, "modes": ["damage"], "targets": pick::instance(s.card(WALL)) }));
 
                 s.expect_mana(P1, 1);
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
             }
 
             #[test]

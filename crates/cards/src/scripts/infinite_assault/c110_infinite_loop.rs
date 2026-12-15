@@ -50,7 +50,7 @@ mod tests {
             "p1": {
                 "hand": [HIT_JOB],
                 "field": [FODDER],
-                "backrow": [{ "def": ID, "radiant": radiant }],
+                "backrow": [card_spec(ID, radiant)],
                 "library": ["infiniteassault-097", FILLER, FILLER],
                 "mana": 10,
             },
@@ -111,7 +111,7 @@ mod tests {
             "p1": {
                 "hand": [HIT_JOB],
                 "field": [FODDER],
-                "backrow": [{ "def": ID, "radiant": true }],
+                "backrow": [card_spec(ID, true)],
                 "library": ["infiniteassault-097", FILLER, FILLER],
                 "mana": 10,
             },

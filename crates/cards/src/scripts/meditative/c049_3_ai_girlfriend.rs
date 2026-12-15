@@ -289,7 +289,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "girlfriend-radiant-param",
                     "p1": {
-                        "hand": [{ "def": GIRLFRIEND, "radiant": true }, FILLER],
+                        "hand": [card_spec(GIRLFRIEND, true), FILLER],
                         "library": [FILLER, FILLER],
                         "mana": 4,
                     },
@@ -313,7 +313,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "girlfriend-radiant-nerf",
                     "p1": {
-                        "hand": [{ "def": GIRLFRIEND, "radiant": true }, FILLER],
+                        "hand": [card_spec(GIRLFRIEND, true), FILLER],
                         "library": [FILLER, FILLER],
                         "mana": 4,
                     },

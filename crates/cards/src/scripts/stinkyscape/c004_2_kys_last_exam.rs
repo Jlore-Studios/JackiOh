@@ -82,7 +82,7 @@ mod tests {
     fn exam(seed: &str, radiant: bool, health: i32) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "mana": 10 },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "mana": 10 },
             "p2": { "hand": [FILLER], "health": health },
         }));
         s.play(ID, json!({}));
@@ -169,7 +169,7 @@ mod tests {
             assert!(s.state().pending.is_some(), "it resolves again with a new problem");
             assert!(!exam_in_graveyard(&s), "it is still resolving");
             answer(&mut s, false);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.expect_health(P2, DAMAGE + 1);
             assert!(exam_in_graveyard(&s), "a wrong answer ends it");
         }
@@ -190,7 +190,7 @@ mod tests {
         fn r1870002_wrong_answer_ends_it() {
             let mut s = exam("kys-last-exam-wrong", false, HERO_HEALTH);
             answer(&mut s, false);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.expect_health(P2, HERO_HEALTH);
             assert!(exam_in_graveyard(&s), "the Spell was still played");
         }

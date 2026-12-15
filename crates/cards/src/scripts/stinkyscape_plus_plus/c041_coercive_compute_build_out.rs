@@ -49,7 +49,7 @@ mod tests {
     const OVERLOAD: i32 = 2;
 
     fn on_top(radiant: bool) -> Scenario {
-        let mut library = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut library = vec![json!(card_spec(ID, radiant))];
         library.extend(vec![json!(FILLER); 6]);
         let mut s = scenario(json!({
             "p1": { "library": library },

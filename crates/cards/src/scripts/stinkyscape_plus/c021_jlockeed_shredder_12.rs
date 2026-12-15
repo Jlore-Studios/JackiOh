@@ -85,7 +85,7 @@ mod tests {
     fn shredder_board(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
-                "field": [{ "def": ID, "radiant": radiant }],
+                "field": [card_spec(ID, radiant)],
                 "hand": [FILLER],
                 "library": [FILLER]
             },
@@ -152,7 +152,7 @@ mod tests {
         #[test]
         fn opponents_end_of_turn_is_silent() {
             let mut s = scenario(json!({
-                "p1": { "field": [{ "def": VANILLA, "radiant": true }], "hand": [FILLER], "library": [FILLER] },
+                "p1": { "field": [card_spec(VANILLA, true)], "hand": [FILLER], "library": [FILLER] },
                 // The Shredder belongs to the player who is NOT ending a turn here.
                 "p2": { "field": [ID], "hand": [FILLER], "library": [FILLER] }
             }));
@@ -172,7 +172,7 @@ mod tests {
         fn to_play(radiant: bool) -> Scenario {
             scenario(json!({
                 "p1": {
-                    "hand": [{ "def": ID, "radiant": radiant }],
+                    "hand": [card_spec(ID, radiant)],
                     "field": [VANILLA, VANILLA, VANILLA, VANILLA],
                     "library": [FILLER],
                 },
@@ -204,9 +204,9 @@ mod tests {
             for radiant in [false, true] {
                 let mut s = scenario(json!({
                     "p1": {
-                        "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                        "hand": [card_spec(ID, radiant), FILLER],
                         "field": [VANILLA, VANILLA, VANILLA],
-                        "library": [FILLER, FILLER, FILLER, FILLER, { "def": ID, "radiant": radiant }],
+                        "library": [FILLER, FILLER, FILLER, FILLER, card_spec(ID, radiant)],
                         "mana": 2,
                     },
                     "p2": { "hand": [FILLER], "library": [FILLER, FILLER, FILLER, FILLER] },

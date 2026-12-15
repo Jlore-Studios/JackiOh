@@ -112,7 +112,7 @@ mod tests {
     fn cast_seeded(seed: &str, radiant: bool, lucky: i32, foes: Value) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(4), "mana": 10 },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(4), "mana": 10 },
             "p2": { "hand": [FILLER], "field": foes, "library": filler(4) },
         }));
         if lucky > 0 {

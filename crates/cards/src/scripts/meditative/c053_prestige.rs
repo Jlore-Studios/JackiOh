@@ -125,12 +125,12 @@ mod tests {
             "seed": seed,
             "p1": {
                 "hand": [{ "def": PRESTIGE, "radiant": radiant_face }, FILLER],
-                "field": [{ "def": VANILLA, "radiant": true }],
+                "field": [card_spec(VANILLA, true)],
                 "library": filler(4),
             },
             "p2": {
                 "hand": [FILLER],
-                "field": [{ "def": VANILLA, "radiant": true }],
+                "field": [card_spec(VANILLA, true)],
                 "library": filler(4),
             },
         }))
@@ -233,10 +233,10 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "prestige-hand",
                 "p1": {
-                    "hand": [{ "def": PRESTIGE }, { "def": VANILLA, "radiant": true }],
+                    "hand": [{ "def": PRESTIGE }, card_spec(VANILLA, true)],
                     "library": filler(4),
                 },
-                "p2": { "hand": [FILLER], "library": filler(4) },
+                "p2": idle(),
             }));
             let held = s
                 .hand("p1")
@@ -262,7 +262,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "prestige-next",
                 "p1": { "mana": 10, "hand": [PRESTIGE, VANILLA, VANILLA, FILLER], "library": filler(4) },
-                "p2": { "hand": [FILLER], "field": [{ "def": VANILLA, "radiant": true }], "library": filler(4) },
+                "p2": { "hand": [FILLER], "field": [card_spec(VANILLA, true)], "library": filler(4) },
             }));
             let enemy = must_unit(&s, "p2", 1);
             s.play(PRESTIGE, pick::targets(pick::id(&enemy.id)));
@@ -286,7 +286,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "prestige-expiry",
                 "p1": { "mana": 10, "hand": [PRESTIGE, VANILLA, FILLER], "library": filler(4) },
-                "p2": { "hand": [FILLER], "field": [{ "def": VANILLA, "radiant": true }], "library": filler(4) },
+                "p2": { "hand": [FILLER], "field": [card_spec(VANILLA, true)], "library": filler(4) },
             }));
             let enemy = must_unit(&s, "p2", 1);
             s.play(PRESTIGE, pick::targets(pick::id(&enemy.id)));
@@ -363,20 +363,20 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "prestige-kpop",
                 "p1": { "mana": 10, "hand": [PRESTIGE, FILLER], "library": filler(4) },
-                "p2": { "hand": [FILLER], "field": [{ "def": KPOP, "radiant": true }], "library": filler(4) },
+                "p2": { "hand": [FILLER], "field": [card_spec(KPOP, true)], "library": filler(4) },
             }));
             let kpop = must_unit(&s, "p2", 1);
             s.expect_stats(&kpop.id, json!({ "attack": 2, "health": 2 }));
             s.play(PRESTIGE, pick::targets(pick::id(&kpop.id)));
             assert!(!s.card(&kpop.id).radiant);
             s.expect_stats(&kpop.id, json!({ "attack": 1, "health": 1 }));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             // The Radiant-only keywords on Super Senior: its Divine Shield and Rush are lost, its Can't Defend (both
             // faces) stays.
             let mut s = scenario(json!({
                 "seed": "prestige-super-senior",
                 "p1": { "mana": 10, "hand": [PRESTIGE, FILLER], "library": filler(4) },
-                "p2": { "hand": [FILLER], "field": [{ "def": SUPER_SENIOR, "radiant": true }], "library": filler(4) },
+                "p2": { "hand": [FILLER], "field": [card_spec(SUPER_SENIOR, true)], "library": filler(4) },
             }));
             let senior = must_unit(&s, "p2", 1);
             assert!(kinds(&s, &senior.id).contains(&KeywordKind::DivineShield));
@@ -386,7 +386,7 @@ mod tests {
             assert!(!s.card(&senior.id).radiant);
             assert_eq!(kinds(&s, &senior.id), vec![KeywordKind::CantDefend]);
             s.expect_stats(&senior.id, json!({ "attack": 4, "health": 4 }));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
         }
 
         #[test]
@@ -395,10 +395,10 @@ mod tests {
                 "seed": "prestige-base-text",
                 "p1": {
                     "mana": 10,
-                    "hand": [PRESTIGE, { "def": MR_TOKEN, "radiant": true }, FILLER, FILLER],
+                    "hand": [PRESTIGE, card_spec(MR_TOKEN, true), FILLER, FILLER],
                     "library": filler(4),
                 },
-                "p2": { "hand": [FILLER], "library": filler(4) },
+                "p2": idle(),
             }));
             let held = s
                 .hand("p1")
@@ -422,11 +422,11 @@ mod tests {
                 "seed": "prestige-hidden",
                 "p1": {
                     "mana": 10,
-                    "hand": [PRESTIGE, { "def": PRESTIGE }, { "def": VANILLA, "radiant": true }, FILLER],
-                    "field": [{ "def": VANILLA, "radiant": true }],
+                    "hand": [PRESTIGE, { "def": PRESTIGE }, card_spec(VANILLA, true), FILLER],
+                    "field": [card_spec(VANILLA, true)],
                     "library": filler(4),
                 },
-                "p2": { "hand": [FILLER], "library": filler(4) },
+                "p2": idle(),
             }));
             let deradianted = |s: &Scenario| -> Vec<Value> {
                 let events = js(&s.view(PlayerId::P2).events);
@@ -592,10 +592,10 @@ mod tests {
             let s = scenario(json!({
                 "seed": "prestige-offered-hand",
                 "p1": {
-                    "hand": [PRESTIGE, { "def": VANILLA, "radiant": true }, FILLER],
+                    "hand": [PRESTIGE, card_spec(VANILLA, true), FILLER],
                     "library": filler(4),
                 },
-                "p2": { "hand": [FILLER], "library": filler(4) },
+                "p2": idle(),
             }));
             assert!(offered(&s), "a Radiant card in your own hand");
         }
@@ -613,7 +613,7 @@ mod tests {
             let s = scenario(json!({
                 "seed": "prestige-their-hand",
                 "p1": { "hand": [PRESTIGE, FILLER], "library": filler(4) },
-                "p2": { "hand": [{ "def": VANILLA, "radiant": true }], "library": filler(4) },
+                "p2": { "hand": [card_spec(VANILLA, true)], "library": filler(4) },
             }));
             assert!(!offered(&s));
         }
@@ -623,11 +623,11 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "prestige-radiant-empty",
                 "p1": {
-                    "hand": [{ "def": PRESTIGE, "radiant": true }, { "def": VANILLA, "radiant": true }, FILLER],
-                    "field": [{ "def": VANILLA, "radiant": true }],
+                    "hand": [card_spec(PRESTIGE, true), card_spec(VANILLA, true), FILLER],
+                    "field": [card_spec(VANILLA, true)],
                     "library": filler(4),
                 },
-                "p2": { "hand": [{ "def": VANILLA, "radiant": true }], "field": [VANILLA], "library": filler(4) },
+                "p2": { "hand": [card_spec(VANILLA, true)], "field": [VANILLA], "library": filler(4) },
             }));
             assert!(!offered(&s));
             assert_eq!(play_reason(&s).as_deref(), Some(NOTHING_TO_ACT_ON));
@@ -676,7 +676,7 @@ mod tests {
                 let events = by_hand(
                     &mut s,
                     vec![jackioh_engine::effects::cast_new(json_as(
-                        json!({ "def": PRESTIGE, "radiant": radiant }),
+                        json!(card_spec(PRESTIGE, radiant)),
                     ))],
                 );
                 assert!(
@@ -710,8 +710,8 @@ mod tests {
                 "seed": "prestige-r214",
                 "p1": {
                     "mana": 10,
-                    "hand": [PRESTIGE, PRESTIGE, { "def": VANILLA, "radiant": true }, FILLER],
-                    "field": [{ "def": VANILLA, "radiant": true }],
+                    "hand": [PRESTIGE, PRESTIGE, card_spec(VANILLA, true), FILLER],
+                    "field": [card_spec(VANILLA, true)],
                     "library": filler(4),
                 },
                 "p2": { "hand": [FILLER], "field": [VANILLA], "library": filler(4) },

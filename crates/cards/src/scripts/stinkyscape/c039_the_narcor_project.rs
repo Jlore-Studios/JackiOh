@@ -99,7 +99,7 @@ mod tests {
             "p1": {
                 "hand": hand,
                 "library": filler(6),
-                "backrow": [{ "def": ID, "radiant": radiant }],
+                "backrow": [card_spec(ID, radiant)],
             },
             "p2": { "hand": [FILLER], "library": filler(6) },
         }))

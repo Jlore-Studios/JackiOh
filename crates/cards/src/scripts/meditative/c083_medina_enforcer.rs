@@ -81,7 +81,7 @@ mod tests {
                 "field": [{ "def": ENFORCER, "radiant": radiant, "lane": 1 }],
                 "library": filler(4),
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         let vanilla = s.hand(P1).iter().find(|card| card.def_id == VANILLA).expect("vanilla").id.clone();
         let stockpile = s.hand(P1).iter().find(|card| card.def_id == STOCKPILE).expect("stockpile").id.clone();
@@ -124,7 +124,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "enforcer-played",
                     "p1": { "mana": 10, "hand": [ENFORCER, VANILLA, STOCKPILE], "library": filler(4) },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.play(ENFORCER, json!({ "zone": 1 }));
                 activate(&mut s);

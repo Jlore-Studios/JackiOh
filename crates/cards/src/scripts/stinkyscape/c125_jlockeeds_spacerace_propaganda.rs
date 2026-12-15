@@ -100,7 +100,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": format!("propaganda-{i}"),
                 "p1": { "hand": [FILLER], "backrow": [{ "def": PROPAGANDA, "lane": 1 }], "library": filler(4) },
-                "p2": { "hand": [FILLER], "library": filler(4) },
+                "p2": idle(),
             }));
             s.activate(PROPAGANDA, json!({ "ability": ABILITY }));
             for (def_id, _) in added(&s) {

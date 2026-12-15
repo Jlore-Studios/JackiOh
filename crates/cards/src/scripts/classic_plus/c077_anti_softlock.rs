@@ -67,7 +67,7 @@ mod tests {
     fn softlock(radiant: bool, p1: Value, p2: Value) -> Scenario {
         scenario(json!({
             "p1": merged(
-                json!({ "hand": [{ "def": SOFTLOCK, "radiant": radiant }, VANILLA], "library": [TIMMY, FILLER, FILLER] }),
+                json!({ "hand": [card_spec(SOFTLOCK, radiant), VANILLA], "library": [TIMMY, FILLER, FILLER] }),
                 p1,
             ),
             "p2": merged(json!({ "hand": [VANILLA], "field": [TIMMY], "library": [FILLER] }), p2),

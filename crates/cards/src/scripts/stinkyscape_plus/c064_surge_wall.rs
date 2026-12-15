@@ -53,7 +53,7 @@ mod tests {
     fn standing(radiant: bool, seed: &str, enemies: Value) -> Scenario {
         weapon_board(
             seed,
-            json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+            json!({ "field": [card_spec(ID, radiant)] }),
             json!({ "field": enemies }),
         )
     }
@@ -61,7 +61,7 @@ mod tests {
     fn holding(radiant: bool, seed: &str) -> Scenario {
         weapon_board(
             seed,
-            json!({ "hand": [{ "def": ID, "radiant": radiant }], "mana": 10 }),
+            json!({ "hand": [card_spec(ID, radiant)], "mana": 10 }),
             json!({}),
         )
     }
@@ -82,7 +82,7 @@ mod tests {
         for (radiant, hit) in [(false, 1), (true, 2)] {
             let mut s = weapon_board(
                 "s64-spared",
-                json!({ "field": [{ "def": ID, "radiant": radiant }, WALL] }),
+                json!({ "field": [card_spec(ID, radiant), WALL] }),
                 json!({ "field": [WALL] }),
             );
             let own = s.unit_at(P1, 2).id;

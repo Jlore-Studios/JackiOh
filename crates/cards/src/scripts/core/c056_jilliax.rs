@@ -190,7 +190,7 @@ mod tests {
             scenario(json!({
                 "p1": {
                     "mana": 10,
-                    "hand": [{ "def": JILLIAX, "radiant": radiant }, ANCHOR],
+                    "hand": [card_spec(JILLIAX, radiant), ANCHOR],
                     "field": [{ "def": VANILLA, "lane": 1 }],
                 },
             }))

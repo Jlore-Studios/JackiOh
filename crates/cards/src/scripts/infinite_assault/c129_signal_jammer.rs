@@ -46,7 +46,7 @@ mod tests {
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "seed": "signal-jammer",
-            "p1": { "field": [{ "def": JAMMER, "radiant": radiant }] },
+            "p1": { "field": [card_spec(JAMMER, radiant)] },
             "p2": { "hand": [SPELL], "field": [UNIT], "library": crate::filler(3) },
         }))
     }

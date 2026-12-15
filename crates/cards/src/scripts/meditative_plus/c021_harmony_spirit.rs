@@ -57,7 +57,7 @@ mod tests {
     fn spirit(seed: &str, radiant: bool, p1_field: Value, p2_field: Value) -> Scenario {
         scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "field": p1_field, "library": [FILLER, FILLER] },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "field": p1_field, "library": [FILLER, FILLER] },
             "p2": { "hand": [FILLER], "field": p2_field, "library": [FILLER, FILLER] },
         }))
     }

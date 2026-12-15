@@ -41,7 +41,7 @@ mod tests {
     const IMMUNE: &str = "classicplus-019-1"; // Top Loser: Radiant: Immune to Spells.
 
     fn storm(radiant: bool) -> Value {
-        json!({ "def": FREEZE, "radiant": radiant })
+        json!(card_spec(FREEZE, radiant))
     }
 
     fn frozen(s: &Scenario, card: &CardInstance) -> bool {
@@ -64,8 +64,8 @@ mod tests {
         #[test]
         fn r81_a_unit_immune_to_spells_is_passed_by() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": FREEZE, "radiant": false }, FILLER], "field": [TIMMY] },
-                "p2": { "hand": [FILLER], "field": [{ "def": IMMUNE, "radiant": true }] },
+                "p1": { "hand": [card_spec(FREEZE, false), FILLER], "field": [TIMMY] },
+                "p2": { "hand": [FILLER], "field": [card_spec(IMMUNE, true)] },
             }));
             let mine = s.unit_at(P1, 1);
             let immune = s.unit_at(P2, 1);
@@ -159,8 +159,8 @@ mod tests {
         #[test]
         fn r81_radiant_a_unit_immune_to_spells_is_passed_by() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": FREEZE, "radiant": true }, FILLER], "field": [TIMMY] },
-                "p2": { "hand": [FILLER], "field": [{ "def": IMMUNE, "radiant": true }] },
+                "p1": { "hand": [card_spec(FREEZE, true), FILLER], "field": [TIMMY] },
+                "p2": { "hand": [FILLER], "field": [card_spec(IMMUNE, true)] },
             }));
             let mine = s.unit_at(P1, 1);
             let immune = s.unit_at(P2, 1);
@@ -182,7 +182,7 @@ mod tests {
         #[test]
         fn played_from_the_hand_it_freezes_only_the_enemys_units() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": FREEZE, "radiant": true }, FILLER], "field": [TIMMY] },
+                "p1": { "hand": [card_spec(FREEZE, true), FILLER], "field": [TIMMY] },
                 "p2": { "hand": [FILLER], "field": [VANILLA] },
             }));
 

@@ -19,7 +19,7 @@ mod tests {
 
     fn stands(radiant: bool) -> (Scenario, CardInstance) {
         let s = scenario(json!({
-            "p1": { "field": [{ "def": ID, "radiant": radiant }] },
+            "p1": { "field": [card_spec(ID, radiant)] },
             "p2": {},
         }));
         let card = s.unit(P1, 1).expect("the Ayy");

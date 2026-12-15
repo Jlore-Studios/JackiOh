@@ -392,7 +392,7 @@ mod tests {
             #[test]
             fn r415_drawn_on_the_opponent_s_turn_only_the_summon_happens_no_action_is_counted() {
                 crate::register_all();
-                let mut library = vec![json!({ "def": TOMMY, "radiant": true })];
+                let mut library = vec![json!(card_spec(TOMMY, true))];
                 library.extend(DECK.iter().map(|card| json!(card)));
                 let mut s = scenario(json!({
                     "p1": { "hand": [FILLER], "library": library, "field": [{ "def": PANTHER, "lane": 1 }] },
@@ -491,7 +491,7 @@ mod tests {
             #[test]
             fn r831010_r4440054_played_from_a_hand_it_gains_6_6_for_each_mana_lost() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": TOMMY, "radiant": true }, FILLER], "library": DECK },
+                    "p1": { "hand": [card_spec(TOMMY, true), FILLER], "library": DECK },
                     "p2": { "hand": [FILLER], "library": DECK },
                 }));
                 s.play(TOMMY, json!({}));
@@ -518,7 +518,7 @@ mod tests {
             crate::under_kept(TOMMY, script_v0_6_9n(), || {
                 for (radiant, attack, health) in [(false, 2, 5), (true, 4, 10)] {
                     let mut s = scenario(json!({
-                        "p1": { "hand": [{ "def": TOMMY, "radiant": radiant }, FILLER], "library": DECK },
+                        "p1": { "hand": [card_spec(TOMMY, radiant), FILLER], "library": DECK },
                         "p2": { "hand": [FILLER], "library": DECK },
                     }));
                     s.play(TOMMY, json!({}));
@@ -534,7 +534,7 @@ mod tests {
             crate::under_kept(TOMMY, script_v0_6_5b(), || {
                 for (radiant, grown) in [(false, 5), (true, 10)] {
                     let mut s = scenario(json!({
-                        "p1": { "hand": [{ "def": TOMMY, "radiant": radiant }, FILLER], "library": DECK },
+                        "p1": { "hand": [card_spec(TOMMY, radiant), FILLER], "library": DECK },
                         "p2": { "hand": [FILLER], "library": DECK },
                     }));
                     s.play(TOMMY, json!({}));

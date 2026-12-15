@@ -72,7 +72,7 @@ mod tests {
     #[test]
     fn r1852000_its_death_fuses_nothing_into_its_owner_s_dormant_starship() {
         let mut s = scenario(json!({
-            "p1": { "field": [{ "def": MENACE, "radiant": true }], "hand": [ANCHOR] },
+            "p1": { "field": [card_spec(MENACE, true)], "hand": [ANCHOR] },
             "p2": { "field": [{ "def": ID, "position": "DEF" }] },
         }));
         let menace = s.unit(P1, 1).expect("p1's Menace");
@@ -94,7 +94,7 @@ mod tests {
     fn it_is_no_starship_piece_on_either_face() {
         for radiant in [false, true] {
             let s = scenario(json!({
-                "p1": { "field": [{ "def": ID, "radiant": radiant }], "hand": [ANCHOR] },
+                "p1": { "field": [card_spec(ID, radiant)], "hand": [ANCHOR] },
             }));
             let golem = golem_of(&s, P1);
             assert!(!unit_has(s.state(), &golem, KeywordKind::StarshipPiece), "radiant {radiant}");
@@ -114,7 +114,7 @@ mod tests {
     #[test]
     fn radiant_a_16_16_with_the_same_keywords() {
         let mut s = scenario(json!({
-            "p1": { "field": [{ "def": ID, "radiant": true }], "hand": [ANCHOR] },
+            "p1": { "field": [card_spec(ID, true)], "hand": [ANCHOR] },
         }));
         let golem = golem_of(&s, P1);
         s.expect_stats(&golem, json!({ "attack": 16, "health": 16, "maxHealth": 16 }));

@@ -76,7 +76,7 @@ mod tests {
             json!({
                 "hand": [FILLER],
                 "library": filler(6),
-                "backrow": [{ "def": ID, "radiant": radiant }],
+                "backrow": [card_spec(ID, radiant)],
             }),
             json!({ "hand": [FILLER], "library": filler(6) }),
         )

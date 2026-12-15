@@ -43,7 +43,7 @@ mod tests {
         scenario(json!({
             "seed": "wall-of-static",
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }],
+                "hand": [card_spec(ID, radiant)],
                 "field": [],
                 "library": crate::filler(3),
                 "mana": 8,

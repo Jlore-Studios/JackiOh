@@ -192,7 +192,7 @@ mod tests {
                 assert_eq!(flags.attack_from_hand, Some(true));
                 assert_eq!(flags.bounce_attacker, None);
                 let mut s = scenario(json!({
-                    "p1": { "hand": [UNIT, FILLER], "field": [{ "def": WINDFAST, "radiant": true }] },
+                    "p1": { "hand": [UNIT, FILLER], "field": [card_spec(WINDFAST, true)] },
                     "p2": { "hand": [FILLER] },
                 }));
                 s.attack(WINDFAST, "hero");
@@ -240,7 +240,7 @@ mod tests {
             #[test]
             fn radiant_death_shuffles_a_radiant_prime() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": WINDFAST, "radiant": true }] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(WINDFAST, true)] },
                     "p2": { "hand": [FILLER], "field": [GRUNT] },
                 }));
                 s.end_turn();

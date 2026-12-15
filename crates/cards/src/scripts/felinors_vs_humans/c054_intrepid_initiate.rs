@@ -79,7 +79,7 @@ mod tests {
     /// The Initiate on p1's field, `hand` in p1's hand.
     fn ready(radiant: bool, hand: Value) -> Scenario {
         scenario(json!({
-            "p1": { "field": [{ "def": ID, "radiant": radiant }], "hand": hand },
+            "p1": { "field": [card_spec(ID, radiant)], "hand": hand },
             "p2": { "hand": [SPELL, FILLER] },
         }))
     }
@@ -94,7 +94,7 @@ mod tests {
     fn a_cast_counts(radiant: bool, attack: i32) {
         let mut s = scenario(json!({
             "p1": {
-                "field": [{ "def": ID, "radiant": radiant }],
+                "field": [card_spec(ID, radiant)],
                 "hand": [CASTER, FILLER],
                 "library": filler(3),
                 "mana": 10,

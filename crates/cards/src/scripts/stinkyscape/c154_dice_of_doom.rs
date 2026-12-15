@@ -91,7 +91,7 @@ mod tests {
     use jackioh_engine::zones::move_to_zone;
 
     fn board_with(seed: &str, radiant: bool, fillers: usize) -> Scenario {
-        let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(ID, radiant))];
         hand.extend(std::iter::repeat_n(json!(FILLER), fillers));
         let mut s = scenario(json!({
             "seed": seed,

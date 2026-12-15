@@ -44,7 +44,7 @@ mod tests {
     fn board(radiant: bool) -> Scenario {
         weapon_board(
             "s013",
-            json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+            json!({ "field": [card_spec(ID, radiant)] }),
             json!({ "field": [TOUGH] }),
         )
     }

@@ -270,7 +270,7 @@ mod tests {
 
     fn casting(seed: &str, radiant: bool, hand_extra: usize) -> Scenario {
         crate::register_all();
-        let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(ID, radiant))];
         hand.extend(std::iter::repeat_n(json!(FILLER), hand_extra));
         scenario(json!({
             "seed": seed,
@@ -387,7 +387,7 @@ mod tests {
         fn r2521008_alteran_reach_comes_with_a_star_chart_and_no_second_prompt() {
             let mut s = casting_offering(ALTERAN_REACH, false, 1);
             s.answer(pick::mode(ALTERAN_REACH));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(def_ids(&added(&s)), vec![ALTERAN_REACH, STAR_CHART]);
         }
 
@@ -432,7 +432,7 @@ mod tests {
             let mut s = casting_offering(SUMMIT, false, 1);
             s.state_mut().system_plays = Some(GLITCH_ODDS_DENOMINATOR / GLITCH_ODDS_PER_SYSTEM_PLAY);
             s.answer(pick::mode(SUMMIT));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(def_ids(&added(&s)), vec![GLITCH_DEF_ID], "no companion with a Glitch");
         }
 
@@ -508,7 +508,7 @@ mod tests {
             s.play(ID, json!({}));
             assert_eq!(s.prompt_modes(), vec!["fx-wincon"]);
             s.answer(pick::mode("fx-wincon"));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(def_ids(&added(&s)), vec!["fx-wincon"]);
             clear_overrides();
         }
@@ -522,11 +522,11 @@ mod tests {
             crate::under_kept(ID, script_kept_5720(), || {
                 let mut s = casting_for(SINGULARITY, false, 1);
                 s.play(ID, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(def_ids(&added(&s)), vec![SINGULARITY]);
                 let mut s = casting_for(SUMMIT, false, 1);
                 s.play(ID, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(def_ids(&added(&s)), vec![SUMMIT, BASE_CAMP]);
             });
         }
@@ -538,7 +538,7 @@ mod tests {
             crate::under_kept(ID, script_v0_5_11(), || {
                 let mut s = casting_for(ALTERAN_REACH, false, 1);
                 s.play(ID, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(def_ids(&added(&s)), vec![ALTERAN_REACH]);
             });
         }
@@ -632,7 +632,7 @@ mod tests {
             crate::under_kept(ID, script_kept_5720(), || {
                 let mut s = casting_for(ALTERAN_REACH, true, 1);
                 s.play(ID, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 let cards = added(&s);
                 assert_eq!(def_ids(&cards), vec![ALTERAN_REACH, STAR_CHART]);
                 assert!(cards.iter().all(|card| card.radiant));

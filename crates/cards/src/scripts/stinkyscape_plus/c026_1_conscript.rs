@@ -89,7 +89,7 @@ mod tests {
     fn summoned_it_stands_as_its_face_prints() {
         for (radiant, attack, health) in [(false, 1, 1), (true, 2, 2)] {
             let mut s = scenario(json!({
-                "p1": { "field": [{ "def": ID, "radiant": radiant }] },
+                "p1": { "field": [card_spec(ID, radiant)] },
                 "p2": {},
             }));
             s.expect_stats(ID, json!({ "attack": attack, "health": health, "maxHealth": health }));

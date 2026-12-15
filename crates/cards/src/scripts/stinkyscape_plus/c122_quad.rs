@@ -74,7 +74,7 @@ mod tests {
     const SOLID: &str = "stand-in (1) 10/10 R20/20";
 
     fn on_field(radiant: bool, p1_extra: Value, p2_extra: Value) -> Scenario {
-        let mut p1 = json!({ "field": [{ "def": ID, "radiant": radiant }] });
+        let mut p1 = json!({ "field": [card_spec(ID, radiant)] });
         for (key, value) in p1_extra.as_object().cloned().unwrap_or_default() {
             p1[key] = value;
         }
@@ -88,7 +88,7 @@ mod tests {
     fn in_hand(radiant: bool, fodder: usize) -> Scenario {
         weapon_board(
             "s122-tribute",
-            json!({ "hand": [{ "def": ID, "radiant": radiant }], "field": vec![FODDER; fodder], "library": filler(4) }),
+            json!({ "hand": [card_spec(ID, radiant)], "field": vec![FODDER; fodder], "library": filler(4) }),
             json!({}),
         )
     }
@@ -119,7 +119,7 @@ mod tests {
             let (heal, damage) = if radiant { (4, 4) } else { (2, 2) };
             let mut s = on_field(
                 radiant,
-                json!({ "health": 20, "field": [{ "def": ID, "radiant": radiant }, { "def": SOLID, "lane": 2, "damage": 4 }] }),
+                json!({ "health": 20, "field": [card_spec(ID, radiant), { "def": SOLID, "lane": 2, "damage": 4 }] }),
                 json!({ "health": 30, "field": [{ "def": SOLID, "lane": 1, "damage": 3 }] }),
             );
             // Quad is in lane 1 with damage 0; the ally in lane 2 has damage 4, the enemy in lane 1 damage 3,

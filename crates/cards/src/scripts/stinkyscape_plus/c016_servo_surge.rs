@@ -30,7 +30,7 @@ mod tests {
     fn equipped(radiant: bool) -> (Scenario, String) {
         let mut s = weapon_board(
             "s016",
-            json!({ "hand": [{ "def": ID, "radiant": radiant }], "field": [{ "def": HOST, "radiant": radiant }], "mana": 10 }),
+            json!({ "hand": [card_spec(ID, radiant)], "field": [card_spec(HOST, radiant)], "mana": 10 }),
             json!({ "field": [TOUGH] }),
         );
         let host = s.unit_at(P1, 1).id;

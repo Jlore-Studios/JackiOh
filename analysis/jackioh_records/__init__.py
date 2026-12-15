@@ -894,6 +894,9 @@ DUOS_GAMES_COLUMNS = {
     "first_pool_panic_seat": "str",
     "first_pool_panic_message": "str",
     "pool_panics": "int64",
+    "first_pass_panic_seat": "str",
+    "first_pass_panic_message": "str",
+    "pass_panics": "int64",
     "replay_errors": "int64",
     "slowest_decision_ms": "float64",
     "slowest_decision_at": "Int64",
@@ -920,6 +923,7 @@ DUOS_DECISIONS_COLUMNS = {
     "fallback": "bool",
     "sim_panics": "int64",
     "pool_panic": "bool",
+    "pass_panic": "bool",
     **{column: "Int64" for column in DUOS_STATS_COLUMNS},
     "stopped_by": "str",
     "score": "float64",
@@ -941,6 +945,8 @@ def _duos_game_row(line: dict) -> dict:
     panic = line.get("firstSimPanic") or {}
     # `firstPoolPanic` likewise for a game with no caught pool-loss panic (tolerated missing on old lines).
     pool_panic = line.get("firstPoolPanic") or {}
+    # `firstPassPanic` likewise for a game with no caught pass panic (tolerated missing on old lines).
+    pass_panic = line.get("firstPassPanic") or {}
     return {
         "seed": line["seed"],
         "opponent": line["opponent"],
@@ -959,6 +965,9 @@ def _duos_game_row(line: dict) -> dict:
         "first_pool_panic_seat": pool_panic.get("seat") or "",
         "first_pool_panic_message": pool_panic.get("message") or "",
         "pool_panics": line.get("poolPanics", 0),
+        "first_pass_panic_seat": pass_panic.get("seat") or "",
+        "first_pass_panic_message": pass_panic.get("message") or "",
+        "pass_panics": line.get("passPanics", 0),
         "replay_errors": line.get("replayErrors", 0),
         # R6654000's timing, null on a game with no timed decision and absent on a line that predates it.
         "slowest_decision_ms": line.get("slowestDecisionMs"),
@@ -984,8 +993,9 @@ def _duos_decision_row(seed: str, row: dict) -> dict:
         "reason": row["reason"] or "",
         "fallback": row["fallback"],
         "sim_panics": row["simPanics"],
-        # A line that predates the flag reads false.
+        # A line that predates either flag reads false.
         "pool_panic": row.get("poolPanic", False),
+        "pass_panic": row.get("passPanic", False),
         **{column: stats.get(name) for column, name in DUOS_STATS_COLUMNS.items()},
         "stopped_by": stats.get("stoppedBy") or "",
         "score": float("nan") if score is None else score,
@@ -1003,20 +1013,22 @@ def load_duos_gate(paths: str | Path | Iterable[str | Path]) -> DuosGate:
     first_panic_seat and first_panic_message (the game's first caught search panic as its `firstSimPanic` writes
     it, for triage only: "" and "" for a game with none), first_pool_panic_seat and first_pool_panic_message
     (the game's first caught pool-loss panic as its `firstPoolPanic` writes it, likewise: "" and "" for a game
-    with none or a line that predates it), pool_panics and replay_errors (0 for a line that
-    predates them; the gate's verdict fails on either), and slowest_decision_ms, slowest_decision_at and
-    slowest_decision_ordinal (R6654000's timing of the game's slowest AI-team decision, for triage only: NaN
-    and NA for a game with no timed decision and for a line that predates it).
+    with none or a line that predates it), first_pass_panic_seat and first_pass_panic_message (the game's first
+    panic caught in the pass computation, `duos_passes`, as its `firstPassPanic` writes it, likewise),
+    pool_panics, pass_panics and replay_errors (0 for a line that predates them; the gate's verdict fails on
+    any), and slowest_decision_ms, slowest_decision_at and slowest_decision_ordinal (R6654000's timing of the
+    game's slowest AI-team decision, for triage only: NaN and NA for a game with no timed decision and for a line
+    that predates it).
     `decisions` is one row per AI-team decision a line keeps: seed, at (the game's action number), seat, sent
     (the duel action's `type`, else the Duos body's `kind`), pass_card (the passed instance id, else ""),
     decided (the 1v1 decision's action `type`, "" when it answered nothing), reason ("" likewise), fallback,
-    sim_panics, pool_panic (whether its pool-loss count panicked; false for a line that predates it), the
-    search's nodes, determinizations, lines, sim_errors, replied, worlds_scored and
-    replays_cut (NA when the search answered nothing), stopped_by ("" likewise), score (NaN likewise), and
-    body and action as the line wrote them. Each line keeps its `decisions` rows and its
+    sim_panics, pool_panic (whether its pool-loss count panicked; false for a line that predates it), pass_panic
+    (whether its pass computation panicked; likewise), the search's nodes, determinizations, lines, sim_errors,
+    replied, worlds_scored and replays_cut (NA when the search answered nothing), stopped_by ("" likewise), score
+    (NaN likewise), and body and action as the line wrote them. Each line keeps its `decisions` rows and its
     `slowestDecision` row (R7219000: the slowest AI-team decision's row, carried even past the row cap)
-    unless its action number is already kept, so the decisions' `fallback`, `sim_panics` and `pool_panic`
-    sums equal the games' counts. A line may hold the gate's `[gate duos] ` prefix or not; a blank
+    unless its action number is already kept, so the decisions' `fallback`, `sim_panics`, `pool_panic` and
+    `pass_panic` sums equal the games' counts. A line may hold the gate's `[gate duos] ` prefix or not; a blank
     line and a report line (`games`, no `seed`) are skipped. A line that is not a game, or a seed an earlier
     line holds, raises a ValueError naming its file and line.
     """

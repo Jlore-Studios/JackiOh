@@ -84,7 +84,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": "above-sky-hangar",
             "p1": merged(json!({ "hand": [FILLER], "library": filler(4), "mana": 10 }), p1),
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         for player in [P1, P2] {
             s.state_mut().players[player].auto_end_turn = Some(false);
@@ -93,11 +93,11 @@ mod tests {
     }
 
     fn in_hand(radiant: bool) -> Scenario {
-        side(json!({ "hand": [{ "def": ID, "radiant": radiant }, FILLER] }))
+        side(json!({ "hand": [card_spec(ID, radiant), FILLER] }))
     }
 
     fn on_field(radiant: bool) -> Scenario {
-        side(json!({ "field": [{ "def": ID, "radiant": radiant }] }))
+        side(json!({ "field": [card_spec(ID, radiant)] }))
     }
 
     fn overload_of(s: &Scenario, player: PlayerId) -> i32 {
@@ -263,7 +263,7 @@ mod tests {
     fn r5966000_under_the_lasting_giga_with_no_fit_it_is_not_offered_and_with_one_its_unit_lands_giga() {
         let body = "stand-in (1) 1/1";
         for radiant in [false, true] {
-            let hangar = json!({ "def": ID, "radiant": radiant });
+            let hangar = json!(card_spec(ID, radiant));
             let mut s = side(json!({ "field": [hangar, body, body, body] }));
             crate::hold_lasting_giga(&mut s, P1);
             assert!(s.activations_of(ID).is_empty(), "radiant {radiant}");
@@ -285,7 +285,7 @@ mod tests {
         crate::under_kept(ID, crate::history::above_sky_hangar_before_5966(), || {
             let body = "stand-in (1) 1/1";
             for radiant in [false, true] {
-                let mut s = side(json!({ "field": [{ "def": ID, "radiant": radiant }, body, body, body] }));
+                let mut s = side(json!({ "field": [card_spec(ID, radiant), body, body, body] }));
                 crate::hold_lasting_giga(&mut s, P1);
                 assert!(!s.activations_of(ID).is_empty(), "radiant {radiant}");
             }

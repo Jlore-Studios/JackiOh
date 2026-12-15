@@ -29,7 +29,7 @@ mod tests {
 
     /// p1 plays Yuma beside a vanilla Unit, holding `mine`, p2 holding `theirs`, then ends the turn.
     fn offered(radiant: bool, seed: &str, mine: Value, theirs: Value) -> Scenario {
-        let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(ID, radiant))];
         hand.extend(mine.as_array().cloned().unwrap_or_default());
         let mut s = scenario(json!({
             "seed": seed,
@@ -101,14 +101,14 @@ mod tests {
         let hit_job = held(&s, P2, HIT_JOB);
         pick(&mut s, &hit_job);
         assert_eq!(s.card(hit_job.as_str()).zone, Zone::Hand { player: P1 });
-        assert!(s.state().pending.is_none());
+        assert_no_prompt(&s);
     }
 
     #[test]
     fn its_death_fuses_nothing_it_is_no_starship_piece() {
         let mut s = scenario(json!({
             "p1": { "hand": [HIT_JOB, FILLER], "field": [ID], "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         let me = s.card(ID).clone();
         assert!(!has_keyword(&s.stats(&me).keywords, KeywordKind::StarshipPiece));
@@ -132,9 +132,9 @@ mod tests {
     #[test]
     fn r1845002_either_hand_empty_nothing_is_asked() {
         let s = offered(false, "yuma-empty-mine", json!([]), json!([VANILLA]));
-        assert!(s.state().pending.is_none());
+        assert_no_prompt(&s);
         let s = offered(false, "yuma-empty-theirs", json!([FILLER]), json!([]));
-        assert!(s.state().pending.is_none());
+        assert_no_prompt(&s);
         assert_eq!(s.hand(P1).len(), 1);
     }
 
@@ -142,7 +142,7 @@ mod tests {
     fn r1877001_r6216000_radiant_is_a_4_6_with_lucky_1_carried_into_the_offer() {
         let mut s = scenario(json!({
             "seed": "yuma-radiant",
-            "p1": { "hand": [{ "def": ID, "radiant": true }, FILLER], "field": [VANILLA], "library": filler(8), "mana": 10 },
+            "p1": { "hand": [card_spec(ID, true), FILLER], "field": [VANILLA], "library": filler(8), "mana": 10 },
             "p2": { "hand": [FILLER], "library": filler(8) },
         }));
         s.play(ID, json!({ "zone": 2 }));

@@ -64,7 +64,7 @@ mod tests {
         scenario(json!({
             "p1": {
                 "hand": [SPELL],
-                "field": [{ "def": ID, "radiant": radiant }, FRIEND],
+                "field": [card_spec(ID, radiant), FRIEND],
                 "library": filler(6),
             },
             "p2": { "hand": [SPELL], "field": [ENEMY, OTHER_ENEMY], "library": filler(6) },

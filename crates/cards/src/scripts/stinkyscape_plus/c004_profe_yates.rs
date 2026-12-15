@@ -367,7 +367,7 @@ mod tests {
             "seed": seed,
             "p1": {
                 "mana": 10,
-                "hand": [{ "def": ID, "radiant": radiant }, RAPID, STOCKPILE],
+                "hand": [card_spec(ID, radiant), RAPID, STOCKPILE],
                 "field": [{ "def": TYLANNT, "lane": 2 }],
                 "library": filler(4),
             },
@@ -412,7 +412,7 @@ mod tests {
             "seed": seed,
             "p1": {
                 "mana": 10,
-                "hand": [{ "def": ID, "radiant": radiant }, ANCHOR],
+                "hand": [card_spec(ID, radiant), ANCHOR],
                 "field": [{ "def": TYLANNT, "lane": 2 }],
                 "library": filler(4),
             },
@@ -549,7 +549,7 @@ mod tests {
                         "seed": "s004-v0-6-9g",
                         "p1": {
                             "mana": 10,
-                            "hand": [{ "def": ID, "radiant": radiant }, ANCHOR],
+                            "hand": [card_spec(ID, radiant), ANCHOR],
                             "library": filler(4),
                         },
                         "p2": { "field": [{ "def": MUSHROOM, "lane": 4 }], "library": filler(4) },
@@ -897,7 +897,7 @@ mod tests {
                     "seed": "s004-wolf",
                     "p1": { "mana": 10, "hand": [ID], "library": filler(4) },
                     "p2": {
-                        "field": [{ "def": TYLANNT, "radiant": true }],
+                        "field": [card_spec(TYLANNT, true)],
                         "backrow": [MANA_WELL],
                         "library": filler(4),
                     },
@@ -936,9 +936,9 @@ mod tests {
                     "p1": { "mana": 10, "hand": [ID], "library": filler(4) },
                     "p2": {
                         "field": [
-                            { "def": TYLANNT, "radiant": true },
-                            { "def": TYLANNT, "radiant": true },
-                            { "def": TYLANNT, "radiant": true },
+                            card_spec(TYLANNT, true),
+                            card_spec(TYLANNT, true),
+                            card_spec(TYLANNT, true),
                         ],
                         "backrow": [MANA_WELL],
                         "library": filler(4),
@@ -975,7 +975,7 @@ mod tests {
                 "seed": seed,
                 "p1": {
                     "mana": 10,
-                    "hand": [{ "def": ID, "radiant": radiant }, RAPID, STOCKPILE],
+                    "hand": [card_spec(ID, radiant), RAPID, STOCKPILE],
                     "field": [{ "def": TYLANNT, "lane": 2 }],
                     "library": filler(4),
                 },

@@ -36,7 +36,7 @@ mod tests {
 
     fn escorts_after_its_death(radiant: bool) -> Vec<CardInstance> {
         let mut s = scenario(json!({
-            "p1": { "hand": [HIT_JOB], "field": [{ "def": ID, "radiant": radiant }], "mana": 10 },
+            "p1": { "hand": [HIT_JOB], "field": [card_spec(ID, radiant)], "mana": 10 },
         }));
         let carrier = s.unit_at(P1, 1);
         s.play(HIT_JOB, pick::targets(pick::instance(&carrier)));

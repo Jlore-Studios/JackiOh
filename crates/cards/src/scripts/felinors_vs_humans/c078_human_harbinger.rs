@@ -65,7 +65,7 @@ mod tests {
     fn rally(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, KILL, FILLER],
+                "hand": [card_spec(ID, radiant), KILL, FILLER],
                 "field": [HUMAN, OTHER],
                 "library": [FILLER],
                 "mana": 10,
@@ -96,7 +96,7 @@ mod tests {
     fn a_stolen_ones_prime_goes_to_the_thief(radiant: bool) {
         let mut s = scenario(json!({
             "p1": { "hand": [KILL, FILLER], "library": [FILLER], "mana": 10 },
-            "p2": { "hand": [FILLER], "field": [{ "def": ID, "radiant": radiant }], "library": [FILLER] },
+            "p2": { "hand": [FILLER], "field": [card_spec(ID, radiant)], "library": [FILLER] },
         }));
         let harbinger = s.unit_at(P2, 1).id;
         s.card_mut(&harbinger).owner = P1;

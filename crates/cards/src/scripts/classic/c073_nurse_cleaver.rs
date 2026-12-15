@@ -94,7 +94,7 @@ mod tests {
         #[test]
         fn issue_3837_s4_1_4_8_charge_cleave_lifesteal_it_may_attack_the_hero_the_turn_it_enters() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": CLEAVER, "radiant": true }, STOCKPILE], "health": 10, "library": spare()["library"] },
+                "p1": { "hand": [card_spec(CLEAVER, true), STOCKPILE], "health": 10, "library": spare()["library"] },
                 "p2": spare(),
             }));
             s.play(CLEAVER, json!({}));
@@ -106,7 +106,7 @@ mod tests {
         #[test]
         fn s4_4_its_cleave_and_lifesteal_three_hits_of_4_heal_12() {
             let mut s = scenario(json!({
-                "p1": merged(json!({ "field": [{ "def": CLEAVER, "radiant": true }], "health": 10 }), spare()),
+                "p1": merged(json!({ "field": [card_spec(CLEAVER, true)], "health": 10 }), spare()),
                 "p2": merged(json!({ "field": [SMALL, SMALL, SMALL] }), spare()),
             }));
             let middle = s.unit(P2, 2).expect("p2's middle unit");

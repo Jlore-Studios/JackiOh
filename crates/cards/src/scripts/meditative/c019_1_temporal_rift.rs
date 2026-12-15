@@ -197,7 +197,7 @@ mod tests {
         #[test]
         fn r847_a_radiant_second_rift_grants_no_turn_and_resolves_the_rest() {
             crate::register_all();
-            let mut s = board(json!([RIFT, { "def": RIFT, "radiant": true }, FILLER]));
+            let mut s = board(json!([RIFT, card_spec(RIFT, true), FILLER]));
             let base = s.hand(P1).into_iter().find(|card| card.def_id == RIFT && !card.radiant).expect("base");
             let shiny = s.hand(P1).into_iter().find(|card| card.radiant).expect("radiant");
             s.play(&base.id, json!({}));
@@ -250,7 +250,7 @@ mod tests {
                 let param = def.params.as_ref().expect("params").iter().find(|entry| entry.key == key).expect("the param");
                 assert_eq!((param.base, param.radiant), (base, radiant), "for {key}");
             }
-            let mut s = board(json!([{ "def": RIFT, "radiant": true }]));
+            let mut s = board(json!([card_spec(RIFT, true)]));
             s.state_mut().players.p1.mana.current = 2;
             let hand = s.hand(P1).len();
             s.play(RIFT, json!({}));
@@ -264,7 +264,7 @@ mod tests {
         #[test]
         fn r386_radiant_numbers_read_through_param() {
             crate::register_all();
-            let mut s = board(json!([{ "def": RIFT, "radiant": true }]));
+            let mut s = board(json!([card_spec(RIFT, true)]));
             s.state_mut().players.p1.mana.current = 2;
             for key in ["mana", "nextMana", "draw"] {
                 step_param(s.card_mut(RIFT), key, 1);

@@ -183,7 +183,7 @@ mod tests {
         let mut s = crate::scenario(json!({
             "seed": "warp-disruptor-ii",
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "field": mine,
                 "library": crate::filler(8),
                 "mana": 10,
@@ -375,7 +375,7 @@ mod tests {
             let mut s = crate::scenario(json!({
                 "seed": "warp-disruptor-ii",
                 "p1": {
-                    "hand": [{ "def": ID, "radiant": true }, FILLER],
+                    "hand": [card_spec(ID, true), FILLER],
                     "field": [TANK],
                     "library": crate::filler(8),
                     "mana": 10,
@@ -423,7 +423,7 @@ mod tests {
             let mut s = crate::scenario(json!({
                 "seed": "warp-disruptor-ii",
                 "p1": {
-                    "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                    "hand": [card_spec(ID, radiant), FILLER],
                     "field": [TANK],
                     "library": crate::filler(8),
                     "mana": 10,

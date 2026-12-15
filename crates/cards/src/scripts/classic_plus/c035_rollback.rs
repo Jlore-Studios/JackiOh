@@ -73,7 +73,7 @@ mod tests {
     const TOWER: &str = "classicplus-033";
 
     fn radiant_rollback() -> Value {
-        json!({ "def": ROLLBACK, "radiant": true })
+        json!(card_spec(ROLLBACK, true))
     }
 
     fn filler() -> Value {
@@ -150,7 +150,7 @@ mod tests {
         crate::register_all();
         for radiant in [false, true] {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": ROLLBACK, "radiant": radiant }, VANILLA], "library": [TIMMY, TIMMY] },
+                "p1": { "hand": [card_spec(ROLLBACK, radiant), VANILLA], "library": [TIMMY, TIMMY] },
             }));
             let rollback = s.card(ROLLBACK).clone();
             assert!(jackioh_engine::is_tradable(s.state(), &rollback), "radiant {radiant}: the face prints Tradable");
@@ -324,7 +324,7 @@ mod tests {
         fn r419_step_1_a_card_the_snapshot_lacks_goes_to_its_owner_s_hand_reset_r78_a_unit_token_ceases_to_exist_r11_no_death() {
             crate::register_all();
             let mut s = on_turn_11(json!({
-                "p1": { "hand": [ROLLBACK, TOKEN_MAKER, { "def": DEFENDER, "radiant": true }], "field": [VANILLA] },
+                "p1": { "hand": [ROLLBACK, TOKEN_MAKER, card_spec(DEFENDER, true)], "field": [VANILLA] },
                 "p2": { "field": [TIMMY] },
             }));
             s.play(TOKEN_MAKER, json!({ "zone": 2 }));
@@ -751,7 +751,7 @@ mod tests {
             crate::register_all();
             let mut s = on_turn_11(json!({
                 "p1": { "hand": [ROLLBACK], "field": [VANILLA] },
-                "p2": { "hand": [{ "def": ROCK, "radiant": true }], "field": [TIMMY] },
+                "p2": { "hand": [card_spec(ROCK, true)], "field": [TIMMY] },
             }));
             let timmy = unit(&s, P2, 1);
             s.end_turn();

@@ -161,7 +161,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "peptides-no-unit",
                     "p1": { "hand": [PEPTIDES, FILLER], "library": filler(4) },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.expect_refused(|s| s.play(PEPTIDES, json!({})));
             }

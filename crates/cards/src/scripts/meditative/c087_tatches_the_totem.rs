@@ -114,7 +114,7 @@ mod tests {
         scenario(json!({
             "seed": seed,
             "p1": { "mana": 10, "hand": hand, "library": [FILLER, TATCHES, FILLER] },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -140,7 +140,7 @@ mod tests {
         fn issue_3138_it_costs_0_plays_for_no_mana_and_is_summoned_from_the_deck_on_both_faces() {
             for (radiant, health) in [(false, 3), (true, 6)] {
                 let mut s = scenario(json!({
-                    "p1": { "mana": 0, "hand": [{ "def": TATCHES, "radiant": radiant }, FILLER] },
+                    "p1": { "mana": 0, "hand": [card_spec(TATCHES, radiant), FILLER] },
                     "p2": { "hand": [FILLER] },
                 }));
                 s.state_mut().players.p1.mana.current = 0;
@@ -153,9 +153,9 @@ mod tests {
                     "p1": {
                         "mana": 10,
                         "hand": [VANILLA],
-                        "library": [FILLER, { "def": TATCHES, "radiant": radiant }, FILLER],
+                        "library": [FILLER, card_spec(TATCHES, radiant), FILLER],
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.play(VANILLA, json!({}));
                 assert_eq!(s.unit(P1, 2).map(|card| card.def_id), Some(TATCHES.to_string()), "radiant {radiant}");
@@ -183,7 +183,7 @@ mod tests {
                         "field": [{ "def": MENACE, "lane": 1 }],
                         "library": [FILLER, TATCHES, FILLER],
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.play(VANILLA, json!({}));
                 assert_eq!(s.unit(P1, 2).map(|card| card.def_id), Some(VANILLA.to_string()));
@@ -207,10 +207,10 @@ mod tests {
                     let mut s = scenario(json!({
                         "p1": {
                             "mana": 10,
-                            "hand": [VANILLA, { "def": TATCHES, "radiant": radiant }],
+                            "hand": [VANILLA, card_spec(TATCHES, radiant)],
                             "library": [FILLER, FILLER],
                         },
-                        "p2": { "hand": [FILLER], "library": filler(4) },
+                        "p2": idle(),
                     }));
                     s.play(VANILLA, json!({}));
                     assert!(s.unit(P1, 2).is_none(), "radiant {radiant}");
@@ -220,9 +220,9 @@ mod tests {
                         "p1": {
                             "mana": 10,
                             "hand": [VANILLA],
-                            "library": [FILLER, { "def": TATCHES, "radiant": radiant }, FILLER],
+                            "library": [FILLER, card_spec(TATCHES, radiant), FILLER],
                         },
-                        "p2": { "hand": [FILLER], "library": filler(4) },
+                        "p2": idle(),
                     }));
                     s.play(VANILLA, json!({}));
                     assert_eq!(s.unit(P1, 2).map(|card| card.def_id), Some(TATCHES.to_string()), "radiant {radiant}");
@@ -238,10 +238,10 @@ mod tests {
                         let mut s = scenario(json!({
                             "p1": {
                                 "mana": 10,
-                                "hand": [VANILLA, { "def": TATCHES, "radiant": radiant }],
+                                "hand": [VANILLA, card_spec(TATCHES, radiant)],
                                 "library": [FILLER, FILLER],
                             },
-                            "p2": { "hand": [FILLER], "library": filler(4) },
+                            "p2": idle(),
                         }));
                         s.play(VANILLA, json!({}));
                         assert_eq!(s.unit(P1, 2).map(|card| card.def_id), Some(TATCHES.to_string()), "radiant {radiant}");
@@ -257,7 +257,7 @@ mod tests {
                 crate::under_kept(TATCHES, script_v0_6_4c(), || {
                     let mut s = scenario(json!({
                         "p1": { "mana": 10, "hand": [VANILLA, TATCHES], "library": [FILLER, FILLER] },
-                        "p2": { "hand": [FILLER], "library": filler(4) },
+                        "p2": idle(),
                     }));
                     s.play(VANILLA, json!({}));
                     assert!(s.unit(P1, 2).is_none());
@@ -317,7 +317,7 @@ mod tests {
                         "field": field,
                         "library": [FILLER, TATCHES, FILLER],
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.play(VANILLA, json!({}));
                 assert_eq!(s.unit(P1, 5).map(|card| card.def_id), Some(VANILLA.to_string()));
@@ -369,7 +369,7 @@ mod tests {
                         "field": [{ "def": TATCHES, "radiant": radiant, "lane": 1 }],
                         "library": filler(3),
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }))
             }
 
@@ -411,7 +411,7 @@ mod tests {
                         "field": [{ "def": TATCHES, "lane": 1 }],
                         "library": filler(3),
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 crate::upgrade_number(&mut s, TATCHES, "cards");
                 let before = upgraded_count(s.events());
@@ -437,7 +437,7 @@ mod tests {
                         ],
                         "library": filler(3),
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 let (one, three, five) = (
                     s.unit(P1, 1).expect("lane 1").id.clone(),
@@ -460,7 +460,7 @@ mod tests {
                             "field": [{ "def": TATCHES, "radiant": true, "lane": 1 }, { "def": VANILLA, "lane": 2 }],
                             "library": filler(3),
                         },
-                        "p2": { "hand": [FILLER], "library": filler(4) },
+                        "p2": idle(),
                     }));
                     let hand: Vec<String> = s.hand(P1).iter().map(|card| card.id.clone()).collect();
                     let deck: Vec<String> =
@@ -488,9 +488,9 @@ mod tests {
                         "p1": {
                             "mana": 10,
                             "hand": [card, FILLER],
-                            "library": [FILLER, { "def": TATCHES, "radiant": true }, FILLER],
+                            "library": [FILLER, card_spec(TATCHES, true), FILLER],
                         },
-                        "p2": { "hand": [FILLER], "library": filler(4) },
+                        "p2": idle(),
                     }));
                     s.play(card, json!({}));
                     assert_eq!(!in_deck(&s), summoned, "{card}");

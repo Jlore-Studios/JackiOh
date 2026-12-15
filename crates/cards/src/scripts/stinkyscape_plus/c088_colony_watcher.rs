@@ -210,7 +210,7 @@ mod tests {
             assert_eq!(recruited(&s), 4);
             assert_eq!(library_swarm(&s), 1);
             assert_eq!(evolved_events(&s), 1);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
         }
 
         #[test]

@@ -125,7 +125,7 @@ mod tests {
     fn adding(seed: &str, radiant: bool) -> Scenario {
         scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": BOOK, "radiant": radiant }, ANCHOR], "field": [VANILLA], "library": lib(3) },
+            "p1": { "hand": [card_spec(BOOK, radiant), ANCHOR], "field": [VANILLA], "library": lib(3) },
             "p2": { "hand": [ANCHOR], "field": [MENACE] },
         }))
     }
@@ -176,7 +176,7 @@ mod tests {
             let mut s = adding("book-cards", false);
             s.play(BOOK, json!({ "modes": [CARDS] }));
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert!(placements(&s).is_empty());
             assert_eq!(s.card(MENACE).counters.plague.unwrap_or(0), 0);
             let added = added_to_hand(&s);
@@ -229,7 +229,7 @@ mod tests {
                 assert!(card.radiant, "{}", card.def_id);
                 assert!(pool.contains(&card.def_id), "{}", card.def_id);
             }
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
         }
 
         #[test]
@@ -288,7 +288,7 @@ mod tests {
             );
             s.answer(json!(menace.id));
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(placements(&s), vec![1, 1, 1, 1, 1]);
             let counts: Vec<i32> = [&vanilla, &menace, &well, &pawn]
                 .iter()
@@ -305,7 +305,7 @@ mod tests {
             let menace = s.card(MENACE).clone();
             place_all(&mut s, &menace);
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.card(MENACE).counters.plague, Some(5));
         }
 
@@ -326,7 +326,7 @@ mod tests {
 
             s.play(BOOK, json!({ "modes": [COUNTERS] }));
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert!(placements(&s).is_empty());
             s.expect_in_zone(BOOK, "graveyard");
         }
@@ -463,7 +463,7 @@ mod tests {
                 let book = s.card(BOOK).clone();
                 s.play(&book, json!({ "modes": [COUNTERS] }));
                 s.expect_in_zone(PALANTIR, "graveyard");
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(s.card(warded.as_str()).counters.plague.unwrap_or(0), 0);
                 s
             };
@@ -512,7 +512,7 @@ mod tests {
             let menace = s.card(MENACE).clone();
             place_all(&mut s, &menace);
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.card(MENACE).counters.plague, Some(6));
         }
     }
@@ -528,7 +528,7 @@ mod tests {
 
             place_all(&mut s, &menace);
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.card(&menace).counters.plague, Some(10));
             assert_eq!(placements(&s).len(), 10);
         }
@@ -542,7 +542,7 @@ mod tests {
             let menace = s.card(MENACE).clone();
             place_all(&mut s, &menace);
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.card(MENACE).counters.plague, Some(9));
         }
     }

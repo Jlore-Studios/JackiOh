@@ -64,7 +64,7 @@ mod tests {
     fn jones_board(radiant: bool, backrow: Value) -> Scenario {
         weapon_board(
             "fvh075",
-            json!({ "hand": [{ "def": ID, "radiant": radiant }], "library": filler(8), "mana": 10 }),
+            json!({ "hand": [card_spec(ID, radiant)], "library": filler(8), "mana": 10 }),
             json!({ "backrow": backrow }),
         )
     }

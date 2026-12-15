@@ -71,7 +71,7 @@ mod tests {
         let mut s = crate::scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "library": crate::filler(10),
                 "health": HEALTH,
             },

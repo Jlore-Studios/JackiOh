@@ -67,7 +67,7 @@ mod tests {
             json!({
                 "hand": vec![FILLER; hand],
                 "library": filler(6),
-                "backrow": [{ "def": ID, "radiant": radiant }],
+                "backrow": [card_spec(ID, radiant)],
             }),
             json!({ "hand": [FILLER], "library": filler(6) }),
         )
@@ -77,7 +77,7 @@ mod tests {
         weapon_board(
             seed,
             json!({
-                "hand": [{ "def": ID, "radiant": radiant }],
+                "hand": [card_spec(ID, radiant)],
                 "library": filler(6),
                 "field": [VANILLA],
                 "mana": 10,

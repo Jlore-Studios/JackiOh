@@ -145,7 +145,7 @@ mod tests {
 
     fn board(radiant: bool, opp_library: Value) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "mana": 10 },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "mana": 10 },
             "p2": { "hand": [FILLER], "library": opp_library },
         }))
     }
@@ -189,7 +189,7 @@ mod tests {
             assert!(s.state().pending.is_some());
             let pick1 = first_option(&s);
             s.answer(json!(pick1));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.hand(P1).len(), 2);
             assert_eq!(s.state().players[P2].exile.len(), 0);
         }
@@ -208,7 +208,7 @@ mod tests {
                 _ => panic!(),
             }).collect();
             s.answer(json!([options[0].clone(), options[1].clone()]));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.hand(P1).len(), 3); // filler + 2 copies
             assert_eq!(s.state().players[P2].exile.len(), 1);
             assert_eq!(s.state().players[P2].library.len(), 2);

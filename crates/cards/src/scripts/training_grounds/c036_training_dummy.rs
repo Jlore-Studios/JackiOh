@@ -46,7 +46,7 @@ mod tests {
         crate::scenario(json!({
             "seed": seed,
             "p1": {
-                "field": [{ "def": ID, "radiant": radiant }, VANILLA],
+                "field": [card_spec(ID, radiant), VANILLA],
                 "hand": hand,
                 "library": crate::filler(4),
                 "mana": 10,

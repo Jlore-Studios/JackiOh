@@ -98,7 +98,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "core-090-enemy-library",
                 "p1": { "hand": [INJECTION, "core-005"], "library": filler(3) },
-                "p2": { "hand": ["core-005"], "library": filler(4) },
+                "p2": idle(),
             }));
 
             s.play(INJECTION, json!({}));
@@ -115,7 +115,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "core-090-ownership",
                 "p1": { "hand": [INJECTION, "core-005"], "library": filler(3) },
-                "p2": { "hand": ["core-005"], "library": filler(4) },
+                "p2": idle(),
             }));
 
             s.play(INJECTION, json!({}));
@@ -136,7 +136,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "core-090-not-radiant",
                 "p1": { "hand": [INJECTION, "core-005"], "library": filler(3) },
-                "p2": { "hand": ["core-005"], "library": filler(4) },
+                "p2": idle(),
             }));
 
             s.play(INJECTION, json!({}));
@@ -150,7 +150,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "core-090-graveyard",
                 "p1": { "hand": [INJECTION, "core-005"], "library": filler(3) },
-                "p2": { "hand": ["core-005"], "library": filler(4) },
+                "p2": idle(),
             }));
 
             s.play(INJECTION, json!({}));
@@ -168,7 +168,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "core-090-replay",
                     "p1": { "hand": [INJECTION, "core-005"], "library": filler(3) },
-                    "p2": { "hand": ["core-005"], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.play(INJECTION, json!({}));
                 s
@@ -194,8 +194,8 @@ mod tests {
         fn a_radiant_super_virus_the_flag_is_set_and_everything_else_is_kept_s8_conventions() {
             let mut s = scenario(json!({
                 "seed": "core-090-radiant",
-                "p1": { "hand": [{ "def": INJECTION, "radiant": true }, "core-005"], "library": filler(3) },
-                "p2": { "hand": ["core-005"], "library": filler(4) },
+                "p1": { "hand": [card_spec(INJECTION, true), "core-005"], "library": filler(3) },
+                "p2": idle(),
             }));
 
             s.play(INJECTION, json!({}));
@@ -213,7 +213,7 @@ mod tests {
             // The virus sits on top of its owner's library, so the next draw casts it.
             let mut s = scenario(json!({
                 "seed": "core-090-radiant-face",
-                "p1": { "library": [{ "def": VIRUS, "radiant": true }, "core-005"], "hand": [] },
+                "p1": { "library": [card_spec(VIRUS, true), "core-005"], "hand": [] },
                 "p2": { "hand": ["core-005"] },
             }));
 
@@ -242,8 +242,8 @@ mod tests {
         fn r311_the_victim_s_list_names_the_virus_the_opponent_s_injection_shuffled_in_radiant_on_the_radiant_face() {
             let mut s = scenario(json!({
                 "seed": "core-090-r311",
-                "p1": { "hand": [{ "def": INJECTION, "radiant": true }, "core-005"], "library": filler(3) },
-                "p2": { "hand": ["core-005"], "library": filler(4) },
+                "p1": { "hand": [card_spec(INJECTION, true), "core-005"], "library": filler(3) },
+                "p2": idle(),
             }));
 
             s.play(INJECTION, json!({}));
@@ -298,7 +298,7 @@ mod tests {
         for (radiant, upgrade, damage, copies) in [(false, false, 2, 3), (true, true, 1, 2)] {
             let mut s = scenario(json!({
                 "seed": "core-090-1-tuned",
-                "p1": { "hand": [{ "def": VIRUS, "radiant": radiant }, "core-005"], "library": filler(3) },
+                "p1": { "hand": [card_spec(VIRUS, radiant), "core-005"], "library": filler(3) },
                 "p2": { "hand": ["core-005"] },
             }));
             for (key, value) in [("damage", damage), ("copies", copies)] {
@@ -611,7 +611,7 @@ mod tests {
         fn r275_take_2_damage_3_copies_both_numbers_scale_on_the_radiant_face() {
             let mut s = scenario(json!({
                 "seed": "core-090-1-radiant-cry",
-                "p1": { "hand": [{ "def": VIRUS, "radiant": true }, "core-005"], "library": filler(3) },
+                "p1": { "hand": [card_spec(VIRUS, true), "core-005"], "library": filler(3) },
                 "p2": { "hand": ["core-005"] },
             }));
 
@@ -630,7 +630,7 @@ mod tests {
         fn s4_4_the_radiant_2_is_one_damage_instance_its_pierce_goes_through_armor_1_and_the_copies_still_land() {
             let mut s = scenario(json!({
                 "seed": "core-090-1-radiant-armor",
-                "p1": { "hand": [{ "def": VIRUS, "radiant": true }, "core-005"], "library": filler(3), "armor": 1 },
+                "p1": { "hand": [card_spec(VIRUS, true), "core-005"], "library": filler(3), "armor": 1 },
                 "p2": { "hand": ["core-005"] },
             }));
 
@@ -648,8 +648,8 @@ mod tests {
         fn r57_a_radiant_virus_breeds_radiant_viruses_and_they_cast_the_radiant_face_when_drawn() {
             let mut s = scenario(json!({
                 "seed": "core-090-1-radiant-chain",
-                "p1": { "hand": [{ "def": VIRUS, "radiant": true }, "core-005"], "library": [], "health": 50 },
-                "p2": { "hand": ["core-005"], "library": filler(4) },
+                "p1": { "hand": [card_spec(VIRUS, true), "core-005"], "library": [], "health": 50 },
+                "p2": idle(),
             }));
 
             s.play(VIRUS, json!({})).end_turn();
@@ -669,7 +669,7 @@ mod tests {
         fn s2_5_r59_a_radiant_chain_on_a_30_health_hero_is_lethal_before_r58_s_cap_15_casts_of_2() {
             let mut s = scenario(json!({
                 "seed": "core-090-1-radiant-lethal",
-                "p1": { "library": vec![json!({ "def": VIRUS, "radiant": true }); 16], "hand": [] },
+                "p1": { "library": vec![json!(card_spec(VIRUS, true)); 16], "hand": [] },
                 "p2": { "hand": ["core-005"] },
             }));
 

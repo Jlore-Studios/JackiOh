@@ -120,7 +120,7 @@ mod tests {
     }
 
     fn reactor_only(radiant: bool, seed: &str) -> Scenario {
-        reactor_board(seed, json!([{ "def": ID, "radiant": radiant }, FILLER]))
+        reactor_board(seed, json!([card_spec(ID, radiant), FILLER]))
     }
 
     fn blew_up(s: &Scenario) -> bool {
@@ -265,7 +265,7 @@ mod tests {
         fn r3556005_not_offered_without_a_thorium() {
             let mut s = reactor_only(false, "s55-none");
             s.expect_refused(|s| s.activate(ID, json!({ "ability": THORIUM_ACTIVATE })));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
         }
 
         #[test]
@@ -290,7 +290,7 @@ mod tests {
             let mut s = reactor_board("s55-timeout", json!([ID, THORIUM, FILLER]));
             s.activate(ID, json!({ "ability": THORIUM_ACTIVATE }));
             s.act(ActionBody::Timeout, P1, "the controller's clock runs out");
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert!(
                 s.pile(P1, "graveyard").iter().any(|card| card.def_id == THORIUM),
                 "one Thorium discarded"
@@ -310,7 +310,7 @@ mod tests {
                 s.end_turn();
                 base_blown += blew_up(&s) as i32;
                 let mut s =
-                    reactor_board(&format!("s55-lucky-{n}"), json!([{ "def": ID, "radiant": true }, FILLER]));
+                    reactor_board(&format!("s55-lucky-{n}"), json!([card_spec(ID, true), FILLER]));
                 s.end_turn();
                 radiant_blown += blew_up(&s) as i32;
             }

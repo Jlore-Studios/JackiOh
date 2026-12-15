@@ -69,8 +69,8 @@ mod tests {
     fn played(seed: &str, radiant: bool) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, "core-005"], "library": filler(4), "mana": 10 },
-            "p2": { "hand": ["core-005"], "library": filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant), "core-005"], "library": filler(4), "mana": 10 },
+            "p2": idle(),
         }));
         s.play(ID, json!({ "zone": 1 }));
         let fused = s

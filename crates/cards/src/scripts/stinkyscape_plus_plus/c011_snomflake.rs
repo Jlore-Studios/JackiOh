@@ -28,7 +28,7 @@ mod tests {
                 "library": filler(4),
                 "mana": 10,
             },
-            "p2": { "field": [{ "def": ID, "radiant": radiant }], "hand": [FILLER], "library": filler(4) },
+            "p2": { "field": [card_spec(ID, radiant)], "hand": [FILLER], "library": filler(4) },
         }));
         let snom = s.unit_at(P2, 1).id;
         (s, snom)

@@ -195,7 +195,7 @@ mod tests {
         fn s5_2_also_makes_it_radiant_at_once_the_radiant_stats_apply_with_its_damage_and_buffs_kept_and_no_cry() {
             crate::register_all();
             let mut s = setup(
-                json!({ "hand": [{ "def": WRAPS, "radiant": true }, SURGERY, FILLER], "field": [{ "def": MR_TOKEN, "damage": 0 }] }),
+                json!({ "hand": [card_spec(WRAPS, true), SURGERY, FILLER], "field": [{ "def": MR_TOKEN, "damage": 0 }] }),
                 json!({}),
             );
             let unit = s.card(MR_TOKEN).clone();
@@ -214,7 +214,7 @@ mod tests {
         fn s5_2_damage_is_kept_through_the_face_swap() {
             crate::register_all();
             let mut s = setup(
-                json!({ "hand": [{ "def": WRAPS, "radiant": true }, FILLER], "field": [{ "def": VANILLA, "damage": 3 }] }),
+                json!({ "hand": [card_spec(WRAPS, true), FILLER], "field": [{ "def": VANILLA, "damage": 3 }] }),
                 json!({}),
             );
 

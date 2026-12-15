@@ -59,7 +59,7 @@ mod tests {
     fn shell(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "p1": {
-                "hand": [{ "def": SHELL, "radiant": radiant }, POINTMASTER, MAGIC_JAMMED, FILLER],
+                "hand": [card_spec(SHELL, radiant), POINTMASTER, MAGIC_JAMMED, FILLER],
                 "field": [MENACE],
                 "mana": 8,
             },

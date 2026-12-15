@@ -55,7 +55,7 @@ mod tests {
 
     /// J15 on p1's side; p2 to act with a 4/4 that may attack.
     fn defended(radiant: bool, p1_field: &[&str]) -> Scenario {
-        let mut field = vec![json!({ "def": J15, "radiant": radiant })];
+        let mut field = vec![json!(card_spec(J15, radiant))];
         field.extend(p1_field.iter().map(|def| json!(def)));
         scenario(json!({
             "active": "p2",
@@ -228,7 +228,7 @@ mod tests {
 
         #[test]
         fn s4_1_the_radiant_face_is_never_in_defense_position_either() {
-            let mut s = scenario(json!({ "p1": { "field": [{ "def": J15, "radiant": true }], "hand": [FILLER] } }));
+            let mut s = scenario(json!({ "p1": { "field": [card_spec(J15, true)], "hand": [FILLER] } }));
             s.expect_refused_with(|s| s.switch_position(J15), "Defense Position");
             assert_eq!(s.card(J15).position, Some(Position::Atk));
         }

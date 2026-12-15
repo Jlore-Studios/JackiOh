@@ -2368,6 +2368,15 @@ fn fold(root: &Path) -> Result<()> {
 mod tests {
     use super::*;
 
+    const R3_NOTE: &str = "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n";
+
+    #[track_caller]
+    fn assert_restored(root: &Path) {
+        let (restored, _) = problems(root).unwrap();
+        let _ = fs::remove_dir_all(root);
+        assert!(restored.is_empty(), "{restored:?}");
+    }
+
     #[test]
     fn next_skips_the_used_ids_of_its_own_block_only() {
         let used = BTreeSet::from([5_709_000, 5_710_000, 5_710_001, 5_710_003, 5_711_000]);
@@ -2817,11 +2826,7 @@ mod tests {
             "#[test]\nfn r3_fatigue() {}\n",
         )
         .unwrap();
-        fs::write(
-            root.join("spec").join("rulings").join("R0003.md"),
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
-        )
-        .unwrap();
+        fs::write(root.join("spec").join("rulings").join("R0003.md"), R3_NOTE).unwrap();
         root
     }
 
@@ -3056,14 +3061,8 @@ mod tests {
                 "spec/rulings/R0003.md: `cards` names R3, which has no note in spec/rulings/".to_string(),
             ]
         );
-        fs::write(
-            &note,
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
-        )
-        .unwrap();
-        let (restored, _) = problems(&root).unwrap();
-        let _ = fs::remove_dir_all(&root);
-        assert!(restored.is_empty(), "{restored:?}");
+        fs::write(&note, R3_NOTE).unwrap();
+        assert_restored(&root);
     }
 
     #[test]
@@ -3081,9 +3080,7 @@ mod tests {
             ]
         );
         fs::remove_file(root.join("spec").join("rulings").join("R0004.md")).unwrap();
-        let (restored, _) = problems(&root).unwrap();
-        let _ = fs::remove_dir_all(&root);
-        assert!(restored.is_empty(), "{restored:?}");
+        assert_restored(&root);
     }
 
     #[test]
@@ -3104,14 +3101,8 @@ mod tests {
                 "spec/rulings/R0003.md: `cards` names R3, which has no note in spec/rulings/".to_string(),
             ]
         );
-        fs::write(
-            &note,
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
-        )
-        .unwrap();
-        let (restored, _) = problems(&root).unwrap();
-        let _ = fs::remove_dir_all(&root);
-        assert!(restored.is_empty(), "{restored:?}");
+        fs::write(&note, R3_NOTE).unwrap();
+        assert_restored(&root);
     }
 
     #[test]
@@ -3132,14 +3123,8 @@ mod tests {
                 "spec/rulings/R0003.md: `cards` names R3, which has no note in spec/rulings/".to_string(),
             ]
         );
-        fs::write(
-            &note,
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
-        )
-        .unwrap();
-        let (restored, _) = problems(&root).unwrap();
-        let _ = fs::remove_dir_all(&root);
-        assert!(restored.is_empty(), "{restored:?}");
+        fs::write(&note, R3_NOTE).unwrap();
+        assert_restored(&root);
     }
 
     #[test]
@@ -3156,14 +3141,8 @@ mod tests {
             found,
             vec!["spec/rulings/R0003.md: R3 lists no `proven_in` file".to_string()]
         );
-        fs::write(
-            &note,
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
-        )
-        .unwrap();
-        let (restored, _) = problems(&root).unwrap();
-        let _ = fs::remove_dir_all(&root);
-        assert!(restored.is_empty(), "{restored:?}");
+        fs::write(&note, R3_NOTE).unwrap();
+        assert_restored(&root);
     }
 
     #[test]
@@ -3180,14 +3159,8 @@ mod tests {
             found,
             vec!["spec/rulings/R0003.md: `proven_in` crates/missing.rs does not exist".to_string()]
         );
-        fs::write(
-            &note,
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
-        )
-        .unwrap();
-        let (restored, _) = problems(&root).unwrap();
-        let _ = fs::remove_dir_all(&root);
-        assert!(restored.is_empty(), "{restored:?}");
+        fs::write(&note, R3_NOTE).unwrap();
+        assert_restored(&root);
     }
 
     #[test]
@@ -3201,9 +3174,7 @@ mod tests {
             vec!["spec/rulings/R0003.md: `proven_in` crates/fatigue.rs has no test that runs named after R3 (a #[test] fn, a fn a test macro lists or a mod holding one, with the token r3; an it/test/describe title with R3 and no .skip, .todo, .fixme or .only; or an SQL `### R3: …` heading)".to_string()]
         );
         fs::write(&proof, "#[test]\nfn r3_fatigue() {}\n").unwrap();
-        let (restored, _) = problems(&root).unwrap();
-        let _ = fs::remove_dir_all(&root);
-        assert!(restored.is_empty(), "{restored:?}");
+        assert_restored(&root);
     }
 
     #[test]
@@ -3217,9 +3188,7 @@ mod tests {
             vec!["spec/rulings/R0003.md: `proven_in` crates/fatigue.rs has no test that runs named after R3 (a #[test] fn, a fn a test macro lists or a mod holding one, with the token r3; an it/test/describe title with R3 and no .skip, .todo, .fixme or .only; or an SQL `### R3: …` heading)".to_string()]
         );
         fs::write(&proof, "#[test]\nfn r3_fatigue() {}\n").unwrap();
-        let (restored, _) = problems(&root).unwrap();
-        let _ = fs::remove_dir_all(&root);
-        assert!(restored.is_empty(), "{restored:?}");
+        assert_restored(&root);
     }
 
     #[test]
@@ -3238,14 +3207,8 @@ mod tests {
             vec!["spec/rulings/R0003.md: `proven_in` crates/proof.md is not a Rust, TypeScript or SQL test file".to_string()]
         );
         fs::remove_file(root.join("crates").join("proof.md")).unwrap();
-        fs::write(
-            &note,
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
-        )
-        .unwrap();
-        let (restored, _) = problems(&root).unwrap();
-        let _ = fs::remove_dir_all(&root);
-        assert!(restored.is_empty(), "{restored:?}");
+        fs::write(&note, R3_NOTE).unwrap();
+        assert_restored(&root);
     }
 
     #[test]
@@ -3266,9 +3229,7 @@ mod tests {
             )]
         );
         fs::write(&proof, "#[test]\nfn r3_fatigue() {}\n").unwrap();
-        let (restored, _) = problems(&root).unwrap();
-        let _ = fs::remove_dir_all(&root);
-        assert!(restored.is_empty(), "{restored:?}");
+        assert_restored(&root);
     }
 
     #[test]
@@ -3298,9 +3259,7 @@ mod tests {
             "## 1. Overview\n\nGood: [[R3]] and [[§1]] and [[CARDS#Pools]].\n",
         )
         .unwrap();
-        let (restored, _) = problems(&root).unwrap();
-        let _ = fs::remove_dir_all(&root);
-        assert!(restored.is_empty(), "{restored:?}");
+        assert_restored(&root);
     }
 
     #[test]
@@ -3317,9 +3276,7 @@ mod tests {
             )]
         );
         fs::remove_file(&stale).unwrap();
-        let (restored, _) = problems(&root).unwrap();
-        let _ = fs::remove_dir_all(&root);
-        assert!(restored.is_empty(), "{restored:?}");
+        assert_restored(&root);
     }
 
     #[test]
@@ -3336,9 +3293,7 @@ mod tests {
             )]
         );
         fs::write(&stale, "// R3 ok\n").unwrap();
-        let (restored, _) = problems(&root).unwrap();
-        let _ = fs::remove_dir_all(&root);
-        assert!(restored.is_empty(), "{restored:?}");
+        assert_restored(&root);
     }
 
     #[test]

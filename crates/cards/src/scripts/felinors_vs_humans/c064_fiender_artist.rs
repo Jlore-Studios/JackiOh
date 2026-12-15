@@ -76,7 +76,7 @@ mod tests {
     fn artist(radiant: bool) -> Scenario {
         scenario(json!({
             "seed": "fvh-064",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER] },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER] },
             "p2": { "hand": [FILLER] },
         }))
     }
@@ -98,7 +98,7 @@ mod tests {
 
     /// R4: with the hand full once the Artist leaves it, the pick burns and no hand card is tagged.
     fn a_full_hand_burns_the_pick_and_tags_nothing(radiant: bool) {
-        let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(ID, radiant))];
         hand.extend(vec![json!(FILLER); HAND_CAP as usize]);
         let mut s =
             scenario(json!({ "seed": "fvh-064-full", "p1": { "hand": hand }, "p2": { "hand": [FILLER] } }));
@@ -147,7 +147,7 @@ mod tests {
             assert_eq!(added.len(), 1);
             assert!(is_felinor(&s, &added[0]));
             assert!(!added[0].radiant);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
         }
 
         #[test]

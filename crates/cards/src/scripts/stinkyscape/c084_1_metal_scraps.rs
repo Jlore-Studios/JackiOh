@@ -42,8 +42,8 @@ mod tests {
 
     fn scraps_on_top(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [FILLER], "library": [{ "def": ID, "radiant": radiant }, FILLER, FILLER] },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p1": { "hand": [FILLER], "library": [card_spec(ID, radiant), FILLER, FILLER] },
+            "p2": idle(),
         }))
     }
 

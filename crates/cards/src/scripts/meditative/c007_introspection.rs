@@ -161,7 +161,7 @@ mod tests {
         fn issue_4154_both_faces_need_tribute_1() {
             const BODY: &str = "stand-in (1) 1/1";
             for radiant in [false, true] {
-                let hand = json!([{ "def": INTROSPECTION, "radiant": radiant }, FILLER]);
+                let hand = json!([card_spec(INTROSPECTION, radiant), FILLER]);
                 let mut s = scenario(json!({ "p1": { "hand": hand }, "p2": { "hand": [FILLER] } }));
                 s.expect_refused_with(|s| s.play(INTROSPECTION, json!({ "zone": 1 })), "Tribute");
                 let mut s = scenario(json!({

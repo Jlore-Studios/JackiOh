@@ -76,7 +76,7 @@ mod tests {
     fn it_costs_4_on_both_faces() {
         for radiant in [false, true] {
             let s = scenario(json!({
-                "p1": { "hand": [{ "def": SCREAM, "radiant": radiant }] },
+                "p1": { "hand": [card_spec(SCREAM, radiant)] },
                 "p2": { "hand": [FILLER] },
             }));
             assert_eq!(effective_cost(s.state(), s.card(SCREAM), Default::default()), 4, "radiant {radiant}");
@@ -232,7 +232,7 @@ mod tests {
         #[test]
         fn r1867006_each_card_costs_2_more_there_a_3_card_4_and_a_4_card_still_4() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": SCREAM, "radiant": true }, FILLER] },
+                "p1": { "hand": [card_spec(SCREAM, true), FILLER] },
                 "p2": { "hand": [FILLER], "field": [MENACE, FOUR] },
             }));
             let three = s.unit_at(P2, 1).id.clone();
@@ -249,7 +249,7 @@ mod tests {
         #[test]
         fn r1867006_a_1_card_costs_the_whole_2_more_there() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": SCREAM, "radiant": true }, FILLER] },
+                "p1": { "hand": [card_spec(SCREAM, true), FILLER] },
                 "p2": { "hand": [FILLER], "field": [VANILLA] },
             }));
             let one = s.unit_at(P2, 1).id.clone();
@@ -263,7 +263,7 @@ mod tests {
         #[test]
         fn r386_an_upgrade_of_the_surcharge_raises_more_still_up_to_4() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": SCREAM, "radiant": true }, FILLER] },
+                "p1": { "hand": [card_spec(SCREAM, true), FILLER] },
                 "p2": { "hand": [FILLER], "field": [VANILLA] },
             }));
             step_param(s.card_mut(SCREAM), "surcharge", 1);

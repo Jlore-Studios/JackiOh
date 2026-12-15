@@ -51,7 +51,7 @@ mod tests {
     fn board(radiant: bool, attacker: &str) -> Scenario {
         scenario(json!({
             "seed": "mirror-firewall",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "library": crate::filler(3), "mana": 8 },
+            "p1": { "hand": [card_spec(ID, radiant)], "library": crate::filler(3), "mana": 8 },
             "p2": { "field": [attacker], "library": crate::filler(3) },
         }))
     }

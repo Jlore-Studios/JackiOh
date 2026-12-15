@@ -245,7 +245,7 @@ mod tests {
     fn issue_3136_costs_1_refused_with_0_mana_on_both_faces() {
         for radiant in [false, true] {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": SHADOWSTEP, "radiant": radiant }, STOCKPILE] },
+                "p1": { "hand": [card_spec(SHADOWSTEP, radiant), STOCKPILE] },
                 "p2": { "hand": [STOCKPILE] },
             }));
             crate::expect_costs(&mut s, SHADOWSTEP, 1, json!({}));
@@ -649,7 +649,7 @@ mod tests {
 
         #[test]
         fn r57_a_fresh_copy_of_each_goes_to_your_hand_its_radiant_flag_kept_costing_0() {
-            let mut s = wipe(true, json!([{ "def": VANILLA, "radiant": true }, MENACE]), json!({}));
+            let mut s = wipe(true, json!([card_spec(VANILLA, true), MENACE]), json!({}));
             let vanilla = s.card(VANILLA).clone();
             s.play(BIG_FELINOR, json!({}));
             let copies = copies(&s);

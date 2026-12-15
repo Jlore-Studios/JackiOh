@@ -73,7 +73,7 @@ mod tests {
             let flagged = radiant_in_pool(s.state());
             assert_eq!(flagged.len(), 2);
             assert_eq!(flagged.iter().collect::<IndexSet<_>>().len(), 2);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.expect_in_zone("core-028", "graveyard");
         }
 

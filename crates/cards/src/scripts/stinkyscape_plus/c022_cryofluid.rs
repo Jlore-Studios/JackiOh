@@ -44,7 +44,7 @@ mod tests {
     /// on the caster's own Unit would thaw at its cleanup before the assert reads it (R1174000).
     fn board(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": CRYO, "radiant": radiant }, FILLER], "field": mine },
+            "p1": { "hand": [card_spec(CRYO, radiant), FILLER], "field": mine },
             "p2": { "hand": [FILLER], "field": theirs },
         }))
     }

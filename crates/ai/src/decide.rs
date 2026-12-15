@@ -570,9 +570,9 @@ pub fn decision_prices(probe: &GameState, seat: PlayerId, counter: &dyn NodeCoun
     let attack_hooks = attack_hook_prices(probe, seat, counter);
     let awakenings = awaken_prices(probe, seat, counter);
     let evolutions = evolve_prices(probe, seat, counter);
-    let mut triggers = trigger_prices(probe, seat, counter);
+    let triggers = trigger_prices(probe, seat, counter);
     let traps = trap_prices(probe, seat, counter);
-    triggers.extend(play_trigger_prices(probe, seat, counter));
+    let play_triggers = play_trigger_prices(probe, seat, counter);
     Prices {
         deaths,
         turn_hooks,
@@ -581,6 +581,7 @@ pub fn decision_prices(probe: &GameState, seat: PlayerId, counter: &dyn NodeCoun
         awakenings,
         evolutions,
         triggers,
+        play_triggers,
         traps,
         pool_loss: None,
         infinite_freed: PLAYER_IDS
@@ -981,8 +982,15 @@ fn plan(
 
 /// What a decision submits: the chosen action if the true state accepts it, else the first action of the
 /// first runner-up it accepts, else the first accepted `replacements_for`. A hidden tax can refuse
-/// it there (a face-down aura trap, R403), and a submitted refusal counts against the AI.
-fn submitted(state: &GameState, seat: PlayerId, decision: Decision, runners_up: &[RunnerUp]) -> Decision {
+/// it there (a face-down aura trap, R403), and a submitted refusal counts against the AI. A trial that
+/// panics is refused too, and counted on `counter` (#1429) into the stats of what it submits.
+fn submitted(
+    state: &GameState,
+    seat: PlayerId,
+    decision: Decision,
+    runners_up: &[RunnerUp],
+    counter: &dyn NodeCounter,
+) -> Decision {
     if holds_placeholder(state) {
         // A redacted state (the worker's, the arena's) cannot be tried; the match replaces a refusal.
         return decision;
@@ -993,16 +1001,29 @@ fn submitted(state: &GameState, seat: PlayerId, decision: Decision, runners_up: 
                 .error
                 .is_none()
         }))
-        .unwrap_or(false)
+        .unwrap_or_else(|payload| {
+            note_sim_panic(counter, payload.as_ref());
+            false
+        })
     };
     if trial(&decision.action) {
         return decision;
     }
+    // Past a failed trial, what it submits carries the trials' panics (#1429).
+    let counted = |decision: Decision| Decision {
+        stats: SearchStats {
+            sim_errors: counter.sim_errors(),
+            sim_panics: counter.sim_panics(),
+            ..decision.stats
+        },
+        first_sim_panic: counter.first_sim_panic(),
+        ..decision
+    };
     for runner_up in runners_up {
         if let Some(first) = runner_up.line.first()
             && trial(first)
         {
-            return Decision {
+            return counted(Decision {
                 action: first.clone(),
                 line: runner_up.line.clone(),
                 stats: SearchStats {
@@ -1010,20 +1031,20 @@ fn submitted(state: &GameState, seat: PlayerId, decision: Decision, runners_up: 
                     ..decision.stats
                 },
                 ..decision
-            };
+            });
         }
     }
     for replacement in replacements_for(state, seat) {
         if trial(&replacement) {
-            return Decision {
+            return counted(Decision {
                 line: vec![replacement.clone()],
                 action: replacement,
                 reason: DecisionReason::Fallback,
                 ..decision
-            };
+            });
         }
     }
-    decision
+    counted(decision)
 }
 
 /// Any `ai:hidden` placeholder (determinize.rs `is_placeholder`): a redacted state no trial `reduce` runs on.
@@ -1131,7 +1152,7 @@ fn decide_in(
         stats: stats(&counter, planned.score, planned.stopped_by),
         first_sim_panic: counter.first_sim_panic(),
     };
-    Some(submitted(state, seat, decision, &planned.runners_up))
+    Some(submitted(state, seat, decision, &planned.runners_up, &counter))
 }
 
 #[cfg(test)]
@@ -1353,12 +1374,99 @@ mod tests {
             runner_up.line
         );
 
-        let sent = submitted(truth.state(), AI, decision, &runners_up);
+        let counter = create_node_counter(AI_BUDGET.nodes, None);
+        let sent = submitted(truth.state(), AI, decision, &runners_up, &counter);
         assert_eq!(Some(&sent.action), runner_up.line.first());
         assert_ne!(sent.action, ActionBody::EndTurn);
         assert_eq!(sent.reason, DecisionReason::Search);
         assert_eq!(sent.line, runner_up.line);
         assert_eq!(sent.stats.score, runner_up.score);
+        // A refusal is no panic: nothing is counted, so it fails no gate.
+        assert_eq!((sent.stats.sim_panics, sent.stats.sim_errors), (0, 0));
+        assert_eq!(sent.first_sim_panic, None);
+        assert_eq!((counter.sim_panics(), counter.sim_errors()), (0, 0));
+    }
+
+    const TRIAL_PANIC: &str = "ai-test #1429: the true state's trial panicked";
+
+    /// Swaps each of `def_ids`' scripts, on this thread only, for one whose `cry` (its play) and start of
+    /// turn panic.
+    fn install_panicking(def_ids: &[&str]) {
+        use jackioh_engine::testkit::{
+            CardScripts, Effect, Script, hook, register_scripts, registered_scripts,
+        };
+        jackioh_cards::register_all();
+        let script = || Script {
+            cry: Some(hook(|_ctx| -> Vec<Effect> { panic!("{TRIAL_PANIC}") })),
+            start_of_turn: Some(hook(|_ctx| -> Vec<Effect> { panic!("{TRIAL_PANIC}") })),
+            ..Script::default()
+        };
+        let mut scripts = registered_scripts().clone();
+        for def_id in def_ids {
+            let scripts_of = CardScripts {
+                base: script(),
+                radiant: script(),
+            };
+            scripts.insert(def_id.to_string(), scripts_of);
+        }
+        register_scripts(scripts);
+    }
+
+    /// The (3) Unit's play panics on the true state: the panic is counted, and the runner-up (1) Unit is
+    /// submitted as the search's own decision, as on a refusal.
+    #[test]
+    fn a_trial_that_panics_on_the_true_state_is_counted_and_the_runner_up_is_submitted() {
+        let truth = board(false);
+        let (decision, runners_up) = planned(truth.state());
+        assert!(
+            plays(Some(&decision.action), truth.card(MENACE)),
+            "{:?}",
+            decision.action
+        );
+        let runner_up = runners_up.first().expect("a runner-up");
+        assert!(
+            plays(runner_up.line.first(), truth.card(VANILLA)),
+            "{:?}",
+            runner_up.line
+        );
+
+        install_panicking(&[MENACE]);
+        let counter = create_node_counter(AI_BUDGET.nodes, None);
+        let sent = submitted(truth.state(), AI, decision, &runners_up, &counter);
+        assert_eq!(Some(&sent.action), runner_up.line.first());
+        assert_eq!(sent.reason, DecisionReason::Search);
+        assert_eq!(sent.line, runner_up.line);
+        assert_eq!(sent.stats.score, runner_up.score);
+        assert_eq!((sent.stats.sim_panics, sent.stats.sim_errors), (1, 1));
+        assert_eq!(sent.first_sim_panic.as_deref(), Some(TRIAL_PANIC));
+        assert_eq!((counter.sim_panics(), counter.sim_errors()), (1, 1));
+        assert_eq!(counter.first_sim_panic().as_deref(), Some(TRIAL_PANIC));
+    }
+
+    /// Every trial panics (both plays, and the endTurn that starts the other side's turn, C #68's there):
+    /// each is counted, and the decision is submitted as planned, its stats carrying the count.
+    #[test]
+    fn a_trial_that_panics_on_every_action_keeps_the_decision_and_counts_each_panic() {
+        let believed = board(false);
+        let truth = board(true);
+        let (decision, runners_up) = planned(believed.state());
+        install_panicking(&[MENACE, VANILLA, LOBBYIST]);
+        let tried = 1
+            + runners_up
+                .iter()
+                .filter(|runner_up| !runner_up.line.is_empty())
+                .count()
+            + replacements_for(truth.state(), AI).len();
+        let counter = create_node_counter(AI_BUDGET.nodes, None);
+        let sent = submitted(truth.state(), AI, decision.clone(), &runners_up, &counter);
+        assert_eq!(
+            (sent.action.clone(), sent.reason, sent.line.clone()),
+            (decision.action, decision.reason, decision.line)
+        );
+        assert_eq!(sent.stats.score, decision.stats.score);
+        assert!(tried > 2, "{tried}");
+        assert_eq!((sent.stats.sim_panics, sent.stats.sim_errors), (tried, tried));
+        assert_eq!(sent.first_sim_panic.as_deref(), Some(TRIAL_PANIC));
     }
 
     /// With no runner-up the true state accepts, the refusal falls back to endTurn.
@@ -1367,7 +1475,13 @@ mod tests {
         let believed = board(false);
         let truth = board(true);
         let (decision, _) = planned(believed.state());
-        let sent = submitted(truth.state(), AI, decision, &[]);
+        let sent = submitted(
+            truth.state(),
+            AI,
+            decision,
+            &[],
+            &create_node_counter(AI_BUDGET.nodes, None),
+        );
         assert_eq!(sent.action, ActionBody::EndTurn);
         assert_eq!(sent.reason, DecisionReason::Fallback);
     }
@@ -1377,7 +1491,8 @@ mod tests {
     fn an_accepted_choice_is_submitted_as_decided() {
         let believed = board(false);
         let (decision, runners_up) = planned(believed.state());
-        let sent = submitted(believed.state(), AI, decision.clone(), &runners_up);
+        let counter = create_node_counter(AI_BUDGET.nodes, None);
+        let sent = submitted(believed.state(), AI, decision.clone(), &runners_up, &counter);
         assert_eq!(sent, decision);
     }
 

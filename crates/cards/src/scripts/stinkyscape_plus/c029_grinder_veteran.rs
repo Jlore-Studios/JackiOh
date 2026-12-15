@@ -85,7 +85,7 @@ mod tests {
     fn veteran_board(radiant: bool, seed: &str, hand: Value) -> Scenario {
         scenario(json!({
             "seed": seed,
-            "p1": { "field": [{ "def": ID, "radiant": radiant }], "hand": hand, "library": [FILLER] },
+            "p1": { "field": [card_spec(ID, radiant)], "hand": hand, "library": [FILLER] },
             "p2": { "hand": [FILLER], "library": [FILLER] },
         }))
     }
@@ -139,7 +139,7 @@ mod tests {
     fn enemy_felinors_board(radiant: bool, seed: &str, p1_hand: Value) -> Scenario {
         scenario(json!({
             "seed": seed,
-            "p1": { "field": [{ "def": ID, "radiant": radiant }], "hand": p1_hand, "library": [FILLER] },
+            "p1": { "field": [card_spec(ID, radiant)], "hand": p1_hand, "library": [FILLER] },
             "p2": { "hand": [FELINOR_A, FELINOR_B, FILLER], "library": [FILLER] },
         }))
     }
@@ -205,7 +205,7 @@ mod tests {
 
             s.answer(json!(second));
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert!(
                 s.pile(P1, "graveyard").iter().any(|card| card.id == second),
                 "the chosen Felinor reached the graveyard"
@@ -235,7 +235,7 @@ mod tests {
             let mut s = veteran_board(false, "s29-none", json!([FILLER]));
             assert_eq!(activates(&s), 0);
             s.expect_refused(activate);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
         }
 
         #[test]
@@ -283,7 +283,7 @@ mod tests {
             let mut s = veteran_board(false, "s29-timeout", two_felinors_and_filler());
             activate(&mut s);
             s.act(ActionBody::Timeout, P1, "the controller's clock runs out");
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(
                 s.pile(P1, "graveyard")
                     .iter()

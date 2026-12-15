@@ -137,7 +137,7 @@ mod tests {
             let vanilla_id = s.card(VANILLA).id.clone();
             s.answer(json!(vanilla_id));
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.card(VANILLA).counters.plague, Some(2));
             assert_eq!(s.card(MANA_WELL).counters.plague.unwrap_or(0), 0);
         }
@@ -150,7 +150,7 @@ mod tests {
 
             s.answer(json!(vanilla.id));
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.card(&vanilla).counters.plague, Some(2));
             assert_eq!(draws_by(s.last_events(), P1), 1);
         }
@@ -257,7 +257,7 @@ mod tests {
             let vanilla = s.card(VANILLA).clone();
             place_all(&mut s, &vanilla);
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.card(VANILLA).counters.plague, Some(3));
             assert_eq!(draws_by(s.last_events(), P1), 2);
         }
@@ -276,7 +276,7 @@ mod tests {
             let vanilla = s.card(VANILLA).clone();
             place_all(&mut s, &vanilla);
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.card(VANILLA).counters.plague, Some(4));
             assert_eq!(draws_by(s.last_events(), P1), 2);
         }
@@ -291,7 +291,7 @@ mod tests {
             let vanilla = s.card(VANILLA).clone();
             place_all(&mut s, &vanilla);
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.card(VANILLA).counters.plague, Some(3));
             assert_eq!(draws_by(s.last_events(), P1), 1);
         }
@@ -299,7 +299,7 @@ mod tests {
         #[test]
         fn s10_6_the_opponent_s_menace_is_offered_too_and_the_opponent_sees_only_that_a_prompt_is_open() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": BRINGER, "radiant": true }, ANCHOR], "library": lib(3) },
+                "p1": { "hand": [card_spec(BRINGER, true), ANCHOR], "library": lib(3) },
                 "p2": { "hand": [ANCHOR], "field": [MENACE] }
             }));
             s.play(BRINGER, json!({}));

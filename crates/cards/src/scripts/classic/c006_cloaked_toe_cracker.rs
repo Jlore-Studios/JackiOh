@@ -297,7 +297,7 @@ mod tests {
             #[test]
             fn issue_4440_is_a_6_12_whose_traps_cost_0() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [TWO_TRAP, THREE_TRAP], "field": [{ "def": CRACKER, "radiant": true }] },
+                    "p1": { "hand": [TWO_TRAP, THREE_TRAP], "field": [card_spec(CRACKER, true)] },
                     "p2": { "hand": [STOCKPILE] },
                 }));
                 s.expect_stats(CRACKER, json!({ "attack": 6, "health": 12, "maxHealth": 12 }));
@@ -308,7 +308,7 @@ mod tests {
             #[test]
             fn r783006_revealed_it_is_a_6_12_its_traps_cost_0_and_a_trap_gains_no_mana() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": CRACKER, "radiant": true }, TWO_TRAP, STOCKPILE] },
+                    "p1": { "hand": [card_spec(CRACKER, true), TWO_TRAP, STOCKPILE] },
                     "p2": { "hand": [STOCKPILE] },
                 }));
                 let set = set_cracker(&mut s);
@@ -323,7 +323,7 @@ mod tests {
             #[test]
             fn issue_4440_a_trap_or_a_field_trap_gains_no_mana() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [TESLA, SHEEPISH, STOCKPILE], "field": [{ "def": CRACKER, "radiant": true }] },
+                    "p1": { "hand": [TESLA, SHEEPISH, STOCKPILE], "field": [card_spec(CRACKER, true)] },
                     "p2": { "hand": [STOCKPILE] },
                 }));
                 s.play(TESLA, json!({ "zone": 1 }));
@@ -365,7 +365,7 @@ mod tests {
             fn r767000_through_v0_6_11c_a_radiant_one_gained_1_mana_after_a_trap_or_a_field_trap() {
                 kept(|| {
                     let mut s = scenario(json!({
-                        "p1": { "hand": [TESLA, SHEEPISH, STOCKPILE], "field": [{ "def": CRACKER, "radiant": true }] },
+                        "p1": { "hand": [TESLA, SHEEPISH, STOCKPILE], "field": [card_spec(CRACKER, true)] },
                         "p2": { "hand": [STOCKPILE] },
                     }));
                     s.play(TESLA, json!({ "zone": 1 }));

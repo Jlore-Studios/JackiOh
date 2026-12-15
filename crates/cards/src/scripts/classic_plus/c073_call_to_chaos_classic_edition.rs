@@ -565,7 +565,7 @@ mod tests {
                 None,
                 Opts {
                     radiant_cursor: Some(cursor),
-                    p1: Some(json!({ "hand": [{ "def": CHAOS, "radiant": true }, VANILLA], "library": [MENACE, TIMMY], "mana": 8 })),
+                    p1: Some(json!({ "hand": [card_spec(CHAOS, true), VANILLA], "library": [MENACE, TIMMY], "mana": 8 })),
                     ..Opts::default()
                 },
             );
@@ -625,7 +625,7 @@ mod tests {
                     Opts {
                         radiant_cursor: Some(at),
                         chain: Some(CALL_TO_CHAOS_CHAIN_CAP - 1),
-                        p1: Some(json!({ "hand": [{ "def": CHAOS, "radiant": true }, VANILLA], "library": [HINDER, TIMMY], "mana": 8 })),
+                        p1: Some(json!({ "hand": [card_spec(CHAOS, true), VANILLA], "library": [HINDER, TIMMY], "mana": 8 })),
                         ..Opts::default()
                     },
                 );

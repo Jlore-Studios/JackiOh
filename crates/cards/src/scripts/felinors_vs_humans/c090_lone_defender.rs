@@ -62,7 +62,7 @@ mod tests {
     fn played_beside(radiant: bool, field: Value) -> Vec<KeywordKind> {
         let mut s = scenario(json!({
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "field": field,
                 "library": filler(4),
                 "mana": 10,

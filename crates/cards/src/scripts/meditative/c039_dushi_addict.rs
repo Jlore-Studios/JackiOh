@@ -72,7 +72,7 @@ mod tests {
         // Radiant Call to Arms recruits Units costing 2 or less: the (2) Addict is one.
         let mut s = scenario(json!({
             "p1": {
-                "hand": [{ "def": CALL_TO_ARMS, "radiant": true }],
+                "hand": [card_spec(CALL_TO_ARMS, true)],
                 "library": [ID, FILLER, FILLER, FILLER],
             },
             "p2": { "hand": [FILLER] },
@@ -94,7 +94,7 @@ mod tests {
             [Some(4), Some(4), Some(8), Some(8)]
         );
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": true }, FILLER] },
+            "p1": { "hand": [card_spec(ID, true), FILLER] },
             "p2": { "hand": [FILLER] },
         }));
 

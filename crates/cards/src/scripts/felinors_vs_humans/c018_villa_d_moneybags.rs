@@ -64,7 +64,7 @@ mod tests {
     fn moneybags(seed: &str, radiant: bool, mana: i32) -> Scenario {
         weapon_board(
             seed,
-            json!({ "hand": [{ "def": ID, "radiant": radiant }], "mana": mana }),
+            json!({ "hand": [card_spec(ID, radiant)], "mana": mana }),
             json!({ "hand": [FILLER] }),
         )
     }

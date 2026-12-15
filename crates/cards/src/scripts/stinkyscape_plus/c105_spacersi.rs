@@ -43,7 +43,7 @@ mod tests {
     fn played(radiant: bool) -> (Scenario, Vec<(String, i32)>, String) {
         let mut s = scenario(json!({
             "seed": "spacersi",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "field": ["core-008", "core-019"], "library": filler(3), "mana": 10 },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "field": ["core-008", "core-019"], "library": filler(3), "mana": 10 },
             "p2": { "hand": [FILLER], "field": ["core-008"], "library": filler(4) },
         }));
         let before = [1, 2]
@@ -89,7 +89,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "spacersi-backrow",
                 "p1": {
-                    "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                    "hand": [card_spec(ID, radiant), FILLER],
                     "field": ["core-008"],
                     "backrow": [MANA_WELL],
                     "library": filler(3),

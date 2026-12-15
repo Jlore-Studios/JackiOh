@@ -66,7 +66,7 @@ mod tests {
 
     /// p1 plays the Ozark into lane 1; returns the scenario and its id.
     fn prospected(radiant: bool, seed: &str) -> (Scenario, String) {
-        let mut s = weapon_board(seed, json!({ "hand": [{ "def": ID, "radiant": radiant }], "mana": 10 }), json!({}));
+        let mut s = weapon_board(seed, json!({ "hand": [card_spec(ID, radiant)], "mana": 10 }), json!({}));
         s.play(ID, json!({ "zone": 1 }));
         let host = s.unit_at(P1, 1).id;
         (s, host)
@@ -122,7 +122,7 @@ mod tests {
     fn radiant_2_4_and_two_different_radiant_miners() {
         for seed in 0..8 {
             let (mut s, host) = prospected(true, &format!("s078-radiant-{seed}"));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(fusions(&s), 2);
             let miners = miners_in(&s, &host);
             assert_eq!(miners.len(), 2, "{miners:?}");
@@ -140,7 +140,7 @@ mod tests {
     fn its_death_fuses_nothing_it_is_no_starship_piece() {
         let mut s = crate::scenario(json!({
             "p1": { "hand": [HIT_JOB, FILLER], "field": [ID], "library": crate::filler(4) },
-            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            "p2": idle(),
         }));
         let me = s.card(ID).clone();
         assert!(!unit_has(s.state(), &me, KeywordKind::StarshipPiece));

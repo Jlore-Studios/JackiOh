@@ -64,7 +64,7 @@ mod tests {
     fn played(radiant: bool, embiggened: bool) -> (Scenario, String) {
         let mut s = weapon_board(
             "s079",
-            json!({ "hand": [{ "def": ID, "radiant": radiant }], "mana": 10 }),
+            json!({ "hand": [card_spec(ID, radiant)], "mana": 10 }),
             json!({}),
         );
         s.play(ID, json!({ "zone": 1, "embiggen": embiggened }));
@@ -88,7 +88,7 @@ mod tests {
             assert_eq!(s.stats(host).health, before + gained, "{}", offer[0]);
             held.push(offer[0].clone());
         }
-        assert!(s.state().pending.is_none());
+        assert_no_prompt(s);
         held
     }
 

@@ -400,7 +400,7 @@ mod tests {
             #[test]
             fn places_4_your_own_permanent_draws_4() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": OUTBREAK, "radiant": true }, ANCHOR], "field": [VANILLA], "library": lib(5) },
+                    "p1": { "hand": [card_spec(OUTBREAK, true), ANCHOR], "field": [VANILLA], "library": lib(5) },
                     "p2": { "hand": [ANCHOR] },
                 }));
 
@@ -414,7 +414,7 @@ mod tests {
             #[test]
             fn places_4_an_enemy_3_cost_permanent_passes_3_and_is_stolen() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": OUTBREAK, "radiant": true }, ANCHOR], "library": lib(3) },
+                    "p1": { "hand": [card_spec(OUTBREAK, true), ANCHOR], "library": lib(3) },
                     "p2": { "hand": [ANCHOR], "field": [MENACE] },
                 }));
 
@@ -429,7 +429,7 @@ mod tests {
             fn r396_a_buff_billy_played_for_5_is_not_stolen_by_4_tokens_it_draws_4() {
                 let mut s = scenario(json!({
                     "active": "p2",
-                    "p1": { "hand": [{ "def": OUTBREAK, "radiant": true }, ANCHOR], "library": lib(6) },
+                    "p1": { "hand": [card_spec(OUTBREAK, true), ANCHOR], "library": lib(6) },
                     "p2": { "hand": [BILLY, ANCHOR], "library": lib(2), "mana": 10 },
                 }));
                 s.play(BILLY, json!({ "x": 5 }));
@@ -446,7 +446,7 @@ mod tests {
             fn r386_an_upgrade_places_5_a_buff_billy_played_for_5_reaches_its_x_and_is_stolen() {
                 let mut s = scenario(json!({
                     "active": "p2",
-                    "p1": { "hand": [{ "def": OUTBREAK, "radiant": true }, ANCHOR], "library": lib(4) },
+                    "p1": { "hand": [card_spec(OUTBREAK, true), ANCHOR], "library": lib(4) },
                     "p2": { "hand": [BILLY, ANCHOR], "library": lib(2), "mana": 10 },
                 }));
                 s.play(BILLY, json!({ "x": 5 }));

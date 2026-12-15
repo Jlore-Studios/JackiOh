@@ -71,7 +71,7 @@ mod tests {
                 "hand": [{ "def": UNDERCLASSMAN, "radiant": radiant_face }, FILLER],
                 "library": filler(4),
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -165,7 +165,7 @@ mod tests {
                 "hand": [UNDERCLASSMAN, { "def": DOUBLE_COUNTING, "radiant": counting_radiant }, FILLER],
                 "library": filler(4),
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.play(UNDERCLASSMAN, json!({ "zone": 1 }));
         let unit = s.unit("p1", 2).expect("the summoned Unit");
@@ -255,8 +255,8 @@ mod tests {
             let cast = |n: usize| {
                 let mut s = scenario(json!({
                     "seed": format!("underclassman-cast:{n}"),
-                    "p1": { "hand": [FILLER], "library": filler(4) },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p1": idle(),
+                    "p2": idle(),
                 }));
                 run_as(
                     &mut s,
@@ -461,7 +461,7 @@ mod tests {
                     "field": [VANILLA, VANILLA, VANILLA, VANILLA],
                     "library": filler(4),
                 },
-                "p2": { "hand": [FILLER], "library": filler(4) },
+                "p2": idle(),
             }));
             // Four units stand; the Underclassman takes the last lane and its summon fizzles.
             s.play(UNDERCLASSMAN, json!({ "zone": UNIT_ZONES }));

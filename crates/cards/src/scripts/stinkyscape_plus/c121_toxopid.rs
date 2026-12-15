@@ -523,7 +523,7 @@ mod tests {
                 &format!("s121-radiant-crush-{n}"),
                 json!({
                     "mana": 10,
-                    "hand": [{ "def": ID, "radiant": true }],
+                    "hand": [card_spec(ID, true)],
                     "field": [{ "def": BODY, "lane": 2 }],
                 }),
                 json!({ "field": units_in(VANILLA, 1..=5), "backrow": units_in(TRAP, 1..=5) }),
@@ -533,7 +533,7 @@ mod tests {
                 .collect();
             let body = s.unit_at(P1, 2).id;
             s.play(ID, json!({ "zone": 1 }));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             // Every enemy backrow zone holds a Trap, so only its five unit zones may be drawn: four of them.
             assert!(legs_of(&s, P1).is_empty() && backrow_legs_of(&s, P1).is_empty(), "seed {n}");
             assert!(backrow_legs_of(&s, P2).is_empty(), "seed {n}: no Trap is crushed");
@@ -558,7 +558,7 @@ mod tests {
         for n in 0..SEEDS {
             let mut s = weapon_board(
                 &format!("s121-wall-{n}"),
-                json!({ "mana": 10, "hand": [{ "def": ID, "radiant": true }] }),
+                json!({ "mana": 10, "hand": [card_spec(ID, true)] }),
                 json!({
                     "field": [
                         { "def": WALL, "lane": 1 },
@@ -682,7 +682,7 @@ mod tests {
     fn past_taunt(seed: &str, radiant: bool) -> (bool, bool, bool) {
         let s = weapon_board(
             seed,
-            json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+            json!({ "field": [card_spec(ID, radiant)] }),
             json!({ "field": [{ "def": TAUNT, "lane": 1 }, VANILLA] }),
         );
         let toxopid = s.unit_at(P1, 1);
@@ -707,7 +707,7 @@ mod tests {
             let toxic = if radiant { 4 } else { 2 };
             let mut s = weapon_board(
                 "s121-toxic",
-                json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+                json!({ "field": [card_spec(ID, radiant)] }),
                 // A sturdy enemy: Toxic 4 ticks at its owner's turn start and would kill a 4/4.
                 json!({ "field": ["stand-in (1) 10/10 R20/20"], "library": filler(4) }),
             );
@@ -725,7 +725,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = weapon_board(
                 "s121-toxic-own",
-                json!({ "field": [{ "def": ID, "radiant": radiant }, TOUGH] }),
+                json!({ "field": [card_spec(ID, radiant), TOUGH] }),
                 json!({ "field": ["stand-in (1) 10/10 R20/20"], "library": filler(4) }),
             );
             let ally = s.unit_at(P1, 2).id;
@@ -821,11 +821,11 @@ mod tests {
                 for n in 0..SEEDS {
                     let mut s = weapon_board(
                         &format!("s121-radiant-{n}"),
-                        json!({ "mana": 10, "hand": [{ "def": ID, "radiant": true }], "library": filler(4) }),
+                        json!({ "mana": 10, "hand": [card_spec(ID, true)], "library": filler(4) }),
                         json!({ "field": [{ "def": VANILLA, "lane": 1 }], "library": filler(4) }),
                     );
                     s.play(ID, json!({ "zone": 1 }));
-                    assert!(s.state().pending.is_none());
+                    assert_no_prompt(&s);
                     assert!(legs_of(&s, P1).is_empty(), "seed {n}: none on its own side");
                     // Four empty zones on the opponent's side, so all four take one.
                     assert_eq!(legs_of(&s, P2), vec![2, 3, 4, 5], "seed {n}");
@@ -864,7 +864,7 @@ mod tests {
                     }),
                 );
                 s.play(ID, json!({ "zone": 1 }));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 // One empty zone on the whole field: one Leg, the other two land nowhere.
                 assert!(legs_of(&s, P1).is_empty());
                 assert_eq!(legs_of(&s, P2), vec![5]);
@@ -916,7 +916,7 @@ mod tests {
                 for radiant in [false, true] {
                     let mut s = weapon_board(
                         "s121-hand",
-                        json!({ "hand": [{ "def": ID, "radiant": radiant }], "library": filler(4) }),
+                        json!({ "hand": [card_spec(ID, radiant)], "library": filler(4) }),
                         json!({ "library": filler(4) }),
                     );
                     // A scenario's hand is set up, not dealt: it arrives nothing, so no Crawler yet.
@@ -985,7 +985,7 @@ mod tests {
                 s.answer(json!(["enemy-4"]));
                 s.answer(json!(["own-2"]));
                 s.answer(json!(["own-3"]));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(legs_of(&s, P1), vec![2, 3]);
                 assert_eq!(legs_of(&s, P2), vec![4]);
                 // The enemy's Leg exiled the Unit below it.

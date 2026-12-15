@@ -22,7 +22,7 @@ mod tests {
     fn fielded(radiant: bool, foe: &str) -> Scenario {
         scenario(json!({
             "seed": "navigation-unit",
-            "p1": { "field": [{ "def": ID, "radiant": radiant }], "hand": [FILLER], "library": filler(4) },
+            "p1": { "field": [card_spec(ID, radiant)], "hand": [FILLER], "library": filler(4) },
             "p2": { "field": [foe], "hand": [FILLER], "library": filler(4) },
         }))
     }
@@ -58,7 +58,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "navigation-unit-rush",
                 "p1": {
-                    "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                    "hand": [card_spec(ID, radiant), FILLER],
                     "library": filler(4),
                     "mana": 10,
                 },

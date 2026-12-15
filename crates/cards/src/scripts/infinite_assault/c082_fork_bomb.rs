@@ -43,7 +43,7 @@ mod tests {
 
     fn forks_after(radiant: bool) -> (Scenario, Vec<CardInstance>) {
         let mut s = scenario(json!({
-            "p1": { "hand": [HIT_JOB], "field": [{ "def": ID, "radiant": radiant }], "mana": 10 },
+            "p1": { "hand": [HIT_JOB], "field": [card_spec(ID, radiant)], "mana": 10 },
             "p2": { "library": crate::filler(2) },
         }));
         let bomb = s.unit_at(P1, 1);

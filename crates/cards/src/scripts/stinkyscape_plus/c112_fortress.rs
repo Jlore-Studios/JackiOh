@@ -40,7 +40,7 @@ mod tests {
     const OVERLOAD: i32 = 1;
 
     fn on_field(radiant: bool, enemies: Value) -> Scenario {
-        crate::weapon_board("s112", json!({ "field": [{ "def": ID, "radiant": radiant }] }), json!({ "field": enemies }))
+        crate::weapon_board("s112", json!({ "field": [card_spec(ID, radiant)] }), json!({ "field": enemies }))
     }
 
     fn burns(radiant: bool) -> i32 {

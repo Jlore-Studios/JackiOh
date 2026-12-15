@@ -321,7 +321,7 @@ mod tests {
                 crate::register_all();
                 let mut s = pickle(false, Piles::default());
                 s.play(PICKLE, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 s.end_turn();
                 let pending = open(&s);
                 assert_eq!(s.state().active, P2);
@@ -331,7 +331,7 @@ mod tests {
                 s.answer(json!("exile"));
                 s.answer(json!("discard"));
                 s.answer(json!("draw"));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(def_ids(&s.pile(P2, "exile")), vec![THEIR_DECK[3]]);
                 let grave = def_ids(&s.pile(P2, "graveyard"));
                 assert_eq!(grave.len(), 1);
@@ -437,7 +437,7 @@ mod tests {
                         s.state_mut().rng_cursor += offset;
                         s.play(PICKLE, json!({}));
                         assert_eq!(s.state().active, P1);
-                        assert!(s.state().pending.is_none());
+                        assert_no_prompt(&s);
                         let [discarded, exiled, drawn] = answers_landed(&s);
                         assert_eq!(discarded, 0, "cursor {offset}: a guarded hand is never offered as discard");
                         assert_eq!(exiled + drawn, 3);
@@ -456,7 +456,7 @@ mod tests {
                     assert_eq!(open(&s).player_id, P2);
                     s.answer(json!("draw"));
                 }
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 let mut expected = vec![FILLER];
                 expected.extend_from_slice(&MY_DECK[..3]);
                 assert_eq!(def_ids(&s.pile(P1, "hand")), expected);
@@ -498,7 +498,7 @@ mod tests {
                 s.answer(json!("exile"));
                 s.answer(json!("discard"));
                 s.answer(json!("draw"));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(def_ids(&s.pile(P2, "exile")), vec![THEIR_DECK[3]]);
                 let grave = def_ids(&s.pile(P2, "graveyard"));
                 assert_eq!(grave.len(), 1);
@@ -566,7 +566,7 @@ mod tests {
                 s.answer(json!("draw"));
                 s.answer(json!("draw"));
                 s.answer(json!("draw"));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 s.expect_health(P1, 24);
             }
 
@@ -692,7 +692,7 @@ mod tests {
                 };
                 pending.resume.data.insert("n".to_string(), json!(1.5));
                 s.answer(json!("draw"));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(def_ids(&s.pile(P1, "hand")), hand);
             }
 
@@ -723,7 +723,7 @@ mod tests {
                 for _question in 0..4 {
                     s.answer(json!("draw"));
                 }
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 let mut expected = vec![FILLER];
                 expected.extend_from_slice(&MY_DECK);
                 assert_eq!(def_ids(&s.pile(P1, "hand")), expected);
@@ -769,7 +769,7 @@ mod tests {
                 s.end_turn();
                 s.answer(json!("draw"));
                 s.answer(json!("draw"));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
             }
 
             #[test]

@@ -45,7 +45,7 @@ mod tests {
         scenario(json!({
             "seed": seed,
             "p1": { "hand": [FILLER], "field": [{ "def": ID, "radiant": radiant, "lane": 1 }], "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 

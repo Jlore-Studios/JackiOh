@@ -73,7 +73,7 @@ mod tests {
 
     /// p1 holds Deadman's Hand and `hand`, with a deck of `deck` fillers.
     fn holding(seed: &str, radiant: bool, hand: Value, deck: usize) -> Scenario {
-        let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut cards = vec![json!(card_spec(ID, radiant))];
         cards.extend(hand.as_array().cloned().unwrap_or_default());
         crate::scenario(json!({
             "seed": seed,
@@ -160,7 +160,7 @@ mod tests {
 
             #[test]
             fn r1144_radiant_source_copy_radiant() {
-                let mut s = holding("deadman-radiant-source", false, json!([{ "def": VANILLA, "radiant": true }, FILLER]), 3);
+                let mut s = holding("deadman-radiant-source", false, json!([card_spec(VANILLA, true), FILLER]), 3);
                 s.play(ID, json!({}));
                 let faces: Vec<bool> = copies(&s).iter().map(|card| card.radiant).collect();
                 assert_eq!(faces, vec![true, false, false]);
@@ -179,7 +179,7 @@ mod tests {
                 // The draw takes the top of a deck the copies were shuffled into at random: take a seed whose draw
                 // is the dealt Filler, so the two copies are what the deck holds.
                 for n in 0..60 {
-                    let mut s = holding(&format!("deadman-r311-{n}"), false, json!([{ "def": VANILLA, "radiant": true }]), 1);
+                    let mut s = holding(&format!("deadman-r311-{n}"), false, json!([card_spec(VANILLA, true)]), 1);
                     s.play(ID, json!({}));
                     if s.hand(P1).last().map(|card| card.def_id.as_str()) != Some(FILLER) {
                         continue;

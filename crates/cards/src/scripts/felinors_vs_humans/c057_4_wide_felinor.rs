@@ -24,7 +24,7 @@ mod tests {
     fn guarded(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": { "hand": [FILLER], "field": [ATTACKER] },
-            "p2": { "hand": [FILLER], "field": [{ "def": ID, "radiant": radiant }] },
+            "p2": { "hand": [FILLER], "field": [card_spec(ID, radiant)] },
         }))
     }
 

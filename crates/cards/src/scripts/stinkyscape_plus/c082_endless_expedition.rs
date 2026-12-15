@@ -180,7 +180,7 @@ mod tests {
     fn game(seed: &str, radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER, FILLER], "library": filler(10), "mana": 4 },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER, FILLER], "library": filler(10), "mana": 4 },
             "p2": { "library": filler(10) },
         }));
         // Four mana crystals: the fourth turn's, full and open.

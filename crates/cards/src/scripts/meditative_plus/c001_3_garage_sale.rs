@@ -43,7 +43,7 @@ mod tests {
 
     fn sale(radiant: bool, hand_extra: usize) -> Scenario {
         crate::register_all();
-        let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(ID, radiant))];
         hand.extend(std::iter::repeat_n(json!(FILLER), hand_extra));
         scenario(json!({
             "seed": "garage-sale",

@@ -106,7 +106,7 @@ mod tests {
                 "p1": {
                     "hand": [FILLER],
                     "field": [MONKEY],
-                    "backrow": [{ "def": SECOND_WIND, "radiant": true }],
+                    "backrow": [card_spec(SECOND_WIND, true)],
                     "graveyard": [STOCKPILE],
                     "library": [VANILLA, VANILLA]
                 }
@@ -203,7 +203,7 @@ mod tests {
         fn r177_a_hidden_hand_card_s_costchanged_shows_1_and_the_sentinel_to_the_other_player() {
             let mut s = scenario(json!({
                 "p1": {
-                    "hand": [{ "def": RISKY_DIE, "radiant": true }, FILLER],
+                    "hand": [card_spec(RISKY_DIE, true), FILLER],
                     "field": [MONKEY],
                     "library": [ECLIPSE, VANILLA, VANILLA]
                 }
@@ -245,7 +245,7 @@ mod tests {
 
         #[test]
         fn is_a_10_10_with_stack() {
-            let mut s = scenario(json!({ "p1": { "hand": [{ "def": MONKEY, "radiant": true }, FILLER] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [card_spec(MONKEY, true), FILLER] } }));
             s.play(MONKEY, json!({})).expect_stats(MONKEY, json!({ "attack": 10, "health": 10 }));
             let kinds: Vec<Value> = s.stats(MONKEY).keywords.iter().map(|keyword| js(keyword)["kind"].clone()).collect();
             assert_eq!(json!(kinds), json!(["Stack"]));
@@ -253,7 +253,7 @@ mod tests {
 
         fn radiant_board() -> Scenario {
             scenario(json!({
-                "p1": { "hand": [STOCKPILE], "field": [{ "def": MONKEY, "radiant": true }] },
+                "p1": { "hand": [STOCKPILE], "field": [card_spec(MONKEY, true)] },
                 "p2": { "hand": [ECLIPSE, ARMOR] }
             }))
         }
@@ -288,7 +288,7 @@ mod tests {
             let mut s = scenario(json!({
                 "p1": {
                     "hand": [STOCKPILE, FILLER],
-                    "field": [{ "def": MONKEY, "radiant": true }],
+                    "field": [card_spec(MONKEY, true)],
                     "library": [SUPER_VIRUS, VANILLA, VANILLA],
                     "mana": 9
                 }

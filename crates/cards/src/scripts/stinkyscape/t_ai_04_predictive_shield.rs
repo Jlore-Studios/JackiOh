@@ -71,7 +71,7 @@ mod tests {
             "active": "p2",
             "p1": {
                 "health": 30,
-                "backrow": [{ "def": SHIELD, "radiant": radiant }],
+                "backrow": [card_spec(SHIELD, radiant)],
                 "field": [VANILLA],
                 "hand": [FILLER],
                 "library": filler(6),

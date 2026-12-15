@@ -35,7 +35,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, STOCKPILE],
+                "hand": [card_spec(ID, radiant), STOCKPILE],
                 "library": crate::filler(4),
             },
             "p2": { "field": [BIG], "hand": [STOCKPILE], "library": crate::filler(4) },

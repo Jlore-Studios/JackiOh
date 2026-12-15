@@ -75,7 +75,7 @@ mod tests {
             "seed": seed,
             "active": "p2",
             "p1": {
-                "field": [{ "def": ID, "radiant": radiant }],
+                "field": [card_spec(ID, radiant)],
                 "backrow": [FIGMENT],
                 "hand": [STOCKPILE],
                 "library": crate::filler(4),
@@ -153,7 +153,7 @@ mod tests {
                 "seed": "echo-set",
                 "active": "p1",
                 "p1": { "field": [{ "def": ID }], "hand": [STOCKPILE], "library": crate::filler(4) },
-                "p2": { "hand": [STOCKPILE], "library": crate::filler(4) },
+                "p2": idle(),
             }));
             s.start_turn();
             assert_eq!(figments(&s, P1).len(), 1, "one Figment");
@@ -175,8 +175,8 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "echo-radiant-set",
                 "active": "p1",
-                "p1": { "field": [{ "def": ID, "radiant": true }], "hand": [STOCKPILE], "library": crate::filler(4) },
-                "p2": { "hand": [STOCKPILE], "library": crate::filler(4) },
+                "p1": { "field": [card_spec(ID, true)], "hand": [STOCKPILE], "library": crate::filler(4) },
+                "p2": idle(),
             }));
             s.start_turn();
             let set = figments(&s, P1);
