@@ -45216,6 +45216,7 @@
     "7369": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-14T23:33:47Z",
         "difficulty": "medium",
