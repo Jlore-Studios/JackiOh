@@ -93,13 +93,13 @@ size and fails when the page is taller or wider than its allowance.
 
 Every menu screen renders inside one shell (#3728, R3728000–R3728002, `shell/MenuShell.tsx`,
 `https://github.com/Jlore-Studios/JackiOh/blob/420720e596f81407126e3df47373fcbf6bea4fa1/docs/polish/10-menus.md`): `main.tsx` wraps each route that `menuShellOn` says is a menu, every path but a
-board's (`isBoardPath`), the series screen and the dev screens. The shell draws the screen's column, then its
+board's (`isBoardPath`; practice's is inside, its setup a menu, R7326001), the series screen and the dev screens. The shell draws the screen's column, then its
 navigation, Home, Play, Collection, Shop and Friends, in one place on every menu: a rail with labels at 1025
 px and wider, the same rail with icons alone from 601 to 1024 px, a tab bar at the foot of the window at 600
-px and under (`menu-shell.css`, on `phone` and `tablet`), inside the safe-area insets. A toast fixed at the
-column's foot reads the room the navigation takes, `--shell-start` (the rail's width) and `--shell-bottom` (a
-phone's tab bar and the bottom inset), each 0px outside the shell, to center on the column and sit above the
-tab bar, as the deck builder's status toast and the undo toast do. A board drawn on a menu
+px and under (`menu-shell.css`, on `phone` and `tablet`), inside the safe-area insets. The room the
+navigation takes is `--shell-start` (the rail's width) and `--shell-bottom` (a phone's tab bar and the bottom
+inset), each 0px outside the shell; the lobby's sticky answers sit above the tab bar by it, and the toasts' one
+stack (`toast/`, R7325000) by the bar's height. A board drawn on a menu
 path (`game/boardShown.ts`) takes the navigation away and keeps the screen mounted. Friends is the friends
 panel's button (`FriendsButton`'s `rail`), which opens the panel as the Dialog's drawer down the right edge,
 and the top bar no longer draws it inside the shell. The shell hands the screens a status row
@@ -187,10 +187,13 @@ it: no `"Escape"` comparison outside the shared hooks and its named exceptions, 
 the inline confirms' safe choice first.
 
 The top bar is also one layout (#3218, R3218000), the same sheet's. BackLink's slots run Back, the line
-(`title`, then its children as the extras), a flexible spacer, then the end group: the Jlore pill, Friends
-(off the menus' shell alone, R3728000), language, the gear, so Back is the leftmost control and the gear the
-rightmost; inside the shell a fifth slot, the status row, takes a row of its own under the rest (R3728002). On a phone (600 px, the touch
-rule's) the line takes a row under Back and the end group. Only `routes/top-bar.css` places those controls:
+(`title`, then its children as the extras), a flexible spacer, then the end group: the page-level tools (`tools`, R7326000), the Jlore pill, Friends
+(off the menus' shell alone, R3728000; the inbox's bell inside it), language, the gear, so Back is the leftmost control and the gear the
+rightmost; inside the shell a fifth slot, the status row, takes a row of its own under the rest (R3728002). It is every
+menu screen's one page header (R7326000, `data-testid="page-header"`): a screen the shell's navigation holds (Home, Play,
+Collection, Shop, Play together, `SHELL_DESTINATIONS`) draws no Back, so its title starts the bar, and inside the shell every
+screen's bar starts `--space-6` down its column (`menu-shell.css`). On a phone (600 px, the touch
+rule's) the line takes a row under Back and the end group; with no Back it keeps the first row (R7326000). Only `routes/top-bar.css` places those controls:
 a screen passes its title and extras to BackLink and never wraps the bar in a flex header or sets a margin on
 a bar control, and the replay player's Back is BackLink's too (`onPress`, `testId`). e2e spec `46` measures it.
 
@@ -518,13 +521,20 @@ closes. There is no "Sell": a
 Resource or Spice pays its Credits as it is played or discarded, and shows its quote in braces in the hand
 while the Marketplace is open (R3047004, R4410000).
 
-**The match menu** (#2645). On a phone (`game/phoneBar.ts`, board.css's two phone layouts) the control bar
-keeps to one row: End turn, the Marketplace toggle while the view carries a marketplace, the log toggle,
-⋯ (`match-menu`) and the gear. ⋯'s menu (`match-menu-panel`, `game/MatchMenu.tsx`) holds Offer draw,
-Concede and Friends, each a full-width 44px row with its whole label; it decides nothing, so Concede still
-only asks (`ConfirmConcede`) and Offer draw keeps its words, ⋯ wearing a dot while a declined offer blocks
-it. A press on a row, ⋯, Escape and Back close the menu, and the menu and the shop are never open together.
-Tablets and desktops keep the buttons in the bar.
+**The match menu** (#2645, R7329000). On every layout ⋯ (`match-menu`) is drawn, and its menu
+(`match-menu-panel`, `game/MatchMenu.tsx`) holds Offer draw, the route's `controlExtras` (practice's New
+game and Menu, a fight's Menu) and Concede, last and `button-danger`, each a full-width 44px row with its
+whole label, so nothing that ends the game sits beside End turn. It decides nothing, so Concede still only
+asks (`ConfirmConcede`) and Offer draw keeps its words, ⋯ wearing a dot while a declined offer blocks it.
+A press on a row, ⋯, Escape and Back close the menu, and the menu and the shop are never open together.
+On a phone (`game/phoneBar.ts`, board.css's two phone layouts) the control bar keeps to one row: End
+turn, the Marketplace toggle while the view carries a marketplace, the log toggle, ⋯ and the gear, with
+Friends a row of the menu. Where the controls have a column (a desktop's sidebar, a tablet's rail) they
+read: the turn plate (Turn N, whose turn and the route's `turnNote`, practice's "AI is thinking…"), the
+route's `matchStatus`, End turn, then one row of icon buttons of one size, ⋯, the mute, Friends and the
+gear; ⋯'s menu opens down over the log on a desktop. Wherever the plate shows (`TURN_PLATE_QUERY`,
+`useTurnPlate`), End turn reads its action in every state, sunk and disabled until it can be pressed
+(R7329001); on a phone held upright it still reads "Opponent's turn", "Mulligan" and "Game over".
 
 **Board notices** (#3868). In-game transient notices (`action-error`, `attack-reason`, `lethal-hint`, `DrawOfferNotice`, match-gone / read-only, practice-unearned) render in an overlay layer (`.board-notices`) positioned over the field (`.field`) near the viewer's side, rather than in normal flow in the control rail. Showing, stacking or clearing notices alters zero board dimensions or flow across desktop, phone portrait and phone landscape viewports. The layer container has `pointer-events: none` so clicks pass through to cards underneath, while interactive buttons and links retain `pointer-events: auto`.
 
@@ -783,6 +793,16 @@ routes/PlayHub.tsx      R3729000: the groups of cards; routes/QueuePanel.tsx the
 routes/playTestids.ts   /play's testids, with no imports, which e2e/support/testids.ts mirrors
 shell/QueueBanner.tsx   R3729001: the queue search in the shell's status row, on every menu screen: the mode, a
                         ticking clock, the expected wait (net/queueReadout.ts) and Cancel
+toast/                  R7325000: every toast is a card (`Toast.tsx`: the kind's mark, a title, one line of
+                        body, any field, its answers and a ✕ named Dismiss; an error an `alert`, the rest a
+                        `status`) in one stack (`stack.ts`, made at boot by `main.tsx`): at the window's
+                        bottom end inside the safe-area insets on --z-toast, above a phone's tab bar, newest
+                        on top, TOAST_STACK_MAX shown (TOAST_STACK_MAX_PHONE on a phone) and the rest counted,
+                        clear of what a screen marks with `useToastClearance` (the lobby's and practice's
+                        sticky answers, a pack's, the deck editor's column); news goes after TOAST_INFO_MS,
+                        the deck editor's echo after TOAST_ECHO_MS, a toast that asks waits; the stack waits
+                        while a board is shown (`game/boardShown.ts`); `ToastScope` gives a dialog its own
+                        stack (the friends drawer's Undo)
 inbox/                  R3729002: the bell (`InboxBell`, in the top bar's end group and the landing's corner)
                         and its sheet (`InboxPanel`): under "Waiting on you", live challenges, lobby invites
                         (`invites.ts`, kept in the tab), daily games on the player's move, daily challenges,
@@ -795,7 +815,7 @@ inbox/                  R3729002: the bell (`InboxBell`, in the top bar's end gr
                         badge counts nothing (the social read's `notificationsUnread`); while the tab is
                         hidden its title carries the badge's count, except on a board or /daily (`title.ts`);
                         one toast for the newest row the socket pushes, none for a lobby invite (it has its
-                        own), held while a board is shown and dropped once its sender takes back the request
+                        own), gone after TOAST_INFO_MS on screen (R7325000), held while a board is shown and dropped once its sender takes back the request
                         or challenge it tells of (R5535000; `NotificationToast.tsx`, in `main.tsx`); and a
                         desktop notification for a daily move, a daily challenge, a lobby invite or a friend
                         request while the tab is hidden, when the player turned them on (`desktop.ts`)
@@ -932,10 +952,13 @@ economy/                #1651: the economy's shared pieces: `wallet.ts`, the bal
                         at once, and the effects' intensity off flies and pulses nothing; `spend.css`, the
                         loading wheel a spend button turns while one of the tab's spends is out (R2378000)
 routes/lobby.css        the lobby's, the series screen's and its picker's tavern look, and the banner's pips
-routes/DevTools.tsx     R1300000: a dev account's own tools on /account (XP, Jlore, fill, the clears, give or
-                        complete a quest, §14.9), shown
-                        when /api/auth/me says isDev; the server decides every grant, and the panel shows
-                        its answer or refusal; /account's Sign-in & security section shows every account
+routes/DevTools.tsx     R1300000: a dev account's own tools (XP, Jlore, fill, every cosmetic, the token bars,
+                        give or complete a quest §14.9, Fetch live, the clears), in sections under headings
+                        with a Danger zone whose clears each ask once (R7327000); the server decides every
+                        grant, and each section's line shows its answer or refusal. `DevButton.tsx`
+                        (R3156000), made once by the menus' shell and placed by each top bar, opens it in a
+                        dialog on every menu screen, for a dev account on a computer (`devPanel.ts`) when
+                        /api/auth/me says isDev; /account's Sign-in & security section shows every account
                         its account secret ID, hidden until Reveal, with a copy button
 packs/                  #1308: the card packs on /shop (R1580000, SPEC §14.3, §14.4; `PackOpening.tsx`, imported
                         by routes/shop.tsx): the packs held, in the held-packs tray under Card packs
@@ -992,9 +1015,9 @@ A practice game offers the account's complete saved decks by name, read from `GE
 
 **A deletion is undone, not asked** (R2119000, `undo/`). Delete deck, Delete trio and
 Remove on a friend's row take the item off the screen at once and show a toast, "Deck
-deleted · Undo" and the like, for `UNDO_WINDOW_MS` (`undo/hold.ts`'s `useUndoHold`, drawn by
-`UndoToast.tsx`: a status that takes no focus, inside the safe-area insets, with no slide under Reduce
-motion). The request waits for the window to close and goes at once when a second deletion takes the
+deleted" with Undo and the like, for `UNDO_WINDOW_MS` (`undo/hold.ts`'s `useUndoHold`, drawn by
+`UndoToast.tsx` as a card of the one toast stack, R7325000: a status that takes no focus, inside the
+safe-area insets, with no slide under Reduce motion; its ✕ sends the request at once). The request waits for the window to close and goes at once when a second deletion takes the
 toast, when the page hides (the pass's sync as a `keepalive` request, `net/api.ts`'s `SendOptions`) or when the screen
 goes away; the workshop also sends it before a new deck or trio, a duplicate or an import, since the item
 counts against the server's caps until then.
@@ -1092,7 +1115,7 @@ together/ChallengeToast.tsx  mounted once in the shell; reads the challenges (so
                          toasts an incoming challenge anywhere with a deck picker (the last deck used for
                          its mode): Accept joins the room with it and goes to the game (R1831000), a
                          refused join offers Open in lobby, the room's /lobby/:code (R3730006);
-                         Decline declines
+                         Decline declines; its ✕ is Later (R3729002); a card of the one stack (R7325000)
 together/presence.ts     usePresenceHeartbeat: POST /api/presence once PRESENCE_HEARTBEAT_MS passes with
                          no signed-in request (onSignedInRequest, R3210000), none while the tab has
                          been hidden for HIDDEN_QUIET_MS (R3576000)
@@ -1107,7 +1130,7 @@ lobby/LobbyScreen.tsx    /lobby/:code (R3730000 to R3730006, R3731000): a privat
 lobby/LobbyPanel.tsx     Create a lobby, Join by code and the player's own lobbies: "Play a friend" on /play,
                          and under it the co-op panel (with the way back to a live co-op game there, and
                          Create a 2v2 lobby, R3731000; it left /together with R3732002)
-lobby/LobbyInviteToast.tsx  mounted once beside the challenge toast: a friend's `lobbyInvite`, Open or
+lobby/LobbyInviteToast.tsx  mounted once beside the challenge toast, its cards in the one stack (R7325000): a friend's `lobbyInvite`, Open or
                          Dismiss (R3730005); taking a seat in the lobby drops it however the viewer came in (R6209000), and a
                          `lobbyInviteGone` drops a non-member's (R5476000)
 lobby/seats.ts           the seats a lobby view shows, whether Start may light, a seat's deck words
@@ -1507,7 +1530,8 @@ passes `VOICE_BUDGET_BYTES` (37 MiB since R5222002, 32 MiB since R5188001, 24 Mi
 `--force` renders everything this machine can again, and `--masters <dir>` also writes each Kokoro line
 it renders as a 16-bit 24 kHz WAV in that directory, which is never committed. Commit the manifest
 together with `public/audio/voice/`. With no synthesizer at hand, push a commit whose message holds
-`[gen:voice]` (or run the `voice` workflow by hand): GitHub's macOS runner renders any `say` lines,
+`[gen:voice]` with the lines' changed files (a push that changes none of the workflow's `paths:` starts
+nothing, #7262), or run the `voice` workflow by hand: GitHub's macOS runner renders any `say` lines,
 its Windows runner any SAPI ones and a Linux runner the Kokoro ones, each committing what it rendered
 back to the branch, and a Linux job runs `--check` on the result (`.github/workflows/voice.yml`,
 R1448, R5526000).
@@ -1598,6 +1622,6 @@ not add one back.
 
 The client supports multiple reader languages (`src/i18n/`). Adding another language means adding one dictionary file (`src/i18n/<tag>.json`), its card table pair beside the catalog (`crates/cards/`), and one line in `LOCALES` (`src/i18n/i18n.ts`). What a card face prints is `jackioh-shared`'s (#3106), in the reader's words: its face and glossary strings are a dictionary there (`crates/shared/data/<tag>.json`, read through `Locale` in `crates/shared/src/face/`), so a language adds that file and its `Locale` variant too, and `cards/model.ts` passes the reader's tag with every call. The client draws the spans the face model returns (`cards/RulesText.tsx`) and words none of them. The game log's lines are `jackioh-shared`'s too (#3108, `crates/shared/src/log/`, with its sentences in the same dictionary file): `game/logLines.ts` asks the module for a line for each event of a view, and `game/Log.tsx` draws them and keeps the history of the lines it was shown (R745). The English strings remain inline wrapped in `t()`, and missing translations fall back cleanly to English. That fallback is for the engine's and the server's sentences: every literal sentence the client wraps in `t()` (a string, a template with no substitutions, either branch of `t(cond ? "a" : "b")`, or either operand of `??`/`||`) has an entry in `src/i18n/zh-CN.json`, an identity entry when it reads as written, and `src/i18n/i18n.test.ts` (R711000) fails on one that has none, naming its file and line. Words that reach `t()` through a variable instead — the option labels and details in `game/modeText.ts` on both faces, the `ANOMALIES` names, the mark words, `DrawOffer`'s texts, the card settings' fields and the board-names options, `CardList`'s default order — are walked the same way by a second R711000 test that fails naming the table and the value; a new table feeding `t()` joins that walk in `i18n.test.ts`.
 
-The language button (`src/i18n/LanguageButton.tsx`) stays only until the device has settled on its language (R1916000): `localStorage["jackioh.locale.settledVisits"]` counts the boots, every language change and the settings' reset set it back to 0, and from the third unchanged boot the button leaves the top bar and the board while settings' Language row stays.
+The language button (`src/i18n/LanguageButton.tsx`) stays only until the device has settled on its language (R1916000): `localStorage["jackioh.locale.settledVisits"]` counts the boots, every language change and the settings' reset set it back to 0, and from the third unchanged boot the button leaves the top bar while settings' Language row stays. The board draws none at all (R7329000): its language is the settings' Language row.
 
 A language's card tables load with its language: `LOCALES["zh-CN"].load` awaits `loadCardTables()` (`src/cards/chinese.ts`) beside the dictionary, and `EngineGate` and `useEngineReady` load them best-effort beside the module, so a Chinese reader's first paint and a flagged view's first face are already Chinese (R711000, R1301, #4180). Until they arrive every lookup falls back to English, as `t()` does for a missing entry, and a tables-chunk failure never bricks a gated screen: readiness is the module alone. `src/net/first-load.test.ts` holds the entry chunk to it: no Chinese card name inside, and a gzip budget the tables never enter.

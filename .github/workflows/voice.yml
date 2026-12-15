@@ -17,7 +17,10 @@
 #
 # Opt-in: a push whose head commit's message holds `[gen:voice]`, or a manual run (Actions → voice →
 # Run workflow) on any branch. Never on `main` or `_production`, whose lines arrive rendered by the pull
-# request that changed them. The commits this pushes are the GITHUB_TOKEN's, which start no workflow
+# request that changed them. A push starts a run only when it changes a file under `paths:`, the files a
+# voice line is made from (what gen-voice.mjs reads) and the ones it writes, so the bots', the merge
+# queue's and the promotion branches' pushes start nothing (#7262); a re-render with no file changed is
+# the manual run. The commits this pushes are the GITHUB_TOKEN's, which start no workflow
 # of their own (GitHub's rule, so this never loops), so a pull request's CI runs again on the next
 # push a person makes.
 name: voice
@@ -25,6 +28,16 @@ name: voice
 on:
   push:
     branches-ignore: [main, _production]
+    paths:
+      - crates/cards/card-text.yaml
+      - crates/cards/catalog.json
+      - apps/web/src/audio/**
+      - apps/web/public/audio/voice/**
+      - apps/web/src/wire/engineConfig.ts
+      - apps/web/scripts/gen-voice.mjs
+      - apps/web/scripts/json-layout.mjs
+      - apps/web/scripts/kokoro-*
+      - .github/workflows/voice.yml
   workflow_dispatch:
 
 # One render at a time per branch: the second waits, then renders whatever the first left.

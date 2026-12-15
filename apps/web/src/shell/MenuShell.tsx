@@ -1,11 +1,12 @@
 // The menus' shell (#3728, https://github.com/Jlore-Studios/JackiOh/blob/420720e596f81407126e3df47373fcbf6bea4fa1/docs/polish/10-menus.md): one frame around every menu screen.
 //
-// - R3728000: every path but a board's, the series screen and the dev screens renders inside it. Its navigation is a
+// - R3728000: every path but a board's (practice's setup aside, R7326001), the series screen and the dev screens renders inside it. Its navigation is a
 //   rail over `tablet`, icons alone from 601 to 1024 px, and a tab bar on a phone: the width decides, never the
 //   device, since an iPad's window can be any width. A board on a menu path takes the navigation away, the screen still mounted with its column first, so
 //   Tab reaches the screen's Back before the navigation.
 // - R3728001: Friends opens the friends panel as a drawer.
 // - R3728002: the status row: the live game, else this tab's queue search (R3729001, on every menu screen).
+// - R7327000: the Dev button (R3156000), made once here. R7326000: a destination's header draws no Back.
 //
 // Rule 7: nothing here is a rule; the server still refuses whatever it would.
 
@@ -17,6 +18,7 @@ import type { QueueMode } from "../net/api.ts";
 import { useAccount } from "../net/gate.ts";
 import { useLiveGame, useQueued, type LiveGame } from "../net/liveGame.ts";
 import { isBoardPath, paths, seriesIdOf } from "../net/navigate.ts";
+import { DevButton } from "../routes/DevButton.tsx";
 import { LiveGameBanner } from "../routes/GameBanner.tsx";
 import { followInApp } from "../routes/nav.tsx";
 import { FriendsButton, FriendsIcon } from "../together/FriendsButton.tsx";
@@ -30,9 +32,15 @@ export { menuShellTestid };
 
 const DEV_SCREENS: readonly string[] = [paths.hotseat, paths.duosDev, paths.fxGallery];
 
+/** R7326001: board paths that are a menu until a game starts (`game/boardShown.ts`). */
+const MENU_BOARD_PATHS: readonly string[] = [paths.practice];
+
+/** R7326000: the screens the navigation holds, whose page header draws no Back. */
+export const SHELL_DESTINATIONS: readonly string[] = [paths.landing, paths.play, paths.collection, paths.shop, paths.together];
+
 /** R3728000: whether the screen at `path` is a menu, drawn inside the shell. */
 export function menuShellOn(path: string): boolean {
-  return !isBoardPath(path) && seriesIdOf(path) === null && !DEV_SCREENS.includes(path);
+  return (!isBoardPath(path) || MENU_BOARD_PATHS.includes(path)) && seriesIdOf(path) === null && !DEV_SCREENS.includes(path);
 }
 
 /** One destination, a real link that moves in place on a plain click. */
@@ -152,9 +160,12 @@ export function MenuShell({ path, children }: { path: string; children: ReactNod
   const token = account.kind === "ready" ? account.token : null;
   // A board on screen owns it: its rail's bar gets no status row.
   const status = board ? null : <ShellStatus game={game} queued={queued} token={token} path={path} />;
+  // DevButton decides who sees it.
+  const dev = board ? null : <DevButton account={account} />;
+  const destination = !board && SHELL_DESTINATIONS.includes(path);
 
   return (
-    <MenuShellContext.Provider value={{ status }}>
+    <MenuShellContext.Provider value={{ status, dev, destination }}>
       <div className="menu-shell" data-testid={menuShellTestid.root} {...(board ? { "data-board": "" } : {})}>
         <div className="menu-shell__main">{children}</div>
         {board ? null : <ShellNav path={path} />}
