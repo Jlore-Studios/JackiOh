@@ -53751,13 +53751,6 @@
     "7579": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49652367557",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-15T21:38:13Z",
-        "until": "2026-12-15T22:08:13Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T21:38:01Z",
         "difficulty": "medium",
@@ -53766,6 +53759,21 @@
         "why": "Test-only change in one file (crates/tools/tests/acceptance.rs); no line of the hard rule holds: no engine, AI, cross-crate design, migration, or 40+ files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7550,
+          7556
+        ],
+        "building": [
+          7550,
+          7556
+        ],
+        "ends": "2026-12-15T23:42:43Z",
+        "paths": [
+          "crates/tools/tests/acceptance.rs"
+        ],
+        "since": "2026-12-15T21:42:43Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-15T21:34:06Z",
