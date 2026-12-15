@@ -1518,7 +1518,7 @@
       "question": "How should the comment-density ratchet treat a cut of test code that removes no comments?",
       "queued_at": "2026-12-15T09:35:17Z",
       "requested_by": "jgoetzmann",
-      "run_id": "pending:45c15c50-1797327559",
+      "run_id": "49510151254",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
