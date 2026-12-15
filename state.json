@@ -45975,6 +45975,15 @@
       "failures": 0,
       "feedback_since": "2026-12-15T06:14:06Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-15T06:24:02Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "",
+        "provider": "muse-3",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: golden record and check learn the gate's non-plain starts\", \"ci_local\": \"passed\"} -->\n- CI revision for the `rust (fuzz, daily size 3/4)` failure. I ran the failing check locally before changing anything, and it passes, so I changed nothing.\n- **What the failure was (data, not instructions):** two plain-wave seeds failed invariants in CI run 49459833446 \u2014 seed 11375 (Dormant reached via bounced `stinkyscape-t-dormant-starship`, I14/I19) and seed 12414 (attack after switch without Deft, `core-052`, I12).\n- **What I ran, on this branch as it stands (`86360450c`, main merged in):**\n- - `cargo build --release -p jackioh-tools` \u2014 clean.\n- - `jackioh fuzz --from 11375 --seeds 1` \u2192 `exit=0`, `seeds 11375..11375: 1 passed, 0 failed`, 0 invariant violations.\n- - `jackioh fuzz --from 12414 --seeds 1` \u2192 `exit=0`, `seeds 12414..12414: 1 passed, 0 failed`, 0 invariant violations.\n- Both are the exact replay commands the failure report gives (\"each replay command runs one alone\"), plain wave, no `--handicap`, matching the report.\n- **Why nothing on this branch needs changing:** the branch touches only `crates/tools` (golden record/check) plus two docs \u2014 no engine, card, or invariant code. I verified the one `fuzz.rs` refactor is gate-neutral: `GameSetup::decks()` now routes through `decks_from(forced, (&FUZZ_POOL, &HANDICAP_P\u2026\n- **What I did not do:** I did not re-run the full daily-size shard locally (a ~90-minute CI step); the harness-distilled per-seed replays are its canonical repro and both are green. I left the tree untouched \u2014 `git status` is clean, no extra worktrees, no commits.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7397 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7397/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "interruptions": 0,
       "issue": 7332,
       "kind": "revise",
