@@ -54032,11 +54032,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-15T22:02:32Z",
+        "at": "2026-12-15T22:20:43Z",
         "difficulty": "hard",
-        "provider": "muse-3",
-        "tier": "medium",
-        "why": "Rule 2 (The AI: its decisions or its search (crates/ai/src/)): threads panic counters through best_single_step/best_step/rank_now in crates/ai/src/decide.rs and duos.rs"
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "Rule 2, The AI: it threads panic recording through the AI's search fallback (best_single_step in crates/ai/src/decide.rs) and its Duos pass ranking (best_step and rank_now in crates/ai/src/duos.rs)"
       },
       "failures": 0,
       "forced": false,
