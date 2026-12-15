@@ -52780,6 +52780,13 @@
           "claude": "strong"
         }
       }
+    },
+    "7559": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-15T19:16:14Z",
+      "issue": 7553,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
