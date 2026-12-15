@@ -49163,13 +49163,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-1",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-1",
+            "run": "49495753742",
+            "tier": "strong"
+          }
+        ],
         "sha": "ebe624fc689d8cf33d5d1cf25684a166facf0b56",
-        "tiers": {}
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "7467": {
