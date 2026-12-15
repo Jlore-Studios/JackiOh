@@ -49256,7 +49256,8 @@
     "7468": {
       "owner": "muse-1",
       "owner_since": "2026-12-15T08:21:43Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -75720,13 +75721,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-19T12:22:42Z",
-        "number": 1288,
-        "title": "Patch: a player with no decks can start one from a practice starter deck",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-19T18:00:21Z",
         "number": 1286,
         "title": "Patch: the AI prices a curse in a deck as harm to whoever draws it",
@@ -77118,6 +77112,13 @@
         "at": "2026-12-15T08:21:49Z",
         "number": 7467,
         "title": "Patch: share one lane-guard helper between the Black Hole and slash-void fuzz checks",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T08:21:59Z",
+        "number": 7468,
+        "title": "Patch: Classic #6 reuses the shared TRAP_TYPES list",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
