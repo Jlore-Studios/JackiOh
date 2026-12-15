@@ -51448,13 +51448,6 @@
     "7512": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49564179180",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-15T14:51:29Z",
-        "until": "2026-12-15T15:21:29Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T14:51:15Z",
         "difficulty": "hard",
@@ -51463,6 +51456,23 @@
         "why": "Rule 2 (The AI: its decisions or its search): the change rewires submitted's true-state trial in crates/ai/src/decide.rs and the pass computation in crates/ai/src/duos.rs"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7510,
+          7503,
+          7494,
+          7428
+        ],
+        "building": [],
+        "ends": "2026-12-15T16:55:30Z",
+        "paths": [
+          "crates/ai/README.md",
+          "spec/09-architecture/9.9-practice-ai.md",
+          "crates/ai/src/decide.rs",
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-15T14:55:30Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-15T14:47:50Z",
