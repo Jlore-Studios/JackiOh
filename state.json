@@ -50093,13 +50093,6 @@
     "7478": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49511784725",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-15T09:54:31Z",
-        "until": "2026-12-15T10:24:31Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T09:54:20Z",
         "difficulty": "medium",
@@ -50108,6 +50101,18 @@
         "why": "Rule lines 1-5 don't hold: the change is confined to apps/web (practice route, result dialog, earning text, zh-CN and tests), about 8 files, with no engine, AI, migration or cross-crate change."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7462,
+          7442
+        ],
+        "building": [],
+        "ends": "2026-12-15T11:56:13Z",
+        "paths": [
+          "apps/web/src/i18n/zh-CN.json"
+        ],
+        "since": "2026-12-15T09:56:13Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-15T09:53:16Z",
