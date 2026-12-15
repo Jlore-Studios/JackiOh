@@ -52130,6 +52130,13 @@
     "7544": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T18:08:51Z",
+        "difficulty": "hard",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Engine rules (crates/engine/src/): six of seven call sites live in that tree, so rule 1 holds"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
