@@ -45557,7 +45557,7 @@
       "verdict_rounds": 1
     },
     "7385": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -45594,11 +45594,13 @@
       },
       "interruptions": 0,
       "issue": 7365,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "merge_owner": "muse-3",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T01:39:44Z",
         "from_run": "49434047134",
         "gates": [
           {
@@ -45738,10 +45740,10 @@
       "queued_at": "2026-12-15T01:38:43Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "49434047134",
+      "run_id": "pending:9a9f0c46-1797298753",
       "runs_on": "ubuntu-latest",
       "source": "",
-      "started_at": "2026-12-15T00:58:38Z",
+      "started_at": "2026-12-15T01:39:44Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -46347,9 +46349,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T01:32:31Z",
+    "at": "2026-12-15T01:39:44Z",
     "url": "",
-    "what": "suggestions (server) on muse-2"
+    "what": "review #7385 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-15T01:34:07Z",
