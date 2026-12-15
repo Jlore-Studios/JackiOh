@@ -236,6 +236,69 @@ it("#6061 the entry's static graph holds no 404 screen", () => {
   expect(readFileSync(join(SRC, "main.tsx"), "utf8")).toMatch(/import\(\s*["']\.\/notfound\/NotFoundPlay\.tsx["']\s*\)/u);
 });
 
+it("#7553 no component spec reaches the app entry, its route map or the hotseat dev route", () => {
+  // `main.tsx` mounts at `#root` as a module side effect and `routes/chunks.tsx` pulls the
+  // dev-only `window.__jackioh` globals (`routes/dev/hotseat.tsx`) into the specs' typecheck, where
+  // they collide with `e2e/support/types.ts`. A route screen a component spec mounts (the lobby's)
+  // reaches the shared wait through `shell/Loading.tsx` instead, or `pnpm --dir e2e
+  // typecheck:component` fails and the specs throw `index.html is missing #root` while loading.
+  // Unlike the chunk guards above, `import type` counts too: the typecheck follows it into the
+  // same collision.
+  const E2E = join(WEB, "../../e2e");
+  const COMPONENT = join(E2E, "cypress/component");
+  function specs(dir: string): string[] {
+    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) return specs(path);
+      return entry.name.endsWith(".cy.tsx") ? [path] : [];
+    });
+  }
+  // `@jackioh/*` as the component specs' tsconfig maps them; the json sidecars are leaves.
+  const ALIAS: Record<string, string> = {
+    "@jackioh/shared": "wire/index.ts",
+    "@jackioh/engine": "wire/engine.ts",
+    "@jackioh/engine/config": "wire/engineConfig.ts",
+    "@jackioh/validator": "wire/validator.ts",
+    "@jackioh/cards": "wire/cards.ts",
+    "@jackioh/ai": "wire/ai.ts",
+    "@jackioh/ai/config": "wire/ai.ts",
+    "@jackioh/run": "wire/run.ts",
+    "@jackioh/server-config": "wire/serverConfig.ts",
+  };
+  function nextOf(current: string, specifier: string): string | null {
+    if (specifier.startsWith("@jackioh/")) {
+      const target = ALIAS[specifier];
+      if (target === undefined) return null;
+      const path = join(SRC, target);
+      return existsSync(path) ? path : null;
+    }
+    return resolveRelative(current, specifier);
+  }
+  const entries = [...specs(COMPONENT), join(E2E, "support/component.tsx")];
+  expect(entries.map((path) => basename(path))).toContain("lobby-screen.cy.tsx");
+  expect(entries.length).toBeGreaterThan(10);
+  const staticFrom = /from\s+["']([^"']+)["']/gu;
+  const dynamicTo = /import\(\s*["']([^"']+)["']/gu;
+  const reachable = new Set<string>(entries);
+  const queue = [...entries];
+  while (queue.length > 0) {
+    const current = queue.pop() as string;
+    const text = readFileSync(current, "utf8");
+    const specifiers = [...text.matchAll(staticFrom), ...text.matchAll(dynamicTo)].map((match) => match[1] ?? "");
+    for (const specifier of specifiers) {
+      const next = nextOf(current, specifier);
+      if (next !== null && !reachable.has(next)) {
+        reachable.add(next);
+        queue.push(next);
+      }
+    }
+  }
+  expect(reachable.size).toBeGreaterThan(100);
+  const banned = new Set([join("main.tsx"), join("routes", "chunks.tsx"), join("routes", "dev", "hotseat.tsx")]);
+  const offenders = [...reachable].map((path) => relative(SRC, path)).filter((rel) => banned.has(rel));
+  expect(offenders.sort()).toEqual([]);
+});
+
 it("#4714 only cards/versions.ts names the cosmetic offers' module, through a dynamic import", () => {
   const files = sources(SRC);
   expect(files.length).toBeGreaterThan(100);

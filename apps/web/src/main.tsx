@@ -47,7 +47,6 @@ import {
 } from "react";
 import { createRoot } from "react-dom/client";
 
-import { GATE_SLOW_NOTICE_SECONDS } from "@jackioh/server-config";
 import { LoadFailed } from "./failed/LoadFailed.tsx";
 import { adoptAuthRedirect, sessionKeyOf } from "./auth/redirect.ts";
 import { dropStaleSignUpConsent } from "./auth/consent.ts";
@@ -62,7 +61,7 @@ import { pageWake } from "./game/net.ts";
 import { countLocaleVisit, initLocale, t, useLocale } from "./i18n/i18n.ts";
 import { installClientErrorReports, isChunkLoadFailure, reportClientError } from "./net/clientErrors.ts";
 import { useAccount, type Account } from "./net/gate.ts";
-import { SITE_NAME, canonicalUrlFor, currentTitleFor } from "./net/head.ts";
+import { canonicalUrlFor, currentTitleFor } from "./net/head.ts";
 import { useQueueFollow } from "./net/liveGame.ts";
 import { adoptCoopLink, adoptRoomLink, readRoomLink, useKeptLinkOpensLobby } from "./net/roomLink.ts";
 import { useSettingsAccountSync } from "./settings/accountSync.ts";
@@ -87,20 +86,16 @@ import { LobbyInviteToast } from "./lobby/LobbyInviteToast.tsx";
 import { NotificationToast } from "./inbox/NotificationToast.tsx";
 import { usePresenceHeartbeat } from "./together/presence.ts";
 import { watchCoopOf, watchFriendOf } from "./together/watchLink.ts";
-// Static, not lazy: the gate's own panels offer "Sign out", which must work synchronously from a screen that failed to load anything else,
-// so `auth/signOut.ts` is in the entry chunk on purpose.
-import { signOut, signOutLabel, useSigningOut } from "./auth/signOut.ts";
 import CommandMenu from "./routes/CommandMenu.tsx";
 import { QueueFound } from "./routes/GameBanner.tsx";
 import { routeChunks, startScreen, watchRouteIntent } from "./routes/chunks.tsx";
 import { routeChunk } from "./routes/routeChunk.tsx";
 import { ASSAULT_OPEN } from "./assault/config.ts";
 import LandingRoute from "./routes/landing.tsx";
-import { followInApp } from "./routes/nav.tsx";
 import { readSettings } from "./settings/store.ts";
 import { windowToastStack } from "./toast/stack.ts";
 import { MenuShell, menuShellOn } from "./shell/MenuShell.tsx";
-import { Skeleton, useShownAfterDelay, type SkeletonVariant } from "./skeleton/Skeleton.tsx";
+import { HomeLink, Loading, ShellPanel, SignOutButton } from "./shell/Loading.tsx";
 import { loadSceneData, sceneDataReady } from "./cards/art/sceneLoader.ts";
 import { loadCardTables } from "./cards/chinese.ts";
 import { loadFlavourAfter } from "./cards/flavour.ts";
@@ -149,56 +144,8 @@ export { shellTestid };
 
 export { SITE_NAME, canonicalUrlFor, documentTitleFor } from "./net/head.ts";
 
-const SHELL_LOGO = { src: "/brand/jackioh-logo-stacked.svg", width: 1536, height: 1306 } as const;
-
-export function ShellPanel({
-  testId,
-  shown = true,
-  children,
-}: {
-  testId?: string;
-  shown?: boolean;
-  children: ReactNode;
-}): ReactElement {
-  return (
-    <div className="app-shell tavern shell-panel" data-testid={testId} data-shown={shown ? "true" : "false"}>
-      <h1 className="shell-panel__brand">
-        <img className="shell-panel__logo" src={SHELL_LOGO.src} width={SHELL_LOGO.width} height={SHELL_LOGO.height} alt={SITE_NAME} />
-      </h1>
-      <section className="panel panel--auth">{children}</section>
-    </div>
-  );
-}
-
-function HomeLink({ testId, label }: { testId: string; label?: string }): ReactElement {
-  return (
-    <a
-      className="button-secondary"
-      href={paths.landing}
-      data-testid={testId}
-      onClick={followInApp(paths.landing)}
-    >
-      {label ?? t("Home")}
-    </a>
-  );
-}
-
-function SignOutButton(): ReactElement {
-  const leaving = useSigningOut();
-  return (
-    <button
-      type="button"
-      data-testid={shellTestid.signOut}
-      disabled={leaving}
-      aria-busy={leaving}
-      onClick={() => {
-        signOut();
-      }}
-    >
-      {signOutLabel(leaving)}
-    </button>
-  );
-}
+export { Loading, ShellPanel } from "./shell/Loading.tsx";
+export type { LoadingProps } from "./shell/Loading.tsx";
 
 // #6061: the 404 screen's game rides its own chunk, so a first visit to a real route never fetches it.
 const importNotFound = () => import("./notfound/NotFoundPlay.tsx");
@@ -223,55 +170,6 @@ function NotFound({ path }: { path: string }): ReactElement {
       <div className="row">
         <HomeLink testId={shellTestid.notFoundHome} label={t("Back to the start")} />
       </div>
-    </ShellPanel>
-  );
-}
-
-export type LoadingProps = {
-  what: string;
-  slow?: boolean;
-  testId?: string;
-  children?: ReactNode;
-  /** #2115: draw a skeleton of this shape, the sentence its hidden status line. */
-  skeleton?: SkeletonVariant;
-};
-
-/** A holding panel. With `slow`, a wait past `GATE_SLOW_NOTICE_SECONDS` says why it may be slow (the server's container stops when idle, apps/edge) and offers the way out. */
-export function Loading({ what, slow = false, testId, children, skeleton }: LoadingProps): ReactElement {
-  const [late, setLate] = useState(false);
-  useEffect(() => {
-    if (!slow) return;
-    const timer = window.setTimeout(() => {
-      setLate(true);
-    }, GATE_SLOW_NOTICE_SECONDS * 1000);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [slow]);
-  // #2108, R2108000: a wait drawn as a skeleton shows once it outlasts SKELETON_DELAY_MS; a sentence that waits on nothing shows at once.
-  const waited = useShownAfterDelay();
-
-  return (
-    <ShellPanel {...(testId === undefined ? {} : { testId })} shown={skeleton === undefined || waited}>
-      {skeleton === undefined ? (
-        <p className="notice shell-panel__loading" data-testid={shellTestid.loading} role="status">
-          {t(what)}
-        </p>
-      ) : (
-        <Skeleton variant={skeleton} label={t(what)} testId={shellTestid.loading} />
-      )}
-      {children}
-      {late ? (
-        <>
-          <p className="notice" data-testid={shellTestid.slow}>
-            {t("This is taking a while. The server may be waking up, which can take up to a minute.")}
-          </p>
-          <div className="row">
-            <HomeLink testId={shellTestid.home} />
-            {readSession() === null ? null : <SignOutButton />}
-          </div>
-        </>
-      ) : null}
     </ShellPanel>
   );
 }
