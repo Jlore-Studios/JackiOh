@@ -7,8 +7,9 @@
 //!   3. REPLAY EQUALITY: `duos_fold` of `(options, log)` refuses nothing and reaches the live hash.
 //!   4. PROBES (#1386): every `probe_stride()`-th state, unlogged forged actions, each owed a refusal
 //!      with no events and the state as it was: a round nonce a duel applied (§13.3), a wrong seat, a
-//!      malformed prompt answer (#1574) and a body the wrapper refuses (#1695). A seat's own nonces are
-//!      the server's to dedupe (§9.3, §13.9), so no probe reuses one.
+//!      malformed prompt answer (#1574), a non-answer action while a non-mulligan prompt is open (#2829),
+//!      a malformed action with one choice made impossible (#1694) and a body the wrapper refuses (#1695).
+//!      A seat's own nonces are the server's to dedupe (§9.3, §13.9), so no probe reuses one.
 //!   5. LISTED (I14, R7358000): at setup and every `listed_stride()`-th state, each seat's listed actions (up
 //!      to `I14_ACTION_CAP`) reduced on a copy, never logged, each owed acceptance and a branch the
 //!      invariants hold (`DuosInvariantMonitor::listed`), as the 1v1 waves hold theirs.
@@ -33,7 +34,8 @@ use indexmap::{IndexMap, IndexSet};
 use jackioh_cards::register_all;
 use jackioh_engine::subsystems::AI_SKIPPED_ACTIONS;
 use jackioh_engine::testkit::{
-    DuosInvariantMonitor, I6_GATE_STRIDE, create_duos_invariant_monitor, malformed_answers, preview_every_set,
+    DuosInvariantMonitor, I6_GATE_STRIDE, create_duos_invariant_monitor, malformed_actions,
+    malformed_answers, preview_every_set, prompt_blocked_action,
 };
 use jackioh_engine::{
     AI_DIFFICULTY, AI_END_TURN_PROBABILITY, AI_PLAYOUT_STEP_CAP, ActionBody, DECK_SIZE, DUOS_DUELS,
@@ -49,9 +51,10 @@ use crate::agent::panic_message;
 use crate::fuzz::{
     CHECKPOINT_TIME_BOUND_MS, COVERAGE_SHOWN, DUOS_GROWTH_EVENTS_BOUND, DUOS_GROWTH_INSTANCES_BOUND,
     DUOS_GROWTH_NUMBER_BOUND, ENDINGS_ACT_CHANCE, ENDINGS_ANSWER_CHANCE, ENDINGS_SHARE, FUZZ_POOL, Forcing,
-    Heaviest, Heavy, MALFORMED_ANSWER_PROBE, MEASURES, REUSED_NONCE_PROBE, WRONG_SEAT_PROBE, blank_message,
-    checkpoint_step, duos_acting_card, duos_growth_breach, duos_heaviest_lines, join_state_diff,
-    listed_stride, probe_stride, round_trip, state_paused, verify_round_trip, weigh_duos,
+    Heaviest, Heavy, MALFORMED_ACTION_PROBE, MALFORMED_ANSWER_PROBE, MEASURES, PROMPT_OPEN_PROBE,
+    REUSED_NONCE_PROBE, WRONG_SEAT_PROBE, blank_message, checkpoint_step, duos_acting_card,
+    duos_growth_breach, duos_heaviest_lines, join_state_diff, listed_stride, probe_stride, round_trip,
+    state_paused, verify_round_trip, weigh_duos,
 };
 use crate::fuzz::{TRACE_EARLIER_ACTIONS, TRACE_EVENTS_HEAD, TRACE_EVENTS_SHOWN, clip, json_of};
 
@@ -659,8 +662,9 @@ fn wrapper_refused_body(seat: DuosSeat, step: usize) -> ActionBody {
 }
 
 /// The probes on one Duos state (#1386), never logged, each owed a refusal: `action` under a round nonce a
-/// duel applied (§13.3); its body from a seat not in `seats`; a malformed prompt answer (#1574); a duel
-/// body the wrapper refuses, from the seat that acted (#1695).
+/// duel applied (§13.3); its body from a seat not in `seats`; a malformed prompt answer (#1574); a non-answer
+/// action while a non-mulligan prompt is open (#2829); a malformed action (#1694); and a duel body the
+/// wrapper refuses, from the seat that acted (#1695).
 fn probe_duos_state(
     state: &DuosState,
     action: &DuosAction,
@@ -717,6 +721,42 @@ fn probe_duos_state(
             if let Some(wrong) = judge_duos_refusal(state, &probe(state, &forged)) {
                 return Some(format!(
                     "{MALFORMED_ANSWER_PROBE} probe after step {step}: {seat} sent the {variant} answer to duel {duel}'s open prompt, and it {wrong}"
+                ));
+            }
+        }
+    }
+    // #7578: on a Duel body, the 1v1 prompt-blocked (#2829) and impossible-choice (#1694) families
+    // against the duel the seat acted in, each forged from the seat its helper names. The mulligan path
+    // stays as 1v1's does: `prompt_blocked_action` returns `None` on a mulligan prompt, and
+    // `malformed_actions` keeps its mulligan forgeries.
+    if let DuosActionBody::Duel { body } = &action.body {
+        let duel = action.seat.duel();
+        let player = action.seat.player();
+        if let Some((variant, holder, blocked)) = prompt_blocked_action(&state.duels[duel], player) {
+            let seat = DuosSeat::of(duel, holder);
+            let forged = DuosAction {
+                seat,
+                nonce: format!("duos-fuzz-probe-{step}"),
+                body: DuosActionBody::Duel { body: blocked },
+            };
+            if let Some(wrong) = judge_duos_refusal(state, &probe(state, &forged)) {
+                return Some(format!(
+                    "{PROMPT_OPEN_PROBE} probe after step {step}: {seat} sent the {variant} to duel {duel} while a prompt was open, and it {wrong}"
+                ));
+            }
+        }
+        for (variant, holder, malformed) in malformed_actions(&state.duels[duel], player, body) {
+            let sent = malformed.action_type();
+            let seat = DuosSeat::of(duel, holder);
+            let forged = DuosAction {
+                seat,
+                nonce: format!("duos-fuzz-probe-{step}"),
+                body: DuosActionBody::Duel { body: malformed },
+            };
+            if let Some(wrong) = judge_duos_refusal(state, &probe(state, &forged)) {
+                return Some(format!(
+                    "{MALFORMED_ACTION_PROBE} probe after step {step}: {seat} sent the {variant} \"{}\" to duel {duel}, and it {wrong}",
+                    sent.as_str()
                 ));
             }
         }
@@ -2718,6 +2758,121 @@ mod tests {
         #[test]
         fn a_reducer_that_takes_a_malformed_answer_fails_the_malformed_answer_probe_naming_seed_and_step() {
             assert_caught_in_some_seed(lenient, MALFORMED_ANSWER_PROBE);
+        }
+
+        /// A reducer that accepts the prompt-open probe's forged Duel plays and end turns, which the duel
+        /// refuses while a non-mulligan prompt is open (§9.3, R79); every other action goes through
+        /// `duos_reduce`, so the earlier probes still refuse.
+        fn takes_prompt_open_duos_plays(state: &DuosState, action: &DuosAction) -> DuosReduceResult {
+            if let DuosActionBody::Duel {
+                body: ActionBody::Play { .. } | ActionBody::EndTurn,
+            } = &action.body
+                && action.nonce.starts_with("duos-fuzz-probe-")
+                && state.duels[action.seat.duel()]
+                    .pending
+                    .as_ref()
+                    .is_some_and(|pending| pending.kind != jackioh_engine::PromptKind::Mulligan)
+            {
+                return DuosReduceResult {
+                    state: state.clone(),
+                    events: Vec::new(),
+                    error: None,
+                };
+            }
+            duos_reduce(state, action)
+        }
+
+        #[test]
+        fn a_reducer_that_accepts_a_play_while_a_duos_prompt_is_open_fails_the_prompt_open_probe() {
+            for seed in 1..=PROMPT_SEEDS {
+                let lines = failure_lines(
+                    &[fuzz_duos_seed_with(
+                        seed,
+                        takes_prompt_open_duos_plays,
+                        |_, _, _, _| {},
+                    )],
+                    &Forcing::default(),
+                );
+                if let Some(line) = lines.first() {
+                    assert!(
+                        line.starts_with(&format!("seed {seed}: {PROMPT_OPEN_PROBE} probe after step ")),
+                        "{line}"
+                    );
+                    assert!(line.contains("sent the prompt-open-"), "{line}");
+                    assert!(line.contains("to duel "), "{line}");
+                    assert!(line.contains("while a prompt was open"), "{line}");
+                    // #7331: the forged action's step, before it is applied, ends the report.
+                    assert!(line.contains("\n  trace: before step "), "{line}");
+                    return;
+                }
+            }
+            panic!("no seed of 1..={PROMPT_SEEDS} failed the {PROMPT_OPEN_PROBE} probe");
+        }
+
+        /// A reducer that plays the first listed Duel play instead of a forged unlisted one, which the
+        /// duel refuses for its impossible choice (§10.5 step 1); every other action goes through
+        /// `duos_reduce`, so the earlier probes still refuse.
+        fn forgiving_duos(state: &DuosState, action: &DuosAction) -> DuosReduceResult {
+            if let DuosActionBody::Duel {
+                body: ActionBody::Play { .. },
+            } = &action.body
+                && action.nonce.starts_with("duos-fuzz-probe-")
+            {
+                let listed = duos_legal_actions(state, action.seat);
+                if !listed.contains(&action.body)
+                    && let Some(first) = listed.into_iter().find(|body| {
+                        matches!(
+                            body,
+                            DuosActionBody::Duel {
+                                body: ActionBody::Play { .. }
+                            }
+                        )
+                    })
+                {
+                    return duos_reduce(
+                        state,
+                        &DuosAction {
+                            body: first,
+                            ..action.clone()
+                        },
+                    );
+                }
+            }
+            duos_reduce(state, action)
+        }
+
+        #[test]
+        fn a_reducer_that_forgives_a_malformed_duos_play_fails_the_malformed_action_probe() {
+            for seed in 1..=PROMPT_SEEDS {
+                let lines = failure_lines(
+                    &[fuzz_duos_seed_with(seed, forgiving_duos, |_, _, _, _| {})],
+                    &Forcing::default(),
+                );
+                if let Some(line) = lines.first() {
+                    assert!(
+                        line.starts_with(&format!(
+                            "seed {seed}: {MALFORMED_ACTION_PROBE} probe after step "
+                        )),
+                        "{line}"
+                    );
+                    assert!(line.contains("to duel "), "{line}");
+                    // #7331: the forged action's step, before it is applied, ends the report.
+                    assert!(line.contains("\n  trace: before step "), "{line}");
+                    return;
+                }
+            }
+            panic!("no seed of 1..={PROMPT_SEEDS} failed the {MALFORMED_ACTION_PROBE} probe");
+        }
+
+        #[test]
+        fn a_healthy_duos_duel_passes_both_new_probes() {
+            for seed in 7..=9 {
+                let lines = failure_lines(
+                    &[fuzz_duos_seed_with(seed, duos_reduce, |_, _, _, _| {})],
+                    &Forcing::default(),
+                );
+                assert_eq!(lines, Vec::<String>::new(), "seed {seed}");
+            }
         }
 
         #[test]
