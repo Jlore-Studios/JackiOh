@@ -1,4 +1,4 @@
-//! Meditative #71, Pareto Optimality (docs/meditative-set.md M6), the card face of ME-PARETO
+//! Meditative #71, Pareto Optimality (SPEC §8.8 row 71), the card face of ME-PARETO
 //! (MD-D28–MD-D30, R1125, R1126, R64, R222, R17, R70, R643, R645).
 //! Cry: summon The Cane (`meditative-071-1`), remembered as `"cane"`. While this listens, each opponent
 //! play is judged against their other playable cards (`pareto.watching`); a `cardResolved` for a
