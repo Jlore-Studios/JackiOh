@@ -44946,6 +44946,7 @@
         "by": "`muse` (medium)",
         "sha": "b059cec62bee1c14fa694d430e4ebf21ef5b07d4"
       },
+      "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
