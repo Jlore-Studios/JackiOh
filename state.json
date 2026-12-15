@@ -48503,6 +48503,13 @@
         "sha": "f563775edc290b744dc4f7bf5b724ef75d127cd4",
         "tiers": {}
       }
+    },
+    "7448": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-15T04:58:08Z",
+      "issue": 7436,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
