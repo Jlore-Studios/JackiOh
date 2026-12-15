@@ -47486,10 +47486,13 @@
         ],
         "building": [],
         "ends": "2026-12-15T06:38:54Z",
+        "lifted": true,
+        "lifted_at": "2026-12-15T04:59:18Z",
         "paths": [
           "apps/web/README.md"
         ],
-        "since": "2026-12-15T04:38:54Z"
+        "since": "2026-12-15T04:38:54Z",
+        "why": "it is not queued to build any more, so it waits behind nothing"
       },
       "forced": false,
       "handoff": {
