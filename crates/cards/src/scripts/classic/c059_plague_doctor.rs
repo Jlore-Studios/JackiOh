@@ -1,4 +1,4 @@
-//! C #59 Plague Doctor (SPEC §8.6 row 59; §10.8; R13, R63, R81, R280, R386).
+//! C #59 Plague Doctor (SPEC §8.6 row 59; §10.8; R13, R63, R81, R177, R280, R386).
 //! The target is declared with the play (R81). N counts every Plague Counter on both sides, face-down included, as the Cry resolves, after its own placement (`placePlague`, times the Doctor's multiplier, read through `tokensItPlaces`); nothing else in the Cry's list moves a token before the hit, and a trigger the placement wakes waits for the whole Cry. N = 0 is no hit (R63).
 //! R280: the preview is N, from `damageNow`, the same function the Cry deals with. Plague Counters are public (§10.8), so it reveals nothing. The number is the declared `tokens` (R386), read through `param`.
 

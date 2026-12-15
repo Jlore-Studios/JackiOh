@@ -1,4 +1,4 @@
-//! C #55 Book of Wildfire (SPEC §8.6 row 55; §8 Conventions, §4.4, §5.1; R81, R380, R381, R386, R671).
+//! C #55 Book of Wildfire (SPEC §8.6 row 55; §8 Conventions, §4.4, §5.1; R81, R380, R381, R386, R671, R97, R637, R831001, R7203003).
 //! Targeted: one declared pick, one damage instance; C #23 and C #29 never make it. The swap is the engine's Book-swap hand trigger (`BOOK_SWAP_TRIGGER`) on `turnEnded` in hand, carrying `swapsBook`.
 
 use jackioh_engine::effects::damage;
