@@ -46795,6 +46795,13 @@
     "7420": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T03:04:06Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "Test-only change to one file, crates/tools/tests/fuzz_json.rs; it touches no engine, AI, migration or cross-crate code, and it changes far fewer than 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
