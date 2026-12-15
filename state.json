@@ -53852,7 +53852,8 @@
     "7584": {
       "owner": "muse-2",
       "owner_since": "2026-12-15T21:40:47Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -80325,13 +80326,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T18:03:17Z",
-        "number": 5786,
-        "title": "Patch: the Hard AI searches Craft a Card through both Discovers to the fused Unit it makes, as it already does Half-True Craft a Card",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-07T12:43:06Z",
         "number": 5768,
         "title": "Patch: a socket signs in only through the credential its handshake offers, so a sign-in token in a socket's address opens nothing",
@@ -81723,6 +81717,13 @@
         "at": "2026-12-15T21:41:01Z",
         "number": 7583,
         "title": "Patch: the fuzz holds the AI's concealed copy to what each seat hides",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T21:41:09Z",
+        "number": 7584,
+        "title": "Patch: every hand-written Trap pair reads the shared TRAP_TYPES",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
