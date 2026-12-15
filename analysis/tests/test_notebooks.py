@@ -523,6 +523,52 @@ def test_the_sweep_notebook_says_so_when_a_sweep_has_no_pass_2_line(monkeypatch,
     assert "Banned (" not in text
 
 
+def test_the_sweep_notebook_lists_affordable_but_never_playable_lines(monkeypatch, tmp_path):
+    """Zero plays, not unswept and under the sweep's own `min_affordable_turns` playable turns: listed with its
+    counts. A line at the cutoff (flagged `neverPlayed`), one with plays and an unswept one are not."""
+    cutoff = int(ai_sweep()["min_affordable_turns"])
+    path = write_records(
+        tmp_path / "sweep.jsonl",
+        [
+            sweep_line("core-002", "easy", games=7, affordable=5, playable=cutoff - 1, plays=0, draw_cast=2),
+            sweep_line("core-011", "easy", ["neverPlayed"], affordable=5, playable=cutoff, plays=0),
+            sweep_line("classic-020", "easy", affordable=5, playable=cutoff - 2, plays=2),
+            sweep_line("classicplus-005", "easy", drawn=0, affordable=0, playable=0, plays=0, unswept=True),
+        ],
+    )
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_SWEEP": path})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = streams(executed)
+    heading = f"Zero plays, not unswept, under {cutoff} playable turns"
+    assert heading in text
+    header, *after = [line.split() for line in text.split(heading, 1)[1].splitlines()[1:]]
+    assert header == ["name", "tier", "face", "games", "affordable_turns", "playable_turns", "draw_cast_games"]
+    rows = []
+    for fields in after:  # the table ends where the next cell's output begins, with a line that is no row
+        if not (fields and all(field.isdigit() for field in fields[-4:]) and fields[-5] in {"base", "radiant"}):
+            break
+        rows.append(fields)
+    assert len(rows) == 1
+    assert rows[0][-6:] == ["easy", "base", "7", "5", str(cutoff - 1), "2"]
+    assert "none is affordable but never playable" not in text
+
+
+def test_the_sweep_notebook_says_none_found_for_affordable_but_never_playable(monkeypatch, tmp_path):
+    cutoff = int(ai_sweep()["min_affordable_turns"])
+    path = write_records(
+        tmp_path / "sweep.jsonl",
+        [
+            sweep_line("core-011", "easy", ["neverPlayed"], affordable=5, playable=cutoff, plays=0),
+            sweep_line("core-002", "easy", playable=cutoff - 1, plays=1),
+        ],
+    )
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_SWEEP": path})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = streams(executed)
+    assert f"No swept line with zero plays stayed under {cutoff} playable turns" in text
+    assert "Zero plays, not unswept" not in text
+
+
 def streams(executed):
     return "".join(output.text for output in outputs_of(executed) if output.output_type == "stream")
 
