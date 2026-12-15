@@ -49978,6 +49978,36 @@
     "7486": {
       "action": "build",
       "asks": [],
+      "decision": {
+        "asked_at": "2026-12-15T11:29:06Z",
+        "assigned": [
+          "jgoetzmann",
+          "MaxGoetzmann"
+        ],
+        "default": 1,
+        "ends": "2026-12-16T11:29:06Z",
+        "hours": 24,
+        "kind": "build",
+        "model": "muse-spark-1.3-contributor",
+        "options": [
+          {
+            "change": "Keep the split: land the companion first, then rebuild this guard on the new base",
+            "tradeoff": "Waits on the companion's queue slot, but the guard lands small and conflict-free as judged"
+          },
+          {
+            "change": "Widen this issue to include the three odds blends plus the guard in one branch",
+            "tradeoff": "Unblocks now, but duplicates the companion's scope and risks a merge conflict with it"
+          },
+          {
+            "change": "Close this guard and rely on the companion's per-instance tests",
+            "tradeoff": "No upkeep cost, but the next chance card can reintroduce the one-sample bug silently"
+          }
+        ],
+        "problem": "The guard this issue asks for assumes the companion fix already blended three probes at odds (trap, activation, trigger). I read all three probe paths on this base and the blends are not there. Only the turn-hook probe blends (R7388000). So the guard test as specified cannot pass here: Unreal Estate, Wishing Well and Prison would fail it by design, and the plan forbids allowlisting them. Widening this branch to build the blends would duplicate the companion issue and break the split this issue was approved on, and that scope call is not mine to make.",
+        "provider": "muse-1",
+        "question": "Should this guard wait for the companion fix to land first, or should this issue take over the three blends too?",
+        "why": "the issue and its plan were approved on that exact split, and the plan names reporting blocked as the move when the blends are missing"
+      },
       "difficulty_by": {
         "at": "2026-12-15T11:13:23Z",
         "difficulty": "medium",
@@ -50009,6 +50039,7 @@
       "planned_model": "muse-spark-1.3-contributor",
       "planned_tier": "medium",
       "provider": "muse-1",
+      "question": "Should this guard wait for the companion fix to land first, or should this issue take over the three blends too?",
       "queued_at": "2026-12-15T10:43:06Z",
       "requested_by": "jgoetzmann-bot",
       "run_id": "49527638210",
