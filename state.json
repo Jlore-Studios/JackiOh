@@ -78929,6 +78929,10 @@
       "7552": {
         "at": "2026-12-15T18:54:10Z",
         "why": "Confirmed Clock.tsx:362 writes the spark as left/top each 200ms tick (TICK_MS at Clock.tsx:37) with a left/top transition at clock.css:296-298, matching the #7502 translate precedent; the plan should measure layout cost before/after and keep the fuse path identical."
+      },
+      "7553": {
+        "at": "2026-12-15T18:54:20Z",
+        "why": "Confirmed LobbyScreen.tsx:195-200 renders a bare loading sentence with no skeleton under apps/web/src/lobby/, while main.tsx:240-262 provides the shared slow skeleton panel gate other waits use; keep the change to that branch reusing Loading/Skeleton."
       }
     },
     "auto_approved": [
