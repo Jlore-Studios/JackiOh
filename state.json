@@ -74023,16 +74023,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7435": {
-        "at": "2026-12-15T04:33:42Z",
-        "why": "Confirmed: crates/tools/src/sweep.rs:551 builds the Run header that .github/workflows/sweep.yml:449,468,529 parses, no test pins it, and the sibling --write line already carries that pin, so the plan must pin only the fixed words the workflow reads."
-      },
-      "7436": {
-        "at": "2026-12-15T04:33:47Z",
-        "why": "Confirmed: the with-base arm of run_due (crates/tools/src/sweep.rs:1441) is executed by no test while tests/sweep_output.rs covers only --due \"\", and the HEAD relations follow from due_ids gating, so the plan must assume a clean checkout with history."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-14T06:41:54Z",
       "2026-12-14T07:01:49Z",
@@ -74096,7 +74087,9 @@
       "2026-12-15T04:14:24Z",
       "2026-12-15T04:22:40Z",
       "2026-12-15T04:22:40Z",
-      "2026-12-15T04:22:40Z"
+      "2026-12-15T04:22:40Z",
+      "2026-12-15T04:33:50Z",
+      "2026-12-15T04:33:50Z"
     ],
     "decided": [
       {
