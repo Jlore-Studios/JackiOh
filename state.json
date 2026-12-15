@@ -79509,13 +79509,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T08:22:35Z",
-        "number": 6185,
-        "title": "Patch: deck and trio saves refuse a write based on a stale copy",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T08:22:03Z",
         "number": 6184,
         "title": "Patch: e2e deck checks read the engine's numbers and the catalog instead of restating them",
@@ -80907,15 +80900,17 @@
         "title": "Patch: the sweep's first-failure triage names the fallback behind a fallback-only error",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T20:07:32Z",
+        "number": 7564,
+        "reason": "The no-test-file claim is wrong: apps/web/src/audio/ui.test.tsx:504 explicitly holds hovering role=button silent, pinning the exclusion as intended",
+        "title": "Patch: the hover tick covers the same pressables the click tick does",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-09T18:08:41Z",
-        "number": 6241,
-        "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-09T18:07:11Z",
         "number": 6239,
@@ -82109,6 +82104,13 @@
         "number": 5534,
         "title": "Patch: a change to how the AI plays one card is screened on deals that hold that card",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T20:07:32Z",
+        "number": 7564,
+        "reason": "The no-test-file claim is wrong: apps/web/src/audio/ui.test.tsx:504 explicitly holds hovering role=button silent, pinning the exclusion as intended",
+        "title": "Patch: the hover tick covers the same pressables the click tick does",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-15T19:54:36Z",
