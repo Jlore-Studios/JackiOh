@@ -46148,13 +46148,6 @@
     "7409": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49441993616",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-15T01:57:21Z",
-        "until": "2026-12-15T02:27:21Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T01:57:11Z",
         "difficulty": "medium",
@@ -46163,6 +46156,19 @@
         "why": "Two in-memory lookup maps in the server crate (replays.rs, friends.rs) with no engine, AI, cross-crate, migration or 40-file change."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7408
+        ],
+        "building": [
+          7408
+        ],
+        "ends": "2026-12-15T04:00:07Z",
+        "paths": [
+          "crates/server/src/social/friends.rs"
+        ],
+        "since": "2026-12-15T02:00:07Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-15T01:54:38Z",
