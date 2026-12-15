@@ -15351,3 +15351,4 @@ observed_at,subscription,source,during,run_id,util_5h,resets_5h,util_7d,resets_7
 2026-12-15T02:57:48Z,claude-1,ping,before,49450915604,0,2026-12-15T07:50:00Z,,,allowed,40,,
 2026-12-15T02:58:17Z,claude-1,stream,call,49450915604,1,2026-12-15T07:50:00Z,,,allowed,40,,
 2026-12-15T03:08:07Z,claude-1,stream,call,49450915604,1,2026-12-15T07:50:00Z,,,allowed,100,,
+2026-12-15T03:09:37Z,claude-1,ping,before,49452307992,1,2026-12-15T07:50:00Z,,,allowed,100,,
