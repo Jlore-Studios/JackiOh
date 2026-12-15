@@ -2490,8 +2490,14 @@ pub const AI_TRIGGER_PROBE_DAMAGE: i32 = 1;
 pub const AI_PLAY_TRIGGER_PROBE_NODES: usize = 8;
 
 /// R7322000: the most nodes a decision's Trap reveal probes (`evaluate::trap_prices`) spend: about two
-/// Traps, one prompting.
+/// Traps, one prompting. R7470000: the seat's own casts take what the other events leave.
 pub const AI_TRAP_PROBE_NODES: usize = 16;
+
+/// R7470000: the most own casts a Trap probe stages in a row (C #38's count); 0 stages none, and a
+/// degraded Auctioneer goes unpriced.
+/// Screen: 400 games on improve-dev, 201-199, edge +0.005 (-0.005 to +0.015), 1 decided (1–0), 1 diverged vs
+/// control d811c9872: inconclusive, kept; the scenes settle it (R4319000).
+pub const AI_TRAP_PROBE_OWN_PLAYS: usize = 3;
 
 /// R7322000: the most prompts one staged reveal answers by their first answer (`evaluate::answered_out`).
 pub const AI_TRAP_PROBE_ANSWERS: usize = 4;

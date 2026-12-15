@@ -51,6 +51,7 @@ use jackioh_engine::{
 use serde::{Deserialize, Serialize};
 
 use crate::candidates::{Side, action_key, blow, cleaved_neighbours_with, side_of};
+use crate::config::AI_TRAP_PROBE_OWN_PLAYS;
 use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES,
     AI_CLEAVE_BASE_SHARE, AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEATH_PROBE_NODES, AI_EVAL, AI_EVOLVE_PROBE_NODES,
@@ -5208,16 +5209,32 @@ enum TrapEvent {
     PlayedSpell,
     /// A probe Unit of the seat's destroyed (R923003).
     DiedOwn,
+    /// R7470000: the seat casts probe Units, one at a time.
+    OwnUnit,
+    /// R7470000: the seat casts Vanilla probe Spells, one at a time.
+    OwnSpell,
 }
 
 impl TrapEvent {
-    const ALL: [TrapEvent; 4] = [Self::Attack, Self::PlayedUnit, Self::PlayedSpell, Self::DiedOwn];
+    const ALL: [TrapEvent; 6] = [
+        Self::Attack,
+        Self::PlayedUnit,
+        Self::PlayedSpell,
+        Self::DiedOwn,
+        Self::OwnUnit,
+        Self::OwnSpell,
+    ];
+
+    /// R7470000: whether the seat's own casts stage it.
+    fn is_own(self) -> bool {
+        matches!(self, Self::OwnUnit | Self::OwnSpell)
+    }
 
     /// The event types its staging emits.
     fn answers(self) -> &'static [GameEventType] {
         match self {
             Self::Attack => &[GameEventType::AttackDeclared],
-            Self::PlayedUnit | Self::PlayedSpell => &[
+            Self::PlayedUnit | Self::PlayedSpell | Self::OwnUnit | Self::OwnSpell => &[
                 GameEventType::CardAnnounced,
                 GameEventType::CardPlayed,
                 GameEventType::CardResolved,
@@ -5253,7 +5270,7 @@ fn trap_events_of(state: &GameState, card: &CardInstance) -> Vec<TrapEvent> {
         .collect()
 }
 
-/// R7322000, R1849009: the chance `trap` reveals on the opponent's coming turn: 1 with no `revealChance`;
+/// R7322000, R1849009: the chance `trap` reveals on the coming turn (R7470000): 1 with no `revealChance`;
 /// else its `chance` rolled again for luck (R987, R5236020), once per possible attacker for an attack Trap.
 pub fn reveal_chance(state: &GameState, trap: &CardInstance) -> f64 {
     let Some(printed) = flags_of(state, trap).reveal_chance else {
@@ -5375,6 +5392,12 @@ fn stage_trap_event(
         TrapEvent::PlayedSpell => settled_raw(state, counter, true, |sink| {
             cast_probe(sink, opp, AI_TRIGGER_PROBE_SPELL, true);
         })?,
+        TrapEvent::OwnUnit => settled_raw(state, counter, true, |sink| {
+            cast_probe(sink, seat, AI_TRIGGER_PROBE_UNIT, false);
+        })?,
+        TrapEvent::OwnSpell => settled_raw(state, counter, true, |sink| {
+            cast_probe(sink, seat, AI_TRIGGER_PROBE_SPELL, true);
+        })?,
         TrapEvent::DiedOwn => {
             let Some(victim) = probe else {
                 return Some(None);
@@ -5418,7 +5441,9 @@ fn trap_event_price(
             };
             (placed, Some(id))
         }
-        TrapEvent::PlayedUnit | TrapEvent::PlayedSpell => (before.clone(), None),
+        TrapEvent::PlayedUnit | TrapEvent::PlayedSpell | TrapEvent::OwnUnit | TrapEvent::OwnSpell => {
+            (before.clone(), None)
+        }
     };
     // §4.1: the attacker stands ready, as one the opponent's turn found on its field.
     if event == TrapEvent::Attack
@@ -5448,42 +5473,154 @@ fn trap_event_price(
     Some(Some(gain_over(&hooked, &plain, seat)))
 }
 
-/// R7322000: the mean `trap_event_price` of `trap` over the events that reveal it; `None` once spent.
+/// R7322000: a Trap's reveal prices so far, summed, and how many.
+#[derive(Clone, Copy, Default)]
+struct Reveals {
+    total: f64,
+    count: u32,
+}
+
+impl Reveals {
+    fn add(&mut self, price: f64) {
+        self.total += price;
+        self.count += 1;
+    }
+
+    /// The mean, `None` with no reveal.
+    fn mean(self) -> Option<f64> {
+        (self.count > 0).then(|| self.total / f64::from(self.count))
+    }
+}
+
+/// R7322000: `trap_event_price` of `trap` for each event but the seat's own casts; `None` once spent.
 fn trap_probe(
     before: &GameState,
     seat: PlayerId,
     trap: &CardInstance,
     counter: &dyn NodeCounter,
-) -> Option<Option<f64>> {
-    let mut total = 0.0;
-    let mut revealed = 0;
+) -> Option<Reveals> {
+    let mut reveals = Reveals::default();
     for event in trap_events_of(before, trap) {
+        if event.is_own() {
+            continue;
+        }
         if let Some(price) = trap_event_price(before, seat, trap, event, counter)? {
-            total += price;
-            revealed += 1;
+            reveals.add(price);
         }
     }
-    Some((revealed > 0).then(|| total / f64::from(revealed)))
+    Some(reveals)
 }
 
-/// R7322000, R923001: `trap_probe` for a Trap in `seat`'s hand, set first in its first open backrow zone.
+/// R7322000, R923001: `trap_probe` for a Trap in `seat`'s hand, set first in its first open backrow zone, with
+/// the state and the Trap it set.
 fn set_trap_probe(
     world: &GameState,
     seat: PlayerId,
     card: &CardInstance,
     counter: &dyn NodeCounter,
-) -> Option<Option<f64>> {
+) -> Option<Option<(GameState, CardInstance, Reveals)>> {
     let Some(slot) = first_entry_zone(world, seat, Row::Backrow) else {
         return Some(None);
     };
     let Some((placed, set)) = spawn_at(world, seat, card, slot, counter)? else {
         return Some(None);
     };
-    trap_probe(&placed, seat, &set, counter)
+    let reveals = trap_probe(&placed, seat, &set, counter)?;
+    Some(Some((placed, set, reveals)))
+}
+
+/// R7470000: how many of `seat`'s hand cards but `trap_id`, cheapest first, its next refresh's crystals
+/// pay, at most `AI_TRAP_PROBE_OWN_PLAYS`; an X cost never counts.
+fn own_reach(state: &GameState, seat: PlayerId, trap_id: &str) -> usize {
+    let side = &state.players[seat];
+    let mut costs: Vec<i32> = side
+        .hand
+        .iter()
+        .filter(|card| card.id != trap_id)
+        .filter_map(|card| own_cost(state, card))
+        .collect();
+    costs.sort_unstable();
+    let mut left = next_turn_crystals(side);
+    let mut reach = 0;
+    for cost in costs.into_iter().take(AI_TRAP_PROBE_OWN_PLAYS) {
+        left -= cost.max(0);
+        if left < 0 {
+            break;
+        }
+        reach += 1;
+    }
+    reach
+}
+
+/// R7470000: the seat's own casts, up to `reach`, from a fresh turn's count, until one reveals `trap`: that
+/// cast against the twin's, from the same lead-in; as `trap_event_price` otherwise.
+fn own_event_price(
+    fresh: &GameState,
+    seat: PlayerId,
+    trap: &CardInstance,
+    event: TrapEvent,
+    reach: usize,
+    counter: &dyn NodeCounter,
+) -> Option<Option<f64>> {
+    if !armed(fresh, &trap.id) {
+        return Some(None);
+    }
+    let Some(trap) = find_instance(fresh, &trap.id).cloned() else {
+        return Some(None);
+    };
+    let mut lead = fresh.clone();
+    certain_reveal(&mut lead, &trap.id);
+    for _ in 0..reach {
+        let Some(hooked) = stage_trap_event(&lead, seat, event, None, counter)? else {
+            return Some(None);
+        };
+        if armed(&hooked, &trap.id) {
+            lead = hooked;
+            continue;
+        }
+        if let Some(card) = find_instance_mut(&mut lead, &trap.id) {
+            card.tuning.clone_from(&trap.tuning);
+        }
+        let (twin, granted) = hookless_twin(&lead, &trap);
+        let Some(plain) = stage_trap_event(&twin, seat, event, None, counter)? else {
+            return Some(None);
+        };
+        let plain = with_text_back(plain, &trap, &granted);
+        return Some(Some(gain_over(&hooked, &plain, seat)));
+    }
+    Some(None)
+}
+
+/// R7470000: `own_event_price` of `trap` for each own-cast event it answers, on `before` with `seat`'s
+/// turn log fresh; `None` once spent.
+fn own_trap_probe(
+    before: &GameState,
+    seat: PlayerId,
+    trap: &CardInstance,
+    reach: usize,
+    counter: &dyn NodeCounter,
+) -> Option<Reveals> {
+    let mut reveals = Reveals::default();
+    let events: Vec<TrapEvent> = trap_events_of(before, trap)
+        .into_iter()
+        .filter(|event| event.is_own())
+        .collect();
+    if reach == 0 || events.is_empty() {
+        return Some(reveals);
+    }
+    let mut fresh = before.clone();
+    fresh.players[seat].turn_log = jackioh_engine::TurnLog::default();
+    for event in events {
+        if let Some(price) = own_event_price(&fresh, seat, trap, event, reach, counter)? {
+            reveals.add(price);
+        }
+    }
+    Some(reveals)
 }
 
 /// R7322000: the reveal prices of `seat`'s face-down Traps (`priced_trap`), then of those in hand it could set
 /// now, on probe world `world` (R185), within `AI_TRAP_PROBE_NODES`. The opponent's are never probed.
+/// R7470000: the seat's own casts are staged after every other event, so a spent counter keeps those.
 pub fn trap_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCounter) -> Vec<TrapPrice> {
     if AI_EVAL.trap_reveal == 0.0 || world.pending.is_some() || world.result.is_some() {
         return Vec::new();
@@ -5515,20 +5652,35 @@ pub fn trap_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCounter)
     }
     let sandbox = sandbox_copy(world);
     let probes = create_sub_counter(counter, AI_TRAP_PROBE_NODES);
-    let mut priced = Vec::new();
+    let mut probed = Vec::new();
     for (key, card, in_hand) in candidates {
-        let probed = if in_hand {
+        let reach = own_reach(world, seat, &card.id);
+        let one = if in_hand {
             set_trap_probe(&sandbox, seat, card, &probes)
+                .map(|placed| placed.map(|(state, set, reveals)| (Some(state), set, reveals)))
         } else {
-            trap_probe(&sandbox, seat, card, &probes)
+            trap_probe(&sandbox, seat, card, &probes).map(|reveals| Some((None, card.clone(), reveals)))
         };
-        match probed {
+        match one {
             None => break,
             Some(None) => {}
-            Some(Some(price)) => priced.push(TrapPrice { price, ..key }),
+            Some(Some((state, trap, reveals))) => probed.push((key, state, trap, reach, reveals)),
         }
     }
-    priced
+    for (_, state, trap, reach, reveals) in &mut probed {
+        let before = state.as_ref().unwrap_or(&sandbox);
+        match own_trap_probe(before, seat, trap, *reach, &probes) {
+            None => break,
+            Some(own) => {
+                reveals.total += own.total;
+                reveals.count += own.count;
+            }
+        }
+    }
+    probed
+        .into_iter()
+        .filter_map(|(key, _, _, _, reveals)| reveals.mean().map(|price| TrapPrice { price, ..key }))
+        .collect()
 }
 
 /// R7322000: `w.trap_reveal` × `card`'s root reveal price, never below 0, × `reveal_chance`; 0 for any other

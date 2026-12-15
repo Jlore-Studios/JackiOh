@@ -29,7 +29,7 @@ use jackioh_server::economy::store::{
     EconomyLedger, EconomyReason, JloreGrant, JloreReason, QuestChange, QuestGrant,
 };
 
-use crate::support::common::{economy_app, profile_id_of};
+use crate::support::common::{api_expect, economy_app, profile_id_of};
 use crate::support::deps::{call, call_with_key, test_app as built_app};
 use crate::support::store::{fake, store, uuid};
 
@@ -392,8 +392,7 @@ async fn r2253000_a_finished_game_moves_held_switch_and_upgrade_quests() {
 async fn dev_quest_tools_give_and_complete_once() {
     let (app, p1) = dev_app().await;
     for _ in 0..QUEST_MAX_HELD {
-        let (status, _, body) = call(&app, "POST", "/api/dev/quests", Some(TOKEN), Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        let body = api_expect(200, &app, "POST", "/api/dev/quests", TOKEN, Value::Null).await;
         assert!(quest_def(body["quest"]["questId"].as_str().unwrap_or_default()).is_some());
     }
     let (status, _, _) = call(&app, "POST", "/api/dev/quests", Some(TOKEN), Value::Null).await;
@@ -410,8 +409,7 @@ async fn dev_quest_tools_give_and_complete_once() {
     let held = held_ids(&app, &p1).await;
     let def = quest_def(&held[0]).expect("a pool entry");
     let path = format!("/api/dev/quests/{}/complete", def.id);
-    let (status, _, body) = call(&app, "POST", &path, Some(TOKEN), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "POST", &path, TOKEN, Value::Null).await;
     assert_eq!(body, json!({ "completed": def.id, "jlore": def.jlore, "xp": quest_xp(def) }));
     let jlore: Vec<_> = ledger_of(&app, &p1)
         .await

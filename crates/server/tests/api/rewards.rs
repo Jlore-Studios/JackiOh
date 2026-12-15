@@ -33,7 +33,7 @@ use jackioh_shared::economy::fleet::{FleetTrack, fleet_view};
 use jackioh_shared::economy::math::total_xp_for_level;
 use jackioh_shared::economy::track_rewards::reward_for_level;
 
-use crate::support::common::{economy_app, seat_of};
+use crate::support::common::{api_expect, economy_app, seat_of};
 use crate::support::deps::{add_user, call, test_app as built_app};
 use crate::support::engine::{fake_deck, install_test_cards};
 use crate::support::store::{fake_read, fake_ref, record_calls, store, to_json};
@@ -1578,8 +1578,7 @@ mod the_answer_carries_what_it_paid {
 
     /// The newest track as `GET /api/tracks` serves it to `token`, and how many levels have paid.
     async fn newest_point(app: &Arc<App>, token: &str) -> (Value, i64) {
-        let (status, _, body) = call(app, "GET", "/api/tracks", Some(token), Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        let body = api_expect(200, app, "GET", "/api/tracks", token, Value::Null).await;
         let track = body["tracks"]
             .as_array()
             .expect("the tracks")
@@ -1695,8 +1694,7 @@ mod the_answer_carries_what_it_paid {
         let quest_id = hold_quest(&app, A, QuestGoal::WinGames).await;
         let quest = pool().iter().find(|quest| quest.id == quest_id).expect("the held quest is the pool's");
         assert_eq!(quest.target, 1, "one win completes it");
-        let (status, _, held) = call(&app, "GET", "/api/quests", Some(&token_a), Value::Null).await;
-        assert_eq!(status, 200, "{held}");
+        let held = api_expect(200, &app, "GET", "/api/quests", &token_a, Value::Null).await;
         let named = &held["quests"][0];
         let (was, claimed) = newest_point(&app, &token_a).await;
         append_log_to(&app, MATCH_ID, &actions_of("p1", 10)).await;
@@ -1735,8 +1733,7 @@ mod the_answer_carries_what_it_paid {
         let unlock = SET_TRACK_UNLOCK_LEVEL;
         grant_track(&app, A, newest(), total_xp_for_level(unlock), i64::from(unlock), i64::from(unlock))
             .await;
-        let (status, _, body) = call(&app, "GET", "/api/tracks", Some(&token_a), Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        let body = api_expect(200, &app, "GET", "/api/tracks", &token_a, Value::Null).await;
         let locked = body["tracks"]
             .as_array()
             .expect("the tracks")

@@ -18,7 +18,9 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use tokio::sync::watch;
 
-use crate::support::deps::{TEST_CATALOG_VERSION, add_user, call, empty_test_app, test_app as built_app};
+use crate::support::deps::{
+    AppHandle, TEST_CATALOG_VERSION, add_user, call, empty_test_app, test_app as built_app,
+};
 use crate::support::engine::{fake_deck, install_test_cards};
 use crate::support::store::{Account, account, fake, uuid};
 
@@ -33,13 +35,13 @@ pub async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Va
 /// `api`, asserting it answers `status`; answers the body.
 pub async fn api_expect(
     status: u16,
-    app: &Arc<App>,
+    app: impl AppHandle,
     method: &str,
     path: &str,
     token: &str,
     body: Value,
 ) -> Value {
-    let (answered, body) = api(app, method, path, token, body).await;
+    let (answered, _, body) = call(app, method, path, Some(token), body).await;
     assert_eq!(answered, status, "{method} {path}: {body}");
     body
 }
@@ -420,4 +422,12 @@ pub async fn app_with_accounts<const N: usize>(names: [&str; N]) -> (Arc<App>, [
     }
     let accounts: [Account; N] = accounts.try_into().unwrap_or_else(|_| panic!("{N} accounts"));
     (app, accounts)
+}
+
+pub fn not_offered(status: u16, answer: &Value, cosmetic: &dyn std::fmt::Display) {
+    assert_eq!(
+        (status, answer["error"]["message"].clone()),
+        (400, json!("that cosmetic is not offered on that card")),
+        "{cosmetic}: {answer}"
+    );
 }
