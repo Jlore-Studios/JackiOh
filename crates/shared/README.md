@@ -370,9 +370,9 @@ The calls are `newDuel`, `stepDuel`, `duelView`, `duelPresence`, `newDuos`, `ste
 holds it to the functions it names. The practice session's calls ride the same
 export (below).
 
-The AI's search is a body of its own, `bot_decide(call, deadline_ms)`: a `DecideCall` (the `DuelHost` and the
-`DecideRequest` a `decide` output made) in, the `BotChoice` to feed back as `decided` out. A host with a clock
-(the browser) passes the `deadline_ms` the request's `deadlineMs` makes of its clock, and the search ends
+The AI's search is a body of its own, `host::boundary::decide`: a `DecideCall` (the `DuelHost` and the
+`DecideRequest` a `decide` output made) in, the `BotChoice` to feed back as `decided` out. The server calls it
+natively; the wasm module exports no binding for it. A host with a clock passes the `deadline_ms` the request's `deadlineMs` makes of its clock, and the search ends
 there with its best line, its beam wrapped up at `AI_WRAP_UP_SHARE` of the time so that the reply and the
 other worlds still run (R3498000: `bots::decide`, `DecideJob::run` and `boundary::decide` take the
 wrap-up beside the hard stop); with no clock (`deadline_ms` 0) the search ends at the strength's budget.
