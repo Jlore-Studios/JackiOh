@@ -588,8 +588,7 @@ describe("layer states 7207: a pending frame write", () => {
       expect(window.cancelAnimationFrame).toHaveBeenCalledTimes(1);
       expect(frames.size).toBe(0);
       expect(el("drag-reticle")).toHaveAttribute("data-target", "zone-you-units-4");
-      expect(el("drag-ghost").style.left).toBe("420px");
-      expect(el("drag-ghost").style.top).toBe("180px");
+      expect(el("drag-ghost").style.translate).toBe("420px 180px");
     } finally {
       nowSpy.mockRestore();
     }
