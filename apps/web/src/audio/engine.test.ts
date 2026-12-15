@@ -3006,12 +3006,12 @@ describe("dispose: the engine lets go of everything it holds", () => {
     r.engine.dispose();
     expect(outputs(r.engine), "after dispose").toEqual([null, null, null]);
 
-    // A context that refuses the reverb's buffer (a sample rate no browser runs at) is made, but holds no mix.
+    // A context that refuses the reverb's buffer holds no mix.
     const broken = rig({ factory: fakeContextFactory({ state: "suspended", resumeMode: "run", sampleRate: 1_000 }) });
     try {
       broken.engine.unlock();
     } catch {
-      // unlock() lets buildMix's error through; installAudioUnlock's gesture handler catches it.
+      // installAudioUnlock's gesture handler catches buildMix's error.
     }
     expect(broken.engine.contextsCreated()).toBe(1);
     expect(outputs(broken.engine), "no mix").toEqual([null, null, null]);

@@ -1288,7 +1288,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     }
     for (const line of waiting) if (line.scope === rec) setOutcome(line, "dropped");
     waiting = waiting.filter((line) => line.scope !== rec);
-    // Its lines waiting for the tables need no filter: queueOrPlayVoice refuses a closed scope's line when they land.
+    // queueOrPlayVoice refuses a closed scope's waiting lines when the tables land.
     if (ctx !== null) {
       const t = ctx.currentTime;
       for (const cue of [...rec.cues]) {
@@ -1321,7 +1321,6 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   function scope(): AudioScope {
     const rec: ScopeRec = { id: nextScopeId++, closed: false, cues: new Set<GainNode>() };
     scopes.add(rec);
-    // No try: each play it guards catches its own errors and answers false.
     const guarded = <T>(run: () => T, fallback: T): T => {
       if (rec.closed || disposed) return fallback;
       return run();
