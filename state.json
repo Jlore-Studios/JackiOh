@@ -49956,15 +49956,8 @@
       "taken_asks": []
     },
     "7485": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49521996531",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-15T10:51:11Z",
-        "until": "2026-12-15T11:21:11Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T10:51:01Z",
         "difficulty": "medium",
@@ -49983,10 +49976,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: the change alters the practice AI's pricing in `crates/ai/src/evaluate.rs`, so rule 2 (the AI: its decisions or its search) applies, and it is hard. A strong model plans it next. <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: it changes the practice AI's decision pricing in crates/ai/src/\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-15T10:45:40Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -49999,9 +49991,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-15T10:42:56Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49521996531",
+      "run_id": "pending:c4adf2fc-1797332319",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T10:45:40Z",
+      "started_at": "2026-12-15T10:59:26Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -50023,9 +50015,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T10:58:22Z",
+    "at": "2026-12-15T10:59:26Z",
     "url": "",
-    "what": "build #7484 on muse-4"
+    "what": "build #7485 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-15T10:33:25Z",
