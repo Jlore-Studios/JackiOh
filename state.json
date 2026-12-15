@@ -53856,6 +53856,13 @@
     "7581": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T21:56:55Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "otherwise line: small dashboard-only refactor, and none of the hard lines (engine, AI, cross-crate design, migration, ~40 files) holds"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
