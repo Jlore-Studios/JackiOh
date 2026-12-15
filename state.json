@@ -49587,7 +49587,6 @@
       "file_wait": {
         "behind": [
           7476,
-          7267,
           7452
         ],
         "building": [
@@ -49596,8 +49595,8 @@
         "ends": "2026-12-15T11:06:48Z",
         "paths": [
           "crates/ai/src/evaluate.rs",
-          "crates/ai/README.md",
-          "crates/ai/src/config.rs"
+          "crates/ai/src/config.rs",
+          "crates/ai/README.md"
         ],
         "since": "2026-12-15T09:06:48Z"
       },
