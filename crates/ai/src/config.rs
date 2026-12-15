@@ -220,11 +220,8 @@ pub struct AiSearch {
     /// opponent's board threatens lethal, as many switches to Defense that lower that threat
     /// (`wall_switches`) are kept after them.
     pub position_switches: i32,
-    /// R7321001: whether the beam ranks a child whose step (its own prompts answered, `own_prompt_answered`)
-    /// handed the seat a card it did not hold at a `play_cost` below its printed cost (`added_below_printed`:
-    /// Craft a Card's fused card at (0), Olivian Expanse's Terminus card from an empty deck) at the better of
-    /// holding that card and playing it at once (`simulate::added_play_score`), whatever card made it, so the
-    /// width keeps the line until the play it opens. false ranks it held, as before.
+    /// R7321001: whether the beam ranks a child whose step handed the seat a card below its printed cost at
+    /// the better of holding and playing it (`simulate::added_play_score`). false ranks it held.
     pub added_card_play_read: bool,
     /// R4595002: how many lines with a step that played a `discount_def_ids` card and made the seat's
     /// other hand cards cheaper the beam keeps past its width at each depth, best first, so the plays the
@@ -273,14 +270,10 @@ pub struct AiSearch {
     /// R6714001: lines that just gave an own Unit Cleave it can swing into a row this turn the beam keeps past
     /// its width per depth, with `AI_EVAL.cleave_board_read`.
     pub cleave_grant_lines: i32,
-    /// R7318000: how many lines one of whose steps played a card paying a Tribute of at least
-    /// `tribute_line_units` Units the beam keeps past its width per depth, best first, as R5858000's clears:
-    /// one step in, the play reads as the Units it sacrificed, and what the body buys (a Charge attack, the
-    /// attacks and plays after it, the reply it survives) shows only later.
+    /// R7318000: the lines a step of which paid a Tribute of `tribute_line_units` Units or more that the beam
+    /// keeps past its width per depth, as R5858000's clears: what the body buys shows only later.
     pub tribute_lines: i32,
-    /// R7318000: the fewest Units a Play's Tribute set sacrifices for `tribute_lines` to keep its line: 2, as
-    /// one Unit's loss is about what any one-card play costs a line, and every card the beam lost to its cut
-    /// (issue #7318's Paragon-X, Prototype-X1, Foreshadow) asked two or more.
+    /// R7318000: the fewest Units a Tribute sacrifices for `tribute_lines` to keep its line.
     pub tribute_line_units: usize,
     /// R5419003: how many of the steps `discount_answer_lines` keeps the beam leaves out of
     /// `SearchBudget.max_depth`, so Half-True Craft a Card's Discovers leave its line the steps the rest
@@ -1362,10 +1355,8 @@ pub struct EvalWeights {
     /// for each time its controller's turn runs them) that `material` adds for each backrow card the seat
     /// can read, either side's, and `unit_worth` adds for each unit on the field.
     pub turn_hook: f64,
-    /// R7319000: the share of a staying card's per-turn firing (a Field Spell's or a Field Trap's turn hooks
-    /// and Activate, `evaluate::stay_firings`) that each of its controller's turns past the next keeps of the
-    /// turn before, within the turns the decision's root expects the game to run on (`Prices::stay_turns`):
-    /// at 0 the card counts one firing, as R2477000's and R2603000's do.
+    /// R7319000: the share of a staying card's per-turn firing (`evaluate::stay_firings`) each turn past the
+    /// next keeps of the one before; at 0 it counts one firing.
     pub stay_turn_share: f64,
     /// R5868000: the pieces a Dormant shipyard is expected to hold at its launch; `evaluate::yard_price`
     /// counts a fuse for each still to come, at least one. At 1 it counts one (R3575402).
@@ -1396,11 +1387,8 @@ pub struct EvalWeights {
     /// `unit_worth` adds, inside the Brittle share, the seat's units and the enemy's alike. At 0 nothing
     /// reads it and the root spends no probe node on it.
     pub trigger: f64,
-    /// R7322000: the share of what one reveal of a face-down Trap of the seat's own gives it
-    /// (`evaluate::trap_prices`: the events its triggers answer staged at the root, the mean over those that
-    /// reveal it, never below 0), times its chance to reveal on the opponent's coming turn
-    /// (`evaluate::reveal_chance`), that `material` adds on top of its backrow price, inside its Brittle
-    /// share. At 0 nothing reads it and the root spends no probe node on it.
+    /// R7322000: the share of one reveal's worth of an own face-down Trap (`evaluate::trap_prices`), times
+    /// its chance (`evaluate::reveal_chance`), that `material` adds. At 0 the root probes nothing.
     pub trap_reveal: f64,
     /// R3822000: for each point of damage a unit's Burn and Toxic will deal it over `AI_AFFLICTION_TICKS`
     /// of its controller's turn starts (`evaluate::afflicted`), up to its health, the share of a `health`
@@ -1642,11 +1630,8 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // R2477000: an untuned start, as R2424000's. At 1.0 Hard against Easy sat on its smoke floor of 16,
     // and #4448's screen at 1.0 was reverted.
     turn_hook: 0.5,
-    // R7319000: R5419000's three quarters per turn a Dormant card waits, the same delay read the other way: a
-    // staying engine's firing k turns on counts 0.75^k, so one with the game far from over counts four
-    // firings at most. At one firing (0), with 3 crystals beside a 2/3, Meditative #44 CN Jade Well was played
-    // on 1 of 4 seeds and Classic+ #63 Fruit Tree on 3, and with 4 crystals and a 1/2 the AI played both
-    // units and left one unspent; at 0.75 the r7319000_ scenes hold on every seed. Unscreened.
+    // R7319000: R5419000's three quarters a turn, read the other way (four firings at most). Unscreened; the
+    // r7319000_ scenes hold it.
     stay_turn_share: 0.75,
     // R5868000: 4 left the open-board scene at 4 of 6 seeds. With `yard_lines` and `AI_YARD_PROBES`: 400 games
     // on improve-dev, 199-201, edge -0.005 (-0.015 to 0.005), 1 decided (0-1), 4 diverged vs control 4e8e2fcc6:
@@ -1668,8 +1653,7 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // R5247000: an untuned start, as R2688000's: half of what one of each event a unit's text answers
     // gives. #5247's screen at 0.5 was inconclusive (R4319000); its scenes hold 0.5.
     trigger: 0.5,
-    // R7322000: an untuned start, as R5247000's: half of what one reveal gives, as a unit's text that answers
-    // an event counts half of it. Unscreened; its scenes (`tests/ai/trap_sets.rs`) hold 0.5.
+    // R7322000: an untuned start, as R5247000's. Unscreened; the r7322000_ scenes hold it.
     trap_reveal: 0.5,
     // R3822000: untuned starts. A point of damage still to come at half a point of health now, a hero's
     // coming life at half its cost on the curve, and a unit a tick kills at Brittle's `brittle_discount`,
@@ -2328,15 +2312,11 @@ pub const AI_TRIGGER_PROBE_SPELL: &str = "core-010";
 /// R5247000: the damage the trigger probes deal the unit itself, the least hit there is.
 pub const AI_TRIGGER_PROBE_DAMAGE: i32 = 1;
 
-/// R7322000: the most nodes a decision's Trap reveal probes (`evaluate::trap_prices`) spend: per face-down
-/// Trap of the seat's, two (the Trap's and its Vanilla twin's) for each event its triggers answer and one
-/// more for an attacker or victim spawned first, plus one for each prompt its reveal leaves, and a set more
-/// per Trap in hand: about two Traps, one of them prompting (S #22 Gatinsir's four Discovers).
+/// R7322000: the most nodes a decision's Trap reveal probes (`evaluate::trap_prices`) spend: about two
+/// Traps, one prompting.
 pub const AI_TRAP_PROBE_NODES: usize = 16;
 
-/// R7322000: the most prompts one staged reveal answers (`evaluate::answered_out`), each by its first
-/// answer: S #22 Gatinsir's two Phalanxes each Discover two Rare Weapons. A reveal leaving more is not
-/// priced.
+/// R7322000: the most prompts one staged reveal answers by their first answer (`evaluate::answered_out`).
 pub const AI_TRAP_PROBE_ANSWERS: usize = 4;
 
 /// The greedy baseline's own evaluation (baselines.rs): AI_EVAL exactly as it stood when the quality

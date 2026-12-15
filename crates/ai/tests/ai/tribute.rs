@@ -1,7 +1,4 @@
-//! Issue #7318 (R7318000, R7318001): Units with Tribute. One step in, a Tribute play reads as the Units it
-//! sacrificed, so the beam cut its line before the body paid off: `AI_SEARCH.tribute_lines` keeps one past
-//! the width. And a card lists one play for each set of Units that pays its Tribute, which no longer counts
-//! toward the width that scales a decision's budget down (`tribute_free_width`).
+//! R7318000, R7318001: Tribute lines past the beam's width, and a card's Tribute sets in a decision's width.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;

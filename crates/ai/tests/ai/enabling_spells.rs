@@ -1,13 +1,4 @@
-//! Spells whose payoff is the plays they make possible (#7320).
-//!
-//! R7320000: Core #78 /fullsend (Replenish 3, every card (1) less this turn, the hand exiled at the end of
-//! the turn) and FvH #3 KY's Pocket Galaxy (every card in hand and deck now costs (2); its Radiant face
-//! Replenishes all) sit in `AI_SEARCH.discount_def_ids`, so a child that cast one is played on beside the
-//! beam's best (R4595002) though a play that adds a unit outranks it a step in.
-//!
-//! R7320001: an own hand card's `costOverride` counts in its hand value as a `costMod` of the same crystals
-//! does, and one on an own library card is a mark `library_marks_worth` reads (R5455000), so the hand Pocket
-//! Galaxy's base face leaves (dearer or cheaper) reads on the turn it is cast.
+//! R7320000, R7320001: the beam searches past /fullsend and KY's Pocket Galaxy, and a set cost is priced in hand.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;

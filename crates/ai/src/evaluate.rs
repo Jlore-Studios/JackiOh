@@ -448,9 +448,7 @@ pub struct Prices {
     /// R5413000: the crystals infinite mana frees each side (`infinite_mana_freed`), read once on the probe
     /// world so no line's plays move them. Empty outside a decision: `infinite_mana_worth` reads the state.
     pub infinite_freed: Vec<(PlayerId, f64)>,
-    /// R7319000: the turns the game is expected to run on (`expected_turns_left`), read once on the probe
-    /// world so every line, passed or replied to, reads its engines over the same stay (`stay_firings`).
-    /// `None` outside a decision: a staying card counts one firing.
+    /// R7319000: `expected_turns_left` on the probe world; `None` outside a decision (one firing).
     pub stay_turns: Option<i32>,
 }
 
@@ -520,8 +518,7 @@ fn turn_hook_price(state: &GameState, card: &CardInstance, w: &EvalWeights, pric
     entry.price * f64::from(runs) + entry.opponent_turn
 }
 
-/// R7319000: whether `card` stays on the field once there: its running face a Field Spell or a Field Trap,
-/// whose turn hooks and Activate run each turn it stays, where a Trap fires once and goes and a unit trades.
+/// R7319000: whether `card`'s running face is a Field Spell or a Field Trap, which stays on the field.
 fn stays_on_field(state: &GameState, card: &CardInstance) -> bool {
     matches!(
         card_type_of_face(state, &card.def_id, card.radiant),
@@ -529,10 +526,8 @@ fn stays_on_field(state: &GameState, card: &CardInstance) -> bool {
     )
 }
 
-/// R7319000: the firings a readable backrow card's per-turn text counts in `material`. One outside a
-/// decision (`Prices::stay_turns` unread), for a card that does not stay (`stays_on_field`) and at a zero
-/// `stay_turn_share`; else one for each of the root's `stay_turns`, no more than its Brittle count or `uses`
-/// left (Durability), each past the first at `stay_turn_share` of the one before.
+/// R7319000: the firings a backrow card's per-turn text counts in `material`: one outside a decision, for a
+/// card that does not stay and at a zero share; else the root's `stay_turns`, capped by Brittle and `uses`.
 fn stay_firings(
     state: &GameState,
     card: &CardInstance,
@@ -558,10 +553,8 @@ fn stay_firings(
     (1.0 - share.powi(turns)) / (1.0 - share)
 }
 
-/// R7319000: the turns the game is expected to run on from `state`, at least one: the fewer of the turns each
-/// hero lasts against the face damage the other side's board threatens it with (`face_threat`; its life and
-/// armor, rounded up; none at no threat), and of the turns each player has left before the turn cap, half the
-/// player-turns it leaves (§2.5). `decision_prices` reads it once on the probe world (`Prices::stay_turns`).
+/// R7319000: the turns the game is expected to run on, at least one: the fewer of the turns each hero lasts
+/// at the other board's `face_threat` and each player's half of the turns the cap leaves (§2.5).
 pub fn expected_turns_left(state: &GameState) -> i32 {
     let mut turns = (TURN_CAP_PLAYER_TURNS - state.turn).max(0) / 2;
     for player in PLAYER_IDS {
@@ -1130,12 +1123,9 @@ fn cost_shift(state: &GameState, card: &CardInstance) -> i32 {
     }
 }
 
-/// R7320001: the crystals an own hand card's price stands from its printed cost, dearer positive: `cost_shift`
-/// while no `costOverride` holds it, else its own price (`own_cost`: the override plus its `costMod`) less the
-/// printed one (`printed_cost`), each floored at 0 as R65 prices them and read within `cap` (`hand_cost_cap`,
-/// the crystals the hand price counts), so FvH #3 KY's Pocket Galaxy's "now costs (2)" and a card handed over
-/// at (0) count as a crystal's `costMod` does, and Core #100 Ceaseless Void handed at (0) gains no more than
-/// the cap's crystals. 0 for an X cost.
+/// R7320001: the crystals an own hand card's price stands from its printed cost, dearer positive:
+/// `cost_shift` with no `costOverride`, else `own_cost` less `printed_cost`, each floored at 0 and read within
+/// `cap`. 0 for an X cost.
 fn price_shift(state: &GameState, card: &CardInstance, cap: f64) -> f64 {
     if override_of(card).is_none() {
         return f64::from(cost_shift(state, card));
@@ -2030,8 +2020,7 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
                 }
                 // R2687000: its Death, outside the Brittle share as a unit's (R2424000): a crumble destroys.
                 value += w.death * death_price(state, card, w, prices);
-                // R2603000: one use of its Activate, inside the Brittle share as a unit's (R2564000); R7319000:
-                // one each turn it stays, while it has a use left.
+                // R2603000, R2564000: its Activate inside the Brittle share; R7319000: each turn it stays.
                 let uses = activation_price(state, card, w, prices);
                 if uses != 0.0 {
                     let left = subsystems::durability_left(state, card);
@@ -4703,8 +4692,7 @@ pub fn trigger_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCount
     priced
 }
 
-/// R7322000: what one reveal of a face-down Trap of the seat's own gives it, as the root priced it
-/// (`trap_prices`), keyed as `ActivationPrice`.
+/// R7322000: one reveal's worth of an own face-down Trap (`trap_prices`), keyed as `ActivationPrice`.
 pub type TrapPrice = ActivationPrice;
 
 /// R7322000: the key a chance Trap's `revealChance` reads its number under (R1849009, R386).
@@ -4713,11 +4701,11 @@ const REVEAL_CHANCE_KEY: &str = "chance";
 /// R7322000: the events the root stages for a Trap of the seat's, its opponent's or on its own side.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum TrapEvent {
-    /// A probe Unit of the opponent's declares an attack, on the seat's hero where it may (§4.2 step 4).
+    /// An enemy probe Unit attacks (§4.2).
     Attack,
-    /// A probe Unit cast by the opponent: `cardAnnounced`, `cardPlayed`, then `cardResolved` (§10.5).
+    /// The opponent casts a probe Unit (§10.5).
     PlayedUnit,
-    /// A Vanilla probe Spell cast by the opponent.
+    /// The opponent casts a Vanilla probe Spell.
     PlayedSpell,
     /// A probe Unit of the seat's destroyed (R923003).
     DiedOwn,
@@ -4726,7 +4714,7 @@ enum TrapEvent {
 impl TrapEvent {
     const ALL: [TrapEvent; 4] = [Self::Attack, Self::PlayedUnit, Self::PlayedSpell, Self::DiedOwn];
 
-    /// The event types its staging emits that a Trap's trigger may name.
+    /// The event types its staging emits.
     fn answers(self) -> &'static [GameEventType] {
         match self {
             Self::Attack => &[GameEventType::AttackDeclared],
@@ -4740,9 +4728,8 @@ impl TrapEvent {
     }
 }
 
-/// R7322000: whether `card` is one of `seat`'s Traps or Field Traps its reveal prices: its own, face-down (a
-/// Trap is until it fires, R33), not Vanilla, and not a card set as one by its Cloaked, which reveals by its
-/// Reveal alone (R783006).
+/// R7322000: whether `card` is a face-down Trap or Field Trap of `seat`'s (R33) whose reveal is priced: not
+/// Vanilla, and not set by its Cloaked (R783006).
 fn priced_trap(state: &GameState, seat: PlayerId, card: &CardInstance) -> bool {
     card.controller == seat
         && card.face_up != Some(true)
@@ -4767,11 +4754,8 @@ fn trap_events_of(state: &GameState, card: &CardInstance) -> Vec<TrapEvent> {
         .collect()
 }
 
-/// R7322000, R1849009: the chance face-down `trap` reveals on its controller's opponent's coming turn: 1 for a
-/// Trap that prints no `revealChance`; else each roll hits at its `chance` as it reads now out of `PERCENT`,
-/// rolled again for its net luck (R987: Lucky keeps any hit, Unlucky the worst roll, R5236020), and a Trap
-/// answering an attack rolls once for each Unit of that opponent's that could declare one (`coming_attackers`),
-/// at least once.
+/// R7322000, R1849009: the chance `trap` reveals on the opponent's coming turn: 1 with no `revealChance`;
+/// else its `chance` rolled again for luck (R987, R5236020), once per possible attacker for an attack Trap.
 pub fn reveal_chance(state: &GameState, trap: &CardInstance) -> f64 {
     let Some(printed) = flags_of(state, trap).reveal_chance else {
         return 1.0;
@@ -4795,8 +4779,7 @@ pub fn reveal_chance(state: &GameState, trap: &CardInstance) -> f64 {
     1.0 - (1.0 - hit).powi(coming_attackers(state, trap.controller.opponent()).max(1))
 }
 
-/// R7322000: `player`'s Units that could declare an attack on its coming turn: on its field, acting, with
-/// attack above 0 and not barred from attacking (`cannot_attack`).
+/// R7322000: `player`'s Units that could declare an attack on its coming turn.
 fn coming_attackers(state: &GameState, player: PlayerId) -> i32 {
     let count = active_units_of(state, player)
         .into_iter()
@@ -4805,8 +4788,7 @@ fn coming_attackers(state: &GameState, player: PlayerId) -> i32 {
     i32::try_from(count).unwrap_or(i32::MAX)
 }
 
-/// R7322000: `trap` on sandbox `state` tuned to reveal whenever its event comes: a chance Trap's `chance` set
-/// to `PERCENT`, so the probe prices a reveal and `reveal_chance` its odds.
+/// R7322000: `trap` on sandbox `state` with its `chance` set to `PERCENT`, so the probe prices a reveal.
 fn certain_reveal(state: &mut GameState, trap_id: &str) {
     let Some(card) = find_instance(state, trap_id) else {
         return;
@@ -4833,9 +4815,8 @@ fn armed(state: &GameState, trap_id: &str) -> bool {
         .is_some_and(|card| card.zone.z() == ZoneName::Field && card.face_up != Some(true))
 }
 
-/// R7322000: `state` once its open prompts are answered in turn, each by its answerer's first answer
-/// (`best_auto_answer` on `AnswersTried::First`, one node), at most `AI_TRAP_PROBE_ANSWERS` of them. `None`:
-/// counter spent; `Some(None)`: a prompt left or refused, or the game over.
+/// R7322000: `state` with its open prompts answered by their first answer, at most `AI_TRAP_PROBE_ANSWERS`.
+/// `None`: counter spent; `Some(None)`: a prompt left or refused, or the game over.
 fn answered_out(mut state: GameState, counter: &dyn NodeCounter) -> Option<Option<GameState>> {
     for _ in 0..AI_TRAP_PROBE_ANSWERS {
         if state.result.is_some() {
@@ -4859,8 +4840,7 @@ fn answered_out(mut state: GameState, counter: &dyn NodeCounter) -> Option<Optio
     Some((state.pending.is_none() && state.result.is_none()).then_some(state))
 }
 
-/// R7322000: the target a probe attacker of `seat`'s opponent declares on: `seat`'s hero where the rules allow
-/// it, else the first `attack_targets` lists (a Taunt). `None` when it has none.
+/// R7322000: a probe attacker's target: `seat`'s hero where allowed, else the first `attack_targets` lists.
 fn probe_attack_target(state: &GameState, attacker: &CardInstance, seat: PlayerId) -> Option<AttackTarget> {
     let hero = DamageTarget::Hero { player: seat };
     if can_attack(state, attacker, &hero) {
@@ -4869,9 +4849,7 @@ fn probe_attack_target(state: &GameState, attacker: &CardInstance, seat: PlayerI
     attack_targets(state, attacker).into_iter().next()
 }
 
-/// R7322000: sandbox `state` after `event` (`TrapEvent`), `probe` its attacker or victim, its queue drained and
-/// its prompts answered (`answered_out`). One node plus its events' cost (R4595003) and one per answer; `None`:
-/// counter spent; `Some(None)`: not staged, a panic, a prompt left or game over.
+/// R7322000: sandbox `state` after `event`, drained and answered (`answered_out`); `None` once spent.
 fn stage_trap_event(
     state: &GameState,
     seat: PlayerId,
@@ -4889,7 +4867,6 @@ fn stage_trap_event(
                 return Some(None);
             };
             settled_raw(state, counter, true, |sink| {
-                // Refusals were read on `state` (`probe_attack_target`), so none is left to report.
                 let _ = declare_attack(sink, &attacker, &target);
             })?
         }
@@ -4921,11 +4898,8 @@ fn stage_trap_event(
     }
 }
 
-/// R7322000: what `event` on sandbox `before` (R923000) gives `seat` through the reveal of its face-down Trap
-/// `trap`: staged with the Trap tuned to reveal (`certain_reveal`), and, only if it revealed, beside the same
-/// event with the Trap Vanilla (its hookless twin, text given back before scoring), as `gain_over` the
-/// twin's. An attacker or victim is spawned first on the shared base, so what answers its arrival cancels.
-/// `None`: counter spent; `Some(None)`: not staged, or the event left the Trap armed.
+/// R7322000: what `event` on sandbox `before` gives `seat` through `trap`'s reveal (`certain_reveal`), as
+/// `gain_over` the same event with the Trap Vanilla. `None`: counter spent; `Some(None)`: no reveal.
 fn trap_event_price(
     before: &GameState,
     seat: PlayerId,
@@ -4975,9 +4949,7 @@ fn trap_event_price(
     Some(Some(gain_over(&hooked, &plain, seat)))
 }
 
-/// R7322000: what one reveal of `seat`'s face-down Trap `trap` gives it on sandbox `before`: the mean of
-/// `trap_event_price` over the `TrapEvent`s that reveal it, since a Trap reveals once, on whichever comes
-/// first. `None`: counter spent; `Some(None)`: none revealed it.
+/// R7322000: the mean `trap_event_price` of `trap` over the events that reveal it; `None` once spent.
 fn trap_probe(
     before: &GameState,
     seat: PlayerId,
@@ -4995,8 +4967,7 @@ fn trap_probe(
     Some((revealed > 0).then(|| total / f64::from(revealed)))
 }
 
-/// R7322000, R923001: `trap_probe` for a Trap or Field Trap in `seat`'s hand, set first: a fresh copy of its
-/// definition and face spawned face-down in its first open backrow zone (one node).
+/// R7322000, R923001: `trap_probe` for a Trap in `seat`'s hand, set first in its first open backrow zone.
 fn set_trap_probe(
     world: &GameState,
     seat: PlayerId,
@@ -5012,11 +4983,8 @@ fn set_trap_probe(
     trap_probe(&placed, seat, &set, counter)
 }
 
-/// R7322000: the reveal prices a decision of `seat`'s passes (`Prices`), on probe world `world` (R185), one per
-/// definition and face: each of its face-down Traps and Field Traps (`priced_trap`) whose triggers answer a
-/// `TrapEvent`, then each such card in its hand it could set now (its cost within its crystals), set first.
-/// Within `AI_TRAP_PROBE_NODES`, each a real engine step paid for with its trigger chain (R4595003). Its
-/// opponent's cards are never probed.
+/// R7322000: the reveal prices of `seat`'s face-down Traps (`priced_trap`), then of those in hand it could set
+/// now, on probe world `world` (R185), within `AI_TRAP_PROBE_NODES`. The opponent's are never probed.
 pub fn trap_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCounter) -> Vec<TrapPrice> {
     if AI_EVAL.trap_reveal == 0.0 || world.pending.is_some() || world.result.is_some() {
         return Vec::new();
@@ -5064,9 +5032,8 @@ pub fn trap_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCounter)
     priced
 }
 
-/// R7322000: what `material` adds for `seat`'s own face-down Trap `card` on top of its backrow price: its root
-/// reveal price (`trap_prices`), never below 0, times its chance to reveal (`reveal_chance`), at
-/// `w.trap_reveal`. 0 for any other card, or with no price.
+/// R7322000: `w.trap_reveal` × `card`'s root reveal price, never below 0, × `reveal_chance`; 0 for any other
+/// card.
 fn trap_reveal_worth(
     state: &GameState,
     seat: PlayerId,

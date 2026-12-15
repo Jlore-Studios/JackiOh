@@ -631,11 +631,8 @@ fn played_added_score(
     added_play_score(before, next, answerer, swing, counter, prices)
 }
 
-/// R5419002, R7321001: what `next` is worth to `answerer` once it plays the card `added_below_printed` finds
-/// there against `before`, its first `candidate_actions` play simulated on `next` (its node and surcharges
-/// taken from `counter`) and scored with `swing`. `Some(None)` with no such card or play, while `next` waits
-/// on the answerer's own prompt or the game is over, or when the play fails or opens the answerer's own
-/// prompt; `None` once spent. Reads only the answerer's own hand and prompt (R185).
+/// R5419002, R7321001: what `next` is worth to `answerer` once it plays the card `added_below_printed` finds,
+/// scored with `swing`. `Some(None)` with no such play or when it fails or prompts; `None` once spent (R185).
 pub(crate) fn added_play_score(
     before: &GameState,
     next: &GameState,

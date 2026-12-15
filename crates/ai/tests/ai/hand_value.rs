@@ -1,11 +1,4 @@
-//! Cards a play hands the AI below their printed cost (issue #7321). R7320001: an own hand card's set cost
-//! (`costOverride`) moves its price by `AI_EVAL.hand_cost_delta` a crystal, as a `costMod` does (`price_shift`).
-//! R7321001: the beam ranks a child whose step handed the seat such a card at the better of holding it and
-//! playing it at once, whatever card made it, so Core #99 Craft a Card's fused card at (0) and S #4 Olivian
-//! Expanse's Terminus card from an empty deck are played on rather than cut a step in.
-//!
-//! Every board is a turn-9 `scenario()` with the AI as p1 on 4 crystals; p2 holds three cards and fields a
-//! 3/3 Rush First Strike and a 6/6, so the AI's units have something to fear.
+//! R7321001, R7320001: a card handed below its printed cost is ranked at its play and priced at its set cost.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -106,9 +99,7 @@ mod a_set_cost_is_priced_in_hand_r7320001 {
         close(gain(&seven, 0, &GREEDY_EVAL), 0.0);
     }
 
-    /// S #4 Olivian Expanse's Discover can hand Core #100 Ceaseless Void, printed (100), at (0) from an empty
-    /// deck. Read past the cap, the set cost priced it 50 over its printed price held, more than a free 10/10 is
-    /// worth on the field, so the AI kept it in hand while the enemy's board was empty or small.
+    /// Ceaseless Void, printed (100), handed at (0): read past the cap it was hoarded.
     #[test]
     fn r7320001_a_card_set_to_zero_far_past_the_cap_is_played_rather_than_hoarded() {
         register_cards();
@@ -182,8 +173,7 @@ mod a_card_handed_below_its_printed_cost_is_played_on_r7321001 {
         );
     }
 
-    /// Four deals, two decisions each: ranked held, the cast was cut in three of the eight. The Terminus card
-    /// it picks may be held for a later turn: the cast is what the width cut.
+    /// Four deals, two decisions each: ranked held, the cast was cut in three of the eight.
     #[test]
     fn r7321001_the_ai_casts_olivian_expanse_from_an_empty_deck_over_two_units() {
         for deal in 2..=5 {

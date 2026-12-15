@@ -248,10 +248,8 @@ fn lane_free(action: &ActionBody) -> ActionBody {
     action
 }
 
-/// R7318001: how many of `candidates` a decision's width counts: each Play with a Tribute set once whatever
-/// the set, so a card's sets count as the one play they are in each placement. The sets grow as the ways to
-/// choose X of the seat's Units (a Tribute 3 card beside five Units lists ten in each placement), and which
-/// of its own Units a play sacrifices makes no step dearer.
+/// R7318001: how many of `candidates` a decision's width counts: a card's Tribute sets once per placement,
+/// since which Units a play sacrifices makes no step dearer.
 fn tribute_free_width(candidates: &[ActionBody]) -> usize {
     let mut seen: IndexSet<ActionBody> = IndexSet::new();
     for action in candidates {

@@ -1,21 +1,4 @@
-//! A face-down Trap of the AI's own counted by what one reveal gives it (R7322000): the decision's root stages,
-//! on a sandbox copy, each event its triggers answer of those it can stage (an attack by a probe Unit of the
-//! opponent's, a Unit and a Spell the opponent casts, a probe Unit of its own destroyed), its chance tuned to
-//! certain and its prompts answered by their first answer, beside the same event with the Trap as its hookless
-//! twin (`trap_prices`); a Trap in hand it could set now is set first. `material` adds `AI_EVAL.trap_reveal` of
-//! that price, never below 0, times its chance to reveal on the opponent's coming turn (`reveal_chance`:
-//! R1849009's roll once per Unit that could attack, rolled again for luck). An enemy face-down card is never
-//! probed (R185), a Trap whose event the probe cannot stage prices nothing, and a zero weight, the frozen
-//! baseline's, reads no price.
-//!
-//! The cards: S #174 Aerelret and S #22 Gatinsir (a chance to reveal on an enemy attack), #85 Unlicensed
-//! Experimentation (reveals when the opponent plays a permanent of a type its controller has), S #144 Prepare
-//! For Liftoff (reveals when a Starship Piece of its controller's dies), Counterspell (counters the
-//! opponent's next Spell), Groom Shroom (a (3) Trap) and Mr. Vanilla, a (1) 4/4.
-//!
-//! Below them, two scenes hold `AI_EVAL.trap_reveal` at its untuned 0.5: at 0, `main`'s play, the AI with two
-//! units, three crystals and Unlicensed Experimentation beside a (3) 2/2 plays the 2/2; at 0.5 it sets the
-//! Trap. With no unit to fuse onto, it still plays the 2/2.
+//! R7322000: a face-down Trap of the AI's own priced by one staged reveal (`evaluate::trap_prices`).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -276,8 +259,7 @@ fn r7322000_a_zero_weight_reads_no_price() {
     }
 }
 
-/// Unlicensed Experimentation and a (3) 2/2 in hand, three crystals, `field` 4/4s of the AI's facing an empty
-/// board, and two cards in the opponent's hand.
+/// Unlicensed Experimentation and a (3) 2/2 in hand, three crystals and `field` 4/4s facing an empty board.
 fn unlicensed_scene(seed: &str, field: usize) -> GameState {
     board(
         seed,

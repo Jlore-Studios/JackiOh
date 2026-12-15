@@ -1,12 +1,4 @@
-//! R7319000: a staying card's per-turn text in the AI's evaluation. A Field Spell or a Field Trap stays on the
-//! field, so `material` counts its turn hooks (R2477000, R2565000) and its Activate (R2603000) once for each
-//! turn the decision's root expects the game to run on (`Prices::stay_turns`, `expected_turns_left`: the
-//! fewer of the turns each hero lasts at the other board's face threat and of the turns the cap leaves each
-//! player), each turn past the next at `AI_EVAL.stay_turn_share` of the one before, no more than its Brittle
-//! count or Durability left. A unit and a Trap count one firing, as does every card outside a decision.
-//!
-//! The decision scenes put the AI (p1) on turn 5 with a library of 3/3 stand-ins against a human holding two
-//! stand-ins; most face a 2/3, whose 2 face damage gives a 30-life AI 15 turns.
+//! R7319000: a staying card's per-turn text counted over the turns its decision expects (`stay_firings`).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
