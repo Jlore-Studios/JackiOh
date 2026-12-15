@@ -52536,9 +52536,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T18:06:13Z",
+    "at": "2026-12-15T18:07:12Z",
     "url": "",
-    "what": "plan #7546 on claude-1"
+    "what": "suggestions (rules) on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-15T17:39:19Z",
@@ -78992,126 +78992,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-30T03:10:26Z",
-        "number": 5456,
-        "title": "Patch: a Plagiarized card made mid-game reads every play and death of the game, not only those after it appeared",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-30T03:10:29Z",
-        "number": 5454,
-        "title": "Patch: every refusal the server sends a player reads in Chinese for a Chinese reader",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-30T03:10:33Z",
-        "number": 5448,
-        "title": "Patch: the merge queue's fuzz slice replays a failed game's own decks on main's build, not its seed number, so a pull request that adds cards is judged on the game that failed",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-30T03:10:36Z",
-        "number": 5416,
-        "title": "Patch: no pack, deck or collection count holds the Dormant Starship, the hull only a Starship Piece's death makes",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-27T20:35:36Z",
-        "number": 5168,
-        "title": "Patch: a unit in Defense Position stays on its side while it shakes, pulses or takes a buff",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-27T20:54:13Z",
-        "number": 5157,
-        "title": "Patch: Immutable keeps another card's Brittle and Flashback off a card, so Thorium and Shawarma Law no longer destroy an Immutable Unit",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-27T20:35:18Z",
-        "number": 5151,
-        "title": "Patch: Low graphics stills the idle loops the motion budget's revert brought back, and keeps the ones that mark a move",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-26T04:59:03Z",
-        "number": 4998,
-        "title": "Patch: every field arrival restarts what any arrival starts, held by one catalog-wide entry test",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-26T00:48:01Z",
-        "number": 4980,
-        "title": "Patch: a paired Duos screen measures a Duos AI change against a control build",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-26T00:47:48Z",
-        "number": 4971,
-        "title": "Patch: renumber colliding e2e spec 56 and hold spec prefixes unique in shard-specs",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-15T16:18:49Z",
-        "number": 7526,
-        "title": "Patch: the handicap fuzz JSON test plays every tier/seat rotation",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-15T16:22:28Z",
-        "number": 7529,
-        "reason": "A shared seat parser already exists: is_player_id at wire/aim.rs:50, reused by server and Duos code, plus FromStr for PlayerId via string_union at wire/mod.rs:77, so the no-shared-parser claim is wrong",
-        "title": "Patch: one helper parses a seat's \"p1\"/\"p2\" into its PlayerId",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-15T16:22:33Z",
-        "number": 7527,
-        "title": "Patch: one shared TRAP_TYPES list for the engine and the card scripts",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-15T16:22:43Z",
-        "number": 7528,
-        "title": "Patch: one helper reads the JSON-backed counts the engine trusts",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-08T20:15:16Z",
-        "number": 6126,
-        "title": "Patch: the replay toolbar gets its own playback speed",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-08T20:14:29Z",
-        "number": 6123,
-        "title": "Patch: the busy-board frame budgets are re-baselined on current hardware measurements",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-08T08:59:48Z",
-        "number": 5967,
-        "title": "Patch: the tests that spot card ids read the sets from the catalog, so a set release edits no hand-kept list",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-08T00:04:47Z",
         "number": 5921,
         "title": "Patch: the shared logic's README keeps one copy of its cosmetics and economy sections, dropping the stale copy that says game and quest pay have not moved in yet",
@@ -80391,111 +80271,128 @@
         "title": "Patch: the seven seat parsers read through the shared is_player_id",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
-      }
-    ],
-    "declined": [
+      },
+      {
+        "at": "2026-12-14T08:01:21Z",
+        "number": 7193,
+        "title": "Patch: the shared replayCheck forwards the game's dealt seats like the practice specs do",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-26T00:47:41Z",
+        "number": 4979,
+        "title": "Patch: the Duos gate holds the Medium and Hard AI teams, not just Easy",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-26T00:47:45Z",
+        "number": 4970,
+        "title": "Patch: check-fixtures reads MAX_COPIES from engine config and accepts valid handicap fields",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-25T02:04:31Z",
+        "number": 4830,
+        "title": "Patch: the perf budgets hold a Duos seat's view size, as they hold a 1v1 seat's",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-25T02:04:29Z",
+        "number": 4829,
+        "title": "Patch: the C module's tests preview a set that has not shipped, pinning the accept and refusal paths",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-25T02:18:47Z",
+        "number": 4819,
+        "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-24T18:57:51Z",
+        "number": 4769,
+        "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-24T18:42:59Z",
+        "number": 4767,
+        "title": "Patch: seedGame checks the route resolved its fixture decks",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-24T13:50:10Z",
+        "number": 4730,
+        "title": "Patch: a banned account's open queue tickets pair with no one",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-24T14:41:06Z",
+        "number": 4693,
+        "title": "Patch: a GIGA Unit with Crater locks all four of its spanned zones on arrival",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-11-24T09:18:26Z",
+        "number": 4688,
+        "title": "Patch: spec 56's duplicate number in e2e resolves to spec 59 for board notices overlay",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-24T09:30:52Z",
+        "number": 4687,
+        "title": "Patch: the fuzz monitor fails a game in which an attack targets a card barred by attack restrictions",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
       {
         "at": "2026-11-24T09:30:59Z",
         "number": 4685,
         "title": "Patch: 2v2 spectator authorization and live revocation check both teams' players against blocks",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-11-23T23:07:37Z",
         "number": 4646,
         "title": "Patch: run-sim writes its per-run rows as machine-readable JSONL",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-11-23T22:57:18Z",
         "number": 4645,
         "title": "Patch: a fuzz rotation offers and answers draws",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-11-23T23:07:45Z",
         "number": 4644,
         "title": "Patch: every condition hook is held to what its controller may see",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-11-23T23:07:53Z",
         "number": 4641,
         "title": "Patch: a static check that every game-playing e2e spec sets its seed",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-15T06:47:28Z",
-        "number": 7454,
-        "title": "Patch: hold the \u00a78 note list the Radiant cross-tests read to the spec/08-catalog folder",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-14T22:53:39Z",
-        "number": 7359,
-        "title": "Patch: the Assault walks fire an illegal action per step, as the run map fuzz does",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-14T22:52:33Z",
-        "number": 7357,
-        "title": "Patch: the code-guess and hourly action limits hold across a sleep or restart",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-30T03:10:22Z",
-        "number": 5459,
-        "title": "Patch: a request that changes something runs to its end on the server, even when the player's connection drops midway",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-30T03:10:26Z",
-        "number": 5456,
-        "title": "Patch: a Plagiarized card made mid-game reads every play and death of the game, not only those after it appeared",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-30T03:10:29Z",
-        "number": 5454,
-        "title": "Patch: every refusal the server sends a player reads in Chinese for a Chinese reader",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-30T03:10:33Z",
-        "number": 5448,
-        "title": "Patch: the merge queue's fuzz slice replays a failed game's own decks on main's build, not its seed number, so a pull request that adds cards is judged on the game that failed",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-30T03:10:36Z",
-        "number": 5416,
-        "title": "Patch: no pack, deck or collection count holds the Dormant Starship, the hull only a Starship Piece's death makes",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-27T20:35:36Z",
-        "number": 5168,
-        "title": "Patch: a unit in Defense Position stays on its side while it shakes, pulses or takes a buff",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-27T20:54:13Z",
-        "number": 5157,
-        "title": "Patch: Immutable keeps another card's Brittle and Flashback off a card, so Thorium and Shawarma Law no longer destroy an Immutable Unit",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-27T20:35:18Z",
-        "number": 5151,
-        "title": "Patch: Low graphics stills the idle loops the motion budget's revert brought back, and keeps the ones that mark a move",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-26T04:59:03Z",
-        "number": 4998,
-        "title": "Patch: every field arrival restarts what any arrival starts, held by one catalog-wide entry test",
-        "why": "closed unbuilt by a person (not planned)"
-      },
+      }
+    ],
+    "declined": [
       {
         "at": "2026-11-26T00:48:01Z",
         "number": 4980,
@@ -81596,16 +81493,128 @@
         "number": 4190,
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T08:01:21Z",
+        "number": 7193,
+        "title": "Patch: the shared replayCheck forwards the game's dealt seats like the practice specs do",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-26T00:47:41Z",
+        "number": 4979,
+        "title": "Patch: the Duos gate holds the Medium and Hard AI teams, not just Easy",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-26T00:47:45Z",
+        "number": 4970,
+        "title": "Patch: check-fixtures reads MAX_COPIES from engine config and accepts valid handicap fields",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-25T02:04:31Z",
+        "number": 4830,
+        "title": "Patch: the perf budgets hold a Duos seat's view size, as they hold a 1v1 seat's",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-25T02:04:29Z",
+        "number": 4829,
+        "title": "Patch: the C module's tests preview a set that has not shipped, pinning the accept and refusal paths",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-25T02:18:47Z",
+        "number": 4819,
+        "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-24T18:57:51Z",
+        "number": 4769,
+        "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-24T18:42:59Z",
+        "number": 4767,
+        "title": "Patch: seedGame checks the route resolved its fixture decks",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-24T13:50:10Z",
+        "number": 4730,
+        "title": "Patch: a banned account's open queue tickets pair with no one",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-24T14:41:06Z",
+        "number": 4693,
+        "title": "Patch: a GIGA Unit with Crater locks all four of its spanned zones on arrival",
+        "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-11-24T09:18:26Z",
+        "number": 4688,
+        "title": "Patch: spec 56's duplicate number in e2e resolves to spec 59 for board notices overlay",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-24T09:30:52Z",
+        "number": 4687,
+        "title": "Patch: the fuzz monitor fails a game in which an attack targets a card barred by attack restrictions",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-24T09:30:59Z",
+        "number": 4685,
+        "title": "Patch: 2v2 spectator authorization and live revocation check both teams' players against blocks",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T23:07:37Z",
+        "number": 4646,
+        "title": "Patch: run-sim writes its per-run rows as machine-readable JSONL",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T22:57:18Z",
+        "number": 4645,
+        "title": "Patch: a fuzz rotation offers and answers draws",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T23:07:45Z",
+        "number": 4644,
+        "title": "Patch: every condition hook is held to what its controller may see",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T23:07:53Z",
+        "number": 4641,
+        "title": "Patch: a static check that every game-playing e2e spec sets its seed",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-15T17:40:21Z",
-    "last_area": "tests",
-    "last_run": "2026-12-15T17:40:21Z",
+    "idle_since": "2026-12-15T18:07:12Z",
+    "last_area": "rules",
+    "last_run": "2026-12-15T18:07:12Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
-    "survey_on_at": "2026-12-15T17:40:21Z",
+    "running": {
+      "1": {
+        "area": "rules",
+        "count": 4,
+        "last_run": "2026-12-15T18:07:12Z",
+        "provider": "muse-3",
+        "rejudge": [],
+        "run_id": "pending:7b4974f2-1797357989",
+        "taken_asks": []
+      }
+    },
+    "survey_on_at": "2026-12-15T18:07:12Z",
     "taken_asks": []
   },
   "usage": null,
