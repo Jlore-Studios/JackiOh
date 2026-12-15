@@ -46240,7 +46240,16 @@
       "failures": 0,
       "feedback_since": "2026-12-15T01:18:51Z",
       "issue": 7361,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "b3aace8c030ec36a073e02ed013cc0a4a1b1efa4",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
