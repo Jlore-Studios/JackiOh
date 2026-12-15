@@ -44,7 +44,7 @@ import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
 import { testid } from "../game/contract.ts";
 import { DRAG_THRESHOLD_PX } from "../game/drag/model.ts";
 import { modifierListTestid } from "../game/ModifierList.tsx";
-import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
 import type { PingKind, PingTarget } from "../net/duos.ts";
 import { __resetSettingsForTests } from "../settings/store.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
@@ -53,6 +53,7 @@ import { must, showsNumber } from "../test/stubServer.ts";
 import type { DuosActionBody } from "../wire/generated/DuosActionBody.ts";
 import type { DuosView } from "../wire/generated/DuosView.ts";
 import { DUOS_BOTH_KEY } from "./config.ts";
+import { PING_LABEL } from "./pings.ts";
 import { DuosChromeContext, type DuosChrome, type DuosPlayAgain } from "./context.ts";
 import { DuosBoard, type DuosBoardProps } from "./DuosBoard.tsx";
 
@@ -691,6 +692,15 @@ describe("B64 the ping wheel", () => {
     const wheel = must(reveal(screen.getByTestId(testid.card("e1")), ID.pingWheel), "the ping wheel on e1");
     fireEvent.click(within(wheel).getByTestId(ID.ping("careful")));
     expect(board.onPing).toHaveBeenCalledWith("careful", { duel: 1, at: "unit", side: "p2", lane: 2 });
+  });
+
+  it("B64 each ping button prints its words, so a touch sender reads it before the tap sends it", () => {
+    renderDuosBoard();
+    const wheel = must(reveal(screen.getByTestId(testid.card("e1")), ID.pingWheel), "the ping wheel on e1");
+    for (const kind of PING_KINDS) {
+      const button = within(wheel).getByTestId(ID.ping(kind));
+      expect(within(button).getByText(t(PING_LABEL[kind]))).toHaveClass("duos-ping-wheel__caption");
+    }
   });
 
   it("B64 opening the wheel sends no ping until a kind is picked", () => {
