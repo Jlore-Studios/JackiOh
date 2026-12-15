@@ -47387,10 +47387,13 @@
         ],
         "building": [],
         "ends": "2026-12-15T06:38:40Z",
+        "lifted": true,
+        "lifted_at": "2026-12-15T06:43:06Z",
         "paths": [
           "apps/web/src/i18n/i18n.test.ts"
         ],
-        "since": "2026-12-15T04:38:40Z"
+        "since": "2026-12-15T04:38:40Z",
+        "why": "it waited 120 minutes behind #7442, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
