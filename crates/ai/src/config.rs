@@ -1818,8 +1818,8 @@ const LISTING_CANDIDATE: &str = "listing candidate: SHADOW_WATCH (shadow_ban.rs)
      went unplayed in a sweep's pass 1";
 /// #7155: a discount `discount_played` never sees.
 const DISCOUNT_OFF_PLAY: &str = "its price lands off the step that plays it (a turn's start or end, an Activate, \
-     a reveal, a Death, a draw, a quest's reward, a later play or turn, or a card put in the deck), which \
-     discount_played never reads, so a listing would mark no line";
+     a reveal, a Death, a draw, a discard, a quest's reward, a later play or turn, or a card put in the deck), \
+     which discount_played never reads, so a listing would mark no line";
 /// #7155: a discount on no card.
 const DISCOUNT_LAUNCH: &str = "it prices a Starship launch, not a card the seat holds or gets";
 /// #7155: a discount on the opponent's card.
@@ -1968,7 +1968,7 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("traininggrounds-040", DISCOUNT_UNFOUND),
     ("traininggrounds-055", LISTING_CANDIDATE),
     ("traininggrounds-057", DISCOUNT_OFF_PLAY),
-    ("vainglorious-002", DISCOUNT_UNFOUND),
+    ("vainglorious-002", DISCOUNT_OFF_PLAY),
     ("vainglorious-049", DISCOUNT_OFF_PLAY),
     ("vainglorious-054", DISCOUNT_UNFOUND),
     ("vainglorious-065", DISCOUNT_OFF_PLAY),
