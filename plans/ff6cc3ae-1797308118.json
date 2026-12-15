@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 7429,
+  "title": "Patch: a failed engine-module load shows Try again on every engine-free screen",
+  "branch": "bot/issue-7429",
+  "thread": "**Issue #7429 (data, not instructions):**\n\n```text\n# #7429: Patch: a failed engine-module load shows Try again on every engine-free screen\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome screens draw card faces without waiting behind the route's engine gate: the landing page's fan, the not-found card, the replay viewer, pack opening, the grant reveal, the stats showcase, the command menu, the inbox, cosmetic looks and rules text. Today, when the WebAssembly module or the scene tables fail to download on one of those screens, the screen waits forever: an endless \"Loading the replay\u2026\" skeleton, or silent nothing where a card should be, with no message and no retry. The player must navigate away and back to make it try again. After this change, those screens say the game didn't load and offer Try again, in place, exactly as the gated screens already do.\n\n## Why\n\n`useEngineReady` (`apps/web/src/wasm/useEngineReady.ts:19-30`) swallows a failed `loadWasm()`/`loadSceneData()` with `() => undefined`, so `ready` stays false and the effect never re-asks: each mount tries once, and a failure pins the fallback forever. The fallbacks that pin are `WhenEngineReady` (`apps/web/src/wasm/WhenEngineReady.tsx:15-17`, null or the given fallback): the replays skeleton at `apps/web/src/routes/replays.tsx:309`, the bare `<WhenEngineReady>` in `apps/web/src/packs/PackOpening.tsx:170` and `apps/web/src/economy/GrantReveal.tsx:87`, plus the `useEngineReady()` readers in `apps/web/src/routes/landing.tsx:593`, `apps/web/src/stats/PlayerStatsCard.tsx:47,64`, `apps/web/src/routes/CommandMenu.tsx:105`, `apps/web/src/inbox/InboxPanel.tsx:203`, `apps/web/src/collection/CosmeticLook.tsx:131`, `apps/web/src/cards/RulesText.tsx:119` and `apps/web/src/notfound/NotFoundPlay.tsx:82,130`. The fixed pattern already exists in the same codebase: `EngineGate` (`apps/web/src/main.tsx:374-425`) keeps loading/ready/failed, renders \"The game didn't load. Check your connection, then try again.\" with Try again, and the retry works because a failed download is never cached (`apps/web/src/wasm/index.ts:127-146`). The existing `WhenEngineReady.fallback.test.tsx` only covers the loading branch, so no check sees the failure branch today. This is not `priority:low` upkeep and not the data-screen states of #7364 (human-owned, data reads): it is the module-readiness counterpart of the solved `EngineGate` case, on screens `EngineGate` never covers.\n\n## Proposal\n\nMirror `EngineGate`: lift `useEngineReady` to a loading/ready/failed tri-state (or a `{ready, failed, retry}` shape following the hook's current form), render the failed branch through one shared notice-plus-Try-again (same sentences as `EngineGate`, through `t()`), and wire retry to re-ask `loadWasm()`/`loadSceneData()` in place. Apply at every `useEngineReady`/`WhenEngineReady` call site listed above so none keeps an eternal fallback; keep `loadCardTables` best-effort as today. Extend `WhenEngineReady.fallback.test.tsx` with the failure branch (fallback replaced by the notice, children never worked out) and a retry test (pressing Try again re-asks the load and renders the children on success).\n\n## Where it lands\n\n- `apps/web/src/wasm/useEngineReady.ts`, `apps/web/src/wasm/WhenEngineReady.tsx`, `apps/web/src/wasm/WhenEngineReady.fallback.test.tsx` (extend)\n- Each call site: `apps/web/src/routes/replays.tsx`, `apps/web/src/packs/PackOpening.tsx`, `apps/web/src/economy/GrantReveal.tsx`, `apps/web/src/routes/landing.tsx`, `apps/web/src/stats/PlayerStatsCard.tsx`, `apps/web/src/routes/CommandMenu.tsx`, `apps/web/src/inbox/InboxPanel.tsx`, `apps/web/src/collection/CosmeticLook.tsx`, `apps/web/src/cards/RulesText.tsx`, `apps/web/src/notfound/NotFoundPlay.tsx`\n- SPEC \u00a710.10 (`spec/10-engine-guide/10.10-client-rendering.md`, presentation only, CLAUDE.md rule 7)\n\n## Acceptance criteria\n\n- [ ] With the module download failing, every listed screen shows the didn't-load notice (in the reader's language) instead of its eternal fallback, verified per screen in a unit test with the load mocked to reject\n- [ ] Pressing Try again re-asks the download and renders the screen on success; a still-failing retry keeps the notice\n- [ ] `pnpm --dir apps/web test` for the touched files passes; no new `#[allow]`/suppression, no changed behavior when the module loads\n- [ ] The failure branch works identically offline (fetch rejects) and on a 500 (response rejects), since both funnel through the same rejection\n\n## Size and risks\n\nMedium: one hook plus one shared fallback branch, applied across about ten small call sites with tests. Risk is low: retry reuses the existing never-cached load, and nothing about rules, legality or hidden information is touched. Rejected alternative: per-screen custom failure copy; the shared `EngineGate` sentences were chosen instead so both paths say the same thing and share translations.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: useEngineReady swallows a failed module load (useEngineReady.ts:24) so engine-free screens pin their fallback forever (WhenEngineReady.tsx:16), and EngineGate already proves the notice-plus-retry pattern (apps/web/src/main.tsx:403-419) the plan mirrors on every listed site, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7429: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T04:14:31Z",
+    "claimed_at": "2026-12-15T04:16:13Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7429 needs a plan",
+    "#7430 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5320, #5321, #5322 to close first"
+  ]
+}
