@@ -52639,16 +52639,19 @@
       "planned_by_id": "muse-1",
       "planned_model": "muse-spark-1.3-contributor",
       "planned_tier": "medium",
+      "pr": 7576,
       "provider": "muse-1",
-      "question": "The single shared table breaks clippy's dead-code gate in the two test binaries that do not need every pin. Which scoping do you approve?",
+      "question": "",
       "queued_at": "2026-12-15T20:28:46Z",
       "requested_by": "jgoetzmann-bot",
+      "round_tier": "medium",
       "run_id": "49640037900",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-15T20:29:20Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "7556": {
       "action": "plan",
