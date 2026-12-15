@@ -78344,6 +78344,10 @@
       "7533": {
         "at": "2026-12-15T17:10:44Z",
         "why": "Paging stops at 20 found entries (recent.rs:75) before bots are filtered out (recent.rs:88-99), so bot opponents can short the human list."
+      },
+      "7534": {
+        "at": "2026-12-15T17:10:50Z",
+        "why": "Worker can answer zone_tag_unconfirmed (traffic.ts:128) but the dashboard type admits only not_configured (types.ts:285) while the tab renders any error generically (Traffic.tsx:39)."
       }
     },
     "auto_approved": [
