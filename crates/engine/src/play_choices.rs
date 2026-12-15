@@ -2228,8 +2228,7 @@ fn why_unplayable(
         return ban_message;
     }
     // (b) Price: nothing unbanned. An X card without legal X names its smallest refusal (R348); else the
-    // cheapest unpayable price. Prices are listed per legal X and embiggen choice, so none unbanned means
-    // no legal X (#7162).
+    // cheapest unpayable price; none unbanned means no legal X (#7162).
     let prices = play_prices(state, player, card);
     if prices.is_empty() {
         // R2975000: held to the play's most X (step 1's refuse_x), a copier's being what its price leaves
@@ -2272,7 +2271,7 @@ fn why_unplayable(
                 .map(|error| error.message);
         }
     }
-    // (d) Tribute: unpayable (§6.3); a card with no Tribute lists one empty set (#7162).
+    // (d) Tribute: unpayable (§6.3).
     if tribute_sets.is_empty() {
         return refuse_tributes(state, player, card, None)
             .err()

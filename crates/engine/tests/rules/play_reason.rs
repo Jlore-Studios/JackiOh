@@ -103,7 +103,6 @@ fn stack_needed_face() -> Script {
     }
 }
 
-/// A Spell with two modes (R81) and nothing to target.
 fn modal() -> CardDef {
     json_as(json!({
         "id": "pr-modal",
