@@ -77,7 +77,6 @@ const FORBIDDEN = 403;
 
 const isSuccess = (status: number): boolean => status >= 200 && status < 300;
 
-/** Bounded by `AUTH_PROVIDER_TIMEOUT_SECONDS` even when a fetch ignores abort. */
 async function send(config: AuthConfig, request: ProviderRequest): Promise<{ status: number; json: unknown }> {
   const headers: Record<string, string> = {
     apikey: config.publishableKey,
@@ -103,7 +102,6 @@ async function send(config: AuthConfig, request: ProviderRequest): Promise<{ sta
   return { status, json: parsedOrNull(text) };
 }
 
-/** Empty or malformed is `null`: the status still says what happened. */
 function parsedOrNull(text: string): unknown {
   if (text.length === 0) return null;
   try {

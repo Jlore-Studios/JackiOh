@@ -1,6 +1,3 @@
-// The dashboard's one fetch-with-timeout race: a hung fetch aborts with the caller's error, a hung
-// body read gives up the same way, and no timer is left behind either way.
-
 import { describe, expect, it, vi } from "vitest";
 
 import { fetchWithTimeout } from "./fetchWithTimeout.ts";
