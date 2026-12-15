@@ -84,6 +84,48 @@ describe("#1568 the challenge dialog's deck read", () => {
   });
 });
 
+describe("R192 the challenge dialog's deck read waits out a rate limit", () => {
+  const LIMITED: Reply = { status: 429, body: { error: { code: "rate_limited", message: "Too many requests.", details: { retryAfterMs: 60_000 } } } };
+
+  it("R192 a rate-limited read holds Try again through the wait, and reads nothing while it counts", async () => {
+    let reads = 0;
+    stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/decks") {
+        reads += 1;
+        return LIMITED;
+      }
+      return undefined;
+    });
+    render(<ChallengeDialog friend={ANN} onClose={vi.fn()} onSent={vi.fn()} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Your decks could not be loaded: Too many requests.");
+    const retry = screen.getByTestId(togetherTestid.challengeDecksRetry);
+    expect(retry).toBeDisabled();
+    expect(retry).toHaveTextContent(/Try again in \d+ s/);
+    fireEvent.click(retry);
+    expect(reads).toBe(1);
+  });
+
+  it("R192 any other failed read keeps Try again at once", async () => {
+    let reads = 0;
+    stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/decks") {
+        reads += 1;
+        return refusal(500, "internal", "The decks are out of reach.");
+      }
+      return undefined;
+    });
+    render(<ChallengeDialog friend={ANN} onClose={vi.fn()} onSent={vi.fn()} />);
+    await screen.findByRole("alert");
+    const retry = screen.getByTestId(togetherTestid.challengeDecksRetry);
+    expect(retry).toBeEnabled();
+    expect(retry).toHaveTextContent("Try again");
+    fireEvent.click(retry);
+    await waitFor(() => {
+      expect(reads).toBe(2);
+    });
+  });
+});
+
 describe("#1831 the challenge dialog opens on the last pick", () => {
   it("#1831 R3221000 nothing remembered: Best of 1, the first deck, Cancel focused", async () => {
     serveDecks();

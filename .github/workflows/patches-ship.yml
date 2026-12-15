@@ -214,7 +214,7 @@ jobs:
             labels=(--label "human" --label "priority:high")
             people=true
           fi
-          open=$(gh issue list --repo "$REPO" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          open=$(gh issue list --repo "$REPO" --state open --search "in:title \"$title\" author:app/github-actions" --json number --jq '.[0].number // empty')
           if [ -n "$open" ]; then
             gh issue comment "$open" --repo "$REPO" --body "$body"
           else
@@ -364,7 +364,7 @@ jobs:
 
               # Whole, so #18's marker is not found in #1832's.
               marker="<!-- stuck #$number -->"
-              issues=$(gh issue list --repo "$REPO" --state all --search "in:title \"$TITLE\"" --limit 50 \
+              issues=$(gh issue list --repo "$REPO" --state all --search "in:title \"$TITLE\" author:app/github-actions" --limit 50 \
                 --json number,title,state,body,comments,closedAt \
                 --jq "[.[] | select(.title == \"$TITLE\")]")
               open=$(jq -r '[.[] | select(.state == "OPEN")][0].number // empty' <<<"$issues")

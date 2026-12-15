@@ -2206,6 +2206,8 @@ const SHARED_TEST_HELPERS: &[SharedHelpers] = &[
             "input",
             "by",
             "put_at",
+            "unit_slot",
+            "back_slot",
             "selection_ids",
             "panics_with",
             "cloak",

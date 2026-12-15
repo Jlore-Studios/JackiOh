@@ -10,7 +10,9 @@
 //!   on <site>` and labelled `ALERT_ISSUE_LABELS`. The repository is public, so an issue names the
 //!   event, the site, the build and the time, never the alert's fields: a profile id is an account
 //!   secret ID, a rate-limit key a player's address. While it is open, the event's next notice
-//!   comments on it; once it is closed, the next notice opens another. An event in
+//!   comments on it; once it is closed, the next notice opens another. Anyone may open an issue with
+//!   the title, so only one the token's own account opened counts (`token_login`, GitHub's
+//!   `GET /user`); another's is passed by, and the notice opens its own and emails. An event in
 //!   `ALERTS_FILED_ELSEWHERE` files its own issue (`bug.found`'s report) and gets none here.
 //! - **An email** through Resend to `ALERT_EMAILS`, with `ALERT_RESEND_API_KEY`, holding every field.
 //!   It goes when a notice opens an issue, or when no issue carries it (no token, GitHub failed, or the
@@ -275,17 +277,25 @@ impl Notifier {
 
     async fn file(&self, github: &GitHub, alert: &Alert, held: usize) -> Result<Issue, String> {
         let title = issue_title(&alert.event, &self.site);
-        let query = format!("repo:{} is:issue is:open in:title \"{title}\"", github.repo);
+        // The repository is public: an issue anyone else opened with this title is not the event's.
+        let login = token_login(&self.http, github).await?;
+        let query = format!(
+            "repo:{} is:issue is:open in:title \"{title}\" author:{login}",
+            github.repo
+        );
         let search = reqwest::Url::parse_with_params(
             &format!("{}/search/issues", github.api),
             &[("q", query.as_str()), ("per_page", "10")],
         )
         .map_err(|error| error.to_string())?;
         let found = github_answer(crate::bug_reports::github(self.http.get(search), &github.token)).await?;
-        // Only an issue with exactly this title is the event's: the search matches words.
-        let open = found["items"]
-            .as_array()
-            .and_then(|items| items.iter().find(|item| item["title"] == title.as_str()));
+        // Only an issue with exactly this title, opened by the token's own account, is the event's: the
+        // search matches words, and its author filter is checked again here.
+        let open = found["items"].as_array().and_then(|items| {
+            items
+                .iter()
+                .find(|item| item["title"] == title.as_str() && item["user"]["login"] == login.as_str())
+        });
         if let Some(open) = open {
             let number = open["number"]
                 .as_u64()
@@ -340,6 +350,21 @@ impl Notifier {
             Err(error) => tracing::error!(event = "alert.email.failed", of = %alert.event, message = %error),
         }
     }
+}
+
+/// The login of the account the token belongs to (`GET /user`, which a fine-grained token may read with
+/// no permission): the author of every issue `Notifier::file` opens.
+async fn token_login(http: &reqwest::Client, github: &GitHub) -> Result<String, String> {
+    let user = github_answer(crate::bug_reports::github(
+        http.get(format!("{}/user", github.api)),
+        &github.token,
+    ))
+    .await?;
+    user["login"]
+        .as_str()
+        .filter(|login| !login.is_empty())
+        .map(str::to_string)
+        .ok_or_else(|| "GitHub answered no login for the token".to_string())
 }
 
 fn github_post(http: &reqwest::Client, github: &GitHub, path: &str, body: Value) -> reqwest::RequestBuilder {
@@ -979,10 +1004,43 @@ mod tests {
 
     type Asked = Arc<Mutex<Vec<(String, Value)>>>;
 
-    type Fake = (Asked, Value, bool);
+    /// The login the fake GitHub answers `GET /user` with for the token.
+    const TOKEN_LOGIN: &str = "alerts-account";
+
+    /// What the fake answers: `found` for every search, GitHub 500 on a search or a post when `fail`,
+    /// and `login` for the token's user (a 401 when `None`).
+    #[derive(Clone)]
+    struct Fake {
+        asked: Asked,
+        found: Value,
+        fail: bool,
+        login: Option<&'static str>,
+    }
+
+    async fn fake_user(
+        State(Fake { asked, login, .. }): State<Fake>,
+        uri: Uri,
+        headers: HeaderMap,
+    ) -> Response {
+        let auth = headers
+            .get("authorization")
+            .and_then(|value| value.to_str().ok())
+            .unwrap_or_default()
+            .to_string();
+        asked
+            .lock()
+            .expect("lock")
+            .push((format!("GET {}", uri.path()), json!({ "auth": auth })));
+        match login {
+            Some(login) => axum::Json(json!({ "login": login, "id": 1 })).into_response(),
+            None => StatusCode::UNAUTHORIZED.into_response(),
+        }
+    }
 
     async fn fake_search(
-        State((asked, found, fail)): State<Fake>,
+        State(Fake {
+            asked, found, fail, ..
+        }): State<Fake>,
         uri: Uri,
         Query(query): Query<BTreeMap<String, String>>,
     ) -> Response {
@@ -997,7 +1055,7 @@ mod tests {
     }
 
     async fn fake_post(
-        State((asked, _, fail)): State<Fake>,
+        State(Fake { asked, fail, .. }): State<Fake>,
         uri: Uri,
         headers: HeaderMap,
         Path(rest): Path<String>,
@@ -1031,23 +1089,46 @@ mod tests {
             .into_response()
     }
 
-    /// GitHub's and Resend's API faked on a local port: `open` is the open issue its search finds beside
-    /// one whose title only starts the same, and `fail` answers GitHub 500.
+    /// An open issue as GitHub's search lists it, opened by `author` (none when `None`).
+    fn listed(title: &str, number: u64, author: Option<&str>) -> Value {
+        let mut item = json!({
+            "title": title,
+            "number": number,
+            "html_url": format!("https://github.com/o/r/issues/{number}"),
+        });
+        if let Some(login) = author {
+            item["user"] = json!({ "login": login });
+        }
+        item
+    }
+
+    /// GitHub's and Resend's API faked on a local port: `open` is the token's own open issue its search
+    /// finds beside one whose title only starts the same, and `fail` answers GitHub's search and posts
+    /// 500 (the token's user still answers).
     async fn fake(open: Option<(&str, u64)>, fail: bool) -> (SocketAddr, Asked) {
+        let items = open.map_or_else(Vec::new, |(title, number)| {
+            vec![
+                listed(&format!("{title} and more"), 1, Some(TOKEN_LOGIN)),
+                listed(title, number, Some(TOKEN_LOGIN)),
+            ]
+        });
+        fake_with(items, fail, Some(TOKEN_LOGIN)).await
+    }
+
+    /// The fake with the search's `items` and the token's `login` given.
+    async fn fake_with(items: Vec<Value>, fail: bool, login: Option<&'static str>) -> (SocketAddr, Asked) {
         let asked: Asked = Arc::default();
-        let found = open.map_or_else(
-            || json!({ "total_count": 0, "items": [] }),
-            |(title, number)| {
-                json!({ "total_count": 2, "items": [
-                    { "title": format!("{title} and more"), "number": 1, "html_url": "https://github.com/o/r/issues/1" },
-                    { "title": title, "number": number, "html_url": format!("https://github.com/o/r/issues/{number}") },
-                ] })
-            },
-        );
+        let found = json!({ "total_count": items.len(), "items": items });
         let router = Router::new()
+            .route("/user", axum::routing::get(fake_user))
             .route("/search/issues", axum::routing::get(fake_search))
             .route("/{*rest}", axum::routing::post(fake_post))
-            .with_state((Arc::clone(&asked), found, fail));
+            .with_state(Fake {
+                asked: Arc::clone(&asked),
+                found,
+                fail,
+                login,
+            });
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("a local port");
@@ -1096,15 +1177,22 @@ mod tests {
         );
         assert_eq!(
             paths(&asked),
-            ["GET /search/issues", "POST /repos/o/r/issues", "POST /emails"]
+            [
+                "GET /user",
+                "GET /search/issues",
+                "POST /repos/o/r/issues",
+                "POST /emails"
+            ]
         );
         let asked_now = asked.lock().expect("lock").clone();
-        let query = asked_now[0].1["q"].as_str().unwrap_or_default().to_string();
+        assert_eq!(asked_now[0].1["auth"], "Bearer ghp_token");
+        let query = asked_now[1].1["q"].as_str().unwrap_or_default().to_string();
         assert!(
             query.contains("is:open") && query.contains("\"Patch: alert loop.crashed on jackioh.com\""),
             "{query}"
         );
-        let opened = &asked_now[1].1;
+        assert!(query.ends_with(" author:alerts-account"), "{query}");
+        let opened = &asked_now[2].1;
         assert_eq!(opened["auth"], "Bearer ghp_token");
         assert_eq!(
             opened["body"]["title"],
@@ -1117,7 +1205,7 @@ mod tests {
                 .unwrap_or_default()
                 .contains("0b6f-secret")
         );
-        let emailed = &asked_now[2].1;
+        let emailed = &asked_now[3].1;
         assert_eq!(emailed["auth"], "Bearer re_key");
         assert_eq!(emailed["body"]["from"], ALERT_EMAIL_FROM);
         assert_eq!(
@@ -1138,7 +1226,7 @@ mod tests {
         );
 
         assert_eq!(notifier.handle(alert("loop.crashed", 2_000)).await, None);
-        assert_eq!(paths(&asked).len(), 3, "held back: nothing more was asked");
+        assert_eq!(paths(&asked).len(), 4, "held back: nothing more was asked");
     }
 
     #[tokio::test]
@@ -1152,15 +1240,94 @@ mod tests {
         );
         assert_eq!(
             paths(&asked),
-            ["GET /search/issues", "POST /repos/o/r/issues/41/comments"]
+            [
+                "GET /user",
+                "GET /search/issues",
+                "POST /repos/o/r/issues/41/comments"
+            ]
         );
-        let body = asked.lock().expect("lock")[1].1["body"]["body"]
+        let body = asked.lock().expect("lock")[2].1["body"]["body"]
             .as_str()
             .unwrap_or_default()
             .to_string();
         assert!(
             body.starts_with("Seen again at ") && !body.contains("0b6f-secret"),
             "{body}"
+        );
+    }
+
+    #[tokio::test]
+    async fn another_accounts_issue_with_the_title_is_passed_by_and_the_email_still_goes() {
+        let title = "Patch: alert api.rejections.unusual on jackioh.com";
+        let (address, asked) = fake_with(
+            vec![listed(title, 41, Some("someone-else")), listed(title, 42, None)],
+            false,
+            Some(TOKEN_LOGIN),
+        )
+        .await;
+        let mut notifier = notifier(address, true, true);
+        let issue = notifier.handle(alert("api.rejections.unusual", 1_000)).await;
+        assert_eq!(
+            issue,
+            Some(Issue::Opened("https://github.com/o/r/issues/77".to_string()))
+        );
+        assert_eq!(
+            paths(&asked),
+            [
+                "GET /user",
+                "GET /search/issues",
+                "POST /repos/o/r/issues",
+                "POST /emails"
+            ]
+        );
+        let emailed = asked.lock().expect("lock")[3].1.clone();
+        assert_eq!(
+            emailed["key"],
+            "jackioh-alert/jackioh.com/api.rejections.unusual/https://github.com/o/r/issues/77"
+        );
+    }
+
+    #[tokio::test]
+    async fn the_tokens_own_issue_takes_the_comment_beside_another_accounts() {
+        let title = "Patch: alert api.rejections.unusual on jackioh.com";
+        let (address, asked) = fake_with(
+            vec![
+                listed(title, 41, Some("someone-else")),
+                listed(title, 43, Some(TOKEN_LOGIN)),
+            ],
+            false,
+            Some(TOKEN_LOGIN),
+        )
+        .await;
+        let mut notifier = notifier(address, true, true);
+        let issue = notifier.handle(alert("api.rejections.unusual", 1_000)).await;
+        assert_eq!(
+            issue,
+            Some(Issue::Commented("https://github.com/o/r/issues/43".to_string()))
+        );
+        assert_eq!(
+            paths(&asked),
+            [
+                "GET /user",
+                "GET /search/issues",
+                "POST /repos/o/r/issues/43/comments"
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_token_github_names_no_user_for_searches_nothing_and_emails() {
+        let title = "Patch: alert loop.crashed on jackioh.com";
+        let (address, asked) = fake_with(vec![listed(title, 41, Some(TOKEN_LOGIN))], false, None).await;
+        let mut notifier = notifier(address, true, true);
+        assert_eq!(
+            notifier.handle(alert("loop.crashed", 1_000)).await,
+            Some(Issue::Failed)
+        );
+        assert_eq!(paths(&asked), ["GET /user", "POST /emails"]);
+        assert_eq!(
+            asked.lock().expect("lock")[1].1["key"],
+            "jackioh-alert/jackioh.com/loop.crashed/1970-01-01"
         );
     }
 
@@ -1172,7 +1339,7 @@ mod tests {
             failing.handle(alert("loop.crashed", 1_000)).await,
             Some(Issue::Failed)
         );
-        assert_eq!(paths(&asked), ["GET /search/issues", "POST /emails"]);
+        assert_eq!(paths(&asked), ["GET /user", "GET /search/issues", "POST /emails"]);
 
         let (address, asked) = fake(None, false).await;
         let mut elsewhere = notifier(address, true, true);

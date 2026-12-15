@@ -113,6 +113,16 @@ mod tests {
         }
 
         #[test]
+        fn a_deck_one_short_of_the_cap_takes_one_copy() {
+            let cap = usize::try_from(LIBRARY_CAP).unwrap_or(usize::MAX);
+            let mut library = vec![json!(SPELL), json!(SPELL)];
+            library.resize(cap - 1, json!(UNIT));
+            let s = whispered("fvh039-cap", false, Value::Array(library));
+            assert_eq!(s.pile(P1, "library").len(), cap);
+            assert_eq!(copies(&s).len(), 1);
+        }
+
+        #[test]
         fn r1748000_the_count_moves_with_a_buff() {
             let mut s = weapon_board(
                 "fvh039-buff",

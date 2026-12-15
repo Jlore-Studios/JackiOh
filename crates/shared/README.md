@@ -370,12 +370,14 @@ The calls are `newDuel`, `stepDuel`, `duelView`, `duelPresence`, `newDuos`, `ste
 holds it to the functions it names. The practice session's calls ride the same
 export (below).
 
-The AI's search is a body of its own, `bot_decide(call, deadline_ms)`: a `DecideCall` (the `DuelHost` and the
-`DecideRequest` a `decide` output made) in, the `BotChoice` to feed back as `decided` out. A host with a clock
-(the browser) passes the `deadline_ms` the request's `deadlineMs` makes of its clock, and the search ends
-there with its best line, its beam wrapped up at `AI_WRAP_UP_SHARE` of the time so that the reply and the
-other worlds still run (R3498000: `bots::decide`, `DecideJob::run` and `boundary::decide` take the
-wrap-up beside the hard stop); with no clock (`deadline_ms` 0) the search ends at the strength's budget.
+The AI's search is a body of its own, `host::boundary::decide`: a `DecideCall` (the `DuelHost` and the
+`DecideRequest` a `decide` output made) in, the `BotChoice` to feed back as `decided` out, with the
+`should_stop` and `wrap_up` callbacks beside it. The wasm module exports no binding for it; the server runs the
+same search through `DuelHost::job` and `DecideJob::run` in its bot seat (`spawn_bot`). A host with a clock makes
+the hard stop of the request's `deadlineMs` and the search ends there with its best line, its beam wrapped up
+at `AI_WRAP_UP_SHARE` of the time so that the reply and the other worlds still run (R3498000: `bots::decide`,
+`DecideJob::run` and `boundary::decide` take the wrap-up beside the hard stop); with no clock (no `should_stop`)
+the search ends at the strength's budget.
 
 ### Daily games (`src/host/daily.rs`, `src/notify.rs`; #3727, SPEC §9.13)
 

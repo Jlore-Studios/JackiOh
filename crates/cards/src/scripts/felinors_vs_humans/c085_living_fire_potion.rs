@@ -1,4 +1,4 @@
-//! FvH #85 Living Fire Potion (SPEC §8.14 row 85; §2.1, §2.5, R384, R4154000, R7203000).
+//! FvH #85 Living Fire Potion (SPEC §8.14 row 85; §2.1, §2.5, R384, R4154000, R7203000, R386).
 //! M+ #11's shape. Activate (R384), tributing itself as its cost on the base face (C #84), paid first, so
 //! the Burn is the potion's last act: `burn_all` on every enemy Unit and the enemy hero, ticking once at
 //! the end of the enemy's turn (R7203000). Radiant: no cost, once a turn, the potion staying. Tests: a textless

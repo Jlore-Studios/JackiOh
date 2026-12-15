@@ -87,6 +87,8 @@ export const ALERT_TITLES: readonly string[] = [
   "Win rates: the refresh has stalled",
   "Workflows GitHub could not start",
 ];
+/** Who opens every alert above: the workflows' GITHUB_TOKEN, as REST's `user.login`. */
+export const ALERT_AUTHOR = "github-actions[bot]";
 
 export const NO_TOKEN_REASON = "GITHUB_READ_TOKEN is not set on this Worker, so GitHub is not asked.";
 
@@ -343,6 +345,8 @@ async function alerts(token: string): Promise<PipelineAlert[]> {
       if (issue["pull_request"] !== undefined) continue;
       const title = text(issue, "title");
       if (!ALERT_TITLES.includes(title)) continue;
+      const opener = issue["user"];
+      if (typeof opener !== "object" || opener === null || (opener as Json)["login"] !== ALERT_AUTHOR) continue;
       found.push({ number: number(issue, "number"), title, url: text(issue, "html_url"), createdAt: dateMs(issue["created_at"]) });
     }
     if (issues.length < ISSUES_PER_PAGE) break;

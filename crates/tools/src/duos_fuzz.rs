@@ -50,6 +50,7 @@ use crate::fuzz::{
     checkpoint_step, duos_acting_card, duos_growth_breach, duos_heaviest_lines, join_state_diff,
     probe_stride, round_trip, state_paused, verify_round_trip, weigh_duos,
 };
+use crate::fuzz::{TRACE_EARLIER_ACTIONS, TRACE_EVENTS_HEAD, TRACE_EVENTS_SHOWN, clip, json_of};
 
 /// B25: the seeds `cargo jackioh fuzz --duos` plays when `--seeds` is not given.
 pub const DUOS_WAVE_SEEDS: u32 = 200;
@@ -278,6 +279,212 @@ fn note_duos_played(played: &mut IndexSet<String>, events: &[DuosEvent]) {
     }
 }
 
+/// The step a failing Duos seed stopped at, printed at the end of its report and carried by `--duos --json`
+/// as `trace` (#7331): the 1v1 waves' `StepTrace` over a Duos log and `DuosEvent`s, with the same lines and
+/// keys. Built only on a failure, outside `duos_signature`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct DuosStepTrace {
+    /// Which step: `step 12`, `before step 12`, `step 12 (refused)`, `setup` or `<check> after step 12`.
+    label: String,
+    /// The action as logged, JSON with seat and nonce; `None` at setup.
+    action: Option<String>,
+    /// `step N <action>` of the steps before this one, oldest first.
+    earlier: Vec<String>,
+    /// Whose events: `step 12`, `step 11 (the previous step)` or `setup`.
+    events_of: String,
+    total: usize,
+    /// The events counted by type, most first, ties by name.
+    by_type: Vec<(String, usize)>,
+    head: Vec<String>,
+    tail: Vec<String>,
+}
+
+/// An event's type name in `by_type`: a duel's own type under its duel, the wrapper's events by name.
+fn duos_event_type(event: &DuosEvent) -> String {
+    match event {
+        DuosEvent::Duel { duel, event } => format!("duel{duel}:{}", event.event_type().as_str()),
+        DuosEvent::Passed { .. } => "passed".to_string(),
+        DuosEvent::RoundStarted { .. } => "roundStarted".to_string(),
+        DuosEvent::Ended { .. } => "ended".to_string(),
+    }
+}
+
+impl DuosStepTrace {
+    fn new(
+        label: String,
+        acting: Option<&DuosAction>,
+        log: &[DuosAction],
+        events_of: String,
+        events: &[DuosEvent],
+    ) -> DuosStepTrace {
+        let first = log.len().saturating_sub(TRACE_EARLIER_ACTIONS);
+        let earlier = log[first..]
+            .iter()
+            .enumerate()
+            .map(|(offset, action)| clip(format!("step {} {}", first + offset + 1, json_of(action))))
+            .collect();
+        let mut counts: IndexMap<String, usize> = IndexMap::new();
+        for event in events {
+            *counts.entry(duos_event_type(event)).or_default() += 1;
+        }
+        let mut by_type: Vec<(String, usize)> = counts.into_iter().collect();
+        by_type.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        let line = |event: &DuosEvent| clip(json_of(event));
+        let (head, tail) = if events.len() > TRACE_EVENTS_SHOWN {
+            (
+                events[..TRACE_EVENTS_HEAD].iter().map(line).collect(),
+                events[events.len() - (TRACE_EVENTS_SHOWN - TRACE_EVENTS_HEAD)..]
+                    .iter()
+                    .map(line)
+                    .collect(),
+            )
+        } else {
+            (events.iter().map(line).collect(), Vec::new())
+        };
+        DuosStepTrace {
+            label,
+            action: acting.map(|action| clip(json_of(action))),
+            earlier,
+            events_of,
+            total: events.len(),
+            by_type,
+            head,
+            tail,
+        }
+    }
+
+    fn setup(events: &[DuosEvent]) -> DuosStepTrace {
+        DuosStepTrace::new("setup".to_string(), None, &[], "setup".to_string(), events)
+    }
+
+    /// The game as it stood after the last action of `log`, whose `events` it emitted; `what` names the
+    /// check that failed there (`None`: the step itself did). With an empty log it is the setup.
+    fn after_step(log: &[DuosAction], events: &[DuosEvent], what: Option<&str>) -> DuosStepTrace {
+        let step = log.len();
+        if step == 0 {
+            return DuosStepTrace::setup(events);
+        }
+        DuosStepTrace::new(
+            match what {
+                Some(what) => format!("{what} after step {step}"),
+                None => format!("step {step}"),
+            },
+            log.last(),
+            &log[..step - 1],
+            format!("step {step}"),
+            events,
+        )
+    }
+
+    fn before_step(
+        log: &[DuosAction],
+        acting: &DuosAction,
+        last_events: &[DuosEvent],
+        refused: bool,
+    ) -> DuosStepTrace {
+        let step = log.len() + 1;
+        DuosStepTrace::new(
+            if refused {
+                format!("step {step} (refused)")
+            } else {
+                format!("before step {step}")
+            },
+            Some(acting),
+            log,
+            if log.is_empty() {
+                "setup".to_string()
+            } else {
+                format!("step {} (the previous step)", log.len())
+            },
+            last_events,
+        )
+    }
+
+    fn elided(&self) -> usize {
+        self.total - self.head.len() - self.tail.len()
+    }
+
+    fn lines(&self) -> Vec<String> {
+        let mut lines = vec![format!("  trace: {}", self.label)];
+        if let Some(action) = &self.action {
+            lines.push(format!("    action: {action}"));
+        }
+        if !self.earlier.is_empty() {
+            lines.push("    earlier actions:".to_string());
+            lines.extend(self.earlier.iter().map(|earlier| format!("      {earlier}")));
+        }
+        let counts = if self.by_type.is_empty() {
+            "none".to_string()
+        } else {
+            self.by_type
+                .iter()
+                .map(|(name, n)| format!("{name}×{n}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
+        lines.push(format!(
+            "    events of {}: {} in all; by type: {counts}",
+            self.events_of, self.total
+        ));
+        lines.extend(self.head.iter().map(|event| format!("      {event}")));
+        if self.elided() > 0 {
+            lines.push(format!("      … {} more", self.elided()));
+        }
+        lines.extend(self.tail.iter().map(|event| format!("      {event}")));
+        lines
+    }
+
+    fn json(&self) -> serde_json::Value {
+        serde_json::json!({
+            "label": self.label,
+            "action": self.action,
+            "earlier": self.earlier,
+            "eventsOf": self.events_of,
+            "eventCount": self.total,
+            "byType": self.by_type.iter().cloned().collect::<IndexMap<_, _>>(),
+            "events": self.head.iter().chain(&self.tail).collect::<Vec<_>>(),
+            "elided": self.elided(),
+        })
+    }
+}
+
+/// Where a failed Duos seed stopped (#7331): the actions applied, the team-round and the step's trace.
+/// Outside `duos_signature`, as the 1v1 `FuzzFailure`'s trace is outside `signature_of`.
+#[derive(Clone, Debug)]
+pub(crate) struct DuosFailureAt {
+    /// Actions applied when it failed, as the 1v1 waves' `step`.
+    step: usize,
+    /// The game's team-round (`DuosState::round`) when it failed.
+    round: i32,
+    trace: Box<DuosStepTrace>,
+}
+
+/// A Duos seed's failure: its message, which the signature reads, and where it stopped.
+#[derive(Debug)]
+struct DuosFailure {
+    message: String,
+    at: DuosFailureAt,
+}
+
+impl DuosFailure {
+    fn new(message: String, state: &DuosState, step: usize, trace: DuosStepTrace) -> DuosFailure {
+        DuosFailure {
+            message,
+            at: DuosFailureAt {
+                step,
+                round: state.round,
+                trace: Box::new(trace),
+            },
+        }
+    }
+}
+
+impl std::fmt::Display for DuosFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
 struct DuosRun {
     options: DuosCreateOptions,
     log: Vec<DuosAction>,
@@ -289,6 +496,8 @@ struct DuosRun {
     paused: Vec<usize>,
     /// Whether the game took the endings channel (#1572), which lets it end by `DUOS_ENDINGS_REASONS`.
     endings: bool,
+    /// The last step's events (setup's for an empty log), for a failing check's trace (#7331).
+    last_events: Vec<DuosEvent>,
 }
 
 /// Whether some duel holds paused work (SPEC §10.1).
@@ -526,12 +735,12 @@ fn probe_duos_state(
 }
 
 #[cfg(test)]
-fn play_duos_game(seed: u32) -> Result<DuosRun, String> {
+fn play_duos_game(seed: u32) -> Result<DuosRun, DuosFailure> {
     play_duos_game_inner(seed, duos_reduce, |_, _, _, _| {})
 }
 
 /// `play_duos_game` with `forcing`'s cards for the seed in all four seats' decks (#4369).
-fn play_duos_game_forced(seed: u32, forcing: &Forcing) -> Result<DuosRun, String> {
+fn play_duos_game_forced(seed: u32, forcing: &Forcing) -> Result<DuosRun, DuosFailure> {
     play_duos_game_from(
         seed,
         duos_options_for_seed_forced(seed, forcing),
@@ -541,7 +750,7 @@ fn play_duos_game_forced(seed: u32, forcing: &Forcing) -> Result<DuosRun, String
 }
 
 #[cfg(test)]
-fn play_duos_game_inner<F>(seed: u32, probe: DuosReducer, tamper: F) -> Result<DuosRun, String>
+fn play_duos_game_inner<F>(seed: u32, probe: DuosReducer, tamper: F) -> Result<DuosRun, DuosFailure>
 where
     F: FnMut(usize, &mut DuosState, &mut DuosAction, &mut DuosInvariantMonitor),
 {
@@ -554,7 +763,7 @@ fn play_duos_game_from<F>(
     options: DuosCreateOptions,
     probe: DuosReducer,
     mut tamper: F,
-) -> Result<DuosRun, String>
+) -> Result<DuosRun, DuosFailure>
 where
     F: FnMut(usize, &mut DuosState, &mut DuosAction, &mut DuosInvariantMonitor),
 {
@@ -564,13 +773,19 @@ where
     // #4369: the cards the game played, from setup's events on.
     let mut played: IndexSet<String> = IndexSet::new();
     note_duos_played(&mut played, &begun.events);
+    let mut last_events: Vec<DuosEvent> = begun.events.clone();
     let mut monitor = create_duos_invariant_monitor(&state);
     let stride = if cfg!(test) { 1 } else { I6_GATE_STRIDE };
     let probe_stride = probe_stride();
     let mut setup = monitor.after(&begun.events, &state);
     setup.extend(monitor.hidden(&state));
     if let Some(first) = setup.first() {
-        return Err(format!("at step 0: {first}"));
+        return Err(DuosFailure::new(
+            format!("at step 0: {first}"),
+            &state,
+            0,
+            DuosStepTrace::setup(&last_events),
+        ));
     }
     // #1387: the checkpoint prefers a state with paused work.
     let mut paused_steps: Vec<usize> = Vec::new();
@@ -589,16 +804,23 @@ where
 
     while state.result.is_none() {
         if log.len() >= max_actions {
-            return Err(format!(
-                "no ending within {max_actions} actions (round {})",
-                state.round
+            return Err(DuosFailure::new(
+                format!("no ending within {max_actions} actions (round {})", state.round),
+                &state,
+                log.len(),
+                DuosStepTrace::after_step(&log, &last_events, Some("no ending")),
             ));
         }
         let seats = duos_seats_to_act(&state);
         let Some(&seat) = order.pick(&seats) else {
-            return Err(format!(
-                "no seat may act in round {} while the game is live: a stall",
-                state.round
+            return Err(DuosFailure::new(
+                format!(
+                    "no seat may act in round {} while the game is live: a stall",
+                    state.round
+                ),
+                &state,
+                log.len(),
+                DuosStepTrace::after_step(&log, &last_events, Some("stall")),
             ));
         };
         // #1572: in an endings game the channel may send this step's action.
@@ -610,9 +832,11 @@ where
             sent
         } else {
             let Some(body) = choose(&state, seat, &mut policy) else {
-                return Err(format!(
-                    "{seat} was waited on but chose nothing in round {}",
-                    state.round
+                return Err(DuosFailure::new(
+                    format!("{seat} was waited on but chose nothing in round {}", state.round),
+                    &state,
+                    log.len(),
+                    DuosStepTrace::after_step(&log, &last_events, Some("no choice")),
                 ));
             };
             (seat, body)
@@ -627,7 +851,12 @@ where
 
         let unsound = monitor.before(&state, action.seat, &action.body);
         if let Some(first) = unsound.first() {
-            return Err(format!("at step {}: {first}", log.len()));
+            return Err(DuosFailure::new(
+                format!("at step {}: {first}", log.len()),
+                &state,
+                log.len(),
+                DuosStepTrace::before_step(&log, &action, &last_events, false),
+            ));
         }
 
         // #1386: forged actions against this state, never logged; a channel action is skipped (a seat the
@@ -636,20 +865,30 @@ where
             && log.len().is_multiple_of(probe_stride)
             && let Some(message) = probe_duos_state(&state, &action, &seats, log.len(), probe)
         {
-            return Err(message);
+            return Err(DuosFailure::new(
+                message,
+                &state,
+                log.len(),
+                DuosStepTrace::before_step(&log, &action, &last_events, false),
+            ));
         }
 
         let result = duos_reduce(&state, &action);
         if let Some(error) = result.error {
-            return Err(format!(
-                "{} {} {:?} but duos_reduce refused it: {error}",
-                if from_channel {
-                    "the endings channel sent"
-                } else {
-                    "duos_legal_actions offered"
-                },
-                seat,
-                action.body
+            return Err(DuosFailure::new(
+                format!(
+                    "{} {} {:?} but duos_reduce refused it: {error}",
+                    if from_channel {
+                        "the endings channel sent"
+                    } else {
+                        "duos_legal_actions offered"
+                    },
+                    seat,
+                    action.body
+                ),
+                &state,
+                log.len(),
+                DuosStepTrace::before_step(&log, &action, &last_events, true),
             ));
         }
         let action_type = duos_action_name(&action.body);
@@ -665,7 +904,12 @@ where
             broken.extend(monitor.hidden(&state));
         }
         if let Some(first) = broken.first() {
-            return Err(format!("at step {}: {first}", log.len()));
+            return Err(DuosFailure::new(
+                format!("at step {}: {first}", log.len()),
+                &state,
+                log.len(),
+                DuosStepTrace::after_step(&log, &result.events, None),
+            ));
         }
 
         // #1364: weigh the action; one past a growth bound fails the seed here.
@@ -684,9 +928,15 @@ where
             }
         }
         if let Some(message) = duos_growth_breach(&weights, &state, step, &action_type, card.as_deref()) {
-            return Err(format!("growth: {message}"));
+            return Err(DuosFailure::new(
+                format!("growth: {message}"),
+                &state,
+                step,
+                DuosStepTrace::after_step(&log, &result.events, None),
+            ));
         }
         note_duos_played(&mut played, &result.events);
+        last_events = result.events;
     }
     Ok(DuosRun {
         options,
@@ -696,22 +946,31 @@ where
         played,
         paused: paused_steps,
         endings: takes_endings,
+        last_events,
     })
 }
 
 /// Assertions 2 and 3: a real ending, and a fold that refuses nothing and reaches the live hash.
-fn check_duos_run(run: &DuosRun) -> Result<String, String> {
+fn check_duos_run(run: &DuosRun) -> Result<String, DuosFailure> {
+    let fail = |message: String| {
+        DuosFailure::new(
+            message,
+            &run.state,
+            run.log.len(),
+            DuosStepTrace::after_step(&run.log, &run.last_events, Some("run check")),
+        )
+    };
     let Some(result) = &run.state.result else {
-        return Err("the game loop exited with no result".to_string());
+        return Err(fail("the game loop exited with no result".to_string()));
     };
     // #1572: an endings game may also end by one of its endings.
     let channel = run.endings && DUOS_ENDINGS_REASONS.contains(&result.reason.as_str());
     if !DUOS_TERMINAL_REASONS.contains(&result.reason.as_str()) && !channel {
-        return Err(format!(
+        return Err(fail(format!(
             "ended with reason \"{}\"; the policy never concedes (R84), so only {} can occur",
             result.reason,
             DUOS_TERMINAL_REASONS.join(", ")
-        ));
+        )));
     }
     if let Some(game) = run
         .state
@@ -719,39 +978,39 @@ fn check_duos_run(run: &DuosRun) -> Result<String, String> {
         .iter()
         .find(|game| game.turn > TURN_CAP_PLAYER_TURNS)
     {
-        return Err(format!(
+        return Err(fail(format!(
             "a duel reached turn {}, past the R2 cap of {TURN_CAP_PLAYER_TURNS}",
             game.turn
-        ));
+        )));
     }
     let replayed = duos_fold(&DuosReplayInput {
         options: run.options.clone(),
         log: run.log.clone(),
     });
     if let Some(at) = replayed.refused_at {
-        return Err(format!(
+        return Err(fail(format!(
             "the fold refused action {at} of {} ({:?})",
             run.log.len(),
             run.log.get(at).map(|action| &action.body)
-        ));
+        )));
     }
     let live = duos_hash(&run.state);
     if replayed.hash != live {
-        return Err(format!(
+        return Err(fail(format!(
             "fold hash {} != live hash {live} after {} actions",
             replayed.hash,
             run.log.len()
-        ));
+        )));
     }
     if replayed.state.result != run.state.result {
-        return Err("the fold reached a different ending".to_string());
+        return Err(fail("the fold reached a different ending".to_string()));
     }
     // `duos_hash` covers the whole state: a guard that the fold reaches the live state whole (§9.3).
     if replayed.state != run.state {
-        return Err(format!(
+        return Err(fail(format!(
             "the fold reached a different state: {}",
             join_state_diff(&run.state, &replayed.state)
-        ));
+        )));
     }
     Ok(result.reason.clone())
 }
@@ -849,6 +1108,8 @@ pub(crate) struct DuosSeedOutcome {
     checkpoint_ms: u128,
     /// The def ids the passing game played, set, fired or announced (#4369, #2426); empty on failure.
     played: IndexSet<String>,
+    /// Where the failure stopped and its step's trace (#7331); none for a pass and for a panic.
+    at: Option<DuosFailureAt>,
 }
 
 /// A passing Duos seed's game: its ending, heaviest actions, checkpoint report and played cards.
@@ -863,7 +1124,7 @@ struct DuosPassed {
 /// The outcome `catch_unwind`'s result carries for `seed`: a pass, a named failure, or the panic.
 fn outcome_of(
     seed: u32,
-    caught: Result<Result<DuosPassed, String>, Box<dyn std::any::Any + Send>>,
+    caught: Result<Result<DuosPassed, DuosFailure>, Box<dyn std::any::Any + Send>>,
 ) -> DuosSeedOutcome {
     match caught {
         Ok(Ok(passed)) => DuosSeedOutcome {
@@ -874,15 +1135,17 @@ fn outcome_of(
             checkpoint_paused: passed.checkpoint_paused,
             checkpoint_ms: passed.checkpoint_ms,
             played: passed.played,
+            at: None,
         },
-        Ok(Err(error)) => DuosSeedOutcome {
+        Ok(Err(failure)) => DuosSeedOutcome {
             seed,
             reason: None,
-            error: Some(error),
+            error: Some(failure.message),
             heaviest: Heaviest::default(),
             checkpoint_paused: false,
             checkpoint_ms: 0,
             played: IndexSet::new(),
+            at: Some(failure.at),
         },
         Err(payload) => DuosSeedOutcome {
             seed,
@@ -892,12 +1155,13 @@ fn outcome_of(
             checkpoint_paused: false,
             checkpoint_ms: 0,
             played: IndexSet::new(),
+            at: None,
         },
     }
 }
 
 /// The checkpoint a seed crossed, after its run passed: whether it held paused work and its cost.
-fn check_seed_checkpoint(seed: u32, run: &DuosRun) -> Result<(bool, u128), String> {
+fn check_seed_checkpoint(seed: u32, run: &DuosRun) -> Result<(bool, u128), DuosFailure> {
     check_duos_serial_restart(
         &run.options,
         &run.log,
@@ -906,6 +1170,14 @@ fn check_seed_checkpoint(seed: u32, run: &DuosRun) -> Result<(bool, u128), Strin
         &run.paused,
     )
     .map(|(_, paused, ms)| (paused, ms))
+    .map_err(|message| {
+        DuosFailure::new(
+            message,
+            &run.state,
+            run.log.len(),
+            DuosStepTrace::after_step(&run.log, &run.last_events, Some("checkpoint")),
+        )
+    })
 }
 
 #[cfg(test)]
@@ -919,7 +1191,7 @@ fn fuzz_duos_seed_forced(seed: u32, forcing: &Forcing) -> DuosSeedOutcome {
     let _preview = preview_every_set();
     outcome_of(
         seed,
-        panic::catch_unwind(AssertUnwindSafe(|| -> Result<DuosPassed, String> {
+        panic::catch_unwind(AssertUnwindSafe(|| -> Result<DuosPassed, DuosFailure> {
             let run = play_duos_game_forced(seed, forcing)?;
             let reason = check_duos_run(&run)?;
             let (paused, ms) = check_seed_checkpoint(seed, &run)?;
@@ -956,7 +1228,7 @@ where
     let _preview = preview_every_set();
     outcome_of(
         seed,
-        panic::catch_unwind(AssertUnwindSafe(|| -> Result<DuosPassed, String> {
+        panic::catch_unwind(AssertUnwindSafe(|| -> Result<DuosPassed, DuosFailure> {
             let run = play_duos_game_from(
                 seed,
                 duos_options_for_seed_forced(seed, forcing),
@@ -986,13 +1258,14 @@ pub(crate) fn play_duos_wave(from: u32, ran: u32, forcing: &Forcing) -> Vec<Duos
         |seed| duos_reproduce_command(seed, forcing),
         move |seed| fuzz_duos_seed_forced(seed, &owned),
     );
+    // #7192: a seed past the bound is a stall; one the stall stopped short of it has no outcome (`not_run`).
     outcome
         .results
         .into_iter()
-        .enumerate()
-        .map(|(offset, result)| {
-            let seed = from + offset as u32;
-            result.unwrap_or_else(|| DuosSeedOutcome {
+        .zip(from..)
+        .filter_map(|(result, seed)| match result {
+            Some(result) => Some(result),
+            None if outcome.stalled.contains(&seed) => Some(DuosSeedOutcome {
                 seed,
                 reason: None,
                 error: Some(crate::fuzz::stall_message(
@@ -1003,8 +1276,17 @@ pub(crate) fn play_duos_wave(from: u32, ran: u32, forcing: &Forcing) -> Vec<Duos
                 checkpoint_paused: false,
                 checkpoint_ms: 0,
                 played: IndexSet::new(),
-            })
+                at: None,
+            }),
+            None => None,
         })
+        .collect()
+}
+
+/// #7192: the seeds of `from..from + ran` with no outcome, which a stall stopped before they finished.
+fn not_run(from: u32, ran: u32, outcomes: &[DuosSeedOutcome]) -> Vec<u32> {
+    (from..from + ran)
+        .filter(|seed| !outcomes.iter().any(|outcome| outcome.seed == *seed))
         .collect()
 }
 
@@ -1029,14 +1311,15 @@ pub(crate) fn failure_lines(outcomes: &[DuosSeedOutcome], forcing: &Forcing) -> 
             outcome
                 .error
                 .as_ref()
-                .map(|error| failure_report(outcome.seed, error, forcing))
+                .map(|error| failure_report(outcome.seed, error, outcome.at.as_ref(), forcing))
         })
         .collect()
 }
 
 /// One failed seed's report (#1573): `seed N: <error>`, then its game's creation (setup, the fold's other
 /// options, each seat's deck). A forced seed also names its forced cards and the `reproduce:` line (#4369).
-fn failure_report(seed: u32, error: &str, forcing: &Forcing) -> String {
+/// The step's trace ends it (#7331), as the 1v1 report's does; a panic has none.
+fn failure_report(seed: u32, error: &str, at: Option<&DuosFailureAt>, forcing: &Forcing) -> String {
     let options = duos_options_for_seed_forced(seed, forcing);
     let mut lines = vec![
         format!("seed {seed}: {error}"),
@@ -1053,6 +1336,9 @@ fn failure_report(seed: u32, error: &str, forcing: &Forcing) -> String {
             "  seed {seed} {seat} deck: {}",
             options.decks.of(seat).join(", ")
         ));
+    }
+    if let Some(at) = at {
+        lines.extend(at.trace.lines());
     }
     lines.join("\n")
 }
@@ -1106,6 +1392,10 @@ pub(crate) fn summary(from: u32, ran: u32, outcomes: &[DuosSeedOutcome], forcing
         channel_seeds(outcomes),
         duos_heaviest_lines(&passed_heaviest(outcomes)),
     );
+    let stopped = not_run(from, ran, outcomes);
+    if !stopped.is_empty() {
+        text.push_str(&crate::fuzz::not_run_line(&stopped));
+    }
     // Without `--cards` the summary is as it always was.
     if let Some(line) = forcing.summary_line_duos() {
         text.push_str(&line);
@@ -1181,7 +1471,9 @@ fn duos_signature(message: &str) -> String {
 }
 
 /// `--duos --json`: the wave's failures, each measure's heaviest actions and the growth bounds (#1364).
-/// Failures carry the seed, the message, the create options (#1573) and a `signature` (#6342).
+/// Failures carry the seed, the message, the create options (#1573), a `signature` (#6342) and, as the 1v1
+/// waves' do, the `stage`, the `step` (actions applied), the `turn` (the team-round) and the step's `trace`
+/// (#7331); a panic has no step, so those three are null.
 fn wave_json(from: u32, ran: u32, outcomes: &[DuosSeedOutcome], forcing: &Forcing) -> serde_json::Value {
     let passed: Vec<&DuosSeedOutcome> = outcomes
         .iter()
@@ -1193,7 +1485,7 @@ fn wave_json(from: u32, ran: u32, outcomes: &[DuosSeedOutcome], forcing: &Forcin
         .map(|outcome| outcome.checkpoint_ms)
         .max()
         .unwrap_or(0);
-    serde_json::json!({
+    let mut json = serde_json::json!({
         "from": from,
         "ran": ran,
         "passed": passed.len(),
@@ -1201,6 +1493,10 @@ fn wave_json(from: u32, ran: u32, outcomes: &[DuosSeedOutcome], forcing: &Forcin
             "seed": outcome.seed,
             "message": error,
             "signature": duos_signature(error),
+            "stage": duos_stage(error),
+            "step": outcome.at.as_ref().map(|at| at.step),
+            "turn": outcome.at.as_ref().map(|at| at.round),
+            "trace": outcome.at.as_ref().map(|at| at.trace.json()),
             "options": duos_options_for_seed_forced(outcome.seed, forcing),
             "forced": forcing.for_seed(outcome.seed),
         }))).collect::<Vec<_>>(),
@@ -1218,7 +1514,13 @@ fn wave_json(from: u32, ran: u32, outcomes: &[DuosSeedOutcome], forcing: &Forcin
             "slowestMs": u64::try_from(slowest_ms).unwrap_or(u64::MAX),
             "boundMs": u64::try_from(CHECKPOINT_TIME_BOUND_MS).unwrap_or(u64::MAX),
         },
-    })
+    });
+    // Only when a stall stopped the wave, so every other wave's object is as it was.
+    let stopped = not_run(from, ran, outcomes);
+    if !stopped.is_empty() {
+        json["notRun"] = serde_json::json!(stopped);
+    }
+    json
 }
 
 #[cfg(test)]
@@ -1231,11 +1533,11 @@ mod tests {
     /// line updates the parser or this pin in the same pull request.
     #[test]
     fn duos_failure_report_first_line_matches_failures_py_reader() {
-        let plain = failure_report(7, "A1 planted", &Forcing::default());
+        let plain = failure_report(7, "A1 planted", None, &Forcing::default());
         assert_eq!(plain.lines().next(), Some("seed 7: A1 planted"), "{plain}");
 
         let forcing = Forcing::from_cards(&["core-090".to_string()]).expect("--cards core-090 forces");
-        let forced = failure_report(7, "A1 planted", &forcing);
+        let forced = failure_report(7, "A1 planted", None, &forcing);
         assert_eq!(forced.lines().next(), Some("seed 7: A1 planted"), "{forced}");
     }
 
@@ -1290,6 +1592,37 @@ mod tests {
         assert!(duos_signature("").starts_with("[duos]"));
     }
 
+    /// #7192: a stall files only its own seed; the wave's seeds with no outcome are `notRun`, neither passed
+    /// nor failed, and a wave with none lists no `notRun`.
+    #[test]
+    fn the_seeds_a_stall_stopped_are_not_run_in_the_wave_json() {
+        let forcing = Forcing::default();
+        let stalled = DuosSeedOutcome {
+            seed: 2,
+            reason: None,
+            error: Some(crate::fuzz::stall_message(
+                2,
+                &duos_reproduce_command(2, &forcing),
+            )),
+            heaviest: Heaviest::default(),
+            checkpoint_paused: false,
+            checkpoint_ms: 0,
+            played: IndexSet::new(),
+            at: None,
+        };
+        let json = wave_json(1, 3, std::slice::from_ref(&stalled), &forcing);
+        assert_eq!(json["notRun"], serde_json::json!([1, 3]), "{json}");
+        assert_eq!(json["passed"], 0, "{json}");
+        assert_eq!(json["failures"][0]["seed"], 2, "{json}");
+        let text = summary(1, 3, std::slice::from_ref(&stalled), &forcing);
+        assert!(
+            text.contains("not run (the wave stopped at a stall): 2 seed(s): 1, 3"),
+            "{text}"
+        );
+        let whole = wave_json(2, 1, &[stalled], &forcing);
+        assert!(whole.get("notRun").is_none(), "{whole}");
+    }
+
     #[test]
     fn a_stalled_seed_is_a_stall_failure_in_the_wave_json() {
         let forcing = Forcing::default();
@@ -1303,6 +1636,7 @@ mod tests {
             checkpoint_paused: false,
             checkpoint_ms: 0,
             played: IndexSet::new(),
+            at: None,
         };
         let json = wave_json(1, 1, &[stalled], &forcing);
         let failures = json["failures"].as_array().expect("failures is a list");
@@ -1344,6 +1678,7 @@ mod tests {
             checkpoint_paused: false,
             checkpoint_ms: 0,
             played: IndexSet::new(),
+            at: None,
         };
         let outcomes = vec![
             growth,
@@ -1374,13 +1709,23 @@ mod tests {
         assert_eq!(failures[3]["signature"], "[duos] ");
     }
 
-    /// #7225: pins the Duos `wave_json` failure-object keys the queue reads.
+    /// #7225, #7331: pins the Duos `wave_json` failure-object keys the queue reads.
     #[test]
     fn duos_json_failure_object_has_exactly_the_keys_the_queue_reads() {
-        const FAILURE_KEYS: [&str; 5] = ["forced", "message", "options", "seed", "signature"];
+        const FAILURE_KEYS: [&str; 9] = [
+            "forced",
+            "message",
+            "options",
+            "seed",
+            "signature",
+            "stage",
+            "step",
+            "trace",
+            "turn",
+        ];
         register_all();
         let forcing = Forcing::default();
-        let failed = |seed: u32, error: &str| DuosSeedOutcome {
+        let failed = |seed: u32, error: &str, at: Option<DuosFailureAt>| DuosSeedOutcome {
             seed,
             reason: None,
             error: Some(error.to_string()),
@@ -1388,11 +1733,21 @@ mod tests {
             checkpoint_paused: false,
             checkpoint_ms: 0,
             played: IndexSet::new(),
+            at,
         };
-        let outcomes = vec![failed(1, "panic: boom at step 5"), failed(2, "")];
-        let json = wave_json(1, 2, &outcomes, &forcing);
+        let at = DuosFailureAt {
+            step: 5,
+            round: 2,
+            trace: Box::new(DuosStepTrace::setup(&[DuosEvent::RoundStarted { round: 1 }])),
+        };
+        let outcomes = vec![
+            failed(1, "panic: boom at step 5", None),
+            failed(2, "", None),
+            failed(3, "at step 5: I1 broke", Some(at)),
+        ];
+        let json = wave_json(1, 3, &outcomes, &forcing);
         let failures = json["failures"].as_array().expect("failures is a list");
-        assert_eq!(failures.len(), 2, "{json}");
+        assert_eq!(failures.len(), 3, "{json}");
         for (failure, outcome) in failures.iter().zip(&outcomes) {
             let mut keys: Vec<&str> = failure
                 .as_object()
@@ -1411,7 +1766,204 @@ mod tests {
                 "a null signature is the same silent downgrade: {failure}"
             );
             assert_eq!(signature, duos_signature(message), "{failure}");
+            assert_eq!(
+                failure["stage"],
+                serde_json::json!(duos_stage(message)),
+                "{failure}"
+            );
         }
+        // A panic leaves no step to read; a failure the loop caught carries all of them.
+        for panicked in &failures[..2] {
+            for key in ["step", "turn", "trace"] {
+                assert!(panicked[key].is_null(), "{key} of a panic: {panicked}");
+            }
+        }
+        assert_eq!(failures[2]["step"], serde_json::json!(5), "{}", failures[2]);
+        assert_eq!(failures[2]["turn"], serde_json::json!(2), "{}", failures[2]);
+        assert_eq!(
+            failures[2]["trace"]["label"],
+            serde_json::json!("setup"),
+            "{}",
+            failures[2]
+        );
+    }
+
+    /// #7331: a planted failure's JSON carries the trace with its label and events, the stage, step and turn,
+    /// and the signature is the one the message alone gives.
+    #[test]
+    fn a_planted_duos_failure_s_json_carries_its_trace_stage_step_and_turn() {
+        let outcome = planted_sick_attack();
+        let message = outcome.error.clone().expect("the planted attack fails");
+        let json = wave_json(7, 1, std::slice::from_ref(&outcome), &Forcing::default());
+        let failure = &json["failures"][0];
+        assert_eq!(failure["stage"], serde_json::json!("invariant"), "{failure}");
+        assert_eq!(failure["step"], serde_json::json!(4), "{failure}");
+        assert!(
+            failure["turn"].as_i64().is_some_and(|round| round >= 1),
+            "{failure}"
+        );
+        let trace = &failure["trace"];
+        assert_eq!(trace["label"], serde_json::json!("before step 5"), "{failure}");
+        assert_eq!(
+            trace["eventsOf"],
+            serde_json::json!("step 4 (the previous step)"),
+            "{failure}"
+        );
+        assert!(
+            trace["action"].as_str().is_some_and(|a| a.contains("attack")),
+            "{failure}"
+        );
+        assert_eq!(trace["earlier"].as_array().map(Vec::len), Some(4), "{failure}");
+        let events = trace["events"].as_array().expect("events is a list");
+        assert!(!events.is_empty(), "{failure}");
+        assert_eq!(trace["eventCount"], serde_json::json!(events.len()), "{failure}");
+        assert_eq!(
+            failure["signature"],
+            serde_json::json!(duos_signature(&message)),
+            "{failure}"
+        );
+    }
+
+    /// #7331: a failure's report ends with the trace lines: the step, the actions before it and its events.
+    #[test]
+    fn duos_planted_failure_report_ends_with_trace_lines() {
+        let outcome = planted_sick_attack();
+        let at = outcome.at.clone().expect("the loop caught the planted failure");
+        let report = failure_lines(std::slice::from_ref(&outcome), &Forcing::default()).join("\n");
+        let trace = at.trace.lines();
+        assert!(report.ends_with(&trace.join("\n")), "{report}");
+        assert_eq!(trace[0], "  trace: before step 5", "{report}");
+        assert!(
+            trace.iter().any(|line| line.starts_with("    action: ")),
+            "{report}"
+        );
+        assert!(trace.contains(&"    earlier actions:".to_string()), "{report}");
+        assert!(
+            trace.iter().any(|line| line.starts_with("      step 4 ")),
+            "{report}"
+        );
+        assert!(
+            trace
+                .iter()
+                .any(|line| line.starts_with("    events of step 4 (the previous step): ")),
+            "{report}"
+        );
+        // The deck lines still come before the trace, and the first line is the failures reader's.
+        let first_trace = report.find("  trace: ").expect("a trace line");
+        assert!(report[..first_trace].contains(" deck: "), "{report}");
+        assert!(report.starts_with("seed 7: at step 4: "), "{report}");
+    }
+
+    /// #7331: an after-step failure names the step it just applied and that step's events.
+    #[test]
+    fn a_duos_after_step_failure_traces_the_applied_step_and_its_events() {
+        let outcome = fuzz_duos_seed_with(7, duos_reduce, |step, _state, _action, monitor| {
+            if step == 1 {
+                monitor.view_tamper = Some(std::sync::Arc::new(|view| {
+                    if view.seat == DuosSeat::A1 {
+                        view.enemy.ended = vec![true, false];
+                    }
+                }));
+            }
+        });
+        let at = outcome.at.expect("the loop caught the leak");
+        assert_eq!(at.step, 2);
+        assert_eq!(at.trace.label, "step 2");
+        assert_eq!(at.trace.events_of, "step 2");
+        assert_eq!(at.trace.earlier.len(), 1, "{:?}", at.trace);
+        assert!(at.trace.action.is_some());
+    }
+
+    /// #7331: the run's own checks and the checkpoint trace the game as it ended.
+    #[test]
+    fn a_failing_run_check_or_checkpoint_traces_the_last_step() {
+        register_all();
+        let _preview = preview_every_set();
+        let mut run = play_duos_game(3).unwrap_or_else(|failure| panic!("seed 3: {failure}"));
+        let steps = run.log.len();
+        run.state.duels[0].turn = TURN_CAP_PLAYER_TURNS + 1;
+        let failure = check_duos_run(&run).expect_err("a duel past the turn cap fails");
+        assert!(failure.message.contains("past the R2 cap"), "{failure}");
+        assert_eq!(failure.at.step, steps);
+        assert_eq!(failure.at.round, run.state.round);
+        assert_eq!(failure.at.trace.label, format!("run check after step {steps}"));
+        assert_eq!(failure.at.trace.events_of, format!("step {steps}"));
+        assert_eq!(failure.at.trace.total, run.last_events.len());
+        let failure = check_seed_checkpoint(3, &run).expect_err("a state the log does not reach fails");
+        assert!(failure.message.starts_with("checkpoint: "), "{failure}");
+        assert_eq!(failure.at.trace.label, format!("checkpoint after step {steps}"));
+    }
+
+    /// #7331: a trace caps its events and its earlier actions as the 1v1 trace does, and a setup trace has
+    /// no action.
+    #[test]
+    fn a_duos_trace_caps_its_events_and_earlier_actions() {
+        let action = |n: usize| DuosAction {
+            seat: DuosSeat::A1,
+            nonce: format!("duos-fuzz-{n}"),
+            body: DuosActionBody::Concede,
+        };
+        let log: Vec<DuosAction> = (0..9).map(action).collect();
+        let events: Vec<DuosEvent> = (0..500).map(|round| DuosEvent::RoundStarted { round }).collect();
+        let trace = DuosStepTrace::after_step(&log, &events, None);
+        assert_eq!(trace.label, "step 9");
+        assert_eq!(trace.earlier.len(), TRACE_EARLIER_ACTIONS);
+        assert!(
+            trace.earlier[TRACE_EARLIER_ACTIONS - 1].starts_with("step 8 "),
+            "{trace:?}"
+        );
+        assert_eq!(trace.total, 500);
+        assert_eq!(trace.head.len() + trace.tail.len(), TRACE_EVENTS_SHOWN);
+        assert_eq!(trace.elided(), 500 - TRACE_EVENTS_SHOWN);
+        assert_eq!(trace.by_type, vec![("roundStarted".to_string(), 500)]);
+        let lines = trace.lines();
+        assert!(
+            lines.contains(&format!("      … {} more", 500 - TRACE_EVENTS_SHOWN)),
+            "{lines:?}"
+        );
+        assert_eq!(
+            trace.json()["elided"],
+            serde_json::json!(500 - TRACE_EVENTS_SHOWN)
+        );
+        let empty = DuosStepTrace::after_step(&[], &[], Some("anything"));
+        assert_eq!(empty, DuosStepTrace::setup(&[]));
+        assert_eq!(empty.action, None);
+        assert!(
+            empty
+                .lines()
+                .contains(&"    events of setup: 0 in all; by type: none".to_string())
+        );
+        let before = DuosStepTrace::before_step(&[], &action(0), &[], true);
+        assert_eq!(before.label, "step 1 (refused)");
+        assert_eq!(before.events_of, "setup");
+    }
+
+    /// The sick-attack plant `a_planted_sick_attack_fails_duos_fuzz_naming_seed_duel_and_step` makes.
+    fn planted_sick_attack() -> DuosSeedOutcome {
+        use jackioh_engine::{Phase, PlayerId, Row, Zone};
+        fuzz_duos_seed_with(7, duos_reduce, |step, state, action, monitor| {
+            if state.round >= 1 && state.duels[0].phase == Phase::Main && step == 4 {
+                let mut card = state.duels[0].players[PlayerId::P1].hand.remove(0);
+                card.def_id = "core-001".to_string();
+                card.granted_keywords.clear();
+                card.zone = Zone::Field {
+                    player: PlayerId::P1,
+                    row: Row::Units,
+                    lane: 1,
+                };
+                card.summoned_turn = Some(state.duels[0].turn);
+                let attacker_id = card.id.clone();
+                state.duels[0].players[PlayerId::P1].units[0] = Some(vec![card]);
+                monitor.duel_monitor_mut(0).enter(&attacker_id);
+                action.seat = DuosSeat::A1;
+                action.body = DuosActionBody::Duel {
+                    body: ActionBody::Attack {
+                        attacker_id,
+                        target_id: "hero-p2".to_string(),
+                    },
+                };
+            }
+        })
     }
 
     #[test]
@@ -1582,6 +2134,7 @@ mod tests {
             checkpoint_paused: false,
             checkpoint_ms: 0,
             played: IndexSet::new(),
+            at: None,
         };
         let forcing = Forcing::default();
         let lines = failure_lines(std::slice::from_ref(&outcome), &forcing);
@@ -1842,6 +2395,9 @@ mod tests {
                     *seen_in.borrow_mut() = Some(duos_action_name(&action.body));
                 }
             });
+            let at = outcome.at.expect("the growth failure carries its step");
+            assert_eq!((at.step, at.trace.label.as_str()), (1, "step 1"));
+            assert!(at.trace.action.is_some() && at.trace.total > 0, "{at:?}");
             let error = outcome.error.expect("the planted growth must fail the seed");
             let action = seen.borrow().clone().expect("step 0 must record its action");
             assert!(error.contains("growth"), "{error}");
@@ -1877,6 +2433,7 @@ mod tests {
                 checkpoint_paused: true,
                 checkpoint_ms: 2,
                 played: IndexSet::new(),
+                at: None,
             }];
             let forcing = Forcing::default();
             let summary = summary(1, 1, &outcomes, &forcing);
@@ -2078,6 +2635,8 @@ mod tests {
                 "{}",
                 lines[0]
             );
+            // #7331: the forged action's step, before it is applied, ends the report.
+            assert!(lines[0].contains("\n  trace: before step "), "{}", lines[0]);
         }
 
         #[test]

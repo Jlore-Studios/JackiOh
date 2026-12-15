@@ -1,0 +1,20 @@
+{
+  "title": "Patch: Lucky and Unlucky cancel each other out",
+  "sources": "issue #6554",
+  "notes": "Issue #6554 (R6554000): Lucky and Unlucky on one card now cancel each other out for good, the smaller coming off both, as +1/+1 and -1/-1 counters do, instead of both staying and netting only at a roll. The cards claimed are those classify finds playing differently.",
+  "player": {
+    "title": "Lucky and Unlucky cancel out",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "Lucky and Unlucky on the same card now cancel each other out for good, leaving only the difference, like opposite counters."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "plays": [
+    "stinkyscape-080",
+    "stinkyscapeplusplus-016"
+  ]
+}

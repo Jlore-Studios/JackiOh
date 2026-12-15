@@ -13,7 +13,8 @@ import { flavourFor, useFlavour } from "../cards/flavour.ts";
 import { GlitchBlob } from "../cards/GlitchBlob.tsx";
 import { faceModel } from "../cards/model.ts";
 import { currentCatalog } from "../game/currentCatalog.ts";
-import { useEngineReady } from "../wasm/useEngineReady.ts";
+import { EngineFailedNotice } from "../wasm/EngineFailedNotice.tsx";
+import { useEngineLoad } from "../wasm/useEngineReady.ts";
 import { ChoiceCard } from "../game/ChoiceCard.tsx";
 import { t } from "../i18n/i18n.ts";
 import { followInApp } from "../routes/nav.tsx";
@@ -74,12 +75,10 @@ function focusedByKeyboard(element: Element): boolean {
 }
 
 /** A face-down card that turns over (a tap, a mouse over it or keyboard focus) into where it leads. */
-function WayOutCard({ way, faceUp }: { way: WayOut; faceUp: boolean }): ReactElement {
+function WayOutCard({ way, faceUp, ready }: { way: WayOut; faceUp: boolean; ready: boolean }): ReactElement {
   const [up, setUp] = useState(faceUp);
   // A mouse turns a card over a moment before its click: the click reads this, not a render's `up`.
   const upNow = useRef(faceUp);
-  // #4270: the face draws from the scene tables, which throw until they load (#4222), so it waits as `LostCard`'s does.
-  const ready = useEngineReady();
   const turnOver = (): void => {
     upNow.current = true;
     setUp(true);
@@ -122,12 +121,10 @@ function WayOutCard({ way, faceUp }: { way: WayOut; faceUp: boolean }): ReactEle
 }
 
 /** The lost card: tapped, it says its line through the audio engine (muting is the engine's, R630). */
-function LostCard({ path }: { path: string }): ReactElement | null {
+function LostCard({ path, ready }: { path: string; ready: boolean }): ReactElement | null {
   const tables = useSoundTables();
   const sidecar = useFlavour();
   const defId = lostCardFor(path);
-  // This page is engine-free (#778): the module (jackioh-shared) works out the face, so it is drawn once that is in.
-  const ready = useEngineReady();
   // #4180: from the module's catalog, so nothing shows until it is in.
   const def = ready ? currentCatalog().cards[defId] : undefined;
   const [speaking, setSpeaking] = useState(false);
@@ -176,14 +173,18 @@ function LostCard({ path }: { path: string }): ReactElement | null {
 /** The lost card beside the three ways out, dealt in; under Reduce motion they lie dealt and face up. */
 export function NotFoundPlay({ path }: { path: string }): ReactElement {
   const [faceUp] = useState(() => reducedMotionNow());
+  // This page is engine-free (#778): the module works out the faces, so they are drawn once it is in, and #4270's
+  // ways out wait for the scene tables too (#4222). #7429: one notice for the page when the load fails.
+  const engine = useEngineLoad();
   return (
     <div className="not-found-play">
-      <LostCard path={path} />
+      {engine.failed ? <EngineFailedNotice retry={engine.retry} /> : null}
+      <LostCard path={path} ready={engine.ready} />
       <nav className="not-found-ways" data-testid={notFoundTestid.ways} aria-label={t("Ways out")}>
         <p className="not-found-ways__hint">{t("Pick a card, any card.")}</p>
         <div className="not-found-ways__hand">
           {WAYS_OUT.map((way) => (
-            <WayOutCard key={way.key} way={way} faceUp={faceUp} />
+            <WayOutCard key={way.key} way={way} faceUp={faceUp} ready={engine.ready} />
           ))}
         </div>
       </nav>

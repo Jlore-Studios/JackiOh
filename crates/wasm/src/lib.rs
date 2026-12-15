@@ -11,10 +11,9 @@
 //! the wasm-bindgen wrappers, the panic hook and the clock. The pure crates read none (CLAUDE.md rule 4, SURFACE §3): `ai_decide` hands the body
 //! `js_sys::Date::now` against the deadline the page computed.
 //!
-//! The `jackioh-shared` calls keep its host contract (`crates/shared/README.md`). For `series`, `loadout`,
-//! `host`, `ranked`, `bots` and `economy` the host holds the rows and records, hands them in on every call
-//! (with the time, where the call needs it) and stores what comes back. `face` and `game_log` read the
-//! catalog `init` registered and take the locale as an argument.
+//! The `jackioh-shared` calls keep its host contract (`crates/shared/README.md`). For `host` and `bots` the host holds the rows
+//! and records, hands them in on every call (with the time, where the call needs it) and stores what
+//! comes back. `face` and `game_log` read the catalog `init` registered and take the locale as an argument.
 
 use jackioh_wasm_core as wasm_core;
 use wasm_bindgen::prelude::*;
@@ -95,11 +94,6 @@ pub fn run_fold(file_json: &str, content_json: &str) -> Result<String, JsError> 
 #[wasm_bindgen]
 pub fn run_fight_setup(state_json: &str, content_json: &str) -> Result<String, JsError> {
     js(wasm_core::run_fight_setup(state_json, content_json))
-}
-
-#[wasm_bindgen]
-pub fn run_fight_report(game_json: &str, human_json: &str) -> Result<String, JsError> {
-    js(wasm_core::run_fight_report(game_json, human_json))
 }
 
 #[wasm_bindgen]
@@ -283,11 +277,6 @@ pub fn seat_played_by(state_json: &str, home: &str) -> Result<String, JsError> {
     js(wasm_core::seat_played_by(state_json, home))
 }
 
-#[wasm_bindgen]
-pub fn find_instance(state_json: &str, instance_id: &str) -> Result<String, JsError> {
-    js(wasm_core::find_instance(state_json, instance_id))
-}
-
 /// R3100000: `CombatForecast`, what each attack `seat` may declare would do.
 #[wasm_bindgen]
 pub fn combat_forecast(state_json: &str, seat: &str) -> Result<String, JsError> {
@@ -433,22 +422,6 @@ pub fn validator(call: &str, input_json: &str) -> Result<String, JsError> {
     js(wasm_core::validator(call, input_json))
 }
 
-// The Conquest series rules (SPEC §9.5, #3098: `jackioh-shared`, which the server calls natively)
-
-/// One call of the Conquest series rules: a `SeriesCall` as JSON in, a `SeriesAnswer` as JSON out.
-#[wasm_bindgen]
-pub fn series(call_json: &str) -> Result<String, JsError> {
-    js(wasm_core::series(call_json))
-}
-
-// The loadout visibility rule (SPEC §10.8, #3102: `jackioh-shared`, which the server calls natively)
-
-/// One call of the loadout visibility rule: a `LoadoutCall` as JSON in, a `LoadoutAnswer` as JSON out.
-#[wasm_bindgen]
-pub fn loadout(call_json: &str) -> Result<String, JsError> {
-    js(wasm_core::loadout(call_json))
-}
-
 // What a card face prints (#3106: `jackioh-shared`'s face model, in the reader's words)
 
 /// One call of the face model: a `FaceCall` as JSON in, a `FaceAnswer` as JSON out.
@@ -473,33 +446,10 @@ pub fn host(call_json: &str) -> Result<String, JsError> {
     js(wasm_core::host(call_json))
 }
 
-// The ranked ladder (SPEC §9.12, #3105: `jackioh-shared`, which the server calls natively)
-
-/// One call of the ranked ladder's rules: a `RankedCall` as JSON in, a `RankedAnswer` as JSON out.
-#[wasm_bindgen]
-pub fn ranked(call_json: &str) -> Result<String, JsError> {
-    js(wasm_core::ranked(call_json))
-}
-
 // The ladder bots (SPEC §9.12, #3103: `jackioh-shared`, which the server calls natively)
 
 /// One call of the decisions around a ladder bot: a `BotCall` as JSON in, a `BotAnswer` as JSON out.
 #[wasm_bindgen]
 pub fn bots(call_json: &str) -> Result<String, JsError> {
     js(wasm_core::bots(call_json))
-}
-
-/// The move a ladder bot owes: a `DecideCall` in, the `BotChoice` to feed back out. Past `deadline_ms` (a
-/// `Date.now()` time) the search answers with its best so far; `deadline_ms <= 0` means no clock.
-#[wasm_bindgen]
-pub fn bot_decide(call_json: &str, deadline_ms: f64) -> Result<String, JsError> {
-    js(wasm_core::bot_decide(call_json, deadline_ms, js_sys::Date::now))
-}
-
-// The collection economy's decisions (SPEC §14, #3104: `jackioh-shared`, which the server calls natively)
-
-/// One call of the economy's decisions: an `EconomyCall` as JSON in, an `EconomyAnswer` as JSON out.
-#[wasm_bindgen]
-pub fn economy(call_json: &str) -> Result<String, JsError> {
-    js(wasm_core::economy(call_json))
 }

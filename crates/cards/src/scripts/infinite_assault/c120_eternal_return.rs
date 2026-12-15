@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #120 Eternal Return (R4577000).
+//! SPEC §8.13 IA #120 Eternal Return (R4577000, R7239000).
 //! Every `played_this_game` entry (R4589000) but this cast's own, the newest with its id
 //! (R4589002), is shuffled in with `shuffleInto`'s `costMod` of `discount`, a fresh copy on the
 //! face played (R4577002), up to the library cap (R80, R316); then the draw (§2.4). The discount is
@@ -36,7 +36,7 @@ fn eternal_return(draws: i32, every_own: bool) -> Script {
                     })))
                 })
                 .collect();
-            effects.push(draw(json_as(json!({ "count": draws }))));
+            effects.push(draw(json_as(json!({ "count": param_or(&*ctx, "draw", draws) }))));
             effects
         })),
         ..Script::default()
@@ -152,5 +152,22 @@ mod tests {
             );
             assert_eq!(s.hand(P1).len(), 4, "spent, then drew four");
         }
+    }
+
+    #[test]
+    fn r7239000_a_buffed_eternal_return_draws_four() {
+        let mut s = scenario(json!({
+            "p1": {
+                "hand": [SPELL, SPELL, { "def": ID }],
+                "library": ["infiniteassault-097", FILLER, FILLER, FILLER, FILLER],
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+        }));
+        step_param(s.card_mut(ID), "draw", 1);
+        s.play(SPELL, json!({}));
+        s.play(SPELL, json!({}));
+        s.play(ID, json!({}));
+        assert_eq!(s.hand(P1).len(), 4);
     }
 }

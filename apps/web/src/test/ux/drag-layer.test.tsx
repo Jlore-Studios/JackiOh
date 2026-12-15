@@ -1076,3 +1076,42 @@ describe("layer states 3899", () => {
     expect(onAction).toHaveBeenCalledWith(U1_HERO);
   });
 });
+
+describe("layer states 7207", () => {
+  // docs/implicit-states.md G32
+  // Unspecified (named for a person): R6987000 has a press on your own greyed Switch reach the board, where it
+  // used to fall through to its card; a drag pressed there starts on a control, which lifts nothing.
+  it("R6987000 a drag pressed on your own greyed Switch lifts nothing, idle or with an attack picked, and its release sends nothing", () => {
+    const { onAction } = renderGame();
+    const greyed = el("switch-u1");
+    expect(greyed).toHaveAttribute("aria-disabled", "true");
+
+    over(greyed);
+    press(greyed);
+    move(START.x, START.y - 20);
+    expectNoDrag();
+    expectBoardIdle();
+    over(el("hero-opponent"));
+    move(600, 60);
+    release(600, 60);
+    expect(onAction).not.toHaveBeenCalled();
+    expectNoDrag();
+
+    // With u1's attack picked by a click, a drag pressed on its greyed Switch lifts nothing either.
+    fireEvent.click(el("card-u1"));
+    expect(el("card-u1")).toHaveAttribute("data-selected", "true");
+    over(greyed);
+    press(greyed);
+    move(START.x, START.y - 20);
+    expectNoDrag();
+    over(el("hero-opponent"));
+    move(600, 60);
+    release(600, 60);
+    expect(onAction).not.toHaveBeenCalled();
+
+    // The unit's own card still lifts its attack.
+    fireEvent.keyDown(window, { key: "Escape" });
+    lift(el("card-u1"));
+    expect(el("drag-layer")).toHaveAttribute("data-kind", "attack");
+  });
+});

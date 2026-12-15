@@ -95,6 +95,14 @@ pub fn put(state: &mut GameState, def_id: &str, at: ZoneSlot, options: Value) ->
     find_instance(state, &card.id).cloned().unwrap_or(card)
 }
 
+pub fn unit_slot(player: PlayerId, lane: i32) -> ZoneSlot {
+    slot(player, Row::Units, lane)
+}
+
+pub fn back_slot(player: PlayerId, lane: i32) -> ZoneSlot {
+    slot(player, Row::Backrow, lane)
+}
+
 /// `put` with default options.
 pub fn put_at(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstance {
     put(state, def_id, at, Value::Null)

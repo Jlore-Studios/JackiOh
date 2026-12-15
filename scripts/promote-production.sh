@@ -29,7 +29,8 @@
 # promote-production.yml from the Actions tab); this opens a pull request of staging's commit into
 # production, super.yml runs on that pull request, and it merges once every gating job of it passed.
 # docs/deploy-cloudflare.md is the plan and the runbook, and apps/web/src/net/promote-production.test.ts
-# holds this in place, against a throwaway repository and a stand-in for `gh`.
+# holds this in place, against a throwaway repository and a stand-in for `gh`;
+# bot/tests/test_promotion_pull_requests.py holds which pull requests it merges, the same way.
 #
 # Staging itself is not this script's: promote-staging.yml moves it and deploy-staging.yml deploys
 # each move, and nothing here holds or hurries either. The issue only shows where staging stands:
@@ -42,7 +43,8 @@
 # that production does not (the queue), each with where it stands on staging and on production, then
 # how both move and the commands (#3156's follow-up: the owner found the CI column's `cancelled`
 # rows and the missing staging confusing). Its first line is a hidden
-# state line: the last comment read (`last`), the last red super run it reported (`reported`) and
+# state line: the last comment read (`last`), the last super run it reported (`reported`: a red one,
+# or a passing one whose commit `vet` refused) and
 # the last passing super run on staging it promoted from (`daily`). Once it is ROTATE_DAYS old, a fresh
 # issue takes its place with the same state line, and the old one is retitled with the days it
 # covered and closed with a link to the new one, so no thread gathers every comment and retitle
@@ -62,8 +64,13 @@
 # The promotion pull request. The candidate is pushed as promote/<date>-<sha> and a pull request into
 # production opened. super.yml runs on every pull request into production; its `report` job hands a
 # red run to the night bot as `priority:high` and `difficulty:hard`. A newer `/promote` closes the open
-# one as superseded. Every run of this script then reconciles: when the open pull request's newest
-# super run on its head commit passed, it merges it with a merge commit; when that run failed, it says
+# one as superseded. Only a pull request this script opens is a promotion pull request (`pending`): its
+# head is a promote/ branch of this repository, never a fork's, and its author one of PROMOTERS, the
+# two identities it opens them as; any other pull request into production is left alone. Each one
+# merges only once its commit passes `vet` again, as it did when it was opened: a commit of staging
+# whose push-to-main CI passed (merge_pr refuses a commit that has not). Every run of this script
+# then reconciles: when the open pull request's newest super run on its head commit passed, it
+# merges it with a merge commit (or, when `vet` refuses its commit, says why); when that run failed, it says
 # so on the issue, once a run attempt. The pull request stays open after a failure, so re-running the
 # run's failed jobs merges it once they pass, and the next daily promotion of a newer commit
 # supersedes it. The daily promotion's own pull request is opened with GH_TOKEN, so super tests
@@ -166,6 +173,13 @@ export REPORT_ONLY_RUN
 : "${MERGE_ATTEMPTS:=4}"
 : "${MERGE_RETRY_SECONDS:=5}"
 : "${PROMOTE_TOKEN:=${GH_TOKEN:-}}"
+# Who opens a promotion pull request, as `gh` names an author, commas between them: github-actions[bot]
+# (`app/github-actions`), GH_TOKEN's, which opens the daily promotion's (and every other one when the
+# workflow has no BOT_GITHUB_TOKEN); and the account BOT_GITHUB_TOKEN, PROMOTE_TOKEN, belongs to
+# (docs/repository-secrets.md: the night bot's, .harness/config.json's bot_login), which opens the
+# rest. `pending` takes no pull request another login opened.
+: "${PROMOTERS:=app/github-actions,jgoetzmann-bot}"
+export PROMOTERS
 # The patch history whose newest entry names the catalog version a commit ships (crates/cards/build.rs
 # compiles the same entry into the server and the bundle).
 : "${PATCHES_JSON:=crates/cards/patches/patches.json}"
@@ -235,10 +249,11 @@ held() {
   WHY_NOT="Production is held: #$number says its last deploy rolled back, so \`$PRODUCTION_BRANCH\` holds a commit the site does not serve. Nothing promotes until a person closes #$number."
 }
 # CAND: the full sha of a commit of staging (and so of main) whose push-to-main CI run passed, $1 or
-# staging's commit. When it is refused, returns 1 with WHY_NOT saying why.
+# staging's commit; VETTED, the same, which merge_pr requires of what it merges. When it is refused,
+# returns 1 with WHY_NOT saying why.
 vet() {
   local c=$1 stage
-  CAND='' WHY_NOT=''
+  CAND='' WHY_NOT='' VETTED=''
   if held; then return 1; fi
   stage=$(staging_head)
   if [ -z "$stage" ]; then WHY_NOT="The \`$STAGING_BRANCH\` branch does not exist, so nothing can be promoted (docs/deploy-cloudflare.md, section 2)."; return 1; fi
@@ -253,7 +268,7 @@ vet() {
     WHY_NOT="\`${c:0:12}\` has no passing push-to-main CI run."
     return 1
   fi
-  CAND=$c
+  CAND=$c VETTED=$c
 }
 
 # Only when production is moved with the Actions token (no BOT_GITHUB_TOKEN secret): GitHub refuses
@@ -270,10 +285,16 @@ must_wait() {
 
 # --- the promotion pull request ----------------------------------------------------------------
 
-# The open promotion pull request into production, as "number branch head-sha", or nothing.
+# The open promotion pull request into production, as "number branch head-sha", or nothing. Only one
+# this script opened counts: its head is a promote/ branch of this repository (`isCrossRepository` is
+# false; a fork's branch of the same name is not one) and its author is one of PROMOTERS.
 pending() {
-  try gh pr list --base "$PRODUCTION_BRANCH" --state open --limit 100 --json number,headRefName,headRefOid \
-    --jq '[.[] | select(.headRefName | startswith("promote/"))] | sort_by(.number) | last // empty | "\(.number) \(.headRefName) \(.headRefOid)"'
+  try gh pr list --base "$PRODUCTION_BRANCH" --state open --limit 100 \
+    --json number,headRefName,headRefOid,isCrossRepository,author \
+    --jq '(env.PROMOTERS | split(",")) as $by
+      | [.[] | select((.headRefName | startswith("promote/")) and .isCrossRepository == false
+          and (.author.login as $a | any($by[]; . == $a)))]
+      | sort_by(.number) | last // empty | "\(.number) \(.headRefName) \(.headRefOid)"'
 }
 
 # Opens the promotion pull request for commit CAND of staging. Sets RESULT to opened, testing (one is
@@ -348,9 +369,11 @@ open_candidate() {
 }
 
 # Merges promotion pull request $1, whose head is branch $2 at commit $3, into production. Sets RESULT
-# to merged, and PR_NUMBER, COUNT and CATALOG.
+# to merged, and PR_NUMBER, COUNT and CATALOG. Every caller vets commit $3 first.
 merge_pr() {
   local num=$1 head=$2 cand=$3 current said attempt
+  [ -n "$cand" ] && [ "${VETTED:-}" = "$cand" ] \
+    || fail "Not merging #$num: its commit \`${cand:0:12}\` did not pass \`vet\` in this run (a commit of $STAGING_BRANCH whose push-to-main CI passed)."
   same_history "$cand"
   current=$(git rev-parse "origin/$PRODUCTION_BRANCH")
   COUNT=$(git rev-list --count "$current..$cand") CATALOG=$(catalog "$cand")
@@ -378,13 +401,15 @@ merge_pr() {
 
 # The emergency way: merges at once, without the super run, as $1 asked for reason $2. The candidate
 # is commit $3 of staging when one is named, else the open promotion pull request's, else staging's
-# commit. Sets RESULT to merged, created, uptodate or waiting, or returns 1 with WHY_NOT.
+# commit; whichever it is passes `vet`, as only the super run is skipped. Sets RESULT to merged,
+# created, uptodate or waiting, or returns 1 with WHY_NOT.
 skip_super() {
-  local who=$1 reason=$2 sha=$3 p='' num head
+  local who=$1 reason=$2 sha=$3 p='' num head psha
   if held; then return 1; fi
   [ -n "$sha" ] || p=$(pending)
   if [ -n "$p" ]; then
-    read -r num head CAND <<<"$p"
+    read -r num head psha <<<"$p"
+    if ! vet "$psha"; then WHY_NOT="#$num does not merge: $WHY_NOT"; return 1; fi
   else
     vet "$sha" || return 1
     open_candidate
@@ -495,8 +520,18 @@ reconcile() {
   [ "$status" = completed ] || return 0
   if [ "$conclusion" = success ]; then
     if held; then echo "#$num waits: $WHY_NOT"; return 0; fi
+    # What the super run passed merges only as a commit `vet` passes: one of staging whose push-to-main
+    # CI passed. When it does not, that is said on the issue once a run attempt, as a red run is.
+    if ! vet "$sha"; then
+      CAND=$sha
+      echo "#$num does not merge: $WHY_NOT"
+      [ "$reported" != "$id.$attempt" ] || return 0
+      reported="$id.$attempt"
+      say "The super run passed on \`${sha:0:12}\` ([run]($SUPER_URL)), but #$num does not merge: $WHY_NOT"
+      return 0
+    fi
     WHY="the super run passed"
-    merge_pr "$num" "$head" "$sha"
+    merge_pr "$num" "$head" "$CAND"
     STATUS=idle
     say "Merged to production in #$num: the super run passed every gating job on \`${sha:0:12}\` ([run]($SUPER_URL)). $COUNT commit(s), catalog $CATALOG; the deploy follows. $(run_link)"
     return 0
@@ -871,7 +906,7 @@ esac
 
 # staging is the candidates' branch: fetched whole, as the checkout may not have it.
 git fetch -q origin "+refs/heads/$STAGING_BRANCH:refs/remotes/origin/$STAGING_BRANCH" 2>/dev/null || true
-SITES='' QUEUE='' STATUS=idle WAITING=0 WHY='' RESULT='' PR_NUMBER='' BRANCH='' CAND='' SUPER_URL='' COUNT=0 CATALOG='' created=''
+SITES='' QUEUE='' STATUS=idle WAITING=0 WHY='' RESULT='' PR_NUMBER='' BRANCH='' CAND='' VETTED='' SUPER_URL='' COUNT=0 CATALOG='' created=''
 find_issue
 case $EVENT in
   issue_comment) apply_commands ;;

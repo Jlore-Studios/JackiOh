@@ -1,10 +1,11 @@
 //! `cargo jackioh golden check [--file <path> [--seed K]…]`, `cargo jackioh golden record --seeds A..B
-//! [--force ids] --out <path>` and `cargo jackioh golden record --duos --out <path>` (SURFACE §12, §13; part 23).
+//! [--force ids] [--start S] [--format F] --out <path>` and `cargo jackioh golden record --duos --out <path>` (SURFACE §12, §13; part 23).
 //!
 //! `check` with no `--file` folds the hotseat fixture, which must fold to `golden::HOTSEAT_HASH`, one
 //! short pinned co-op record (`tests/fixtures/duos-golden.json`), which must fold to `golden::DUOS_HASH` with no
 //! refused action (§13.7), and one short pinned handicapped 1v1 record (`tests/fixtures/handicap-golden.json`),
-//! which must replay identically and end on `HANDICAP_HASH`.
+//! which must replay identically and end on `HANDICAP_HASH`, and one short pinned dungeon-fight 1v1 record
+//! (`tests/fixtures/runstart-golden.json`), which must replay identically and end on `RUN_START_HASH`.
 //! `check --file <path>` replays a traces file against this build (`replay_game`, §13.3), checking each
 //! step's legal actions, hash, both seats' views and events, then the ending and length. A game's first
 //! mismatch names the seed, step, hash and action, and writes this build's canonical text to
@@ -16,7 +17,9 @@
 //! through the card whose `refs` name it (§2.6 L3, R279); a token no deck card names, a card only a rule
 //! makes (R1857001), a card of an unshipped set (R1420) and an unknown id are refused; a Core card and its
 //! Legacy card are forced together (R2511001). The file replays with `check --file` on any build:
-//! `classify` records with it and has a parent build replay it. `--core` deals Core cards alone. `golden bless`
+//! `classify` records with it and has a parent build replay it. `--core` deals Core cards alone. `--start run|dealt|
+//! last-boards|glitch-boards` plays every seed from the fuzz gate's start of that kind and `--format` in a format
+//! (R6369000), both built by the gate's own `GameSetup` so their streams are the gate's (#7332). `golden bless`
 //! fails, pointing to `record`.
 
 use std::fmt;
@@ -39,14 +42,14 @@ use jackioh_engine::testkit::golden::{
 };
 use jackioh_engine::{
     Action, ActionBody, CardDef, CreateGameArgs, DeckMark, DuosAction, DuosActionBody, DuosCreateOptions,
-    DuosDecks, DuosReplayInput, DuosSeat, GameEvent, GameOverReason, GameState, Handicap, PLAYER_IDS,
-    PerPlayerOpt, SetName, Winner, begin_game, create_game, deckable, duos_fold, hash_state, made_by_a_rule,
-    reduce,
+    DuosDecks, DuosReplayInput, DuosSeat, Format, GameEvent, GameOverReason, GameState, Handicap,
+    LastBoardInput, PLAYER_IDS, PerPlayerOpt, PlayerId, SetName, Winner, begin_game, create_game, deckable,
+    duos_fold, hash_state, made_by_a_rule, reduce,
 };
 
 use crate::fuzz::{
-    SHIPPED_FUZZ_POOL, SHIPPED_HANDICAP_POOL, SeedHandicap, actor_of, deal_deck, decks_for_seed_from,
-    handicap_decks_for_seed_from, handicap_for_seed,
+    GameSetup, SHIPPED_FUZZ_POOL, SHIPPED_HANDICAP_POOL, SeedHandicap, StartKind, actor_of, deal_deck,
+    decks_for_seed_from, handicap_decks_for_seed_from, handicap_for_seed,
 };
 use crate::steer::steered_action;
 
@@ -59,6 +62,17 @@ const DUOS_FIXTURE: &str = include_str!("../tests/fixtures/duos-golden.json");
 /// the seed is one whose record replays identically with every pool rotated, which
 /// `every_no_file_fixture_folds_to_its_pinned_hash_with_every_pool_rotated` holds (#7130).
 const HANDICAP_FIXTURE: &str = include_str!("../tests/fixtures/handicap-golden.json");
+
+/// The pinned dungeon-fight record: `RUN_START_FIXTURE_SEED` played by `golden record --start run --core`, one
+/// line (#7332), a seed whose record replays identically with every pool rotated, as the handicap one does.
+const RUN_START_FIXTURE: &str = include_str!("../tests/fixtures/runstart-golden.json");
+
+/// The golden seed `RUN_START_FIXTURE` records.
+#[cfg(test)]
+const RUN_START_FIXTURE_SEED: u32 = 58;
+
+/// The state hash `RUN_START_FIXTURE` ends on.
+pub(crate) const RUN_START_HASH: &str = "8bd8bdd6";
 
 /// The golden seed `HANDICAP_FIXTURE` records: 224 since #7130, whose record replays identically with every
 /// pool rotated, where seed 208's moved with the next card to join a pool in any set. Read by the tests.
@@ -212,6 +226,36 @@ fn check_handicap() -> Result<String, String> {
     check_handicap_text(HANDICAP_FIXTURE, HANDICAP_HASH)
 }
 
+/// `check_handicap_text` for a dungeon-fight record, which it refuses without the run start's marks and handicaps.
+pub(crate) fn check_run_start_text(text: &str, pinned: &str) -> Result<String, String> {
+    let game: Value = serde_json::from_str(text.trim())
+        .map_err(|error| format!("the run-start fixture is not one golden record line: {error}"))?;
+    let seed = game["seed"].as_str().unwrap_or("(no seed)").to_string();
+    if !game["args"]["deckMarks"].is_object() || !game["args"]["handicaps"].is_object() {
+        return Err(format!(
+            "the run-start fixture is not a dungeon fight (no deckMarks and handicaps): seed {seed}"
+        ));
+    }
+    if let Err(mismatch) = replay_game(&seed, &game) {
+        return Err(format!("the run-start fixture diverges: {}", mismatch.report()));
+    }
+    let Some(last) = game["steps"].as_array().and_then(|steps| steps.last()) else {
+        return Err(format!("the run-start fixture has no steps: seed {seed}"));
+    };
+    let folded = last["s"].as_str().unwrap_or_default();
+    if folded != pinned {
+        return Err(format!(
+            "the run-start fixture ends on {folded}, not {pinned}: seed {seed} after {} steps (SURFACE §13.2)",
+            game["steps"].as_array().map_or(0, Vec::len)
+        ));
+    }
+    Ok(folded.to_string())
+}
+
+fn check_run_start() -> Result<String, String> {
+    check_run_start_text(RUN_START_FIXTURE, RUN_START_HASH)
+}
+
 /// Prints one fixture's line (`label: folds to {hash}` or `label: {message}`).
 fn report_fixture(label: &str, outcome: &Result<String, String>) {
     match outcome {
@@ -227,7 +271,8 @@ fn first_failure<'a>(fixtures: &[&'a Result<String, String>]) -> Option<&'a str>
         .find_map(|outcome| outcome.as_ref().err().map(String::as_str))
 }
 
-/// `golden check [--file <path> [--seed K]…]`, `golden record --seeds A..B [--force ids] --out <path>`.
+/// `golden check [--file <path> [--seed K]…]`, `golden record --seeds A..B [--force ids] [--start S]
+/// [--format F] --out <path>`.
 #[derive(clap::Args)]
 pub struct Args {
     #[command(subcommand)]
@@ -236,7 +281,7 @@ pub struct Args {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Fold the hotseat, co-op and handicapped fixtures; with --file, replay a recorded traces file too; exit 1 on a divergence.
+    /// Fold the hotseat, co-op, handicapped and run-start fixtures; with --file, replay a recorded traces file too; exit 1 on a divergence.
     Check(CheckArgs),
     /// Retired with the 240 committed golden games (#2578).
     #[command(hide = true)]
@@ -247,7 +292,7 @@ enum Command {
 
 #[derive(clap::Args)]
 struct CheckArgs {
-    /// The traces to replay, as `golden record` writes them; without it, the hotseat, co-op and handicapped fixtures alone.
+    /// The traces to replay, as `golden record` writes them; without it, the hotseat, co-op, handicapped and run-start fixtures alone.
     #[arg(long, value_name = "PATH")]
     file: Option<PathBuf>,
     /// Replay only this seed (a record's number, as `golden record --seeds` writes it); repeatable; needs --file.
@@ -283,9 +328,46 @@ struct RecordArgs {
     /// Deal the decks from Core cards alone.
     #[arg(long)]
     core: bool,
+    /// Start every game as the gate's `START` does, not plain: run (a dungeon fight's marks and handicaps),
+    /// dealt, last-boards or glitch-boards; its inputs come from the gate's own seed streams (§10.7).
+    #[arg(long, value_name = "START", value_parser = parse_start, conflicts_with_all = ["duos", "radiant"])]
+    start: Option<StartKind>,
+    /// Set every game up in a format (R6369000), its decks dealt from that format's sets: core, classic,
+    /// meditative or stinkyscape.
+    #[arg(long, value_name = "FORMAT", value_parser = parse_format, conflicts_with = "duos")]
+    format: Option<Format>,
     /// The file to write.
     #[arg(long, value_name = "PATH")]
     out: PathBuf,
+}
+
+/// The starts `--start` names, by `StartKind::as_str`.
+const RECORD_STARTS: [StartKind; 4] = [
+    StartKind::Run,
+    StartKind::Dealt,
+    StartKind::LastBoards,
+    StartKind::GlitchBoards,
+];
+
+fn parse_start(text: &str) -> Result<StartKind, String> {
+    RECORD_STARTS
+        .into_iter()
+        .find(|kind| kind.as_str() == text)
+        .ok_or_else(|| {
+            let choices: Vec<&str> = RECORD_STARTS.iter().map(|kind| kind.as_str()).collect();
+            format!("{text:?} is not a start; choose one of {}", choices.join(", "))
+        })
+}
+
+fn parse_format(text: &str) -> Result<Format, String> {
+    Format::ALL
+        .iter()
+        .copied()
+        .find(|format| format.as_str() == text)
+        .ok_or_else(|| {
+            let choices: Vec<&str> = Format::ALL.iter().map(|format| format.as_str()).collect();
+            format!("{text:?} is not a format; choose one of {}", choices.join(", "))
+        })
 }
 
 pub fn run(args: Args) -> Result<()> {
@@ -372,11 +454,13 @@ fn check_reproduce(file: &Path, (index, line): (usize, &str)) -> String {
 
 fn run_check(args: &CheckArgs) -> Result<()> {
     let Some(file) = &args.file else {
-        let (hotseat, duos, handicap) = (check_hotseat(), check_duos(), check_handicap());
+        let (hotseat, duos, handicap, run_start) =
+            (check_hotseat(), check_duos(), check_handicap(), check_run_start());
         report_fixture("hotseat", &hotseat);
         report_fixture("duos", &duos);
         report_fixture("handicap", &handicap);
-        return match first_failure(&[&hotseat, &duos, &handicap]) {
+        report_fixture("run-start", &run_start);
+        return match first_failure(&[&hotseat, &duos, &handicap, &run_start]) {
             Some(message) => bail!("{message}"),
             None => Ok(()),
         };
@@ -459,11 +543,12 @@ fn run_check(args: &CheckArgs) -> Result<()> {
     let fixtures = args
         .seeds
         .is_empty()
-        .then(|| (check_hotseat(), check_duos(), check_handicap()));
-    if let Some((hotseat, duos, handicap)) = &fixtures {
+        .then(|| (check_hotseat(), check_duos(), check_handicap(), check_run_start()));
+    if let Some((hotseat, duos, handicap, run_start)) = &fixtures {
         report_fixture("hotseat", hotseat);
         report_fixture("duos", duos);
         report_fixture("handicap", handicap);
+        report_fixture("run-start", run_start);
     }
     println!(
         "golden check: {} of {games} games replayed identically ({steps} steps), {} diverged",
@@ -477,20 +562,25 @@ fn run_check(args: &CheckArgs) -> Result<()> {
             failures.len()
         );
     }
-    if let Some((hotseat, duos, handicap)) = &fixtures
-        && let Some(message) = first_failure(&[hotseat, duos, handicap])
+    if let Some((hotseat, duos, handicap, run_start)) = &fixtures
+        && let Some(message) = first_failure(&[hotseat, duos, handicap, run_start])
     {
         bail!("{message}");
     }
     Ok(())
 }
 
+#[derive(Debug)]
 pub(crate) struct GameSpec {
     pub(crate) seed: String,
     pub(crate) decks: (Vec<String>, Vec<String>),
     /// R180, R187: the handicapped seat's handicap.
     pub(crate) handicaps: Option<PerPlayerOpt<Handicap>>,
     pub(crate) deck_marks: Option<PerPlayerOpt<Vec<DeckMark>>>,
+    pub(crate) dealt: Option<Vec<PlayerId>>,
+    pub(crate) last_boards: Option<LastBoardInput>,
+    pub(crate) glitch_boards: Option<LastBoardInput>,
+    pub(crate) format: Option<Format>,
     /// The policy's stream (§10.7), apart from the game rng.
     pub(crate) policy: String,
     /// R265: picks which seat answers first while both mulligans are open.
@@ -512,6 +602,10 @@ fn spec_for_seed_from(k: u32, fuzz_pool: &[String], handicap_pool: &[String]) ->
             decks: handicap_decks_for_seed_from(k, seat, &handicap, handicap_pool),
             handicaps: Some(handicaps),
             deck_marks: None,
+            dealt: None,
+            last_boards: None,
+            glitch_boards: None,
+            format: None,
             policy: format!("jackioh-fuzz-handicap-policy-{k}"),
             order: format!("jackioh-fuzz-handicap-policy-order-{k}"),
         });
@@ -522,14 +616,73 @@ fn spec_for_seed_from(k: u32, fuzz_pool: &[String], handicap_pool: &[String]) ->
             decks: decks_for_seed_from(k, fuzz_pool),
             handicaps: None,
             deck_marks: None,
+            dealt: None,
+            last_boards: None,
+            glitch_boards: None,
+            format: None,
             policy: format!("jackioh-fuzz-policy-{k}"),
             order: format!("jackioh-fuzz-policy-order-{k}"),
         });
     }
-    bail!(
+    bail!("{}", not_a_golden_seed(k))
+}
+
+fn not_a_golden_seed(k: u32) -> String {
+    format!(
         "seed {k} is not a golden seed: {PLAIN_FIRST}–{PLAIN_LAST} are fuzz.test.ts's games and \
          {HANDICAP_FIRST}–{HANDICAP_LAST} fuzz-handicap.test.ts's (SURFACE §13.1)"
     )
+}
+
+/// What `--start` and `--format` set a game up with (#7332): the gate's start kind, forced, and a format.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Start {
+    pub(crate) kind: StartKind,
+    pub(crate) format: Option<Format>,
+}
+
+impl Start {
+    pub(crate) fn is_plain(self) -> bool {
+        self.kind == StartKind::Plain && self.format.is_none()
+    }
+}
+
+/// Seed k's game set up as `start` says, from the gate's own `GameSetup` and the given (shipped, R1420) pools;
+/// `forced` is how many cards `--force` puts first, which a Run start sizes its decks to keep whole. A plain
+/// start in no format is `spec_for_seed_from`'s game exactly.
+fn spec_for_start_from(
+    k: u32,
+    start: Start,
+    forced: usize,
+    fuzz_pool: &[String],
+    handicap_pool: &[String],
+) -> Result<GameSpec> {
+    let plain = spec_for_seed_from(k, fuzz_pool, handicap_pool)?;
+    if start.is_plain() {
+        return Ok(plain);
+    }
+    let handicapped = (HANDICAP_FIRST..=HANDICAP_LAST).contains(&k);
+    let setup = GameSetup::pinned(k, handicapped, start.kind, start.format);
+    let decks = setup.decks_from(forced, (fuzz_pool, handicap_pool));
+    if decks.0.is_empty() || decks.1.is_empty() {
+        bail!(
+            "{}: no card to deal a deck from: the format holds none of the pool's sets",
+            plain.seed
+        );
+    }
+    let options = setup.create_options(decks);
+    Ok(GameSpec {
+        seed: options.seed,
+        decks: options.decks,
+        handicaps: options.handicaps,
+        deck_marks: options.deck_marks,
+        dealt: options.dealt,
+        last_boards: options.last_boards,
+        glitch_boards: options.glitch_boards,
+        format: options.format,
+        policy: plain.policy,
+        order: plain.order,
+    })
 }
 
 #[derive(Serialize)]
@@ -550,6 +703,14 @@ struct LineArgs {
     /// R4850000: `deckMarks`; absent for a plain game.
     #[serde(rename = "deckMarks", skip_serializing_if = "Option::is_none")]
     deck_marks: Option<PerPlayerOpt<Vec<DeckMark>>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    dealt: Option<Vec<PlayerId>>,
+    #[serde(rename = "lastBoards", skip_serializing_if = "Option::is_none")]
+    last_boards: Option<LastBoardInput>,
+    #[serde(rename = "glitchBoards", skip_serializing_if = "Option::is_none")]
+    glitch_boards: Option<LastBoardInput>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    format: Option<Format>,
 }
 
 #[derive(Serialize)]
@@ -590,6 +751,10 @@ fn record_game(spec: GameSpec, steer: &[String]) -> Result<GameLine> {
         decks: spec.decks.clone(),
         handicaps: spec.handicaps.clone(),
         deck_marks: spec.deck_marks.clone(),
+        dealt: spec.dealt.clone(),
+        last_boards: spec.last_boards.clone(),
+        glitch_boards: spec.glitch_boards.clone(),
+        format: spec.format,
         ..CreateGameArgs::default()
     };
     let begun = begin_game(&create_game(&args));
@@ -645,6 +810,10 @@ fn record_game(spec: GameSpec, steer: &[String]) -> Result<GameLine> {
             decks: spec.decks,
             handicaps: spec.handicaps,
             deck_marks: spec.deck_marks,
+            dealt: spec.dealt,
+            last_boards: spec.last_boards,
+            glitch_boards: spec.glitch_boards,
+            format: spec.format,
         },
         begin,
         end: Ending {
@@ -795,11 +964,12 @@ fn record_forced(
     forced: &[String],
     steer: &[String],
     radiant: bool,
+    start: Start,
     pools: Option<&(Vec<String>, Vec<String>)>,
 ) -> Result<GameLine> {
     let mut spec = match pools {
-        Some((fuzz, handicap)) => spec_for_seed_from(k, fuzz, handicap)?,
-        None => spec_for_seed(k)?,
+        Some((fuzz, handicap)) => spec_for_start_from(k, start, forced.len(), fuzz, handicap)?,
+        None => spec_for_start_from(k, start, forced.len(), &SHIPPED_FUZZ_POOL, &SHIPPED_HANDICAP_POOL)?,
     };
     for deck in [&mut spec.decks.0, &mut spec.decks.1] {
         if forced.len() > deck.len() {
@@ -833,22 +1003,27 @@ pub(crate) fn record_seeds(
     radiant: bool,
     out: &Path,
 ) -> Result<Recorded> {
-    record_seeds_in(seeds, force, steer, radiant, false, out)
+    record_seeds_with(seeds, force, steer, radiant, false, Start::default(), out)
 }
 
-pub(crate) fn record_seeds_in(
+/// `record_seeds` dealing from Core cards alone when `core`, and set up as `start` says (#7332).
+pub(crate) fn record_seeds_with(
     seeds: &[u32],
     force: &[String],
     steer: &[String],
     radiant: bool,
     core: bool,
+    start: Start,
     out: &Path,
 ) -> Result<Recorded> {
+    if radiant && start.kind != StartKind::Plain {
+        bail!("--radiant pins marks a --start game draws for itself; use one of them (R4850000)");
+    }
     let forced = resolve_force(force)?;
     let pools = core.then(|| (core_only(&SHIPPED_FUZZ_POOL), core_only(&SHIPPED_HANDICAP_POOL)));
     let games: Vec<GameLine> = seeds
         .par_iter()
-        .map(|&k| record_forced(k, &forced, steer, radiant, pools.as_ref()))
+        .map(|&k| record_forced(k, &forced, steer, radiant, start, pools.as_ref()))
         .collect::<Result<Vec<_>>>()?;
     let steps: usize = games.iter().map(|game| game.steps.len()).sum();
 
@@ -899,7 +1074,19 @@ fn run_record(args: &RecordArgs) -> Result<()> {
         .as_deref()
         .context("golden record needs --seeds A..B or --duos")?;
     let seeds = parse_seed_range(range)?;
-    let recorded = record_seeds_in(&seeds, &args.force, &[], args.radiant, args.core, &args.out)?;
+    let start = Start {
+        kind: args.start.unwrap_or_default(),
+        format: args.format,
+    };
+    let recorded = record_seeds_with(
+        &seeds,
+        &args.force,
+        &[],
+        args.radiant,
+        args.core,
+        start,
+        &args.out,
+    )?;
     let forced = if recorded.forced.is_empty() {
         "none".to_string()
     } else {
@@ -943,7 +1130,7 @@ mod tests {
     }
 
     /// #7130: a no-file fixture that answers a pick from a random pool is moved by the next card that joins the
-    /// pool in any set (R380), whatever its decks hold. Folding all three with every pool rotated, as the pool
+    /// pool in any set (R380), whatever its decks hold. Folding all four with every pool rotated, as the pool
     /// probe does, holds them to records that no such card moves, in every pull request.
     #[test]
     fn every_no_file_fixture_folds_to_its_pinned_hash_with_every_pool_rotated() {
@@ -954,6 +1141,7 @@ mod tests {
         assert_eq!(check_hotseat(), Ok(HOTSEAT_HASH.to_string()));
         assert_eq!(check_duos(), Ok(DUOS_HASH.to_string()));
         assert_eq!(check_handicap(), Ok(HANDICAP_HASH.to_string()));
+        assert_eq!(check_run_start(), Ok(RUN_START_HASH.to_string()));
     }
 
     #[test]
@@ -1023,6 +1211,146 @@ mod tests {
         let seed = format!("jackioh-fuzz-handicap-{HANDICAP_FIXTURE_SEED}");
         assert!(error.contains(&seed), "{error}");
         assert!(error.contains("step 3"), "{error}");
+    }
+
+    #[test]
+    fn the_run_start_fixture_replays_and_ends_on_its_pinned_hash() {
+        register_all();
+        assert_eq!(
+            check_run_start_text(RUN_START_FIXTURE, RUN_START_HASH),
+            Ok(RUN_START_HASH.to_string())
+        );
+        assert_eq!(check_run_start(), Ok(RUN_START_HASH.to_string()));
+    }
+
+    #[test]
+    fn a_doctored_run_start_hash_fails_naming_seed_and_both_hashes() {
+        register_all();
+        let error = check_run_start_text(RUN_START_FIXTURE, "00000000").unwrap_err();
+        let seed = format!("seed jackioh-fuzz-{RUN_START_FIXTURE_SEED}");
+        assert!(error.contains(&seed), "{error}");
+        assert!(error.contains(RUN_START_HASH), "{error}");
+        assert!(error.contains("not 00000000"), "{error}");
+    }
+
+    #[test]
+    fn a_run_start_fixture_with_a_doctored_step_hash_fails_naming_the_seed_and_step() {
+        register_all();
+        let mut game: Value = serde_json::from_str(RUN_START_FIXTURE).expect("the fixture");
+        game["steps"][3]["s"] = Value::from("00000000");
+        let error = check_run_start_text(&game.to_string(), RUN_START_HASH).unwrap_err();
+        assert!(
+            error.contains(&format!("jackioh-fuzz-{RUN_START_FIXTURE_SEED}")),
+            "{error}"
+        );
+        assert!(error.contains("step 3"), "{error}");
+        assert!(error.contains("00000000"), "{error}");
+    }
+
+    #[test]
+    fn a_plain_record_is_refused_as_the_run_start_fixture() {
+        register_all();
+        let mut game: Value = serde_json::from_str(RUN_START_FIXTURE).expect("the fixture");
+        game["args"]["deckMarks"] = Value::Null;
+        let error = check_run_start_text(&game.to_string(), RUN_START_HASH).unwrap_err();
+        assert!(error.contains("not a dungeon fight"), "{error}");
+    }
+
+    #[test]
+    fn the_run_start_fixture_is_a_core_only_dungeon_fight_that_ends_short() {
+        let game: Value = serde_json::from_str(RUN_START_FIXTURE).expect("the fixture");
+        let seed = format!("jackioh-fuzz-{RUN_START_FIXTURE_SEED}");
+        assert_eq!(game["seed"].as_str(), Some(seed.as_str()));
+        assert!(game["args"]["handicaps"].is_object() && game["args"]["deckMarks"].is_object());
+        let decks = game["args"]["decks"].as_array().expect("decks");
+        for id in decks.iter().flat_map(|deck| deck.as_array().expect("a deck")) {
+            let id = id.as_str().expect("an id");
+            assert_eq!(CATALOG[id].set, SetName::Core, "{id}");
+        }
+        assert!(game["end"]["reason"].is_string(), "the game ends");
+        assert!(game["steps"].as_array().expect("steps").len() <= 300);
+    }
+
+    #[test]
+    fn a_start_game_keeps_its_seeds_streams_and_adds_only_its_inputs() {
+        register_all();
+        let (fuzz, handicap) = (&*SHIPPED_FUZZ_POOL, &*SHIPPED_HANDICAP_POOL);
+        for k in [3, HANDICAP_FIRST + 4] {
+            let plain = spec_for_seed_from(k, fuzz, handicap).unwrap();
+            let plain_start = spec_for_start_from(k, Start::default(), 0, fuzz, handicap).unwrap();
+            assert_eq!(plain_start.decks, plain.decks);
+            assert_eq!(plain_start.handicaps, plain.handicaps);
+            for kind in [
+                StartKind::Dealt,
+                StartKind::LastBoards,
+                StartKind::GlitchBoards,
+                StartKind::Run,
+            ] {
+                let start = Start { kind, format: None };
+                let spec = spec_for_start_from(k, start, 0, fuzz, handicap).unwrap();
+                assert_eq!(
+                    (&spec.seed, &spec.policy, &spec.order),
+                    (&plain.seed, &plain.policy, &plain.order)
+                );
+                assert_eq!(spec.dealt.is_some(), kind == StartKind::Dealt, "{kind:?}");
+                assert_eq!(
+                    spec.last_boards.is_some(),
+                    kind == StartKind::LastBoards,
+                    "{kind:?}"
+                );
+                assert_eq!(
+                    spec.glitch_boards.is_some(),
+                    kind == StartKind::GlitchBoards,
+                    "{kind:?}"
+                );
+                assert_eq!(spec.deck_marks.is_some(), kind == StartKind::Run, "{kind:?}");
+                if kind != StartKind::Run {
+                    assert_eq!(spec.decks, plain.decks, "{kind:?}");
+                    assert_eq!(spec.handicaps, plain.handicaps, "{kind:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_format_game_deals_from_the_formats_sets_alone_and_a_format_with_no_card_is_refused() {
+        register_all();
+        let core = (core_only(&SHIPPED_FUZZ_POOL), core_only(&SHIPPED_HANDICAP_POOL));
+        let format = |format| Start {
+            kind: StartKind::Plain,
+            format: Some(format),
+        };
+        let spec = spec_for_start_from(
+            5,
+            format(Format::Core),
+            0,
+            &SHIPPED_FUZZ_POOL,
+            &SHIPPED_HANDICAP_POOL,
+        )
+        .unwrap();
+        assert_eq!(spec.format, Some(Format::Core));
+        for id in spec.decks.0.iter().chain(&spec.decks.1) {
+            assert_eq!(CATALOG[id.as_str()].set, SetName::Core, "{id}");
+        }
+        let refused = spec_for_start_from(5, format(Format::Stinkyscape), 0, &core.0, &core.1).unwrap_err();
+        assert!(refused.to_string().contains("no card to deal"), "{refused}");
+    }
+
+    #[test]
+    fn a_start_and_a_format_are_named_by_their_ids_and_a_bad_one_names_the_choices() {
+        assert_eq!(parse_start("last-boards"), Ok(StartKind::LastBoards));
+        assert_eq!(parse_start("run"), Ok(StartKind::Run));
+        assert_eq!(parse_format("core"), Ok(Format::Core));
+        let bad_start = parse_start("plain").unwrap_err();
+        assert!(
+            bad_start.contains("run, dealt, last-boards, glitch-boards"),
+            "{bad_start}"
+        );
+        let bad_format = parse_format("nope").unwrap_err();
+        assert!(
+            bad_format.contains("core, classic, meditative, stinkyscape"),
+            "{bad_format}"
+        );
     }
 
     #[test]

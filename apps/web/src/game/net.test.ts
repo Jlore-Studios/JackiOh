@@ -1613,7 +1613,37 @@ describe("R6914000 1v1 action sent as the socket drops", () => {
   it("R6914000 an ack clears the pending send, so a later drop sets no error", () => {
     const h = connected();
     h.client.send({ type: "endTurn" });
-    h.socket().deliver({ type: "ack", nonce: "n", seq: 1 });
+    const nonce = (h.socket().frames().at(-1)?.action as { nonce: string }).nonce;
+    h.socket().deliver({ type: "ack", nonce, seq: 1 });
+    h.socket().drop(1006);
+    expect(h.client.snapshot().error).toBeNull();
+  });
+
+  it("R6914000 an ack for the first of two rapid sends leaves the second pending, so a drop warns", () => {
+    const h = connected();
+    h.client.send({ type: "endTurn" });
+    h.client.send({ type: "endTurn" });
+    const [first] = h
+      .socket()
+      .frames()
+      .slice(-2)
+      .map((frame) => (frame.action as { nonce: string }).nonce);
+    h.socket().deliver({ type: "ack", nonce: first, seq: 1 });
+    h.socket().drop(1006);
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+    expect(h.client.snapshot().errorCode).toBe("transport");
+  });
+
+  it("R6914000 an ack for the second of two rapid sends clears the pending send, so a drop sets no error", () => {
+    const h = connected();
+    h.client.send({ type: "endTurn" });
+    h.client.send({ type: "endTurn" });
+    const [, second] = h
+      .socket()
+      .frames()
+      .slice(-2)
+      .map((frame) => (frame.action as { nonce: string }).nonce);
+    h.socket().deliver({ type: "ack", nonce: second, seq: 2 });
     h.socket().drop(1006);
     expect(h.client.snapshot().error).toBeNull();
   });
@@ -1678,6 +1708,25 @@ describe("R6914000 1v1 action sent as the socket drops", () => {
     over.client.send({ type: "endTurn" });
     over.socket().drop(MATCH_OVER_CLOSE_CODE, "the match is over");
     expect(over.client.snapshot().error).toBeNull();
+  });
+
+  // docs/implicit-states.md N22: a voided match (4410) and a seat another socket took (4412) end the connection
+  // for good, so an action still unanswered is not reported, and none leaks into a later connection.
+  it("R6914000 R679 R3767000 a voided match's or a taken seat's close leaves no such error", () => {
+    for (const [code, connection] of [
+      [4410, "closed"],
+      [SEAT_TAKEN_CLOSE_CODE, "elsewhere"],
+    ] as const) {
+      const h = connected();
+      h.client.send({ type: "endTurn" });
+      h.socket().drop(code, "gone");
+      expect(h.client.snapshot().connection, String(code)).toBe(connection);
+      expect(h.client.snapshot().error, String(code)).toBeNull();
+      h.client.connect();
+      h.socket().open();
+      h.socket().drop(1006);
+      expect(h.client.snapshot().error, `${String(code)}: nothing pending carried over`).toBeNull();
+    }
   });
 
   it("R6914000 the error does not repeat on a second failed reconnect", () => {

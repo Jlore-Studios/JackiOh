@@ -1186,6 +1186,7 @@ mod tests {
             piece_id: format!("piece-{pieces}"),
             def_id: "stinkyscape-001".to_owned(),
             pieces,
+            fresh: None,
         };
         let launched = |player: PlayerId| GameEvent::StarshipLaunched {
             player,

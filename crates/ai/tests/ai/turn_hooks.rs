@@ -123,7 +123,10 @@ fn r2477000_an_own_mana_well_prices_the_crystal_it_gains() {
     let state = board("ai-hook-well", json!([]), json!([MANA_WELL]), json!([]));
     let (prices, used) = priced(&state);
     close(price_of(&prices, MANA_WELL, false), AI_EVAL.next_turn_mana);
-    assert_eq!(used, 1, "one start-of-turn hook, one node");
+    assert_eq!(
+        used, 3,
+        "one start-of-turn hook, one node; R7391001: two chained firings that repeat"
+    );
 
     let radiant = board(
         "ai-hook-well",
@@ -180,6 +183,8 @@ fn r2477000_an_enemy_face_down_card_is_priced_as_before() {
                 controller,
                 price: 10.0,
                 opponent_turn: 0.0,
+                later: Vec::new(),
+                priced_on: (0, PlayerId::P1),
             })
             .to_vec()
     };
@@ -207,7 +212,10 @@ fn r2477000_a_hand_field_spell_is_priced_by_setting_it_first() {
     let state = board("ai-hook-hand", json!([MANA_WELL]), json!([]), json!([]));
     let (prices, used) = priced(&state);
     close(price_of(&prices, MANA_WELL, false), AI_EVAL.next_turn_mana);
-    assert_eq!(used, 2, "a spawn and a firing");
+    assert_eq!(
+        used, 4,
+        "a spawn and a firing; R7391001: two chained firings that repeat"
+    );
 }
 
 #[test]
@@ -438,7 +446,10 @@ fn r2565000_an_enemy_face_up_field_spell_is_priced_a_face_down_trap_is_not() {
         json!([ACE_IN_THE_HOLE, MANA_WELL]),
     );
     let (prices, used) = priced(&state);
-    assert_eq!(used, 1, "the Field Spell's one hook, and nothing for the trap");
+    assert_eq!(
+        used, 3,
+        "the Field Spell's one hook and two chained firings (R7391001), nothing for the trap"
+    );
     assert_eq!(prices.len(), 1, "{prices:?}");
     assert!(
         price_of(&prices, MANA_WELL, false) > 0.0,
@@ -456,6 +467,8 @@ fn r2565000_an_enemy_face_up_field_spell_is_priced_a_face_down_trap_is_not() {
         controller: HUMAN,
         price: 10.0,
         opponent_turn: 0.0,
+        later: Vec::new(),
+        priced_on: (0, PlayerId::P1),
     }];
     close(eval_with(&state, trap), bare);
 }

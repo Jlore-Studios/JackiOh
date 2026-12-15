@@ -866,9 +866,12 @@ jobs:
           }
           trap run_line EXIT
 
-          # The open issue titled $1, or nothing.
+          # The open issue titled $1, or nothing. Every title lookup here matches only the issues this
+          # step's token opened (`author:app/github-actions`, the login `github-actions[bot]`), so an
+          # issue anyone else opened under the same title is never commented on, closed, retitled or
+          # handed to the night bot (bot/tests/test_alert_issue_author.py holds every lookup to it).
           open_issue() {
-            T=$1 gh issue list --repo "$REPO" --state open --search "in:title \"$1\"" \
+            T=$1 gh issue list --repo "$REPO" --state open --search "in:title \"$1\" author:app/github-actions" \
               --json number,title --jq "map(select(.title == env.T)) | .[0].number // empty"
           }
           open=''
@@ -989,7 +992,7 @@ jobs:
           standing_findings() {
             local work prev number state standing section unhanded target how said body
             work=$(mktemp -d)
-            prev=$(T=$FINDINGS_TITLE gh issue list --repo "$REPO" --state all --search "in:title \"$FINDINGS_TITLE\" sort:created-desc" --limit 10 \
+            prev=$(T=$FINDINGS_TITLE gh issue list --repo "$REPO" --state all --search "in:title \"$FINDINGS_TITLE\" author:app/github-actions sort:created-desc" --limit 10 \
               --json number,title,state --jq 'map(select(.title == env.T)) | sort_by(.number) | last // empty | "\(.number) \(.state | ascii_downcase)"')
             number='' state=''
             [ -z "$prev" ] || read -r number state <<<"$prev"
@@ -1165,7 +1168,7 @@ jobs:
           # (scripts/promote-staging.sh), whose run reports whatever is still red. A lookup that fails
           # proves nothing, so the issue opens as before.
           if [ "$gate" = true ] && [ -z "$open" ]; then
-            fix=$(gh issue list --repo "$REPO" --state closed --search "in:title \"$DAILY_TITLE\" sort:created-desc" --limit 10 \
+            fix=$(gh issue list --repo "$REPO" --state closed --search "in:title \"$DAILY_TITLE\" author:app/github-actions sort:created-desc" --limit 10 \
               --json number,title,closedAt --jq 'map(select(.title == env.TITLE)) | sort_by(.number) | last // empty | "\(.number) \(.closedAt)"' || true)
             if [ -n "$fix" ]; then
               read -r fixed fixed_at <<<"$fix"

@@ -15,8 +15,8 @@ use serde_json::json;
 use crate::api::collection::caller_profile;
 use crate::api::http::{ApiResult, Req, to_json};
 use crate::app::App;
-use crate::config::{RECENT_OPPONENTS_MAX, RECENT_OPPONENTS_SCAN};
-use crate::db::store::ProfileKind;
+use crate::config::{RECENT_OPPONENTS_MAX, RECENT_OPPONENTS_MAX_PAGES, RECENT_OPPONENTS_SCAN};
+use crate::db::store::{ProfileKind, ReplayCursor};
 use crate::social::{iso, profiles_by_id};
 
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
@@ -27,16 +27,13 @@ pub struct RecentOpponent {
     pub played_at: String,
 }
 
-/// `GET /api/friends/recent`: newest first, at most `RECENT_OPPONENTS_MAX`, from the newest
-/// `RECENT_OPPONENTS_SCAN` games. Left out: ranked games (R3732000), the caller, a friend, and anyone a
-/// block stands between.
+/// `GET /api/friends/recent`: newest first, at most `RECENT_OPPONENTS_MAX`, from up to
+/// `RECENT_OPPONENTS_MAX_PAGES` pages of `RECENT_OPPONENTS_SCAN` games. Left out: ranked games (R3732000),
+/// the caller, a friend, and anyone a block stands between.
 pub async fn get_recent(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
 
     let mut tx = app.db.begin(Some(&me)).await?;
-    let games = tx
-        .replays_list_with_modes(&me, RECENT_OPPONENTS_SCAN, None)
-        .await?;
     let friends: BTreeSet<String> = tx
         .friends_of(&me)
         .await?
@@ -44,32 +41,46 @@ pub async fn get_recent(app: &Arc<App>, req: Req) -> ApiResult {
         .map(|row| row.other(&me).to_string())
         .collect();
 
-    // Newest first, one entry per opponent. The block read runs once for the scan's every candidate, since
-    // the cap counts unblocked people: a blocked one must not use up a place.
+    // Newest first, one entry per opponent. A blocked one uses up no place; the next page starts after the
+    // page's last row, ranked or not.
     let mut seen: BTreeSet<String> = BTreeSet::new();
-    let mut candidates: Vec<(String, i64)> = Vec::new();
-    for entry in games.iter().filter(|entry| entry.ranked != Some(true)) {
-        let opponent = if entry.players.0 == me {
-            &entry.players.1
-        } else {
-            &entry.players.0
-        };
-        if opponent.is_empty()
-            || *opponent == me
-            || friends.contains(opponent)
-            || !seen.insert(opponent.clone())
-        {
-            continue;
+    let mut found: Vec<(String, i64)> = Vec::new();
+    let mut before: Option<ReplayCursor> = None;
+    for _ in 0..RECENT_OPPONENTS_MAX_PAGES {
+        let games = tx
+            .replays_list_with_modes(&me, RECENT_OPPONENTS_SCAN, before.take())
+            .await?;
+        let mut candidates: Vec<(String, i64)> = Vec::new();
+        for entry in games.iter().filter(|entry| entry.ranked != Some(true)) {
+            let opponent = if entry.players.0 == me {
+                &entry.players.1
+            } else {
+                &entry.players.0
+            };
+            if opponent.is_empty()
+                || *opponent == me
+                || friends.contains(opponent)
+                || !seen.insert(opponent.clone())
+            {
+                continue;
+            }
+            candidates.push((opponent.clone(), entry.result.ended_at));
         }
-        candidates.push((opponent.clone(), entry.result.ended_at));
+        if !candidates.is_empty() {
+            let candidate_ids: Vec<String> = candidates.iter().map(|(id, _)| id.clone()).collect();
+            let blocked = tx.blocks_with(&me, &candidate_ids).await?;
+            found.extend(candidates.into_iter().filter(|(id, _)| !blocked.contains(id)));
+        }
+        let full_page = i64::try_from(games.len()).is_ok_and(|len| len >= RECENT_OPPONENTS_SCAN);
+        if found.len() >= RECENT_OPPONENTS_MAX || !full_page {
+            break;
+        }
+        before = games.last().map(|last| ReplayCursor {
+            ended_at: last.result.ended_at,
+            id: last.id.clone(),
+        });
     }
-    let candidate_ids: Vec<String> = candidates.iter().map(|(id, _)| id.clone()).collect();
-    let blocked = tx.blocks_with(&me, &candidate_ids).await?;
-    let found: Vec<(String, i64)> = candidates
-        .into_iter()
-        .filter(|(id, _)| !blocked.contains(id))
-        .take(RECENT_OPPONENTS_MAX)
-        .collect();
+    found.truncate(RECENT_OPPONENTS_MAX);
     let ids: Vec<String> = found.iter().map(|(id, _)| id.clone()).collect();
     let profiles = profiles_by_id(&mut tx, &ids).await?;
     tx.commit().await?;

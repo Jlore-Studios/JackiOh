@@ -1,4 +1,4 @@
-//! FvH #112.3 Haywire Module (SPEC §8.14 row 112.3; R62).
+//! FvH #112.3 Haywire Module (SPEC §8.14 row 112.3; R62, R386).
 //! An `end_of_turn` hook (its controller's turn, R62): `damage` to its own hero, as S #43's heal. Fused, it
 //! is the fused card's, its number read off this ingredient.
 

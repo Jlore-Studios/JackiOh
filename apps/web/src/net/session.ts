@@ -1,5 +1,8 @@
 // Rule 7: tokens are not game state; browser storage stays here. Per-tab `sessionStorage` (R632) wins over
-// the M8 fixture in `localStorage` (A6). Pending addresses are non-secret; recovery stays per tab (R193).
+// the M8 fixture in `localStorage` (A6), which no production build reads: each read of it sits behind
+// `import.meta.env.MODE !== "production"`, which Vite folds away there, as apps/admin/src/session.ts does
+// (scripts/check-production-bundle.mjs refuses a bundle that still names it). Pending addresses are
+// non-secret; recovery stays per tab (R193).
 
 import { AUTH_PENDING_ADDRESS_TTL_SECONDS } from "@jackioh/server-config";
 import { clearReadCache } from "./readCache.ts";
@@ -7,7 +10,16 @@ import { getStored, localStorageOrNull, removeStored, sessionStorageOrNull, setS
 
 export const SESSION_STORAGE_KEY = "jackioh.session";
 
+/** e2e/support/config.ts `SESSION_STORAGE_KEY`; read by no production build (R632). */
 export const E2E_SESSION_STORAGE_KEY = "jackioh.e2e.session";
+
+/**
+ * Whether a change to `key` in storage can change the session this build reads: the tab's key, and outside a
+ * production build the end-to-end fixtures' (R632).
+ */
+export function isSessionStorageKey(key: string): boolean {
+  return key === SESSION_STORAGE_KEY || (import.meta.env.MODE !== "production" && key === E2E_SESSION_STORAGE_KEY);
+}
 
 export type Session = {
   accessToken: string;
@@ -60,7 +72,9 @@ export function readSession(): Session | null {
     return older;
   }
 
-  return parse(getStored(E2E_SESSION_STORAGE_KEY, shared));
+  // R632: the end-to-end fixtures' session, outside a production build only.
+  if (import.meta.env.MODE !== "production") return parse(getStored(E2E_SESSION_STORAGE_KEY, shared));
+  return null;
 }
 
 /**
@@ -88,7 +102,7 @@ export function clearSession(): void {
   if (typeof window === "undefined") return;
   removeStored(SESSION_STORAGE_KEY, sessionStorageOrNull());
   removeStored(SESSION_STORAGE_KEY, localStorageOrNull());
-  removeStored(E2E_SESSION_STORAGE_KEY, localStorageOrNull());
+  if (import.meta.env.MODE !== "production") removeStored(E2E_SESSION_STORAGE_KEY, localStorageOrNull());
 }
 
 // Pending addresses (R193): hints that never authenticate; the reset one blocks recovery-link account swaps.

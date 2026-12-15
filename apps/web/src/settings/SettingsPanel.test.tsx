@@ -193,4 +193,78 @@ describe("R6984000 the settings dialog's notice of a switch the device refused t
     expect(screen.queryByTestId("storage-notice-confirmEndTurn")).toBeNull();
     expect(isSettingsUnsaved()).toBe(false);
   });
+
+  // docs/implicit-states.md M20
+  it("R6984000 Try again with storage still refusing keeps the notice and the choice", () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    const before = readSettings().confirmEndTurn;
+    try {
+      render(<SettingsPanel onClose={() => undefined} slots={[]} />);
+      fireEvent.click(screen.getByTestId("setting-confirmEndTurn"));
+      expect(screen.getByTestId("storage-notice-confirmEndTurn")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByTestId("storage-retry-confirmEndTurn"));
+      expect(isSettingsUnsaved()).toBe(true);
+      expect(readSettings().confirmEndTurn).toBe(!before);
+      expect(screen.getByTestId("storage-notice-confirmEndTurn")).toHaveTextContent(
+        "This device could not keep this setting",
+      );
+      expect(localStorage.getItem(SETTINGS_STORAGE_KEY)).toBeNull();
+    } finally {
+      setItem.mockRestore();
+    }
+  });
+
+  // docs/implicit-states.md M21
+  it("R6984000 another tab's write clears the notice, and this tab takes that tab's value", () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    const before = readSettings().confirmEndTurn;
+    try {
+      render(<SettingsPanel onClose={() => undefined} slots={[]} />);
+      fireEvent.click(screen.getByTestId("setting-confirmEndTurn"));
+      expect(screen.getByTestId("storage-notice-confirmEndTurn")).toBeInTheDocument();
+    } finally {
+      setItem.mockRestore();
+    }
+
+    // Another tab kept its own choice under the key: storage holds something else now.
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: SETTINGS_STORAGE_KEY,
+          newValue: JSON.stringify({ ...readSettings(), confirmEndTurn: before }),
+        }),
+      );
+    });
+    expect(isSettingsUnsaved()).toBe(false);
+    expect(readSettings().confirmEndTurn).toBe(before);
+    expect(screen.queryByTestId("storage-notice-confirmEndTurn")).toBeNull();
+  });
+
+  // docs/implicit-states.md M22
+  it("R6984000 the account's copy taken in while the device refuses to keep it shows no notice", async () => {
+    const api = flakyApi();
+    const before = readSettings().confirmEndTurn;
+    api.load.mockImplementation(async () => ({
+      groups: { gameplay: { at: 1_000, values: { confirmEndTurn: !before } } },
+    }) satisfies PlayerSettingsAccountCopy);
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    try {
+      render(<Screen account={ready("p1")} api={api} />);
+      await flush();
+      expect(api.load).toHaveBeenCalledTimes(1);
+      expect(readSettings().confirmEndTurn, "adopted for the page").toBe(!before);
+      expect(isSettingsUnsaved(), "the store knows the device did not keep it").toBe(true);
+      expect(screen.queryByTestId("storage-notice-confirmEndTurn"), "adopting is not the player's flip").toBeNull();
+      expect(api.save).not.toHaveBeenCalled();
+    } finally {
+      setItem.mockRestore();
+    }
+  });
 });

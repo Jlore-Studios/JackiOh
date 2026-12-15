@@ -153,6 +153,8 @@ fn put_in_hand_with(ctx: &mut EffectContext<'_>, mut card: CardInstance, riders:
         crate::draw::add_to_hand_at(ctx, &mut card, riders.at) == crate::draw::AddToHandOutcome::Hand;
     if reaches_hand && let Some(live) = find_instance_mut(&mut *ctx.state, &card.id) {
         apply_cost_riders(live, riders);
+        // R6554000: a given Lucky (R1438) or keyword (R1878003) cancels its opposite in the hand.
+        crate::luck::settle(&mut *ctx.state, &card.id);
     }
     // R1848003: a hand price, for X-cost cards only.
     if reaches_hand
@@ -217,6 +219,8 @@ fn copy_riders(copy: &mut CardInstance, source: &CardInstance) {
 fn exact_riders(copy: &mut CardInstance, source: &CardInstance, priced: bool) {
     copy.buffs = source.buffs;
     copy.granted_keywords = source.granted_keywords.clone();
+    // R6554000: with what they cancelled.
+    copy.given_luck_cancelled = source.given_luck_cancelled.clone();
     copy.vanilla = source.vanilla;
     if !priced {
         copy.cost_mod = source.cost_mod;

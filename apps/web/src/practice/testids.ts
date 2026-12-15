@@ -50,6 +50,8 @@ export const practiceTestid = {
   result: "practice-result",
   /** R1303000: data-earning="pending|paid|refused|unreachable|unearned", and data-reason when refused. role="status". */
   resultEarning: "practice-result-earning",
+  /** R1303000: the Try again beside the unreachable earning line; it re-sends the claim. */
+  resultEarningRetry: "practice-result-earning-retry",
   /** R2379000: a free game the server would not seed earns nothing, and why. role="status". */
   unearned: "practice-unearned",
   /** Same difficulty and deck, fresh seed and seat. */

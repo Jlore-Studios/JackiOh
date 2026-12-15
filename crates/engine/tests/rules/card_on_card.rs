@@ -11,7 +11,9 @@ use super::fixtures::card_on_card::{
 };
 use super::fixtures::card_on_card::{apply, at, destroy, instance, on_field, pass, play, playing, top};
 use super::fixtures::combat::stacker;
-use super::fixtures::harness::{events_of_type, in_hand, json_of, put, put_at, sink_for, slot};
+use super::fixtures::harness::{
+    back_slot, events_of_type, in_hand, json_of, put, put_at, sink_for, unit_slot,
+};
 
 /// A state check with nothing applied, as after any effect.
 fn check(state: &mut GameState) -> Vec<GameEvent> {
@@ -64,7 +66,7 @@ mod r1850001_duo_and_squad {
     #[test]
     fn r1850001_duo_marks_gold_in_both_views_and_makes_it_radiant_at_the_markers_next_turn() {
         let mut state = playing("duo");
-        let target = put_at(&mut state, &cheap().id, slot(P2, Row::Units, 1));
+        let target = put_at(&mut state, &cheap().id, unit_slot(P2, 1));
         let played = play(&state, P1, &duo().id, false, at("units", 2, &target.id));
         assert_eq!(duo_marks(&played.events, true), vec![target.id.clone()]);
         let gold = vec![("duo".to_string(), "gold".to_string())];
@@ -100,7 +102,7 @@ mod r1850001_duo_and_squad {
     #[test]
     fn r1850001_a_marked_card_that_leaves_is_not_made_radiant() {
         let mut state = playing("leaves");
-        let target = put_at(&mut state, &cheap().id, slot(P1, Row::Units, 1));
+        let target = put_at(&mut state, &cheap().id, unit_slot(P1, 1));
         let played = play(&state, P1, &duo().id, false, at("units", 2, &target.id));
         let mut state = played.state;
         let events = destroy(&mut state, &target.id);
@@ -122,16 +124,16 @@ mod r1850001_duo_and_squad {
     #[test]
     fn r1850001_squad_marks_every_permanent_of_yours() {
         let mut state = playing("squad");
-        let unit = put_at(&mut state, &cheap().id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &cheap().id, unit_slot(P1, 1));
         let shining = put(
             &mut state,
             &dear().id,
-            slot(P1, Row::Units, 3),
+            unit_slot(P1, 3),
             json!({ "radiant": true }),
         );
-        let field = put_at(&mut state, &cheap_field().id, slot(P1, Row::Backrow, 1));
-        let trap = put_at(&mut state, &cheap_trap().id, slot(P1, Row::Backrow, 2));
-        let enemy = put_at(&mut state, &cheap().id, slot(P2, Row::Units, 1));
+        let field = put_at(&mut state, &cheap_field().id, back_slot(P1, 1));
+        let trap = put_at(&mut state, &cheap_trap().id, back_slot(P1, 2));
+        let enemy = put_at(&mut state, &cheap().id, unit_slot(P2, 1));
         let played = play(
             &state,
             P1,
@@ -160,9 +162,9 @@ mod r1850001_duo_and_squad {
     #[test]
     fn r1850001_squad_passes_a_dormant_card_by() {
         let mut state = playing("squad-dormant");
-        let asleep = put_at(&mut state, &cheap().id, slot(P1, Row::Units, 1));
+        let asleep = put_at(&mut state, &cheap().id, unit_slot(P1, 1));
         set_dormant(&mut state, &asleep.id, true);
-        let awake = put_at(&mut state, &cheap().id, slot(P1, Row::Units, 3));
+        let awake = put_at(&mut state, &cheap().id, unit_slot(P1, 3));
         let played = play(
             &state,
             P1,
@@ -184,12 +186,12 @@ mod r1850002_exile_auras {
     #[test]
     fn r1850002_the_cap_or_less_is_exiled_not_the_source_or_face_down() {
         let mut state = playing("cap");
-        let mine = put_at(&mut state, &cheap().id, slot(P1, Row::Units, 1));
-        let dear = put_at(&mut state, &dear().id, slot(P1, Row::Units, 3));
-        let field = put_at(&mut state, &cheap_field().id, slot(P1, Row::Backrow, 1));
-        let theirs = put_at(&mut state, &cheap().id, slot(P2, Row::Units, 1));
-        let trap = put_at(&mut state, &cheap_trap().id, slot(P2, Row::Backrow, 1));
-        let source = put_at(&mut state, &cheap_exiler().id, slot(P1, Row::Units, 2));
+        let mine = put_at(&mut state, &cheap().id, unit_slot(P1, 1));
+        let dear = put_at(&mut state, &dear().id, unit_slot(P1, 3));
+        let field = put_at(&mut state, &cheap_field().id, back_slot(P1, 1));
+        let theirs = put_at(&mut state, &cheap().id, unit_slot(P2, 1));
+        let trap = put_at(&mut state, &cheap_trap().id, back_slot(P2, 1));
+        let source = put_at(&mut state, &cheap_exiler().id, unit_slot(P1, 2));
         let events = check(&mut state);
         // R68's board order: the active player's Units, backrow, then the opponent's.
         assert_eq!(
@@ -208,13 +210,13 @@ mod r1850002_exile_auras {
     #[test]
     fn r1850002_the_radiant_face_exiles_the_enemys_alone() {
         let mut state = playing("radiant");
-        let mine = put_at(&mut state, &cheap().id, slot(P1, Row::Units, 1));
-        let theirs = put_at(&mut state, &cheap().id, slot(P2, Row::Units, 1));
-        let field = put_at(&mut state, &cheap_field().id, slot(P2, Row::Backrow, 1));
+        let mine = put_at(&mut state, &cheap().id, unit_slot(P1, 1));
+        let theirs = put_at(&mut state, &cheap().id, unit_slot(P2, 1));
+        let field = put_at(&mut state, &cheap_field().id, back_slot(P2, 1));
         put(
             &mut state,
             &cheap_exiler().id,
-            slot(P1, Row::Units, 2),
+            unit_slot(P1, 2),
             json!({ "radiant": true }),
         );
         let events = check(&mut state);
@@ -225,7 +227,7 @@ mod r1850002_exile_auras {
     #[test]
     fn r1850002_a_later_arrival_is_exiled() {
         let mut state = playing("later");
-        put_at(&mut state, &cheap_exiler().id, slot(P1, Row::Units, 2));
+        put_at(&mut state, &cheap_exiler().id, unit_slot(P1, 2));
         check(&mut state);
         let before = state.players.p2.hero.health;
         let played = play(
@@ -254,12 +256,12 @@ mod r1850002_exile_auras {
     #[test]
     fn r1850002_a_tag_aura_spares_its_tags() {
         let mut state = playing("tags");
-        let mine = put_at(&mut state, &human().id, slot(P1, Row::Units, 1));
-        let other = put_at(&mut state, &cheap().id, slot(P1, Row::Units, 3));
-        let field = put_at(&mut state, &cheap_field().id, slot(P1, Row::Backrow, 1));
-        let theirs = put_at(&mut state, &human().id, slot(P2, Row::Units, 1));
-        let dear = put_at(&mut state, &dear().id, slot(P2, Row::Units, 2));
-        put_at(&mut state, &tag_exiler().id, slot(P1, Row::Units, 2));
+        let mine = put_at(&mut state, &human().id, unit_slot(P1, 1));
+        let other = put_at(&mut state, &cheap().id, unit_slot(P1, 3));
+        let field = put_at(&mut state, &cheap_field().id, back_slot(P1, 1));
+        let theirs = put_at(&mut state, &human().id, unit_slot(P2, 1));
+        let dear = put_at(&mut state, &dear().id, unit_slot(P2, 2));
+        put_at(&mut state, &tag_exiler().id, unit_slot(P1, 2));
         let events = check(&mut state);
         assert_eq!(exiled(&events), vec![other.id.clone(), dear.id.clone()]);
         // Its scope is Units: a Field Spell is none.
@@ -271,16 +273,16 @@ mod r1850002_exile_auras {
     #[test]
     fn r1850002_a_keyword_the_aura_spares_keeps_its_card() {
         let mut state = playing("keywords");
-        let piece = put_at(&mut state, &cheap().id, slot(P1, Row::Units, 1));
-        let ship = put_at(&mut state, &cheap().id, slot(P2, Row::Units, 1));
-        let other = put_at(&mut state, &cheap().id, slot(P2, Row::Units, 2));
+        let piece = put_at(&mut state, &cheap().id, unit_slot(P1, 1));
+        let ship = put_at(&mut state, &cheap().id, unit_slot(P2, 1));
+        let other = put_at(&mut state, &cheap().id, unit_slot(P2, 2));
         for (id, keyword) in [(&piece.id, Keyword::StarshipPiece), (&ship.id, Keyword::Starship)] {
             find_instance_mut(&mut state, id)
                 .expect("on the field")
                 .granted_keywords
                 .push(keyword);
         }
-        put_at(&mut state, &tag_exiler().id, slot(P1, Row::Units, 2));
+        put_at(&mut state, &tag_exiler().id, unit_slot(P1, 2));
         // Scornboi's Starship Piece and Starship through the layers: a granted one spares too.
         assert_eq!(exiled(&check(&mut state)), vec![other.id.clone()]);
         for id in [&piece.id, &ship.id] {
@@ -291,14 +293,14 @@ mod r1850002_exile_auras {
     #[test]
     fn r1850002_the_aura_ends_with_its_card() {
         let mut state = playing("ends");
-        let source = put_at(&mut state, &cheap_exiler().id, slot(P1, Row::Units, 2));
+        let source = put_at(&mut state, &cheap_exiler().id, unit_slot(P1, 2));
         destroy(&mut state, &source.id);
-        let after = put_at(&mut state, &cheap().id, slot(P1, Row::Units, 1));
+        let after = put_at(&mut state, &cheap().id, unit_slot(P1, 1));
         assert!(exiled(&check(&mut state)).is_empty());
         assert!(on_field(&state, &after.id));
 
         // A Vanilla takes its text and aura (§6.3).
-        let quiet = put_at(&mut state, &cheap_exiler().id, slot(P1, Row::Units, 3));
+        let quiet = put_at(&mut state, &cheap_exiler().id, unit_slot(P1, 3));
         assert_eq!(exiled(&check(&mut state)), vec![after.id.clone()]);
         apply(
             &mut state,
@@ -306,7 +308,7 @@ mod r1850002_exile_auras {
             P1,
             effects::vanilla(json_as(json!({ "target": instance(&quiet.id) }))),
         );
-        let later = put_at(&mut state, &cheap().id, slot(P1, Row::Units, 1));
+        let later = put_at(&mut state, &cheap().id, unit_slot(P1, 1));
         assert!(exiled(&check(&mut state)).is_empty());
         assert!(on_field(&state, &later.id));
     }
@@ -314,10 +316,10 @@ mod r1850002_exile_auras {
     #[test]
     fn r1850002_a_dormant_cards_aura_is_off_and_reaches_no_dormant_card() {
         let mut state = playing("dormant");
-        let asleep = put_at(&mut state, &cheap().id, slot(P1, Row::Units, 1));
+        let asleep = put_at(&mut state, &cheap().id, unit_slot(P1, 1));
         set_dormant(&mut state, &asleep.id, true);
-        let theirs = put_at(&mut state, &cheap().id, slot(P2, Row::Units, 1));
-        let source = put_at(&mut state, &cheap_exiler().id, slot(P1, Row::Units, 2));
+        let theirs = put_at(&mut state, &cheap().id, unit_slot(P2, 1));
+        let source = put_at(&mut state, &cheap_exiler().id, unit_slot(P1, 2));
         set_dormant(&mut state, &source.id, true);
         assert!(exiled(&check(&mut state)).is_empty());
         // Awake, its aura passes the Dormant card by, as every walk does.
@@ -331,10 +333,10 @@ mod r1850002_exile_auras {
     #[test]
     fn r1850002_a_source_exiles_all_it_reaches_before_the_walk_comes_to_the_next() {
         let mut state = playing("walk");
-        let exiler = put_at(&mut state, &cheap_exiler().id, slot(P1, Row::Units, 1));
-        put_at(&mut state, &tag_exiler().id, slot(P1, Row::Units, 2));
-        let first = put_at(&mut state, &cheap().id, slot(P2, Row::Units, 1));
-        let second = put_at(&mut state, &cheap().id, slot(P2, Row::Units, 2));
+        let exiler = put_at(&mut state, &cheap_exiler().id, unit_slot(P1, 1));
+        put_at(&mut state, &tag_exiler().id, unit_slot(P1, 2));
+        let first = put_at(&mut state, &cheap().id, unit_slot(P2, 1));
+        let second = put_at(&mut state, &cheap().id, unit_slot(P2, 2));
         assert_eq!(
             exiled(&check(&mut state)),
             vec![first.id.clone(), second.id.clone(), exiler.id.clone()]
@@ -353,7 +355,7 @@ mod r1850003_hold_beneath {
     }
 
     fn ticketed(state: &mut GameState, held: &str) -> (String, Vec<GameEvent>) {
-        let holder = put_at(state, &ticket().id, slot(P1, Row::Backrow, 1));
+        let holder = put_at(state, &ticket().id, back_slot(P1, 1));
         let events = apply(
             state,
             Some(&holder.id),
@@ -366,7 +368,7 @@ mod r1850003_hold_beneath {
     #[test]
     fn r1850003_returns_to_its_controller_when_the_holder_dies() {
         let mut state = playing("dies");
-        let held = put_at(&mut state, &crier().id, slot(P2, Row::Units, 2));
+        let held = put_at(&mut state, &crier().id, unit_slot(P2, 2));
         if let Some(live) = find_instance_mut(&mut state, &held.id) {
             live.buffs = AttackHealth { attack: 1, health: 1 };
         }
@@ -396,7 +398,7 @@ mod r1850003_hold_beneath {
     #[test]
     fn r1850003_a_bounced_or_exiled_holder_releases() {
         let mut state = playing("bounced");
-        let held = put_at(&mut state, &cheap().id, slot(P2, Row::Units, 1));
+        let held = put_at(&mut state, &cheap().id, unit_slot(P2, 1));
         let (holder, _) = ticketed(&mut state, &held.id);
         assert!(!on_field(&state, &held.id));
         apply(
@@ -408,7 +410,7 @@ mod r1850003_hold_beneath {
         assert_eq!(top(&state, P2, 1).map(|card| card.id), Some(held.id.clone()));
 
         let mut state = playing("exiled");
-        let held = put_at(&mut state, &cheap().id, slot(P2, Row::Units, 1));
+        let held = put_at(&mut state, &cheap().id, unit_slot(P2, 1));
         let (holder, _) = ticketed(&mut state, &held.id);
         let events = apply(
             &mut state,
@@ -423,7 +425,7 @@ mod r1850003_hold_beneath {
     fn r1850003_a_new_holder_summons_it_for_its_controller() {
         // Base: the Sack and its contents are the enemy's.
         let mut state = playing("sack");
-        let held = put_at(&mut state, &dear().id, slot(P2, Row::Units, 2));
+        let held = put_at(&mut state, &dear().id, unit_slot(P2, 2));
         let played = play(
             &state,
             P1,
@@ -452,7 +454,7 @@ mod r1850003_hold_beneath {
 
         // Radiant: the Sack and its contents are yours; its owner stays.
         let mut state = playing("sack-radiant");
-        let held = put_at(&mut state, &dear().id, slot(P2, Row::Units, 2));
+        let held = put_at(&mut state, &dear().id, unit_slot(P2, 2));
         let played = play(
             &state,
             P1,
@@ -471,7 +473,7 @@ mod r1850003_hold_beneath {
     #[test]
     fn r1850003_a_holder_beneath_a_stack_or_dormant_still_holds() {
         let mut state = playing("covered");
-        let held = put_at(&mut state, &dear().id, slot(P2, Row::Units, 2));
+        let held = put_at(&mut state, &dear().id, unit_slot(P2, 2));
         let played = play(
             &state,
             P1,
@@ -486,7 +488,7 @@ mod r1850003_hold_beneath {
         assert!(place_on_field(
             &mut state,
             &mut cover,
-            slot(P2, Row::Units, 1),
+            unit_slot(P2, 1),
             json_as(json!({ "stack": true }))
         ));
         assert!(summoned(&check(&mut state)).is_empty());
@@ -506,10 +508,10 @@ mod r1850003_hold_beneath {
     #[test]
     fn r1850003_with_no_room_it_is_exiled() {
         let mut state = playing("no-room");
-        let held = put_at(&mut state, &cheap().id, slot(P2, Row::Units, 1));
+        let held = put_at(&mut state, &cheap().id, unit_slot(P2, 1));
         let (holder, _) = ticketed(&mut state, &held.id);
         for lane in 1..=5 {
-            put_at(&mut state, &dear().id, slot(P2, Row::Units, lane));
+            put_at(&mut state, &dear().id, unit_slot(P2, lane));
         }
         let events = destroy(&mut state, &holder);
         assert!(summoned(&events).is_empty());
@@ -540,7 +542,7 @@ mod r1850003_hold_beneath {
     #[test]
     fn r1850003_held_reads_as_where_the_card_and_its_holder_are_now() {
         let mut state = playing("held-view");
-        let held = put_at(&mut state, &cheap().id, slot(P2, Row::Units, 1));
+        let held = put_at(&mut state, &cheap().id, unit_slot(P2, 1));
         let (holder, mut events) = ticketed(&mut state, &held.id);
         for viewer in [P1, P2] {
             let seen = held_seen(&state, events.clone(), viewer);
@@ -584,7 +586,7 @@ mod r1850003_hold_beneath {
     fn r1850003_a_held_card_reads_to_both_seats_held_and_released() {
         // I6: a held card is in no pile but went face-up: `held` naming it hides nothing.
         let mut state = playing("held-i6");
-        let held = put_at(&mut state, &crier().id, slot(P2, Row::Units, 2));
+        let held = put_at(&mut state, &crier().id, unit_slot(P2, 2));
         let played = play(&state, P1, &ticket().id, false, at("backrow", 1, &held.id));
         let mut state = played.state;
         assert_eq!(state.held.as_ref().map(Vec::len), Some(1));
@@ -616,7 +618,7 @@ mod r1850003_hold_beneath {
                 .collect()
         };
         let mut state = playing("hidden-nerfs");
-        let held = put_at(&mut state, &cheap().id, slot(P2, Row::Units, 1));
+        let held = put_at(&mut state, &cheap().id, unit_slot(P2, 1));
         if let Some(live) = find_instance_mut(&mut state, &held.id) {
             live.hidden_nerfs = Some(HIDDEN_NERFS);
         }
@@ -632,7 +634,7 @@ mod r1850003_hold_beneath {
     fn r1850003_a_rollback_moves_a_held_card_back_and_it_is_held_no_longer() {
         // R419: the snapshot's card returns to its zone from wherever, beneath its holder too.
         let mut state = playing("rollback");
-        let held = put_at(&mut state, &cheap().id, slot(P2, Row::Units, 1));
+        let held = put_at(&mut state, &cheap().id, unit_slot(P2, 1));
         state.board_history = None;
         subsystems::board_history::record_board_snapshot(&mut state);
         let (holder, _) = ticketed(&mut state, &held.id);
@@ -659,7 +661,7 @@ mod r1850003_hold_beneath {
     #[test]
     fn r1850003_a_held_token_ceases_to_exist() {
         let mut state = playing("token");
-        let held = put_at(&mut state, &token().id, slot(P2, Row::Units, 1));
+        let held = put_at(&mut state, &token().id, unit_slot(P2, 1));
         let (holder, events) = ticketed(&mut state, &held.id);
         assert_eq!(events_of_type(&events, GameEventType::Held).len(), 1);
         assert_eq!(state.held, None);
@@ -668,7 +670,7 @@ mod r1850003_hold_beneath {
 
         // Face-down cards are never held: nothing hidden goes beneath.
         let mut state = playing("face-down");
-        let trap = put_at(&mut state, &cheap_trap().id, slot(P2, Row::Backrow, 1));
+        let trap = put_at(&mut state, &cheap_trap().id, back_slot(P2, 1));
         let (_, events) = ticketed(&mut state, &trap.id);
         assert!(events_of_type(&events, GameEventType::Held).is_empty());
         assert!(on_field(&state, &trap.id));
@@ -680,9 +682,9 @@ mod r1850003_hold_beneath {
     fn r1850003_a_card_whose_holder_found_no_zone_comes_back_at_once() {
         let mut state = playing("no-sack-zone");
         for lane in 1..=5 {
-            put_at(&mut state, &dear().id, slot(P1, Row::Units, lane));
+            put_at(&mut state, &dear().id, unit_slot(P1, lane));
         }
-        let held = put_at(&mut state, &cheap().id, slot(P2, Row::Units, 1));
+        let held = put_at(&mut state, &cheap().id, unit_slot(P2, 1));
         let played = play(
             &state,
             P1,
@@ -708,7 +710,7 @@ mod r1850003_hold_beneath {
     #[test]
     fn r1850003_a_card_back_for_the_seat_not_on_turn_names_no_creator() {
         let mut state = playing("creator");
-        let held = put_at(&mut state, &cheap().id, slot(P2, Row::Units, 1));
+        let held = put_at(&mut state, &cheap().id, unit_slot(P2, 1));
         let (holder, _) = ticketed(&mut state, &held.id);
         assert_eq!(state.active, P1);
         let events = destroy(&mut state, &holder);
@@ -726,7 +728,7 @@ mod r1865000_set_aside_from_hand {
     use super::*;
 
     fn holder(state: &mut GameState, lane: i32) -> CardInstance {
-        put_at(state, &ticket().id, slot(P1, Row::Backrow, lane))
+        put_at(state, &ticket().id, back_slot(P1, lane))
     }
 
     fn in_p1_hand(state: &mut GameState, def_id: &str) -> CardInstance {
@@ -890,7 +892,7 @@ mod r1865000_set_aside_from_hand {
     fn r1865000_nothing_is_set_aside_off_a_hand_or_by_a_holder_off_the_field() {
         let mut state = playing("off-hand");
         let keeper = holder(&mut state, 1);
-        let unit = put_at(&mut state, &cheap().id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &cheap().id, unit_slot(P1, 1));
         let events = set_aside(&mut state, &keeper.id, &unit.id);
         assert!(on_field(&state, &unit.id), "a card on the field is no hand card");
         assert_eq!(state.held, None);
@@ -969,7 +971,7 @@ mod r1850004_cast_for_yourself {
         put(
             &mut state,
             &wormhole().id,
-            slot(P2, Row::Backrow, 1),
+            back_slot(P2, 1),
             json!({ "radiant": radiant }),
         );
         state
@@ -996,9 +998,9 @@ mod r1850004_cast_for_yourself {
     #[test]
     fn r1850004_r5710000_countered_and_cast_by_the_traps_owner_on_their_side_drawn_at_random() {
         let mut state = guarded("cast", false);
-        let mine = put_at(&mut state, &cheap().id, slot(P1, Row::Units, 1));
-        let first = put_at(&mut state, &dear().id, slot(P2, Row::Units, 1));
-        let second = put_at(&mut state, &cheap().id, slot(P2, Row::Units, 2));
+        let mine = put_at(&mut state, &cheap().id, unit_slot(P1, 1));
+        let first = put_at(&mut state, &dear().id, unit_slot(P2, 1));
+        let second = put_at(&mut state, &cheap().id, unit_slot(P2, 2));
         let played = boost_on(&state, &mine.id);
         assert_eq!(events_of_type(&played.events, GameEventType::TrapFired).len(), 1);
         assert_eq!(events_of_type(&played.events, GameEventType::Countered).len(), 1);
@@ -1028,7 +1030,7 @@ mod r1850004_cast_for_yourself {
     #[test]
     fn r1850004_an_enemy_target_or_none_does_not_fire_it() {
         let mut state = guarded("enemy", false);
-        let theirs = put_at(&mut state, &cheap().id, slot(P2, Row::Units, 1));
+        let theirs = put_at(&mut state, &cheap().id, unit_slot(P2, 1));
         let played = boost_on(&state, &theirs.id);
         assert!(events_of_type(&played.events, GameEventType::TrapFired).is_empty());
         assert_eq!(
@@ -1047,8 +1049,8 @@ mod r1850004_cast_for_yourself {
     #[test]
     fn r1850004_r5710000_the_radiant_face_casts_it_radiant() {
         let mut state = guarded("radiant", true);
-        let mine = put_at(&mut state, &cheap().id, slot(P1, Row::Units, 1));
-        let theirs = put_at(&mut state, &dear().id, slot(P2, Row::Units, 1));
+        let mine = put_at(&mut state, &cheap().id, unit_slot(P1, 1));
+        let theirs = put_at(&mut state, &dear().id, unit_slot(P2, 1));
         let answered = boost_on(&state, &mine.id);
         assert_eq!(answered.state.pending, None);
         assert_eq!(
@@ -1064,7 +1066,7 @@ mod r1850004_cast_for_yourself {
     #[test]
     fn r1850004_no_own_side_target_passes_the_pick() {
         let mut state = guarded("none", false);
-        let mine = put_at(&mut state, &cheap().id, slot(P1, Row::Units, 1));
+        let mine = put_at(&mut state, &cheap().id, unit_slot(P1, 1));
         let played = boost_on(&state, &mine.id);
         assert_eq!(events_of_type(&played.events, GameEventType::TrapFired).len(), 1);
         // p2 has no Unit: the declaration passes; the Spell resolves into nothing.
@@ -1103,7 +1105,7 @@ mod r1850005_radiant_at_n_keywords {
     #[test]
     fn r1850005_n_keywords_make_it_radiant_once() {
         let mut state = playing("rod");
-        let card = put_at(&mut state, &rod().id, slot(P1, Row::Units, 1));
+        let card = put_at(&mut state, &rod().id, unit_slot(P1, 1));
         assert!(events_of_type(&check(&mut state), GameEventType::RadiantSet).is_empty());
         // A kind it has counts once.
         grant(&mut state, &card.id, json!({ "kind": "Taunt" }));
@@ -1118,7 +1120,7 @@ mod r1850005_radiant_at_n_keywords {
     #[test]
     fn r1850005_a_dormant_card_is_not_made_radiant_until_it_awakens() {
         let mut state = playing("rod-dormant");
-        let card = put_at(&mut state, &rod().id, slot(P1, Row::Units, 1));
+        let card = put_at(&mut state, &rod().id, unit_slot(P1, 1));
         set_dormant(&mut state, &card.id, true);
         find_instance_mut(&mut state, &card.id)
             .expect("the rod")
@@ -1137,7 +1139,7 @@ mod r1850005_radiant_at_n_keywords {
     #[test]
     fn r1850005_a_field_spell_counts_its_keywords() {
         let mut state = playing("rod-field");
-        let card = put_at(&mut state, &rod_field().id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &rod_field().id, back_slot(P1, 1));
         check(&mut state);
         assert!(!find_instance(&state, &card.id).expect("the rod").radiant);
         // Immutable, it takes no other card's keyword (R5113000): it gives itself this one.
@@ -1158,7 +1160,7 @@ mod r1850005_radiant_at_n_keywords {
     #[test]
     fn r1850005_raising_a_card_is_a_change_the_state_check_starts_over_after() {
         let mut state = playing("rod-step");
-        let card = put_at(&mut state, &rod().id, slot(P1, Row::Units, 1));
+        let card = put_at(&mut state, &rod().id, unit_slot(P1, 1));
         find_instance_mut(&mut state, &card.id)
             .expect("the rod")
             .granted_keywords

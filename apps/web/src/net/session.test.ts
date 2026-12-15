@@ -7,6 +7,7 @@ import {
   E2E_SESSION_STORAGE_KEY,
   SESSION_STORAGE_KEY,
   clearSession,
+  isSessionStorageKey,
   readSession,
   writeSession,
   type Session,
@@ -31,6 +32,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 describe("R632 a session belongs to its tab", () => {
@@ -68,6 +70,40 @@ describe("R632 a session belongs to its tab", () => {
 
     expect(readSession()).toEqual(TAB);
     expect(JSON.parse(tabRaw() ?? "null")).toEqual(TAB);
+  });
+
+  // `build:e2e` and the component specs are `development`, the unit tests `test`; `build` and `build:staging` are
+  // `production`, where Vite folds each MODE test away (scripts/check-production-bundle.mjs holds the bundle to it).
+  it("R632 reads the end-to-end fixtures' session in development and test builds only", () => {
+    for (const mode of ["development", "test"]) {
+      vi.stubEnv("MODE", mode);
+      window.localStorage.setItem(E2E_SESSION_STORAGE_KEY, JSON.stringify(FIXTURE));
+      expect(readSession(), mode).toEqual(FIXTURE);
+      expect(isSessionStorageKey(E2E_SESSION_STORAGE_KEY), mode).toBe(true);
+      clearSession();
+      expect(sharedRaw(E2E_SESSION_STORAGE_KEY), mode).toBeNull();
+    }
+  });
+
+  it("R632 a production build reads no end-to-end fixtures' session, re-reads on no change to it, and leaves it in place", () => {
+    vi.stubEnv("MODE", "production");
+    window.localStorage.setItem(E2E_SESSION_STORAGE_KEY, JSON.stringify(FIXTURE));
+
+    expect(readSession()).toBeNull();
+    expect(isSessionStorageKey(E2E_SESSION_STORAGE_KEY)).toBe(false);
+    expect(isSessionStorageKey(SESSION_STORAGE_KEY)).toBe(true);
+    expect(isSessionStorageKey("jackioh.other")).toBe(false);
+
+    // The tab's own session and an older build's copy are read as before.
+    window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(OLDER));
+    expect(readSession()).toEqual(OLDER);
+    writeSession(TAB);
+    expect(readSession()).toEqual(TAB);
+
+    clearSession();
+    expect(tabRaw()).toBeNull();
+    expect(readSession()).toBeNull();
+    expect(JSON.parse(sharedRaw(E2E_SESSION_STORAGE_KEY) ?? "null")).toEqual(FIXTURE);
   });
 
   it("R632 still reads the end-to-end fixtures' session from localStorage when the tab has none", () => {
@@ -218,5 +254,32 @@ describe("R6985000 a session the device could not keep", () => {
     vi.restoreAllMocks();
     clearSession();
     expect(readSession()).toBeNull();
+  });
+
+  // docs/implicit-states.md W14 (unspecified, named for a person): R6985000 removes an older session from the
+  // tab's storage, not the copy an older build left in localStorage, which a reload moves in again (W3).
+  it("R6985000 a refused write leaves an older build's shared copy, which a reload reads again", async () => {
+    window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(OLDER));
+    refuse();
+    expect(writeSession(TAB)).toBe(false);
+    expect(readSession(), "the page holds the refused session").toEqual(TAB);
+    vi.restoreAllMocks();
+    expect(sharedRaw(SESSION_STORAGE_KEY)).not.toBeNull();
+
+    // A reload: a fresh module, with no session held in memory.
+    vi.resetModules();
+    const reloaded = await import("./session.ts");
+    expect(reloaded.readSession()).toEqual(OLDER);
+  });
+
+  // docs/implicit-states.md W15: the held session is read before the end-to-end fixtures' (R632 reads those
+  // only when the tab has no session of its own), which stay.
+  it("R6985000 a refused session is read before the end-to-end fixtures' session, which stays", () => {
+    window.localStorage.setItem(E2E_SESSION_STORAGE_KEY, JSON.stringify(FIXTURE));
+    refuse();
+    expect(writeSession(TAB)).toBe(false);
+    vi.restoreAllMocks();
+    expect(readSession()).toEqual(TAB);
+    expect(sharedRaw(E2E_SESSION_STORAGE_KEY)).not.toBeNull();
   });
 });

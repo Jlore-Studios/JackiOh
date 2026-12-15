@@ -63,7 +63,28 @@ fn fuzz_json_duos_wave_is_one_object_with_the_queues_fields() {
     // (`duos_fuzz.rs` pins seeds 1, 2 and 4, and seed 3 as people), so a pull request plays every
     // team-B setup through the shipped binary. The dealt-seats dimension (16 seeds) stays with the
     // queue slice and the daily run.
-    play(&["--duos"], 4);
+    let report = play(&["--duos"], 4);
+    // #7331: a failure carries its stage, step, turn and the step's trace, as the 1v1 waves' do.
+    for failure in report["failures"].as_array().expect("failures is a list") {
+        assert!(
+            failure["stage"].as_str().is_some_and(|s| !s.is_empty()),
+            "{failure}"
+        );
+        if failure["message"]
+            .as_str()
+            .is_some_and(|m| m.starts_with("panic: "))
+        {
+            continue;
+        }
+        assert!(failure["step"].is_u64(), "failure without a `step`: {failure}");
+        assert!(failure["turn"].is_i64(), "failure without a `turn`: {failure}");
+        let trace = &failure["trace"];
+        assert!(
+            trace["label"].as_str().is_some_and(|s| !s.is_empty()),
+            "failure without a trace `label`: {failure}"
+        );
+        assert!(trace["events"].is_array(), "trace without `events`: {failure}");
+    }
 }
 
 #[test]
@@ -73,6 +94,8 @@ fn fuzz_json_stalled_wave_names_the_seed_and_exits_1() {
             .args(["fuzz", "--from", "1", "--seeds", "20", "--json"])
             .env("JACKIOH_SEED_STALL_BOUND_SECS", "0")
             .env("JACKIOH_SEED_HEARTBEAT_SECS", "0.01")
+            // Two threads whatever the host's cores, so most of the 20 seeds have not started at the stall.
+            .env("RAYON_NUM_THREADS", "2")
             .output()
             .expect("jackioh runs");
         assert_eq!(output.status.code(), Some(1), "a stalled wave exits 1");
@@ -81,21 +104,47 @@ fn fuzz_json_stalled_wave_names_the_seed_and_exits_1() {
         serde_json::from_str::<Value>(&out)
             .unwrap_or_else(|e| panic!("stdout is not one JSON object ({e}):\n{out}\nstderr:\n{err}"))
     };
-    let first = stalled();
-    let second = stalled();
-    for report in [&first, &second] {
+    // #7192: only the seeds running past the bound are stalls; the ones the stall stopped short of it are
+    // `notRun`, neither passed nor failed, so the queue's judge never replays a healthy seed on the base.
+    for report in [stalled(), stalled()] {
         assert_eq!(report["from"], 1, "{report}");
         assert_eq!(report["ran"], 20, "{report}");
         let failures = report["failures"].as_array().expect("failures is a list");
-        assert_eq!(failures.len(), 20, "no game finished before the stall:\n{report}");
-        assert_eq!(report["passed"], 0, "{report}");
+        assert!(
+            !failures.is_empty(),
+            "the seeds past the bound are stalls:\n{report}"
+        );
+        let not_run: Vec<u64> = report["notRun"]
+            .as_array()
+            .expect("the seeds the stall stopped are listed")
+            .iter()
+            .map(|seed| seed.as_u64().expect("a seed"))
+            .collect();
+        assert!(
+            !not_run.is_empty(),
+            "20 seeds outnumber the wave's threads:\n{report}"
+        );
+        let passed = report["passed"].as_u64().expect("a count");
+        assert_eq!(
+            failures.len() as u64 + not_run.len() as u64 + passed,
+            20,
+            "every seed is a stall, not run or passed:\n{report}"
+        );
         for failure in failures {
-            assert!(failure["seed"].is_u64(), "{failure}");
+            let seed = failure["seed"].as_u64().expect("a seed");
+            assert!(
+                !not_run.contains(&seed),
+                "seed {seed} is both a stall and not run:\n{report}"
+            );
             assert!(
                 failure["message"]
                     .as_str()
                     .is_some_and(|message| message.contains("SEED_STALL_BOUND_SECS")),
                 "{failure}"
+            );
+            assert_eq!(
+                failure["signature"], failures[0]["signature"],
+                "one stall signature:\n{report}"
             );
             assert!(
                 failure["signature"]
@@ -105,5 +154,4 @@ fn fuzz_json_stalled_wave_names_the_seed_and_exits_1() {
             );
         }
     }
-    assert_eq!(first["failures"], second["failures"]);
 }

@@ -75,6 +75,25 @@ mod tests {
         use super::*;
 
         #[test]
+        fn with_no_spell_played_its_death_adds_nothing() {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [{ "def": ID }],
+                    "library": ["infiniteassault-097", FILLER, FILLER],
+                    "mana": 10,
+                },
+                "p2": { "hand": [HIT_JOB], "library": crate::filler(3), "mana": 10 },
+            }));
+            s.play(ID, json!({ "zone": 1 }));
+            s.end_turn();
+            let callback = s.unit_at(P1, 1);
+            s.play(HIT_JOB, pick::targets(pick::instance(&callback)));
+            s.expect_in_zone(&callback, "graveyard");
+            assert!(s.hand(P1).is_empty());
+        }
+
+
+        #[test]
         fn r4589002_adds_the_last_spell() {
             let s = called_back(false);
             assert_eq!(spells_back(&s), 1);

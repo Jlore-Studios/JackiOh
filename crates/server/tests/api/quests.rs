@@ -708,6 +708,30 @@ async fn r2124000_the_same_key_twice_replaces_once_and_answers_the_same() {
     assert_eq!(kept_keys(&app).await, 1);
 }
 
+// docs/implicit-states.md IK20
+#[tokio::test]
+async fn r2124000_a_replayed_replace_answers_the_quests_as_they_were_at_its_first_try() {
+    let app = test_app().await;
+    let p1 = profile_id_of(&app, USER).await;
+    let traps = easiest(&QuestGoal::PlayTraps);
+    hold_only(&app, &p1, &["win-3", traps.id.as_str()], now_ms() - 1_000).await;
+    let key = uuid(2_124_304);
+
+    let (status, first) = post_replace_keyed(&app, "win-3", &key).await;
+    assert_eq!(status, 200, "{first}");
+    // The quests move between the try and its retry: another quest arrives.
+    let held = held_ids(&app, &p1).await;
+    let arrival = pool().iter().find(|quest| !held.contains(&quest.id)).expect("a quest not held");
+    hold(&app, &p1, arrival, 0, now_ms()).await;
+    let (_, now) = get_quests(&app, TOKEN).await;
+    assert_ne!(now["quests"], first["quests"], "the arrival is held now");
+
+    let (status, again) = post_replace_keyed(&app, "win-3", &key).await;
+    assert_eq!(status, 200, "{again}");
+    assert_eq!(again, first, "the replay answers the quests as they were at the first try");
+    assert_ne!(again["quests"], now["quests"]);
+}
+
 #[tokio::test]
 async fn r2124000_the_same_key_for_another_quest_is_422_and_spends_nothing() {
     let app = test_app().await;

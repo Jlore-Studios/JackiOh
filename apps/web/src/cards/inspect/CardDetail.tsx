@@ -14,6 +14,7 @@ import { isGlitch } from "../glitch.ts";
 import { showsFullArt, useFullArt, useOwnCopy } from "../fullArt.ts";
 import { faceModel, type FaceModel } from "../model.ts";
 import { complexityWords } from "./complexityWords.ts";
+import { ComplexityRating } from "./ComplexityRating.tsx";
 import { locWords } from "./locWords.ts";
 import type { Complexity } from "../../wire/generated/Complexity.ts";
 import { RulesText } from "../RulesText.tsx";
@@ -32,7 +33,6 @@ import { DialogClose } from "../../game/Dialog.tsx";
 import { closeInspect, registerDetail, useModalOverlay } from "./store.ts";
 import {
   INSPECT_CLOSE,
-  INSPECT_COMPLEXITY,
   INSPECT_DETAIL,
   INSPECT_FACE_BASE,
   INSPECT_FACE_RADIANT,
@@ -219,9 +219,7 @@ export function CardDetail({
                   <>
                     {detailMetaLine(def, null)}
                     {" · "}
-                    <span data-testid={INSPECT_COMPLEXITY} title={t("From the card's current script")}>
-                      {complexityWords(base.complexity as Complexity)}
-                    </span>
+                    <ComplexityRating complexity={base.complexity as Complexity} />
                   </>
                 ) : (
                   detailMetaLine(def, base.complexity)

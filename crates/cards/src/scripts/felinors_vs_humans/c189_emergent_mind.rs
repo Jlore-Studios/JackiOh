@@ -36,7 +36,7 @@ fn mind() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The same script: the Radiant face's +2/+2 is its declared `buff`.
+    // The same script: the Radiant face's +3/+3 is its declared `buff`.
     let radiant = mind();
     CardScripts {
         base: mind(),

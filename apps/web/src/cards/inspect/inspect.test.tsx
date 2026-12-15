@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vite
 import { CATALOG } from "@jackioh/cards";
 import type { CardDef, Keyword, PlayerView, Tag, UnitView } from "@jackioh/shared";
 
+import { BADGE_BUBBLE_TESTID } from "../../game/badgeBubble.tsx";
 import { testid, type ClickTarget } from "../../game/contract.ts";
 import { renderBoard } from "../../test/board.tsx";
 import { fullBoardView } from "../../test/fixtures.ts";
@@ -958,6 +959,23 @@ describe("#7349 the sheet spells the face's own hover-only words", () => {
     const label = setMarkOf(set).label;
     expect(must(sheet.querySelector('[data-state="set"]'), "a set line in the sheet").textContent).toContain(label);
     expect(sheet.querySelector('[data-state="tags"]'), "one whole tag prints no tags line").toBeNull();
+  });
+
+  it("#7432 tapping the sheet complexity rating reads its caveat", () => {
+    previewsOff();
+    render(
+      <Scene>
+        <Trigger id="a" subject={subjectOf("7432-sheet", "meditative-053")} />
+      </Scene>,
+    );
+    longPress(screen.getByTestId("a"));
+    const sheet = screen.getByTestId(INSPECT_SHEET);
+    const rating = within(sheet).getByTestId(INSPECT_COMPLEXITY);
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+    fireEvent.click(rating);
+    expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toHaveTextContent("From the card's current script");
+    expect(rating).toHaveAttribute("title", "From the card's current script");
+    expect(screen.getByTestId(INSPECT_SHEET), "reading the caveat leaves the sheet open").toBeInTheDocument();
   });
 
   /** The sheet a long press opens for `face`, previews off. */

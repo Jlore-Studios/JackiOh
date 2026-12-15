@@ -86,6 +86,17 @@ describe("what the result dialog says of a claim", () => {
     expect(earningText({ kind: "unreachable" })).toBe("The server could not check this game.");
   });
 
+  it("R1303000 a retried already_claimed reads as already counted, with no amounts", () => {
+    const text = earningText({ kind: "refused", reason: "already_claimed", retried: true });
+    expect(text).toBe("This game was already counted.");
+    expect(text).not.toMatch(/nothing|Jlore|XP|\d/);
+    // The first attempt's own `already_claimed`, and every other retried refusal, keep the old words.
+    expect(earningText({ kind: "refused", reason: "already_claimed" })).toBe("This game earned nothing (it was claimed already).");
+    expect(earningText({ kind: "refused", reason: "expired", retried: true })).toBe(
+      "This game earned nothing (it came in too late to count).",
+    );
+  });
+
   it("R1303000 paid practice game groups Jlore and XP", () => {
     expect(earningText({ kind: "paid", jlore: 2500, xp: 1234, jloreCapped: false })).toBe(
       `+${formatNumber(2500)} Jlore, +${formatNumber(1234)} XP`,

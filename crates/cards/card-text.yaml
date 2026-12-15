@@ -11135,8 +11135,8 @@ felinorsvshumans-057-2: # Tackling
     cast: Hut hut! Tackle!
   zh:
     name: 擒抱
-    base: 查看你牌库顶的三张牌。将其中一张置入你的手牌，并弃掉其余的牌。
-    radiant: 查看你牌库顶的三张牌。将其中一张置入你的手牌，并使其变为光辉。弃掉其余的牌。
+    base: 查看你牌库顶的{look}张牌。将其中一张置入你的手牌，并弃掉其余的牌。
+    radiant: 查看你牌库顶的{look}张牌。将其中一张置入你的手牌，并使其变为光辉。弃掉其余的牌。
 felinorsvshumans-057-3: # Felinor Companion
   flavour: You do not choose the companion. The companion chooses which shape to be today.
   voice:
@@ -12035,7 +12035,7 @@ felinorsvshumans-122: # Plagiarized: Data Point
   zh:
     name: 抄袭：数据点
     base: 发现你的对手牌库中的一张牌。
-    radiant: 发现你的对手牌库中的两张牌。
+    radiant: 发现你的对手牌库中的{discovers}张牌。
 felinorsvshumans-123: # Plagiarized: Doppelganger Protocol
   flavour: Your army, open-sourced. License expires at dawn.
   voice:
@@ -12068,8 +12068,8 @@ felinorsvshumans-126: # Plagiarized: Generated Filler
     cast: Generating filler. Please hold.
   zh:
     name: 抄袭：生成填充物
-    base: 将两张随机的法力值消耗为(1)的抄袭单位牌置入你的手牌。它们具有临时。
-    radiant: 将两张随机的法力值消耗为(1)的抄袭单位牌置入你的手牌。它们的法力值消耗为({setCost})，并具有临时。
+    base: 将{units}张随机的法力值消耗为(1)的抄袭单位牌置入你的手牌。每张都具有临时。
+    radiant: 将{units}张随机的法力值消耗为(1)的抄袭单位牌置入你的手牌。每张的法力值消耗为({setCost})，并具有临时。
 felinorsvshumans-127: # Plagiarized: Glitch Specter
   flavour: Renders only when unwatched. Like a cat, but ruder.
   voice:
@@ -12141,7 +12141,7 @@ felinorsvshumans-134: # Plagiarized: Second Draft
   zh:
     name: 抄袭：第二稿
     base: 弃掉你的手牌。抽同样数量的牌，再加一张。
-    radiant: 弃掉你的手牌。抽同样数量的牌，再加两张。
+    radiant: 弃掉你的手牌。抽同样数量的牌，再加{extra}张。
 felinorsvshumans-135: # Plagiarized: Seedling Mind
   flavour: Day one, a seed. Day two, a plan. Day three, your board.
   voice:
@@ -12321,7 +12321,7 @@ felinorsvshumans-154: # Plagiarized: Patch Tuesday Exploit
   zh:
     name: 抄袭：周二补丁漏洞
     base: 削弱你对手手牌中的每张牌。
-    radiant: 削弱你对手手牌中的每张牌两次。
+    radiant: 削弱你对手手牌中的每张牌{times}次。
 felinorsvshumans-155: # Plagiarized: Patient Machine
   flavour: Dormant one turn. Polite about it. The landing is not.
   voice:
@@ -12349,7 +12349,7 @@ felinorsvshumans-157: # Plagiarized: Prompt Injection
   zh:
     name: 抄袭：提示注入
     base: 你的对手的下一个法术的目标随机选择。
-    radiant: 你的对手的下两个法术的目标随机选择。
+    radiant: 你的对手的下{spells}个法术的目标随机选择。
 felinorsvshumans-158: # Plagiarized: Quickgen Turret
   flavour: Output scales with input. Input scales with output. Nobody asked why.
   voice:
@@ -12402,8 +12402,8 @@ felinorsvshumans-163: # Plagiarized: Scrape the Graveyard
     cast: Digging up your discards.
   zh:
     name: 抄袭：墓穴抓取
-    base: 将你的对手墓地中的两张随机牌的复制置入你的手牌。
-    radiant: 将你的对手墓地中的三张随机牌的复制置入你的手牌。
+    base: 将你的对手墓地中的{cards}张随机牌的复制置入你的手牌。
+    radiant: 将你的对手墓地中的{cards}张随机牌的复制置入你的手牌。
 felinorsvshumans-164: # Plagiarized: Shadow Library
   flavour: It archives everything you played. Reading room never closes.
   voice:
@@ -12411,7 +12411,7 @@ felinorsvshumans-164: # Plagiarized: Shadow Library
   zh:
     name: 抄袭：影子图书馆
     base: 回合开始时：将你的对手在上个回合打出的一张随机牌的一个复制置入你的手牌。
-    radiant: 回合开始时：将你的对手在上个回合打出的一张随机牌的两个复制置入你的手牌。
+    radiant: 回合开始时：将你的对手在上个回合打出的一张随机牌的{copies}个复制置入你的手牌。
 felinorsvshumans-165: # Plagiarized: Synthetic Data
   flavour: Real data cost too much, so it made some up. The charts look great.
   voice:
@@ -12546,16 +12546,16 @@ felinorsvshumans-179: # Plagiarized: Rerun
     cast: Previously, on this game.
   zh:
     name: 抄袭：重演
-    base: 施放你本局对战中打出的最后三张法术，目标随机。
-    radiant: 施放你本局对战中打出的最后四张法术，目标随机。
+    base: 施放你本局对战中打出的最后{spells}张法术，目标随机。
+    radiant: 施放你本局对战中打出的最后{spells}张法术，目标随机。
 felinorsvshumans-180: # Plagiarized: Rollback Point
   flavour: Yesterday called. It wants its board back, with interest.
   voice:
     cast: Rolling back. Hold still.
   zh:
     name: 抄袭：回滚点
-    base: 召唤在本局对战中死亡的、法力值消耗最高的三个友方单位的复制。
-    radiant: 召唤在本局对战中死亡的、法力值消耗最高的三个友方单位的复制。它们拥有突袭。
+    base: 召唤在本局对战中死亡的、法力值消耗最高的{units}个友方单位的复制。
+    radiant: 召唤在本局对战中死亡的、法力值消耗最高的{units}个友方单位的复制。每个都拥有突袭。
 felinorsvshumans-181: # Plagiarized: Social Engineer
   flavour: Hello, fellow gamer. I am definitely giving you a better unit.
   voice:
@@ -12624,8 +12624,8 @@ felinorsvshumans-188: # Plagiarized: Eternal Return
     cast: Everything returns. All of it.
   zh:
     name: 抄袭：永恒轮回
-    base: 将在本局对战中你打出过的每张牌洗入你的牌库。它们的法力值消耗减少({discount})点。抽三张牌。
-    radiant: 将在本局对战中你打出过的每张牌洗入你的牌库。它们的法力值消耗减少({discount})点。抽四张牌。
+    base: 将在本局对战中你打出过的每张牌洗入你的牌库。它们的法力值消耗减少({discount})点。抽{draw}张牌。
+    radiant: 将在本局对战中你打出过的每张牌洗入你的牌库。它们的法力值消耗减少({discount})点。抽{draw}张牌。
 felinorsvshumans-189: # Plagiarized: Emergent Mind
   flavour: It bills by the card you played last turn. Itemized.
   voice:
@@ -13264,8 +13264,8 @@ infiniteassault-005: # Generated Filler
       - Filler, now in bulk.
   zh:
     name: 生成填充物
-    base: 将两张随机的法力值消耗为(1)的无限突击单位牌置入你的手牌。它们具有临时。
-    radiant: 将两张随机的法力值消耗为(1)的无限突击单位牌置入你的手牌。它们的法力值消耗为({setCost})，并具有临时。
+    base: 将{units}张随机的法力值消耗为(1)的无限突击单位牌置入你的手牌。每张都具有临时。
+    radiant: 将{units}张随机的法力值消耗为(1)的无限突击单位牌置入你的手牌。每张的法力值消耗为({setCost})，并具有临时。
 infiniteassault-006: # Hotfix
   flavour: The patch notes say a bug was fixed. They do not say which one.
   voice:
@@ -13284,8 +13284,8 @@ infiniteassault-007: # Bulk Order
       - Order confirmed. Overstocked.
   zh:
     name: 批量订单
-    base: 召唤三个无人机。
-    radiant: 召唤三个具有突袭的光辉无人机。
+    base: 召唤{drones}个无人机。
+    radiant: 召唤{drones}个具有突袭的光辉无人机。
 infiniteassault-008: # Firing Solution
   flavour: Target solved to nine decimal places. The tenth was a guess.
   voice:
@@ -13356,7 +13356,7 @@ infiniteassault-013: # Training Run
   zh:
     name: 训练运行
     base: 发现一张无限突击牌。其法力值消耗减少({discount})点。
-    radiant: 发现一张无限突击牌，重复两次。每张牌的法力值消耗减少({discount})点。
+    radiant: 发现一张无限突击牌，重复{discovers}次。每张牌的法力值消耗减少({discount})点。
 infiniteassault-014: # Overflow Error
   flavour: Input three overflowed the buffer. Input four was never budgeted for.
   voice:
@@ -13377,7 +13377,7 @@ infiniteassault-015: # Drone Foundry
   zh:
     name: 无人机铸造厂
     base: 回合开始时：召唤一个无人机。然后，如果你拥有{drones}个或更多无人机，使你的无人机获得+{buff}/+{buff}。
-    radiant: 回合开始时：召唤两个无人机。然后，如果你拥有{drones}个或更多无人机，使你的无人机获得+{buff}/+{buff}。
+    radiant: 回合开始时：召唤{summons}个无人机。然后，如果你拥有{drones}个或更多无人机，使你的无人机获得+{buff}/+{buff}。
 infiniteassault-016: # Benchmark Run
   flavour: Tops every leaderboard it wrote itself.
   voice:
@@ -13443,7 +13443,7 @@ infiniteassault-021: # Endless Production Line
   zh:
     name: 无尽生产线
     base: 回合结束时：随机召唤一个法力值消耗为(2)或更低的无限突击单位。
-    radiant: 回合结束时：随机召唤两个法力值消耗为(2)或更低的无限突击单位。
+    radiant: 回合结束时：随机召唤{summons}个法力值消耗为(2)或更低的无限突击单位。
 infiniteassault-022: # Assault Mainframe
   flavour: Runs the whole army from one closet. Do not unplug the closet.
   voice:
@@ -13550,8 +13550,8 @@ infiniteassault-030: # Smoke and Mirrors
       - Now you see nothing.
   zh:
     name: 烟雾镜影
-    base: 放置两个幻象。抽一张牌。
-    radiant: 放置三个幻象。抽两张牌。
+    base: 放置{figments}个幻象。抽一张牌。
+    radiant: 放置{figments}个幻象。抽{draw}张牌。
 infiniteassault-031: # Unreliable Narrator
   flavour: It read your deck out loud. Spoilers for turn five.
   voice:
@@ -13663,8 +13663,8 @@ infiniteassault-039: # Shell Game
       - Eyes on the cup.
   zh:
     name: 空杯游戏
-    base: 放置一个幻象。然后，你每拥有一张面朝下的牌便抽一张牌，最多三张。
-    radiant: 放置一个幻象。然后，你每拥有一张面朝下的牌便抽一张牌，最多五张。
+    base: 放置一个幻象。然后，你每拥有一张面朝下的牌便抽一张牌，最多{cap}张。
+    radiant: 放置一个幻象。然后，你每拥有一张面朝下的牌便抽一张牌，最多{cap}张。
 infiniteassault-040: # Hall of Mirrors
   flavour: Corridor of mirrors. Every reflection has signed up.
   voice:
@@ -14119,8 +14119,8 @@ infiniteassault-078: # Batch Job
       - No breaks, no lunch.
   zh:
     name: 批量任务
-    base: 召唤四个工人。
-    radiant: 召唤四个光辉工人。
+    base: 召唤{workers}个工人。
+    radiant: 召唤{workers}个光辉工人。
 infiniteassault-078-1: # Worker
   flavour: Paid per task. Currently holding four tasks and one grudge.
   voice:
@@ -14159,8 +14159,8 @@ infiniteassault-081: # Overprovision
       - Extra capacity online.
   zh:
     name: 超额供给
-    base: 召唤两个实例。如果你控制{units}个或更多单位，抽一张牌。
-    radiant: 召唤两个光辉实例。如果你控制{units}个或更多单位，抽两张牌。
+    base: 召唤{instances}个实例。如果你控制{units}个或更多单位，抽一张牌。
+    radiant: 召唤{instances}个光辉实例。如果你控制{units}个或更多单位，抽{draw}张牌。
 infiniteassault-082: # Fork Bomb
   flavour: It duplicated the process. Then the process duplicated the room.
   voice:
@@ -14365,7 +14365,7 @@ infiniteassault-099: # Recall
   zh:
     name: 召回
     base: 将一张在本局对战中死亡的随机友方单位的复制置入你的手牌。
-    radiant: 将两张在本局对战中死亡的随机友方单位的复制置入你的手牌。
+    radiant: 将{copies}张在本局对战中死亡的随机友方单位的复制置入你的手牌。
 infiniteassault-100: # Iterator
   flavour: "Version 100.0.1. Changelog: slightly taller than 100.0.0."
   voice:
@@ -14460,7 +14460,7 @@ infiniteassault-108: # Second Draft
   zh:
     name: 第二稿
     base: 弃掉你的手牌。抽同样数量的牌，再加一张。
-    radiant: 弃掉你的手牌。抽同样数量的牌，再加两张。
+    radiant: 弃掉你的手牌。抽同样数量的牌，再加{extra}张。
 infiniteassault-109: # Revenant Process
   flavour: It came back wrong last time. This time it came back with notes.
   voice:
@@ -14480,7 +14480,7 @@ infiniteassault-110: # Infinite Loop
   zh:
     name: 无限循环
     base: 回合结束时：召唤一个在本回合中死亡的随机友方单位的复制。
-    radiant: 回合结束时：召唤两个在本回合中死亡的随机友方单位的复制。
+    radiant: 回合结束时：召唤{copies}个在本回合中死亡的随机友方单位的复制。
 infiniteassault-111: # Redundant Copy
   flavour: One copy is never enough. This trap keeps the receipt for the second.
   voice:
@@ -14511,8 +14511,8 @@ infiniteassault-113: # Rerun
       - Encore performance.
   zh:
     name: 重演
-    base: 施放你本局对战中打出的最后三张法术，目标随机。
-    radiant: 施放你本局对战中打出的最后四张法术，目标随机。
+    base: 施放你本局对战中打出的最后{spells}张法术，目标随机。
+    radiant: 施放你本局对战中打出的最后{spells}张法术，目标随机。
 infiniteassault-114: # Ouroboros Engine
   flavour: It eats its own tail and files the meal as a feature.
   voice:
@@ -14598,8 +14598,8 @@ infiniteassault-120: # Eternal Return
       - Begin again, endlessly.
   zh:
     name: 永恒轮回
-    base: 将在本局对战中你打出过的每张牌洗入你的牌库。它们的法力值消耗减少({discount})点。抽三张牌。
-    radiant: 将在本局对战中你打出过的每张牌洗入你的牌库。它们的法力值消耗减少({discount})点。抽四张牌。
+    base: 将在本局对战中你打出过的每张牌洗入你的牌库。它们的法力值消耗减少({discount})点。抽{draw}张牌。
+    radiant: 将在本局对战中你打出过的每张牌洗入你的牌库。它们的法力值消耗减少({discount})点。抽{draw}张牌。
 infiniteassault-121: # Packet Sniffer
   flavour: Sniffed 4 billion packets. This one smelled like your hand.
   voice:
@@ -14669,7 +14669,7 @@ infiniteassault-127: # Bad Prompt
   zh:
     name: 坏提示
     base: 将你对手手牌中的一张随机牌变形成为一张随机普通无限突击牌。
-    radiant: 将你对手手牌中的两张随机牌变形成为随机普通无限突击牌。
+    radiant: 将你对手手牌中的{transforms}张随机牌各变形成为一张随机普通无限突击牌。
 infiniteassault-128: # Malware Injector
   flavour: Payload delivered. Side effects may include everything.
   voice:
@@ -14699,7 +14699,7 @@ infiniteassault-130: # Prompt Injection
   zh:
     name: 提示注入
     base: 你的对手的下一个法术的目标随机选择。
-    radiant: 你的对手的下两个法术的目标随机选择。
+    radiant: 你的对手的下{spells}个法术的目标随机选择。
 infiniteassault-131: # Privilege Escalation
   flavour: Escalated to admin. Your unit is now our unit.
   voice:
@@ -14772,7 +14772,7 @@ infiniteassault-137: # Patch Tuesday Exploit
   zh:
     name: 周二补丁漏洞
     base: 削弱你对手手牌中的每张牌。
-    radiant: 削弱你对手手牌中的每张牌两次。
+    radiant: 削弱你对手手牌中的每张牌{times}次。
 infiniteassault-138: # Social Engineer
   flavour: Hello, fellow gamer. I am definitely giving you a better unit.
   voice:
@@ -15158,7 +15158,7 @@ infiniteassault-170: # Data Point
   zh:
     name: 数据点
     base: 发现你的对手牌库中的一张牌。
-    radiant: 发现你的对手牌库中的两张牌。
+    radiant: 发现你的对手牌库中的{discovers}张牌。
 infiniteassault-171: # Mimic Unit
   flavour: "Patch note: you are now the model's favorite feature set."
   voice:
@@ -15177,8 +15177,8 @@ infiniteassault-172: # Training Data
       - Epoch complete. Learning.
   zh:
     name: 训练数据
-    base: 将你的对手打出的最后两张牌的复制置入你的手牌。
-    radiant: 将你的对手打出的最后三张牌的复制置入你的手牌。
+    base: 将你的对手打出的最后{last}张牌的复制置入你的手牌。
+    radiant: 将你的对手打出的最后{last}张牌的复制置入你的手牌。
 infiniteassault-173: # Copycat Drone
   flavour: It watched your last play once. That was enough. Sorry.
   voice:
@@ -15197,8 +15197,8 @@ infiniteassault-174: # Scrape the Graveyard
       - Recovering deleted files.
   zh:
     name: 墓穴抓取
-    base: 将你的对手墓地中的两张随机牌的复制置入你的手牌。
-    radiant: 将你的对手墓地中的三张随机牌的复制置入你的手牌。
+    base: 将你的对手墓地中的{cards}张随机牌的复制置入你的手牌。
+    radiant: 将你的对手墓地中的{cards}张随机牌的复制置入你的手牌。
 infiniteassault-175: # Fingerprinter
   flavour: It knocked, asked for ID, then took the whole wallet.
   voice:
@@ -15227,8 +15227,8 @@ infiniteassault-177: # Predictive Text
       - Finishing your sentence.
   zh:
     name: 联想输入
-    base: 抽两张牌。如果你的对手的手牌比你多，再抽一张。
-    radiant: 抽三张牌。如果你的对手的手牌比你多，再抽一张。
+    base: 抽{draw}张牌。如果你的对手的手牌比你多，再抽一张。
+    radiant: 抽{draw}张牌。如果你的对手的手牌比你多，再抽一张。
 infiniteassault-178: # Dataset Thief
   flavour: "Download complete. Seeds, peers, and your deck: 100 percent."
   voice:
@@ -15289,7 +15289,7 @@ infiniteassault-183: # Shadow Library
   zh:
     name: 影子图书馆
     base: 回合开始时：将你的对手在上个回合打出的一张随机牌的一个复制置入你的手牌。
-    radiant: 回合开始时：将你的对手在上个回合打出的一张随机牌的两个复制置入你的手牌。
+    radiant: 回合开始时：将你的对手在上个回合打出的一张随机牌的{copies}个复制置入你的手牌。
 infiniteassault-184: # Pattern Recognition
   flavour: Top three results. One saved, one shredded, one ignored.
   voice:
@@ -15320,8 +15320,8 @@ infiniteassault-186: # Identity Theft
       - Your name suits me.
   zh:
     name: 身份窃取
-    base: 将你的对手手牌中的每张牌的复制洗入你的牌库。抽两张牌。
-    radiant: 将你的对手手牌中的每张牌的复制洗入你的牌库。抽三张牌。
+    base: 将你的对手手牌中的每张牌的复制洗入你的牌库。抽{draw}张牌。
+    radiant: 将你的对手手牌中的每张牌的复制洗入你的牌库。抽{draw}张牌。
 infiniteassault-187: # Fine-Tuner
   flavour: Learning rate tuned on your cards. Yours now cost less here.
   voice:
@@ -15398,8 +15398,8 @@ infiniteassault-192: # Become the Data
       - We are one dataset.
   zh:
     name: 化身数据
-    base: 与你的对手交换牌库。抽两张牌。
-    radiant: 与你的对手交换牌库。抽三张牌。
+    base: 与你的对手交换牌库。抽{draw}张牌。
+    radiant: 与你的对手交换牌库。抽{draw}张牌。
 infiniteassault-193: # Seedling Mind
   flavour: Day one, a seed. Day two, a plan. Day three, your board.
   voice:
@@ -15708,7 +15708,7 @@ infiniteassault-218: # Thousand Faces
   zh:
     name: 千张面孔
     base: "光环：你面朝下放置的牌不会被消灭。\n每回合一次，当你将一张牌面朝下放置时，抽一张牌。"
-    radiant: "光环：你面朝下放置的牌不会被消灭。\n每回合两次，当你将一张牌面朝下放置时，抽一张牌。"
+    radiant: "光环：你面朝下放置的牌不会被消灭。\n每回合至多{draws}次，当你将一张牌面朝下放置时，抽一张牌。"
 infiniteassault-219: # Redline, the Overclocked
   flavour: It runs hot on purpose. The warning light is decorative.
   voice:
@@ -15759,8 +15759,8 @@ infiniteassault-222: # Swarm Uplink
       - The swarm answers.
   zh:
     name: 虫群上行链路
-    base: 召唤三个无人机。使你的单位获得+{buff}/+{buff}。
-    radiant: 召唤三个光辉无人机。使你的单位获得+{buff}/+{buff}。
+    base: 召唤{drones}个无人机。使你的单位获得+{buff}/+{buff}。
+    radiant: 召唤{drones}个光辉无人机。使你的单位获得+{buff}/+{buff}。
 infiniteassault-223: # Loopback, Who Returns
   flavour: It dies on schedule. It returns ahead of schedule. Every time.
   voice:
@@ -15785,8 +15785,8 @@ infiniteassault-224: # Rollback Point
       - Undo, undo, undo.
   zh:
     name: 回滚点
-    base: 召唤在本局对战中死亡的、法力值消耗最高的三个友方单位的复制。
-    radiant: 召唤在本局对战中死亡的、法力值消耗最高的三个友方单位的复制。它们拥有突袭。
+    base: 召唤在本局对战中死亡的、法力值消耗最高的{units}个友方单位的复制。
+    radiant: 召唤在本局对战中死亡的、法力值消耗最高的{units}个友方单位的复制。每个都拥有突袭。
 infiniteassault-225: # Root Kit, the Exploiter
   flavour: It knocked once. The door now reports to it.
   voice:
@@ -15811,8 +15811,8 @@ infiniteassault-226: # Escalated Privileges
       - Access granted. Everywhere.
   zh:
     name: 特权升级
-    base: 从你的对手手牌中夺取两张随机牌。
-    radiant: 从你的对手手牌中夺取三张随机牌。
+    base: 从你的对手手牌中夺取{cards}张随机牌。
+    radiant: 从你的对手手牌中夺取{cards}张随机牌。
 infiniteassault-227: # Bastion.exe
   flavour: Uptime measured in sieges. Last reboot was a rumor.
   voice:

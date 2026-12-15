@@ -1,4 +1,4 @@
-//! FvH #21 Scandalous Top Hat (SPEC §8.14 row 21).
+//! FvH #21 Scandalous Top Hat (SPEC §8.14 row 21; R5653000).
 //! One declared Unit of either side (R81): a `buff`, then a `grant_ability` of the face's `hatDeath` (R1107,
 //! the quoted Death, R1445): after the Unit's own Death, the controller it dies under adds a Hat, Radiant
 //! from a Radiant Hat. R5252000: a card keeps one copy of a grant given twice, so each Hat's grant is

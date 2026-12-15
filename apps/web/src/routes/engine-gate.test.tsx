@@ -5,7 +5,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { inviteTestid, landingTestid, loginTestid, resetTestid, shellTestid } from "../auth/testids.ts";
+import { inviteTestid, landingFanCardTestid, landingTestid, loginTestid, resetTestid, shellTestid } from "../auth/testids.ts";
 import { testid } from "../game/contract.ts";
 import { WORKSHOP } from "../game/deckbuilder/testids.ts";
 import { decksResponse } from "../game/deckbuilder/testkit.ts";
@@ -62,6 +62,7 @@ const { routeChunks } = await import("./chunks.tsx");
 const { commandEntryTestid, commandMenuTestid } = await import("./CommandMenu.tsx");
 const { CosmeticLook } = await import("../collection/CosmeticLook.tsx");
 const { WhenEngineReady } = await import("../wasm/WhenEngineReady.tsx");
+const { notFoundTestid } = await import("../notfound/NotFoundPlay.tsx");
 
 async function arrive(): Promise<void> {
   await act(async () => {
@@ -255,6 +256,132 @@ describe("#778 the screens that never call the engine", () => {
       at("/");
     }
     expect(arrived).toBe(false);
+  });
+});
+
+// #7429: an engine-free screen whose module did not load
+
+/** Waits until every reader on the screen has asked for the held download, so `fail()` reaches them all. */
+async function asked(): Promise<void> {
+  await waitFor(() => {
+    expect(downloads).toBeGreaterThan(0);
+  });
+}
+
+describe("#7429 an engine-free screen whose module did not load", () => {
+  it("#7429 a face drawn where no gate waits shows the notice, and one Try again draws every face", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { container } = render(
+      <>
+        <WhenEngineReady fallback={<p data-testid="waiting">waiting</p>}>
+          {() => <p data-testid="drawn">drawn</p>}
+        </WhenEngineReady>
+        <CosmeticLook id="foil-holo-sweep" cardId="core-004" />
+      </>,
+    );
+    await asked();
+
+    await fail();
+
+    expect(await screen.findAllByTestId(shellTestid.engineNotice)).toHaveLength(2);
+    expect(screen.queryByTestId("waiting")).toBeNull();
+    expect(screen.queryByTestId("drawn")).toBeNull();
+    expect(container.querySelector(".cf")).toBeNull();
+
+    const before = downloads;
+    fireEvent.click(screen.getAllByTestId(shellTestid.engineNoticeRetry)[0] as HTMLElement);
+    // Both readers ask again, not only the one whose button was pressed.
+    await waitFor(() => {
+      expect(downloads).toBe(before + 2);
+    });
+    expect(screen.queryByTestId(shellTestid.engineNotice)).toBeNull();
+    expect(screen.getByTestId("waiting")).toBeTruthy();
+
+    await arrive();
+
+    expect(await screen.findByTestId("drawn")).toBeTruthy();
+    await waitFor(() => {
+      expect(container.querySelector(".cf")).not.toBeNull();
+    });
+    expect(screen.queryByTestId(shellTestid.engineNotice)).toBeNull();
+  });
+
+  it("#7429 a Try again that fails again keeps the notice", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    render(
+      <WhenEngineReady fallback={<p data-testid="waiting">waiting</p>}>
+        {() => <p data-testid="drawn">drawn</p>}
+      </WhenEngineReady>,
+    );
+    await asked();
+    await fail();
+    const before = downloads;
+    fireEvent.click(await screen.findByTestId(shellTestid.engineNoticeRetry));
+    await waitFor(() => {
+      expect(downloads).toBeGreaterThan(before);
+    });
+
+    await fail();
+
+    expect(await screen.findByTestId(shellTestid.engineNotice)).toBeTruthy();
+    expect(screen.queryByTestId("drawn")).toBeNull();
+  });
+
+  it("#7429 / shows one notice in the fan's place, keeps the record, and its Try again deals the fan", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    window.localStorage.setItem(
+      PLAYER_STATS_KEY,
+      JSON.stringify({
+        v: PLAYER_STATS_VERSION,
+        games: 1,
+        wins: 1,
+        losses: 0,
+        draws: 0,
+        cards: { "core-004": { seen: 1, played: 5, playedInWin: 5 } },
+      }),
+    );
+    dropPlayerStatsCache();
+    signIn();
+    serveAs("active");
+    at("/");
+    render(<App />);
+    expect(await screen.findByTestId(landingTestid.root, undefined, SLOW)).toBeTruthy();
+    await asked();
+
+    await fail();
+
+    expect(await screen.findAllByTestId(shellTestid.engineNotice)).toHaveLength(1);
+    expect(screen.queryByTestId(landingTestid.fan)).toBeNull();
+    // "Your table" keeps its record rather than a second notice.
+    expect(screen.getByTestId(landingTestid.stats).querySelector(".landing-stats-record")).not.toBeNull();
+
+    fireEvent.click(screen.getByTestId(shellTestid.engineNoticeRetry));
+    await arrive();
+
+    expect(await screen.findByTestId(landingFanCardTestid(0), undefined, SLOW)).toBeTruthy();
+    expect(screen.queryByTestId(shellTestid.engineNotice)).toBeNull();
+  });
+
+  it("#7429 the not-found page shows one notice, and its Try again draws the ways out", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    serveAs("active");
+    at("/nowhere");
+    const { container } = render(<App />);
+    expect(await screen.findByTestId(notFoundTestid.ways, undefined, SLOW)).toBeTruthy();
+    await asked();
+
+    await fail();
+
+    expect(await screen.findAllByTestId(shellTestid.engineNotice)).toHaveLength(1);
+    expect(container.querySelector(".not-found-way__side--face")?.childElementCount).toBe(0);
+
+    fireEvent.click(screen.getByTestId(shellTestid.engineNoticeRetry));
+    await arrive();
+
+    await waitFor(() => {
+      expect(container.querySelector(".not-found-way__side--face")?.childElementCount).toBeGreaterThan(0);
+    });
+    expect(screen.queryByTestId(shellTestid.engineNotice)).toBeNull();
   });
 });
 

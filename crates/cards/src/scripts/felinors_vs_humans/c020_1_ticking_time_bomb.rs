@@ -1,4 +1,4 @@
-//! FvH #20.1 Ticking Time Bomb (SPEC §8.14 row 20.1).
+//! FvH #20.1 Ticking Time Bomb (SPEC §8.14 row 20.1; R386).
 //! Can't Defend (R2657000) and Brittle (R385) are catalog keywords; Brittle's crumble is an ordinary destroy,
 //! so its Death runs. Activate once a turn (R384): Tribute this as its cost, a Sacrifice that runs its Death
 //! (R1840006, R1182000). Death: `damage_all` of `damage`, its source the dead token (R59).
