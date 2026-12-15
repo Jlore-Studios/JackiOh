@@ -53129,6 +53129,8 @@
       }
     },
     "7561": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T19:06:06Z",
@@ -53142,8 +53144,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; grep -n \\\"unanswered\\\" apps/web/src/game/net.ts | head -30; grep -n \\\"unanswered\\\" apps/web/src/duos/socket.ts | head -30\"}\n- Bash: {\"command\": \"sed -n 862,880p apps/web/src/game/net.ts; sed -n 322,338p apps/web/src/duos/socket.ts; grep -n \\\"rapid sends\\\\|R6914000\\\" apps/web/src/game/net.test.ts apps/web/src/duos/socket.test.ts\"}\n- Bash: {\"command\": \"sed -n 1598,1660p apps/web/src/game/net.test.ts; sed -n 860,900p apps/web/src/duos/socket.test.ts\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7554/apps/web/src/game/net.ts\", \"old_string\": \" case \\\"error\\\":\\n unanswered = null;\\n // \\u00a79.3\", \"new_string\": \" case \\\"err\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7554/apps/web/src/duos/socket.ts\", \"old_string\": \" case \\\"error\\\":\\n unanswered = null;\", \"new_string\": \" case \\\"error\\\":\\n // R\u2026\n- said: Now the tests.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7554/apps/web/src/game/net.test.ts\", \"old_string\": \" it(\\\"R6914000 the error survives the reconnect's first view and clears on t\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7554/apps/web/src/duos/socket.test.ts\", \"old_string\": \" it(\\\"R6914000 the error survives the reconnect's first view and clears o\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web test src/game/net.test.ts src/duos/socket.test.ts 2>&1 | tail -25; pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm exec eslint apps/web/src/game apps/web/src/duos \u2026\n- Bash: {\"command\": \"printf '## State\\\\nDone: handlers + 4 tests in place; vitest (168 pass), typecheck, eslint green. Nothing left.\\\\n\\\\n## Log\\\\n- run 2: implemented and verified.\\\\n' > .bot-notes.md; git \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: an error frame answers only the send whose nonce it names, in both match clients\"} --> Both match clients now clear the pending send on an `error` frame only when the frame has no nonce or names the pending send. An error naming an older send still show\u2026"
       },
       "issue": 7554,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T19:46:02Z",
         "from_run": "49623037742",
         "gates": [
           {
@@ -53267,7 +53272,11 @@
         "source": "build",
         "until": "2026-12-15T20:12:22Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-15T19:42:22Z",
+      "run_id": "pending:2002f07b-1797363918",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16921694081,
@@ -53285,6 +53294,9 @@
         "provider": "claude-4",
         "run": "49623037742"
       },
+      "started_at": "2026-12-15T19:46:02Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -53298,9 +53310,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T19:45:02Z",
+    "at": "2026-12-15T19:46:02Z",
     "url": "",
-    "what": "review #7560 on muse-3"
+    "what": "review #7561 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-15T19:27:19Z",
