@@ -51072,7 +51072,7 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-4",
       "question": "",
       "queued_at": "2026-12-15T16:01:12Z",
       "requested_by": "jgoetzmann-bot",
@@ -51080,11 +51080,12 @@
         "dfa99578c2ac80337aa7c78b6cd9dc1d5b890b21": "8d4e24c747dad0daee470a59ec444287d49f5b10"
       },
       "round_tier": "medium",
-      "run_id": "49584569558",
+      "run_id": "pending:233d2e6b-1797359388",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 995,
-      "started_at": "2026-12-15T16:05:26Z",
+      "started_at": "2026-12-15T18:30:39Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 3,
@@ -52816,9 +52817,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T18:29:32Z",
+    "at": "2026-12-15T18:30:39Z",
     "url": "",
-    "what": "plan #7550 on muse-3"
+    "what": "spot-check #7518 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-15T17:53:28Z",
@@ -79213,7 +79214,15 @@
         "n": 995,
         "pr": 7518,
         "queued_at": "2026-12-15T18:30:11Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:233d2e6b-1797359388",
         "sha": "c76df70c4f74e408b912c65a28dd673c67afb475",
+        "started_at": "2026-12-15T18:30:39Z",
         "status": "queued",
         "title": "Patch: the shell queue banner's Cancel says why leaving failed",
         "tries": 0
