@@ -53114,15 +53114,8 @@
       "taken_asks": []
     },
     "7567": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49640183885",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-15T20:34:00Z",
-        "until": "2026-12-15T21:04:00Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T20:33:48Z",
         "difficulty": "medium",
@@ -53141,10 +53134,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: This looks medium. It only touches `apps/web` (three listeners and three tests), with no engine, AI, migration or cross-crate change. I'll read the code before I write the plan.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7567/apps/web/src/cards/inspect/useInspectTrigger.tsx\", \"offset\": 290, \"limit\": 90}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7567/apps/web/src/collection/LookHover.tsx\", \"offset\": 85, \"limit\": 90}\n- Grep: {\"pattern\": \"hoveredPile|setHoverPile|pileHover|PileHover\", \"path\": \"/home/runner/work/_temp/work/item-7567/apps/web/src\", \"output_mode\": \"content\", \"head_limit\": 40}\n- Grep: {\"pattern\": \"CardList|pileHover|hover\", \"path\": \"/home/runner/work/_temp/work/item-7567/apps/web/src/cards/inspect/CardList.tsx\", \"output_mode\": \"content\", \"-i\": true, \"head_limit\": 50}\n- Grep: {\"pattern\": \"PileHover|pileHover|CardListPreview|HoverPile|hoverPile\", \"path\": \"/home/runner/work/_temp/work/item-7567/apps/web/src\", \"output_mode\": \"content\", \"-i\": true, \"head_limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7567/apps/web/src/game/Board.tsx\", \"offset\": 340, \"limit\": 70}\n- Grep: {\"pattern\": \"render: \\\\(|render\\\\(|mode === \\\"hover\\\"\", \"path\": \"/home/runner/work/_temp/work/item-7567/apps/web/src/game/Board.tsx\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7567/apps/web/src/cards/inspect/inspect.test.tsx\", \"offset\": 520, \"limit\": 70}\n- Grep: {\"pattern\": \"scroll|^describe|^import|function hover|pile\", \"path\": \"/home/runner/work/_temp/work/item-7567/apps/web/src/collection/LookHover.test.tsx\", \"output_mode\": \"content\", \"head_limit\": 40}\n- Grep: {\"pattern\": \"resize|orientationchange\", \"path\": \"/home/runner/work/_temp/work/item-7567/apps/web/src/game/useBubble.ts\", \"output_mode\": \"content\", \"-B\": 3, \"-A\": 3}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7567/apps/web/src/cards/inspect/inspect.test.tsx\", \"offset\": 480, \"limit\": 42}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7567/apps/web/src/collection/LookHover.test.tsx\", \"offset\": 22, \"limit\": 150}\n- Grep: {\"pattern\": \"pile-|CardListPreview|INSPECT_LIST_HOVER\", \"path\": \"/home/runner/work/_temp/work/item-7567/apps/web/src\", \"glob\": \"*.test.tsx\", \"output_mode\": \"files_with_matches\"}\n- Grep: {\"pattern\": \"holdPreview|mode: \\\"hover\\\"\", \"path\": \"/home/runner/work/_temp/work/item-7567/apps/web/src/cards/inspect/useInspectTrigger.tsx\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"hover|INSPECT_LIST_HOVER|^import|^function|^describe\", \"path\": \"/home/runner/work/_temp/work/item-7567/apps/web/src/game/PileBrowser.test.tsx\", \"output_mode\": \"content\", \"head_limit\": 50}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7567/apps/web/src/game/PileBrowser.test.tsx\", \"offset\": 84, \"limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7567/apps/web/src/cards/inspect/useInspectTrigger.tsx\", \"offset\": 140, \"limit\": 100}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7567/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue lists three previews and three edits, but the board hover and the browsable-pile hover share one \u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule 3 (design across crates) does not hold and no other line does: this is two listener edits in apps/web (useInspectTrigger.tsx, LookHover.tsx) plus three tests, about 5 files, with no engine, AI, migration or cross-crate contract.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-15T20:30:04Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -53157,9 +53149,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-15T20:28:08Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49640183885",
+      "run_id": "pending:fcf06925-1797366872",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T20:30:04Z",
+      "started_at": "2026-12-15T20:35:03Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -53195,9 +53187,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T20:30:52Z",
+    "at": "2026-12-15T20:35:03Z",
     "url": "",
-    "what": "plan #7569 on claude-8"
+    "what": "build #7567 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-15T20:32:10Z",
