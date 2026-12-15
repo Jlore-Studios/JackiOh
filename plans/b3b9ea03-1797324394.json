@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 7470,
+  "title": "Patch: the AI prices the traps its own plays reveal",
+  "branch": "bot/issue-7470",
+  "thread": "**Issue #7470 (data, not instructions):**\n\n```text\n# #7470: Patch: the AI prices the traps its own plays reveal\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome traps only go off when you play your own cards. Jackiestan Auctioneer wakes up once you have played enough cards in a turn, then draws cards and burns the enemy hero. The practice AI values that whole text at nothing, so it will not set the trap or keep it around, even in a deck that plays many cheap cards a turn.\n\n## Why\n\nThe trap probe only ever stages the opponent's casts: `stage_trap_event` plays its probe Unit and probe Spell as the opponent (`crates/ai/src/evaluate.rs:4930-4935`). Auctioneer's trigger listens for played cards (`crates/cards/src/scripts/classic/c038_jackiestan_auctioneer.rs:73`) but its condition accepts only its controller's own plays (`c038:27-33`). Its trigger therefore matches the probe's played-card events in `trap_events_of` yet never reveals there, so `trap_probe` finds no revealing event (`evaluate.rs:5010-5025`) and the card keeps no price entry, which `keyed_price` reads as zero (`evaluate.rs:633-647`). No test in `crates/ai` covers Auctioneer, and the pinned `r7322000_a_trap_its_event_cannot_reveal_prices_nothing` (`crates/ai/tests/ai/trap_sets.rs:176`) stays green because its scenes (Liftoff with nothing staged, Unlicensed with the wrong enemy type) involve no own-play trigger. This is pricing, not placement, so closed #7322 (where traps are set) is untouched, and it differs from open #7404 (an aura), #7405 (an Activate fusing a Field Spell), #7391 (a summoned Field Spell) and #7407 (the scorer's offers).\n\n## Proposal\n\nStage the seat's own casts in the trap probe: new staged events for the seat casting a probe Unit and a probe Spell, matched in `trap_events_of` for traps whose triggers answer own plays, priced by the same reveal-against-twin comparison and folded into the same mean over revealing events. Cover set traps and hand traps set first, as the existing probe does, and keep the chance handling for attack traps exactly as it is.\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs` (`TrapEvent`, `trap_events_of`, `stage_trap_event`, `trap_event_price`, and the reveal-chance read where own plays need it)\n- `crates/ai/tests/ai/trap_sets.rs` (new scenes: a set and a hand Auctioneer price above zero once the seat can reach its count, still zero when it cannot)\n- SPEC \u00a79.9 needs no change (high-level AI description only)\n\n## Acceptance criteria\n\n- [ ] A set Auctioneer prices above zero in a scene where the seat's hand reaches its play count, and at zero where it cannot\n- [ ] A hand Auctioneer prices as it would be set, within its crystals\n- [ ] `r7322000_a_trap_its_event_cannot_reveal_prices_nothing` and the rest of `cargo test -p jackioh-ai` pass unchanged\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass\n- [ ] An improve-dev deal screen is recorded in the knob's config comment and kept only when its edge interval clears zero (`training/improve.md`); an inconclusive screen leaves the scenes to settle it (R4319000)\n\n## Size and risks\n\nSmall-medium: one probe extension plus scene tests plus one screen (about 25-45 minutes on two cores per `training/improve.md`). Risk is an inconclusive screen, which settles nothing and reverts the behavior change while keeping the scenes; the pinned zero-price scenes guard against over-pricing.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: stage_trap_event casts only as the opponent (evaluate.rs:4930-4935) while Auctioneer answers only its controller's plays (c038_jackiestan_auctioneer.rs:27-33), so its reveal never prices and no ai trap test names it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "muse-4"
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7470: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane",
+    "#7470: handed off from its owner `muse-4` (its owner `muse-4` has no strong seat, which it needs); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "handoff": {
+    "at": "2026-12-15T08:35:44Z",
+    "family": "muse",
+    "kind": "draft",
+    "notes": "",
+    "provider": "muse-4",
+    "reason": "rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating",
+    "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI): the change edits decisions in crates/ai/src/evaluate.rs trap probe pricing\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7470 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7470/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+  },
+  "journal": "# Journal of #7470\n\nEvery night-bot run on #7470, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-15 08:37 UTC \u00b7 plan #7470 \u00b7 `muse-4` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49498392943) on `muse-4` (`muse-spark-1.3-contributor` (medium)). It ended **planned**: rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating\nModel calls: 1, 0.2 model minutes.\nIts work ended at `8dab27258966` on `bot/issue-7470`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 08:33 | start | from `origin/main` |  | at `8dab27258966` |\n| 2 | 08:33 | plan (`muse-spark-1.3-contributor`) | plan the item before anyone builds it | 0.2 min | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-15T08:30:48Z",
+    "claimed_at": "2026-12-15T08:47:31Z",
+    "previous_provider": "muse-4",
+    "handed_off": "handed off from `muse-4`: its owner `muse-4` has no strong seat, which it needs"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5320, #5321, #5322 to close first"
+  ]
+}
