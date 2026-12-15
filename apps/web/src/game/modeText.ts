@@ -273,6 +273,43 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
     Indestructible: { label: "Indestructible", detail: "Your Units have Indestructible." },
     Evasive: { label: "Evasive", detail: "Your Units have Evasive." },
   },
+  // VG #22 Sorrow Blade and #23 Bonesaw (R5865905, R5865906).
+  "vainglorious-022": {
+    stand: { label: "Stand", detail: "Play it as itself: it gains First Strike and Rush." },
+    equip: { label: "Equip", detail: "Play it onto one of your Units, fusing into it." },
+  },
+  "vainglorious-023": {
+    stand: { label: "Stand", detail: "Play it as itself: it gains First Strike and Rush." },
+    equip: { label: "Equip", detail: "Play it onto one of your Units, fusing into it." },
+  },
+  // VG #80.3 Mechanic Break mk1, radiant.
+  "vainglorious-080-3": {
+    "A Unit Ignores Taunt": { label: "Ignores Taunt", detail: "A Unit Ignores Taunt." },
+    "Discover from either exile": { label: "Discover from exile", detail: "Discover a card from either exile and make it Radiant." },
+    "Armor that can't be lowered": { label: "Lasting Armor", detail: "Your hero gains +{armor} Armor that can't be lowered." },
+    "A card from anywhere": { label: "A card from anywhere", detail: "Add a card from anywhere in the game to your hand, a rare one first." },
+  },
+  // VG #80.4 Mechanic Break mk2, radiant.
+  "vainglorious-080-4": {
+    "Transform a Unit into an Animated Field Spell": { label: "Animated Field Spell", detail: "Transform a Unit into a Field Spell with Animated on your turn." },
+    "End of turn: Double Attack and Health": { label: "Double at end of turn", detail: "Give a Unit “End of turn: Double this one's Attack and Health”." },
+    "Immune to Spells, Indestructible and Evasive": { label: "Untouchable", detail: "Give a Unit Immune to Spells, Indestructible and Evasive." },
+    "Gain Credits": { label: "Gain Credits", detail: "Gain {credits} Credits." },
+  },
+  // VG #80.5 Mechanic Break mk3, radiant.
+  "vainglorious-080-5": {
+    "State of the Game and The Rock": { label: "State of the Game and The Rock", detail: "Summon State of the Game and The Rock in Defense Position, their Taunt working." },
+    "Infinite luck": { label: "Infinite luck", detail: "Add API Key Fishing and Dice of Doom to your hand and have infinite luck for the rest of the game." },
+    "Fusatron-3000": { label: "Fusatron-3000", detail: "Summon a Fusatron-3000 and trigger its Cry." },
+    "The strongest Units": { label: "The strongest Units", detail: "Fill your board with the strongest Units." },
+  },
+  // VG #81 The Mimicked Otherworld, radiant: the Radiant token it adds.
+  "vainglorious-081": {
+    "Mimicked Frost Lich": { label: "Mimicked Frost Lich", detail: "Add a Radiant Mimicked Frost Lich to your hand." },
+    "Mimicked Shadowreaper": { label: "Mimicked Shadowreaper", detail: "Add a Radiant Mimicked Shadowreaper to your hand." },
+    "Mimicked The Hollow": { label: "Mimicked The Hollow", detail: "Add a Radiant Mimicked The Hollow to your hand." },
+    "Mimicked Bloodreaver": { label: "Mimicked Bloodreaver", detail: "Add a Radiant Mimicked Bloodreaver to your hand." },
+  },
   // S+ #132 Great Paperclip Theory II: its base face's paths, which since issue #5347 (R5347004) a coin takes
   // and a replay of the versions before still chooses (`script_kept_5347`).
   "stinkyscapeplus-132": {
@@ -359,6 +396,9 @@ function combatKeywords(): Record<string, ModeText> {
  * missing here reads the same on both faces.
  */
 export const RADIANT_MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText>>>> = {
+  // VG #22 and #23, radiant: standing adds Frenzy.
+  "vainglorious-022": { stand: { label: "Stand", detail: "Play it as itself: it gains First Strike, Rush and Frenzy." } },
+  "vainglorious-023": { stand: { label: "Stand", detail: "Play it as itself: it gains First Strike, Rush and Frenzy." } },
   // C+ #40 Appropriations, radiant.
   "classicplus-040": {
     Military: { label: "Military", detail: "Your Units on the field and in your hand get +(3X−3) Attack and Rush." },

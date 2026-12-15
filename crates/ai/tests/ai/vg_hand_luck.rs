@@ -27,6 +27,12 @@ fn turn(seed: &str, p1: Value) -> AiTurnResult {
 }
 
 fn ends(turn: &AiTurnResult) {
+    ends_by(turn, None);
+}
+
+/// The turn passed within `TURN_ACTIONS`, its last action an End Turn or a play of `ender`, a card that
+/// ends its caster's turn.
+fn ends_by(turn: &AiTurnResult, ender: Option<&str>) {
     assert!(
         turn.actions.len() <= TURN_ACTIONS,
         "{} actions",
@@ -35,10 +41,10 @@ fn ends(turn: &AiTurnResult) {
     if turn.state.result.is_some() {
         return;
     }
-    assert_eq!(
-        turn.actions.last().map(|action| &action.body),
-        Some(&ActionBody::EndTurn)
-    );
+    let last = turn.actions.last().map(|action| &action.body);
+    let played_ender = matches!(last, Some(ActionBody::Play { instance_id, .. })
+        if find_instance(&turn.state, instance_id).map(|card| card.def_id.as_str()) == ender);
+    assert!(played_ender || last == Some(&ActionBody::EndTurn), "{last:?}");
     assert_ne!(turn.state.active, AI);
 }
 
@@ -61,7 +67,8 @@ fn r5865934_the_ai_holding_dc_glitch_ends_its_turn() {
         "ai-vg-dc-glitch",
         json!({ "hand": [DC_GLITCH, VANILLA], "mana": 10 }),
     );
-    ends(&turn);
+    // R5865934: the base face's own play ends the turn after its roll.
+    ends_by(&turn, Some(DC_GLITCH));
 }
 
 #[test]
