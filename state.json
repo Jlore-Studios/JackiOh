@@ -78125,16 +78125,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7516": {
-        "at": "2026-12-15T14:50:13Z",
-        "why": "Confirmed the race at apps/web/src/game/net.ts:867 and apps/web/src/duos/socket.ts:325 where any ack clears unanswered last set at net.ts:1070 so ack(A) hides pending B, with R6914000 tests updated to the sent nonce."
-      },
-      "7517": {
-        "at": "2026-12-15T14:50:19Z",
-        "why": "Confirmed apps/web/src/assault/fight/ConfirmLeave.tsx:1-28 duplicates apps/web/src/game/ConfirmLeaveMatch.tsx:34-51 while apps/web/src/duos/DuosRoute.tsx:462 already reuses the shared dialog, so the one-prop dedupe is sound."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-14T15:28:45Z",
       "2026-12-14T15:28:48Z",
@@ -78202,7 +78193,8 @@
       "2026-12-15T13:28:31Z",
       "2026-12-15T13:28:31Z",
       "2026-12-15T14:05:15Z",
-      "2026-12-15T14:19:47Z"
+      "2026-12-15T14:19:47Z",
+      "2026-12-15T14:50:22Z"
     ],
     "decided": [
       {
