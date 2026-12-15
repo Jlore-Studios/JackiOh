@@ -76602,7 +76602,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7478": {
+        "at": "2026-12-15T09:43:37Z",
+        "why": "Confirmed the dead-end unreachable claim in earning.ts:76-77 and PracticeResult.tsx:162-172 is safely repeatable via controller.ts:356-367 with already_claimed in earning.ts:48, and no open issue covers it."
+      }
+    },
     "auto_approved": [
       "2026-12-14T08:38:47Z",
       "2026-12-14T08:55:25Z",
