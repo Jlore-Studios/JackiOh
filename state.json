@@ -75024,7 +75024,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7452": {
+        "at": "2026-12-15T06:41:40Z",
+        "why": "Confirmed the unscreened divisor and idle-at-browser-budget claim at crates/ai/src/config.rs:106-111 with the split in crates/ai/src/decide.rs:310-315, no open issue/PR touches it, and the plan measures once per training/improve.md."
+      }
+    },
     "auto_approved": [
       "2026-12-14T06:41:54Z",
       "2026-12-14T07:01:49Z",
