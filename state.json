@@ -49304,12 +49304,13 @@
       "merge_owner": "muse-2",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-2",
+      "provider": "claude-3",
       "queued_at": "2026-12-15T23:15:11Z",
-      "run_id": "49671986430",
+      "run_id": "pending:4ef29c81-1797378660",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1020,
-      "started_at": "2026-12-15T23:16:05Z",
+      "started_at": "2026-12-15T23:51:26Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -49736,9 +49737,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T23:50:47Z",
+    "at": "2026-12-15T23:51:26Z",
     "url": "",
-    "what": "build #7606 on muse-1"
+    "what": "spot-check #7598 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-15T23:40:13Z",
@@ -76124,7 +76125,15 @@
         "n": 1020,
         "pr": 7598,
         "queued_at": "2026-12-15T23:50:30Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:4ef29c81-1797378660",
         "sha": "824655f4a0a1ccf2dcd36980f318a02cad62e268",
+        "started_at": "2026-12-15T23:51:26Z",
         "status": "queued",
         "title": "Patch: the dashboard shares one fetch-with-timeout and one slash helper",
         "tries": 0
