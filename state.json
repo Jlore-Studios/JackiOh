@@ -49083,7 +49083,7 @@
       "action": "revise",
       "asks": [],
       "ci_early": true,
-      "ci_fixes": 0,
+      "ci_fixes": 1,
       "ci_on_head": true,
       "ci_reruns": {
         "ebe624fc689d8cf33d5d1cf25684a166facf0b56": 1
@@ -49125,12 +49125,12 @@
       "pending_request": false,
       "provider": "muse-3",
       "question": "",
-      "queued_at": "2026-12-15T09:40:51Z",
+      "queued_at": "2026-12-15T10:47:08Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
       "run_id": "49510378145",
       "runs_on": "ubuntu-latest",
-      "source": "",
+      "source": "ci",
       "started_at": "2026-12-15T09:41:29Z",
       "stop_requested": false,
       "taken_asks": [],
