@@ -8,6 +8,7 @@ import { DECK_SIZE } from "@jackioh/engine/config";
 import type { LoadoutResult } from "@jackioh/validator";
 import type { FormatPick, LeanPick } from "@jackioh/shared";
 
+import { TryAgainButton } from "../auth/AccountError.tsx";
 import { EmptyState } from "../empty/EmptyState.tsx";
 import { Dialog } from "../game/Dialog.tsx";
 import { FormatPicker } from "../game/FormatPicker.tsx";
@@ -99,7 +100,7 @@ function RankPanel({ rank, ladder }: { rank: OwnRankResponse | null; ladder: Lad
 /** What the picks read: the decks while they load, a failed read, or the saved decks and the ones shown. */
 export type QueuePicks =
   | { kind: "loading" }
-  | { kind: "failed"; message: string; retry: () => void }
+  | { kind: "failed"; message: string; retryAfterMs?: number; retry: () => void }
   | { kind: "ready"; decks: readonly SavedDeck[]; trios: readonly SavedTrio[]; deck: SavedDeck | null; trio: SavedTrio | null };
 
 export type QueuePanelProps = {
@@ -179,9 +180,7 @@ export function QueuePanel({
             {t("Your decks could not be loaded: {message}", { message: t(picks.message) })}
           </p>
           <div className="row">
-            <button type="button" data-testid={playTestid.decksRetry} onClick={picks.retry}>
-              {t("Try again")}
-            </button>
+            <TryAgainButton retryAfterMs={picks.retryAfterMs} testId={playTestid.decksRetry} onRetry={picks.retry} />
           </div>
         </>
       ) : null}
