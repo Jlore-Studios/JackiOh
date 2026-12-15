@@ -41531,6 +41531,10 @@
       "stop_requested": true,
       "stopped_at": "2026-12-14T20:57:39Z",
       "stopped_by": "jgoetzmann",
+      "strike_log": [
+        "CI still failed after 2 fix(es)"
+      ],
+      "strikes": 1,
       "taken_asks": [],
       "verdict_rounds": 2,
       "waiting_comment": 7706878348
