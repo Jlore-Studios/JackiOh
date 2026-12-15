@@ -791,6 +791,8 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("vainglorious-060", KEYWORD),
         ("vainglorious-060", PRICE),
         ("vainglorious-062", KEYWORD),
+        // R7239000: the Radiant face's "twice its Unit's Attack" and "twice its Unit's Health".
+        ("vainglorious-062-1", FORMULA),
         ("vainglorious-064", KEYWORD),
         ("vainglorious-065", KEYWORD),
         ("vainglorious-065", PRICE),

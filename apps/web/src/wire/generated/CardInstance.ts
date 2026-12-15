@@ -284,4 +284,10 @@ contained?: ContainedUntil,
 /**
  * R5865401, R5865403: its Mighty progress in hand, then the options it resolved with.
  */
-heroic?: HeroicMemory, };
+heroic?: HeroicMemory, 
+/**
+ * R6554000: what a given Lucky or Unlucky cancelled off the face's opposite, by keyword (`"Lucky"`,
+ * `"Unlucky"`), the given entry lowered beside it (`luck::settle`); R78's reset clears it with the given
+ * keywords (R215).
+ */
+givenLuckCancelled?: { [key in string]: number }, };
