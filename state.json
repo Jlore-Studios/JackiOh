@@ -53448,9 +53448,11 @@
         "by": "`muse` (medium)",
         "sha": "f478043410451417e2bd8ffa8b41247c31fb71f2"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T20:17:36Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-15T20:56:59Z",
         "family": "muse",
@@ -53460,6 +53462,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the sweep's first-failure triage names the fallback behind a fallback-only error\"} -->\n- What changed and why: `first_error_of` in [sweep.rs](/home/runner/work/_temp/work/item-7562/crates/ai/src/sweep.rs) charged fallbacks to a game's error count but named none of them, so fallback-only failures printed a seed with no message. It now returns the first fallback decision row's seat with \u2026\n- How tested: `cargo test -p jackioh-ai a_game_names_the_first_error_record_counts_charges` passes; full `cargo test -p jackioh-ai` passes (163 + 1515 + 149, 0 failed); `cargo fmt --check` clean; `cargo clippy -p jackioh-ai --all-targets -- -D warnings` clean. For the analysis side, `uv` is unavailab\u2026\n- Decisions not settled by the task: rows with `action: None` are skipped rather than named, because inventing a type string would break the triage-only guarantee; `filter` plus `filter_map` is used instead of `find` plus `expect`, so there is no panic path.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7562 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7562/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7562,
       "kind": "review",
       "live": "reviewing",
