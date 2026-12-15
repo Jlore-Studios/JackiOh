@@ -45,11 +45,7 @@ fn zone_value(player: PlayerId, row: Row, lane: i32) -> Value {
 }
 
 fn zone_spec(entry: &Value, controller: PlayerId) -> Option<ZoneSpec> {
-    let player = match entry.get("player").and_then(Value::as_str) {
-        Some("p1") => PlayerId::P1,
-        Some("p2") => PlayerId::P2,
-        _ => return None,
-    };
+    let player = is_player_id(entry.get("player"))?;
     let row = match entry.get("row").and_then(Value::as_str) {
         Some("units") => Row::Units,
         Some("backrow") => Row::Backrow,
