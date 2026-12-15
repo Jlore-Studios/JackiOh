@@ -53804,7 +53804,8 @@
     "7578": {
       "owner": "muse-4",
       "owner_since": "2026-12-15T21:29:09Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7579": {
       "owner": "muse-4",
@@ -80281,13 +80282,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-08T00:04:47Z",
-        "number": 5921,
-        "title": "Patch: the shared logic's README keeps one copy of its cosmetics and economy sections, dropping the stale copy that says game and quest pay have not moved in yet",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-07T23:51:02Z",
         "number": 5898,
         "title": "Patch: the AI prices doubling start-of-turn growth past one firing, so Hard plays Exponent",
@@ -81681,6 +81675,13 @@
         "title": "Patch: a static check that every game-playing e2e spec sets its seed",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T21:29:21Z",
+        "number": 7578,
+        "title": "Patch: the Duos fuzz probes impossible choices and prompt-blocked actions inside duels",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
