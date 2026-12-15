@@ -48793,6 +48793,8 @@
       }
     },
     "7451": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T04:27:07Z",
@@ -48806,8 +48808,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: every pile answers a tap with its name, count and Fatigue line\"} -->\n- ## What changed and why\n- On phone layouts the pile labels are hidden by design, so two piles had no tap reader at all: the opponent's deck (never browsable by rule 7, so no sheet) and any empty pile (nothing to list, so no button). Their name and Fatigue words lived only in the desktop hover `title`. This change gives ever\u2026\n- - [Board.tsx](/absolute/path/to/apps/web/src/game/Board.tsx): `Pile` branches on `browsable`. The non-browsable branch renders a `BadgeBubble` with a `note` built from the existing `\"{title}: {count} card(s)\"` keys plus the existing `\"Fatigue {count}\"` key joined by `listSeparator()`, all numbers v\u2026\n- - [touchTitles.registry.ts](/absolute/path/to/apps/web/src/game/touchTitles.registry.ts): the line-34 entry is re-pathed from `desktop-only` to `sheet` with its `why` rewritten: the registered `title=` expression belongs to the browsable span whose tap opens the sheet, while the non-browsable branc\u2026\n- - [Pile.bubble.test.tsx](/absolute/path/to/apps/web/src/game/Pile.bubble.test.tsx) (new): four `#7414` tests covering the opponent's deck bubble with no card listed and no dialog, the empty fatigued deck's Fatigue line, empty-vs-full graveyard (bubble vs sheet), unchanged hover titles on both branc\u2026\n- No SPEC, ruling, engine, or view change: everything shown (name, count, badged Fatigue number) was already public.\n- ## How it was tested\n- Commands I ran and output I saw in this pass (pass 1's diff stands; pass 3 made no code change):\n- - `pnpm --dir apps/web test src/game/Pile.bubble.test.tsx src/game/touchTitles.test.ts` \u2014 11 passed.\n- - `pnpm --dir apps/web test src/game/Board.test.tsx src/game/Pile.lazy.test.tsx src/game/PileBrowser.test.tsx src/i18n/i18n.test.ts` \u2014 82 passed.\n- - `pnpm --dir apps/web test src/together/FriendsButton.test.tsx` \u2014 40 passed alone.\n- - `pnpm --dir apps/web typecheck`, `eslint` on the three changed files, `cargo fmt --check`, `cargo jackioh spec check` (3348 rulings, 7820 proofs \u2014 ok) \u2014 all clean.\n- ## The blocking finding: does it hold?\n- - **Red web check (`FriendsButton.test.tsx:207` timeout under the parallel `--changed` scope): does not hold against this change.** The failing test renders the signed-out shell at `/almanac` and waits for the Friends link; neither it nor `FriendsButton.tsx` references `Board` (verified by search \u2014\u2026\n- ## Decisions made\n- - The bubble's words are a separate `note`, not `named`: `named` has no count, and the issue asks for name, count, and Fatigue. Reused existing i18n keys so no `zh-CN.json` entry was needed.\n- - Non-browsable piles get `BadgeBubble` with no `role`, `tabIndex`, or `aria-haspopup`: adding a tab stop would promise a dialog that never opens.\n- - Rejected alternative (per plan): re-showing pile labels on small screens, which spends the space the layout deliberately saved.\n- - No code change in this pass: the implementation already satisfies every acceptance item, so editing further would only risk the green suites.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7414 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7414/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7414,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T06:11:47Z",
         "from_run": "49463141553",
         "gates": [
           {
@@ -48929,7 +48934,14 @@
         "source": "build",
         "until": "2026-12-15T06:37:49Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-15T06:07:49Z",
+      "run_id": "pending:667c87b3-1797315054",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-15T06:11:47Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -48943,9 +48955,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T06:10:40Z",
+    "at": "2026-12-15T06:11:47Z",
     "url": "",
-    "what": "review #7450 on muse-4"
+    "what": "review #7451 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-15T05:45:06Z",
