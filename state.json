@@ -53867,6 +53867,13 @@
         "sha": "ce7aec5bf1dfe4416b9ce183ff7a7db93d378ae3",
         "tiers": {}
       }
+    },
+    "7574": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-15T20:39:56Z",
+      "issue": 7569,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
