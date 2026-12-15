@@ -120,7 +120,11 @@ describe("#1309 the token picker", () => {
     await setLocale("zh-CN");
     tokenServer({ bars: { status: 500 } });
     render(<TokenPicker token={TOKEN} />);
-    expect(await screen.findByTestId(T.tokenLoadError)).toHaveTextContent("服务器返回了 500");
+    // R7364000
+    const failed = await screen.findByTestId(T.tokenLoadError);
+    expect(failed).toHaveTextContent("你的代币未能加载。");
+    expect(failed).toHaveTextContent("我们这边出了点问题。请稍后再试。");
+    expect(failed).toHaveTextContent("错误 500");
   });
 
   it("#1658 both bars are FillBars at the server's points and size, the next step beside the cosmetic bar", async () => {

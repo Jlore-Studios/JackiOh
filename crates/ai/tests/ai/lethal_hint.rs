@@ -271,6 +271,137 @@ fn r4595000_a_redacted_face_down_card_counts_for_glitch_specter() {
     );
 }
 
+// R7233000: the AI's hidden cards are sized so that every hint world rolls well, which each test checks.
+
+const JUGGLER: &str = "traininggrounds-018";
+const DEFENDER: &str = "core-003";
+const STOCKPILE: &str = "core-005";
+const ECLIPSE: &str = "core-035";
+const VANILLA: &str = "core-008";
+const KNIVES: usize = 3;
+
+struct Unseen {
+    hand: usize,
+    library: usize,
+}
+
+fn r7233000_board(
+    seed: &str,
+    unseen: Unseen,
+    hand: Vec<&str>,
+    mana: usize,
+    library: Vec<&str>,
+    health: i32,
+) -> GameState {
+    register_cards();
+    scenario(json!({
+        "seed": seed,
+        "turn": 6,
+        "active": HUMAN,
+        "p1": {
+            "health": health,
+            "field": ["core-001"],
+            "hand": vec![VANILLA; unseen.hand],
+            "library": vec![VANILLA; unseen.library],
+        },
+        "p2": { "hand": hand, "mana": mana, "library": library },
+    }))
+    .state()
+    .clone()
+}
+
+fn knife_board(extra: &[&'static str]) -> GameState {
+    let mut hand = vec![JUGGLER];
+    hand.extend(std::iter::repeat_n(DEFENDER, KNIVES));
+    hand.extend_from_slice(extra);
+    r7233000_board(
+        "r7233000-knife",
+        Unseen { hand: 3, library: 5 },
+        hand,
+        1 + KNIVES + extra.len(),
+        vec![VANILLA, VANILLA, VANILLA],
+        1,
+    )
+}
+
+/// The hint's own worlds (`lethal_hint`).
+fn hint_worlds(state: &GameState) -> Vec<GameState> {
+    let public = redact(state, HUMAN);
+    let mut rng = Rng::new(LETHAL_HINT_SEED, 0);
+    (0..LETHAL_HINT_DETERMINIZATIONS)
+        .map(|_| determinize(&public, HUMAN, &mut rng, DeterminizeOptions::default()))
+        .collect()
+}
+
+fn solver_wins_on_the_hints_worlds(state: &GameState) -> bool {
+    let counter = create_node_counter(LETHAL_HINT_NODES, None);
+    find_lethal(
+        &hint_worlds(state),
+        HUMAN,
+        &counter,
+        LETHAL_HINT_NODES,
+        Prices::NONE,
+    )
+    .is_some()
+}
+
+/// R7233000: each knife hits the hero on 1 or Big D-fender at random
+#[test]
+fn r7233000_a_win_a_random_knife_must_roll_keeps_the_hint_dark() {
+    let state = knife_board(&[]);
+    assert!(
+        solver_wins_on_the_hints_worlds(&state),
+        "the hint's worlds each roll a knife into the hero"
+    );
+    assert!(!lethal_hint(&state, HUMAN, None));
+}
+
+/// R7233000: Stockpile may or may not draw the Lunar Eclipse
+#[test]
+fn r7233000_a_win_that_draws_its_burn_keeps_the_hint_dark() {
+    let state = r7233000_board(
+        "r7233000-draw",
+        Unseen { hand: 0, library: 3 },
+        vec![STOCKPILE],
+        2,
+        vec![VANILLA, VANILLA, ECLIPSE],
+        3,
+    );
+    assert!(
+        solver_wins_on_the_hints_worlds(&state),
+        "the hint's worlds each draw the Eclipse"
+    );
+    assert!(!lethal_hint(&state, HUMAN, None));
+}
+
+/// R7233000: the solver's first line throws knives; the hint still finds the Eclipse
+#[test]
+fn r7233000_a_win_with_nothing_to_chance_still_lights_the_hint() {
+    let state = knife_board(&[ECLIPSE]);
+    let eclipse = state.players[HUMAN]
+        .hand
+        .iter()
+        .find(|card| card.def_id == ECLIPSE)
+        .map(|card| card.id.clone())
+        .expect("the Eclipse is in hand");
+    let counter = create_node_counter(LETHAL_HINT_NODES, None);
+    let first = find_lethal(
+        &hint_worlds(&state),
+        HUMAN,
+        &counter,
+        LETHAL_HINT_NODES,
+        Prices::NONE,
+    )
+    .expect("the solver finds a line");
+    assert!(
+        !first
+            .iter()
+            .any(|action| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == eclipse)),
+        "the solver's first line throws knives: {first:?}"
+    );
+    assert!(lethal_hint(&state, HUMAN, None));
+}
+
 #[test]
 fn r7234000_the_hint_lights_for_a_lethal_beside_a_created_spice() {
     register_cards();

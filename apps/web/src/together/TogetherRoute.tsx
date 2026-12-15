@@ -13,8 +13,8 @@
 
 import { useEffect, useRef, useState, type ReactElement } from "react";
 
-import { AccountError } from "../auth/AccountError.tsx";
 import { CatalogContext } from "../game/catalog.ts";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { withSession } from "../net/gate.ts";
@@ -23,7 +23,6 @@ import { cachedFriends, getFriends, type PlayerRef, type SharedReplay } from "..
 import OpenedReplay from "../replay/OpenedReplay.tsx";
 import { openOnlineMatchReplay } from "../replay/sources.ts";
 import { BackLink } from "../routes/nav.tsx";
-import { Wordmark } from "../routes/Wordmark.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { Tabs } from "../tabs/Tabs.tsx";
 import type { UndoTimer } from "../undo/hold.ts";
@@ -124,9 +123,9 @@ export function TogetherRoute({ undoTimer }: { undoTimer?: UndoTimer } = {}): Re
             <AddFriend onAdded={reloadFriends} />
             {friends.kind === "loading" ? <Skeleton variant="rows" label={t("Loading your friends…")} /> : null}
             {friends.kind === "failed" ? (
-              <AccountError
-                message={friends.message}
-                retryAfterMs={friends.retryAfterMs}
+              <LoadFailed
+                what={t("Your friends didn't load.")}
+                failure={friends}
                 onRetry={reloadFriends}
                 testId={togetherTestid.friendsError}
                 retryTestId={togetherTestid.friendsRetry}
@@ -177,10 +176,6 @@ export function TogetherRoute({ undoTimer }: { undoTimer?: UndoTimer } = {}): Re
     <div className="app-shell tavern lobby together-screen one-screen" data-testid={togetherTestid.root} data-section={section}>
       <BackLink title={t("Friends")} />
 
-      <header className="together-hero">
-        <Wordmark />
-      </header>
-
       {actions.error === null ? null : (
         <p className="notice" data-testid={togetherTestid.error} role="alert">
           {t(actions.error)}
@@ -228,7 +223,7 @@ export function TogetherRoute({ undoTimer }: { undoTimer?: UndoTimer } = {}): Re
           }}
         />
       )}
-      <UndoToast held={actions.held} onUndo={actions.undo} />
+      <UndoToast held={actions.held} onUndo={actions.undo} onSend={actions.sendNow} />
     </div>
   );
 }

@@ -421,7 +421,8 @@ function Hotseat({
       </button>
     </>
   );
-  const game = <Game view={view} legal={legal} onAction={dispatch} error={error} resultActions={resultActions} emotes={emotes} wearCosmetics />;
+  // R7363001 (a dev screen: untranslated).
+  const game = <Game view={view} legal={legal} onAction={dispatch} heading="Hotseat" error={error} resultActions={resultActions} emotes={emotes} wearCosmetics />;
 
   return (
     <div className="app-shell app-shell--wide">
