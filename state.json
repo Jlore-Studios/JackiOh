@@ -49164,7 +49164,16 @@
       "failures": 0,
       "feedback_since": "2026-12-15T07:43:51Z",
       "issue": 7460,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "ebe624fc689d8cf33d5d1cf25684a166facf0b56",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
