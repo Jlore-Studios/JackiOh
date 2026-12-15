@@ -48944,9 +48944,11 @@
         "by": "`muse` (medium)",
         "sha": "27fa74ea0e08e3da0355a9ea6e0069d7f9ff4ec3"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T22:13:38Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-15T22:33:12Z",
         "family": "muse",
@@ -48956,6 +48958,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #7573 from the after-merge spot-check\"} -->\n- ## What changed and why\n- A held Back poisoned the client-error budget: the reporter's `popstate` listener runs before the leave guard's `onPop`, so it anchored `lastPath`/`sent` to the popped address while the guard still showed the guarded screen. Confirming the leave then landed on an address that already equaled `lastPa\u2026\n- - [clientErrors.ts](/home/runner/work/_temp/work/item-7588/apps/web/src/net/clientErrors.ts): `reportClientError` now reconciles `lastPath`/`sent` against `currentPath()` at the moment a report is attempted, after the chunk-load/non-`Error`/no-own-frame filters and before the per-screen budget chec\u2026\n- - [clientErrors.test.ts](/home/runner/work/_temp/work/item-7588/apps/web/src/net/clientErrors.test.ts): new test `a held Back keeps the popped screen's budget fresh` reproducing the real wiring \u2014 install-first order, a live `usePathname` reader so `heldPop` runs, guard at `/match/abc123`, Back via \u2026\n- ## How I tested it\n- - `pnpm --dir apps/web test src/net/clientErrors.test.ts`: 13/13 pass.\n- - Fix temporarily removed: the new test fails with 6 sends instead of 7, exactly the reported bug; fix restored, green again.\n- - Neighbors `navigate.test.ts` + `navigate.test.tsx`: all 33 tests across the three files pass.\n- - `pnpm --dir apps/web typecheck`, eslint on both touched files, `cargo fmt --check`: clean. `git status` shows only the two intended files.\n- ## Decisions the issue did not settle\n- - None beyond the plan, which I followed without departure: lazy re-sync over deferring the `popstate` comparison (one file, no ordering fragility), sync placed after the noise filters, `seen` never reset per screen. No spec or ruling change \u2014 this is #3619 telemetry plumbing and leave-guard behavi\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7588 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7588/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7588,
       "kind": "review",
       "live": "reviewing",
