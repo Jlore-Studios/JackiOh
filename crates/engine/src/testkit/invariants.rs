@@ -113,16 +113,9 @@ use crate::testkit::seams::{GameStep, RunCard, RunLog, RunRecord, SpanBy, Target
 use crate::wire::{
     Action, ActionBody, ActivationView, AttackHealth, BackrowView, CardType, CardView, DUOS_DUELS,
     DUOS_SEATS, DuosAction, DuosActionBody, DuosEvent, DuosSeat, DuosView, Enchantment, GameEvent,
-    GameResult, HandView, Keyword, KeywordKind, PLAYER_IDS, PerPlayer, Phase, PlagueSpend, PlayerId,
-    PlayerView, Position, PromptKind, RedirectWhat, RevealAt, Row, Selection, SwapWhat, Team, Tuning,
-    TuningChange, Zone, ZoneChoice, ZoneName, has_keyword, opponent_of,
-};
-use crate::wire::{
-    Action, ActionBody, ActivationView, AttackHealth, BackrowView, CardType, CardView, DUOS_DUELS,
-    DUOS_SEATS, DuosActionBody, DuosEvent, DuosSeat, DuosView, Enchantment, GameEvent, GameOverReason,
-    GameResult, HandView, Keyword, KeywordKind, PLAYER_IDS, PerPlayer, Phase, PlagueSpend, PlayerId,
-    PlayerView, Position, PromptKind, RedirectWhat, RevealAt, Row, Selection, SwapWhat, Team, Tuning,
-    TuningChange, Zone, ZoneChoice, ZoneName, has_keyword, opponent_of,
+    GameOverReason, GameResult, HandView, Keyword, KeywordKind, PLAYER_IDS, PerPlayer, Phase, PlagueSpend,
+    PlayerId, PlayerView, Position, PromptKind, RedirectWhat, RevealAt, Row, Selection, SwapWhat, Team,
+    Tuning, TuningChange, Zone, ZoneChoice, ZoneName, has_keyword, opponent_of,
 };
 
 /// I6 in the 1,000-seed gate: every this-many-th state plus setup's and the last (a 25% time budget); the
