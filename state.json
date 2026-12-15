@@ -50008,6 +50008,7 @@
         "question": "Should this guard wait for the companion fix to land first, or should this issue take over the three blends too?",
         "why": "the issue and its plan were approved on that exact split, and the plan names reporting blocked as the move when the blends are missing"
       },
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-15T11:13:23Z",
         "difficulty": "medium",
