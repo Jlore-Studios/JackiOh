@@ -43260,7 +43260,7 @@
       "forced": false,
       "interruptions": 0,
       "issue": 7207,
-      "kind": "review",
+      "kind": "revise",
       "last_findings": [],
       "live": "reviewing",
       "merge_owner_gave_up": {
@@ -43271,7 +43271,7 @@
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
-      "queued_at": "2026-12-14T22:29:25Z",
+      "queued_at": "2026-12-15T08:25:05Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
       "run_id": "49409375749",
@@ -43293,7 +43293,7 @@
         "provider": "claude-7",
         "run": "49409375749"
       },
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-14T22:30:41Z",
       "stop_requested": false,
       "taken_asks": [],
