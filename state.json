@@ -46591,11 +46591,14 @@
           7415
         ],
         "ends": "2026-12-15T04:26:46Z",
+        "lifted": true,
+        "lifted_at": "2026-12-15T04:26:48Z",
         "paths": [
           "apps/web/src/i18n/zh-CN.json",
           "apps/web/src/game/touchTitles.registry.ts"
         ],
-        "since": "2026-12-15T02:26:46Z"
+        "since": "2026-12-15T02:26:46Z",
+        "why": "it waited 120 minutes behind #7411, #7412 and #7415, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
