@@ -80222,6 +80222,7 @@
         "number": 7529,
         "reason": "A shared seat parser already exists: is_player_id at wire/aim.rs:50, reused by server and Duos code, plus FromStr for PlayerId via string_union at wire/mod.rs:77, so the no-shared-parser claim is wrong",
         "salvage": "Reuse is_player_id (or PlayerId::from_str) at the listed matches in activate.rs, ai_policy.rs, cry_trigger.rs, prompts.rs, draw.rs, traps.rs and c098_showdown.rs, keeping each fallback.",
+        "salvaged_by": 7544,
         "title": "Patch: one helper parses a seat's \"p1\"/\"p2\" into its PlayerId",
         "why": "rejected by the judge"
       },
