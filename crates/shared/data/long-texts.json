@@ -1740,7 +1740,7 @@
         "en": "Discover a card from your opponent's deck: look at three cards from it and add a copy of the one you choose to your hand. The card itself stays in their deck."
       },
       "radiant": {
-        "en": "Twice, one after the other, Discover a card from your opponent's deck: look at three cards from it and add a copy of the one you choose to your hand. The cards themselves stay in their deck."
+        "en": "Discover a card from your opponent's deck {discovers|time|times}, one after the other: each time look at three cards from it and add a copy of the one you choose to your hand. The cards themselves stay in their deck."
       }
     },
     "felinorsvshumans-135": {
@@ -1799,7 +1799,7 @@
         "en": "At the start of each of your turns, before you draw, add to your hand a copy of a random card your opponent played during their last turn. If they played none, nothing happens."
       },
       "radiant": {
-        "en": "At the start of each of your turns, before you draw, add to your hand two copies of one random card your opponent played during their last turn. If they played none, nothing happens."
+        "en": "At the start of each of your turns, before you draw, add to your hand {copies|copy|copies} of one random card your opponent played during their last turn. If they played none, nothing happens."
       }
     },
     "felinorsvshumans-167": {
@@ -1880,7 +1880,7 @@
         "en": "At the start of each of your turns, before you draw, summon a Drone. Then, if you have {drones} or more Drones on your board, give each of your Drones +{buff}/+{buff}."
       },
       "radiant": {
-        "en": "At the start of each of your turns, before you draw, summon two Drones. Then, if you have {drones} or more Drones on your board, give each of your Drones +{buff}/+{buff}."
+        "en": "At the start of each of your turns, before you draw, summon {summons|Drone|Drones}. Then, if you have {drones} or more Drones on your board, give each of your Drones +{buff}/+{buff}."
       }
     },
     "infiniteassault-021": {
@@ -1888,7 +1888,7 @@
         "en": "At the end of each of your turns, summon a random Infinite Assault Unit that costs (2) or less."
       },
       "radiant": {
-        "en": "At the end of each of your turns, summon two random Infinite Assault Units that cost (2) or less, each picked on its own."
+        "en": "At the end of each of your turns, summon {summons|random Infinite Assault Unit|random Infinite Assault Units} that each cost (2) or less, each picked on its own."
       }
     },
     "infiniteassault-023": {
@@ -1985,7 +1985,7 @@
         "en": "At the end of each of your turns, pick a random friendly Unit that died that turn and summon a copy of it, Radiant if it died Radiant. If none died, nothing happens."
       },
       "radiant": {
-        "en": "At the end of each of your turns, pick a random friendly Unit that died that turn and summon two copies of it, Radiant if it died Radiant. If none died, nothing happens."
+        "en": "At the end of each of your turns, pick a random friendly Unit that died that turn and summon {copies|copy|copies} of it, Radiant if it died Radiant. If none died, nothing happens."
       }
     },
     "infiniteassault-119": {
@@ -1998,10 +1998,10 @@
     },
     "infiniteassault-120": {
       "base": {
-        "en": "Shuffle a fresh copy of every card you've played this game, other than this, into your deck, on the face you played it, up to your deck's size limit. They cost ({discount}) less. Then draw three cards."
+        "en": "Shuffle a fresh copy of every card you've played this game, other than this, into your deck, on the face you played it, up to your deck's size limit. They cost ({discount}) less. Then draw {draw|card|cards}."
       },
       "radiant": {
-        "en": "Shuffle a fresh copy of every card you've played this game, other than this, into your deck, on the face you played it, up to your deck's size limit. They cost ({discount}) less. Then draw four cards."
+        "en": "Shuffle a fresh copy of every card you've played this game, other than this, into your deck, on the face you played it, up to your deck's size limit. They cost ({discount}) less. Then draw {draw|card|cards}."
       }
     },
     "infiniteassault-132": {
@@ -2032,7 +2032,7 @@
         "en": "Discover a card from your opponent's deck: a copy of the card you pick goes to your hand, and the card itself stays in their deck."
       },
       "radiant": {
-        "en": "Discover a card from your opponent's deck twice, one after the other: each time a copy of the card you pick goes to your hand, and the card itself stays in their deck."
+        "en": "Discover a card from your opponent's deck {discovers|time|times}, one after the other: each time a copy of the card you pick goes to your hand, and the card itself stays in their deck."
       }
     },
     "infiniteassault-178": {
@@ -2048,7 +2048,7 @@
         "en": "At the start of each of your turns, before you draw, add a copy of a random face-up card your opponent played on their last turn to your hand."
       },
       "radiant": {
-        "en": "At the start of each of your turns, before you draw, add two copies of one random face-up card your opponent played on their last turn to your hand."
+        "en": "At the start of each of your turns, before you draw, add {copies|copy|copies} of one random face-up card your opponent played on their last turn to your hand."
       }
     },
     "infiniteassault-185": {

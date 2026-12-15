@@ -2003,6 +2003,7 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("infiniteassault-088", CLEAR_NO_REMOVAL),
     ("infiniteassault-107", CLEAR_UNLISTED),
     ("infiniteassault-120", CLEAR_UNLISTED),
+    ("infiniteassault-127", CLEAR_NO_REMOVAL),
     ("infiniteassault-136", CLEAR_UNLISTED),
     ("infiniteassault-144", CLEAR_NO_REMOVAL),
     ("infiniteassault-230", CLEAR_NO_REMOVAL),

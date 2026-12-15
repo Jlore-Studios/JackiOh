@@ -419,7 +419,7 @@ mod r1174000_a_frozen_unit_loses_its_next_attack_or_switch_and_thaws_after_it {
     }
 
     #[test]
-    fn r1174000_r20_r53_an_effects_switch_and_attack_still_happen_to_a_frozen_unit() {
+    fn r7167000_r1174000_r20_r53_an_effects_switch_and_attack_still_happen_to_a_frozen_unit() {
         let mut s = board(
             "p1",
             json!([chill.id, shove.id, goad.id, plain.id]),
@@ -444,7 +444,43 @@ mod r1174000_a_frozen_unit_loses_its_next_attack_or_switch_and_thaws_after_it {
         assert_eq!(
             thaw_of(&s, &unit),
             Some(9),
-            "and neither spent nor thawed anything"
+            "the thaw stamped as the freeze landed stays, though the attack spent the exertion (R7167000)"
+        );
+    }
+
+    #[test]
+    fn r7167001_r1174000_a_unit_frozen_after_its_forced_attack_stays_frozen_through_its_next_turn() {
+        let mut s = board(
+            "p1",
+            json!([goad.id, chill.id, plain.id]),
+            json!([{ "def": plain.id, "lane": 1 }]),
+            json!([plain.id, plain.id]),
+            json!([]),
+        );
+        let unit = id_at(&s, P1, 1);
+        s.play(goad.id.as_str(), json!({}));
+        assert_eq!(
+            s.state().players.p2.hero.health,
+            HERO_HEALTH - 3,
+            "the forced attack happened"
+        );
+        assert!(
+            s.card(unit.as_str()).exertion.attacked,
+            "and spent its exertion (R7167000)"
+        );
+        s.play(chill.id.as_str(), pick::targets(pick::id(&unit)));
+        assert_eq!(thaw_of(&s, &unit), Some(10), "as a declared attack's spend would");
+
+        s.end_turn();
+        s.end_turn();
+        assert_eq!((s.state().active, s.state().turn), (P1, 11));
+        assert!(!offers_attack(&s, &unit));
+        assert!(!offers_switch(&s, &unit));
+        s.end_turn();
+        assert_eq!(
+            thaw_of(&s, &unit),
+            None,
+            "it thaws at the cleanup of its controller's next turn"
         );
     }
 

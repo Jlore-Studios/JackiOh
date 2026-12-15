@@ -1,5 +1,5 @@
 //! C #78 Mutate Spell (SPEC §8.6 row 78; §6.2, §4.2; R53, R81, R96, R384, R402, R13, §2.4, §3.2, R77, R177, R386, R1081000).
-//! Activate (once a turn on base, Activate ♾️ on Radiant) removes a Plague Counter; its target is declared in the action (R402, R81). Forced attack (R53, §4.2); the Radiant's second attack happens only if the unit is still on the field (R96).
+//! Activate (once a turn on base, Activate ♾️ on Radiant) removes a Plague Counter; its target is declared in the action (R402, R81). Forced attack (R53, §4.2), spending the unit's exertion (R7167000); the Radiant's second attack happens only if the unit is still on the field (R96).
 
 use jackioh_engine::effects::{consume_plague, draw, exile, forced_attack_random, instance_of};
 use jackioh_engine::prelude::*;
@@ -216,7 +216,7 @@ mod tests {
         }
 
         #[test]
-        fn r53_your_unit_makes_one_forced_attack_on_a_random_enemy_spending_no_exertion() {
+        fn r7167000_r53_your_unit_makes_one_forced_attack_on_a_random_enemy_spending_its_exertion() {
             let mut s = scenario(json!({
                 "p1": { "hand": [FILLER], "field": [{ "def": VANILLA, "counters": { "plague": 1 } }], "backrow": [MUTATE] },
                 "p2": { "hand": [FILLER], "health": 30 }
@@ -227,8 +227,9 @@ mod tests {
 
             assert_eq!(attacks_by(s.last_events(), &vanilla), ["hero-p2"]);
             s.expect_health(P2, 26);
-            s.attack(&vanilla, "hero");
-            s.expect_health(P2, 22);
+            // R7167000: the forced attack was its attack for the turn.
+            s.expect_refused_with(|s| s.attack(&vanilla, "hero"), "that unit has already acted this turn");
+            s.expect_health(P2, 26);
         }
 
         #[test]

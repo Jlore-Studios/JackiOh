@@ -1,14 +1,18 @@
-//! SPEC §8.13 IA #174 Scrape the Graveyard (R4577000, R4592000, R4592002).
+//! SPEC §8.13 IA #174 Scrape the Graveyard (R4577000, R4592000, R4592002, R7239000).
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-174";
 
+const CARDS: i32 = 2;
+const RADIANT_CARDS: i32 = 3;
+
 fn scrape(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            let count = if radiant { 3 } else { 2 };
+            let count =
+                usize::try_from(param_or(&*ctx, "cards", if radiant { RADIANT_CARDS } else { CARDS })).unwrap_or(0);
             let opp = opponent_of(ctx.controller);
             let graveyard: Vec<String> = zone_cards(&*ctx.state, opp, OffFieldZone::Graveyard)
                 .iter()
@@ -91,5 +95,13 @@ mod tests {
             assert!(hand.iter().any(|c| c.def_id == SPELL2));
             assert!(hand.iter().any(|c| c.def_id == SPELL3));
         }
+    }
+
+    #[test]
+    fn r7239000_a_buffed_scrape_copies_three() {
+        let mut s = board(false, json!([SPELL1, SPELL2, SPELL3]));
+        step_param(s.card_mut(ID), "cards", 1);
+        s.play(ID, json!({}));
+        assert_eq!(s.hand(P1).len(), 4, "the filler and three copies");
     }
 }

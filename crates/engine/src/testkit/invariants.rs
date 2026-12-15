@@ -16,7 +16,7 @@
 //! The checks (a message leads with its id and SPEC reference, so `signatureOf` groups one bug):
 //!   I1 no sick attack is offered or chosen (§4.1, §6.1, R83, R171).
 //!   I2 one declared attack per stint per turn, two with Windfury (R636), each held to the allowance the
-//!      engine recorded as it judged the declaration (R5646000); forced attacks are skipped (R53).
+//!      engine recorded as it judged the declaration (R5646000); forced attacks are never extra (R53, R7167000).
 //!   I3 every card on the field arrived by an event (§10.3).
 //!   I4 `summonedTurn` and a spent exertion match the shadow's stint (R171, R424, R1839002, R1869002).
 //!   I5 nothing happens after the game is over (§2.5, R216).
@@ -35,8 +35,8 @@
 //!   I10 no prompt open for a player who is not the active player (§10.6, R1279000, R5710000).
 //!   I11 no Unit token, by definition, in a graveyard, exile pile or `held` (§3, §3.2, R11).
 //!   I12 a chosen switch and a declared attack share no turn and stint without layered Deft (R49), nor two
-//!      switches; effects (R20) and forced attacks (R53) spend nothing, Windfury's first attack spends the
-//!      switch (R636).
+//!      switches; effects (R20) spend nothing, Windfury's first attack spends the switch (R636), a forced one
+//!      its attack (R7167000).
 //!   I13 a card a seat may play with no listed play carries `playReason`, and only then (§10.8, R979000,
 //!      R1571000, R2975000); not for a tutorial seat (R2533000).
 //!   I14 every action `legal_actions` lists, `reduce` accepts (§10.2), I8's converse: up to `I14_ACTION_CAP`
@@ -87,6 +87,7 @@
 //!      settled-state complement of I27.
 //!   I29 a card lying on a unit zone, no Unit, is no attacker or target, takes no combat damage and switches
 //!      no position (R4665000, §3.2: `lying_step_findings`, `lying_listing_findings`).
+//!   I30 no settled card's keywords carry both Lucky and Unlucky (R6554000).
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -590,10 +591,12 @@ const KEPT_IN_EVERY_PILE: [&str; 3] = ["controller", "memory", "brittle"];
 
 /// What a hand or library card may hold but not a graveyard or exile one: Buff and grant state (B5 E38,
 /// R215), a copy's `statsOverride` and `armorOverride` (R57, R1242, R2198001; R175 reads them before R78's
-/// reset), and the Woozy stamp `tipsy` (R3548001, R5181000).
-const KEPT_IN_HAND_OR_LIBRARY: [&str; 8] = [
+/// reset), the Woozy stamp `tipsy` (R3548001, R5181000), and what a given Lucky or Unlucky cancelled, which
+/// goes with the given keywords (R6554000).
+const KEPT_IN_HAND_OR_LIBRARY: [&str; 9] = [
     "buffs",
     "grantedKeywords",
+    "givenLuckCancelled",
     "grants",
     "vanilla",
     "counters",
@@ -865,6 +868,7 @@ fn state_check_findings(events: &[GameEvent], state: &GameState) -> Vec<String> 
     }
     found.extend(hole_standing_findings(state));
     found.extend(void_standing_findings(state));
+    found.extend(luck_findings(state));
     let auras = AuraTable::new(state);
     let barred = crate::restrictions::defense_barred(state);
     for player in PLAYER_IDS {
@@ -3375,6 +3379,29 @@ pub fn void_standing_findings(state: &GameState) -> Vec<String> {
     )
 }
 
+/// I30 (R6554000): each settled card whose keywords carry both Lucky and Unlucky.
+pub fn luck_findings(state: &GameState) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    for placed in placed_cards(state) {
+        let keywords = crate::layers::card_keywords(state, placed.card);
+        let held = |kind: KeywordKind| {
+            keywords
+                .iter()
+                .any(|keyword| keyword.kind() == kind && keyword.n().unwrap_or(0) > 0)
+        };
+        if held(KeywordKind::Lucky) && held(KeywordKind::Unlucky) {
+            found.push(format!(
+                "I30 Lucky beside Unlucky: {} in {} holds {keywords:?} on turn {}, though the two cancel as they \
+                 land (R6554000)",
+                name_of(placed.card),
+                placed.slot(),
+                state.turn
+            ));
+        }
+    }
+    found
+}
+
 /// I13 for one seat and state (§10.8, R979000, R1571000, R2975000): while it may act (R979000), each hand
 /// card and admitted graveyard card carries `playReason` exactly when `legal` lists no `play` of it, other
 /// graveyard cards never; not a tutorial seat (R2533000).
@@ -4194,7 +4221,7 @@ pub fn prompt_blocked_action(
     }
 }
 
-/// The turn and stint of an instance's latest declared attack, and how many it has declared in them.
+/// An instance's latest attack's turn and stint, declared or forced, and how many it made in them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct AttackMark {
     turn: i32,
@@ -4711,7 +4738,7 @@ impl InvariantMonitor {
     }
 
     /// R1869002: a credited attacker still on the field with each exertion half spent was readied by nothing:
-    /// its credit goes (only a reset proves `mayAttackAgain` ran, as forced attacks spend none, R53). Settled
+    /// its credit goes (only a reset proves `mayAttackAgain` ran, a forced attack's kill too, R7167000). Settled
     /// once nothing is owed, as a paused `afterAttack` runs later (R113).
     fn settle_kill_credits(&mut self, state: &GameState) {
         if state.pending.is_some() || !state.work.is_empty() {
@@ -5675,8 +5702,7 @@ impl InvariantMonitor {
                             self.credit_kill(&previous);
                         }
                     }
-                    // R53: a forced attack spends nothing nor readies (R424), but may earn a credit
-                    // (R1869002).
+                    // R7167000: a forced attack spends (below), readies nothing (R424), may earn a credit.
                     let previous = self.attack.take();
                     // R1203: a Prime's attack waits behind its joiners' forced ones.
                     if *forced {
@@ -5694,6 +5720,33 @@ impl InvariantMonitor {
                         self.behind_joiners.clear();
                     }
                     if *forced {
+                        // R1202: its declarer's attack; I2 and I12 do not judge it.
+                        let declarer = instead_of.as_deref().unwrap_or(attacker_id);
+                        let current = self.stint_of(declarer);
+                        // Counted only while attacks are left, as `combat::spend_attack` does.
+                        let per_turn = log.allowance_for(declarer, index).unwrap_or_else(|| {
+                            find_instance(state, declarer)
+                                .map_or(1, |card| crate::combat::attacks_per_turn(state, card))
+                        });
+                        let allowed = per_turn + self.credited_at(declarer).unwrap_or(0);
+                        let count = match self.last_attack.get(declarer) {
+                            Some(previous) if previous.turn == self.turn && previous.stint == current => {
+                                if previous.count < allowed {
+                                    previous.count + 1
+                                } else {
+                                    previous.count
+                                }
+                            }
+                            _ => 1,
+                        };
+                        self.last_attack.insert(
+                            declarer.to_string(),
+                            AttackMark {
+                                turn: self.turn,
+                                stint: current,
+                                count,
+                            },
+                        );
                         self.attack = Some(ShadowAttack {
                             attacker_id: attacker_id.clone(),
                             target_id: target_id.clone(),

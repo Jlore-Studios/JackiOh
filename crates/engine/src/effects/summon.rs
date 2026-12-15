@@ -960,6 +960,8 @@ pub fn clone_of(
     copy.vanilla = args.vanilla == Some(true) || source.vanilla;
     if args.granted_keywords != Some(false) {
         copy.granted_keywords = source.granted_keywords.clone();
+        // R6554000: with what they cancelled.
+        copy.given_luck_cancelled = source.given_luck_cancelled.clone();
     }
     if let Some(stats) = source.stats_override {
         copy.stats_override = Some(AttackHealth {

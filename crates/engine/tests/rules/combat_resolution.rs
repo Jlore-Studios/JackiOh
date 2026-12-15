@@ -259,7 +259,7 @@ mod r53_forced_attacks_m2_t4 {
     use super::*;
 
     #[test]
-    fn r53_moths_pulls_a_summoning_sick_enemy_into_an_attack_without_spending_its_exertion() {
+    fn r7167000_r53_moths_pulls_a_summoning_sick_enemy_into_an_attack_spending_its_exertion() {
         let mut state = board("moths-sick");
         let flame = put_at(&mut state, &moths.id, slot(P1, Row::Units, 1)); // 1/14
         let sick = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1)); // 3/3
@@ -285,9 +285,9 @@ mod r53_forced_attacks_m2_t4 {
         assert_eq!(live(&state, &flame.id).damage, 3);
         assert_eq!(live(&state, &sick.id).damage, 1);
 
-        // No exertion spent: it may still act on its turn (§4.2, R53).
-        assert_eq!(live(&state, &sick.id).exertion, exertion(false, false));
-        assert!(has_exertion(
+        // R7167000.
+        assert_eq!(live(&state, &sick.id).exertion, exertion(true, false));
+        assert!(!has_exertion(
             &state,
             &live(&state, &sick.id),
             ExertionKind::Attack
@@ -360,7 +360,7 @@ mod r53_forced_attacks_m2_t4 {
     }
 
     #[test]
-    fn r53_an_ordinary_attack_spends_the_attackers_exertion_and_a_forced_one_does_not() {
+    fn r7167000_r53_an_ordinary_attack_and_a_forced_one_each_spend_the_attackers_exertion() {
         let mut state = board("forced-exertion");
         let ordinary = put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1)); // 5/10
         let forced = put_at(&mut state, &big_body.id, slot(P1, Row::Units, 2)); // 5/10
@@ -382,19 +382,21 @@ mod r53_forced_attacks_m2_t4 {
         );
 
         force(&mut sink, &forced.id, &second.id);
-        assert_eq!(live(sink.state, &forced.id).exertion, exertion(false, false));
-        assert!(has_exertion(
+        assert_eq!(live(sink.state, &forced.id).exertion, exertion(true, false));
+        assert!(!has_exertion(
             sink.state,
             &live(sink.state, &forced.id),
             ExertionKind::Attack
         ));
 
-        // Exertion kept: it may still attack this turn.
-        assert_eq!(declare(&mut sink, &forced.id, Some(&third.id)), None);
-        assert!(live(sink.state, &forced.id).exertion.attacked);
+        // R7167000.
+        assert_eq!(
+            declare(&mut sink, &forced.id, Some(&third.id)),
+            Some("that unit has already acted this turn".to_string())
+        );
         assert_eq!(
             graveyard_ids(sink.state, P2),
-            vec![first.id.clone(), second.id.clone(), third.id.clone()]
+            vec![first.id.clone(), second.id.clone()]
         );
     }
 

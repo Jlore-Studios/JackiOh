@@ -1,4 +1,4 @@
-//! #60 Bear Honeypot (SPEC §8.3; §8 Conventions, R277, R17, R430, R56, R2657006, R1431, R11, R53, R386, R662, R767000, R783005, R1136000, R2179002).
+//! #60 Bear Honeypot (SPEC §8.3; §8 Conventions, R277, R17, R430, R56, R2657006, R1431, R11, R53, R386, R662, R767000, R783005, R1136000, R2179002, R7167000).
 //! Trap window (§4.2 step 4) after play resolves (§10.5; R68, R89); empty zone check (R64, §3.2): an empty
 //! Locked zone is one, since the tokens enter it (R688, R5380002); under FvH #100's lasting GIGA a token's
 //! whole fit, its four zones (R5966000). Tokens attack the played Unit if still on the field (R174, R350).
@@ -524,7 +524,7 @@ mod tests {
         }
 
         #[test]
-        fn r53_a_forced_attack_spends_no_exertion_and_ignores_summoning_sickness() {
+        fn r7167000_r53_a_forced_attack_spends_its_exertion_and_ignores_summoning_sickness() {
             let mut g = scenario(json!({
                 "active": "p2",
                 "p1": { "backrow": [armed(false)] },
@@ -533,11 +533,11 @@ mod tests {
 
             g.play("core-015", json!({ "zone": 1 }));
 
-            // The tokens attacked the turn they were summoned (sickness skipped) at no exertion (§4.1).
+            // The tokens attacked the turn they were summoned (sickness skipped), spending the exertion (R7167000).
             let first = g.unit(P1, 1);
             assert_eq!(
                 first.map(|unit| js(&unit.exertion)),
-                Some(json!({ "attacked": false, "switched": false }))
+                Some(json!({ "attacked": true, "switched": false }))
             );
         }
 
