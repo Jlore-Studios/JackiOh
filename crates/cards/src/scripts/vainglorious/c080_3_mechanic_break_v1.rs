@@ -234,6 +234,17 @@ mod tests {
         }
 
         #[test]
+        fn r5865970_the_chosen_discover_adds_a_radiant_copy_from_either_exile() {
+            let mut s = board(json!({ "def": ID, "radiant": true }), "vg-080-3-r1", json!([PAWN]));
+            let exiled = s.state().players.p2.exile[0].id.clone();
+            s.play(ID, json!({ "modes": [MODES[1]] }));
+            s.answer(pick::id(&exiled));
+            let copy = s.hand(P1).into_iter().find(|card| card.def_id == PAWN).expect("a copy in its hand");
+            assert!(copy.radiant);
+            assert_eq!(s.state().players.p2.exile[0].id, exiled, "the pick stays in exile");
+        }
+
+        #[test]
         fn the_chosen_armor_is_gained() {
             let mut s = radiant_board("vg-080-3-r2");
             s.play(ID, json!({ "modes": [MODES[2]] }));
