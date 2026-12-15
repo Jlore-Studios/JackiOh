@@ -11,7 +11,9 @@ use serde_json::Value;
 use crate::config::{CAST_ON_DRAW_ACTION_CAP, CAST_ON_DRAW_CHAIN_CAP, FATIGUE_DAMAGE, SETUP_TURN};
 use crate::query::HandSide;
 use crate::script::{DrawLimit, DrawLimitPlayer, EngineSink, HookArgs};
-use crate::state::{CardInstance, DrawCount, GameState, Resume, WorkItem, find_instance_mut, new_instance};
+use crate::state::{
+    CardInstance, DrawCount, GameState, Resume, WorkItem, find_instance_mut, json_count, new_instance,
+};
 use crate::wire::{
     CardType, Enchantment, GameEvent, LibraryOverflowOutcome, PLAYER_IDS, PlayerId, Row, SetName, Zone,
     opponent_of,
@@ -574,13 +576,6 @@ fn player_of(data: &IndexMap<String, Value>) -> Option<PlayerId> {
     }
 }
 
-fn count_of(data: &IndexMap<String, Value>, key: &str) -> i32 {
-    match data.get(key).and_then(Value::as_f64) {
-        Some(value) if value.is_finite() => value.trunc().max(0.0) as i32,
-        _ => 0,
-    }
-}
-
 /// The payload of a `DRAW_CHAIN_WORK` item, or `None`.
 pub fn owed_draw_chain_of(resume: &Resume) -> Option<OwedDrawChain> {
     if resume.hook != DRAW_CHAIN_WORK {
@@ -591,7 +586,7 @@ pub fn owed_draw_chain_of(resume: &Resume) -> Option<OwedDrawChain> {
     let owns = resume.data.get("owns") != Some(&Value::Bool(false));
     Some(OwedDrawChain {
         player,
-        chain: count_of(&resume.data, "chain"),
+        chain: json_count(resume.data.get("chain")),
         owns,
     })
 }
@@ -604,7 +599,7 @@ pub fn owed_draw_count_of(resume: &Resume) -> Option<OwedDrawCount> {
     let player = player_of(&resume.data)?;
     Some(OwedDrawCount {
         player,
-        count: count_of(&resume.data, "count"),
+        count: json_count(resume.data.get("count")),
     })
 }
 
