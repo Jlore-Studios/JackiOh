@@ -47371,7 +47371,7 @@
       "taken_asks": []
     },
     "7430": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-15T04:32:49Z",
@@ -47405,25 +47405,24 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium (web-only test and two call-site fixes; no engine, AI, migration or cross-crate design). I'll read the code before writing the plan.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7430/apps/web/src/i18n/i18n.test.ts\", \"offset\": 540, \"limit\": 135}\n- Grep: {\"pattern\": \"Field guide \\\\{found\\\\}|Page \\\\{page\\\\}|Field guide|\\\"Page \", \"path\": \"/home/runner/work/_temp/work/item-7430/apps/web/src\", \"output_mode\": \"content\", \"glob\": \"!**/i18n/locales/**\", \"hea\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7430/apps/web/src; grep -n \\\"formatNumber\\\\|^import\\\" tutorial/FieldGuide.tsx | head -20; grep -n \\\"formatNumber\\\" routes/stats.tsx | head -3; sed -n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7430/apps/web/src; grep -rn \\\"t(\\\\\\\"[^\\\\\\\"]*{[a-zA-Z]*}\\\" --include=*.ts --include=*.tsx . | grep -v \\\"test\\\\.\\\\|formatNumber\\\\|i18n/\\\" | grep -o \\\"{\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7430/apps/web/src; grep -rn \\\"n: faced.played\\\\|n: stats.bestStreak\\\\|n: stats.longestGame\\\\|n: explored.length\\\\|n: seenInPool\\\\|n: bricked\\\\|{ poin\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7430/apps/web/src; grep -rln \\\"KEEP\\\" --include=*.test.ts . | head; sed -n 280,290p shop/shop.ts; grep -n \\\"points\\\\b\\\" shop/shop.ts | sed -n 1,8p; g\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7430/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Line numbers have moved.** The pager is now `apps/web/src/routes/stats.tsx:2915` (`t(\\\"Page {page}\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Web-only: two call-site fixes plus an extension of one existing scan test in apps/web, so none of the hard lines (engine, AI, cross-crate design, migration, about 40 files) holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-7",
-      "owner_since": "2026-12-15T04:17:21Z",
-      "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-4",
+      "owner_since": "2026-12-15T06:43:26Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-15T04:32:53Z",
       "planned_by": "`claude-7` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-7",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-7",
+      "provider": "muse-4",
       "queued_at": "2026-12-15T04:14:39Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49461842815",
+      "run_id": "pending:9ea4dfe1-1797316944",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T04:17:21Z",
+      "started_at": "2026-12-15T06:43:26Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -48660,9 +48659,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T06:33:21Z",
+    "at": "2026-12-15T06:43:26Z",
     "url": "",
-    "what": "suggestions (server) on muse-3"
+    "what": "build #7430 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-15T06:22:15Z",
