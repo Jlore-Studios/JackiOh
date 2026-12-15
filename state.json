@@ -51679,6 +51679,13 @@
     "7517": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T15:03:45Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "Presentation-only web refactor: one optional prop on a shared dialog, one call-site swap and one file deleted. It touches no engine, AI, migration or cross-crate design, and about 4 files change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
