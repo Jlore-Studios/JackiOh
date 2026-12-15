@@ -1,7 +1,6 @@
 //! SPEC §8.16 VG #17 Krul (R5865100, R2285001).
-//! IA #69's `after_attack` hook: each of its combats ends with `buff` of its declared `gain` Attack on itself
-//! (§6.3), a layer-4 buff that stays while it does (R78), while it stands where it attacked from (R2285001).
-//! Rush, Windfury and Frenzy are catalog data.
+//! IA #69's `after_attack` hook: after each of its combats it gains its declared `gain` Attack (§6.3), kept
+//! while it stays (R78), if it stands where it attacked from (R2285001).
 
 use jackioh_engine::prelude::*;
 

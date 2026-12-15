@@ -1,8 +1,6 @@
 //! SPEC §8.16 VG #83 Make-a-Wish Felinor (R5865100, R29, R387, R1446, R5865605).
-//! Start of its controller's turn (§6.2): C+ #27's ranking (`rank_perfect_hand`, R29's dry run over R1446's
-//! perfect pool less this card, R387) for the state as it resolves, and `add_to_hand` of the first, added and
-//! not discovered (R5865605); the Radiant face ranks Radiant faces and adds a Radiant card. Fragile is
-//! catalog data.
+//! Start of its controller's turn (§6.2): C+ #27's ranking (R29's dry run over R1446's perfect pool less this
+//! card, R387), adding the first, not discovered (R5865605); Radiant ranks and adds Radiant faces.
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::subsystems::{RankPerfectHandOptions, rank_perfect_hand};

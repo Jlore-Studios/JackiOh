@@ -1,7 +1,6 @@
-//! SPEC §8.16 VG #62.1 Second Jolt (R5865904). A Spell token made by #62 Alternating Current, stamped
-//! (R5865303) with a Unit's cost, Attack and Health; its X is fixed at the cost (R1848003). It deals the
-//! stamped `damage` to one declared target, either side, Unit or hero, and heals its caster's hero the
-//! stamped `heal` (Radiant: twice both). Unstamped (made by no Alternating Current) its numbers are 0.
+//! SPEC §8.16 VG #62.1 Second Jolt (R5865904). A Spell token #62 makes, stamped (R5865303) with a Unit's cost
+//! (its X, R1848003), Attack and Health: the stamped `damage` to a declared Unit or hero, either side, and the
+//! stamped `heal` to its caster's hero (Radiant: twice both). Unstamped, its numbers are 0.
 
 use jackioh_engine::prelude::*;
 
@@ -41,7 +40,6 @@ mod tests {
     const SPELL: &str = "stand-in (1) Spell";
     const CURRENT: &str = "vainglorious-062";
     const FRIEND: &str = "stand-in (2) 3/5";
-    /// Starting hero health (§2.1).
     const HERO: i32 = 30;
     const WOUND: i32 = 12;
     const ATTACK: i32 = 3;

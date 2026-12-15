@@ -1,7 +1,6 @@
-// R5865551: how the client names a Heroic card's two plays (R5865020). The Mighty play is the embiggen play whose
-// declaration offers `MIGHTY` alone, so the client reads it off the engine's legal candidates (CLAUDE.md rule 7):
-// the embiggen picker names the dearer version "Mighty (+N)", N the premium the card's two printed prices make,
-// and the `mighty` option reads "Mighty" with its words, on every Heroic card alike.
+// R5865551: how the client names a Heroic card's two plays (R5865020), read off the engine's legal candidates (rule 7):
+// the embiggen play declaring `MIGHTY` alone is "Mighty (+N)", N the premium its two printed prices make, and the
+// `mighty` option reads "Mighty" with its words.
 
 import type { ActionBody } from "@jackioh/shared";
 import { describe, expect, it } from "vitest";

@@ -1,8 +1,6 @@
-//! SPEC §8.16 VG #58 Heavy Prism (R5865900). A Field Spell, Item and Crystal-Item. Spell Damage +2 (Radiant
-//! +4) and Durability 3 are catalog keywords. Activate (once a turn, R384): deal `damage` to one declared
-//! target, either side, Unit or hero; the hit is Affected by Spell Damage (R5865219), so its controller's
-//! Spell Damage, its own included, raises it. Each use spends Durability (R5236000; at 0 to the graveyard,
-//! R5236002).
+//! SPEC §8.16 VG #58 Heavy Prism (R5865900). A Field Spell Crystal-Item; Spell Damage +2 (Radiant +4),
+//! Durability 3. Activate, once a turn (R384): `damage` to a declared Unit or hero, either side, Affected by
+//! Spell Damage (R5865219). Each use spends Durability (R5236000; at 0, R5236002).
 
 use jackioh_engine::prelude::*;
 
@@ -44,7 +42,6 @@ mod tests {
 
     const SPELL: &str = "stand-in (1) Spell";
     const FRIEND: &str = "stand-in (1) 9/9";
-    /// Starting hero health (§2.1).
     const HERO: i32 = 30;
     const DAMAGE: i32 = 1;
     const SPELL_DAMAGE: i32 = 2;

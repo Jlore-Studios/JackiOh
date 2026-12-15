@@ -1,7 +1,6 @@
 //! SPEC §8.16 VG #49 Drake Breeder (R5865100, R5865751, R77, R1183001, R5560000, R4).
-//! Its controller's start of turn: `fuse_generated` (Classic+ #43's, R77) of two different Drakes of VG #45
-//! to #48 (R5865751), named by id in the set, into its controller's hand at `costOverride` 3; a full hand
-//! burns it (R4). The Radiant face's picks are Radiant.
+//! Start of its controller's turn: fuse two different Drakes of VG #45 to #48 (Classic+ #43's, R77;
+//! R5865751) into its controller's hand at cost 3, a full hand burning it (R4). Radiant picks are Radiant.
 
 use jackioh_engine::prelude::*;
 
@@ -9,9 +8,7 @@ pub const ID: &str = "vainglorious-049";
 
 /// VG #45 to #48, the Drakes it fuses.
 const DRAKES: [&str; 4] = ["vainglorious-045", "vainglorious-046", "vainglorious-047", "vainglorious-048"];
-/// Two Drakes a fusion.
 const PICKS: i32 = 2;
-/// The fused card's cost in hand.
 const FUSED_COST: i32 = 3;
 
 fn breeder(radiant: bool) -> Script {

@@ -143,6 +143,8 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("attackableOnlyBy", OWN),
     ("readsDamageTurns", TRIGGER),
     ("affectedBySpellDamage", OWN),
+    // R5865400, R5865401: a Heroic face's Mighty terms, a play-time rule.
+    ("mighty", KEYWORD),
 ];
 
 /// Cards whose script sets a standing hook while no line starts "Aura:".
@@ -158,6 +160,7 @@ const SCRIPTED_BARE: &[(&str, &str)] = &[
         "Living Travertine's aura sets its own Attack and Armor from last turn's Float (R5039000)",
     ),
     ("felinorsvshumans-069", "Cosplayer's aura raises its own stats (R5039000)"),
+    ("vainglorious-054", "Viola's guard is her Cry's Immune for a turn, on herself alone (R5865454)"),
 ];
 
 /// Cards that print "Aura:" while their script sets no standing hook.

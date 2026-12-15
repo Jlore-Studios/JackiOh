@@ -1,7 +1,6 @@
 //! SPEC §8.16 VG #2 Evil Engine (R5865651, R5865010).
-//! Cast on Discard (`StaticFlags.cast_on_discard`, R5865010); its text runs on a play from the hand too, as a
-//! cast on draw card's does. "Draw {draw}" is that many draws (§2.4). Radiant: each is a `draw_priced` whose
-//! card takes a `costMod` of −{discount} once in the hand (R65); a card cast on draw or burned takes nothing.
+//! Cast on Discard (R5865010), its text also run on a play from hand: draw {draw}. Radiant: each draw's card
+//! costs {discount} less once in hand (R65); one cast on draw or burned takes nothing.
 
 use jackioh_engine::effects::{draw, draw_priced};
 use jackioh_engine::prelude::*;

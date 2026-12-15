@@ -1,8 +1,6 @@
-//! SPEC §8.16 VG #59 Frostburn (R5865901). A Field Spell, Item and Crystal-Item; Spell Damage +1 (Radiant +2)
-//! is a catalog keyword. Activate (once a turn, R384): a random card of the opponent's hand that costs less
-//! than `FROSTBURN_CAP` now (R396's cost, not X) costs more by its step, (1) Improved by Spell Damage
-//! (R5865308, its own included), and never past the cap, which does not move; with none, nothing (R129). The
-//! faces differ only in their Spell Damage.
+//! SPEC §8.16 VG #59 Frostburn (R5865901). A Field Spell Crystal-Item, Spell Damage +1 (Radiant +2). Activate,
+//! once a turn (R384): a random opponent's hand card costing less than `FROSTBURN_CAP` (R396) costs (1) more,
+//! Improved by Spell Damage (R5865308), never past the cap; with none, nothing (R129).
 
 use jackioh_engine::prelude::*;
 

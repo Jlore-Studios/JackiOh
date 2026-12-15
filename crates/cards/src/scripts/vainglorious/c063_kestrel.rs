@@ -1,8 +1,6 @@
-//! SPEC §8.16 VG #63 Kestrel (R5865100, R5865208, R5865210, R5237001). Base: Cry: it gains Evasive until its
-//! controller starts one more turn (`grant_for_turns`, so "for a turn" covers the opponent's); Radiant
-//! prints Evasive. Both faces: Activate Attack (`cost.attack`, R5865208): used in place of one of its
-//! attacks, it deals its Attack to each enemy in its path (`items::enemies_in_path`, R5865210): the enemy
-//! Unit across its lane, the enemy backrow Unit there, then the enemy hero, each its own hit.
+//! SPEC §8.16 VG #63 Kestrel (R5865100, R5865208, R5865210, R5237001). Base Cry: Evasive until its controller
+//! starts one more turn; Radiant prints it. Activate Attack, in place of an attack: its Attack to each enemy
+//! in its path, each its own hit: the Unit across its lane, the backrow Unit there, then the hero.
 
 use jackioh_engine::damage::DamageTarget;
 use jackioh_engine::items::enemies_in_path;
@@ -11,7 +9,6 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-063";
 
-/// "For a turn": until its controller starts one more turn.
 const EVASIVE_TURNS: i32 = 1;
 
 fn sweep(ctx: &EffectContext<'_>) -> Vec<Effect> {

@@ -1,6 +1,6 @@
 //! SPEC §8.16 VG #85 TmackTrogg (R5865100, R70, R2179002, R5865604).
-//! A `cardPlayed` trigger on the opponent's Spell, a Cast included (R70) and a cast on draw not (R2179002),
-//! as FvH #99's (R5865604): `buff` of the declared `gain` Attack on itself, a layer-4 buff (R78).
+//! When the opponent plays a Spell, a Cast included (R70), not a cast on draw (R2179002), as FvH #99's
+//! (R5865604): it gains the declared `gain` Attack (R78).
 
 use jackioh_engine::prelude::*;
 

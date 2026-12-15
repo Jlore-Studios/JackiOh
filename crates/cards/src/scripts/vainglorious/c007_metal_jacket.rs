@@ -1,8 +1,7 @@
 //! SPEC §8.16 VG #7 Metal Jacket (R5865100, R5865201, R5865800).
-//! A Field Spell. Its controller's hero has Armor 2 (Radiant 4) through `StaticFlags.hero_armor`, Going
-//! Long's grant (R124), which reads the declared `armor`; its Units have it by an aura (R5865800). The
-//! hero takes 15% (Radiant 30%) less from each hit, the cut rounded down after Armor (A2, R5865201), the
-//! declared `damageCut` (R386).
+//! A Field Spell. Its controller's hero (`hero_armor`, R124) and Units (an aura, R5865800) have Armor 2
+//! (Radiant 4), the declared `armor`. The hero takes 15% (Radiant 30%) less from each hit, rounded down after
+//! Armor (A2, R5865201), the declared `damageCut` (R386).
 
 use jackioh_engine::prelude::*;
 

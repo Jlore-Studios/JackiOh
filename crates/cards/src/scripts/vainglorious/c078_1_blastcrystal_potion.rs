@@ -1,13 +1,11 @@
 //! SPEC §8.16 VG #78.1 Blastcrystal Potion (R5865100, R703, R59, R3569008).
-//! A needed Unit target, either side (R703): `destroy` it and `lose_max_mana` 1 of its caster's (S+ #82's
-//! lasting loss, VG2). The Radiant face's Cleave also `destroy_adjacent_to` it, all before one state check
-//! (R59).
+//! Destroy a needed Unit target, either side (R703), and 1 of its caster's mana crystals for good (S+ #82's
+//! loss). Radiant's Cleave also destroys those beside it, all before one state check (R59).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-078-1";
 
-/// The mana crystals it destroys.
 const CRYSTALS: i32 = 1;
 
 /// Needed (R703): with no Unit on the field the play is refused.

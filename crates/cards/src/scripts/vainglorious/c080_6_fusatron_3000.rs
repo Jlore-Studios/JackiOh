@@ -1,10 +1,7 @@
 //! SPEC §8.16 VG #80.6 Fusatron-3000 (R5865100, R1, R5865311, R77, R5865968).
-//! A Unit token of #80.5; Immune to Spells is catalog data. Cry (R1): every card in both graveyards is exiled,
-//! its controller's first (`exile_matching`, each its own exile). Aura: the static flag
-//! `exilesCostingAtMost` (R5865311): while it acts on the field, every face-up permanent of either side but
-//! itself whose cost now is at most the declared `exileCost` (2, Radiant 3) is exiled at each state check.
-//! End of turn (its controller's): every Unit card in either exile, its controller's first, is fused into it
-//! (`fuse_cards`, R77's kept instance; R5865968), none: nothing.
+//! A Unit token of #80.5. Cry: both graveyards exiled, its controller's first. Aura (`exilesCostingAtMost`):
+//! every other face-up permanent costing at most 2 (Radiant 3) is exiled at each state check. End of turn:
+//! every Unit card in either exile is fused into it (R77's kept instance).
 
 use jackioh_engine::effects::{FuseCardsArgs, fuse_cards};
 use jackioh_engine::prelude::*;

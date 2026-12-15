@@ -704,10 +704,10 @@
     },
     "vainglorious-072": {
       "base": {
-        "en": "Rush, Ranged, Crit 25\nAttacks {attacks|time|times} a turn; Crits Freeze.\nEmbiggened (+1): Durability 1, Activate: Burn {burn} a weak enemy."
+        "en": "Rush, Ranged, Crit 25\nAttacks {attacks|time|times} a turn; Crits Freeze.\nEmbiggened (+1): Durability 1, \"Activate: Burn {burn} a weak enemy.\""
       },
       "radiant": {
-        "en": "Rush, Ranged, Crit 25\nAttacks {attacks|time|times} a turn; Crits Freeze.\nEmbiggened (+1): Durability 1, Activate: Burn {burn} a weak enemy."
+        "en": "Rush, Ranged, Crit 25\nAttacks {attacks|time|times} a turn; Crits Freeze.\nEmbiggened (+1): Durability 1, \"Activate: Burn {burn} a weak enemy.\""
       }
     },
     "vainglorious-075": {
