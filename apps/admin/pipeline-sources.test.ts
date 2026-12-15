@@ -1,6 +1,5 @@
 // @vitest-environment node
-// #6012 #6077 #6078: the Pipeline route reads what three workflows write by name: spec-fold.yml's token check by its
-// steps' names, and the data branch's files by their paths. A rename on either side fails here, not on the live tab.
+// #6012 #6077 #6078: the Pipeline route reads workflows' step names and data-branch paths; a rename fails here.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";

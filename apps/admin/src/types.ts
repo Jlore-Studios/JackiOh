@@ -333,23 +333,13 @@ export type UsageRow = {
 
 export type GatherDay = { day: string; version: string; played: number; filed: number };
 
-/**
- * #6012: one daily check of `BOT_GITHUB_TOKEN`, the step "BOT_GITHUB_TOKEN is accepted" of a completed `spec-fold.yml`
- * run on `main`: `at` is when the step ended, `url` the run.
- */
+/** #6012: one daily check of `BOT_GITHUB_TOKEN` (spec-fold.yml); `at` is when it ended, `url` the run. */
 export type TokenCheck = { accepted: boolean; at: number; url: string };
 
-/**
- * The newest such check that answered either way (a run that skipped the step or stopped before it says nothing), and
- * the newest that found the token accepted, which is the same one unless the newest was a refusal; null when none of
- * the runs looked at has one.
- */
+/** The newest check that answered, and the newest that passed; null when no run looked at has one. */
 export type BotTokenChecks = { latest: TokenCheck | null; lastAccepted: TokenCheck | null };
 
-/**
- * #6077: one super run's line on `_staging`, from the data branch's `super/<YYYY-MM>.jsonl` (scripts/findings.py
- * `line`): whether its gating half passed, how many report-only findings stand and the oldest one's age in days.
- */
+/** #6077: one super run's line on `_staging`, from the data branch's `super/<YYYY-MM>.jsonl`. */
 export type SuperLine = {
   date: string;
   run: number;
@@ -364,7 +354,6 @@ export type SuperLine = {
 /** #6078: an open issue a workflow opened that waits on a person, from the data branch's `waiting.json`. */
 export type WaitingIssue = { number: number; title: string; url: string; days: number; assignees: string[] };
 
-/** The list spec-fold.yml's daily run wrote, oldest first, and when it listed them. */
 export type WaitingList = { at: number; issues: WaitingIssue[] };
 
 /** `GET /api/admin/pipeline` (apps/admin/worker/pipeline.ts): answered by the Worker, which wakes no container. */

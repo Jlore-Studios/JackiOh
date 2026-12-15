@@ -30,7 +30,7 @@ export const GITHUB_API_VERSION = "2022-11-28";
 export const DATA_BRANCH = "_pipeline-data";
 export const USAGE_FILE = "hosts/usage.json";
 export const GATHER_LEDGER_DIR = "gather";
-/** #6077: super.yml's `run-line` job appends a line a run on `_staging` to `super/<YYYY-MM>.jsonl` (.github/ci/pipeline_data.py). */
+/** #6077: where super.yml's `run-line` job appends each `_staging` run's line. */
 export const SUPER_LINES_DIR = "super";
 /** #6078: spec-fold.yml's daily run replaces this with the issues that wait on a person. */
 export const WAITING_FILE = "waiting.json";
@@ -39,11 +39,7 @@ export const SUPER_WORKFLOW = "super.yml";
 export const STAGING_ENVIRONMENT = "staging";
 export const PRODUCTION_WORKFLOW = "promote-production.yml";
 export const PRODUCTION_DEPLOY_JOB = "build and deploy to Cloudflare";
-/**
- * #6012: spec-fold.yml's daily check of BOT_GITHUB_TOKEN, read by its steps' names. The check goes on past a refusal
- * (`continue-on-error`), so a refusal is read from either step: the check's own `failure`, or the step after it that
- * fails the run on one.
- */
+/** #6012: spec-fold.yml's token check, by step name; a refusal is either step's `failure` (the check goes on past one). */
 export const SPEC_FOLD_WORKFLOW = "spec-fold.yml";
 export const TOKEN_STEP = "BOT_GITHUB_TOKEN is accepted";
 export const TOKEN_REFUSED_STEP = "a refused BOT_GITHUB_TOKEN fails the run";
@@ -59,7 +55,7 @@ export const ISSUES_PER_PAGE = 100;
 export const ISSUE_PAGES_READ = 3;
 export const JOBS_PER_PAGE = 100;
 export const PRODUCTION_CHAIN_STEPS = 30;
-/** The newest completed spec-fold runs on `main` looked through for a check of the token, and for the last one it passed. */
+/** The spec-fold runs on `main` looked through for the token's checks. */
 export const TOKEN_RUNS_LOOKED_AT = 10;
 /** The newest super run lines shown. */
 export const SUPER_LINES_SHOWN = 20;
@@ -354,7 +350,7 @@ async function alerts(token: string): Promise<PipelineAlert[]> {
   return found;
 }
 
-/** One run's check of the token, or null when the run did not reach it or it ended neither way. */
+/** One run's token check, or null when it did not answer. */
 async function tokenCheck(run: Json, token: string): Promise<TokenCheck | null> {
   const jobs = object(
     await github(
@@ -400,7 +396,7 @@ const textOr = (from: Json, name: string, otherwise: string): string => {
   return typeof value === "string" ? value : otherwise;
 };
 
-/** #6077: the lines of `super/<YYYY-MM>.jsonl`, the last line of a run winning (a re-run appends one more), newest run first. */
+/** #6077: `super/<YYYY-MM>.jsonl`, a run's last line winning, newest run first. */
 function superLines(files: string[]): SuperLine[] {
   const byRun = new Map<number, SuperLine>();
   for (const file of files) {
@@ -431,7 +427,7 @@ function superLines(files: string[]): SuperLine[] {
   return [...byRun.values()].sort((a, b) => b.run - a.run).slice(0, SUPER_LINES_SHOWN);
 }
 
-/** #6078: `waiting.json`, `{ at, waiting: [{ number, title, url, days, assignees }] }`; an entry without its number, title or days is skipped. */
+/** #6078: `waiting.json`; an entry without its number, title or days is skipped. */
 function waitingList(file: string): WaitingList {
   let parsed: unknown;
   try {

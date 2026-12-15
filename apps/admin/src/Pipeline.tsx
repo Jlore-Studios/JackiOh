@@ -1,7 +1,6 @@
 // #6028 Pipeline: what is live where (main, staging, production), the super runs, the alerts that are open, and the
 // hosts' usage and the gather lane's games. The Worker answers it without waking the server and holds the answer ten
-// minutes; a part it could not read says why and the rest still show. Also whether the bot's token passed its last
-// daily check (#6012), each super run on staging as one line (#6077) and what waits on a person (#6078).
+// minutes; a part it could not read says why and the rest still show. Also #6012's token, #6077's runs and #6078's list.
 
 import { useCallback, useId, type ReactElement } from "react";
 
@@ -148,7 +147,7 @@ function SuperRuns({ title, part }: { title: string; part: Part<SuperRun[]> }): 
   );
 }
 
-/** #6012: the token's last daily check (spec-fold.yml's step "BOT_GITHUB_TOKEN is accepted"), and its last pass. */
+/** #6012: the token's last daily check, and its last pass. */
 function BotToken({ checks }: { checks: BotTokenChecks }): ReactElement {
   const { latest, lastAccepted } = checks;
   if (latest === null) {
@@ -221,7 +220,7 @@ function SuperLines({ lines }: { lines: SuperLine[] }): ReactElement {
   );
 }
 
-/** #6078: the issues a workflow opened that wait on a person, oldest first, as spec-fold.yml's daily run listed them. */
+/** #6078: what waits on a person, oldest first. */
 function Waiting({ list }: { list: WaitingList }): ReactElement {
   return (
     <>
