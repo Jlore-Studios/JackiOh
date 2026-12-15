@@ -301,10 +301,6 @@ reads `expected_turns_left` once on its probe world into `Prices::stay_turns` (t
 lasts at the other board's `face_threat` and of the turns each player has before the turn cap), and
 `stay_firings` counts each turn past the next at `AI_EVAL.stay_turn_share` of the one before, never past its
 Brittle count or its Durability left; a unit, a Trap and any call outside a decision count one.
-R7405000: a use that changes the card's text (Ever Growing Tree's fusion) adds the text it gains, one firing
-of its new turn hooks and the best use of a gained Activate (`gained_text_price`); when the reply keeps no use,
-one opening its own prompt is priced at its best answer by that sum (`fusing_use_price`), and a fused card
-reads an ingredient's price entry (`priced_entry`).
 `activate_sources` lists each Dormant card acting for its
 awakening alone too (R3575404, R1839002: a Dormant Starship's launch, and the `wakesBy` ability a hull's
 text names, R3539000), and for that use alone the card need not be the instance left standing, since a
@@ -377,9 +373,7 @@ event with the unit as its hookless twin. It prices the controller's evaluation 
 the other, each crystal gained at `next_turn_mana`, summed over the events; `unit_worth` adds
 `AI_EVAL.trigger` of it for both sides' units, inside the Brittle share. A trigger on any other event, a card
 that can still evolve (R4648000), a hit that would kill the unit and the enemy's hand are never probed, and
-`GREEDY_EVAL` keeps 0. R7404000: it takes readable Field Spells and Field Traps on either side and the seat's
-hand Field Spells too, and stages a Mr. Vanilla cast by the card's controller as a fresh turn's first play
-(Double Header's copy); `material` adds a backrow card's price over `stay_firings`, inside its Brittle share.
+`GREEDY_EVAL` keeps 0.
 A face-down Trap of the seat's own counts by what one reveal gives it (R7322000): `trap_prices` takes each
 of its set Traps and Field Traps whose triggers answer an event it can stage, and each such card in its hand
 it could set now, set first (R923001), and on a sandbox copy within `AI_TRAP_PROBE_NODES` stages each one:
