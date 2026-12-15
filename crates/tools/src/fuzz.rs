@@ -7698,6 +7698,51 @@ pub(crate) mod tests {
                 "replay_record ignored the literal pinned last boards"
             );
         }
+
+        #[test]
+        fn a_corpus_record_replays_its_pinned_glitch_boards() {
+            register_all();
+            let seed = first_seed_drawing(StartKind::GlitchBoards);
+            let pinned = (
+                vec![LastBoardEntry {
+                    def_id: BOARD_POOL[0].clone(),
+                    radiant: false,
+                }],
+                vec![LastBoardEntry {
+                    def_id: BOARD_POOL[1].clone(),
+                    radiant: true,
+                }],
+            );
+            let record = CorpusRecord {
+                start: StartKind::GlitchBoards,
+                glitch_boards: Some(pinned.clone()),
+                ..super::fuzz_regression_corpus::sound(seed)
+            };
+            assert_eq!(lint_record(&record), Vec::<String>::new());
+            assert_ne!(
+                record.glitch_boards,
+                GameSetup::gate(seed)
+                    .create_options(record.decks.clone())
+                    .glitch_boards,
+                "the fixture must differ from the board this seed draws today"
+            );
+            let replayed = replay_record(&record).unwrap_or_else(|failure| panic!("{}", failure.message));
+            assert_eq!(replayed.start, StartKind::GlitchBoards);
+            assert_eq!(
+                replayed.hash,
+                replay_record(&record)
+                    .unwrap_or_else(|failure| panic!("{}", failure.message))
+                    .hash
+            );
+            let mut other = record.clone();
+            other.glitch_boards = Some((pinned.1, pinned.0));
+            assert_eq!(lint_record(&other), Vec::<String>::new());
+            let other = replay_record(&other).unwrap_or_else(|failure| panic!("{}", failure.message));
+            assert_ne!(
+                replayed.hash, other.hash,
+                "replay_record ignored the literal pinned glitch boards"
+            );
+        }
     }
 
     /// The dungeon-fight start `StartKind::Run`.
