@@ -49242,7 +49242,8 @@
     "7467": {
       "owner": "muse-1",
       "owner_since": "2026-12-15T08:21:38Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7468": {
       "owner": "muse-1",
@@ -75711,13 +75712,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-19T12:21:52Z",
-        "number": 1289,
-        "title": "Patch: the practice AI's pauses shorten with the effects-speed setting",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-19T12:22:42Z",
         "number": 1288,
         "title": "Patch: a player with no decks can start one from a practice starter deck",
@@ -77111,6 +77105,13 @@
         "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T08:21:49Z",
+        "number": 7467,
+        "title": "Patch: share one lane-guard helper between the Black Hole and slash-void fuzz checks",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
