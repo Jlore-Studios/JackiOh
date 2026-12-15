@@ -45259,12 +45259,15 @@
         ],
         "building": [],
         "ends": "2026-12-15T01:13:44Z",
+        "lifted": true,
+        "lifted_at": "2026-12-15T01:16:29Z",
         "paths": [
           "apps/web/src/game/deckbuilder/DeckWorkshop.tsx",
           "apps/web/src/i18n/zh-CN.json",
           "apps/web/src/game/deckbuilder/testids.ts"
         ],
-        "since": "2026-12-14T23:13:44Z"
+        "since": "2026-12-14T23:13:44Z",
+        "why": "it waited 120 minutes behind #7353 and #7393, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
