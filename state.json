@@ -49486,20 +49486,22 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "",
+      "owner": "claude-3",
+      "owner_since": "2026-12-15T21:35:54Z",
+      "owner_why": "it took it up",
       "pending_request": false,
       "planned_at": "2026-12-15T11:13:27Z",
       "planned_by": "`muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
       "planned_by_id": "muse-1",
       "planned_model": "muse-spark-1.3-contributor",
       "planned_tier": "medium",
-      "provider": "claude-4",
+      "provider": "claude-3",
       "question": "Merge #7485 (the pull request that blends the trap, activation and trigger probes at their odds) into main. Then re-queue #7486 with `bot:build` so the guard test is built on that base.",
       "queued_at": "2026-12-15T21:32:25Z",
       "requested_by": "jgoetzmann",
-      "run_id": "49537187056",
+      "run_id": "pending:9207b4bb-1797370528",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T12:12:28Z",
+      "started_at": "2026-12-15T21:35:54Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -53750,9 +53752,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T21:35:12Z",
+    "at": "2026-12-15T21:35:54Z",
     "url": "",
-    "what": "build #7556 on claude-8"
+    "what": "build #7486 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-15T21:26:24Z",
