@@ -75071,7 +75071,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7453": {
+        "at": "2026-12-15T06:47:22Z",
+        "why": "Waves 1-2 merged (c93dd5a14, 699fcde0c); the three sets are unaudited at 255/233/46 scripts matching catalog counts, and wording drift has no check per catalog.rs:16."
+      }
+    },
     "auto_approved": [
       "2026-12-14T06:41:54Z",
       "2026-12-14T07:01:49Z",
