@@ -52132,6 +52132,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "7547": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-15T17:08:00Z",
+      "issue": 7527,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
