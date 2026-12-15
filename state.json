@@ -51355,6 +51355,13 @@
     "7507": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T13:34:11Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Adds one new test file in crates/tools/tests that runs the built binary; it touches no engine, AI, migration or multi-crate code, so no hard line (1\u20135) holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
