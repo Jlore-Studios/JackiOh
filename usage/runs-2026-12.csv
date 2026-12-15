@@ -3285,3 +3285,16 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-15T14:18:24Z,49553006137,claude-4,sonnet+opus,build,7507,medium,built,,9.6,10,2961,158110,0.1263,12,12,,,9,claude-4,fresh,,1,,,
 2026-12-15T14:25:55Z,49562043372,muse-4,muse-spark-1.3-contributor,plan,7512,medium,planned,,0.3,0,0,0,,1,1,12,12,2.7,,none,,1,,,
 2026-12-15T14:27:17Z,49558787835,muse-1,muse-spark-1.3-contributor,revise,7505,medium,built,,5.9,0,0,0,,1,1,12,12,2.9,claude-4,none,other,1,,,
+2026-12-15T14:33:41Z,49563067729,claude-4,sonnet+opus,review,7513,medium,approved,,3.5,10,2649,156694,0.2799,13,13,,,1.5,,none,,1,,,
+2026-12-15T14:34:49Z,49562254272,muse-3,muse-spark-1.3-contributor,suggest,,,suggested,,9.1,0,0,0,,1,1,12,12,,,none,,2,1,0,4
+2026-12-15T14:35:37Z,49557813677,claude-6,opus,revise,7503,hard,approved,,16.8,40,8828,1486644,2.2671,0,3,,,0.6,claude-6,resumed,,2,,,
+2026-12-15T14:39:23Z,49556266338,claude-1,opus,review,7510,hard,approved,,24.1,64,21718,1919194,2.0842,1,5,,,1.4,,fresh,,3,,,
+2026-12-15T14:40:07Z,49555510761,claude-4,sonnet+opus,build,7506,medium,built,,5.8,8,2118,135253,0.129,13,13,,,22,muse-1,fresh,other,1,,,
+2026-12-15T14:44:28Z,49564387163,muse-4,muse-spark-1.3-contributor,suggest,,,suggested,,9.2,0,0,0,,1,1,12,12,,,none,,2,2,2,4
+2026-12-15T14:47:50Z,49564179180,claude-7,opus,plan,7512,hard,planned,,13,114,47073,6469987,3.6515,6,13,,,12.8,muse-4,fresh,other,1,,,
+2026-12-15T14:43:11Z,49559213721,claude-6,sonnet+opus,build,7498,medium,built,,5.2,24,6261,458679,0.2451,0,1,,,106.7,claude-4,fresh,other,1,,,
+2026-12-15T14:51:40Z,49567075601,claude-4,sonnet+opus,review,7515,medium,approved,,3.8,16,3573,314639,0.4136,13,14,,,1.8,,none,,1,,,
+2026-12-15T14:53:27Z,49565947211,muse-3,muse-spark-1.3-contributor,suggest,,,suggested,,10.6,0,0,0,,1,1,12,12,,,none,,2,1,1,4
+2026-12-15T14:58:36Z,49569326557,claude-8,opus,plan,7517,medium,planned,,0.4,10,3296,147126,0.1459,0,0,,,6.2,,fresh,other,1,,,
+2026-12-15T14:59:34Z,49569092405,muse-4,muse-spark-1.3-contributor,plan,7516,medium,planned,,1.6,0,0,0,,1,2,12,12,5.2,,none,,1,,,
+2026-12-15T15:02:20Z,49568807886,claude-6,sonnet+opus,review,7518,medium,approved,,6.2,20,5195,413970,0.4728,3,3,,,1.7,,none,,1,,,
