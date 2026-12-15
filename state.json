@@ -73776,6 +73776,10 @@
       "7429": {
         "at": "2026-12-15T04:14:16Z",
         "why": "useEngineReady swallows a failed module load (useEngineReady.ts:24) so engine-free screens pin their fallback forever (WhenEngineReady.tsx:16), and EngineGate already proves the notice-plus-retry pattern (apps/web/src/main.tsx:403-419) the plan mirrors on every listed site."
+      },
+      "7430": {
+        "at": "2026-12-15T04:14:22Z",
+        "why": "Three same-class fixes shipped in three days (#6818, #7073, #7200) and two raw counts remain on main (FieldGuide.tsx:72, stats.tsx:2854) outside the scan's watched names (i18n.test.ts:560), so the fixes and the guard ship together inside the existing web test."
       }
     },
     "auto_approved": [
