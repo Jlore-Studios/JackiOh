@@ -203,7 +203,8 @@ fn leave_defense(sink: &mut EngineSink<'_>) {
                 continue;
             }
             if !barred
-                && !crate::layers::unit_has(sink.state, &unit, KeywordKind::Indestructible)
+                && (crate::layers::taunt_works(&unit)
+                    || !crate::layers::unit_has(sink.state, &unit, KeywordKind::Indestructible))
                 && !crate::layers::unit_has(sink.state, &unit, KeywordKind::CantDefend)
                 && !crate::layers::unit_has(sink.state, &unit, KeywordKind::Evasive)
             {

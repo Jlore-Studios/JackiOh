@@ -16,6 +16,8 @@ use super::radiant_stats::{CATALOG_NOTE, TABLE_HEADER};
 
 const AURA_FLAGS: &[&str] = &[
     "antiOneshot",
+    // R5865311: VG #80.6 Fusatron-3000's exile aura.
+    "exilesCostingAtMost",
     "heroArmor",
     "infiniteReserves",
     "giftedProgram",
@@ -168,8 +170,10 @@ const PRINTED_UNSCRIPTED: &[(&str, &str)] = &[
     ("felinorsvshumans-037", "Old Grum's Aura is its own summoning sickness, Script.stays_sick (R5237004)"),
     ("vainglorious-037", "R5865706: the designer labels its own conditional Indestructible an Aura"),
     ("vainglorious-043", "Shiversteel freezes by a field trigger on attacks (R5865658)"),
-    ("vainglorious-080-6", "R5865100: a held stub until slice VG-I scripts it"),
-    ("vainglorious-081-3", "R5865100: a held stub until slice VG-I scripts it"),
+    (
+        "vainglorious-081-3",
+        "R5865961: its printed Aura, \"After you play a card, refresh this\", is a trigger",
+    ),
     ("vainglorious-092", "R5865100: a held stub until slice VG-E scripts it"),
 ];
 

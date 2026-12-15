@@ -14043,8 +14043,8 @@ vainglorious-080-6: # Fusatron-3000
     death: Systems... down.
   zh:
     name: "融合机3000"
-    base: "法术免疫\n战吼：放逐双方的墓地。\n光环：法力值消耗为({cost})或更低的永久牌被放逐。\n回合结束时：将任一放逐区中的所有单位融合进此单位。"
-    radiant: "法术免疫\n战吼：放逐双方的墓地。\n光环：法力值消耗为({cost})或更低的永久牌被放逐。\n回合结束时：将任一放逐区中的所有单位融合进此单位。"
+    base: "法术免疫\n战吼：放逐双方的墓地。\n光环：法力值消耗为({exileCost})或更低的永久牌被放逐。\n回合结束时：将任一放逐区中的所有单位融合进此单位。"
+    radiant: "法术免疫\n战吼：放逐双方的墓地。\n光环：法力值消耗为({exileCost})或更低的永久牌被放逐。\n回合结束时：将任一放逐区中的所有单位融合进此单位。"
 vainglorious-081: # The Mimicked Otherworld
   flavour: A mirror of somewhere else, and its monsters.
   voice:

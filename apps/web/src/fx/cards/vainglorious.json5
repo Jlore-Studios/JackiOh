@@ -103,19 +103,19 @@
   "vainglorious-078-3": { cast: { motif: "mend" } }, // Greater Healing Potion
   "vainglorious-079": { cry: { motif: "conjure" }, death: { motif: "conjure" } }, // Arch Astrologist
   "vainglorious-079-1": { cry: { motif: "offering" } }, // Arch Astrologist Prime
-  "vainglorious-080": { cry: { motif: "conjure" }, death: { motif: "conjure" } }, // Yile, Mechanical Anomaly
-  "vainglorious-080-1": { cry: { motif: "conjure" }, death: { motif: "conjure" } }, // Yile, Mechanical Anomaly Prime
+  "vainglorious-080": { cry: { motif: "conjure" }, death: { motif: "send" } }, // Yile, Mechanical Anomaly
+  "vainglorious-080-1": { cry: { motif: "conjure" }, death: { motif: "send" } }, // Yile, Mechanical Anomaly Prime
   "vainglorious-080-2": { cry: { motif: "conjure" } }, // Yile, Mechanical Anomaly Prime Prime
-  "vainglorious-080-3": { cast: { motif: "conjure" } }, // Mechanic Break v1
-  "vainglorious-080-4": { cast: { motif: "mend" } }, // Mechanic Break v2
-  "vainglorious-080-5": { cast: { motif: "rise" } }, // Mechanic Break v3
-  "vainglorious-080-6": { cry: { motif: "conjure" } }, // Fusatron-3000
+  "vainglorious-080-3": { cast: { motif: "transmute" } }, // Mechanic Break v1
+  "vainglorious-080-4": { cast: { motif: "bless" } }, // Mechanic Break v2
+  "vainglorious-080-5": { cast: { motif: "conjure" } }, // Mechanic Break v3
+  "vainglorious-080-6": { cry: { motif: "vanish" }, trigger: { motif: "transmute" } }, // Fusatron-3000
   "vainglorious-081": { cast: { motif: "conjure" } }, // The Mimicked Otherworld
-  "vainglorious-081-1": { cast: { motif: "bolt" }, aura: { look: "orbit", scope: "zone" } }, // Mimicked Frost Lich
-  "vainglorious-081-2": "none: keywords and passives only", // Mimicked Elemental
-  "vainglorious-081-3": { cast: { motif: "wipe" }, aura: { look: "orbit", scope: "zone" } }, // Mimicked Shadowreaper
-  "vainglorious-081-4": { cast: { motif: "conjure" }, aura: { look: "orbit", scope: "zone" } }, // Mimicked The Hollow
-  "vainglorious-081-5": { cast: { motif: "bolt" }, aura: { look: "orbit", scope: "zone" } }, // Mimicked Bloodreaver
+  "vainglorious-081-1": { cast: { motif: "conjure" }, activate: { motif: "bolt" } }, // Mimicked Frost Lich
+  "vainglorious-081-2": "none: its Lifesteal and freeze are event rows", // Mimicked Elemental
+  "vainglorious-081-3": { cast: { motif: "wipe" }, activate: { motif: "bolt" } }, // Mimicked Shadowreaper
+  "vainglorious-081-4": { cast: { motif: "bless" }, activate: { motif: "conjure" } }, // Mimicked The Hollow
+  "vainglorious-081-5": { cast: { motif: "rise" }, activate: { motif: "bolt" } }, // Mimicked Bloodreaver
   "vainglorious-082": { cast: { motif: "conjure" } }, // DC Glitch
   "vainglorious-083": "none: keywords and passives only", // Make-a-Wish Felinor
   "vainglorious-084": { activate: { motif: "conjure" } }, // SAW

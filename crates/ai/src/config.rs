@@ -978,6 +978,22 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-072", VG_UNJUDGED),
     ("vainglorious-073", VG_UNJUDGED),
     ("vainglorious-076", VG_UNJUDGED),
+    (
+        "vainglorious-081-1",
+        "unjudged: #5865, a held set's token: no sweep deals it yet",
+    ),
+    (
+        "vainglorious-081-3",
+        "unjudged: #5865, a held set's token: no sweep deals it yet",
+    ),
+    (
+        "vainglorious-081-4",
+        "unjudged: #5865, a held set's token: no sweep deals it yet",
+    ),
+    (
+        "vainglorious-081-5",
+        "unjudged: #5865, a held set's token: no sweep deals it yet",
+    ),
     ("vainglorious-084", VG_UNJUDGED),
     ("vainglorious-089", VG_UNJUDGED),
 ];
@@ -1955,6 +1971,7 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-049", DISCOUNT_OFF_PLAY),
     ("vainglorious-065", DISCOUNT_OFF_PLAY),
     ("vainglorious-079-1", DISCOUNT_UNFOUND),
+    ("vainglorious-081-4", DISCOUNT_OFF_PLAY),
 ];
 
 /// #7155: a clear that removes nothing.
