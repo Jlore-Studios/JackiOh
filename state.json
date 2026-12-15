@@ -51127,10 +51127,13 @@
         ],
         "building": [],
         "ends": "2026-12-15T15:37:30Z",
+        "lifted": true,
+        "lifted_at": "2026-12-15T13:49:23Z",
         "paths": [
           "crates/tools/tests/replay_check.rs"
         ],
-        "since": "2026-12-15T13:37:30Z"
+        "since": "2026-12-15T13:37:30Z",
+        "why": "#7495, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
