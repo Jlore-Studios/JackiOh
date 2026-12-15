@@ -905,7 +905,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             }
         }
         GameEvent::Emoted { player, .. } => s("{seat} emoted", vec![p("seat", seat(*player))]),
-        GameEvent::GameOver { winner, reason } => {
+        GameEvent::GameOver { winner, reason, .. } => {
             let outcome = seat_outcome(*winner, *reason, view.viewer);
             let why = names.say(result_reason(outcome, *reason, *winner));
             match winner.player() {

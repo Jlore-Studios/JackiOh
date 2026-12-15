@@ -20,8 +20,11 @@
 // #3127, R3127000: 404.html, which Cloudflare serves with a 404 status, is the client's own page: it must
 // load index.html's entry script, ask not to be indexed and name no canonical address. #3183: and no file
 // may come near Cloudflare Workers' cap on one asset, nor ship the engine uncompressed (check-assets.mjs).
+// And no JavaScript file may hold what only a development build carries (DEV_ONLY): the Cypress handles on
+// `window` (`__jackioh`, BUILD M5-T3) and the e2e suite's storage keys (`jackioh.e2e.session`, R632), each
+// behind `import.meta.env.MODE !== "production"`, which Vite folds away in this build.
 //
-// Exits 1, listing every problem, when anything is missing.
+// Exits 1, listing every problem, when anything is missing or present that must not be.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -42,6 +45,12 @@ const REQUIRED = ["VITE_SUPABASE_URL", "VITE_SUPABASE_PUBLISHABLE_KEY", "VITE_SE
 const SERVED = ["index.html", "404.html", "_redirects", "_headers", "sitemap.xml", "almanac/index.html"];
 /** The module script Vite's build puts in index.html: the client's entry. */
 const ENTRY = /<script\b[^>]*\btype="module"[^>]*\bsrc="([^"]+)"/u;
+/**
+ * What only a development build's JavaScript holds: `__jackioh` starts every Cypress handle on `window`
+ * (`__jackiohPractice`, `__jackiohE2E`, …) and `jackioh.e2e.` every e2e storage key. A plain `vite build` held
+ * neither on 2026-12-15.
+ */
+const DEV_ONLY = ["__jackioh", "jackioh.e2e."];
 
 const preset = Object.fromEntries(Object.entries(process.env).filter(([name]) => name.startsWith("VITE_")));
 const env = {
@@ -81,7 +90,8 @@ if (/rel="canonical"/u.test(notFound)) problems.push("404.html names a canonical
 const assets = join(dist, "assets");
 const scripts = existsSync(assets) ? readdirSync(assets).filter((name) => name.endsWith(".js")) : [];
 if (scripts.length === 0) problems.push(`no JavaScript in ${assets}`);
-const bundle = scripts.map((name) => readFileSync(join(assets, name), "utf8")).join("\n");
+const sources = scripts.map((name) => ({ name, text: readFileSync(join(assets, name), "utf8") }));
+const bundle = sources.map(({ text }) => text).join("\n");
 
 for (const name of REQUIRED) {
   const value = env[name];
@@ -89,6 +99,14 @@ for (const name of REQUIRED) {
     problems.push(`${name} is not set: add it to apps/web/${file} (it is public) or to the build's environment`);
   } else if (!bundle.includes(value)) {
     problems.push(`${name} is set but its value is not in the bundle: the build did not read it`);
+  }
+}
+
+// A development handle or e2e key in a bundle means a MODE test no longer folds away.
+for (const marker of DEV_ONLY) {
+  const holders = sources.filter(({ text }) => text.includes(marker)).map(({ name }) => name).sort();
+  if (holders.length > 0) {
+    problems.push(`${marker} is in ${holders.join(", ")}: only a development build may carry it`);
   }
 }
 
@@ -115,5 +133,5 @@ if (problems.length > 0) {
 }
 
 console.log(
-  `check-production-bundle: ${dist} carries all ${REQUIRED.length} settings of apps/web/${file}, the ${SERVED.length} served files and a CSP that reaches them`,
+  `check-production-bundle: ${dist} carries all ${REQUIRED.length} settings of apps/web/${file}, the ${SERVED.length} served files and a CSP that reaches them, and no development handle`,
 );

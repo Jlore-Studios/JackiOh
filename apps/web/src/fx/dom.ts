@@ -172,6 +172,18 @@ const SET_PIECE_PARTS: Readonly<Record<SetPieceShape, readonly string[]>> = {
   abyss: ["dark", "chains"],
   crunch: ["collapse", "point"],
   doom: ["dark", "stars"],
+  // R7053000: the win pieces (fx/wins/).
+  summit: ["dark", "peak", "summitStar"],
+  seal: ["wash", "brush", "seal"],
+  expanse: ["dark", "nebula", "expanseRim"],
+  shatter: ["rime", "shards"],
+  tearOpen: ["dark", "rent", "escape"],
+  tide: ["swell", "foam"],
+  nova: ["dark", "novaCore", "shock"],
+  spirit: ["dusk", "wisp"],
+  photocopy: ["toner", "smudge", "scan"],
+  coda: ["dark", "staff", "fermata"],
+  horizon: ["disk", "accretion", "lensing"],
 };
 
 /** R2801000: a Starship launch's layers, above its counts (fx.css). */
