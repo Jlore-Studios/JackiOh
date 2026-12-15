@@ -90,6 +90,46 @@ mod tests {
         use super::*;
 
         #[test]
+        fn an_indestructible_attacker_survives_and_your_hero_still_takes_its_attack() {
+            let mut s = scenario(json!({
+                "active": "p2",
+                "p1": {
+                    "backrow": [ID],
+                    "field": ["stand-in (1) 1/30"],
+                    "hand": [FILLER],
+                    "library": crate::filler(4),
+                },
+                "p2": { "field": ["stand-in (1) 4/4 Indestructible"], "hand": [FILLER], "library": crate::filler(4) },
+            }));
+            let attacker = s.unit_at(P2, 1);
+            let victim = s.unit_at(P1, 1);
+            s.attack(&attacker, victim);
+            s.expect_in_zone(&attacker, "field");
+            s.expect_in_zone(ID, "graveyard");
+            s.expect_health(P1, HERO_HEALTH - 4);
+        }
+
+        #[test]
+        fn a_forced_attack_leaves_it_set() {
+            let mut s = scenario(json!({
+                "active": "p2",
+                "p1": { "backrow": [ID], "field": [MOTHS], "hand": [FILLER], "library": crate::filler(4) },
+                "p2": { "field": [ATTACKER], "hand": [FILLER], "library": crate::filler(4) },
+            }));
+            let moths = s.card(MOTHS).id.clone();
+            s.end_turn();
+            assert!(
+                s.last_events()
+                    .iter()
+                    .any(|event| matches!(event, GameEvent::Damage { target_id, .. } if *target_id == moths)),
+                "the forced attack happened"
+            );
+            s.expect_in_zone(ID, "field");
+            s.expect_health(P1, HERO_HEALTH);
+        }
+
+
+        #[test]
         fn r4587003_the_attacker_is_destroyed_and_its_attack_hits_your_hero() {
             let mut s = set(false);
             let attacker = s.unit_at(P2, 1);

@@ -57,7 +57,7 @@ import {
 } from "../net/liveGame.ts";
 import { FORMAT_ALL, FORMAT_RANDOM, type FormatPick } from "@jackioh/shared";
 import { FormatBadge } from "../game/FormatPicker.tsx";
-import { isFreshAccount } from "../net/gate.ts";
+import { isFreshAccount, readFailureOf } from "../net/gate.ts";
 import { matchIdOf, navigate, paths } from "../net/navigate.ts";
 import { LobbyPanel } from "../lobby/LobbyPanel.tsx";
 import { useMenuShell } from "../shell/context.ts";
@@ -157,7 +157,7 @@ export type LobbyData = {
   collection: Collection | null;
 };
 
-type LobbyLoad = { kind: "loading" } | { kind: "ready"; data: LobbyData } | { kind: "failed"; message: string };
+type LobbyLoad = { kind: "loading" } | { kind: "ready"; data: LobbyData } | { kind: "failed"; message: string; retryAfterMs?: number };
 
 /** A collection failure skips only the client verdict; the catalog is the one the client ships (game/currentCatalog.ts). */
 export function useLobbyData(token: string): [LobbyLoad, () => void] {
@@ -176,7 +176,11 @@ export function useLobbyData(token: string): [LobbyLoad, () => void] {
         setLoad({ kind: "ready", data: { decks: decks.decks, trios: decks.trios, catalog: currentCatalog(), collection } });
       },
       (cause: unknown) => {
-        if (!canceled) setLoad({ kind: "failed", message: messageOf(cause) });
+        if (canceled) return;
+        // R192: a rate limit's stated wait rides with the message; any other failure carries none and retries at once.
+        const { retryAfterMs } = readFailureOf(cause);
+        const message = decksFailureMessage(cause);
+        setLoad(retryAfterMs === undefined ? { kind: "failed", message } : { kind: "failed", message, retryAfterMs });
       },
     );
     return () => {
@@ -285,6 +289,15 @@ function isUnreachableRead(cause: unknown): boolean {
     cause instanceof ApiUnreachableError ||
     (cause instanceof ApiRequestError && cause.status >= FIRST_UNREACHABLE_STATUS)
   );
+}
+
+/**
+ * R3846000: what a failed decks read shows. A read that never reached the server is worded like
+ * the queue wait's unreachable notice, stored as the English key so `QueuePanel`'s inner `t()`
+ * translates it; a reached server's own answer stays verbatim.
+ */
+export function decksFailureMessage(cause: unknown): string {
+  return isUnreachableRead(cause) ? "Can't reach the server. Still trying…" : messageOf(cause);
 }
 
 /**
@@ -769,7 +782,12 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
     lobby.kind === "ready" && data !== null
       ? { kind: "ready", decks: data.decks, trios: data.trios, deck, trio }
       : lobby.kind === "failed"
-        ? { kind: "failed", message: lobby.message, retry: retryLobby }
+        ? {
+            kind: "failed",
+            message: lobby.message,
+            ...(lobby.retryAfterMs === undefined ? {} : { retryAfterMs: lobby.retryAfterMs }),
+            retry: retryLobby,
+          }
         : { kind: "loading" };
   const closePanel = (): void => {
     setPanel(null);

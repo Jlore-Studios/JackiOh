@@ -245,7 +245,8 @@ function ReplaySeat({ api, matchId, seat }: { api: AdminApi; matchId: string; se
         <button
           type="button"
           data-testid={testids.gameNext}
-          disabled={page === null || next === null || next >= page.total}
+          // `next === from`: that page is out or failed; a press would stack its start twice.
+          disabled={page === null || next === null || next >= page.total || next === from}
           onClick={() => {
             if (next !== null) setFroms((list) => [...list, next]);
           }}

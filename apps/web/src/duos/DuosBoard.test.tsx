@@ -49,10 +49,12 @@ import type { PingKind, PingTarget } from "../net/duos.ts";
 import { __resetSettingsForTests } from "../settings/store.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { baseView, card, emptySide, opponentModifiers, unit, withEvents, yourModifiers } from "../test/fixtures.ts";
+import { readSheet } from "../test/setup.ts";
 import { must, showsNumber } from "../test/stubServer.ts";
 import type { DuosActionBody } from "../wire/generated/DuosActionBody.ts";
 import type { DuosView } from "../wire/generated/DuosView.ts";
 import { DUOS_BOTH_KEY } from "./config.ts";
+import { PING_LABEL } from "./pings.ts";
 import { DuosChromeContext, type DuosChrome, type DuosPlayAgain } from "./context.ts";
 import { DuosBoard, type DuosBoardProps } from "./DuosBoard.tsx";
 
@@ -691,6 +693,36 @@ describe("B64 the ping wheel", () => {
     const wheel = must(reveal(screen.getByTestId(testid.card("e1")), ID.pingWheel), "the ping wheel on e1");
     fireEvent.click(within(wheel).getByTestId(ID.ping("careful")));
     expect(board.onPing).toHaveBeenCalledWith("careful", { duel: 1, at: "unit", side: "p2", lane: 2 });
+  });
+
+  it("#7433 every ping kind prints its meaning in the wheel without hover", () => {
+    renderDuosBoard();
+    const wheel = must(reveal(screen.getByTestId(testid.card("e1")), ID.pingWheel), "the ping wheel on e1");
+    for (const kind of PING_KINDS) {
+      const button = within(wheel).getByTestId(ID.ping(kind));
+      const label = must(button.querySelector(".duos-ping-wheel__label"), `${kind}'s printed label`);
+      expect(label).toHaveTextContent(PING_LABEL[kind]);
+      expect(label).toHaveAttribute("aria-hidden", "true");
+      expect(button).toHaveAttribute("aria-label", PING_LABEL[kind]);
+    }
+  });
+
+  it("#7433 reading the labels sends nothing, and a tap still sends that ping and closes the wheel", () => {
+    const board = renderDuosBoard();
+    const wheel = must(reveal(screen.getByTestId(testid.card("e1")), ID.pingWheel), "the ping wheel on e1");
+    expect(board.onPing).not.toHaveBeenCalled();
+    fireEvent.click(within(wheel).getByTestId(ID.ping("portal")));
+    expect(board.onPing).toHaveBeenCalledTimes(1);
+    expect(board.onPing).toHaveBeenCalledWith("portal", { duel: 0, at: "unit", side: "p2", lane: 2 });
+    expect(screen.queryByTestId(ID.pingWheel)).toBeNull();
+  });
+
+  it("#7433 the label shows only on a coarse pointer", () => {
+    const sheet = readSheet("src/duos/duos.css").replace(/\/\*[\s\S]*?\*\//g, " ");
+    const coarse = sheet.indexOf("@media (pointer: coarse) {");
+    expect(coarse).toBeGreaterThan(-1);
+    expect(sheet.slice(0, coarse)).toMatch(/\.duos-ping-wheel__label\s*\{\s*display:\s*none;/);
+    expect(sheet.slice(coarse)).toMatch(/\.duos-ping-wheel__label\s*\{\s*display:\s*block;/);
   });
 
   it("B64 opening the wheel sends no ping until a kind is picked", () => {

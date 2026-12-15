@@ -915,6 +915,124 @@ describe("leaving, paging and failing", () => {
   });
 });
 
+/** Page 0 at once; every other page held until `release`, then answered, or refused when `refuse` is set. */
+function heldPages(refuse = false): { source: FakeReplaySource; release: () => void } {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const base = fakeReplaySource(steps);
+  const source: FakeReplaySource = {
+    total: base.total,
+    calls: base.calls,
+    page: (from, count) =>
+      from === 0
+        ? base.page(from, count)
+        : gate.then(() => (refuse ? Promise.reject(new ReplayFailure("error", "Couldn't reach JackiOh.")) : base.page(from, count))),
+  };
+  return { source, release };
+}
+
+// docs/implicit-states.md state 31: the replay player's position (`at`, `failure`, `playing`, `wanted`).
+describe("state 31 the newest move wins (#784, #6598)", () => {
+  it("#784 a move to the step already on the board drops an older move still loading", async () => {
+    for (const move of ["ArrowLeft", "scrubber"] as const) {
+      const { source, release } = heldPages();
+      await open(source);
+      expect(shownStep()).toBe(0);
+      await press(replayTestid.end);
+      expect(shownStep(), "End's page is still on its way").toBe(0);
+      if (move === "ArrowLeft") await key({ key: "ArrowLeft" });
+      else {
+        // Held, dragged away and back to step 0, and let go there.
+        const scrubber = screen.getByTestId(replayTestid.scrubber);
+        fireEvent.pointerDown(scrubber);
+        fireEvent.change(scrubber, { target: { value: "5" } });
+        fireEvent.change(scrubber, { target: { value: "0" } });
+        fireEvent.pointerUp(window);
+        await flush();
+      }
+      release();
+      await flush();
+      expect(shownStep(), `${move}: End's late answer is dropped`).toBe(0);
+      cleanup();
+    }
+  });
+
+  it("#784 an older move's failure after a newer move landed is dropped", async () => {
+    const { source, release } = heldPages(true);
+    await open(source);
+    await jump(9);
+    await press(replayTestid.end);
+    expect(shownStep()).toBe(9);
+    await press(replayTestid.backStep);
+    expect(shownStep(), "step 8 is on page 0, held").toBe(8);
+    release();
+    await flush();
+    expect(screen.queryByTestId(replayTestid.failure), "End's refusal is out of date").toBeNull();
+    expect(shownStep()).toBe(8);
+  });
+
+  it("#1568 a turn move that failed is the move Try again repeats", async () => {
+    const healthy = fakeReplaySource(steps);
+    let down = false;
+    const flaky: FakeReplaySource = {
+      total: healthy.total,
+      calls: healthy.calls,
+      page: (from, count) =>
+        down && from > 0 ? Promise.reject(new ReplayFailure("error", "Couldn't reach JackiOh.")) : healthy.page(from, count),
+    };
+    // Step 15 is page 0's last; its prefetch is refused too, so the turn move must fetch step 16 itself.
+    down = true;
+    await open(flaky);
+    await jump(15);
+    await key({ key: "ArrowRight", shiftKey: true });
+    expect(screen.getByTestId(replayTestid.failure)).toHaveTextContent("Couldn't reach JackiOh.");
+
+    down = false;
+    await press(replayTestid.retry);
+    const nextTurn = TURN_STARTS.find((start) => start > 15) ?? LAST;
+    expect(screen.queryByTestId(replayTestid.failure)).toBeNull();
+    expect(shownStep(), "the turn move, not a step").toBe(nextTurn);
+  });
+
+  it("#1568 a turn move refused after Play was pressed stops Play under its failure", async () => {
+    writeSettings({ reduceMotion: true });
+    const healthy = fakeReplaySource(steps);
+    let refuse!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      refuse = resolve;
+    });
+    let first = true;
+    const flaky: FakeReplaySource = {
+      total: healthy.total,
+      calls: healthy.calls,
+      page: (from, count) => {
+        if (from === 0 || !first) return healthy.page(from, count);
+        // The first ask past page 0 (step 15's prefetch, which the turn move joins) is slow, then refused.
+        first = false;
+        healthy.calls.push(from);
+        return gate.then(() => Promise.reject(new ReplayFailure("error", "Couldn't reach JackiOh.")));
+      },
+    };
+    await open(flaky);
+    await jump(15);
+    await key({ key: "ArrowRight", shiftKey: true });
+    await press(replayTestid.play);
+    refuse();
+    await flush();
+    expect(screen.getByTestId(replayTestid.failure)).toHaveTextContent("Couldn't reach JackiOh.");
+    const asked = [...flaky.calls];
+    await advance(REPLAY_PLAY_GAP_MS * 3);
+    expect(flaky.calls, "Play asks for nothing behind the failure").toEqual(asked);
+
+    await press(replayTestid.retry);
+    const nextTurn = TURN_STARTS.find((start) => start > 15) ?? LAST;
+    expect(screen.queryByTestId(replayTestid.failure)).toBeNull();
+    expect(shownStep(), "Try again repeats the turn move from where it was asked").toBe(nextTurn);
+  });
+});
+
 describe("R4606000 the replay keeps the match's music", () => {
   it("R4606000 stepping back, scrubbing and jumping turns keeps the rotation and the wanted track", async () => {
     const player = recordingPlayer();

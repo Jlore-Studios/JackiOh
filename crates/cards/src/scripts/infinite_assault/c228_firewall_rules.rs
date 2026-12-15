@@ -93,6 +93,26 @@ mod tests {
         use super::*;
 
         #[test]
+        fn a_forced_attack_at_the_threshold_is_not_cancelled() {
+            let mut s = scenario(json!({
+                "active": "p2",
+                "p1": { "backrow": [ID], "field": [MOTHS], "hand": [STOCKPILE], "library": crate::filler(4) },
+                "p2": { "field": [BIG], "hand": [STOCKPILE], "library": crate::filler(4) },
+            }));
+            let moths = s.card(MOTHS).id.clone();
+            s.end_turn();
+            let events = s.last_events();
+            assert!(
+                events
+                    .iter()
+                    .any(|event| matches!(event, GameEvent::Damage { target_id, .. } if *target_id == moths)),
+                "the forced attack happened"
+            );
+            assert!(!events.iter().any(|event| matches!(event, GameEvent::AttackCancelled { .. })));
+        }
+
+
+        #[test]
         fn r4594008_a_5_attack_attack_is_cancelled_a_4_attack_lands() {
             let mut s = armed(
                 false,

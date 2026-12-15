@@ -206,11 +206,6 @@ export function retryAudioSettingsPersist(): boolean {
   return !unsaved;
 }
 
-/** R6984000: re-renders when the kept/refused state changes. */
-export function useAudioSettingsUnsaved(): boolean {
-  return useSyncExternalStore(subscribeAudioSettingsUnsaved, isAudioSettingsUnsaved, isAudioSettingsUnsaved);
-}
-
 /** Drops the cache, every subscriber and the storage listener. Tests only. */
 export function resetAudioSettingsForTests(): void {
   cache = null;

@@ -1,0 +1,255 @@
+{
+  "seed": 14788,
+  "catalogVersion": "v0.8.5c",
+  "decks": [
+    [
+      "stinkyscapeplusplus-029",
+      "stinkyscape-025",
+      "meditative-074",
+      "core-039",
+      "classic-057",
+      "infiniteassault-194",
+      "felinorsvshumans-050",
+      "infiniteassault-092",
+      "infiniteassault-043",
+      "felinorsvshumans-067",
+      "infiniteassault-205",
+      "infiniteassault-096",
+      "felinorsvshumans-100",
+      "felinorsvshumans-068",
+      "stinkyscapeplus-094",
+      "classic-047",
+      "stinkyscapeplus-127",
+      "stinkyscape-050",
+      "stinkyscape-124",
+      "felinorsvshumans-055",
+      "infiniteassault-209",
+      "infiniteassault-123",
+      "infiniteassault-156",
+      "infiniteassault-090",
+      "stinkyscape-158",
+      "infiniteassault-008",
+      "infiniteassault-099",
+      "infiniteassault-024",
+      "felinorsvshumans-118",
+      "meditative-035",
+      "core-088",
+      "stinkyscapeplusplus-015",
+      "stinkyscapeplus-105",
+      "core-069",
+      "core-016",
+      "infiniteassault-017"
+    ],
+    [
+      "meditative-057",
+      "core-062",
+      "stinkyscapeplusplus-028",
+      "stinkyscape-104",
+      "core-068",
+      "stinkyscape-011",
+      "stinkyscape-037",
+      "infiniteassault-037",
+      "classic-086",
+      "core-052",
+      "felinorsvshumans-019",
+      "core-023",
+      "stinkyscapeplus-086",
+      "stinkyscapeplusplus-001",
+      "stinkyscapeplus-152",
+      "meditative-043",
+      "infiniteassault-210",
+      "stinkyscapeplus-059",
+      "stinkyscapeplusplus-004",
+      "stinkyscapeplus-104",
+      "stinkyscapeplus-020",
+      "stinkyscape-166",
+      "classicplus-011",
+      "stinkyscapeplusplus-022",
+      "infiniteassault-155",
+      "infiniteassault-108",
+      "meditative-083",
+      "felinorsvshumans-137",
+      "stinkyscape-150",
+      "classic-082",
+      "felinorsvshumans-182",
+      "stinkyscapeplus-055",
+      "meditative-099",
+      "stinkyscapeplus-053",
+      "felinorsvshumans-135",
+      "stinkyscape-047",
+      "stinkyscapeplus-006",
+      "classicplus-016",
+      "core-059",
+      "meditative-097",
+      "core-074",
+      "meditative-090",
+      "felinorsvshumans-086",
+      "stinkyscapeplusplus-027",
+      "stinkyscapeplus-056",
+      "stinkyscapeplus-149",
+      "stinkyscape-135",
+      "infiniteassault-173",
+      "infiniteassault-183",
+      "infiniteassault-077",
+      "infiniteassault-113",
+      "classicplus-074",
+      "core-081",
+      "stinkyscape-074",
+      "classic-048",
+      "classic-040",
+      "stinkyscapeplusplus-021",
+      "meditative-082",
+      "stinkyscapeplus-083",
+      "meditativeplus-020"
+    ]
+  ],
+  "start": "run",
+  "handicaps": {
+    "p1": {
+      "deckSize": 36,
+      "extraDrawsPerTurn": 0,
+      "extraOpeningCards": 0,
+      "heroArmor": 5,
+      "heroHealth": 32,
+      "manaBonus": 3,
+      "manaCap": 7
+    },
+    "p2": {
+      "deckSize": 60,
+      "extraDrawsPerTurn": 0,
+      "extraOpeningCards": 5,
+      "heroArmor": 17,
+      "heroHealth": 30,
+      "manaBonus": 1,
+      "manaCap": 5
+    }
+  },
+  "deckMarks": {
+    "p1": [
+      {
+        "index": 6,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 7,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 10,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 16,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 22,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 23,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 24,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 25,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 26,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 30,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 35,
+        "radiant": true,
+        "upgrades": 3
+      }
+    ],
+    "p2": [
+      {
+        "index": 2,
+        "radiant": true,
+        "upgrades": 3
+      },
+      {
+        "index": 3,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 10,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 13,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 18,
+        "radiant": true,
+        "upgrades": 3
+      },
+      {
+        "index": 19,
+        "radiant": true,
+        "upgrades": 0
+      },
+      {
+        "index": 20,
+        "radiant": true,
+        "upgrades": 3
+      },
+      {
+        "index": 27,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 40,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 49,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 53,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 55,
+        "radiant": true,
+        "upgrades": 0
+      },
+      {
+        "index": 58,
+        "radiant": true,
+        "upgrades": 0
+      }
+    ]
+  },
+  "endings": true,
+  "found": "The daily-size fuzz on #7392 (`rust (fuzz, daily size 3/4)`): GROWTH_NUMBER_BOUND, a starship carrying S #38 Shield Amplifier grew past 2000 in one action as S #23 Warp Disruptor forced it into each Drone IA #92 Hive Overseer summoned for the last one's death, until the loop cap; fixed by R7167002 (no Disruptor answers an arrival later in the action than any Disruptor's answer, #7167)."
+}

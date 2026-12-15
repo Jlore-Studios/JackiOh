@@ -130,6 +130,9 @@ export function CardActions({
                 }}
               >
                 <span aria-hidden="true">{PING_GLYPH[kind]}</span>
+                <span className="duos-ping-wheel__label" aria-hidden="true">
+                  {t(PING_LABEL[kind])}
+                </span>
               </button>
             ))}
           </div>

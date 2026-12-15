@@ -1,9 +1,9 @@
 //! SPEC §8.12 S+ #72 Foreshadow (R1420, R3535000, R5382015, R53, R3543002, R5888009, R783005).
 //! Tribute 5 is `tribute` (R101); each of its owner's Floats lowers it 1 in hand, never below 0
 //! (`float_lowers_tribute`, R1841003, R5382006). An enemy summon is answered at once (R3550000) by one
-//! trigger's two effects: a forced attack on the arrival, then the declared `mana` less next turn, each doing what it
-//! can, so an unattackable summon still costs the mana (R3555003). Both faces share the script. Replays
-//! through v0.7.0 use `script_before_5382` (R767000).
+//! trigger's two effects: a forced attack on the arrival (spending its exertion, R7167000), then the declared
+//! `mana` less next turn, each doing what it can, so an unattackable summon still costs the mana (R3555003).
+//! Both faces share the script. Replays through v0.7.0 use `script_before_5382` (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -147,7 +147,7 @@ mod tests {
     }
 
     #[test]
-    fn r3550000_it_attacks_an_enemy_unit_as_it_is_played() {
+    fn r7167000_r3550000_it_attacks_an_enemy_unit_as_it_is_played() {
         for radiant in [false, true] {
             let mut s = standing(radiant, &format!("s72-ambush-{radiant}"), json!([VICTIM]));
             let hunter = s.unit_at(P1, 1).id;
@@ -156,9 +156,11 @@ mod tests {
             s.play(victim.as_str(), json!({ "zone": 1 }));
             assert_eq!(forced_attackers(s.events()), vec![hunter.clone()], "radiant {radiant}");
             s.expect_in_zone(victim.as_str(), "graveyard");
-            // A forced attack exerts nothing (R53), though the base face Can't attack.
-            let exertion = &s.card(hunter.as_str()).exertion;
-            assert!(!exertion.attacked && exertion.attacks.unwrap_or(0) == 0, "radiant {radiant}");
+            // The forced attack spends its exertion on the opponent's turn (R7167000), though the base face Can't attack.
+            assert!(s.card(hunter.as_str()).exertion.attacked, "radiant {radiant}");
+            // Its controller's turn start resets it as ever.
+            s.end_turn();
+            assert_eq!(s.card(hunter.as_str()).exertion, Exertion::default(), "radiant {radiant}");
         }
     }
 

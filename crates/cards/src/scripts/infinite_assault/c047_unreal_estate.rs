@@ -110,6 +110,27 @@ mod tests {
         use super::*;
 
         #[test]
+        fn a_forced_attack_rolls_no_die() {
+            let mut s = scenario(json!({
+                "active": "p2",
+                "p1": { "backrow": [ID], "field": [MOTHS], "hand": [STOCKPILE], "library": crate::filler(4) },
+                "p2": { "field": [ATTACKER], "hand": [STOCKPILE], "library": crate::filler(4) },
+            }));
+            let moths = s.card(MOTHS).id.clone();
+            s.end_turn();
+            let events = s.last_events();
+            assert!(
+                events
+                    .iter()
+                    .any(|event| matches!(event, GameEvent::Damage { target_id, .. } if *target_id == moths)),
+                "the forced attack happened"
+            );
+            assert!(!events.iter().any(|event| matches!(event, GameEvent::Rolled { .. })));
+            assert!(!events.iter().any(|event| matches!(event, GameEvent::AttackCancelled { .. })));
+        }
+
+
+        #[test]
         fn r4586010_a_hit_cancels_the_attack() {
             let seed = seed_where("estate-hit", |probe| canceled(&{
                 let mut s = armed(false, probe);

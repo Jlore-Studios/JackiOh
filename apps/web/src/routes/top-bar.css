@@ -48,7 +48,9 @@
 
 /* A word or two in a pill (Back, Sign in and Account, the invite screen's Sign out): no underline, and
    no blue. R7326000: one size on every menu screen, the page's body size, which a wide screen's smaller
-   body (`.app-shell--wide`, `--type-md`) no longer shrinks; a board's rail keeps its own. */
+   body (`.app-shell--wide`, `--type-md`) no longer shrinks; a board's rail keeps its own. R7482000: a control's
+   skeleton (Home's Account while the account loads) takes the pill's padding, type and narrow-phone circle. */
+:is(.screen-nav, .landing-corner) .skeleton__control,
 :is(.screen-nav, .landing-corner) .top-bar-button--text {
   display: inline-flex;
   align-items: center;
@@ -58,6 +60,7 @@
   white-space: nowrap;
 }
 
+:is(.screen-nav, .landing-corner):not(.board-rail *) .skeleton__control,
 :is(.screen-nav, .landing-corner):not(.board-rail *) .top-bar-button--text {
   font-size: var(--type-lg);
 }
@@ -199,6 +202,7 @@
 }
 
 @media (max-width: 359px) {
+  :is(.screen-nav, .landing-corner) .skeleton__control,
   :is(.screen-nav, .landing-corner) .top-bar-button.top-bar-button--text.top-bar-button--compact {
     position: relative;
     justify-content: center;

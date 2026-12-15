@@ -1,4 +1,4 @@
-//! IA #218 Thousand Faces (SPEC §8.13 row 218, R4577000, R4594001, R4586003, R61, §4.5).
+//! IA #218 Thousand Faces (SPEC §8.13 row 218, R4577000, R4594001, R4586003, R61, §4.5, R7239000).
 //! The guard is `StaticFlags.face_down_indestructible`: a destroy from either side is stopped at
 //! §4.5 step 1; reveal, Exile, bounce, steal and transform are not (R4594001). A face-down play
 //! and a summon landing face-down both emit `summoned` with the backrow row, so the one arrival
@@ -13,6 +13,9 @@ use jackioh_engine::preview::is_face_down;
 pub const ID: &str = "infiniteassault-218";
 
 const DRAWN: &str = "drawn";
+
+const DRAWS: i32 = 1;
+const RADIANT_DRAWS: i32 = 2;
 
 fn set_face_down(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let GameEvent::Summoned {
@@ -29,7 +32,7 @@ fn set_face_down(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
             .is_some_and(|card| is_face_down(&*ctx.state, card))
 }
 
-fn faces(cap: i64) -> Script {
+fn faces(cap: i32) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             face_down_indestructible: Some(true),
@@ -51,6 +54,7 @@ fn faces(cap: i64) -> Script {
                     }
                     _ => 0,
                 };
+                let cap = i64::from(param_or(&*ctx, "draws", cap));
                 if used >= cap {
                     return vec![];
                 }
@@ -69,7 +73,7 @@ fn faces(cap: i64) -> Script {
 }
 
 pub fn script() -> CardScripts {
-    CardScripts { base: faces(1), radiant: faces(2) }
+    CardScripts { base: faces(DRAWS), radiant: faces(RADIANT_DRAWS) }
 }
 
 #[cfg(test)]
@@ -180,5 +184,14 @@ mod tests {
             set_traps(&mut s, 3);
             assert_eq!(s.hand(P1).len(), hand - 3 + 2, "two draws for three sets");
         }
+    }
+
+    #[test]
+    fn r7239000_a_buffed_radiant_aura_draws_three() {
+        let mut s = standing(true, "faces-radiant-buffed");
+        step_param(s.card_mut(ID), "draws", 1);
+        let hand = s.hand(P1).len();
+        set_traps(&mut s, 3);
+        assert_eq!(s.hand(P1).len(), hand, "three draws for three sets");
     }
 }

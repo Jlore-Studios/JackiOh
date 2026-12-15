@@ -194,6 +194,19 @@ describe("R7362000 the bar on a 320 px phone", () => {
     expect(block(css, `.top-bar-button__glyph,\n${BAR} .top-bar-button__glyph`)).toContain("display: none;");
   });
 
+  it("R7482000 a control's skeleton in the bar is named in the text pill's rules, its type's and the 360 px circle's, so it holds Account's size", () => {
+    const css = sheet("routes/top-bar.css");
+    const text = block(css, `${BAR} .skeleton__control,\n${BAR} .top-bar-button--text`);
+    expect(text).toContain("padding: 0 18px;");
+    expect(text).toContain("white-space: nowrap;");
+    const type = block(css, `${BAR}:not(.board-rail *) .skeleton__control,\n${BAR}:not(.board-rail *) .top-bar-button--text`);
+    expect(type).toContain("font-size: var(--type-lg);");
+    const circle = block(narrow(css), `${BAR} .skeleton__control,\n  ${BAR} .top-bar-button.top-bar-button--text.top-bar-button--compact`);
+    expect(circle).toContain("width: var(--hit-min);");
+    expect(circle).toContain("padding: 0;");
+    expect(circle).toContain("border-radius: var(--radius-round);");
+  });
+
   it("R7362000 on a phone the end group's controls sit --space-4 apart, so Back, the pill, the bell and the gear share a row", () => {
     const css = sheet("routes/top-bar.css");
     const phone = css.slice(css.indexOf("@media (max-width: 600px) {"));

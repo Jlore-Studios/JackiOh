@@ -11,14 +11,23 @@ function RetryButton({
   onRetry,
   testId,
   className,
+  describedBy,
 }: {
   wait: number;
   onRetry: () => void;
   testId: string;
   className?: string;
+  describedBy?: string;
 }): ReactElement {
   return (
-    <button type="button" className={className} data-testid={testId} disabled={wait > 0} onClick={onRetry}>
+    <button
+      type="button"
+      className={className}
+      data-testid={testId}
+      aria-describedby={describedBy}
+      disabled={wait > 0}
+      onClick={onRetry}
+    >
       {wait > 0 ? t("Try again in {seconds} s", { seconds: formatNumber(wait) }) : t("Try again")}
     </button>
   );
@@ -30,14 +39,17 @@ export function TryAgainButton({
   onRetry,
   testId,
   className,
+  describedBy,
 }: {
   retryAfterMs?: number;
   onRetry: () => void;
   testId: string;
   className?: string;
+  /** The id of the notice the button answers, for a screen reader. */
+  describedBy?: string;
 }): ReactElement {
   const wait = useCountdown(retryAfterMs);
-  return <RetryButton wait={wait} onRetry={onRetry} testId={testId} className={className} />;
+  return <RetryButton wait={wait} onRetry={onRetry} testId={testId} className={className} describedBy={describedBy} />;
 }
 
 export function AccountError({

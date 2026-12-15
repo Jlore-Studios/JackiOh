@@ -18,11 +18,6 @@ export const FORMAT_ALL = "all";
 /** The pick that draws one format on the match seed. */
 export const FORMAT_RANDOM = "random";
 
-/** The rows, in the table's order. */
-export function formatRows(): readonly FormatRow[] {
-  return FORMAT_TABLE;
-}
-
 /** Whether a value is a format's id (not `"all"` or `"random"`). */
 export function isFormat(value: unknown): value is Format {
   return typeof value === "string" && FORMAT_TABLE.some((row) => row.format === value);

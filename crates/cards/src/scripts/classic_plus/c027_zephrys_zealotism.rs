@@ -1,8 +1,9 @@
-//! C+ #27 Zephrys Zealotism (SPEC §8.7 row 27, §6.3; R29, R364, R387, R416, R1446, R11, R97, B5 E34).
+//! C+ #27 Zephrys Zealotism (SPEC §8.7 row 27, §6.3; R29, R364, R387, R416, R1446, R11, R97, R7407000, B5 E34).
 //! R29's Zephyrs scorer ranks every non-token card of every shipped set (R1446) but this one (R387) for the
 //! state as this resolves, each on the face it would arrive with, ties by card id; the other hand cards go to
 //! the graveyard (not a discard; a unit-token card ceases to exist, R11) and the top N distinct arrive in
-//! rank order (R416). Replenish (R364) raises current mana toward max, never past it.
+//! rank order (R416), the cards its caster could play after the Replenish first (R7407000; the script before
+//! #7407, `script_before_7407`, kept, R767000). Replenish (R364) raises current mana toward max, never past it.
 
 use jackioh_engine::effects::{refresh_mana, replace_hand_with_perfect};
 use jackioh_engine::prelude::*;
@@ -13,11 +14,11 @@ pub const ID: &str = "classicplus-027";
 /// `mana::refresh_some_mana` adds this to current mana before capping, so the sum must stay in range.
 const ALL_MANA: i32 = i32::MAX / 2;
 
-fn zealotism(radiant: bool) -> Script {
+fn zealotism(radiant: bool, playable_first: bool) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
             vec![
-                replace_hand_with_perfect(json_as(json!({ "radiant": radiant }))),
+                replace_hand_with_perfect(json_as(json!({ "radiant": radiant, "playableFirst": playable_first }))),
                 refresh_mana(json_as(json!({ "amount": ALL_MANA }))),
             ]
         })),
@@ -27,8 +28,16 @@ fn zealotism(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: zealotism(false),
-        radiant: zealotism(true),
+        base: zealotism(false, true),
+        radiant: zealotism(true, true),
+    }
+}
+
+/// R767000: through issue #7407 the hand was the ranking's top N, cards its caster could not play included.
+pub fn script_before_7407() -> CardScripts {
+    CardScripts {
+        base: zealotism(false, false),
+        radiant: zealotism(true, false),
     }
 }
 
@@ -85,7 +94,16 @@ mod tests {
         if radiant {
             options["radiant"] = json!(true);
         }
-        subsystems::rank_perfect_hand(&resolving_state(setup), P1, json_as(options))
+        subsystems::deal_perfect_hand(&resolving_state(setup), P1, json_as(options))
+    }
+
+    /// R767000: the ranking before #7407 dealt from, dead cards and all.
+    fn ranked_before_7407(setup: &Value) -> Vec<subsystems::Scored> {
+        subsystems::rank_perfect_hand(&resolving_state(setup), P1, json_as(json!({ "selfDefId": ZEALOTISM })))
+    }
+
+    fn playable(s: &Scenario, card: &CardInstance) -> bool {
+        !jackioh_engine::play_choices::play_actions_for(s.state(), P1, card).is_empty()
     }
 
     fn top_ids(scored: &[subsystems::Scored], n: usize) -> Vec<String> {
@@ -240,6 +258,26 @@ mod tests {
             }
 
             #[test]
+            fn r7407000_every_card_dealt_is_one_its_caster_can_play_after_the_replenish() {
+                crate::register_all();
+                let setup = json!({ "p1": { "hand": [STOCKPILE, MENACE, TIMMY] } });
+                let s = play(&setup, false);
+                assert_eq!(s.hand(P1).len(), 3);
+                for card in s.hand(P1) {
+                    assert!(playable(&s, &card), "{} is playable", card.def_id);
+                }
+            }
+
+            #[test]
+            fn r7407000_r767000_the_kept_script_deals_the_ranking_as_it_stands() {
+                let setup = json!({ "p1": { "hand": [STOCKPILE, MENACE, TIMMY] } });
+                crate::under_kept(ZEALOTISM, crate::scripts::classic_plus::c027_zephrys_zealotism::script_before_7407(), || {
+                    let s = play(&setup, false);
+                    assert_eq!(def_ids(&s.hand(P1)), top_ids(&ranked_before_7407(&setup), 3));
+                });
+            }
+
+            #[test]
             fn r416_with_only_this_card_in_hand_nothing_arrives_and_the_replenish_still_happens() {
                 crate::register_all();
                 let mut s = play(&json!({ "p1": { "hand": [] } }), false);
@@ -336,6 +374,16 @@ mod tests {
                 assert_eq!(def_ids(&s.hand(P1)), top_ids(&ranked(&setup, true), 3));
                 assert!(s.hand(P1).iter().all(|card| card.radiant));
                 s.expect_mana(P1, 4);
+            }
+
+            #[test]
+            fn r7407000_every_radiant_card_dealt_is_one_its_caster_can_play_after_the_replenish() {
+                crate::register_all();
+                let s = play(&json!({ "p1": { "hand": [STOCKPILE, MENACE, TIMMY] } }), true);
+                assert_eq!(s.hand(P1).len(), 3);
+                for card in s.hand(P1) {
+                    assert!(card.radiant && playable(&s, &card), "{} is a playable Radiant card", card.def_id);
+                }
             }
 
             #[test]

@@ -837,6 +837,68 @@ describe("R7047000 a run the device could not keep", () => {
     press(() => dungeon.current.act({ type: "go", col: 0 }));
     expect(dungeon.current.notice).toBeNull();
   });
+
+  // docs/implicit-states.md D17
+  it("R7047000 a Continue whose run save the device refuses, the hold taken, clears the hold, so a reload deals the won fight again", () => {
+    const won: RunAction = { type: "fightOver", won: true, hp: 20, damageDealt: 5, healingDone: 0, cardsDrawn: 3, turns: 4 };
+    const dungeon = mount();
+    press(() => dungeon.current.start(setupOf()));
+    expect(press(() => dungeon.current.act({ type: "go", col: 1 }))).toBeNull();
+    press(() => dungeon.current.holdReport(won));
+    expect(stored(DUNGEON_HELD_KEY)).toEqual({ row: 0, col: 1, action: won });
+
+    // The small hold fit; the run's own save, one action longer, does not.
+    const real = Storage.prototype.setItem;
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === DUNGEON_RUN_KEY) throw new DOMException("full", "QuotaExceededError");
+      real.call(this, key, value);
+    });
+    expect(press(() => dungeon.current.act(won))).toBeNull();
+    expect(dungeon.current.run?.phase).toEqual({ phase: "map" });
+    expect(dungeon.current.notice).toBe("runUnkept");
+    expect(window.localStorage.getItem(DUNGEON_HELD_KEY), "the hold is cleared although the save was refused").toBeNull();
+    // The page closes on the same device, whose pagehide bank is refused too.
+    cleanup();
+    spy.mockRestore();
+
+    // The device still holds the run on its fight, with nothing held: the won fight is dealt again.
+    const again = reload();
+    expect(again.current.run?.phase).toEqual({ phase: "fight" });
+    expect((stored(DUNGEON_RUN_KEY) as { file: RunFile }).file.log).toEqual([{ type: "go", col: 1 }]);
+    expect(again.current.notice).toBeNull();
+  });
+
+  // docs/implicit-states.md D18
+  it("R7047000 an unkept run is read again from the device when the Dungeon page opens again, and the notice stays", () => {
+    const dungeon = mount();
+    press(() => dungeon.current.start(setupOf()));
+    refuse();
+    expect(press(() => dungeon.current.act({ type: "go", col: 1 }))).toBeNull();
+    expect(dungeon.current.run?.phase).toEqual({ phase: "fight" });
+    expect(dungeon.current.notice).toBe("runUnkept");
+
+    // Back to Play and into the Dungeon again, with no reload: the device's last kept run replaces the one in memory.
+    cleanup();
+    const back = mount();
+    expect(back.current.run?.phase).toEqual({ phase: "map" });
+    expect(back.current.run?.row).toBeNull();
+    expect(back.current.trail).toEqual([]);
+    expect(back.current.notice).toBe("runUnkept");
+
+    // A run the device never kept is gone the same way, and with it the notice.
+    cleanup();
+    vi.mocked(Storage.prototype.setItem).mockRestore();
+    __resetDungeonForTests();
+    window.localStorage.clear();
+    const fresh = mount();
+    refuse();
+    press(() => fresh.current.start(setupOf()));
+    expect(fresh.current.notice).toBe("runUnkept");
+    cleanup();
+    const reopened = mount();
+    expect(reopened.current.run).toBeNull();
+    expect(reopened.current.notice).toBeNull();
+  });
 });
 
 describe("R3502000 a run's time is the time it was played", () => {

@@ -370,7 +370,7 @@ jobs:
             # shellcheck disable=SC2016 # Markdown's backticks, printed as they are.
             printf '\n---\n_Posted by `.github/workflows/mutants.yml`._\n'
           } >"$body"
-          open=$(gh issue list --repo "$REPO" --state open --search "in:title \"$title\"" \
+          open=$(gh issue list --repo "$REPO" --state open --search "in:title \"$title\" author:app/github-actions" \
             --json number,title --jq "map(select(.title == env.title)) | .[0].number // empty")
           if [ -n "$open" ]; then
             gh issue comment "$open" --repo "$REPO" --body-file "$body"

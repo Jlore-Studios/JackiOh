@@ -605,6 +605,9 @@ let nonceCounter = 0;
 export const ACTION_UNCONFIRMED_ERROR =
   "Your last move may not have gone through. Check the board and send it again if needed.";
 
+/** The error line when the server closes the match socket with no reason of its own (`routes/match.tsx` shows its own words, not this). */
+export const SOCKET_REFUSED_ERROR = "the server refused this match socket";
+
 /**
  * The error line when a tap finds the match socket down: the move was not sent because there is
  * no connection. Its `errorCode` stays "offline". Shared with `duos/socket.ts` so the sentence,
@@ -861,7 +864,10 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
         return;
       }
       case "ack":
-        unanswered = null;
+        // R6914000: only the ack answering the pending send clears it; an ack for an older send
+        // leaves the newer one pending, so a later drop still warns. The patch stays unconditional:
+        // an ack clears the refusal on screen even with nothing pending.
+        if (frame.nonce === unanswered) unanswered = null;
         patch({ ack: { nonce: frame.nonce, seq: frame.seq }, error: null, errorCode: null });
         return;
       case "error":
@@ -1004,7 +1010,7 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
         unanswered = null;
         patch({
           connection: "refused",
-          error: event.reason.length > 0 ? event.reason : "the server refused this match socket",
+          error: event.reason.length > 0 ? event.reason : SOCKET_REFUSED_ERROR,
           errorCode: "forbidden",
         });
         return;

@@ -4,8 +4,10 @@
 // from the bell at every one of `MENU_SIZES`, each shooting the open inbox for the pull request
 // (`3729-inbox-<size>.png`; a whole shot wants a window larger than the size, `E2E_WINDOW_SIZE` in e2e/README.md).
 // R109 (#7457): every size reloads a menu as its seat one, about 20 requests each, and the shard's spec before
-// this one (47) spends the same accounts' minutes, so the sizes take turns between two pairs, p1 from p2 and p3
-// from p4, and each test names any refusal (support/refusals.ts).
+// this one (47) spends the same accounts' minutes, so the sizes take turns between two pairs, and each test names
+// any refusal (support/refusals.ts). The browser is seat one, and p1 is already the busiest account before this spec
+// (42 and 53 run as p1 and p2 just ahead of it, 275 of 300 spent when the three had run, measured), so p1 is the
+// pair's seat two, which only calls the API, and p2 and p4 are the browsers.
 // Networked: it needs `E2E=1 cargo run --release -p jackioh-server`. Daily only, as every spec outside
 // scripts/shard-specs.mjs's SMOKE.
 
@@ -84,10 +86,10 @@ function openInbox(): void {
 
 describe("57 — the inbox (issue #3729)", () => {
   const pairs: Pair[] = [
-    { one: accounts.p1, two: accounts.p2, oneId: "", oneName: "", twoId: "" },
-    { one: accounts.p3, two: accounts.p4, oneId: "", oneName: "", twoId: "" },
+    { one: accounts.p2, two: accounts.p1, oneId: "", oneName: "", twoId: "" },
+    { one: accounts.p4, two: accounts.p3, oneId: "", oneName: "", twoId: "" },
   ];
-  /** The pair test `index` uses: the challenge p1 and p2, then the sizes in turn from p3 and p4, four loads each. */
+  /** The pair test `index` uses: the challenge from the first, then the sizes in turn from the second and the first, four loads each. */
   const pairAt = (index: number): Pair => {
     const pair = pairs[index % pairs.length];
     if (pair === undefined) throw new Error(`no pair for test ${String(index)}`);

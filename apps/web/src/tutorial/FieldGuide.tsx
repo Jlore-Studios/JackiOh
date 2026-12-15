@@ -13,6 +13,11 @@ import { fieldGuideOf, useTutorialProgress } from "./progress.ts";
 import { tutorialTestid } from "./testids.ts";
 import "./tutorial.css";
 
+/** R711000: the Field guide button's count, grouped as every other amount the client prints. */
+export function fieldGuideLabel(found: number, total: number): string {
+  return t("Field guide {found}/{total}", { found: formatNumber(found), total: formatNumber(total) });
+}
+
 function FieldGuideDialog({ met, onClose }: { met: readonly string[]; onClose(): void }): ReactElement {
   // R3221000: drawn through Dialog.tsx, whose ✕ takes the focus and whose keys (R2126000 adds no key
   // handler on a board route) close it on Escape, Back and the scrim, keeping Tab inside.
@@ -23,7 +28,7 @@ function FieldGuideDialog({ met, onClose }: { met: readonly string[]; onClose():
       closeTestid={tutorialTestid.fieldGuideClose}
       className="field-guide"
       title={t("Field guide")}
-      description={t("{found} of {total} found", { found: met.length, total: FIELD_GUIDE.length })}
+      description={t("{found} of {total} found", { found: formatNumber(met.length), total: formatNumber(FIELD_GUIDE.length) })}
       onClose={onClose}
       actions={[]}
     >
@@ -69,7 +74,7 @@ export function FieldGuideButton({ testid, compact = false }: { testid: string; 
   const met = fieldGuideOf(progress);
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
-  const label = t("Field guide {found}/{total}", { found: met.length, total: FIELD_GUIDE.length });
+  const label = fieldGuideLabel(met.length, FIELD_GUIDE.length);
   return (
     <>
       <button

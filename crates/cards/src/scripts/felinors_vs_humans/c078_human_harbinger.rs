@@ -1,4 +1,4 @@
-//! FvH #78 Human Harbinger (SPEC §8.14 row 78; §10.4, R923, R1081000, R80).
+//! FvH #78 Human Harbinger (SPEC §8.14 row 78; §10.4, R923, R1081000, R80, R172).
 //! C+ #46's Catalyst shape with Human for Felinor. The aura (§10.4 layer 5) reaches its controller's other
 //! Units whose tags now hold Human (`tags_of`, granted counted, R923) in the unit row or standing in the
 //! backrow (R1081000), "other" on both faces; `applies` reads instance data only. The Death shuffles one
