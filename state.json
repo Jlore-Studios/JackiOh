@@ -81100,7 +81100,8 @@
       "2026-12-15T15:11:14Z,claude-8,stream,call,49572107240,1,2026-12-15T19:50:00Z,,,allowed,85,,"
     ],
     "runs": [
-      "2026-12-15T15:05:42Z,49570446861,muse-3,muse-spark-1.3-contributor,plan,7519,medium,planned,,1.6,0,0,0,,2,2,12,12,1.9,,none,,1,,,"
+      "2026-12-15T15:05:42Z,49570446861,muse-3,muse-spark-1.3-contributor,plan,7519,medium,planned,,1.6,0,0,0,,2,2,12,12,1.9,,none,,1,,,",
+      "2026-12-15T15:25:35Z,49572107240,claude-8,sonnet+opus,build,7517,medium,built,,8.7,14,3054,227385,0.1513,0,1,,,18.8,claude-8,fresh,,1,,,"
     ]
   },
   "version": 1
