@@ -43187,17 +43187,17 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-7",
+        "built_by": "claude-6",
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-7",
-            "run": "49409375749",
+            "provider": "claude-6",
+            "run": "49497267339",
             "tier": "strong"
           }
         ],
-        "sha": "8786936491482d26c8038dcc907b7bc5948f64e3",
+        "sha": "3883de24b328a6c6a60a69cc4d4b53cd1cd8e335",
         "tiers": {
           "claude": "strong"
         }
