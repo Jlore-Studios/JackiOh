@@ -45973,7 +45973,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-15T03:11:23Z",
+      "feedback_since": "2026-12-15T06:14:06Z",
       "forced": false,
       "interruptions": 0,
       "issue": 7332,
@@ -46008,7 +46008,7 @@
         "provider": "claude-6",
         "run": "49452971116"
       },
-      "source": "ci",
+      "source": "",
       "started_at": "2026-12-15T06:14:06Z",
       "stop_requested": false,
       "taken_asks": [],
