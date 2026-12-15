@@ -50767,12 +50767,15 @@
         ],
         "building": [],
         "ends": "2026-12-15T15:05:10Z",
+        "lifted": true,
+        "lifted_at": "2026-12-15T15:07:50Z",
         "paths": [
           "apps/web/src/game/touchTitles.test.ts",
           "apps/web/src/game/touchTitles.registry.ts",
           "apps/web/src/duos/CardActions.tsx"
         ],
-        "since": "2026-12-15T13:05:10Z"
+        "since": "2026-12-15T13:05:10Z",
+        "why": "it waited 120 minutes behind #7461, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
