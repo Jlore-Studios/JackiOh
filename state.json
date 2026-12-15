@@ -75648,23 +75648,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7467": {
-        "at": "2026-12-15T08:21:39Z",
-        "why": "Confirmed the duplication on main: hole_play_findings and void_play_findings at crates/engine/src/testkit/invariants.rs:3061 and :3242 share one loop, as do the standing pair at :3095 and :3275, with all ids and messages kept."
-      },
-      "7468": {
-        "at": "2026-12-15T08:21:45Z",
-        "why": "Confirmed the only local TRAP_TYPES at crates/cards/src/scripts/classic/c006_cloaked_toe_cracker.rs:14 matches the shared list at crates/cards/src/query.rs:307 while five other scripts already use the shared one."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-14T07:27:36Z",
-      "2026-12-14T07:37:24Z",
-      "2026-12-14T07:44:56Z",
-      "2026-12-14T07:49:44Z",
-      "2026-12-14T07:49:44Z",
-      "2026-12-14T08:01:25Z",
       "2026-12-14T08:29:05Z",
       "2026-12-14T08:38:47Z",
       "2026-12-14T08:55:25Z",
@@ -75725,7 +75710,9 @@
       "2026-12-15T06:47:31Z",
       "2026-12-15T07:23:53Z",
       "2026-12-15T07:24:42Z",
-      "2026-12-15T07:24:42Z"
+      "2026-12-15T07:24:42Z",
+      "2026-12-15T08:21:48Z",
+      "2026-12-15T08:21:48Z"
     ],
     "decided": [
       {
