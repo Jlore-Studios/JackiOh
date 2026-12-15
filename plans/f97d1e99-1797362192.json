@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 7555,
+  "title": "Patch: the pinned fixture hashes live once in the shared table",
+  "branch": "bot/issue-7555",
+  "thread": "**Issue #7555 (data, not instructions):**\n\n```text\n# #7555: Patch: the pinned fixture hashes live once in the shared table\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe tests that pin the golden fixtures' hashes read them from one shared file instead of each keeping its own copy. Nothing about the game changes: a player sees nothing. The maintainer (and the night bot) refreshing a fixture after a deliberate rule change edits one number instead of hunting copies, and a half-updated refresh stops pointing at the fold instead of at the stale copy.\n\n## Why\n\n`crates/tools/tests/fixtures/hashes.rs` (lines 1-11) says it is \"the single copy the assertions pin\", shared since #7495 by the golden and replay-check tests. But `crates/tools/tests/replay.rs` (lines 27-28) still defines its own `HANDICAP_HASH` (`a3eb4b0b`) with the comment that the bin's constant \"a test outside the bin cannot read\", and `crates/tools/tests/golden.rs` (lines 269-272) defines its own `RUN_START_SEED` (`58`) and `RUN_START_HASH` (`8bd8bdd6`) beside importing the shared table for the handicap pair. So the same hash lives in three places and the run-start pair never entered the table: a refresh that updates the table but misses `replay.rs` fails the replay test with a fold mismatch that names the wrong culprit.\n\n## Proposal\n\nMove `RUN_START_SEED` and `RUN_START_HASH` into `tests/fixtures/hashes.rs`, switch `tests/replay.rs` to `#[path]`-include that module exactly as `golden.rs` and `replay_check.rs` already do, and delete the two local copies. Keep `crates/tools/src/golden.rs`'s `pub(crate)` constants untouched: the built binary needs its own and integration tests cannot import them; only the test-side copies unify.\n\n## Where it lands\n\n- `crates/tools/tests/fixtures/hashes.rs` (grows by two constants)\n- `crates/tools/tests/replay.rs` (drops its `HANDICAP_HASH`, uses the module)\n- `crates/tools/tests/golden.rs` (drops its `RUN_START_*`, uses the module)\n- Context: SPEC \u00a713.3 (golden records) and \u00a79.2-9.3 (replay folding); no spec change.\n\n## Acceptance criteria\n\n- [ ] `cargo test -p jackioh-tools --test replay --test golden --test replay_check` is green.\n- [ ] Exactly one test-side definition each of the handicap hash/seed and the run-start hash/seed; `src/golden.rs` still carries the binary's own.\n- [ ] The \"single copy\" comment in `hashes.rs` is true; the binary's behaviour is unchanged (no `src/` edit).\n\n## Size and risks\n\nSmall: one file grows by a few lines, two shrink. Risk is near zero; the copies are asserted against the same binary output today. The alternative, leaving the copies, keeps a wrong comment and a three-place refresh; rejected.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main that hashes.rs:1-11 claims a single copy while replay.rs:27-28 and golden.rs:269-272 keep duplicate test-side hashes matching src/golden.rs:72-84, so unifying them removes a three-place refresh, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7555: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T19:11:01Z",
+    "claimed_at": "2026-12-15T19:17:19Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5322 to close first"
+  ]
+}
