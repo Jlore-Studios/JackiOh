@@ -45001,13 +45001,34 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
-        "built_by": "muse-4",
+        "built_by": "muse-3",
+        "carried": {
+          "by": "`claude` (medium)",
+          "conflicts": [
+            "apps/web/src/game/deckbuilder/DeckWorkshop.test.tsx",
+            "apps/web/src/game/deckbuilder/DeckWorkshop.tsx",
+            "apps/web/src/game/deckbuilder/sync.ts"
+          ],
+          "from": "96874686f4ccce6f2d981c3343f3af6fc10fc0cc",
+          "main": "c93dd5a14316abcfb1a789b95a75dc54a6f4adc1"
+        },
         "rejections": [],
-        "reviews": [],
-        "sha": "96874686f4ccce6f2d981c3343f3af6fc10fc0cc",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-3",
+            "run": "49446315446",
+            "tier": "medium"
+          }
+        ],
+        "sha": "b81266182a11ec85fb4fafd53f9f96ac525f88cf",
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "7355": {
