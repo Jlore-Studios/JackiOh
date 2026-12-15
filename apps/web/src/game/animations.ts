@@ -978,7 +978,7 @@ export const ANIMATIONS: { [K in GameEventType]: AnimationRow<K> } = {
     testid: "hero-<side>",
     target: (e, view) => testid.hero(sideOf(view, e.player)),
   },
-  // R5865990: a pile steps to another lane; the Unit slides.
+  // R5865990: the moved Unit slides.
   unitMoved: {
     animation: "jk-lane-slide",
     durationMs: 400,
