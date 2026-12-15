@@ -50620,11 +50620,9 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7478
+          7499
         ],
-        "building": [
-          7478
-        ],
+        "building": [],
         "ends": "2026-12-15T14:30:58Z",
         "paths": [
           "apps/web/src/i18n/zh-CN.json"
