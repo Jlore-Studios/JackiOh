@@ -48656,7 +48656,8 @@
     "7459": {
       "owner": "muse-2",
       "owner_since": "2026-12-15T07:24:32Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7460": {
       "owner": "muse-2",
@@ -75116,13 +75117,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T06:00:18Z",
-        "number": 6319,
-        "title": "Patch: the fuzz holds swept attacks to their forecast, as it already does plain ones",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T23:34:32Z",
         "number": 6275,
         "title": "Patch: the pool probe also rotates the shared and run suites on the daily run",
@@ -76513,6 +76507,13 @@
         "at": "2026-12-15T07:23:57Z",
         "number": 7458,
         "title": "Patch: in-play card art loads eagerly instead of lazily",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T07:24:45Z",
+        "number": 7459,
+        "title": "Patch: a failed saved-decks read on the challenge accept surfaces says so, with Try again",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
