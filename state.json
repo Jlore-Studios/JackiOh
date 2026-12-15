@@ -53983,15 +53983,13 @@
       "file_wait": {
         "behind": [
           7589,
-          7587,
-          7571
+          7587
         ],
         "building": [],
         "ends": "2026-12-16T00:14:15Z",
         "paths": [
           "crates/tools/tests/acceptance.rs",
-          "crates/cards/src/scripts/meditative/c087_tatches_the_totem.rs",
-          "crates/engine/src/traps.rs"
+          "crates/cards/src/scripts/meditative/c087_tatches_the_totem.rs"
         ],
         "since": "2026-12-15T22:14:15Z"
       },
