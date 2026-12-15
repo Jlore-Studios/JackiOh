@@ -49758,6 +49758,8 @@
       "taken_asks": []
     },
     "7475": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T07:36:56Z",
@@ -49771,8 +49773,11 @@
         "trail": "d)\n- The repo ships no art files (`apps/web/public/art/` absent, `ART_MANIFEST` empty), so with the shipped code the board draws procedural art and the effect is latent. To measure the code path, I scaffolded synthetic art in two temporary trees only (current patch vs base `da4bf6f`): one 56 KB canvas-g\u2026\n- - Before (base, all in-play `loading=\"lazy\"`): last art fetch finished at **\u224847.2 s**, first-load wire \u22486.9 MB (JS/WASM + ~20 art files).\n- - After (patch, in-play `loading=\"eager\"`, hand `fetchPriority=\"high\"`): last art fetch finished at **\u224831.6 s**, first-load wire \u22486.9 MB (same bytes, identical `src` set).\n- - Improvement \u224815 s (\u224833%) on the tail art fetch under Slow 4G; wire size unchanged (no new requests, no new bytes). Procedural-fallback faces and grid/dialog surfaces are byte-identical.\n- Scaffolding was fully reverted afterwards (`manifest.ts` restored, `public/art/` removed, measurement worktree deleted); `git status` shows only the six deliverable files plus the new test. Caveats: synthetic identical 56 KB files (real art weight will differ), dev-route production-mode bundle (not\u2026\n- ## Decisions the issue did not settle\n- - **Signal shape**: explicit default-off `eagerArt` rather than reusing `lazyArt={false}`, since the real-art branch ignores `lazy` entirely; rejected flipping the default, which would have touched every grid and dialog.\n- - **`ChoiceCard`'s art-override face stays lazy**: the plan names only the two `Prompt.tsx` card faces, and its seeded art is a data URI either way (no network fetch); a card-art override there is out of the issue's scope.\n- - **`fetchPriority` only in the own hand**: `high` on every face would contend rather than prioritize.\n- - **Measurement honesty**: `vi.mock` of `manifest.ts` does not change `artUrl`'s default parameter (it closes over the module's original binding), so the surface tests pass the mocked `ART_MANIFEST` explicitly; component code passes its `manifest` prop explicitly and is unaffected.\n- A reviewer should look twice at `Card.tsx`'s `fetchPriority={inHand ? \"high\" : undefined}` (relies on `inOwnHand` meaning hand, which `Hand.tsx:187` confirms) and at the test mock of `./art/manifest.ts` (listing the whole catalog as `{base: true}`).\n- (No visible output \u2014 waiting on the background measurement runs; results will arrive automatically.)\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: in-play card art loads eagerly instead of lazily\"} -->\n- ## What changed\n- In-play faces now load their delivered art with the board instead of as the window scrolls near. `CardArt` gained a default-off `eagerArt` prop mapping the real-art `<img>` to `loading=\"eager\"` (default stays `loading=\"lazy\"`) plus an optional `fetchPriority` prop. `CardFace` (all five `CardArt` si\u2026\n- ## How I tested it\n- - New `apps/web/src/cards/eagerArt.test.tsx` (8 tests, full-catalog manifest mock): grid face stays lazy; in-play `CardFace`/`MinionFace` render eager with the same `src` as the grid face; `fetchPriority` rides only on the marked face; an unlisted card still draws procedural art with no `<img>`; a \u2026\n- - Extended `apps/web/src/cards/art/CardArt.test.tsx`: eager img keeps `src`, `decoding=\"async\"`, empty `alt`; `fetchPriority` present only when set.\n- - Results: new + CardArt suites 28 passed; `CardFace` + `Card` 175 passed; Prompt/PoolGrid suites 130 passed; grid/artLive/diorama/sick suites 286 passed. `pnpm typecheck`, `eslint` on all touched files, `cargo fmt --check`, and `cargo jackioh spec check` (3358 rulings, 7831 proofs) all clean.\n- ## Before/after paint timing (measured)\n- The repo ships no art files (`apps/web/public/art/` absent, `ART_MANIFEST` empty), so with shipped code the board draws procedural art and the effect is latent. To measure the code path I used scaffolding in temporary trees only (patch vs base `da4bf6f`): one 56 KB canvas-generated WebP copied per \u2026\n- - Before (all in-play `loading=\"lazy\"`): 144.4 s / 144.3 s.\n- - After (in-play `loading=\"eager\"`, hand `fetchPriority=\"high\"`): 144.3 s / 144.4 s.\n- - First-load wire: JS +380 B after (+0.003%); art payload identical (224,776 B for the 4 distinct files in both); same `src` set \u2014 no wire-size regression.\n- So no measurable tail difference: the ~210 s cold load is bandwidth-bound (WASM+JS+fonts over ~50 KB/s), and in-viewport `loading=\"lazy\"` images fetch immediately anyway \u2014 eager changes queue priority, not bytes. The mechanism itself is verified live: a per-image probe of the patched bundle showed \u2026\n- ## Decisions the issue did not settle\n- - **Signal shape**: explicit default-off `eagerArt` rather than reusing `lazyArt={false}`, since the real-art branch ignores `lazy` entirely; rejected flipping the default, which would have touched every grid and dialog.\n- - **`ChoiceCard`'s art-override face stays lazy**: the plan names only the two `Prompt.tsx` card faces, and its seeded art is a data URI either way (no network fetch); a card-art override there is out of the issue's scope.\n- - **`fetchPriority` only in the own hand**: `high` on every face would contend rather than prioritize.\n- - **Test seam honesty**: `vi.mock` of `manifest.ts` does not change `artUrl`'s default parameter (it closes over the module's original binding), so the surface tests pass the mocked `ART_MANIFEST` explicitly; component code passes its `manifest` prop explicitly and is unaffected.\n- A reviewer should look twice at `Card.tsx`'s `fetchPriority={inHand ? \"high\" : undefined}` (relies on `inOwnHand` meaning hand, which `Hand.tsx:187` confirms) and at the test mock of `./art/manifest.ts` (listing the whole catalog as `{base: true}`).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7458 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7458/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7458,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T09:15:59Z",
         "from_run": "49489575620",
         "gates": [
           {
@@ -49896,7 +49901,14 @@
         "source": "build",
         "until": "2026-12-15T09:43:41Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-15T09:13:41Z",
+      "run_id": "pending:d519eb82-1797326076",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-15T09:15:59Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -49910,9 +49922,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T09:08:30Z",
+    "at": "2026-12-15T09:15:59Z",
     "url": "",
-    "what": "build #7452 on claude-4"
+    "what": "review #7475 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-15T08:57:31Z",
