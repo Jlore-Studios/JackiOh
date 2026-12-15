@@ -73355,41 +73355,6 @@
           "provider": "claude-7"
         },
         "difficulty": "hard",
-        "done_at": "2026-11-23T04:10:54Z",
-        "every": 5,
-        "findings": 0,
-        "head": "afc2cae8afc8626d9f650f5eb6408e70f58ecd06",
-        "issue": 4448,
-        "merged_at": "2026-11-23T03:59:48Z",
-        "n": 470,
-        "pr": 4554,
-        "queued_at": "2026-11-23T03:59:48Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/45109490482",
-        "sha": "0bf5057480fd2f1280fe772f17537b00d233e833",
-        "started_at": "2026-11-23T04:02:59Z",
-        "status": "done",
-        "title": "Patch: the AI's turn-hook and Activate shares are fork-screened at a whole use and set where the screen keeps them",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "hard",
         "done_at": "2026-11-23T08:22:06Z",
         "every": 5,
         "findings": 0,
@@ -76858,7 +76823,9 @@
           "provider": "muse-2"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-15T11:28:27Z",
         "every": 5,
+        "findings": 0,
         "head": "da9705f4f90b377c936242a83b067077b469b949",
         "issue": 7332,
         "merged_at": "2026-12-15T11:10:58Z",
@@ -76871,12 +76838,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:cd8c053a-1797333455",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49527836349",
         "sha": "758a9303895066664267f3c3bfd3d2f48ed426b4",
         "started_at": "2026-12-15T11:18:27Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: golden record and check learn the gate's non-plain starts",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 970
