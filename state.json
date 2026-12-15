@@ -46860,6 +46860,13 @@
     "7422": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T03:28:38Z",
+        "difficulty": "hard",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "Rule 2 (The AI): the change moves an evaluation weight in crates/ai/src/config.rs, which alters the AI's decisions, and keeping it depends on a 400-game arena screen."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
