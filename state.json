@@ -46554,6 +46554,13 @@
     "7414": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T02:25:24Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "A web-only change in Board.tsx's Pile, the touch-titles registry and tests: no engine, AI, migration, cross-crate design or 40+ files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
