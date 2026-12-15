@@ -73059,6 +73059,10 @@
       "7414": {
         "at": "2026-12-15T02:15:13Z",
         "why": "The gap is real: non-browsable piles get the hover title but no tap, click, or key path (Board.tsx:390-404, registry line 34), and small screens hide pile labels, so the name and Fatigue words are unreachable there."
+      },
+      "7415": {
+        "at": "2026-12-15T02:15:19Z",
+        "why": "Confirmed on main: the collection prints the set in words (CardDetail.tsx:66) but the in-match sheet has no set line (InspectSheet.tsx:32-67; registry line 77), and #7349 only opens the glyph's word on touch instead of printing it."
       }
     },
     "auto_approved": [
