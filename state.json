@@ -46619,6 +46619,20 @@
         "why": "No hard line holds: one printed line in the web client's inspect sheet, one registry re-path and tests, about 5 files, with no engine, AI, cross-crate or migration change."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7413
+        ],
+        "building": [],
+        "ends": "2026-12-15T04:26:55Z",
+        "paths": [
+          "apps/web/src/cards/inspect/StateNotes.tsx",
+          "apps/web/src/cards/inspect/InspectSheet.tsx",
+          "apps/web/src/cards/inspect/inspect.test.tsx",
+          "apps/web/src/game/touchTitles.registry.ts"
+        ],
+        "since": "2026-12-15T02:26:55Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-15T02:21:42Z",
