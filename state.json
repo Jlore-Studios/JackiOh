@@ -49858,6 +49858,8 @@
       }
     },
     "7476": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T08:52:01Z",
@@ -49871,8 +49873,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one predicate answers whether a unit's triggers are staged\"} -->\n- ## What changed and why\n- `has_staged_trigger` in [crates/ai/src/evaluate.rs](/home/runner/work/_temp/work/item-7472/crates/ai/src/evaluate.rs) was an independent restatement of `staged_events_of`'s filter (the `can_evolve` exclusion plus the `Staged::ALL` match), so a new staged event or exclusion would have needed the sam\u2026\n- The doc comment lost the words \"building nothing\" since the predicate now builds the small vec; the `R5247000` cite stays because the ruling still governs it.\n- ## How tested\n- - `cargo test -p jackioh-ai`: ok, 149 passed, 0 failed, 15 ignored (includes the trigger scenes pinning staged, unstaged, evolving, and lethal-hit behavior).\n- - `cargo fmt --check`: clean.\n- - `cargo clippy -p jackioh-ai --all-targets -- -D warnings`: clean.\n- - `cargo jackioh spec check` not run: no ruling added, removed, or recited anew, so there is nothing new for it to verify.\n- ## Decisions\n- - Accepted the issue's stated trade-off (one small allocation per check, at most seven variants) rather than e.g. threading a lazily-built set through callers, because the call sites are untouched by design.\n- - Left the `R5247000` citation in place; removing it would break the ruling-to-code link the spec check enforces.\n- Reviewers should look at nothing twice: the diff is six lines removed, two added, in one function.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7472 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7472/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7472,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T09:36:47Z",
         "from_run": "49501650170",
         "gates": [
           {
@@ -50000,7 +50005,14 @@
         "source": "build",
         "until": "2026-12-15T10:04:08Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-15T09:34:08Z",
+      "run_id": "pending:f84c6068-1797327348",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-15T09:36:47Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -50192,9 +50204,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T09:28:40Z",
+    "at": "2026-12-15T09:36:47Z",
     "url": "",
-    "what": "build #7453 on claude-1"
+    "what": "review #7476 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-15T09:19:57Z",
