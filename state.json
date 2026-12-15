@@ -48592,10 +48592,13 @@
           7586
         ],
         "ends": "2026-12-16T00:21:57Z",
+        "lifted": true,
+        "lifted_at": "2026-12-15T23:59:30Z",
         "paths": [
           "crates/ai/src/decide.rs"
         ],
-        "since": "2026-12-15T22:21:57Z"
+        "since": "2026-12-15T22:21:57Z",
+        "why": "#7586, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
