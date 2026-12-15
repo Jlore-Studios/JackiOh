@@ -49761,7 +49761,8 @@
     "7485": {
       "owner": "muse-4",
       "owner_since": "2026-12-15T10:42:31Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7486": {
       "owner": "muse-4",
@@ -76223,13 +76224,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-01T20:12:48Z",
-        "number": 5636,
-        "title": "Patch: the AI's six one-value switches settle at on, as #5027's three did, and a scan keeps a new one out of AI_SEARCH and AI_REPLY",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-30T10:02:24Z",
         "number": 5534,
         "title": "Patch: a change to how the AI plays one card is screened on deals that hold that card",
@@ -77620,6 +77614,13 @@
         "at": "2026-12-15T10:42:45Z",
         "number": 7484,
         "title": "Patch: the replay binary folds the pinned handicapped game, as the record check does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T10:42:53Z",
+        "number": 7485,
+        "title": "Patch: the AI prices a chance roll by its odds in every probe, not one sample",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
