@@ -53093,6 +53093,13 @@
     "7566": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49638745461",
+        "model": "opus",
+        "provider": "claude-3",
+        "since": "2026-12-15T20:41:55Z",
+        "until": "2026-12-15T21:11:55Z"
+      },
       "in_lane": true,
       "kind": "build",
       "live": "planning",
