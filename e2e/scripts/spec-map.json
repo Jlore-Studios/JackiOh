@@ -996,6 +996,10 @@
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
+    "hit-areas.cy.tsx": [
+      "apps/web/src/",
+      "e2e/support/hitAreas.ts"
+    ],
     "inspect-phone-preview.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/cards/inspect/",
