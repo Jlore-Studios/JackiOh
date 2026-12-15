@@ -45604,15 +45604,6 @@
       "failures": 0,
       "feedback_since": "2026-12-14T23:06:15Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-15T00:48:39Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nPass 3. Only finding: `bot selftest` red from bot/tests/test_db_size.py (TODAY computed at import; the run crossed UTC midnight 2026-12-14 -> 15). Not caused by this branch (no bot/ files touched; bot/ is forbidden). Passes locally. No code change made; needs a CI re-run and a person to fix the test's import-time TODAY.\n\n## Log\n- Checked diff stat (4 files, none under bot/), reran tests.test_db_size locally: 13 OK.\n",
-        "provider": "claude-1",
-        "reason": "used its 3 review rounds with this owner; the work is kept for its final audit, another subscription's when one is free",
-        "trail": "- Bash: {\"command\": \"git diff --stat 760527f701f54cc3d69f76e8cb9e80461ac253a0...HEAD; git status --short; grep -n \\\"TODAY\\\" bot/tests/test_db_size.py | head -5; (cd bot && python3 -m unittest tests.test_db_s\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7386/.bot-notes.md\", \"content\": \"## State\\nPass 3. Only finding: `bot selftest` red from bot/tests/test_db_size.py (TODAY computed at import; the run \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Duos fuzz wave's failures carry the failing step's trace, as the 1v1 waves' do\"} --> ## Pull request description Closes #7331 A failing Duos fuzz seed now ends its text report with the failing step's trace. `--duos --json` now gives each failure `tr\u2026"
-      },
       "interruptions": 0,
       "issue": 7331,
       "kind": "review",
