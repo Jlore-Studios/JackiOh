@@ -50572,6 +50572,7 @@
     "7498": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-15T12:29:22Z",
         "difficulty": "medium",
