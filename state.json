@@ -45007,7 +45007,7 @@
       }
     },
     "7353": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -45039,24 +45039,25 @@
       "forced": false,
       "interruptions": 0,
       "issue": 7340,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "resolving",
+      "live": "reviewing",
       "merge_owner": "muse-3",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-3",
+      "provider": "claude-7",
       "question": "",
       "queued_at": "2026-12-15T02:22:42Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "49446315446",
+      "run_id": "pending:59a81b14-1797309972",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 950,
-      "started_at": "2026-12-15T02:23:16Z",
+      "started_at": "2026-12-15T04:47:16Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -47985,9 +47986,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T04:45:59Z",
+    "at": "2026-12-15T04:47:16Z",
     "url": "",
-    "what": "review #7438 on claude-1"
+    "what": "spot-check #7353 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-15T04:27:06Z",
@@ -74388,7 +74389,15 @@
         "n": 950,
         "pr": 7353,
         "queued_at": "2026-12-15T04:45:14Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:59a81b14-1797309972",
         "sha": "0eb3aeaf2f6c1312be029eb86deaf0ab1e5cc21b",
+        "started_at": "2026-12-15T04:47:16Z",
         "status": "queued",
         "title": "Patch: the deckbuilder notices a new patch and asks for a reload instead of failing every save",
         "tries": 0
