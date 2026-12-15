@@ -4054,6 +4054,43 @@ pub async fn tickets_open_for_profile(
         .transpose()
 }
 
+pub async fn tickets_open_for_many(
+    t: &mut PgTx<'_>,
+    profile_ids: &[&str],
+) -> Result<Vec<Option<Ticket>>, StoreError> {
+    let known: Vec<String> = profile_ids
+        .iter()
+        .filter(|id| is_uuid(id))
+        .map(|id| id.to_ascii_lowercase())
+        .collect();
+    if known.is_empty() {
+        return Ok(vec![None; profile_ids.len()]);
+    }
+    run_as(t, None).await?;
+    let rows = sqlx::query(concat!(
+        "select ",
+        ticket_columns!(),
+        " from public.tickets
+          where profile_id = any($1::uuid[]) and status = 'queued'"
+    ))
+    .bind(known)
+    .fetch_all(&mut **t)
+    .await
+    .map_err(db_error)?;
+    let open = rows
+        .iter()
+        .map(|row| TicketRow::read(row).and_then(to_ticket))
+        .collect::<Result<Vec<Ticket>, StoreError>>()?;
+    Ok(profile_ids
+        .iter()
+        .map(|id| {
+            open.iter()
+                .find(|ticket| ticket.profile_id.eq_ignore_ascii_case(id))
+                .cloned()
+        })
+        .collect())
+}
+
 pub async fn tickets_list_open(t: &mut PgTx<'_>) -> Result<Vec<Ticket>, StoreError> {
     run_as(t, None).await?;
     let rows = sqlx::query(concat!(
@@ -7613,6 +7650,54 @@ pub async fn results_recent_opponents(
     rows.iter()
         .map(|row| Ok(uuid_text_or_null(row, "opponent")?.unwrap_or_default()))
         .collect()
+}
+
+pub async fn results_recent_opponents_many(
+    t: &mut PgTx<'_>,
+    profile_ids: &[&str],
+    limit: usize,
+) -> Result<Vec<Vec<String>>, StoreError> {
+    let known: Vec<String> = profile_ids
+        .iter()
+        .filter(|id| is_uuid(id))
+        .map(|id| id.to_ascii_lowercase())
+        .collect::<BTreeSet<String>>()
+        .into_iter()
+        .collect();
+    if known.is_empty() {
+        return Ok(vec![Vec::new(); profile_ids.len()]);
+    }
+    run_as(t, None).await?;
+    let rows = sqlx::query(
+        "select p.id as profile_id, r.opponent
+           from unnest($1::uuid[]) as p(id)
+          cross join lateral (
+                select case when x.p1_profile_id = p.id then x.p2_profile_id else x.p1_profile_id end
+                         as opponent,
+                       row_number() over (order by x.ended_at desc, x.match_id desc) as rank
+                  from public.results x
+                 where x.p1_profile_id = p.id or x.p2_profile_id = p.id
+                 order by x.ended_at desc, x.match_id desc
+                 limit $2::bigint
+               ) r
+          order by p.id, r.rank",
+    )
+    .bind(known)
+    .bind(i64::try_from(limit).unwrap_or(i64::MAX))
+    .fetch_all(&mut **t)
+    .await
+    .map_err(db_error)?;
+    let mut found: std::collections::BTreeMap<String, Vec<String>> = std::collections::BTreeMap::new();
+    for row in &rows {
+        found
+            .entry(uuid_text(row, "profile_id")?)
+            .or_default()
+            .push(uuid_text_or_null(row, "opponent")?.unwrap_or_default());
+    }
+    Ok(profile_ids
+        .iter()
+        .map(|id| found.get(&id.to_ascii_lowercase()).cloned().unwrap_or_default())
+        .collect())
 }
 
 /// R1454: as `Tx::results_count_active_humans`; a deleted account is no person.

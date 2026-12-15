@@ -347,8 +347,7 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
 
         // R4678000: the fifth tab is reachable in its row, which scrolls sideways where the tabs are wider than the
         // window and never wraps or shrinks, and its page, Running and the line above the tabs, is one screen.
-        // R7324000: the tab is a dev account's, so this visit is one's, signed in, with the signed-in shell's Friends
-        // button (R3728000) in place of the signed-out link (the next test's beforeEach signs out).
+        // R7324000: the tab is a dev account's, so this visit is one's (the next test's beforeEach signs out).
         it("R1581000 R4335000 R4678000 R7324000 /stats, the Experimental tab, as a dev account", () => {
           asStatsDev(SPARE());
           cy.visit("/stats");
