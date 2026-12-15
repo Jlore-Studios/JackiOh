@@ -46577,6 +46577,13 @@
     "7415": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T02:24:41Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "No hard line holds: one printed line in the web client's inspect sheet, one registry re-path and tests, about 5 files, with no engine, AI, cross-crate or migration change."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
