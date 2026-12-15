@@ -52051,6 +52051,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "7530": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T15:10:39Z",
@@ -52064,8 +52066,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -50; git diff 3155dbf71d70b89f90c237e5f700a10e7e98f6ab...HEAD --stat | tail -3\"}\n- Bash: {\"command\": \"cd apps/web && (sh ../../scripts/build-wasm.sh >/dev/null 2>&1; pnpm exec vitest run --project web src/together/FriendsButton.test.tsx src/game/touchTitles.test.ts src/shortcuts src/word\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7501 && git diff 3155dbf71...HEAD -- apps/web/src/replay apps/web/src/wording.test.ts | head -120; pnpm exec vitest run --project web --changed origi\u2026\n- Bash: {\"command\": \"cd apps/web && sed -n 195,260p src/together/FriendsButton.test.tsx; git log --oneline -3 -- src/together/FriendsButton.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7501 && pnpm exec vitest run --project web apps/web/src/together/FriendsButton.test.tsx --reporter=verbose 2>&1 | grep -E \\\"\\u2713|\\u2717|\\u00d7|Test\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## Log (pass 3)\\n- Reran the red check's set (`--changed origin/main`): 114/115 files pass; only FriendsButton \\\"signed out\\\" test timed out at 15s under \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: every hover title outside game/ and cards/ is held to a registered touch path\"} --> ## What changed The touch-path guard now scans all of `apps/web/src`, not only `game/` and `cards/`. Every hover `title=` found outside those two roots has a registry li\u2026"
       },
       "issue": 7501,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-15T16:37:05Z",
         "from_run": "49572377454",
         "gates": [
           {
@@ -52187,7 +52192,11 @@
         "source": "build",
         "until": "2026-12-15T17:04:07Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-15T16:34:07Z",
+      "run_id": "pending:9b7f7330-1797352575",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16904201836,
@@ -52205,6 +52214,9 @@
         "provider": "claude-6",
         "run": "49572377454"
       },
+      "started_at": "2026-12-15T16:37:05Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -52218,9 +52230,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T16:27:43Z",
+    "at": "2026-12-15T16:37:05Z",
     "url": "",
-    "what": "plan #7528 on muse-3"
+    "what": "review #7530 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-15T16:17:18Z",
