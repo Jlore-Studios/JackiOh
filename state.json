@@ -48591,13 +48591,6 @@
     "7452": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49482765760",
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-12-15T07:03:29Z",
-        "until": "2026-12-15T07:33:29Z"
-      },
       "difficulty_by": {
         "at": "2026-12-15T07:03:18Z",
         "difficulty": "hard",
@@ -48606,6 +48599,19 @@
         "why": "Rule 2 (the AI): the change tunes AI_FINALIST_RESERVE_DIVISOR in crates/ai/src/config.rs, the split of decide's search between the beam and the finalists' re-scoring, which moves the AI's decisions at the Duos and ladder budgets, not only on scaled-down states"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7455,
+          7267
+        ],
+        "building": [],
+        "ends": "2026-12-15T09:05:57Z",
+        "paths": [
+          "crates/ai/src/config.rs",
+          "crates/ai/README.md"
+        ],
+        "since": "2026-12-15T07:05:57Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-15T06:57:46Z",
