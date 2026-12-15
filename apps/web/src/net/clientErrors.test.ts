@@ -1,6 +1,7 @@
 // #3619: a crash in this browser reaches the owners: three triggers, one report each, no hidden information.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, renderHook } from "@testing-library/react";
 
 import {
   CLIENT_ERROR_PATH,
@@ -11,8 +12,9 @@ import {
   resetClientErrorReportsForTests,
   routeOf,
 } from "./clientErrors.ts";
-import { navigate, paths } from "./navigate.ts";
+import { guardLeaving, navigate, paths, usePathname } from "./navigate.ts";
 import { clearSession, writeSession } from "./session.ts";
+import { traverse } from "../test/flush.ts";
 
 const KEYS = ["trigger", "message", "stack", "route", "catalogVersion"];
 
@@ -135,6 +137,52 @@ describe("#3619 a crash reaches the owners", () => {
     window.dispatchEvent(new PopStateEvent("popstate"));
     reportClientError("error", failure("after back"));
     expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it("a held Back keeps the popped screen's budget fresh", async () => {
+    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    // Reach the guarded screen through real moves so the budget is anchored there.
+    navigate(paths.play);
+    navigate("/match/abc123");
+    // A live reader, as in the app: without one the guard never holds the Back.
+    const { unmount } = renderHook(() => usePathname());
+    const held: (() => void)[] = [];
+    const release = guardLeaving((leave) => {
+      held.push(leave);
+    });
+    try {
+      for (let n = 0; n < CLIENT_ERROR_REPORTS_PER_PAGE; n += 1)
+        reportClientError("error", failure(`guarded ${n}`));
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      reportClientError("error", failure("capped on the guarded screen"));
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+
+      // Back off the guarded page: the reporter sees `/play` first, then the guard puts
+      // `/match/abc123` back and holds the move.
+      await traverse(() => {
+        window.history.back();
+      });
+      expect(window.location.pathname).toBe("/match/abc123");
+      expect(held).toHaveLength(1);
+
+      // The screen never changed, so its budget is untouched.
+      reportClientError("error", failure("still guarded"));
+      expect(fetchMock).toHaveBeenCalledTimes(4);
+
+      // Confirming the held leave lands on `/play`: a real screen change with a fresh budget.
+      await traverse(() => {
+        held[0]?.();
+      });
+      expect(window.location.pathname).toBe(paths.play);
+
+      for (let n = 0; n < CLIENT_ERROR_REPORTS_PER_PAGE; n += 1)
+        reportClientError("error", failure(`popped ${n}`));
+      expect(fetchMock).toHaveBeenCalledTimes(7);
+    } finally {
+      release();
+      unmount();
+      cleanup();
+    }
   });
 
   it("a failing report is silent", async () => {
