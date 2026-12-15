@@ -3,7 +3,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN};
+use super::support::{AI, HUMAN, register_cards};
 
 /// R179's ids: `t-1` fused from core-008 and core-011, `t-2` from that and core-020.
 const INNER: &str = "t-1:core-008+core-011";
@@ -27,7 +27,7 @@ enum Where {
 }
 
 fn with_chain(where_: Where) -> GameState {
-    jackioh_cards::register_all();
+    register_cards();
     let p2 = match where_ {
         Where::Field => json!({ "field": ["core-019"] }),
         Where::Hand => json!({ "hand": ["core-019"] }),

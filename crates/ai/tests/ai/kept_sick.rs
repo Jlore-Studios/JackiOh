@@ -11,11 +11,10 @@ use jackioh_ai::*;
 use jackioh_engine::prelude::returned_by_reborn;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, ai_options, close, register_cards, trace, unit};
+use super::support::{AI, HUMAN, VANILLA, ai_options, close, register_cards, trace, unit};
 
 /// FvH #37 Old Grum: summoning sick until it is Reborn.
 const GRUM: &str = "felinorsvshumans-037";
-const VANILLA: &str = "core-008";
 /// Core #16 Hit Job: "Destroy a Unit."
 const HIT_JOB: &str = "core-016";
 /// Core #5 Stockpile: always playable.

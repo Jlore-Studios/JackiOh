@@ -8,7 +8,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, budget_counter, close, register_cards};
+use super::support::{AI, HUMAN, VANILLA, budget_counter, close, register_cards};
 
 const LIBRARY: &[&str] = &["core-008", "core-011", "core-008", "core-011"];
 
@@ -234,7 +234,6 @@ fn r2380000_positions_that_differ_only_in_a_hidden_card_give_the_same_decision()
 
 const SHIP_SMITH: &str = "stinkyscape-017";
 const FELINOR_TOKEN: &str = "core-t-felinor";
-const VANILLA: &str = "core-008";
 
 fn priced(state: &GameState) -> (Vec<AwakenPrice>, usize) {
     let counter = budget_counter();

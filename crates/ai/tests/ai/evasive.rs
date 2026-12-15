@@ -10,9 +10,8 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, close, register_cards, unit};
+use super::support::{AI, HUMAN, VANILLA, close, register_cards, unit};
 
-const VANILLA: &str = "core-008";
 const J15: &str = "classicplus-051";
 
 /// The weight at #4761's start, whatever AI_EVAL holds, so these tests pin the term, not its tuning.

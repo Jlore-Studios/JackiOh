@@ -4,11 +4,12 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, act, ai_options, budget_counter, card_by_id, decision_prices_at, register_cards};
+use super::support::{
+    AI, VANILLA, act, ai_options, budget_counter, card_by_id, decision_prices_at, register_cards,
+};
 
 const TREE: &str = "meditative-075";
 const MANA_WELL: &str = "core-006";
-const VANILLA: &str = "core-008";
 const LIBRARY: &[&str] = &[VANILLA, VANILLA, VANILLA, VANILLA];
 
 /// The catalog's Field Spells narrowed to the Tree and `keep` on this thread, so the Tree's Discover offers

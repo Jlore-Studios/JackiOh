@@ -14,7 +14,7 @@ use jackioh_engine::{
 };
 use serde_json::Value;
 
-use super::support::random_policy_states;
+use super::support::{random_policy_states, register_cards};
 
 /// S+ #17 Smoothie (crates/cards/src/scripts/stinkyscape_plus/c017_smoothie.rs).
 const SMOOTHIE: &str = "stinkyscapeplus-017";
@@ -85,7 +85,7 @@ fn dealt(seed: &str) -> (Vec<String>, Vec<String>) {
 
 /// The first seed of `SEED_PREFIX`'s whose scene holds every premise of `worlds` (R380).
 fn scene_seed() -> String {
-    jackioh_cards::register_all();
+    register_cards();
     jackioh_engine::testkit::seed_where(SEED_PREFIX, |seed| worlds(seed).is_ok())
 }
 
@@ -203,7 +203,7 @@ fn r4824000_two_ids_minted_unseen_do_not_change_a_decision() {
         ..AI_BUDGET
     };
     const STRIDE: usize = 6;
-    jackioh_cards::register_all();
+    register_cards();
     let seed = "audit-fuzz:hard:4";
     let (easy, hard) = (AI_DIFFICULTY.easy, AI_DIFFICULTY.hard);
     let lean = Some(SetName::Meditative);
@@ -256,7 +256,7 @@ const MINTED: [&str; 3] = ["c", "q", "secret-"];
 /// one past an id the redaction names, and no number from it up to the true counter is an id it names.
 #[test]
 fn r4824000_the_redactions_counter_is_one_past_the_highest_id_it_names() {
-    jackioh_cards::register_all();
+    register_cards();
     for state in random_policy_states("redact-unseen-ids", 5, 400) {
         for seat in PLAYER_IDS {
             let public = redact(&state, seat);

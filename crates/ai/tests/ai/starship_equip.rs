@@ -12,7 +12,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, ai_options, budget_counter, register_cards, unit};
+use super::support::{AI, HUMAN, VANILLA, ai_options, budget_counter, register_cards, unit};
 
 /// Stinkyscape #100 AP Rounds: a Starship Piece that prints only keywords (Pierce).
 const AP_ROUNDS: &str = "stinkyscape-100";
@@ -25,7 +25,6 @@ const CANNON_MANA: i32 = 3;
 /// Stinkyscape+ #157 Phantom Shipyard: (4) 0/0, a shipyard Dormant until launched (R3539004).
 const SHIPYARD: &str = "stinkyscapeplus-157";
 const SORCERER: &str = "core-068";
-const VANILLA: &str = "core-008";
 const LIBRARY: &[&str] = &[VANILLA, VANILLA, VANILLA, VANILLA];
 
 fn board(seed: &str, mut p1: Value, mut p2: Value) -> Scenario {

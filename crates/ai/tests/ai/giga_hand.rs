@@ -11,12 +11,11 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, ai_options, budget_counter, close, is_legal, register_cards};
+use super::support::{AI, VANILLA, ai_options, budget_counter, close, is_legal, register_cards};
 
 const LASER_DRILL: &str = "stinkyscapeplus-053";
 const AIRBLAST_DRILL: &str = "stinkyscapeplus-052";
 const PNEUMATIC_DRILL: &str = "stinkyscapeplus-054";
-const VANILLA: &str = "core-008";
 const FILLER: &str = "stand-in (2) Field Spell";
 const LIBRARY: [&str; 4] = [VANILLA; 4];
 const DECK: [&str; 3] = ["core-008", "core-011", "core-020"];

@@ -148,6 +148,8 @@ pub fn install_two_guns() {
 
 pub const AI: PlayerId = PlayerId::P1;
 pub const HUMAN: PlayerId = PlayerId::P2;
+/// Core #8 Mr. Vanilla: a 1-mana 4/4 with no text.
+pub const VANILLA: &str = "core-008";
 /// The budget for tests that play whole games only to collect their states: `AI_GATE_BUDGET` at about a
 /// quarter of its nodes and one determinization (`crates/tools/src/arena.rs`'s `TEST_BUDGET`, out of reach).
 pub const TEST_BUDGET: SearchBudget = SearchBudget {

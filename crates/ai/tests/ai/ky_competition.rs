@@ -15,12 +15,11 @@ use jackioh_engine::testkit::{
     active_units_of, answer_key_of, create_rng, json, legal_actions, x_of,
 };
 
-use super::support::{AI, act, budget_counter, register_cards, scenario};
+use super::support::{AI, VANILLA, act, budget_counter, register_cards, scenario};
 
 const COMPETITION: &str = "meditativeplus-020";
 const KENNY: &str = "meditativeplus-020-1";
 const FILLER: &str = "core-005";
-const VANILLA: &str = "core-008";
 
 fn asked(seed: &str, radiant: bool) -> GameState {
     register_cards();

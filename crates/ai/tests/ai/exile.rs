@@ -8,11 +8,10 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, register_cards};
+use super::support::{AI, HUMAN, VANILLA, register_cards};
 
 const BANISHER: &str = "meditative-072";
 const MENACE: &str = "core-019";
-const VANILLA: &str = "core-008";
 const ARCHIVIST: &str = "core-030";
 const OOMEN: &str = "core-067";
 

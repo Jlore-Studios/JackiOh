@@ -32,12 +32,11 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, budget_counter, register_cards, trace, unit};
+use super::support::{AI, HUMAN, VANILLA, budget_counter, register_cards, trace, unit};
 
 const TRIGOR: &str = "traininggrounds-025";
 const FLOODGATES: &str = "traininggrounds-030";
 const TRAINING_DUMMY: &str = "traininggrounds-036";
-const VANILLA: &str = "core-008";
 const AFTER_BURNER: &str = "stinkyscape-090";
 const HIT_JOB: &str = "core-016";
 const BAUBLE_BUBBLE: &str = "classicplus-061";

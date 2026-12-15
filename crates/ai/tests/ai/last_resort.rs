@@ -7,11 +7,10 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, register_cards, scenario};
+use super::support::{AI, HUMAN, VANILLA, register_cards, scenario};
 
 const HURRAH: &str = "classic-037";
 const GLIMPSE: &str = "stinkyscapeplus-079";
-const VANILLA: &str = "core-008";
 /// Core #25: a (4) 7/7 with Armor 7, which 1 mana does not pay for.
 const SEVEN_SEVEN: &str = "core-025";
 const MENACE: &str = "core-019";

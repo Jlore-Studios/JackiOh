@@ -16,7 +16,7 @@ use jackioh_ai::*;
 use jackioh_engine::config::AI_DIFFICULTY;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, act, close, det};
+use super::support::{AI, HUMAN, VANILLA, act, close, det, register_cards};
 
 const INERT: &str = "stand-in (9) 1/1";
 const ONE: &str = "stand-in (1) 1/1";
@@ -28,7 +28,7 @@ const DC_X: &str = "stinkyscape-036";
 const TURN_ACTIONS: usize = 12;
 
 fn on_turn(turn: i32, hand: &[&str], mana: i32) -> GameState {
-    jackioh_cards::register_all();
+    register_cards();
     scenario(json!({
         "seed": "ai-float-discount",
         "active": "p1",
@@ -154,7 +154,7 @@ fn r3695000_float_credit_counts_the_distance_still_owed_and_nothing_else() {
 
 #[test]
 fn r3695000_a_reply_scored_line_carries_the_credit() {
-    jackioh_cards::register_all();
+    register_cards();
     let s = scenario(json!({
         "seed": "ai-float-reply",
         "active": "p1",
@@ -275,11 +275,10 @@ const BATTLESHIP: [&str; 3] = [
 ];
 const GENN: &str = "classic-086";
 const GREASER: &str = "meditative-100";
-const VANILLA: &str = "core-008";
 
 #[test]
 fn r3695001_each_battleship_layer_beneath_its_top_counts_dormant_share_of_its_worth() {
-    jackioh_cards::register_all();
+    register_cards();
     let field = json!([
         BATTLESHIP[0],
         { "def": BATTLESHIP[1], "stack": true },
@@ -314,7 +313,7 @@ fn r3695001_each_battleship_layer_beneath_its_top_counts_dormant_share_of_its_wo
 }
 
 fn hard_on_seven(others: &[&str], enemy: Value) -> GameState {
-    jackioh_cards::register_all();
+    register_cards();
     let mut hand = vec![DC_X];
     hand.extend_from_slice(others);
     let mut s = scenario(json!({
@@ -376,7 +375,7 @@ const ZERO_ONE: &str = "stand-in (1) 0/1";
 
 /// R4797000: turn 1's one crystal and a (1) 0/1 in hand; the opponent has no unit, hand or library (R82).
 fn idle_opponent() -> GameState {
-    jackioh_cards::register_all();
+    register_cards();
     scenario(json!({
         "seed": "ai-idle-opponent",
         "active": "p1",
@@ -453,7 +452,7 @@ fn r4797000_against_an_idle_opponent_the_ai_plays_its_one_drop_rather_than_float
 
 #[test]
 fn r4797000_a_reply_whose_opponent_turn_ended_by_itself_after_its_attack_plays_that_end_turn_for_one_node() {
-    jackioh_cards::register_all();
+    register_cards();
     // p2's 1/1 attacks and the engine ends its turn inside the attack; the AI's 1/3 gives its next turn a
     // play.
     let state = scenario(json!({

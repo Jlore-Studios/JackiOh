@@ -10,9 +10,8 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, close, in_graveyard, on_field, register_cards};
+use super::support::{AI, HUMAN, VANILLA, close, in_graveyard, on_field, register_cards};
 
-const VANILLA: &str = "core-008";
 const ARCHIVIST: &str = "core-030";
 const BIG: &str = "core-025";
 const ATTACKER: &str = "classicplus-006";

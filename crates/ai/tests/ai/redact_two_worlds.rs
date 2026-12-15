@@ -8,14 +8,13 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, act_with_nonce, js};
+use super::support::{AI, HUMAN, VANILLA, act_with_nonce, js, register_cards};
 
 const SHEEPISH: &str = "core-041";
 const CROP_DUSTING: &str = "classic-063";
 const BREAD_AND_BUTTER: &str = "core-018";
 const OVERFLOW_ERROR: &str = "infiniteassault-014";
 const PESTILENT_SLIME: &str = "classic-027";
-const VANILLA: &str = "core-008";
 const STOCKPILE: &str = "core-005";
 
 fn diff_paths(a: &Value, b: &Value, path: &str, out: &mut Vec<String>) {
@@ -79,7 +78,7 @@ fn play_of(state: &GameState, player: PlayerId, def_id: &str) -> ActionBody {
 /// On turn 8, p2 holds `hand`, plays each of `plays` in order, then (with `end`) ends its turn (unless
 /// R82 did); the AI (p1) is to act.
 fn p2_plays(hand: &[&str], plays: &[&str], end: bool) -> GameState {
-    jackioh_cards::register_all();
+    register_cards();
     let mut state = scenario(json!({
         "seed": "redact-two-worlds",
         "active": "p2",
@@ -254,7 +253,7 @@ fn r4804000_redact_keeps_the_opponents_face_up_plays_and_the_seats_own_counts() 
 /// id and definition. The worlds differ in p2's second draw.
 #[test]
 fn r185_redact_scrubs_the_event_an_interrupted_trap_firing_keeps() {
-    jackioh_cards::register_all();
+    register_cards();
     let world = |second: &str| {
         let start = scenario(json!({
             "seed": "audit-hidden-owed-firing",
@@ -310,7 +309,7 @@ fn r185_redact_scrubs_the_event_an_interrupted_trap_firing_keeps() {
 /// face-up Plague play both seats watched. Only the hidden card's Plague comes off the opponent's count.
 #[test]
 fn r4804000_redact_hides_the_tags_of_the_opponents_face_down_trap_beneath_a_pile() {
-    jackioh_cards::register_all();
+    register_cards();
     let world = |beneath: &str, plagues: i32| {
         let mut state = scenario(json!({
             "seed": "redact-two-worlds-pile",

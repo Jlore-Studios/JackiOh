@@ -10,14 +10,13 @@
 use jackioh_ai::{AI_BUDGET, AiOptions, decide};
 use jackioh_engine::testkit::{ActionBody, GameState, active_units_of, create_rng, find_instance_mut, json};
 
-use super::support::{AI, register_cards, scenario};
+use super::support::{AI, VANILLA, register_cards, scenario};
 
 const EXPEDITION: &str = "meditative-018";
 /// K-Pop Fanatic's Radiant face before #4292 (Core #50), as a stand-in.
 const FANATIC: &str = "stand-in (3) 1/1 R2/2 Divine Shield";
 /// Silly Silas's cost and faces before #4353 (Core #52), as a stand-in.
 const FOUR_DROP: &str = "stand-in (4) 7/7 R14/14";
-const VANILLA: &str = "core-008";
 const FILLER: &str = "core-005";
 
 /// The AI's turn (turn 9: four crystals a refresh) with one crystal left, `hand` (the Expedition first)

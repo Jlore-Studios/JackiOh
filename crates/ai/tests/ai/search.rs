@@ -11,7 +11,9 @@ use std::cell::Cell;
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, act, ai_options, budget_counter, dealt_game, is_legal, js, trace};
+use super::support::{
+    AI, HUMAN, act, ai_options, budget_counter, dealt_game, is_legal, js, register_cards, trace,
+};
 
 const SKIPPED: &[ActionType] = &[
     ActionType::Concede,
@@ -25,7 +27,7 @@ fn body(literal: Value) -> ActionBody {
 }
 
 fn mid_game() -> GameState {
-    jackioh_cards::register_all();
+    register_cards();
     scenario(json!({
         "seed": "search-mid",
         "p1": { "hand": ["core-008", "core-035"], "field": ["core-011"], "library": ["core-020", "core-053"] },
@@ -139,7 +141,7 @@ fn is_play(action: &ActionBody) -> bool {
 }
 
 fn crowded_row() -> GameState {
-    jackioh_cards::register_all();
+    register_cards();
     scenario(json!({
         "seed": "search-crowded-row",
         "p1": { "hand": ["core-008"] },
@@ -260,7 +262,7 @@ mod candidate_actions_b14 {
 
     #[test]
     fn b14_a_play_with_one_free_lane_keeps_that_lane_and_one_with_two_free_lanes_keeps_both() {
-        jackioh_cards::register_all();
+        register_cards();
         let one = scenario(json!({
             "seed": "search-one-lane",
             "p1": { "hand": ["core-008"], "field": ["core-011", "core-020", "core-019", "core-025"] },
@@ -293,7 +295,7 @@ mod candidate_actions_b14 {
 
     #[test]
     fn b14_a_play_keeps_one_lane_of_each_placement_every_one_at_the_root_none_past_the_cap_deeper() {
-        jackioh_cards::register_all();
+        register_cards();
         let cap = AI_SEARCH.zone_variants as usize;
         let empty = scenario(json!({
             "seed": "search-empty-row",
@@ -320,7 +322,7 @@ mod candidate_actions_b14 {
     /// B14: a face-down card behind lane 3 only makes lane 3 its own placement.
     #[test]
     fn b14_a_placement_reads_the_seats_other_zone_and_keeps_its_lowest_lane_outside_the_midlane() {
-        jackioh_cards::register_all();
+        register_cards();
         let state = scenario(json!({
             "seed": "search-other-row",
             "p1": { "hand": ["core-008"], "backrow": [{ "def": "core-041", "lane": 3 }] },
@@ -343,7 +345,7 @@ mod candidate_actions_b14 {
     /// Vanillas.
     #[test]
     fn r1086_an_equip_play_onto_each_host_is_kept_past_the_zone_cap() {
-        jackioh_cards::register_all();
+        register_cards();
         let state = scenario(json!({
             "seed": "search-equip-hosts",
             "p1": { "hand": ["meditative-067"], "field": ["core-008", "core-008", "core-008"] },
@@ -449,7 +451,7 @@ mod candidate_actions_b14 {
     /// width holds them all.
     #[test]
     fn r1759000_position_switches_survive_truncation_up_to_named_constant() {
-        jackioh_cards::register_all();
+        register_cards();
         let state = scenario(json!({
             "seed": "search-switches-survive",
             "p1": { "field": ["core-008", "core-008", "core-008"], "hand": ["core-003", "core-004", "core-011"], "mana": 5 },
@@ -485,7 +487,7 @@ mod candidate_actions_b14 {
 
     #[test]
     fn r1759000_the_kept_stand_downs_are_the_first_the_cut_left_out() {
-        jackioh_cards::register_all();
+        register_cards();
         let state = scenario(json!({
             "seed": "search-switches-left-out",
             "p1": { "field": ["core-008", "core-008", "core-008"], "hand": ["core-003", "core-004", "core-011"], "mana": 5 },
@@ -514,7 +516,7 @@ mod candidate_actions_b14 {
 
     #[test]
     fn r1759000_a_unit_no_enemy_would_beat_is_not_stood_down() {
-        jackioh_cards::register_all();
+        register_cards();
         let state = scenario(json!({
             "seed": "search-switch-unthreatened",
             "p1": { "field": ["core-008", "core-008", "core-008"], "hand": ["core-003", "core-004", "core-011"], "mana": 5 },
@@ -536,7 +538,7 @@ mod candidate_actions_b14 {
 
     #[test]
     fn r1759000_a_switch_back_to_attack_is_cut_with_the_rest() {
-        jackioh_cards::register_all();
+        register_cards();
         let defending = json!({ "def": "core-008", "position": "DEF" });
         let state = scenario(json!({
             "seed": "search-switch-back-cut",
@@ -569,7 +571,7 @@ mod candidate_actions_b14 {
     /// R2021000: whether switching p1's Vanilla (4/4, Attack) to Defense is a stand-down facing
     /// `archivist` (a 4/5) once `change` has changed the board.
     fn stands_down_facing(archivist: Value, change: impl FnOnce(&mut GameState, &str, &str)) -> bool {
-        jackioh_cards::register_all();
+        register_cards();
         let mut state = scenario(json!({
             "seed": "search-stand-down-ready",
             "p1": { "field": ["core-008"] },
@@ -652,7 +654,7 @@ mod candidate_actions_b14 {
 
     #[test]
     fn b14_a_seat_answering_its_own_prompt_gets_exactly_the_prompts_answers_and_no_end_turn() {
-        jackioh_cards::register_all();
+        register_cards();
         let mut s = scenario(json!({
             "seed": "search-prompt",
             "p1": { "hand": ["core-072"], "graveyard": ["core-044", "core-008", "core-005"], "library": ["core-011"] },
@@ -697,7 +699,7 @@ mod candidate_actions_b14 {
 
     #[test]
     fn b14_a_seat_facing_an_opponents_draw_offer_on_the_opponents_turn_has_no_candidate() {
-        jackioh_cards::register_all();
+        register_cards();
         let s = scenario(json!({
             "seed": "search-offer",
             "active": "p2",
@@ -719,7 +721,7 @@ mod candidate_actions_b14 {
 
     #[test]
     fn b14_a_finished_game_has_no_candidate_for_either_seat() {
-        jackioh_cards::register_all();
+        register_cards();
         let mut s = scenario(json!({
             "seed": "search-over",
             "p1": { "field": ["core-011"], "hand": ["core-008"] },
@@ -739,7 +741,7 @@ mod candidate_actions_b14 {
 
     #[test]
     fn b14_on_the_opponents_turn_with_nothing_to_answer_there_is_no_candidate() {
-        jackioh_cards::register_all();
+        register_cards();
         let state = scenario(
             json!({ "seed": "search-idle", "active": "p2", "turn": 10, "p1": { "hand": ["core-008"] } }),
         )
@@ -753,7 +755,7 @@ mod candidate_actions_b14 {
 
     #[test]
     fn r1282_a_wide_tribute_s_plays_are_cut_to_the_tribute_sets_cap_and_stay_legal() {
-        jackioh_cards::register_all();
+        register_cards();
         // Tribute 5 of 10 units: 252 sets, past the cap of 120.
         let s = scenario(json!({
             "preview": ["Meditative"],
@@ -809,7 +811,7 @@ mod candidate_actions_b14 {
     /// R1282: A shipped tribute card keeps every tribute set
     #[test]
     fn r1282_a_shipped_tribute_keeps_every_set() {
-        jackioh_cards::register_all();
+        register_cards();
         let s = scenario(json!({
             "p1": {
                 "field": [
@@ -873,7 +875,7 @@ mod wall_switches_2976 {
 
     /// p1 at `health`: the 7/7 in Attack, five cheap Units in hand, against three 4/4s.
     fn facing_three_4_4s(health: i32) -> GameState {
-        jackioh_cards::register_all();
+        register_cards();
         scenario(json!({
             "seed": "search-wall-switch",
             "p1": { "health": health, "field": [BIG], "hand": FIVE_CHEAP, "mana": 5 },
@@ -979,7 +981,7 @@ mod wall_switches_2976 {
 
     #[test]
     fn r2976000_only_switches_that_lower_the_threat_count_the_least_threat_left_first() {
-        jackioh_cards::register_all();
+        register_cards();
         let state = scenario(json!({
             "seed": "search-wall-switch-ranked",
             "p1": { "health": 7, "field": [VANILLA, BIG, { "def": VANILLA, "position": "DEF" }] },
@@ -1001,7 +1003,7 @@ mod wall_switches_2976 {
 
     #[test]
     fn r2976000_at_most_the_position_switches_constant_are_kept_in_candidate_order() {
-        jackioh_cards::register_all();
+        register_cards();
         let state = scenario(json!({
             "seed": "search-wall-switch-capped",
             "p1": { "health": 7, "field": [BIG, BIG, BIG] },
@@ -1033,7 +1035,7 @@ mod wall_switches_2976 {
     /// for 6, lethal, where smallest first counts 4: the other Vanilla's switch is offered as a wall.
     #[test]
     fn r3937000_a_lone_breaker_makes_the_threat_lethal_so_the_second_guard_is_offered() {
-        jackioh_cards::register_all();
+        register_cards();
         let three = json!({ "def": VANILLA, "statsOverride": { "attack": 3, "health": 4 } });
         let state = scenario(json!({
             "seed": "search-wall-switch-breaker",
@@ -1059,7 +1061,7 @@ mod lanes_that_play_differently {
 
     #[test]
     fn lane_eater_is_tried_opposite_the_enemy_taunt_and_decide_plays_it_there() {
-        jackioh_cards::register_all();
+        register_cards();
         let state = scenario(json!({
             "seed": "search-lane-eater",
             "p1": {
@@ -1089,7 +1091,7 @@ mod lanes_that_play_differently {
 
     #[test]
     fn golly_bob_howdy_is_tried_between_its_own_units_and_the_turn_sheeps_neither() {
-        jackioh_cards::register_all();
+        register_cards();
         let state = scenario(json!({
             "seed": "search-golly",
             "p1": {
@@ -1115,7 +1117,7 @@ mod lanes_that_play_differently {
 
     #[test]
     fn mushroom_power_is_tried_in_the_lane_between_the_two_units_it_buffs() {
-        jackioh_cards::register_all();
+        register_cards();
         let state = scenario(json!({
             "seed": "search-mushroom",
             "p1": {
@@ -1131,7 +1133,7 @@ mod lanes_that_play_differently {
     }
 
     fn lane_eater_board() -> GameState {
-        jackioh_cards::register_all();
+        register_cards();
         scenario(json!({
             "seed": "search-lane-eater-4",
             "p1": { "hand": ["classic-071"], "mana": 3, "library": LIBRARY },
@@ -1186,7 +1188,7 @@ mod lanes_that_play_differently {
 
     #[test]
     fn mushroom_power_is_tried_between_its_units_in_lanes_3_and_5_at_the_root() {
-        jackioh_cards::register_all();
+        register_cards();
         let state = scenario(json!({
             "seed": "search-mushroom-4",
             "p1": {
@@ -1207,7 +1209,7 @@ mod lanes_that_play_differently {
     /// An AI Vanilla in lane 1 and one in hand, the enemy's Radiant Nurse Cleaver (6/12 Cleave) opposite
     /// lane 1: only lane 2 is beside the unit, where the Cleave kills both.
     fn cleaver_board() -> GameState {
-        jackioh_cards::register_all();
+        register_cards();
         scenario(json!({
             "seed": "search-cleaver-lanes",
             "p1": { "hand": [VANILLA], "field": [{ "def": VANILLA, "lane": 1 }], "library": LIBRARY },
@@ -1221,7 +1223,7 @@ mod lanes_that_play_differently {
     /// (`unit_lanes`); another lane is the solver's same position, the beam's another.
     #[test]
     fn two_orders_of_two_plays_into_the_same_lanes_are_one_position_and_another_lane_is_another() {
-        jackioh_cards::register_all();
+        register_cards();
         let state = scenario(json!({
             "seed": "search-two-orders",
             "p1": { "hand": [VANILLA, VANILLA], "library": LIBRARY },
@@ -1276,7 +1278,7 @@ mod lanes_that_play_differently {
     /// #1797: a tie goes to the line the beam keeps (R2203001); the same one depth deep.
     #[test]
     fn a_lane_variant_is_closed_only_beside_a_line_the_beam_keeps_and_ranks_below_it() {
-        jackioh_cards::register_all();
+        register_cards();
         let state = scenario(json!({
             "seed": "search-lane-variants-kept",
             "p1": { "hand": ["core-019", VANILLA], "mana": 3, "library": LIBRARY },
@@ -1363,7 +1365,7 @@ mod lanes_that_play_differently {
 
     /// An AI Vanilla in lane 2 (Defense: no added attack), another in hand.
     fn standing_vanilla_board() -> GameState {
-        jackioh_cards::register_all();
+        register_cards();
         scenario(json!({
             "seed": "search-r4132000-sides",
             "p1": {
@@ -1381,7 +1383,7 @@ mod lanes_that_play_differently {
     /// `AI_SEARCH.zone_variants`): a vanilla line keeps its place.
     #[test]
     fn r4132000_a_field_spells_backrow_lanes_take_one_beam_line_and_leave_room_for_another_play() {
-        jackioh_cards::register_all();
+        register_cards();
         let state = scenario(json!({
             "seed": "search-r4132000-backrow",
             "p1": { "hand": [MANA_WELL, VANILLA], "library": LIBRARY },
@@ -1440,7 +1442,7 @@ mod lanes_that_play_differently {
     /// (one backrow card in two lanes, a unit either side of its aura).
     #[test]
     fn r4132000_the_lane_free_signature_keeps_what_a_lane_does_not_explain() {
-        jackioh_cards::register_all();
+        register_cards();
         let board = |p1: Value| {
             scenario(json!({ "seed": "search-r4132000-apart", "p1": p1, "p2": { "library": LIBRARY } }))
                 .state()
@@ -1651,7 +1653,7 @@ mod decides_determinism_and_budget_b15 {
 
     #[test]
     fn b15_with_no_lethal_budget_the_solver_finds_nothing_yet_a_lethal_board_still_gets_a_legal_decision() {
-        jackioh_cards::register_all();
+        register_cards();
         let state = scenario(json!({
             "seed": "search-no-lethal",
             "p1": { "field": ["core-011", "core-008"] },
@@ -1879,7 +1881,7 @@ mod r3498000_wrap_up {
     const ZEPHRYS: &str = "core-097";
 
     fn one_card(def: &str) -> GameState {
-        jackioh_cards::register_all();
+        register_cards();
         scenario(json!({
             "seed": "r4801000", "active": AI, "turn": 9,
             "p1": { "hand": [def], "mana": 3, "library": ["core-008", "core-011", "core-020"] },
@@ -2046,7 +2048,7 @@ mod enemy_targets_first {
     /// Burn (C #36) beside two Tempo Timmys and a Vanilla in Defense: `legal_actions` offers Burn's
     /// own-side targets first (`play_choices::sides_for`).
     fn burn_board() -> GameState {
-        jackioh_cards::register_all();
+        register_cards();
         scenario(json!({
             "seed": "candidates-enemy-first",
             "p1": { "hand": ["classic-036"], "field": ["core-011", "core-011", { "def": "core-008", "position": "DEF" }] },
@@ -2108,7 +2110,7 @@ mod enemy_targets_first {
 
     #[test]
     fn a_source_aimed_only_at_its_own_side_and_one_aimed_at_nothing_keep_legal_actions_order() {
-        jackioh_cards::register_all();
+        register_cards();
         let state = scenario(json!({
             "seed": "candidates-enemy-first",
             "p1": {
@@ -2147,7 +2149,7 @@ mod own_prompt_lookahead {
     /// Craft a Card beside four 1-cost Spells doing nothing here (Magic Jammed, Ancient Acquisition, Divine
     /// Favor, Rewind), at 4 crystals: at its first Discover the cast reads as a spent 4-cost card.
     fn craft_turn() -> GameState {
-        jackioh_cards::register_all();
+        register_cards();
         scenario(json!({
             "seed": "search-own-prompt",
             "p1": {
@@ -2275,7 +2277,7 @@ mod make_radiant_targets_1143 {
     /// (#4665 to #6510).
     #[test]
     fn glowy_jelly_bean_is_cast_on_the_hand_unit_whose_radiant_face_adds_most() {
-        jackioh_cards::register_all();
+        register_cards();
         let library = ["core-008", "core-011", "core-008", "core-011"];
         let mut state = scenario(json!({
             "seed": "search-bean-uplift",
@@ -2314,7 +2316,7 @@ mod rescored_own_prompts_1636 {
     const BIG: &str = "core-025";
 
     fn scarab_turn(seed: &str, mana: i32) -> GameState {
-        jackioh_cards::register_all();
+        register_cards();
         let library = ["core-008", "core-011", "core-008", "core-011"];
         scenario(json!({
             "seed": seed,
@@ -2460,7 +2462,7 @@ mod ways_of_being_played {
     /// Cloaked card's face-down set (#1778).
     #[test]
     fn buff_billy_embiggen_and_cloaked_set_survive_root_expansion() {
-        jackioh_cards::register_all();
+        register_cards();
         let state = scenario(json!({
             "seed": "ways-root-wide",
             "p1": {
@@ -2520,7 +2522,7 @@ mod ways_of_being_played {
 
     #[test]
     fn decide_with_six_mana_and_buff_billy_plays_billy_at_x_six() {
-        jackioh_cards::register_all();
+        register_cards();
         let state = scenario(json!({
             "seed": "ways-billy-decide",
             "p1": {
@@ -2562,7 +2564,7 @@ mod ways_of_being_played {
 
     #[test]
     fn tribute_sets_prefer_cheaper_units() {
-        jackioh_cards::register_all();
+        register_cards();
         // legal_actions lists the lane-1 3-cost unit's set first: only the sort puts the cheap set first.
         let state = scenario(json!({
             "seed": "ways-tribute-prefer",
@@ -2692,7 +2694,7 @@ mod placements_beside_a_giga_or_a_slash {
 
     /// The lanes the root tries the AI's Vanilla in against `field`.
     fn root_lanes(field: Value, slashed: bool) -> Vec<i32> {
-        jackioh_cards::register_all();
+        register_cards();
         let mut s = scenario(json!({
             "seed": "search-r4799001",
             "p1": { "hand": [VANILLA] },

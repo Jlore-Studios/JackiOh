@@ -9,8 +9,8 @@ use jackioh_engine::config::{AI_DIFFICULTY, AI_TUTORIAL, DIFFICULTIES};
 use jackioh_engine::testkit::*;
 
 use super::support::{
-    AI, HUMAN, TWO_GUNS, act, all_out_attack, in_graveyard, install_two_guns, is_legal, on_field, row,
-    run_puzzle, trace,
+    AI, HUMAN, TWO_GUNS, act, all_out_attack, in_graveyard, install_two_guns, is_legal, on_field,
+    register_cards, row, run_puzzle, trace,
 };
 
 const TURN: i32 = 9;
@@ -38,7 +38,7 @@ fn body(literal: Value) -> ActionBody {
 }
 
 fn handed_over(setup: Value) -> GameState {
-    jackioh_cards::register_all();
+    register_cards();
     let mut options = spread(
         json!({ "seed": "reply", "active": "p1", "turn": TURN }),
         Some(&setup),
@@ -205,7 +205,7 @@ mod simulate_reply {
 
     #[test]
     fn replays_the_units_the_seats_own_flood_bounced_into_the_opponents_hand_and_nothing_it_held_unseen() {
-        jackioh_cards::register_all();
+        register_cards();
         let s = scenario(json!({
             "seed": "reply-flood",
             "active": "p1",
@@ -266,7 +266,7 @@ mod reply_score {
 
     #[test]
     fn scores_a_passed_line_at_the_seats_next_decision_where_it_swings_first_less_its_unspent_crystals() {
-        jackioh_cards::register_all();
+        register_cards();
         let s = scenario(json!({
             "seed": "reply-score",
             "active": "p1",
@@ -310,7 +310,7 @@ mod reply_score {
     /// the hand eval alone at every tier, the tutorial opponent's included.
     #[test]
     fn r4159000_r1010002_r1012001_r1012002_r1012003_r3479000_a_finalist_is_scored_by_the_hand_eval_alone() {
-        jackioh_cards::register_all();
+        register_cards();
         let tiers = [None, Some(AI_TUTORIAL)].into_iter().chain(
             DIFFICULTIES
                 .iter()
@@ -356,7 +356,7 @@ mod reply_score {
 
     #[test]
     fn keeps_the_static_score_of_a_line_that_ended_the_game_with_no_node_spent() {
-        jackioh_cards::register_all();
+        register_cards();
         let s = scenario(json!({
             "seed": "reply-over",
             "active": "p1",
@@ -447,7 +447,7 @@ mod visible_activations {
     /// p2 sets a Cloaked Toe Cracker face-down on turn 8; both seats end their turns: its Reveal is on
     /// offer on p2's turn 10 (R783006).
     fn cracker_set() -> GameState {
-        jackioh_cards::register_all();
+        register_cards();
         let s = scenario(json!({
             "seed": "reply-unseen",
             "active": "p2",
@@ -730,7 +730,7 @@ mod visible_activations {
 
     #[test]
     fn decide_heals_rather_than_pass_at_2_health_into_a_face_up_power_to_punish() {
-        jackioh_cards::register_all();
+        register_cards();
         let s = scenario(json!({
             "seed": "reply-decide-heal",
             "active": "p1",
@@ -759,7 +759,7 @@ mod visible_activations {
 
     #[test]
     fn decide_exiles_a_face_up_power_to_punish_rather_than_play_a_bigger_body_and_pass_into_it() {
-        jackioh_cards::register_all();
+        register_cards();
         let s = scenario(json!({
             "seed": "reply-decide-exile",
             "active": "p1",
@@ -1146,7 +1146,7 @@ mod step_caps_r4810000 {
 
     /// `ARMORY` on top of the real catalog and scripts, for this thread, as `install_two_guns` does.
     fn install_armory() {
-        jackioh_cards::register_all();
+        register_cards();
         let mut catalog = (*jackioh_cards::CATALOG).clone();
         catalog.insert(ARMORY.to_string(), armory_def());
         register_catalog_as(catalog, jackioh_cards::catalog_version());

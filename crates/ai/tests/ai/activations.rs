@@ -17,7 +17,7 @@ use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
 use super::support::{
-    AI, HUMAN, TWO_GUNS, budget_counter, install_two_guns, on_field, register_cards, row, unit,
+    AI, HUMAN, TWO_GUNS, VANILLA, budget_counter, install_two_guns, on_field, register_cards, row, unit,
 };
 
 const CANNON: &str = "stinkyscape-052";
@@ -29,7 +29,6 @@ const POSTDOC: &str = "core-061";
 const SORCERER: &str = "core-068";
 const VOIDWALKER: &str = "classic-050";
 const MENACE: &str = "core-019";
-const VANILLA: &str = "core-008";
 const SHEEPISH: &str = "core-041";
 const MY_PAWN: &str = "core-096";
 const PUNISH: &str = "classic-020";

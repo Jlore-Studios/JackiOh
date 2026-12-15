@@ -8,12 +8,11 @@ use jackioh_ai::*;
 use jackioh_engine::hero_toxic_of;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, close, register_cards};
+use super::support::{AI, HUMAN, VANILLA, close, register_cards};
 
 const PROJECTOR: &str = "stinkyscapeplus-042";
 const OCT: &str = "stinkyscapeplus-123";
 const NOXIOUS: &str = "stinkyscapeplus-153";
-const VANILLA: &str = "core-008";
 const THREE_THREE: &str = "stand-in (1) 3/3";
 
 const OFF: EvalWeights = EvalWeights {

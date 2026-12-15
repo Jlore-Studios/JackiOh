@@ -6,7 +6,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::AI;
+use super::support::{AI, register_cards};
 
 /// `state` with `id`'s permanent Attack buff set so its raw Attack, before §10.4's floor at 0, is `raw`.
 fn set_raw_attack(state: &mut GameState, id: &str, raw: i32) {
@@ -19,7 +19,7 @@ fn set_raw_attack(state: &mut GameState, id: &str, raw: i32) {
 /// seat and on a second pass
 #[test]
 fn r4803000_redact_leaves_a_public_unit_with_attack_below_zero_as_it_is() {
-    jackioh_cards::register_all();
+    register_cards();
     let mut state = scenario(json!({
         "seed": "redact-negative-attack",
         "active": "p1",
@@ -54,7 +54,7 @@ fn r4803000_redact_leaves_a_public_unit_with_attack_below_zero_as_it_is() {
 /// p1, to move, holds Tempo Timmy at raw Attack `raw` and Core #14 Jlockeed's Weapons ("Your Units have
 /// +1 Attack", 4 mana) with 4 mana; p2 is on 1 Health with no Units.
 fn weapons_board(raw: i32) -> GameState {
-    jackioh_cards::register_all();
+    register_cards();
     let mut state = scenario(json!({
         "seed": "redact-negative-attack-lethal",
         "active": "p1",
@@ -91,7 +91,7 @@ fn r4803000_r2102000_lethal_hint_counts_no_damage_from_a_unit_below_zero_attack(
 /// took it is not on the board (R185)
 #[test]
 fn r4803000_r602_on_v0_3_0c_a_hidden_aura_leaves_the_attack_it_shows_and_nothing_below_it() {
-    jackioh_cards::register_all();
+    register_cards();
     let shipped = jackioh_cards::shipped_catalog("v0.3.0c").expect("v0.3.0c is carried");
     jackioh_engine::with_shipped(Some(shipped), || {
         let state = scenario(json!({

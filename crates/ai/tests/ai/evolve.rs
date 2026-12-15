@@ -15,7 +15,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, budget_counter, close, register_cards, unit};
+use super::support::{AI, HUMAN, VANILLA, budget_counter, close, register_cards, unit};
 
 const DRIFTER: &str = "stinkyscapeplus-002";
 const FUNGUS: &str = "classicplus-049";
@@ -29,7 +29,6 @@ const HOTFIX: &str = "infiniteassault-006";
 const POLYMORPH: &str = "meditative-024";
 const FREE: &str = "core-010";
 const DEAR: &str = "core-016";
-const VANILLA: &str = "core-008";
 const LIBRARY: &[&str] = &[VANILLA, VANILLA, VANILLA, VANILLA];
 
 fn board(seed: &str, mut p1: Value, mut p2: Value) -> GameState {

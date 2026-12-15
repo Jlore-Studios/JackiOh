@@ -14,7 +14,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, act, budget_counter, close, register_cards, unit};
+use super::support::{AI, HUMAN, VANILLA, act, budget_counter, close, register_cards, unit};
 
 /// The walk with the wear off.
 const OFF: EvalWeights = EvalWeights {
@@ -22,7 +22,6 @@ const OFF: EvalWeights = EvalWeights {
     ..AI_EVAL
 };
 
-const VANILLA: &str = "core-008";
 const GOING_LONG: &str = "core-084";
 const ATTACKERS: [&str; 4] = [
     "stand-in (1) 3/3",

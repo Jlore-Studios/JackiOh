@@ -3,7 +3,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, js};
+use super::support::{AI, HUMAN, js, register_cards};
 
 fn mine() -> Value {
     json!([{ "defId": "core-012", "radiant": true }])
@@ -14,7 +14,7 @@ fn theirs() -> Value {
 }
 
 fn with_last_boards(boards: Value) -> GameState {
-    jackioh_cards::register_all();
+    register_cards();
     scenario(json!({ "active": "p1", "lastBoards": boards }))
         .state()
         .clone()

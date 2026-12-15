@@ -6,7 +6,7 @@ use std::cell::Cell;
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, act, ai_options, det, is_legal, js};
+use super::support::{AI, HUMAN, act, ai_options, det, is_legal, js, register_cards};
 
 const TURN: i32 = 9;
 
@@ -22,7 +22,7 @@ fn line(state: &GameState, seat: PlayerId) -> f64 {
 /// p1's main phase on turn 9: one attacker, a 1-drop in hand (so R82 does not end the turn after an attack),
 /// 3 unspent crystals, vanilla libraries, and p2 far from dead.
 fn quiet_turn() -> GameState {
-    jackioh_cards::register_all();
+    register_cards();
     scenario(json!({
         "seed": "surface-quiet",
         "active": "p1",
@@ -35,7 +35,7 @@ fn quiet_turn() -> GameState {
 }
 
 fn lethal_board() -> GameState {
-    jackioh_cards::register_all();
+    register_cards();
     scenario(json!({
         "seed": "surface-lethal",
         "active": "p1",
@@ -394,7 +394,7 @@ mod surface_decides_searched_decisions {
 
     #[test]
     fn a_searched_answer_to_the_seats_own_prompt_has_reason_prompt() {
-        jackioh_cards::register_all();
+        register_cards();
         let mut s = scenario(json!({
             "seed": "surface-prompt",
             "p1": { "hand": ["core-072"], "graveyard": ["core-008", "core-044", "core-005"], "library": ["core-011"] },
@@ -416,7 +416,7 @@ mod surface_play_ai_turn {
 
     #[test]
     fn plays_decides_actions_with_nonces_t0_t1_until_the_ai_owes_nothing() {
-        jackioh_cards::register_all();
+        register_cards();
         let start = scenario(json!({
             "seed": "surface-turn",
             "active": "p1",
@@ -443,7 +443,7 @@ mod surface_play_ai_turn {
 
     #[test]
     fn a_second_play_ai_turn_on_the_same_game_applies_every_action_it_returns() {
-        jackioh_cards::register_all();
+        register_cards();
         let start = scenario(json!({
             "seed": "audit-turns", "active": "p1", "turn": 9,
             "p1": { "hand": ["core-025", "core-011"], "mana": 4, "library": ["core-008", "core-011", "core-019"] },
@@ -482,7 +482,7 @@ mod surface_sweep_cards_clock {
 
     #[test]
     fn a_decision_the_clock_times_at_more_than_decision_ms_raises_the_timeout_flag() {
-        jackioh_cards::register_all();
+        register_cards();
         let t = Cell::new(0.0_f64);
         let slow = || {
             t.set(t.get() + AI_SWEEP.decision_ms as f64 + 1.0);

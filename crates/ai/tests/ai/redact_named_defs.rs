@@ -6,15 +6,14 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN};
+use super::support::{AI, HUMAN, VANILLA, register_cards};
 
-const VANILLA: &str = "core-008";
 /// Two Units fused as R179 names it.
 const FUSED: &str = "t-1:core-008+core-011";
 
 /// The AI's turn, with `FUSED` in the state's definitions and on no card.
 fn fused_on_no_card() -> GameState {
-    jackioh_cards::register_all();
+    register_cards();
     let mut s = scenario(json!({
         "active": "p1",
         "p1": { "hand": [VANILLA], "field": [VANILLA], "library": [VANILLA, VANILLA] },

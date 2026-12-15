@@ -7,7 +7,7 @@ use jackioh_ai::*;
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, ai_options, clone, every_card, is_legal};
+use super::support::{AI, HUMAN, ai_options, clone, every_card, is_legal, register_cards};
 
 fn p1_side() -> Value {
     json!({ "hand": ["core-008", "core-035"], "field": ["core-011"], "library": ["core-020", "core-053"] })
@@ -18,7 +18,7 @@ fn p2_side() -> Value {
 }
 
 fn base(seed: &str) -> GameState {
-    jackioh_cards::register_all();
+    register_cards();
     scenario(json!({ "seed": seed, "p1": p1_side(), "p2": p2_side() }))
         .state()
         .clone()
@@ -71,7 +71,7 @@ mod r1845002_the_ai_answers_a_trade_offer {
 
     #[test]
     fn r1845002_the_ai_answers_both_trade_prompts() {
-        jackioh_cards::register_all();
+        register_cards();
         let mut s = scenario(json!({ "seed": "hidden-nerfs-trade", "p1": p1_side(), "p2": p2_side() }));
         // The offer, made for p1 by its field card as a Cry would make it.
         let maker = s.unit(AI, 1).expect("p1's unit");

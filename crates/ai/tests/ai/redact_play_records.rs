@@ -9,13 +9,12 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN};
+use super::support::{AI, HUMAN, VANILLA, register_cards};
 
 const ECHO: &str = "classic-057";
 const PILE_ON: &str = "classic-060";
 const AUTOCOMPLETE: &str = "classicplus-t-ai-05";
 const STOCKPILE: &str = "core-005";
-const VANILLA: &str = "core-008";
 
 /// Pile On with Book Worm (C+ #39) fused in, as R179 names it: a Spell, as its first ingredient is.
 const FUSED: &str = "t-1:classic-060+classicplus-039";
@@ -23,7 +22,7 @@ const FUSED: &str = "t-1:classic-060+classicplus-039";
 /// The human plays its fused Pile On, which Recruits nothing and goes to the bottom of its deck; the
 /// turn then comes round to the AI, holding `held` beside a Stockpile.
 fn fused_pile_on_gone_home(held: &str) -> Scenario {
-    jackioh_cards::register_all();
+    register_cards();
     let mut s = scenario(json!({
         "active": "p2",
         "p1": { "hand": [held, STOCKPILE], "library": [VANILLA, VANILLA, VANILLA] },

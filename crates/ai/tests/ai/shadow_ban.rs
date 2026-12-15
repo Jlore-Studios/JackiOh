@@ -12,7 +12,7 @@ use std::cell::Cell;
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, ai_pool, js};
+use super::support::{AI, HUMAN, ai_pool, js, register_cards};
 
 const FLAGS: &[&str] = &["error", "timeout", "neverPlayed", "selfHarm", "selfKill"];
 
@@ -70,7 +70,7 @@ mod the_shadow_ban_b24 {
 
     #[test]
     fn r186_b24_every_entry_is_a_real_non_token_card_with_a_reason_that_starts_with_its_sweep_flags() {
-        jackioh_cards::register_all();
+        register_cards();
         let pool: IndexSet<String> = ai_pool().into_iter().collect();
         for &(def_id, reason) in SHADOW_BAN {
             assert!(pool.contains(def_id), "{def_id} is not a non-token card");
@@ -80,7 +80,7 @@ mod the_shadow_ban_b24 {
 
     #[test]
     fn r186_b24_every_shadow_watch_entry_is_a_real_non_token_card_sorted_with_an_at_risk_reason() {
-        jackioh_cards::register_all();
+        register_cards();
         let pool: IndexSet<String> = ai_pool().into_iter().collect();
         for &(def_id, reason) in SHADOW_WATCH {
             assert!(pool.contains(def_id), "{def_id} is not a non-token card");
@@ -109,7 +109,7 @@ mod the_shadow_ban_b24 {
 
     #[test]
     fn r186_b24_the_unbanned_pool_holds_at_least_ai_deck_min_pool_cards_enough_for_a_hard_deck() {
-        jackioh_cards::register_all();
+        register_cards();
         let banned = banned_ids();
         let unbanned: Vec<String> = ai_pool().into_iter().filter(|id| !banned.contains(id)).collect();
         assert!(unbanned.len() >= AI_DECK.min_pool as usize);
@@ -118,7 +118,7 @@ mod the_shadow_ban_b24 {
 
     #[test]
     fn r186_b24_build_ai_deck_never_deals_a_banned_card_over_200_seeds_at_every_tiers_size_and_cap() {
-        jackioh_cards::register_all();
+        register_cards();
         let banned: IndexSet<String> = banned_ids().into_iter().collect();
         for difficulty in [Difficulty::Easy, Difficulty::Medium, Difficulty::Hard] {
             let h = AI_DIFFICULTY[difficulty];
@@ -140,7 +140,7 @@ mod the_shadow_ban_b24 {
 
     #[test]
     fn r186_b24_a_banned_card_stays_legal_for_a_humans_deck() {
-        jackioh_cards::register_all();
+        register_cards();
         let banned = banned_ids();
         let others: Vec<String> = ai_pool().into_iter().filter(|id| !banned.contains(id)).collect();
         let size = DECK_SIZE as usize;
@@ -312,7 +312,7 @@ mod sweep_flags_b25 {
     #[test]
     #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
     fn b25_sweep_card_on_tempo_timmy_over_2_seeds_plays_2_games_and_flags_no_error() {
-        jackioh_cards::register_all();
+        register_cards();
         let result = js(sweep_card(
             "core-011",
             &SweepOptions {
@@ -385,7 +385,7 @@ fn reason_of(verdict: &Value) -> Option<String> {
 
 /// A game in progress, the AI's seat in p1.
 fn running() -> GameState {
-    jackioh_cards::register_all();
+    register_cards();
     scenario(json!({
         "seed": "r390-record-play",
         "p1": { "hand": ["core-008"], "field": ["core-011"] },
@@ -522,7 +522,7 @@ mod the_sweep_judges_a_card_at_every_tier_r186 {
 
     /// `run` with Ceaseless Void's own discount taken off, its printed (100) standing (R767000's fold).
     fn void_at_its_printed_100<T>(run: impl FnOnce() -> T) -> T {
-        jackioh_cards::register_all();
+        register_cards();
         let mut void = jackioh_engine::scripts::registered_scripts()
             .get("core-100")
             .cloned()
@@ -576,7 +576,7 @@ mod the_sweep_judges_a_card_at_every_tier_r186 {
     #[test]
     #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
     fn r186_giga_glowy_jelly_bean_6_mana_is_judged_at_hards_seven_crystals() {
-        jackioh_cards::register_all();
+        register_cards();
         let hard = js(sweep_card(
             "core-029",
             // Re-pinned for Stinkyscape+ (#3573): the bigger pool deals the card to Hard later.
@@ -777,7 +777,7 @@ mod both_faces_r186 {
 
     #[test]
     fn r186_an_undealable_card_swept_on_its_radiant_face_errs_on_that_face() {
-        jackioh_cards::register_all();
+        register_cards();
         let options = SweepOptions {
             seeds: Some(2),
             now: None,
@@ -1304,7 +1304,7 @@ mod the_two_pass_sweep_r390 {
      {
         // `lifted` plays the judgement bans (at risk, lifted, dealt as filler), `keep_out` the bug bans,
         // never dealt. A fake clock makes every decision 2.5 s long.
-        jackioh_cards::register_all();
+        register_cards();
         let keep_out: Vec<String> = ai_pool()
             .into_iter()
             .filter(|id| id != "classic-013")
@@ -1449,7 +1449,7 @@ mod a_slow_decision_timed_again_r977000 {
     #[test]
     #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
     fn r977000_a_decision_the_clock_found_slow_and_the_retimer_found_fast_is_a_raw_timeout_not_a_timeout() {
-        jackioh_cards::register_all();
+        register_cards();
         let (result, handed, budget) =
             with_one_slow_decision(false, |options| sweep_card("core-011", options));
         assert_eq!(handed, 1);
@@ -1465,7 +1465,7 @@ mod a_slow_decision_timed_again_r977000 {
     #[test]
     #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
     fn r977000_a_decision_slow_by_the_clock_and_by_the_retimer_is_a_timeout() {
-        jackioh_cards::register_all();
+        register_cards();
         let (result, handed, _) = with_one_slow_decision(true, |options| sweep_card("core-011", options));
         assert_eq!(handed, 1);
         assert_eq!(result.errors, 0);
@@ -1483,7 +1483,7 @@ mod a_slow_decision_timed_again_r977000 {
 
     #[test]
     fn r977000_pass_2_charges_both_counts_to_the_forced_card() {
-        jackioh_cards::register_all();
+        register_cards();
         let (pass2, handed, _) = with_one_slow_decision(false, |options| {
             sweep_at_risk("core-011", &["core-011".to_string()], &[], options)
         });
@@ -1499,7 +1499,7 @@ mod a_slow_decision_timed_again_r977000 {
     #[test]
     #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
     fn r977000_without_a_retimer_every_decision_the_clock_found_slow_is_a_timeout() {
-        jackioh_cards::register_all();
+        register_cards();
         let clock = Cell::new(0.0_f64);
         let slow = || {
             clock.set(clock.get() + f64::from(AI_SWEEP.decision_ms) + 1.0);
@@ -1765,7 +1765,7 @@ mod the_retime_margin_and_capped_games_r5248000 {
 
     #[test]
     fn an_undealable_card_names_its_first_failing_game_and_the_panic_that_ended_it() {
-        jackioh_cards::register_all();
+        register_cards();
         let options = SweepOptions {
             seeds: Some(2),
             tier: Some(Difficulty::Easy),
@@ -2077,7 +2077,7 @@ mod playable_turns_r2425000 {
     const TRIGOR: &str = "traininggrounds-025";
     const VANILLA: &str = "core-008";
     fn trigor_turn(units: usize) -> GameState {
-        jackioh_cards::register_all();
+        register_cards();
         scenario(json!({ "seed": "r2425000-trigor", "p1": { "hand": [TRIGOR], "field": vec![VANILLA; units], "mana": 3 } }))
             .state()
             .clone()
@@ -2250,7 +2250,7 @@ mod draw_casts_r6622000 {
     /// `top` on top of `seat`'s library and its opponent on turn: the state before, and the state after,
     /// that opponent's End turn (a real `reduce`), which draws `top` for `seat`.
     fn drawn_by(seat: PlayerId, top: &str) -> (GameState, GameState) {
-        jackioh_cards::register_all();
+        register_cards();
         let mut library = vec![json!(top)];
         library.extend(vec![json!(FILLER); 6]);
         let (p1, p2) = if seat == PlayerId::P1 {
@@ -2428,7 +2428,7 @@ mod draw_casts_r6622000 {
 
     #[test]
     fn r6622000_coercive_compute_build_out_draw_cast_in_a_sweep_game_is_swept() {
-        jackioh_cards::register_all();
+        register_cards();
         // As R186's Ceaseless Void (#848): read games 1, 2, … and judge the first that draw-casts it.
         let easy = (1..=BUILD_OUT_GAMES_BOUND)
             .map(|game| {
@@ -2544,7 +2544,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
 
     #[test]
     fn r732000_r1186000_no_card_of_an_earlier_set_is_banned_and_at_most_half_of_each_set_is() {
-        jackioh_cards::register_all();
+        register_cards();
         let pool = ai_pool();
         let in_set = |set: SetName| pool.iter().filter(|id| def_of(None, id).set == set).count();
         assert_eq!(in_set(SetName::Meditative), MEDITATIVE_CARDS);
@@ -2586,7 +2586,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
 
     #[test]
     fn r1885000_the_shadow_ban_holds_at_most_a_fifth_of_the_stinkyscape_cards() {
-        jackioh_cards::register_all();
+        register_cards();
         let cards = non_token_cards(SetName::Stinkyscape);
         let ceiling = shadow_ban_ceiling(SetName::Stinkyscape, cards).expect("Stinkyscape takes bans");
         assert_eq!(ceiling, cards / 5, "a fifth of its {cards} cards (R3114001)");
@@ -2601,7 +2601,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
     /// (33 of 166) and R1390's gate holds none of it.
     #[test]
     fn r3574000_the_shadow_ban_holds_at_most_a_fifth_of_the_stinkyscape_plus_cards() {
-        jackioh_cards::register_all();
+        register_cards();
         let cards = non_token_cards(SetName::StinkyscapePlus);
         assert_eq!(cards, 166, "the set's numbered cards (R3535000)");
         let ceiling = shadow_ban_ceiling(SetName::StinkyscapePlus, cards).expect("Stinkyscape+ takes bans");
@@ -2618,7 +2618,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
     /// non-token cards (39 of 197) and R1390's gate holds none of it.
     #[test]
     fn r5223002_the_shadow_ban_holds_at_most_a_fifth_of_the_felinors_vs_humans_cards() {
-        jackioh_cards::register_all();
+        register_cards();
         let cards = non_token_cards(SetName::FelinorsVsHumans);
         assert_eq!(cards, 197, "the set's numbered cards (R5235000)");
         let ceiling =
@@ -2635,7 +2635,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
     // R3114001: each set the shadow ban takes holds at most its share of its non-token cards.
     #[test]
     fn r3114001_each_ban_set_holds_at_most_its_share_of_its_cards() {
-        jackioh_cards::register_all();
+        register_cards();
         for row in SET_TABLE {
             let cards = non_token_cards(row.set);
             let banned = banned_in(row.set);
@@ -2652,7 +2652,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
 
     #[test]
     fn r2203000_the_shadow_ban_holds_at_most_half_the_training_grounds_set() {
-        jackioh_cards::register_all();
+        register_cards();
         let cards = ai_pool()
             .iter()
             .filter(|id| def_of(None, id).set == SetName::TrainingGrounds)
@@ -2679,7 +2679,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
 
     #[test]
     fn r732000_r2521010_the_unbanned_ids_are_sorted_cards_of_the_ban_sets_out_of_the_ban() {
-        jackioh_cards::register_all();
+        register_cards();
         assert!(
             SHADOW_UNBANNED.windows(2).all(|pair| pair[0] < pair[1]),
             "{SHADOW_UNBANNED:?}: not sorted by id"
@@ -2700,7 +2700,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
     /// (`neverPlayed` at Hard alone after their fixes; the owner chose to deal them anyway).
     #[test]
     fn r3575000_the_unban_lane_lifts_doomsayer_and_phantom_shipyard() {
-        jackioh_cards::register_all();
+        register_cards();
         for def_id in ["stinkyscapeplus-081", "stinkyscapeplus-157"] {
             assert_eq!(def_of(None, def_id).set, SetName::StinkyscapePlus, "{def_id}");
             assert!(
@@ -2714,7 +2714,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
     /// R5678002: wave 2's sweep banned 6 of the set's 43 cards, within its fifth; the gate holds none of it.
     #[test]
     fn r5678002_the_shadow_ban_holds_at_most_a_fifth_of_the_stinkyscape_plus_plus_cards() {
-        jackioh_cards::register_all();
+        register_cards();
         let cards = non_token_cards(SetName::StinkyscapePlusPlus);
         assert_eq!(cards, 43, "the set's numbered cards");
         let ceiling =
@@ -2732,7 +2732,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
     /// alone), so the shadow ban holds no Stinkyscape++ card.
     #[test]
     fn r5679005_the_unban_lane_lifts_the_four_stinkyscape_plus_plus_cards_never_played_at_hard() {
-        jackioh_cards::register_all();
+        register_cards();
         for def_id in [
             "stinkyscapeplusplus-005",
             "stinkyscapeplusplus-016",

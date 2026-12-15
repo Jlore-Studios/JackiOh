@@ -16,7 +16,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, budget_counter, register_cards, unit};
+use super::support::{AI, HUMAN, VANILLA, budget_counter, register_cards, unit};
 
 const WASP: &str = "stinkyscape-091";
 const HORNET: &str = "stinkyscape-092";
@@ -25,7 +25,6 @@ const HONEY_BADGER: &str = "stinkyscape-076";
 const TMACK: &str = "stinkyscape-094";
 const POLYMORPH: &str = "meditative-024";
 const MENACE: &str = "core-019";
-const VANILLA: &str = "core-008";
 const SHEEPISH: &str = "core-041";
 const MY_PAWN: &str = "core-096";
 const LIBRARY: &[&str] = &[VANILLA, VANILLA, VANILLA, VANILLA];
