@@ -1153,14 +1153,17 @@ pub enum GameEvent {
         credits: i32,
     },
     /// R1852000 (Stinkyscape's Starship, §6.1): `player`'s Starship Piece `piece_id` died and a copy fused
-    /// into their Dormant Starship `instance_id`, now of `pieces` pieces. Public, each card judged where it
-    /// is (R97).
+    /// into their Dormant Starship `instance_id`, now of `pieces` pieces. `fresh`: a card made it
+    /// fuse, no death (R7373000). Public, each card judged where it is (R97).
     StarshipFused {
         player: PlayerId,
         instance_id: String,
         piece_id: String,
         def_id: String,
         pieces: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+        fresh: Option<bool>,
     },
     /// R1852003 (§6.3 Launch): `player` launched Starship `instance_id` as `name`; `pieces` are its
     /// definitions, oldest first. Its fused Cries and "When launched" answer this (§6.2). Public, judged

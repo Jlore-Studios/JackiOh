@@ -1,4 +1,4 @@
-// #2115, R2115000: the skeleton. Four variants of aria-hidden blocks over a status line, the words kept,
+// #2115, R2115000: the skeleton. Five variants of aria-hidden blocks over a status line, the words kept,
 // and a shimmer that stops under reduced motion.
 
 import { readFileSync } from "node:fs";
@@ -25,7 +25,7 @@ import {
 
 const LABEL = "Loading the test…";
 const TEST_ID = "test-loading";
-const VARIANTS: readonly SkeletonVariant[] = ["grid", "rows", "table", "panel"];
+const VARIANTS: readonly SkeletonVariant[] = ["grid", "rows", "table", "panel", "control"];
 
 afterEach(() => {
   cleanup();
@@ -64,6 +64,9 @@ describe("R2115000 the skeleton", () => {
         case "panel":
           expect(root.querySelectorAll(".skeleton__title")).toHaveLength(1);
           expect(root.querySelectorAll(".skeleton__line")).toHaveLength(SKELETON_PANEL_LINES);
+          break;
+        case "control":
+          expect(root.querySelectorAll(".skeleton__block")).toHaveLength(1);
           break;
       }
       unmount();
@@ -126,6 +129,22 @@ describe("R2115000 the skeleton", () => {
     expect(readFileSync(join(here, "..", "..", "public", "brand", "jackioh-mark.svg"), "utf8")).toContain("<svg");
     // The shell's panels carry the logo over the skeleton, so the mark is not drawn twice.
     expect(flat(join(here, "..", "auth", "tavern.css"))).toContain(".tavern.shell-panel .skeleton__blocks::before { content: none; }");
+  });
+
+  it("R7482000 a control's skeleton is one pill a hit target high, holding its word unseen to take the control's width, with no mark", () => {
+    render(<Skeleton variant="control" word="Account" label={LABEL} testId={TEST_ID} />);
+    const root = rootOf(screen.getByTestId(TEST_ID));
+    const pill = root.querySelector(".skeleton__block.skeleton__control");
+    expect(pill?.querySelector(".skeleton__word")).toHaveTextContent("Account");
+    expect(screen.getByTestId(skeletonTestid.blocks)).toHaveAttribute("aria-hidden", "true");
+
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "skeleton.css"), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\s+/g, " ");
+    expect(css).toContain('.skeleton[data-variant="control"] .skeleton__blocks::before { content: none; }');
+    expect(css).toContain('.skeleton[data-variant="control"] { flex: none; width: auto; }');
+    expect(css).toContain(".skeleton__control { display: flex; align-items: center; min-height: var(--hit-min); border-radius: var(--radius-pill); }");
+    expect(css).toContain(".skeleton__word { visibility: hidden; white-space: nowrap; }");
   });
 });
 

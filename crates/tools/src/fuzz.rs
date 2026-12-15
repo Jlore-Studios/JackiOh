@@ -3029,6 +3029,15 @@ fn wave_name(handicapped: bool) -> &'static str {
     }
 }
 
+/// #7192: the seeds a stall stopped before they finished, which neither passed nor failed.
+pub(crate) fn not_run_line(seeds: &[u32]) -> String {
+    let named = seeds.iter().map(u32::to_string).collect::<Vec<_>>().join(", ");
+    format!(
+        "  not run (the wave stopped at a stall): {} seed(s): {named}\n",
+        seeds.len()
+    )
+}
+
 pub(crate) fn stall_message(seed: u32, reproduce: &str) -> String {
     format!(
         "seed {seed} stalled: no result within SEED_STALL_BOUND_SECS ({}s); reproduce: {reproduce}",
@@ -3800,6 +3809,9 @@ struct Wave {
     formats: IndexMap<String, usize>,
     forcing: Forcing,
     coverage: Coverage,
+    /// #7192: the seeds a stall stopped before they finished, none of them past the bound: neither passed nor
+    /// failed, so the base is never asked to replay them.
+    not_run: Vec<u32>,
 }
 
 fn play_wave(from: u32, ran: u32, forcing: &Forcing) -> Wave {
@@ -3847,13 +3859,19 @@ fn play_seeds(
         |at| reproduce_command(at, handicapped, forcing),
         seed,
     );
-    // Stall: no result.
+    // #7192: a seed past the bound is a stall; one the stall stopped short of it is not run.
+    let mut not_run = Vec::new();
     let results: Vec<Result<Passed, Failure>> = outcome
         .results
         .into_iter()
-        .enumerate()
-        .map(|(offset, result)| {
-            result.unwrap_or_else(|| Err(stall_failure(&setup_of(from + offset as u32), forcing)))
+        .zip(from..)
+        .filter_map(|(result, seed)| match result {
+            Some(result) => Some(result),
+            None if outcome.stalled.contains(&seed) => Some(Err(stall_failure(&setup_of(seed), forcing))),
+            None => {
+                not_run.push(seed);
+                None
+            }
         })
         .collect();
     let elapsed_ms = started_at.elapsed().as_secs_f64() * MS_PER_SECOND;
@@ -3884,6 +3902,7 @@ fn play_seeds(
         ),
         forcing: forcing.clone(),
         coverage: Coverage::default(),
+        not_run,
     };
     for result in results {
         let start = match &result {
@@ -3927,8 +3946,13 @@ impl Wave {
         })
     }
 
+    /// The seeds that finished clean: neither failed nor stopped by a stall (#7192).
+    fn passed(&self) -> usize {
+        self.ran as usize - self.failures.len() - self.not_run.len()
+    }
+
     fn summary(&self) -> String {
-        let passed = self.ran as usize - self.failures.len();
+        let passed = self.passed();
         let by_stage = count_by(self.failures.iter().map(|failure| failure.stage.as_str()));
         let stage = |name: &str| by_stage.get(name).copied().unwrap_or(0);
         let endings = self
@@ -4005,6 +4029,9 @@ impl Wave {
         if let Some(line) = self.forcing.summary_line() {
             text.push_str(&line);
         }
+        if !self.not_run.is_empty() {
+            text.push_str(&not_run_line(&self.not_run));
+        }
         text.push_str(&self.coverage.line());
         text.push_str(&self.coverage.radiant_line());
         text.push_str(&self.coverage.deals_line());
@@ -4015,10 +4042,10 @@ impl Wave {
 
     /// `--json`: the wave as one object.
     fn json(&self) -> Value {
-        json!({
+        let mut json = json!({
             "from": self.from,
             "ran": self.ran,
-            "passed": self.ran as usize - self.failures.len(),
+            "passed": self.passed(),
             "failures": self.failures.iter().map(|failure| {
                 let run = (failure.start == StartKind::Run).then(|| failure.start_options());
                 json!({
@@ -4054,7 +4081,12 @@ impl Wave {
                 "slowestMs": u64::try_from(self.checkpoint_max_ms).unwrap_or(u64::MAX),
                 "boundMs": u64::try_from(CHECKPOINT_TIME_BOUND_MS).unwrap_or(u64::MAX),
             },
-        })
+        });
+        // #7192: only when a stall stopped the wave, so every other wave's object is as it was.
+        if !self.not_run.is_empty() {
+            json["notRun"] = json!(self.not_run);
+        }
+        json
     }
 }
 
@@ -4744,6 +4776,7 @@ pub(crate) mod tests {
                 formats: IndexMap::new(),
                 forcing: Forcing::default(),
                 coverage: Coverage::default(),
+                not_run: Vec::new(),
             };
             assert!(wave(2500).summary().starts_with("[M4 fuzz] FULL GATE\n"));
             assert!(wave(WAVE_SEEDS).summary().starts_with("[M4 fuzz] FULL GATE\n"));
@@ -4771,6 +4804,7 @@ pub(crate) mod tests {
                 formats: IndexMap::new(),
                 forcing: Forcing::default(),
                 coverage: Coverage::default(),
+                not_run: Vec::new(),
             };
             assert!(
                 wave(WAVE_SEEDS)
@@ -5676,6 +5710,7 @@ pub(crate) mod tests {
                 formats: IndexMap::new(),
                 forcing: Forcing::default(),
                 coverage: Coverage::default(),
+                not_run: Vec::new(),
             };
             let summary = wave.summary();
             assert!(
@@ -7724,6 +7759,7 @@ pub(crate) mod tests {
                 formats: IndexMap::new(),
                 forcing: Forcing::default(),
                 coverage: Coverage::default(),
+                not_run: Vec::new(),
             };
             let summary = wave.summary();
             assert!(
@@ -8257,6 +8293,7 @@ pub(crate) mod tests {
                 formats: IndexMap::new(),
                 forcing: Forcing::default(),
                 coverage: Coverage::default(),
+                not_run: Vec::new(),
             };
 
             let run = failure(StartKind::Run, GameSetup::gate(seed).decks(0));

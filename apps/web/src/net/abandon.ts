@@ -9,6 +9,10 @@ import type { LiveGame } from "./liveGame.ts";
 /** Before it says the game is still on. */
 export const ABANDON_TIMEOUT_MS = 10_000;
 
+/** R5381000: the two reasons this module composes itself; the banner names them, in the player's language. */
+export const ABANDON_REFUSED_REASON = "The server did not let this tab into the match.";
+export const ABANDON_TIMEOUT_REASON = "The server did not end the match in time.";
+
 export type AbandonableGame = LiveGame & { kind: "match" | "series" };
 
 export function canAbandon(game: LiveGame): game is AbandonableGame {
@@ -46,7 +50,7 @@ export function concedeMatch(matchId: string, token: string, seams: AbandonSeams
       if ((view !== null && view.result !== null) || connection === "closed") {
         finish(null);
       } else if (connection === "refused" || connection === "elsewhere") {
-        finish("The server did not let this tab into the match.");
+        finish(ABANDON_REFUSED_REASON);
       } else if (sent && error !== null && errorCode !== "transport") {
         // The server refused the concede. A dropped socket is not an answer: the client reconnects.
         finish(error);
@@ -56,7 +60,7 @@ export function concedeMatch(matchId: string, token: string, seams: AbandonSeams
       }
     };
     const timer = timers.setTimeout(() => {
-      finish("The server did not end the match in time.");
+      finish(ABANDON_TIMEOUT_REASON);
     }, ABANDON_TIMEOUT_MS);
     unsubscribe = client.subscribe(check);
     client.connect();

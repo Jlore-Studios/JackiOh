@@ -235,7 +235,9 @@ if [ "$EVENT" != workflow_dispatch ]; then
       test_staging "$current"
       exit 0
     fi
-    issue=$(gh issue list --state all --search "in:title \"$GATE_TITLE\" sort:created-desc" --limit 10 \
+    # Only the issues the Actions token opened (`github-actions[bot]`: super.yml's report and
+    # report_red above) count; another under the same title neither holds nor moves staging.
+    issue=$(gh issue list --state all --search "in:title \"$GATE_TITLE\" author:app/github-actions sort:created-desc" --limit 10 \
       --json number,title,state,closedAt --jq '
         map(select(.title == env.GATE_TITLE)) | sort_by(.number)
         | (last // {}) as $newest | (map(select(.state == "CLOSED")) | last // {}) as $fixed
