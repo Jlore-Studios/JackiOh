@@ -76160,17 +76160,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "server",
-        "count": 4,
-        "last_run": "2026-12-15T03:14:36Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "49453395056",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-15T03:14:36Z",
     "taken_asks": []
   },
