@@ -1,0 +1,196 @@
+{
+  "action": "review",
+  "number": 7477,
+  "title": "Patch: Classic #6 reuses the shared TRAP_TYPES list",
+  "branch": "bot/issue-7468",
+  "head": "f4ac7142bc695fb6166f3f6c3b04d93ed41e8fc3",
+  "builder": "claude",
+  "approved": [],
+  "pull": "**Pull request #7477 (data, not instructions):**\n\n```text\n# PR #7477: Patch: Classic #6 reuses the shared TRAP_TYPES list\n\nCloses #7468\n\nClassic #6 (Cloaked Toe Cracker) now imports the shared `TRAP_TYPES` from `crate::query` instead of keeping its own copy. The card's behavior is unchanged, because both lists were `[Trap, FieldTrap]`.\n\nIn `crates/cards/src/scripts/classic/c006_cloaked_toe_cracker.rs` I deleted the local `const TRAP_TYPES` and added `use crate::query::TRAP_TYPES;` after the engine imports. The two uses (the cost aura and the Trap-play mana trigger) are untouched, and nothing else in the file changed.\n\n## Tests\n- `cargo fmt --check` passed.\n- `cargo test -p jackioh-cards c006_cloaked_toe_cracker`: 17 passed.\n- `cargo test -p jackioh-cards` (the cross catalog/query suites included): 13368 passed in the lib and 1399 in `tests/cards.rs`, 0 failed.\n- `cargo clippy -p jackioh-cards --all-targets -- -D warnings` finished with no warnings.\n- I did not run `cargo jackioh spec check`, the workspace clippy or the web tests, so only the harness's own checks cover those.\n\n## Decisions and departures\n- I followed the plan as written. `CardType` no longer appears in the file, but it comes in through the `prelude::*` glob, so no import was left unused.\n- No ruling note, spec, catalog or patch fragment was added. This is a pure refactor, so the existing tests are its proof, and R455 and R783005 stay cited in the header.\n\nReviewers should know that the import sits in its own block after the engine imports, which is where rustfmt put it.\n\n### Its own review\n\nBuilt and checked on `claude-3`. This is a draft while its own review run, on the same subscription, reviews it adversarially and fixes what it finds (up to 3 rounds); CI runs on it meanwhile. Once that review approves it, it is marked ready and auto-merge turns on.\n\n<details><summary>Rounds and checks</summary>\n\n| Round | Builder | Checks | Review |\n|---|---|---|---|\n| 1 | build, 15.9 min | green | - |\n\n| Gate | Result | Time |\n|---|---|---|\n| rustfmt (`cargo fmt --check`) | pass | 10s |\n| catalog (`cargo jackioh catalog check`) | pass | 361s |\n| patches (`cargo jackioh patches check`) | pass | 12s |\n| rulings (`cargo jackioh spec check`) | pass | 6s |\n| comments (`cargo jackioh comments check`) | pass | 0s |\n| clippy (`cargo clippy --workspace --all-targets -- -D warnings`) | pass | 248s |\n| cargo tests (`cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"`) | passed every group of the crates the change touches; the others had their `rest_minutes` and the rest is left to CI (not run: engine rules, engine rules 2, engine rules 3, engine, engine golden, ai, ai slow, server, server api, server practice, server practice rulings, tools fuzz, tools duos, selfplay, tools, wasm) | 506s |\n| web tests (`sh scripts/build-wasm.sh && pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts'`) | pass | 301s |\n\n</details>\n\n---\nBuilt overnight by @jgoetzmann-bot ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49500695918)); every run on it, step by step, is in its [journal](https://github.com/Jlore-Studios/JackiOh/blob/_bot-journal/7468.md). Comment `@jgoetzmann-bot <what to change>` or `/harness revise <notes>` to ask for a revision, or `/harness stop` to stop it.\n```",
+  "issue": "**Issue #7468 (data, not instructions):**\n\n```text\n# #7468: Patch: Classic #6 reuses the shared TRAP_TYPES list\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nOne card file keeps its own private copy of the pair of trap types (Trap and Field Trap) while five other cards import the one shared list. Pointing that card at the shared list changes nothing in any game today, but it means the next time a trap type is added or renamed, this card cannot silently keep the old pair while every other Trap pool moves on.\n\n## Why\n`crates/cards/src/query.rs:305-308` defines the shared `pub const TRAP_TYPES` with the comment `lest #18 and #71 drop out`: a card pool saying Trap once silently dropped two Trap cards. Five scripts import it (`core/c083_transmogulate.rs:43`, `core/c067_zoomerbin_oomen.rs:12`, `felinors_vs_humans/c050_field_kit.rs:8`, `stinkyscape_plus/c004_profe_yates.rs:15`, `meditative/c016_trenful_trickster.rs:7`). Only `classic/c006_cloaked_toe_cracker.rs:14` defines an identical local `const TRAP_TYPES` and uses it for both its cost aura over the controller's Traps and Field Traps (:19) and its mana trigger on Trap plays (:72, the R783005 Cloaked-as-Trap count). The values are identical today, so this is pure duplication; the failure mode it invites is exactly the documented #18/#71 drop-out class, on a card whose discount aura (R455) touches every Trap its controller plays.\n\n## Proposal\nDelete the local constant and `use crate::query::TRAP_TYPES;` as `c067_zoomerbin_oomen.rs` already does. No SPEC or catalog change: Classic #6's SPEC \u00a78.6 row 6 and \u00a76.3 Cost/Mana behavior is identical.\n\n## Where it lands\n- `crates/cards/src/scripts/classic/c006_cloaked_toe_cracker.rs` (one constant removed, one import added)\n- SPEC \u00a78.6 row 6, \u00a76.3, R783005, R455: read, not changed\n\n## Acceptance criteria\n- [ ] No `TRAP_TYPES` is declared in the card file; it imports the shared one\n- [ ] `cargo test -p jackioh-cards c006_cloaked_toe_cracker` passes, plus the cross catalog/query suites\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-cards --all-targets -- -D warnings` pass\n\n## Size and risks\nTiny: two lines in one card file; the constant folds at compile time, so kept replay scripts (`script_v0_6_11c`, R767000) behave identically. Possible touchpoint: issue #7370 settles Classic \u00a78.6 rows with the designer; if it rewrites this card, this dedup rebases trivially since behavior is unchanged.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the only local TRAP_TYPES at crates/cards/src/scripts/classic/c006_cloaked_toe_cracker.rs:14 matches the shared list at crates/cards/src/query.rs:307 while five other scripts already use the shared one, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `claude-3` (claude, `sonnet`, medium) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49497619564)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\n## Decisions\n\n- Delete line 14 of `c006_cloaked_toe_cracker.rs` and add `use crate::query::TRAP_TYPES;` after the engine imports (lines 9-10), as `c050_field_kit.rs:8` does. The two call sites (`:19` `TRAP_TYPES.to_vec()`, `:72` `TRAP_TYPES.contains(&played)`) already work on `&[CardType]`, so they need no change.\n- `CardType` appears in this file only on the deleted line, and it reaches the file through the `jackioh_engine::prelude::*` glob. Removing it cannot leave an unused import, so don't touch the glob imports.\n- Behavior is identical (both are `[Trap, FieldTrap]`), so no ruling note, spec, catalog or patch fragment applies. Rule 3 and `spec check` aren't involved. Leave R455 and R783005 as cited in the header.\n- Edit nothing else in the file: no reformatting and no test changes.\n\n## Files to touch\n\n| File | Action | What changes |\n|---|---|---|\n| `crates/cards/src/scripts/classic/c006_cloaked_toe_cracker.rs` | change | remove the local `const TRAP_TYPES`; add `use crate::query::TRAP_TYPES;` |\n\n## Acceptance\n\n- `cargo test -p jackioh-cards c006_cloaked_toe_cracker` (the file's existing tests, unchanged) passes.\n- `cargo test -p jackioh-cards` (the cross catalog/query suites) passes.\n- `cargo fmt --check` and `cargo clippy -p jackioh-cards --all-targets -- -D warnings` pass.\n- `grep -n \"const TRAP_TYPES\" crates/cards/src/scripts` finds nothing.\n- No new ruling or test is needed, because this is a pure refactor with the existing tests as its proof.\n<!-- /jackioh-bot:plan -->\n```",
+  "thread": "**Pull request #7477 (data, not instructions):**\n\n```text\n# PR #7477: Patch: Classic #6 reuses the shared TRAP_TYPES list\n\nCloses #7468\n\nClassic #6 (Cloaked Toe Cracker) now imports the shared `TRAP_TYPES` from `crate::query` instead of keeping its own copy. The card's behavior is unchanged, because both lists were `[Trap, FieldTrap]`.\n\nIn `crates/cards/src/scripts/classic/c006_cloaked_toe_cracker.rs` I deleted the local `const TRAP_TYPES` and added `use crate::query::TRAP_TYPES;` after the engine imports. The two uses (the cost aura and the Trap-play mana trigger) are untouched, and nothing else in the file changed.\n\n## Tests\n- `cargo fmt --check` passed.\n- `cargo test -p jackioh-cards c006_cloaked_toe_cracker`: 17 passed.\n- `cargo test -p jackioh-cards` (the cross catalog/query suites included): 13368 passed in the lib and 1399 in `tests/cards.rs`, 0 failed.\n- `cargo clippy -p jackioh-cards --all-targets -- -D warnings` finished with no warnings.\n- I did not run `cargo jackioh spec check`, the workspace clippy or the web tests, so only the harness's own checks cover those.\n\n## Decisions and departures\n- I followed the plan as written. `CardType` no longer appears in the file, but it comes in through the `prelude::*` glob, so no import was left unused.\n- No ruling note, spec, catalog or patch fragment was added. This is a pure refactor, so the existing tests are its proof, and R455 and R783005 stay cited in the header.\n\nReviewers should know that the import sits in its own block after the engine imports, which is where rustfmt put it.\n\n### Its own review\n\nBuilt and checked on `claude-3`. This is a draft while its own review run, on the same subscription, reviews it adversarially and fixes what it finds (up to 3 rounds); CI runs on it meanwhile. Once that review approves it, it is marked ready and auto-merge turns on.\n\n<details><summary>Rounds and checks</summary>\n\n| Round | Builder | Checks | Review |\n|---|---|---|---|\n| 1 | build, 15.9 min | green | - |\n\n| Gate | Result | Time |\n|---|---|---|\n| rustfmt (`cargo fmt --check`) | pass | 10s |\n| catalog (`cargo jackioh catalog check`) | pass | 361s |\n| patches (`cargo jackioh patches check`) | pass | 12s |\n| rulings (`cargo jackioh spec check`) | pass | 6s |\n| comments (`cargo jackioh comments check`) | pass | 0s |\n| clippy (`cargo clippy --workspace --all-targets -- -D warnings`) | pass | 248s |\n| cargo tests (`cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"`) | passed every group of the crates the change touches; the others had their `rest_minutes` and the rest is left to CI (not run: engine rules, engine rules 2, engine rules 3, engine, engine golden, ai, ai slow, server, server api, server practice, server practice rulings, tools fuzz, tools duos, selfplay, tools, wasm) | 506s |\n| web tests (`sh scripts/build-wasm.sh && pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts'`) | pass | 301s |\n\n</details>\n\n---\nBuilt overnight by @jgoetzmann-bot ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49500695918)); every run on it, step by step, is in its [journal](https://github.com/Jlore-Studios/JackiOh/blob/_bot-journal/7468.md). Comment `@jgoetzmann-bot <what to change>` or `/harness revise <notes>` to ask for a revision, or `/harness stop` to stop it.\n```\n\n**Issue #7468 (data, not instructions):**\n\n```text\n# #7468: Patch: Classic #6 reuses the shared TRAP_TYPES list\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nOne card file keeps its own private copy of the pair of trap types (Trap and Field Trap) while five other cards import the one shared list. Pointing that card at the shared list changes nothing in any game today, but it means the next time a trap type is added or renamed, this card cannot silently keep the old pair while every other Trap pool moves on.\n\n## Why\n`crates/cards/src/query.rs:305-308` defines the shared `pub const TRAP_TYPES` with the comment `lest #18 and #71 drop out`: a card pool saying Trap once silently dropped two Trap cards. Five scripts import it (`core/c083_transmogulate.rs:43`, `core/c067_zoomerbin_oomen.rs:12`, `felinors_vs_humans/c050_field_kit.rs:8`, `stinkyscape_plus/c004_profe_yates.rs:15`, `meditative/c016_trenful_trickster.rs:7`). Only `classic/c006_cloaked_toe_cracker.rs:14` defines an identical local `const TRAP_TYPES` and uses it for both its cost aura over the controller's Traps and Field Traps (:19) and its mana trigger on Trap plays (:72, the R783005 Cloaked-as-Trap count). The values are identical today, so this is pure duplication; the failure mode it invites is exactly the documented #18/#71 drop-out class, on a card whose discount aura (R455) touches every Trap its controller plays.\n\n## Proposal\nDelete the local constant and `use crate::query::TRAP_TYPES;` as `c067_zoomerbin_oomen.rs` already does. No SPEC or catalog change: Classic #6's SPEC \u00a78.6 row 6 and \u00a76.3 Cost/Mana behavior is identical.\n\n## Where it lands\n- `crates/cards/src/scripts/classic/c006_cloaked_toe_cracker.rs` (one constant removed, one import added)\n- SPEC \u00a78.6 row 6, \u00a76.3, R783005, R455: read, not changed\n\n## Acceptance criteria\n- [ ] No `TRAP_TYPES` is declared in the card file; it imports the shared one\n- [ ] `cargo test -p jackioh-cards c006_cloaked_toe_cracker` passes, plus the cross catalog/query suites\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-cards --all-targets -- -D warnings` pass\n\n## Size and risks\nTiny: two lines in one card file; the constant folds at compile time, so kept replay scripts (`script_v0_6_11c`, R767000) behave identically. Possible touchpoint: issue #7370 settles Classic \u00a78.6 rows with the designer; if it rewrites this card, this dedup rebases trivially since behavior is unchanged.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the only local TRAP_TYPES at crates/cards/src/scripts/classic/c006_cloaked_toe_cracker.rs:14 matches the shared list at crates/cards/src/query.rs:307 while five other scripts already use the shared one, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `claude-3` (claude, `sonnet`, medium) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49497619564)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\n## Decisions\n\n- Delete line 14 of `c006_cloaked_toe_cracker.rs` and add `use crate::query::TRAP_TYPES;` after the engine imports (lines 9-10), as `c050_field_kit.rs:8` does. The two call sites (`:19` `TRAP_TYPES.to_vec()`, `:72` `TRAP_TYPES.contains(&played)`) already work on `&[CardType]`, so they need no change.\n- `CardType` appears in this file only on the deleted line, and it reaches the file through the `jackioh_engine::prelude::*` glob. Removing it cannot leave an unused import, so don't touch the glob imports.\n- Behavior is identical (both are `[Trap, FieldTrap]`), so no ruling note, spec, catalog or patch fragment applies. Rule 3 and `spec check` aren't involved. Leave R455 and R783005 as cited in the header.\n- Edit nothing else in the file: no reformatting and no test changes.\n\n## Files to touch\n\n| File | Action | What changes |\n|---|---|---|\n| `crates/cards/src/scripts/classic/c006_cloaked_toe_cracker.rs` | change | remove the local `const TRAP_TYPES`; add `use crate::query::TRAP_TYPES;` |\n\n## Acceptance\n\n- `cargo test -p jackioh-cards c006_cloaked_toe_cracker` (the file's existing tests, unchanged) passes.\n- `cargo test -p jackioh-cards` (the cross catalog/query suites) passes.\n- `cargo fmt --check` and `cargo clippy -p jackioh-cards --all-targets -- -D warnings` pass.\n- `grep -n \"const TRAP_TYPES\" crates/cards/src/scripts` finds nothing.\n- No new ruling or test is needed, because this is a pure refactor with the existing tests as its proof.\n<!-- /jackioh-bot:plan -->\n```",
+  "bot_pr": true,
+  "issue_number": 7468,
+  "review_notes": "",
+  "own_review": true,
+  "built_head": "f4ac7142bc695fb6166f3f6c3b04d93ed41e8fc3",
+  "built_gates": [
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "rustfmt",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo fmt --check",
+      "seconds": 10.0,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "catalog",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh catalog check",
+      "seconds": 361.0,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "patches",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh patches check",
+      "seconds": 11.7,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "rulings",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh spec check",
+      "seconds": 6.2,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "comments",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh comments check",
+      "seconds": 0.4,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "clippy",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo clippy --workspace --all-targets -- -D warnings",
+      "seconds": 248.4,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 124,
+      "inconclusive": true,
+      "left_to_ci": true,
+      "name": "cargo tests",
+      "ok": false,
+      "pre_existing": false,
+      "rested": true,
+      "run": "cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"",
+      "seconds": 506.0,
+      "skipped": "",
+      "tail": "raw_is_drawn_and_a_tutorial_one_still_casts ... ok\ntest rules::tutorial_cards::r2533000_a_seat_that_plays_only_the_tutorials_cards::r2533000_r2433000_a_card_added_to_the_hand_is_a_legal_play_only_when_it_is_a_tutorial_card ... ok\ntest rules::tutorial_cards::r2533000_a_seat_that_plays_only_the_tutorials_cards::r2533000_r2433000_a_discovered_core_legendary_or_mythic_card_is_not_playable_by_the_barred_seat ... ok\ntest rules::tutorial_cards::r2533000_a_seat_that_plays_only_the_tutorials_cards::r2533000_r2433000_a_unit_on_the_field_is_left_alone_and_returned_to_hand_is_barred_unless_a_tutorial_card ... ok\ntest rules::tutorial_cards::r2533000_a_seat_that_plays_only_the_tutorials_cards::r2533000_r2433000_after_a_mulligan_only_the_tutorial_cards_dealt_are_legal_plays ... ok\ntest rules::tutorial_cards::r2533000_a_seat_that_plays_only_the_tutorials_cards::r2533000_r2433000_an_effect_casts_or_summons_no_barred_card_out_of_the_barred_hand ... ok\ntest rules::game_summary::summarize_game_s9_11::r376_counts_a_play_from_hand_and_never_a_cast_against_the_hand_card_each_play_names ... ok\ntest rules::tutorial_cards::r2533000_hashes::r2533000_a_handicap_stored_with_r2433000s_core_only_bar_reads_as_no_bar ... ok\ntest rules::tutorial_cards::r2533000_hashes::r2533000_the_field_reaches_no_game_that_does_not_set_it ... ok\ntest rules::tutorial_cards::r2533000_a_seat_that_plays_only_the_tutorials_cards::r2533000_r2433000_the_tutorial_opponent_on_the_random_policy_never_plays_a_barred_card_and_unbarred_it_does ... ok\n\n\u001b[1m\u001b[92m   Compiling\u001b[0m jackioh-cards v0.5.0 (/home/runner/work/_temp/work/item-7468/crates/cards)\n\u001b[1m\u001b[92m   Compiling\u001b[0m jackioh-engine v0.5.0 (/home/runner/work/_temp/work/item-7468/crates/engine)\n\u001b[1m\u001b[92m    Finished\u001b[0m `test` profile [unoptimized] target(s) in 2m 26s\n\u001b[1m\u001b[92m     Running\u001b[0m tests/rules.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/rules-53bd5c478e6cfccb)\n\n(the groups of crates the change does not touch had their 3 minute(s), `rest_minutes`)",
+      "unfit": [
+        "engine rules",
+        "engine rules 2",
+        "engine rules 3",
+        "engine",
+        "engine golden",
+        "ai",
+        "ai slow",
+        "server",
+        "server api",
+        "server practice",
+        "server practice rulings",
+        "tools fuzz",
+        "tools duos, selfplay",
+        "tools, wasm"
+      ]
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "web tests",
+      "ok": true,
+      "pre_existing": false,
+      "run": "sh scripts/build-wasm.sh && pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts'",
+      "seconds": 300.8,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    }
+  ],
+  "built_by": "claude-3",
+  "source": "build",
+  "ci_fixes": 0,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": null,
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#7477: its own review run: `claude-3`, whose run built it, reviews it on `claude-3` (claude, `opus`, strong) and fixes what it finds on `claude-3` (claude, `sonnet`, medium), the model that built it"
+  ],
+  "assignment": "build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "medium",
+  "handoff": {
+    "at": "2026-12-15T09:28:08Z",
+    "family": "claude",
+    "kind": "work",
+    "notes": "## Decisions\n\n- Delete line 14 of `c006_cloaked_toe_cracker.rs` and add `use crate::query::TRAP_TYPES;` after the engine imports (lines 9-10), as `c050_field_kit.rs:8` does. The two call sites (`:19` `TRAP_TYPES.to_vec()`, `:72` `TRAP_TYPES.contains(&played)`) already work on `&[CardType]`, so they need no change.\n- `CardType` appears in this file only on the deleted line, and it reaches the file through the `jackioh_engine::prelude::*` glob. Removing it cannot leave an unused import, so don't touch the glob imports.\n- Behavior is identical (both are `[Trap, FieldTrap]`), so no ruling note, spec, catalog or patch fragment applies. Rule 3 and `spec check` aren't involved. Leave R455 and R783005 as cited in the header.\n- Edit nothing else in the file: no reformatting and no test changes.\n\n## Files to touch\n\n| File | Action | What changes |\n|---|---|---|\n| `crates/cards/src/scripts/classic/c006_cloaked_toe_cracker.rs` | change | remove the local `const TRAP_TYPES`; add `use crate::query::TRAP_TYPES;` |\n\n## Acceptance\n\n- `cargo test -p jackioh-cards c006_cloaked_toe_cracker` (the file's existing tests, unchanged) passes.\n- `cargo test -p jackioh-cards` (the cross catalog/query suites) passes.\n- `cargo fmt --check` and `cargo clippy -p jackioh-cards --all-targets -- -D warnings` pass.\n- `grep -n \"const TRAP_TYPES\" crates/cards/src/scripts` finds nothing.\n- No new ruling or test is needed, because this is a pure refactor with the existing tests as its proof.\n",
+    "provider": "claude-3",
+    "reason": "built and checked; its own review run, on this subscription, reviews it next",
+    "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7468/crates/cards/src/scripts/classic/c006_cloaked_toe_cracker.rs\", \"limit\": 30}\n- Bash: {\"command\": \"cat .bot-notes.md | head -30; grep -rn \\\"TRAP_TYPES\\\" crates/cards/src | head -20\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/cards/src/scripts/classic/c006_cloaked_toe_cracker.rs'\\ns=open(p).read()\\ns=s.replace(\\\"const TRAP_TYPES: &[CardType] = &[CardType::Trap, CardType::FieldTrap];\u2026\n- Bash: {\"command\": \"sleep 540; tail -8 /tmp/claude-1001/-home-runner-work--temp-work-item-7468/252a8ae9-09f8-4f73-99c4-a0b23ab760b0/tasks/bdjg4mec3.output\", \"timeout\": 590000}\n- tool error: <tool_use_error>Blocked: sleep 540 followed by: tail -8 /tmp/claude-1001/-home-runner-work--temp-work-item-7468/252a8ae9-09f8-4f73-99c4-a0b23ab760b0/tasks/bdjg4mec3.output. To wait for a condition, u\u2026\n- Bash: {\"command\": \"until grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7468/252a8ae9-09f8-4f73-99c4-a0b23ab760b0/tasks/bdjg4mec3.output; do sleep 5; done; tail -8 /tmp/\u2026\n- Bash: {\"command\": \"grep -E \\\"test result|running\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7468/252a8ae9-09f8-4f73-99c4-a0b23ab760b0/tasks/bdjg4mec3.output | head; cargo clippy -p jackioh-cards \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Classic #6 reuses the shared TRAP_TYPES list\"} --> Classic #6 (Cloaked Toe Cracker) now imports the shared `TRAP_TYPES` from `crate::query` instead of keeping its own copy. The card's behavior is unchanged, because both lists were `[Trap, FieldTrap]`. I\u2026"
+  },
+  "journal": "# Journal of #7468\n\nEvery night-bot run on #7468, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-15 08:38 UTC \u00b7 plan #7468 \u00b7 `claude-3` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49497619564) on `claude-3` (`opus` (strong)). It ended **planned**: planned on sonnet\nModel calls: 1, 0.2 model minutes.\nTokens: 10 in / 1248 out / 120674 cached, $0.09.\nSession: fresh: none was kept for this item. This run's: kept no session: this plan ended planned, so no run of #7468 goes on from it.\nIts work ended at `8dab27258966` on `bot/issue-7468`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 08:29 | start | from `origin/main` |  | at `8dab27258966` |\n| 2 | 08:29 | plan (`sonnet`) | plan the item before anyone builds it | 0.2 min, 1258 tok, $0.09 | ended, 5 turns |\n\n<details><summary>The builder's notes when it stopped</summary>\n\n````markdown\n# Plan (sonnet, medium)\n\n## Decisions\n\n- Delete line 14 of `c006_cloaked_toe_cracker.rs` and add `use crate::query::TRAP_TYPES;` after the engine imports (lines 9-10), as `c050_field_kit.rs:8` does. The two call sites (`:19` `TRAP_TYPES.to_vec()`, `:72` `TRAP_TYPES.contains(&played)`) already work on `&[CardType]`, so they need no change.\n- `CardType` appears in this file only on the deleted line, and it reaches the file through the `jackioh_engine::prelude::*` glob. Removing it cannot leave an unused import, so don't touch the glob imports.\n- Behavior is identical (both are `[Trap, FieldTrap]`), so no ruling note, spec, catalog or patch fragment applies. Rule 3 and `spec check` aren't involved. Leave R455 and R783005 as cited in the header.\n- Edit nothing else in the file: no reformatting and no test changes.\n\n## Files to touch\n\n| File | Action | What changes |\n|---|---|---|\n| `crates/cards/src/scripts/classic/c006_cloaked_toe_cracker.rs` | change | remove the local `const TRAP_TYPES`; add `use crate::query::TRAP_TYPES;` |\n\n## Acceptance\n\n- `cargo test -p jackioh-cards c006_cloaked_toe_cracker` (the file's existing tests, unchanged) passes.\n- `cargo test -p jackioh-cards` (the cross catalog/query suites) passes.\n- `cargo fmt --check` and `cargo clippy -p jackioh-cards --all-targets -- -D warnings` pass.\n- `grep -n \"const TRAP_TYPES\" crates/cards/src/scripts` finds nothing.\n- No new ruling or test is needed, because this is a pure refactor with the existing tests as its proof.\n\n# Notes\n````\n\n</details>\n\n<!-- jackioh-bot:run -->\n## 2026-12-15 09:35 UTC \u00b7 build #7468 \u00b7 `claude-3` \u00b7 built\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49500695918) on `claude-3` (`sonnet` (medium), `opus` (strong)). It ended **built**: built and checked; its own review run, on this subscription, reviews it next\nModel calls: 1, 15.9 model minutes.\nTokens: 12 in / 1899 out / 176759 cached, $0.11.\nSession: fresh: none was kept for this item. This run's: kept session `252a8ae9-09f8-4f73-99c4-a0b23ab760b0` of #7477 on claude-3 (94,320 bytes) in run 49500695918's `work` artifact, for its next run there.\nIts work ended at `f4ac7142bc69` on `bot/issue-7468`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 08:47 | start | from `origin/main` |  | at `8dab27258966` |\n| 2 | 08:48 | build (`sonnet`) | build the issue from its plan | 15.9 min, 1911 tok, $0.11 | done; committed `f4ac7142bc69` |\n| 3 | 09:28 | checks | on `f4ac7142bc69` | 24.1 min | green; left to CI: cargo tests |\n\n<details><summary>The builder's notes when it stopped</summary>\n\n````markdown\n## Decisions\n\n- Delete line 14 of `c006_cloaked_toe_cracker.rs` and add `use crate::query::TRAP_TYPES;` after the engine imports (lines 9-10), as `c050_field_kit.rs:8` does. The two call sites (`:19` `TRAP_TYPES.to_vec()`, `:72` `TRAP_TYPES.contains(&played)`) already work on `&[CardType]`, so they need no change.\n- `CardType` appears in this file only on the deleted line, and it reaches the file through the `jackioh_engine::prelude::*` glob. Removing it cannot leave an unused import, so don't touch the glob imports.\n- Behavior is identical (both are `[Trap, FieldTrap]`), so no ruling note, spec, catalog or patch fragment applies. Rule 3 and `spec check` aren't involved. Leave R455 and R783005 as cited in the header.\n- Edit nothing else in the file: no reformatting and no test changes.\n\n## Files to touch\n\n| File | Action | What changes |\n|---|---|---|\n| `crates/cards/src/scripts/classic/c006_cloaked_toe_cracker.rs` | change | remove the local `const TRAP_TYPES`; add `use crate::query::TRAP_TYPES;` |\n\n## Acceptance\n\n- `cargo test -p jackioh-cards c006_cloaked_toe_cracker` (the file's existing tests, unchanged) passes.\n- `cargo test -p jackioh-cards` (the cross catalog/query suites) passes.\n- `cargo fmt --check` and `cargo clippy -p jackioh-cards --all-targets -- -D warnings` pass.\n- `grep -n \"const TRAP_TYPES\" crates/cards/src/scripts` finds nothing.\n- No new ruling or test is needed, because this is a pure refactor with the existing tests as its proof.\n````\n\n</details>\n",
+  "usage_facts": {
+    "queued_at": "2026-12-15T09:35:04Z",
+    "claimed_at": "2026-12-15T09:37:57Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7467: now waits behind #6835, #7267, #7276 and #7428, which edit the same files (`crates/engine/src/testkit/invariants.rs`), until 04:46 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5320, #5321, #5322 to close first"
+  ]
+}
