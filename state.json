@@ -44178,6 +44178,32 @@
         "by": "`claude` (strong)",
         "sha": "b987cd6eade25331d1d1bb106cfa59a4bd9bfaf3"
       },
+      "decision": {
+        "asked_at": "2026-12-15T03:09:48Z",
+        "assigned": [
+          "jgoetzmann",
+          "MaxGoetzmann"
+        ],
+        "default": 1,
+        "ends": "2026-12-16T03:09:48Z",
+        "hours": 24,
+        "kind": "revise",
+        "model": "opus",
+        "options": [
+          {
+            "change": "Leave #7308 as it is. Fix the two failures on `main` in their own issue or issues, then rerun CI on this head.",
+            "tradeoff": "#7308 waits for that fix, but its scope stays the concealed copy."
+          },
+          {
+            "change": "Fix both engine bugs inside #7308: the I19 Dormant bounce in classic-057's run, and the I12 switch-then-attack under Windfury (R49/R636).",
+            "tradeoff": "This unblocks the PR alone, but a hard engine-rules change lands under an unrelated title and review scope, and could clash with whatever fix `main` gets."
+          }
+        ],
+        "problem": "The CI run failed on two fuzz seeds in the daily-size shard 3/4: 11375 (I19, a Dormant Unit gets bounced, in classic-057's run on a dormant Starship fusion) and 12414 (I12, core-052 attacks after switching position, R49/R636). The same two seeds also failed the previous CI run, and that run's builder found they fail the same way on main d4375f884.\n\nThis run I checked again. Both seeds fail on this branch. I then built the current base, ebf40b6db, which is origin/main right now, with none of this branch's code. Both seeds fail there too, with exactly the same messages. So `main` is broken here, and this pull request (the concealed copy in scorer.rs, plus tests) did not cause it.\n\nI have no GitHub access, so I can't link a run of the same check failing on `main`, which rule 12 asks for. If I report done with no change, the harness reruns CI on the same head and hits the same red shard again. Fixing two engine-rules bugs (Dormant bounce, and the switch-then-attack check under Windfury) is well outside issue #7231. The owner has also said a Claude session is taking this issue over into a bundle pull request.",
+        "provider": "claude-1",
+        "question": "How should #7308 get past the two fuzz seeds that also fail on main?",
+        "why": "both failures happen on main with none of this branch's code, so the fix belongs on main where every pull request benefits, and #7308 keeps the scope its issue set"
+      },
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
@@ -44191,7 +44217,7 @@
       "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-1",
-      "question": "",
+      "question": "How should #7308 get past the two fuzz seeds that also fail on main?",
       "queued_at": "2026-12-15T02:55:56Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
