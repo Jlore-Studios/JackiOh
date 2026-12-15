@@ -50924,6 +50924,13 @@
     "7502": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T12:57:47Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Client-only change in apps/web's drag layer (one component, one stylesheet, their tests), so none of the five hard lines hold: no engine, AI, cross-crate design, migration or 40-file change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
