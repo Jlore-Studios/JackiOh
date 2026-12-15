@@ -51863,12 +51863,8 @@
     "what": "revise #7518 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-15T15:11:34Z",
-    "notes": [
-      "delivered plan #7519 on muse-3 (run 49570446861): planned",
-      "started build #7519 on muse-3 (run 49573509164)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7511 behind #6835, #7276 and #7428 (`crates/tools/README.md`, `crates/engine/src/testkit/invariants.rs`), until 10:22 at most; #7512 behind #7428, #7494, #7503 and #7510 (`crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md`, `crates/ai/src/decide.rs` and 1 more), until 10:55 at most"
-    ],
+    "at": "2026-12-15T15:24:27Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -52573,7 +52569,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-15T15:11:34Z",
+  "loop_tick": "2026-12-15T15:24:27Z",
   "machine_disk": {
     "issue": null,
     "reading": {
