@@ -48313,9 +48313,11 @@
         "by": "`muse` (medium)",
         "sha": "f1ab0c8dc22274bccb86c3aafdda809b3cfc884f"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T04:58:08Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-15T05:49:00Z",
         "family": "muse",
@@ -48325,6 +48327,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the sweep due check runs its with-base call through the built binary\"} -->\n- ## What changed and why\n- Added one boundary test, `sweep_due_head_base_reports_nothing_due`, in [crates/tools/tests/sweep_output.rs](/home/runner/work/_temp/work/item-7436/crates/tools/tests/sweep_output.rs), plus a small `due_with_base` helper. It runs the built binary as `sweep --due HEAD` and asserts stdout is one JSON \u2026\n- ## How I tested it\n- - `cargo test -p jackioh-tools --test sweep_output` \u2014 2 passed, 0 failed.\n- - `cargo fmt --check` \u2014 clean; `cargo clippy -p jackioh-tools --all-targets -- -D warnings` \u2014 clean.\n- - Observed live output: `sweep --due HEAD` prints `{\"base\":\"HEAD\",\"baseGeneration\":14,\"generation\":14,\"newSets\":[],\"ids\":[]}`; `sweep --due 0000\u2026` errors out, so git-plumbing failures hit the test's exit-success assertion. Key drop/rename fails on the exact-five-keys assertion, and non-empty `ids` \u2026\n- ## Decisions the issue did not settle\n- - Mirrored the existing shape-check body into a new `due_with_base(base)` helper instead of parameterizing `due_empty_base`. Rejected touching the old helper because the issue requires the existing test untouched.\n- ## For the reviewer\n- Worth a second look: the test assumes a clean checkout with history (working tree matching `HEAD` for `generation.json` and `catalog_types.rs`), which is what CI checks out; on a dirty tree `baseGeneration`/`newSets` could legitimately differ and fail. That matches the issue's stated assumption.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7436 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7436/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7436,
       "kind": "review",
       "live": "reviewing",
