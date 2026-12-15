@@ -14,7 +14,10 @@ Each is enough on its own to keep a player out; the last is the one that decides
    an Access application whose policy lists the devs' emails, so nobody else gets as far as the page.
    `infra/cloudflare.tf` owns both hostnames and their Access applications; this app's `wrangler.jsonc`
    names no route or custom domain, and has no `workers.dev` or preview address, either of which would
-   be a way around Access.
+   be a way around Access. The site's Worker answers `/api/admin/*` only through its `Admin` entrypoint,
+   which only this Worker's binding reaches, and 404 on its public hostnames (`apps/edge/README.md`), so
+   Access stands in front of the API as well as the page. `/api/dev/*` is the exception: the web's Dev
+   tools call it on the site, so there the other two locks hold it.
 2. **The account's own sign-in**, against its Supabase project (`src/auth.ts`): email and password, or a
    code mailed to the address (so an account that signs in with Google alone can sign in here too), then
    the authenticator app's code when the account has one. On a strict server (`strict` in
@@ -147,7 +150,7 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
   the commit its site's deploy last put live, red past `STALE_HOURS` (a day) behind; the last super runs of
   `main` (the scheduled ones) and of `_staging` (the dispatched ones) apart, a failed run with links to its
   failed jobs; the open issues the pipeline's alerts opened, by their fixed titles
-  (`ALERT_TITLES` in `worker/pipeline.ts`); and a chart each of the databases' size, the containers'
+  (`ALERT_TITLES` in `worker/pipeline.ts`) and only those the workflows' own token opened (`ALERT_AUTHOR`); and a chart each of the databases' size, the containers'
   awake hours (both from `hosts/usage.json` on the `_pipeline-data` branch, `.github/ci/pipeline_data.py`)
   and the gather lane's games played and filed by version and day (the branch's `gather/<YYYY-MM>.jsonl`).
   Also whether `BOT_GITHUB_TOKEN` was accepted at its last daily check, red with when it last was if not
@@ -229,7 +232,7 @@ and callers meanwhile share one read. Each part is read on its own and is `{ ava
   deployment and production's last promotion run whose deploy job passed, looked for through up to 300 successful runs since
   most skip the deploy job (a `workflow_run`'s own `head_sha`
   is `main`'s, so production's commit is the newest on `_production`'s first-parent chain dated no later than that deploy job's start); a failed run's failed jobs are every completed job that did not end success, skipped or neutral, a job out of time included; the open issues with
-  the alerts' fixed titles; and the bot's token at its last daily check (#6012): the newest completed
+  the alerts' fixed titles that `github-actions[bot]` opened; and the bot's token at its last daily check (#6012): the newest completed
   `spec-fold.yml` runs on `main` (`TOKEN_RUNS_LOOKED_AT`), each run's jobs read for the step named
   "BOT_GITHUB_TOKEN is accepted" (`TOKEN_STEP`). That step goes on past a refusal, so a refusal is its own
   `failure` or a `failure` of the step after it that fails the run (`TOKEN_REFUSED_STEP`); a run that skipped

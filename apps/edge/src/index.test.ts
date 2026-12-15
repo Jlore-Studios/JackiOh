@@ -26,6 +26,7 @@ import worker, {
 import { watched } from "./container.fake.ts";
 import { FakeNetwork } from "./network.fake.ts";
 import {
+  ADMIN_PREFIX,
   AWAKE_PATH,
   DAILY_NEXT_PATH,
   DAILY_SWEEP_CRON,
@@ -41,6 +42,7 @@ import {
   type AwakeReport,
   type Wake,
 } from "./routing.ts";
+import { SERVER_ROUTE_TABLE } from "./serverRoutes.ts";
 
 const library = vi.hoisted(() => ({
   fetch: vi.fn<(request: Request) => Promise<Response>>(),
@@ -1107,6 +1109,22 @@ describe("the Worker's routes", () => {
     expect(answer.headers.get("Strict-Transport-Security")).toBe("max-age=31536000; includeSubDomains");
   });
 
+  it("hands the object no caller-set container port, on a request, a socket's upgrade and the loading check", async () => {
+    const fetch = vi.fn((_request: Request) => Promise.resolve(new Response("from the server")));
+    const env = routedEnv(fetch);
+    const port = { "cf-container-target-port": "9229" };
+
+    await worker.fetch(new Request("https://jackioh.com/api/queue", { method: "POST", headers: port, body: "{}" }), env, REQUEST_CTX);
+    await worker.fetch(new Request("https://jackioh.com/ws/match?matchId=m1", { headers: { ...port, Upgrade: "websocket" } }), env, REQUEST_CTX);
+    await worker.fetch(new Request("https://jackioh.com/api/stats/loading", { headers: port }), env, REQUEST_CTX);
+
+    expect(fetch).toHaveBeenCalledTimes(3);
+    for (const [sent] of fetch.mock.calls) {
+      expect(sent.headers.has("cf-container-target-port"), sent.url).toBe(false);
+    }
+    expect(fetch.mock.calls[1]?.[0].headers.get("Upgrade")).toBe("websocket");
+  });
+
   it("forwards the server's paths through the one instance, without the caller's address", async () => {
     const fetch = vi.fn((_request: Request) => Promise.resolve(new Response("from the server")));
     const env = routedEnv(fetch);
@@ -1371,6 +1389,14 @@ describe("#6076 the Server object ends every answer it asks its own container fo
     expect(answer?.body).toBeNull();
   });
 
+  it("R6005000 a context that names no container answers no refresh and wakes nothing", async () => {
+    const answer = await serverWithCtx({}, SETTINGS).fetchIfAwake(new Request("https://jackioh.com/api/stats/cards?mode=all"));
+
+    expect(answer).toBeUndefined();
+    expect(library.fetch).not.toHaveBeenCalled();
+    expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
+  });
+
   it.each([200, 503])("the daily wake-up reads /readyz's status %i and cancels the answer", async (status) => {
     const ready = watched("ready or not", { status });
     const env = {
@@ -1439,6 +1465,49 @@ describe("#6076 the Server object ends every answer it asks its own container fo
       expect(calls, name).toEqual(name === "index.ts" ? ["containerFetch(", "super.containerFetch("] : []);
       expect(source, name).not.toMatch(/\bthis\s*\.\s*fetch\(/u);
     }
+  });
+});
+
+describe("#6002 the object's own count of what it has open with its container", () => {
+  beforeEach(resetLibrary);
+
+  /** How many requests the object counts open (activity.ts `Activity`). */
+  function open(server: Server): number {
+    return (server as unknown as { activity: { size: number } }).activity.size;
+  }
+
+  it("gives back a request made by URL with a signal once its client hangs up, its answer unread", async () => {
+    const server = serverWith(true);
+    library.containerFetch.mockResolvedValue(watched("unread").answer);
+    const client = new AbortController();
+
+    await server.containerFetch("http://container/api/catalog", { signal: client.signal }, SERVER_PORT);
+    await settled();
+    expect(open(server)).toBe(1);
+
+    client.abort();
+    expect(open(server)).toBe(0);
+  });
+
+  it("hands the library a URL with no init or port, as its own signature allows", async () => {
+    const server = serverWith(true);
+    const reply = new Response(null, { status: 204 });
+    library.containerFetch.mockResolvedValue(reply);
+
+    const answer = await server.containerFetch("http://container/api/catalog");
+
+    expect(answer.status).toBe(204);
+    expect(library.containerFetch).toHaveBeenCalledWith("http://container/api/catalog", undefined, undefined);
+    expect(open(server)).toBe(0);
+  });
+
+  it("counts nothing open for a request the library rejects, and passes the rejection on", async () => {
+    const server = serverWith(true);
+    library.containerFetch.mockRejectedValue(new Error("gone"));
+
+    await expect(server.containerFetch("http://container/api/catalog", {}, SERVER_PORT)).rejects.toThrow("gone");
+
+    expect(open(server)).toBe(0);
   });
 });
 
@@ -1544,24 +1613,38 @@ describe("R4691000 the hourly sweep wakes a sleeping server only once one is due
 
   it("R4691000 leaves a sleeping server asleep while its next due time is still to come", async () => {
     vi.useFakeTimers({ now: NOW });
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    try {
+      expect(await serverWith(false, keeping(NOW + HOUR_MS)).sweepDaily()).toBeNull();
+      expect(await serverWith(false, keeping(null)).sweepDaily()).toBeNull();
 
-    expect(await serverWith(false, keeping(NOW + HOUR_MS)).sweepDaily()).toBeNull();
-    expect(await serverWith(false, keeping(null)).sweepDaily()).toBeNull();
-
-    expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
-    expect(library.fetch).not.toHaveBeenCalled();
+      expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
+      expect(library.fetch).not.toHaveBeenCalled();
+      expect(log.mock.calls).toEqual([
+        ["server.daily_sweep.asleep", NOW + HOUR_MS],
+        ["server.daily_sweep.asleep", null],
+      ]);
+    } finally {
+      log.mockRestore();
+    }
   });
 
   it("R4691000 wakes and sweeps a sleeping server once its time has come, or when it left none", async () => {
     vi.useFakeTimers({ now: NOW });
-
-    for (const storage of [keeping(NOW), keeping(NOW - HOUR_MS), keeping()]) {
-      library.fetch.mockClear();
-      library.startAndWaitForPorts.mockClear();
-      expect(await serverWith(false, storage).sweepDaily()).toBe(200);
-      expect(library.startAndWaitForPorts).toHaveBeenCalledOnce();
-      expect(sweeps()).toHaveLength(1);
-      expect(sweeps()[0]?.method).toBe("POST");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      for (const storage of [keeping(NOW), keeping(NOW - HOUR_MS), keeping()]) {
+        library.fetch.mockClear();
+        library.startAndWaitForPorts.mockClear();
+        expect(await serverWith(false, storage).sweepDaily()).toBe(200);
+        expect(library.startAndWaitForPorts).toHaveBeenCalledOnce();
+        expect(sweeps()).toHaveLength(1);
+        expect(sweeps()[0]?.method).toBe("POST");
+      }
+      // No time kept is no storage failure.
+      expect(warn.mock.calls.filter(([event]) => event === "server.daily_next_unreadable")).toEqual([]);
+    } finally {
+      warn.mockRestore();
     }
   });
 
@@ -1582,6 +1665,7 @@ describe("R4691000 the hourly sweep wakes a sleeping server only once one is due
     try {
       expect(await serverWith(false, storage).sweepDaily()).toBe(200);
       expect(sweeps()).toHaveLength(1);
+      expect(warn).toHaveBeenCalledWith("server.daily_next_unreadable", expect.objectContaining({ message: "storage down" }));
     } finally {
       warn.mockRestore();
     }
@@ -1593,6 +1677,20 @@ describe("R4691000 the hourly sweep wakes a sleeping server only once one is due
     await serverWith(false, storage).onStart();
 
     expect(storage.entries.has(DAILY_NEXT_DUE_KEY)).toBe(false);
+  });
+
+  it("R4691000 a start whose forgetting fails says so, and its start still joins the wakes", async () => {
+    const storage = keeping(NOW + HOUR_MS);
+    storage.delete.mockRejectedValue(new Error("storage down"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      await expect(serverWith(false, storage).onStart()).resolves.toBeUndefined();
+
+      expect(warn).toHaveBeenCalledWith("server.daily_next_unforgotten", expect.any(Error));
+      expect(wakesOf(storage.entries.get(WAKES_KEY)).map((wake) => wake.kind)).toEqual(["start"]);
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it("R4691000 going to sleep, the server is asked its next due time, which is kept, and is then stopped", async () => {
@@ -1625,13 +1723,14 @@ describe("R4691000 the hourly sweep wakes a sleeping server only once one is due
   it("R4691000 an answer that fails or says nothing readable keeps nothing, and the server still stops", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     try {
-      for (const answer of [
-        Promise.resolve(new Response("down", { status: 503 })),
-        Promise.resolve(Response.json({ nextDueAt: "soon" })),
-        Promise.resolve(new Response("not json")),
-        Promise.reject(new Error("gone")),
-      ]) {
+      for (const [answer, said] of [
+        [Promise.resolve(new Response("down", { status: 503 })), ["server.daily_next_failed", 503]],
+        [Promise.resolve(Response.json({ nextDueAt: "soon" })), ["server.daily_next_unreadable"]],
+        [Promise.resolve(new Response("not json")), ["server.daily_next_failed", expect.any(SyntaxError)]],
+        [Promise.reject(new Error("gone")), ["server.daily_next_failed", expect.objectContaining({ message: "gone" })]],
+      ] as const) {
         library.onActivityExpired.mockClear();
+        warn.mockClear();
         library.containerFetch.mockReturnValueOnce(answer);
         const storage = keeping();
 
@@ -1639,6 +1738,7 @@ describe("R4691000 the hourly sweep wakes a sleeping server only once one is due
 
         expect(storage.entries.has(DAILY_NEXT_DUE_KEY)).toBe(false);
         expect(library.onActivityExpired).toHaveBeenCalledOnce();
+        expect(warn.mock.calls, String(said[0])).toEqual([said]);
       }
     } finally {
       warn.mockRestore();
@@ -1650,6 +1750,22 @@ describe("R4691000 the hourly sweep wakes a sleeping server only once one is due
 
     expect(library.containerFetch).not.toHaveBeenCalled();
     expect(library.onActivityExpired).toHaveBeenCalledOnce();
+  });
+
+  it("R4691000 nor is one whose context names no container", async () => {
+    await expect(serverWithCtx({ storage: keeping() }, SETTINGS).onActivityExpired()).resolves.toBeUndefined();
+
+    expect(library.containerFetch).not.toHaveBeenCalled();
+    expect(library.onActivityExpired).toHaveBeenCalledOnce();
+  });
+
+  it("R4691000 the hourly sweep leaves a server whose context names no container asleep while its time is still to come", async () => {
+    vi.useFakeTimers({ now: NOW });
+
+    expect(await serverWithCtx({ storage: keeping(NOW + HOUR_MS) }, SETTINGS).sweepDaily()).toBeNull();
+
+    expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
+    expect(library.fetch).not.toHaveBeenCalled();
   });
 
   it("R4691000 the ask is bounded by DAILY_NEXT_TIMEOUT_MS", () => {
@@ -1751,7 +1867,9 @@ describe("#3618 server.unreachable", () => {
       const handle = alerting();
       await failingRequest(handle);
       network.calls.length = 0;
-      network.openIssues = [{ number: 1, title: TITLE, html_url: FakeNetwork.issueUrl(1) }];
+      network.openIssues = [
+        { number: 1, title: TITLE, html_url: FakeNetwork.issueUrl(1), user: { login: FakeNetwork.TOKEN_LOGIN } },
+      ];
 
       vi.setSystemTime(T0 + ALERT_WINDOW_MS);
       await failingRequest(handle);
@@ -1894,6 +2012,19 @@ describe("#3618 server.unreachable", () => {
       await expect(failingRequest(handle)).resolves.toBe(LISTENING);
 
       expect(error).toHaveBeenCalledWith("alert.issue.failed", "fetch is gone");
+    });
+
+    it("never rejects when the object's storage throws outright, and says the alert failed", async () => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const handle = alerting();
+      handle.ctx.storage.get.mockImplementation(() => {
+        throw new Error("storage gone");
+      });
+
+      await expect(handle.server.tellUnreachable({ cause: "start", message: "boom" })).resolves.toBeUndefined();
+
+      expect(error).toHaveBeenCalledWith("server.alert_failed", expect.objectContaining({ message: "storage gone" }));
+      expect(network.calls).toHaveLength(0);
     });
 
     it("tells a failure that is no Error by its text", async () => {
@@ -2174,16 +2305,82 @@ describe("#6022 whether the server is awake, asked without waking it", () => {
     expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
   });
 
-  it("through the binding hands every other path to the server as the public entrypoint does", async () => {
-    const { env } = awakeEnv(serverWith(true));
+  it("through the binding hands a dashboard route to the server, which the public entrypoint answers 404", async () => {
+    const { env, get } = awakeEnv(serverWith(true));
+    const headers = { "CF-Connecting-IP": "203.0.113.9" };
 
-    const answer = await admin(env).fetch(
-      new Request("https://admin.jackioh.com/api/admin/me", { headers: { "CF-Connecting-IP": "203.0.113.9" } }),
-    );
+    const refused = await worker.fetch(new Request("https://jackioh.com/api/admin/me", { headers }), env, REQUEST_CTX);
+    expect(refused.status).toBe(404);
+    expect(get).not.toHaveBeenCalled();
+    expect(library.fetch).not.toHaveBeenCalled();
+
+    const answer = await admin(env).fetch(new Request("https://admin.jackioh.com/api/admin/me", { headers }));
 
     expect(answer).toBe(LISTENING);
     expect(library.fetch).toHaveBeenCalledOnce();
     expect(library.fetch.mock.calls[0]?.[0].headers.get("X-Forwarded-For")).toBe("203.0.113.9");
+  });
+
+  /** Every dashboard route the server holds, as a request would name it. */
+  const DASHBOARD_ROUTES = SERVER_ROUTE_TABLE.filter(([, pattern]) => pattern.startsWith(ADMIN_PREFIX)).map(
+    ([method, pattern]) => [method, pattern.replace(/:[^/]+/gu, "x1")] as const,
+  );
+
+  it("knows the dashboard's routes: the server holds more than the awake route under the prefix", () => {
+    expect(AWAKE_PATH.startsWith(ADMIN_PREFIX)).toBe(true);
+    expect(DASHBOARD_ROUTES).toContainEqual(["GET", "/api/admin/me"]);
+    expect(DASHBOARD_ROUTES).toContainEqual(["PUT", "/api/admin/rating"]);
+    expect(DASHBOARD_ROUTES).toContainEqual(["GET", "/api/admin/matches/x1"]);
+    expect(DASHBOARD_ROUTES).toContainEqual(["POST", "/api/admin/news"]);
+  });
+
+  it.each(["https://jackioh.com", "https://www.jackioh.com", "https://staging.jackioh.com", "https://jackioh.example.workers.dev"])(
+    "on the public hostname %s answers every dashboard route 404, a preflight included, and never asks the object",
+    async (origin) => {
+      const { env, get } = awakeEnv(serverWith(true));
+
+      for (const [method, path] of DASHBOARD_ROUTES) {
+        const answer = await worker.fetch(new Request(`${origin}${path}`, { method }), env, REQUEST_CTX);
+        expect(answer.status, `${method} ${path}`).toBe(404);
+        for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(answer.headers.get(name), name).toBe(value);
+
+        const preflight = await worker.fetch(
+          new Request(`${origin}${path}`, { method: "OPTIONS", headers: { "Access-Control-Request-Method": method } }),
+          env,
+          REQUEST_CTX,
+        );
+        expect(preflight.status, `OPTIONS ${path}`).toBe(404);
+      }
+      expect(get).not.toHaveBeenCalled();
+      expect(library.fetch).not.toHaveBeenCalled();
+      expect(library.containerFetch).not.toHaveBeenCalled();
+      expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
+    },
+  );
+
+  it("through the binding hands every dashboard route to the server", async () => {
+    const { env } = awakeEnv(serverWith(true));
+
+    for (const [method, path] of DASHBOARD_ROUTES) {
+      const answer = await admin(env).fetch(new Request(`https://admin.jackioh.com${path}`, { method }));
+      expect(answer, `${method} ${path}`).toBe(LISTENING);
+    }
+
+    const reached = library.fetch.mock.calls.map(([sent]) => `${sent.method} ${new URL(sent.url).pathname}`);
+    expect(reached).toEqual(DASHBOARD_ROUTES.map(([method, path]) => `${method} ${path}`));
+  });
+
+  it("on the public hostname still hands the site's own routes to the server, /api/dev/* among them (the web's Dev tools)", async () => {
+    const { env } = awakeEnv(serverWith(true));
+
+    for (const [method, path] of [
+      ["GET", "/api/auth/me"],
+      ["POST", "/api/dev/jlore"],
+    ] as const) {
+      const answer = await worker.fetch(new Request(`https://jackioh.com${path}`, { method }), env, REQUEST_CTX);
+      expect(answer, `${method} ${path}`).toBe(LISTENING);
+    }
+    expect(library.fetch).toHaveBeenCalledTimes(2);
   });
 
   it("a running server: its last start, its last request, the library's deadline and count, and nothing woken", async () => {
@@ -2230,6 +2427,33 @@ describe("#6022 whether the server is awake, asked without waking it", () => {
 
     expect(report.inFlight).toBeNull();
     expect(report.sleepsAt).toBeNull();
+
+    // Nothing in flight, so the deadline is read: a NaN or an infinite one is no time either.
+    for (const deadline of [Number.NaN, Number.POSITIVE_INFINITY]) {
+      const idle = await withClock(serverWith(true), deadline, 0).awake();
+      expect(idle.inFlight, String(deadline)).toBe(0);
+      expect(idle.sleepsAt, String(deadline)).toBeNull();
+    }
+  });
+
+  it("a context that names no container reads as asleep, and nothing is woken", async () => {
+    const report = await withClock(serverWithCtx({}, SETTINGS), 900_000, 0).awake();
+
+    expect(report.running).toBe(false);
+    expect(report.startedAt).toBeNull();
+    expect(report.inFlight).toBeNull();
+    expect(report.sleepsAt).toBeNull();
+    expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
+  });
+
+  it("a running server's start is its newest start row, past a newer stop row a failing storage left on top", async () => {
+    // A start whose row was never written (a storage that fails loses a row) leaves the last stop newest.
+    const storage = memoryStorage(new Map<string, unknown>([[WAKES_KEY, WAKES]]));
+
+    const report = await serverWith(true, storage).awake();
+
+    expect(report.wakes[0]).toEqual({ kind: "stop", at: 2_000 });
+    expect(report.startedAt).toBe(1_000);
   });
 
   it("keeps each start and stop, newest first, and only the last WAKES_KEPT", async () => {

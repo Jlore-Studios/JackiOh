@@ -688,6 +688,7 @@ fn describe_card(id: &str) -> String {
 }
 
 /// Seeded deck draw (§9.3): one shuffle of the pool, distinct cards (§2.6 L3).
+#[cfg(test)]
 pub fn decks_for_seed(seed: u32) -> (Vec<String>, Vec<String>) {
     decks_for_seed_from(seed, &FUZZ_POOL)
 }
@@ -1332,6 +1333,7 @@ enum FailureStage {
     Growth,
     Probe,
     Checkpoint,
+    Stall,
 }
 
 impl FailureStage {
@@ -1344,6 +1346,7 @@ impl FailureStage {
             FailureStage::Growth => "growth",
             FailureStage::Probe => "probe",
             FailureStage::Checkpoint => "checkpoint",
+            FailureStage::Stall => "stall",
         }
     }
 }
@@ -1579,10 +1582,13 @@ pub(crate) fn actor_of(state: &GameState, order: &mut Rng) -> PlayerId {
     }
 }
 
+/// The pools a game's decks are dealt from: the plain (and Run) start's, then the handicapped wave's.
+pub(crate) type DealPools<'a> = (&'a [String], &'a [String]);
+
 /// What one game is played as: the seed naming its streams, the handicapped seat (`handicap_for_seed`) in
 /// the handicapped wave, and its start (`StartKind`). Both waves share one loop.
 #[derive(Clone, Copy, Debug)]
-struct GameSetup {
+pub(crate) struct GameSetup {
     seed: u32,
     rotation: Option<SeedHandicap>,
     start: StartKind,
@@ -1668,13 +1674,35 @@ impl GameSetup {
         GameSetup { format, ..self }
     }
 
-    /// R6369000: what the decks are dealt from: `FUZZ_POOL`, or its cards of the format's sets, same order.
-    fn deck_pool(&self) -> Vec<String> {
-        let Some(format) = self.format else {
-            return FUZZ_POOL.clone();
+    /// `golden record`'s game for `seed` (the handicapped wave's when `handicapped`), its start and format given,
+    /// not drawn, and no endings channel (#7332).
+    pub(crate) fn pinned(
+        seed: u32,
+        handicapped: bool,
+        start: StartKind,
+        format: Option<Format>,
+    ) -> GameSetup {
+        let base = if handicapped {
+            GameSetup {
+                rotation: Some(handicap_for_seed(seed)),
+                ..GameSetup::plain(seed)
+            }
+        } else {
+            GameSetup::plain(seed)
         };
-        FUZZ_POOL
-            .iter()
+        GameSetup {
+            start,
+            format,
+            ..base
+        }
+    }
+
+    /// R6369000: what the decks are dealt from: `pool`, or its cards of the format's sets, same order.
+    fn deck_pool_from(&self, pool: &[String]) -> Vec<String> {
+        let Some(format) = self.format else {
+            return pool.to_vec();
+        };
+        pool.iter()
             .filter(|id| CATALOG.get(id.as_str()).is_some_and(|def| format.holds(def.set)))
             .cloned()
             .collect()
@@ -1706,24 +1734,32 @@ impl GameSetup {
     /// `RUN_START_DECK_MIN` to `RUN_START_DECK_MAX` cards from the `run-start-decks-` stream, at least
     /// `forced` long so forced cards (put first) stay whole.
     fn decks(&self, forced: usize) -> (Vec<String>, Vec<String>) {
+        self.decks_from(forced, (&FUZZ_POOL, &HANDICAP_POOL))
+    }
+
+    /// `decks` dealt from `pools` (the plain and Run pool, the handicapped wave's), as the golden traces deal
+    /// from the shipped sets alone (R1420, §13.1).
+    pub(crate) fn decks_from(&self, forced: usize, pools: DealPools) -> (Vec<String>, Vec<String>) {
+        let (fuzz_pool, handicap_pool) = pools;
         if self.start == StartKind::Run {
             let mut rng = Rng::new(&self.stream("run-start-decks-"), 0);
             let first = run_deck_size(&mut rng, forced);
             let second = run_deck_size(&mut rng, forced);
-            let mut shuffled = rng.shuffle(self.deck_pool().as_slice()).into_iter();
+            let mut shuffled = rng.shuffle(self.deck_pool_from(fuzz_pool).as_slice()).into_iter();
             let p1 = deal_deck(&mut shuffled, first);
             return (p1, deal_deck(&mut shuffled, second));
         }
         match self.rotation {
-            Some(SeedHandicap { seat, handicap, .. }) => handicap_decks_for_seed(self.seed, seat, &handicap),
-            None if self.format.is_some() => decks_for_seed_from(self.seed, &self.deck_pool()),
-            None => decks_for_seed(self.seed),
+            Some(SeedHandicap { seat, handicap, .. }) => {
+                handicap_decks_for_seed_from(self.seed, seat, &handicap, handicap_pool)
+            }
+            None => decks_for_seed_from(self.seed, &self.deck_pool_from(fuzz_pool)),
         }
     }
 
     /// What `create_game` takes: the stream, `decks`, handicaps and the start's inputs (from
     /// `start-inputs-`). Equal on every call, so the fold and checkpoint rebuild the game from `fold_args`.
-    fn create_options(&self, decks: (Vec<String>, Vec<String>)) -> CreateGameOptions {
+    pub(crate) fn create_options(&self, decks: (Vec<String>, Vec<String>)) -> CreateGameOptions {
         let mut options = CreateGameOptions {
             seed: self.stream(""),
             decks,
@@ -2993,6 +3029,45 @@ fn wave_name(handicapped: bool) -> &'static str {
     }
 }
 
+/// #7192: the seeds a stall stopped before they finished, which neither passed nor failed.
+pub(crate) fn not_run_line(seeds: &[u32]) -> String {
+    let named = seeds.iter().map(u32::to_string).collect::<Vec<_>>().join(", ");
+    format!(
+        "  not run (the wave stopped at a stall): {} seed(s): {named}\n",
+        seeds.len()
+    )
+}
+
+pub(crate) fn stall_message(seed: u32, reproduce: &str) -> String {
+    format!(
+        "seed {seed} stalled: no result within SEED_STALL_BOUND_SECS ({}s); reproduce: {reproduce}",
+        crate::seed_watch::stall_bound().as_secs()
+    )
+}
+
+fn stall_failure(setup: &GameSetup, forcing: &Forcing) -> Failure {
+    let forced = forcing.for_seed(setup.seed);
+    let message = stall_message(
+        setup.seed,
+        &reproduce_command(setup.seed, setup.rotation.is_some(), forcing),
+    );
+    Failure {
+        seed: setup.seed,
+        rotation: setup.rotation.map(SeedHandicap::who),
+        start: setup.start,
+        endings: setup.endings,
+        stage: FailureStage::Stall,
+        signature: signature_of(FailureStage::Stall, &message),
+        message,
+        decks: Box::new(forcing.deal(setup.seed, setup.decks(forced.len()))),
+        forced,
+        radiant: setup.radiant,
+        turn: -1,
+        actions: -1,
+        trace: None,
+    }
+}
+
 /// The command that plays `seed` of this wave alone.
 fn reproduce_command(seed: u32, handicapped: bool, forcing: &Forcing) -> String {
     let forced = forcing.for_seed(seed);
@@ -3734,18 +3809,36 @@ struct Wave {
     formats: IndexMap<String, usize>,
     forcing: Forcing,
     coverage: Coverage,
+    /// #7192: the seeds a stall stopped before they finished, none of them past the bound: neither passed nor
+    /// failed, so the base is never asked to replay them.
+    not_run: Vec<u32>,
 }
 
 fn play_wave(from: u32, ran: u32, forcing: &Forcing) -> Wave {
-    play_seeds(false, from, ran, forcing, |seed| fuzz_seed(seed, forcing))
+    let owned = forcing.clone();
+    play_seeds(false, from, ran, forcing, GameSetup::gate, move |seed| {
+        fuzz_seed(seed, &owned)
+    })
 }
 
 fn play_handicap_wave(from: u32, ran: u32, forcing: &Forcing) -> Wave {
-    play_seeds(true, from, ran, forcing, |seed| fuzz_handicap_seed(seed, forcing))
+    let owned = forcing.clone();
+    play_seeds(true, from, ran, forcing, GameSetup::handicapped, move |seed| {
+        fuzz_handicap_seed(seed, &owned)
+    })
 }
 
 fn play_radiant_wave(from: u32, ran: u32, forcing: &Forcing) -> Wave {
-    play_seeds(false, from, ran, forcing, |seed| fuzz_radiant_seed(seed, forcing))
+    let owned = forcing.clone();
+    let dealt = forcing.clone();
+    play_seeds(
+        false,
+        from,
+        ran,
+        forcing,
+        move |seed| GameSetup::radiant(seed, dealt.for_seed(seed).len()),
+        move |seed| fuzz_radiant_seed(seed, &owned),
+    )
 }
 
 fn play_seeds(
@@ -3753,18 +3846,34 @@ fn play_seeds(
     from: u32,
     ran: u32,
     forcing: &Forcing,
-    seed: impl Fn(u32) -> Result<Passed, Failure> + Sync + Send,
+    setup_of: impl Fn(u32) -> GameSetup + Sync + Send + 'static,
+    seed: impl Fn(u32) -> Result<Passed, Failure> + Sync + Send + 'static,
 ) -> Wave {
     record_panic_locations();
     register_all();
     let started_at = Instant::now();
-    let results: Vec<Result<Passed, Failure>> = crate::seed_watch::watched(
+    let outcome = crate::seed_watch::watched(
         wave_name(handicapped),
         from,
         ran,
         |at| reproduce_command(at, handicapped, forcing),
         seed,
     );
+    // #7192: a seed past the bound is a stall; one the stall stopped short of it is not run.
+    let mut not_run = Vec::new();
+    let results: Vec<Result<Passed, Failure>> = outcome
+        .results
+        .into_iter()
+        .zip(from..)
+        .filter_map(|(result, seed)| match result {
+            Some(result) => Some(result),
+            None if outcome.stalled.contains(&seed) => Some(Err(stall_failure(&setup_of(seed), forcing))),
+            None => {
+                not_run.push(seed);
+                None
+            }
+        })
+        .collect();
     let elapsed_ms = started_at.elapsed().as_secs_f64() * MS_PER_SECOND;
     let setup_of = if handicapped {
         GameSetup::handicapped
@@ -3793,6 +3902,7 @@ fn play_seeds(
         ),
         forcing: forcing.clone(),
         coverage: Coverage::default(),
+        not_run,
     };
     for result in results {
         let start = match &result {
@@ -3836,8 +3946,13 @@ impl Wave {
         })
     }
 
+    /// The seeds that finished clean: neither failed nor stopped by a stall (#7192).
+    fn passed(&self) -> usize {
+        self.ran as usize - self.failures.len() - self.not_run.len()
+    }
+
     fn summary(&self) -> String {
-        let passed = self.ran as usize - self.failures.len();
+        let passed = self.passed();
         let by_stage = count_by(self.failures.iter().map(|failure| failure.stage.as_str()));
         let stage = |name: &str| by_stage.get(name).copied().unwrap_or(0);
         let endings = self
@@ -3862,7 +3977,7 @@ impl Wave {
             ("M4 fuzz", "FULL GATE", "the gate", "cargo jackioh fuzz")
         };
         let mut text = format!(
-            "[{label}] {}\n  seeds {}..{}: {passed} passed, {} failed\n  {} panic(s), {} over the {}-action bound or stalled, {} replay mismatch(es), {} invariant violation(s), {} past a growth bound, {} failed a probe, {} checkpoint mismatch(es)\n  endings: {}\n  {average} actions/game on average, {} at most; longest game ended on turn {} of {TURN_CAP_PLAYER_TURNS}\n  checkpoints: {} paused, {} mid-game fallback; slowest {}ms of {CHECKPOINT_TIME_BOUND_MS}ms\n  pool: {} deck-legal cards, {} excluded; I6 every {} state(s), I8 every {} state(s), I14 every {} state(s), probes every {} state(s); {}s\n",
+            "[{label}] {}\n  seeds {}..{}: {passed} passed, {} failed\n  {} panic(s), {} over the {}-action bound or stalled, {} replay mismatch(es), {} invariant violation(s), {} past a growth bound, {} failed a probe, {} checkpoint mismatch(es), {} seed-watch stall(s)\n  endings: {}\n  {average} actions/game on average, {} at most; longest game ended on turn {} of {TURN_CAP_PLAYER_TURNS}\n  checkpoints: {} paused, {} mid-game fallback; slowest {}ms of {CHECKPOINT_TIME_BOUND_MS}ms\n  pool: {} deck-legal cards, {} excluded; I6 every {} state(s), I8 every {} state(s), I14 every {} state(s), probes every {} state(s); {}s\n",
             if self.ran >= WAVE_SEEDS {
                 full.to_string()
             } else {
@@ -3879,6 +3994,7 @@ impl Wave {
             stage("growth"),
             stage("probe"),
             stage("checkpoint"),
+            stage("stall"),
             if endings.is_empty() {
                 "none".to_string()
             } else {
@@ -3913,6 +4029,9 @@ impl Wave {
         if let Some(line) = self.forcing.summary_line() {
             text.push_str(&line);
         }
+        if !self.not_run.is_empty() {
+            text.push_str(&not_run_line(&self.not_run));
+        }
         text.push_str(&self.coverage.line());
         text.push_str(&self.coverage.radiant_line());
         text.push_str(&self.coverage.deals_line());
@@ -3923,10 +4042,10 @@ impl Wave {
 
     /// `--json`: the wave as one object.
     fn json(&self) -> Value {
-        json!({
+        let mut json = json!({
             "from": self.from,
             "ran": self.ran,
-            "passed": self.ran as usize - self.failures.len(),
+            "passed": self.passed(),
             "failures": self.failures.iter().map(|failure| {
                 let run = (failure.start == StartKind::Run).then(|| failure.start_options());
                 json!({
@@ -3962,7 +4081,12 @@ impl Wave {
                 "slowestMs": u64::try_from(self.checkpoint_max_ms).unwrap_or(u64::MAX),
                 "boundMs": u64::try_from(CHECKPOINT_TIME_BOUND_MS).unwrap_or(u64::MAX),
             },
-        })
+        });
+        // #7192: only when a stall stopped the wave, so every other wave's object is as it was.
+        if !self.not_run.is_empty() {
+            json["notRun"] = json!(self.not_run);
+        }
+        json
     }
 }
 
@@ -4341,16 +4465,24 @@ fn regress(dir: &Path) -> anyhow::Result<Regress> {
             failed: problems,
         });
     }
-    let live: Vec<&NamedRecord> = records.iter().filter(|entry| entry.1.retired.is_none()).collect();
+    let live: Vec<NamedRecord> = records
+        .iter()
+        .filter(|entry| entry.1.retired.is_none())
+        .cloned()
+        .collect();
     let replayed = u32::try_from(live.len()).context("more live corpus records than a u32 counts")?;
-    // The watch's items are indices into `live`: records are not contiguous seeds, so each one is looked up.
+    // Indices into `live`.
     let mut results = crate::seed_watch::watched(
         "fuzz regress",
         0,
         replayed,
-        |at| regress_reproduce(live[at as usize]),
-        |at| replay_record(&live[at as usize].1),
+        |at| regress_reproduce(&live[at as usize]),
+        {
+            let live = live.clone();
+            move |at| replay_record(&live[at as usize].1)
+        },
     )
+    .into_complete_or_exit()
     .into_iter();
     let mut out = Regress {
         lines: Vec::new(),
@@ -4484,6 +4616,7 @@ pub fn handicap_for_seed(seed: u32) -> SeedHandicap {
     }
 }
 
+#[cfg(test)]
 pub(crate) fn handicap_decks_for_seed(
     seed: u32,
     seat: PlayerId,
@@ -4643,6 +4776,7 @@ pub(crate) mod tests {
                 formats: IndexMap::new(),
                 forcing: Forcing::default(),
                 coverage: Coverage::default(),
+                not_run: Vec::new(),
             };
             assert!(wave(2500).summary().starts_with("[M4 fuzz] FULL GATE\n"));
             assert!(wave(WAVE_SEEDS).summary().starts_with("[M4 fuzz] FULL GATE\n"));
@@ -4670,6 +4804,7 @@ pub(crate) mod tests {
                 formats: IndexMap::new(),
                 forcing: Forcing::default(),
                 coverage: Coverage::default(),
+                not_run: Vec::new(),
             };
             assert!(
                 wave(WAVE_SEEDS)
@@ -4744,6 +4879,32 @@ pub(crate) mod tests {
                     "core-t-rush and core-t-sheep were dealt twice"
                 ),
                 "[play] <card> and <card> were dealt twice"
+            );
+        }
+
+        #[test]
+        fn a_stall_failure_is_a_named_failure_with_a_stable_signature() {
+            let forcing = Forcing::default();
+            let first = stall_failure(&GameSetup::gate(812), &forcing);
+            let again = stall_failure(&GameSetup::gate(812), &forcing);
+            assert_eq!(first.stage, FailureStage::Stall);
+            assert_eq!(first.stage.as_str(), "stall");
+            assert_eq!(first.seed, 812);
+            assert_eq!(first.turn, -1);
+            assert_eq!(first.actions, -1);
+            assert!(first.trace.is_none());
+            assert!(first.message.contains("812"), "{}", first.message);
+            assert!(
+                first.message.contains("SEED_STALL_BOUND_SECS"),
+                "{}",
+                first.message
+            );
+            assert_eq!(first.signature, again.signature);
+            assert!(first.signature.starts_with("[stall] "), "{}", first.signature);
+            assert!(
+                !first.signature.chars().any(|c| c.is_ascii_digit()),
+                "{}",
+                first.signature
             );
         }
 
@@ -5549,6 +5710,7 @@ pub(crate) mod tests {
                 formats: IndexMap::new(),
                 forcing: Forcing::default(),
                 coverage: Coverage::default(),
+                not_run: Vec::new(),
             };
             let summary = wave.summary();
             assert!(
@@ -7597,6 +7759,7 @@ pub(crate) mod tests {
                 formats: IndexMap::new(),
                 forcing: Forcing::default(),
                 coverage: Coverage::default(),
+                not_run: Vec::new(),
             };
             let summary = wave.summary();
             assert!(
@@ -8130,6 +8293,7 @@ pub(crate) mod tests {
                 formats: IndexMap::new(),
                 forcing: Forcing::default(),
                 coverage: Coverage::default(),
+                not_run: Vec::new(),
             };
 
             let run = failure(StartKind::Run, GameSetup::gate(seed).decks(0));

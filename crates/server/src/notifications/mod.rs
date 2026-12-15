@@ -15,6 +15,7 @@
 
 pub mod store;
 
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
@@ -190,22 +191,30 @@ pub async fn list(app: &Arc<App>, req: Req) -> ApiResult {
     } else {
         None
     };
-    let mut closed = Vec::new();
-    for row in rows
+    // #7281: one read for every invite's lobby on the page, not one per invite.
+    let mut codes: Vec<String> = rows
         .iter()
         .filter(|row| row.kind == NotificationKind::LobbyInvite)
-    {
-        let open = match row.subject.as_deref() {
-            Some(code) => tx
-                .lobbies_get(code)
-                .await?
-                .is_some_and(|lobby| lobby.open_at(now)),
-            None => false,
-        };
-        if !open {
-            closed.push(row.id);
-        }
-    }
+        .filter_map(|row| row.subject.clone())
+        .collect();
+    codes.sort_unstable();
+    codes.dedup();
+    let open: HashSet<String> = if codes.is_empty() {
+        HashSet::new()
+    } else {
+        tx.lobbies_get_many(&codes)
+            .await?
+            .into_iter()
+            .filter(|lobby| lobby.open_at(now))
+            .map(|lobby| lobby.code)
+            .collect()
+    };
+    let closed: Vec<_> = rows
+        .iter()
+        .filter(|row| row.kind == NotificationKind::LobbyInvite)
+        .filter(|row| !row.subject.as_ref().is_some_and(|code| open.contains(code)))
+        .map(|row| row.id)
+        .collect();
     if !closed.is_empty() {
         tx.notifications_delete(&me, &closed).await?;
         rows.retain(|row| !closed.contains(&row.id));

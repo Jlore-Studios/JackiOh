@@ -1,13 +1,13 @@
 // R2097000: a deck holding a card the newest patch changed says so, until it is saved under it.
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { CardDef, Flavor } from "@jackioh/shared";
 
 import { DECK_AUTOSAVE_DEBOUNCE_MS } from "@jackioh/server-config";
 import { PatchSourceProvider } from "../../patches/context.tsx";
-import { sourceFromData, type Patch } from "../../patches/source.ts";
+import { sourceFromData, type Patch, type PatchSource } from "../../patches/source.ts";
 import { patchTestid } from "../../patches/testids.ts";
 import DeckWorkshop from "./DeckWorkshop.tsx";
 import { CATALOG_VERSION, fixtureCardId, fixtureCardName, fixtureCatalog, fixtureCollection, fixtureDefs } from "./fixtures.ts";
@@ -26,6 +26,8 @@ import {
   DECK_NAME_INPUT,
   DECK_PATCH_BADGE,
   DECK_PATCH_CARDS,
+  DECK_PATCH_ERROR,
+  DECK_PATCH_RETRY,
   SYNC_STATUS,
   deckPatchCardId,
 } from "./testids.ts";
@@ -81,7 +83,7 @@ type Mounted = {
   tick: (ms: number) => Promise<void>;
 };
 
-function mount(): Mounted {
+function mount(source: PatchSource = SOURCE): Mounted {
   const server = fakeDeckServer();
   const decks = [
     savedDeck("d-stale", "Stale", [COST, TEXT, FLAVOR, KEPT], 1, OLD),
@@ -95,7 +97,7 @@ function mount(): Mounted {
   const clock: ManualClock = manualClock();
   let minted = 0;
   render(
-    <PatchSourceProvider source={SOURCE}>
+    <PatchSourceProvider source={source}>
       <DeckWorkshop
         catalog={catalog}
         collection={collection}
@@ -123,7 +125,21 @@ function mount(): Mounted {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
 });
+
+/** The patch list rejects once, then reads as `SOURCE` does. */
+function failingOnce(): PatchSource {
+  let failed = false;
+  return {
+    ...SOURCE,
+    patches: () => {
+      if (failed) return SOURCE.patches();
+      failed = true;
+      return Promise.reject(new Error("offline"));
+    },
+  };
+}
 
 describe("R2097000 the deck's patch badge", () => {
   it("R2097000 a deck holding changed cards wears the count on its row; one holding none wears nothing", async () => {
@@ -177,5 +193,22 @@ describe("R2097000 the deck's patch badge", () => {
     expect(screen.queryAllByTestId(DECK_PATCH_BADGE).map((badge) => badge.getAttribute("data-deck"))).not.toContain("d-stale");
     expect(server.decks.get("d-stale")?.catalogVersion).toBe(CATALOG_VERSION);
     expect(screen.getByTestId(SYNC_STATUS)).toHaveAttribute("data-state", "saved");
+  });
+
+  it("R2097000 a failed patch-history read says so on the row and in the editor, and Try again brings the badges back", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mount(failingOnce());
+    const notices = await screen.findAllByTestId(DECK_PATCH_ERROR);
+    expect(notices.every((notice) => notice.getAttribute("role") === "alert")).toBe(true);
+    expect(within(screen.getByTestId(DECK_EDITOR)).getByTestId(DECK_PATCH_ERROR)).toHaveTextContent("The newest patch's changes didn't load.");
+    expect(within(screen.getByTestId(DECK_LIST)).getAllByTestId(DECK_PATCH_ERROR).length).toBeGreaterThan(0);
+    expect(screen.queryAllByTestId(DECK_PATCH_BADGE)).toHaveLength(0);
+    fireEvent.click(within(screen.getByTestId(DECK_EDITOR)).getByTestId(DECK_PATCH_RETRY));
+    await screen.findAllByTestId(DECK_PATCH_BADGE);
+    expect(screen.queryAllByTestId(DECK_PATCH_ERROR)).toHaveLength(0);
+    const badges = within(screen.getByTestId(DECK_LIST)).getAllByTestId(DECK_PATCH_BADGE);
+    expect(badges.map((badge) => badge.getAttribute("data-deck"))).toEqual(["d-stale"]);
+    expect(badges[0]?.getAttribute("data-count")).toBe("2");
+    expect(within(screen.getByTestId(DECK_EDITOR)).getByTestId(DECK_PATCH_BADGE).getAttribute("data-count")).toBe("2");
   });
 });

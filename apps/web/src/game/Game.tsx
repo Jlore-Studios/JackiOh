@@ -85,6 +85,7 @@ import { hasSetPiece, setPieceShapeOf, signatureClaim, signatureRunOf, wipeClaim
 import { questClaim } from "../fx/systemMoments.ts";
 import { anomalyClaim } from "../fx/anomaly.ts";
 import { starshipClaim } from "../fx/starship.ts";
+import { winClaim, winShapeOf } from "../fx/wins/index.ts";
 import CardShowcase from "./showcase/CardShowcase.tsx";
 import { WearerProvider } from "./wearer.ts";
 import { useSetting } from "../settings/index.ts";
@@ -572,7 +573,7 @@ export default function Game({
   const setPiece = inFlight?.setPiece;
   const takeoverHold = setPiece?.key === TAKEOVER_SET_PIECE ? setPiece.holdMs : 0;
   // R2800000: a board clear's set piece twists (or folds) the sides its wipe takes from, over its hold.
-  const setPieceShape = setPiece === undefined ? undefined : setPieceShapeOf(setPiece.key);
+  const setPieceShape = setPiece === undefined ? undefined : (setPieceShapeOf(setPiece.key) ?? winShapeOf(setPiece.key));
   useEffect(() => {
     if (reducedMotion || inFlightSlam === undefined) return undefined;
     const landsAt = inFlightLead + (inFlightMs - inFlightLead) * SLAM_LAND_AT;
@@ -614,7 +615,9 @@ export default function Game({
     runner.configure({
       slamOf: createSlamResolver(() => view, () => catalog),
       entranceOf: createEntranceResolver(() => catalog),
-      setPieceOf: (entry) => setPieceOf?.(entry) ?? wipeClaim(entry) ?? signatureClaim(entry) ?? questClaim(entry) ?? starshipClaim(entry) ?? anomalyClaim(entry),
+      // R7053000: a winning card's win piece holds the `gameOver` entry before the result shows.
+      setPieceOf: (entry) =>
+        setPieceOf?.(entry) ?? winClaim(entry) ?? wipeClaim(entry) ?? signatureClaim(entry) ?? questClaim(entry) ?? starshipClaim(entry) ?? anomalyClaim(entry),
       onSettled: () => {
         setShown(view);
       },

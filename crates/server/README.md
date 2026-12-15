@@ -867,6 +867,11 @@ fails on one that has no text:
   people). The repository is public, so it names the event, the site, the build and the time, never the
   alert's data: a profile id is an account secret ID and a rate limit's key a player's address. While the
   event's issue is open, its next notice comments there; close it once handled, and the next opens another.
+  The event's issue is one the token's own account opened: the notice asks GitHub whose the token is
+  (`GET /user`), searches with that login as `author:` and checks it on each answer, so another account's
+  open issue with the same title is passed by and the notice opens its own and emails. A `GET /user` that
+  fails is a GitHub failure (an email, no issue). The labels are not matched: GitHub drops them silently
+  when the token's account lacks push access, and a person may take them off.
   `bug.found` gets none, since its report has its own ([above](#a-match-its-log-does-not-reproduce)).
 - **An email** through Resend to `ALERT_EMAILS`, with `ALERT_RESEND_API_KEY`, holding every field of the
   line. It goes with each new issue, and with each notice no issue carries (no token, GitHub failing,
@@ -1746,6 +1751,18 @@ rows. Only lobby-invite inserts pay to write it, and its build holds writes to `
 `concurrently`: the runner applies each file in a transaction) for as long as it takes over those few rows.
 `tests/sql/01_schema_invariants.sql` CHECK 32 holds the index to its shape and the read's plan to a seek on
 `subject`, and `tests/store/notifications_plans.rs` holds the read's generic plan to the same seek.
+
+Migration 0116 only adds `quest_grants_profile_change_reason_at_idx` (#7237), `(profile_id, change, reason,
+at)`, for the count of the day's quest replaces (`economy::store::QUESTS_REMOVED_COUNT_SQL`, from
+`replaces_left`, which `GET /api/quests` and every replace ask; R2210000). `quest_grants` had only
+`(profile_id, id)` (0045), so that count read every quest row the account ever wrote, each game's `progressed`
+rows among them, and filtered by change, reason and day. The three equalities lead and `at` comes last, so both
+of the day's bounds are a range of the index. It is not partial on `change = 'removed'`: the query binds change
+and reason, and a generic plan cannot prove a partial index's predicate from a bind, as 0098's daily pay indexes
+are not. `quest_grants_profile_idx` stays for the reads in `id` order. Its build holds writes to `quest_grants`
+(no `concurrently`, as 0115). `tests/sql/01_schema_invariants.sql` CHECK 33 holds the index to its shape and the
+count's plan to both day bounds in its `Index Cond`, and `tests/store/quest_plans.rs` holds the count's generic
+plan to the same.
 
 ## Tests
 

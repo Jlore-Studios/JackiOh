@@ -1,7 +1,7 @@
 //! IA #216.1 Singularity (SPEC §8.13 row 216.1, R4577000, R4593005, R7203003).
 //! "In N turns" starts when the token arrives: its `Summoned` plants the arrival controller's
 //! watched `delay` (R1181000) with a badge (R169), so it drops when the token leaves the field
-//! (R174); due, its controller wins.
+//! (R174); due, its controller wins, the win naming the token on `gameOver` (R7053001).
 
 use jackioh_engine::effects::{delay, win_game};
 use jackioh_engine::prelude::*;
@@ -82,8 +82,26 @@ mod tests {
         (bound, None)
     }
 
+    /// R7053001: the last `gameOver`'s `wonBy`.
+    fn won_by(events: &[GameEvent]) -> Option<String> {
+        events.iter().rev().find_map(|event| match event {
+            GameEvent::GameOver { won_by, .. } => Some(won_by.clone()),
+            _ => None,
+        })?
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn r7053001_its_win_names_it() {
+            let mut s = summoned(false, "singularity-win-base");
+            assert_eq!(s.unit_at(P1, 1).def_id, ID);
+            assert_eq!(turns_to_win(&mut s, 7), (5, Some(Winner::P1)));
+            let result = s.state().result.expect("the game is over");
+            assert_eq!(result.reason, GameOverReason::WonByEffect);
+            assert_eq!(won_by(s.events()).as_deref(), Some(ID), "the token, not the Spell that summoned it");
+        }
 
         #[test]
         fn r4593005_p1_wins_at_the_5th_own_start() {

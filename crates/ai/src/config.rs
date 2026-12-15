@@ -1554,9 +1554,11 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
         // owner's Spells can't buff it and it never defends. Screen inconclusive (R4319000); scenes in
         // crates/ai/tests/ai/evasive.rs.
         evasive: 1.0,
-        // R5223001: by reasoning, unscreened (#5223): a Fragile unit's health past its first point soaks
-        // no hit (R5236010: any hit that damages it destroys it), and soaking is what `health` prices, so
-        // each such point counts none of it.
+        // R5223001: by reasoning (#5223): a Fragile unit's health past its first point soaks no hit
+        // (R5236010: any hit that damages it destroys it), and soaking is what `health` prices, so each
+        // such point counts none of it. #7422: 400 games on improve-dev, 202-198, edge +0.010 (-0.018 to
+        // +0.038), 8 decided (5–3), 30 diverged vs control 617f8782d with it at -0.5: inconclusive
+        // (R4319000), so it stays.
         fragile: -1.0,
         // R5223001: by reasoning, unscreened: `lucky` negated, since net luck is Lucky less Unlucky
         // (R5236020) and Lucky 1 with Unlucky 1 rolls as no luck.
@@ -2320,6 +2322,11 @@ pub const AI_TRIGGER_PROBE_SPELL: &str = "core-010";
 
 /// R5247000: the damage the trigger probes deal the unit itself, the least hit there is.
 pub const AI_TRIGGER_PROBE_DAMAGE: i32 = 1;
+
+/// R7404000: the most nodes a decision's play trigger probes (`evaluate::play_trigger_prices`) spend: two
+/// casts (the Field Spell's and its hookless twin's) and their events per own Field Spell answering a play,
+/// and a spawn more per one in hand: about two such Field Spells.
+pub const AI_PLAY_TRIGGER_PROBE_NODES: usize = 8;
 
 /// R7322000: the most nodes a decision's Trap reveal probes (`evaluate::trap_prices`) spend: about two
 /// Traps, one prompting.

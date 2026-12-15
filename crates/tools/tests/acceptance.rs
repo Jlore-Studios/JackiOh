@@ -54,6 +54,9 @@
 //!  - Layout (R5289000): `cargo jackioh format-json --check` passes on the tree;
 //!  - Random fuses (R5560000): every card script whose code calls `fuse_random_into(` or
 //!    `fuse_generated(` names `simplest`, set or set off (CLAUDE.md rule 15);
+//!  - Win pieces (R7053000): every card script whose code calls `win_game`, `flee` or `alt_win`, or sets
+//!    `WIN_ON_PLAY_KEY`, and every Wincon or Losecon card (or a card it names), has a win piece in
+//!    `apps/web/src/fx/wins/winCards.json` (CLAUDE.md rule 15);
 //!  - Unique draws (R3563000, #5876, #5879, #5880): no card script says in its header
 //!    that its random picks repeat while its code calls a draw R3563000 makes unique;
 //!  - Core comments (#5880): a Core script cites the §8 note holding the card it names, and no card script
@@ -3795,6 +3798,133 @@ fn r5560000_the_scan_flags_a_random_fuse_without_simplest_and_passes_na_tech() {
     );
 }
 
+/// R7053000: the web's manifest of win pieces, catalog id to win key.
+const WIN_CARDS: &str = "apps/web/src/fx/wins/winCards.json";
+/// R7053000: the cards that could win the game when the rule was made; the scan finds at least these.
+const WIN_CARDS_TODAY: usize = 11;
+/// R7053000: what a card script's code calls or sets to win (or lose) the game.
+const WIN_VERBS: [&str; 4] = ["win_game", "flee", "alt_win", "WIN_ON_PLAY_KEY"];
+
+/// Whether `line` names `word` whole: no identifier character on either side.
+fn names_word(line: &str, word: &str) -> bool {
+    let ident = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    line.match_indices(word).any(|(at, _)| {
+        let before = line[..at].chars().next_back();
+        let after = line[at + word.len()..].chars().next();
+        !before.is_some_and(ident) && !after.is_some_and(ident)
+    })
+}
+
+/// R7053000: a card script's catalog id, if its code can win or lose the game: it calls `win_game`,
+/// `flee` or `alt_win`, or sets `WIN_ON_PLAY_KEY`, in its code (no comment, nothing under `#[cfg(test)]`).
+fn win_card_of(source: &str) -> Option<String> {
+    let code: Vec<String> = jackioh_cards::code_lines::script_code(source).collect();
+    if !code
+        .iter()
+        .any(|line| WIN_VERBS.iter().any(|verb| names_word(line, verb)))
+    {
+        return None;
+    }
+    code.iter().find_map(|line| {
+        let rest = line.strip_prefix("pub const ID: &str = \"")?;
+        rest.split('"').next().map(str::to_string)
+    })
+}
+
+/// R7053000: the catalog ids of every card script under `root`'s CARD_SCRIPTS that can win the game.
+fn win_cards_in(root: &Path) -> BTreeSet<String> {
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    files
+        .iter()
+        .filter_map(|file| win_card_of(&fs::read_to_string(file).unwrap_or_default()))
+        .collect()
+}
+
+#[test]
+fn r7053000_every_card_that_can_win_has_a_win_animation() {
+    let root = repo();
+    let manifest: Value =
+        serde_json::from_str(&fs::read_to_string(root.join(WIN_CARDS)).expect("winCards.json"))
+            .expect("its JSON");
+    let manifest = manifest.as_object().expect("winCards.json maps ids to keys");
+    let winners = win_cards_in(&root);
+    assert!(
+        winners.len() >= WIN_CARDS_TODAY,
+        "the scan found only {} cards that can win: {winners:?}",
+        winners.len()
+    );
+    let missing: Vec<&String> = winners.iter().filter(|id| !manifest.contains_key(*id)).collect();
+    assert!(
+        missing.is_empty(),
+        "a card that can win the game has no win piece (R7053000): add it to {WIN_CARDS} with a key, spec and planner of its own in apps/web/src/fx/wins/: {missing:?}"
+    );
+    // A card tagged Wincon or Losecon has a piece, or names a card that has one (Alteran Reach's Edge of the Universe).
+    let catalog: Value = serde_json::from_str(
+        &fs::read_to_string(root.join("crates/cards/catalog.json")).expect("catalog.json"),
+    )
+    .expect("its JSON");
+    let untagged: Vec<String> = catalog
+        .as_object()
+        .expect("catalog.json maps ids to cards")
+        .iter()
+        .filter(|(_, card)| {
+            card["tags"]
+                .as_array()
+                .is_some_and(|tags| tags.iter().any(|tag| tag == "Wincon" || tag == "Losecon"))
+        })
+        .filter(|(id, card)| {
+            !manifest.contains_key(*id)
+                && !card["refs"].as_array().is_some_and(|refs| {
+                    refs.iter()
+                        .filter_map(Value::as_str)
+                        .any(|r| manifest.contains_key(r))
+                })
+        })
+        .map(|(id, _)| id.clone())
+        .collect();
+    assert!(
+        untagged.is_empty(),
+        "a Wincon or Losecon card has no win piece and names no card that has one (R7053000): {untagged:?}"
+    );
+}
+
+#[test]
+fn r7053000_the_win_scan_reads_code_not_tests_or_comments() {
+    let win = "pub const ID: &str = \"set-001\";\npub fn script() -> CardScripts {\n    let won = win_game(json_as(json!({})));\n    CardScripts::default()\n}\n";
+    assert_eq!(win_card_of(win).as_deref(), Some("set-001"));
+    for verb in [
+        "flee(json_as(json!({})))",
+        "alt_win(args)",
+        "card.memory.insert(WIN_ON_PLAY_KEY.into(), true.into())",
+    ] {
+        let other = win.replace("win_game(json_as(json!({})))", verb);
+        assert_eq!(win_card_of(&other).as_deref(), Some("set-001"), "{verb}");
+    }
+    let commented = win.replace("    let won = win_game", "    // let won = win_game");
+    assert_eq!(win_card_of(&commented), None, "a comment wins nothing");
+    let tested = "pub const ID: &str = \"set-002\";\npub fn script() -> CardScripts {\n    CardScripts::default()\n}\n#[cfg(test)]\nmod tests {\n    fn t() {\n        let won = win_game(json_as(json!({})));\n    }\n}\n";
+    assert_eq!(win_card_of(tested), None, "a call in its tests is no script's");
+    let longer = win.replace("win_game(", "can_win_game(");
+    assert_eq!(
+        win_card_of(&longer),
+        None,
+        "another name holding the verb is not it"
+    );
+    let scratch = Scratch(std::env::temp_dir().join(format!(
+        "jackioh-win-cards-{}-{}",
+        std::process::id(),
+        SCRATCH.fetch_add(1, Ordering::Relaxed)
+    )));
+    let root = scratch.0.as_path();
+    let _ = fs::remove_dir_all(root);
+    let planted = root.join(CARD_SCRIPTS).join("planted");
+    fs::create_dir_all(&planted).expect("the planted directory");
+    fs::write(planted.join("c001.rs"), win).expect("the planted script");
+    fs::write(planted.join("c002.rs"), tested).expect("a script whose tests win");
+    assert_eq!(win_cards_in(root), BTreeSet::from(["set-001".to_string()]));
+}
+
 /// The Core cards' scripts, one card or token a file (`cNNN_slug.rs`, `cNNN_k_slug.rs`, `t_slug.rs`).
 const CORE_SCRIPTS: &str = "crates/cards/src/scripts/core";
 
@@ -6758,23 +6888,103 @@ fn shellcheck_command() -> Command {
     command
 }
 
+/// The tree's files as `git ls-files` lists them, those whose name ends in `suffix` (every one for
+/// ""), relative to the repository's root. In a copy of the tree without `.git`, where git answers
+/// that there is no repository, they are the files on disk outside a `target/` and `node_modules/`:
+/// cargo-mutants copies only what git does not ignore, and its copy is where a mutants run tests
+/// this crate (#7162: the tools area measured nothing in week 2971 since both callers failed there).
+fn tracked_files(suffix: &str) -> Vec<String> {
+    let root = repo();
+    let mut command = Command::new("git");
+    command.arg("ls-files");
+    if !suffix.is_empty() {
+        command.arg(format!("*{suffix}"));
+    }
+    let listed = command.current_dir(&root).output().expect("git runs");
+    let stderr = String::from_utf8_lossy(&listed.stderr);
+    if listed.status.success() {
+        return String::from_utf8_lossy(&listed.stdout)
+            .lines()
+            .map(str::to_string)
+            .collect();
+    }
+    assert!(stderr.contains("not a git repository"), "git ls-files: {stderr}");
+    let mut files = Vec::new();
+    files_on_disk(&root, "", &mut files);
+    files.retain(|path| path.ends_with(suffix));
+    files.sort();
+    files
+}
+
+fn files_on_disk(dir: &Path, prefix: &str, out: &mut Vec<String>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        let path = format!("{prefix}{name}");
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
+        if kind.is_dir() {
+            if !matches!(name.as_str(), ".git" | "target" | "node_modules") {
+                files_on_disk(&entry.path(), &format!("{path}/"), out);
+            }
+        } else if kind.is_file() {
+            out.push(path);
+        }
+    }
+}
+
+#[test]
+fn tracked_files_lists_the_trees_files_by_their_suffix() {
+    let scripts = tracked_files(".sh");
+    assert!(scripts.iter().any(|path| path == "scripts/mutants.sh"));
+    assert!(scripts.iter().all(|path| path.ends_with(".sh")));
+    let every = tracked_files("");
+    assert!(every.iter().any(|path| path == "Cargo.toml"));
+    assert!(
+        every
+            .iter()
+            .any(|path| path == "crates/tools/tests/acceptance.rs")
+    );
+    assert!(
+        !every
+            .iter()
+            .any(|path| path.starts_with("target/") || path.starts_with(".git/"))
+    );
+    assert!(scripts.len() < every.len());
+}
+
+#[test]
+fn files_on_disk_skips_build_output_and_dependencies() {
+    let root = std::env::temp_dir().join(format!("jackioh-files-on-disk-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    for path in [
+        "a.sh",
+        "b/c.rs",
+        "target/d.rs",
+        "b/node_modules/e.js",
+        ".git/f",
+        "b/target/g.rs",
+    ] {
+        let file = root.join(path);
+        fs::create_dir_all(file.parent().expect("a parent")).expect("a directory");
+        fs::write(&file, "x").expect("a file");
+    }
+    let mut found = Vec::new();
+    files_on_disk(&root, "", &mut found);
+    found.sort();
+    fs::remove_dir_all(&root).expect("the scratch tree goes");
+    assert_eq!(found, ["a.sh", "b/c.rs"]);
+}
+
 #[test]
 fn shell_scripts_pass_shellcheck() {
-    let listed = Command::new("git")
-        .args(["ls-files", "*.sh"])
-        .current_dir(repo())
-        .output()
-        .expect("git runs");
-    assert!(
-        listed.status.success(),
-        "git ls-files: {}",
-        String::from_utf8_lossy(&listed.stderr)
-    );
-    let scripts: Vec<String> = String::from_utf8_lossy(&listed.stdout)
-        .lines()
+    let scripts: Vec<String> = tracked_files(".sh")
+        .into_iter()
         .filter(|path| !SHELLCHECK_SKIPPED_DIRS.iter().any(|dir| path.starts_with(dir)))
-        .filter(|path| !SHELLCHECK_SKIPPED.contains(path))
-        .map(str::to_string)
+        .filter(|path| !SHELLCHECK_SKIPPED.contains(&path.as_str()))
         .collect();
     assert!(
         scripts.iter().any(|path| path == "scripts/fuzz-slice.sh"),
@@ -6981,19 +7191,9 @@ fn invariant_scan_path_filter_skips_skip_listed_paths() {
 #[test]
 fn no_tracked_file_names_an_invariant_range() {
     let root = repo();
-    let listed = Command::new("git")
-        .args(["ls-files"])
-        .current_dir(&root)
-        .output()
-        .expect("git runs");
-    assert!(
-        listed.status.success(),
-        "git ls-files: {}",
-        String::from_utf8_lossy(&listed.stderr)
-    );
-    let stdout = String::from_utf8_lossy(&listed.stdout).into_owned();
-    let paths: Vec<&str> = stdout.lines().collect();
-    let skip_listed = ci_scope_skip_listed(&paths);
+    let paths = tracked_files("");
+    let listed: Vec<&str> = paths.iter().map(String::as_str).collect();
+    let skip_listed = ci_scope_skip_listed(&listed);
     let mut offenders = Vec::new();
     for path in &paths {
         if !invariant_scan_reads(path, |candidate| {
@@ -7005,7 +7205,7 @@ fn no_tracked_file_names_an_invariant_range() {
             continue;
         };
         if names_invariant_range(&text) {
-            offenders.push(path.to_string());
+            offenders.push(path);
         }
     }
     assert!(

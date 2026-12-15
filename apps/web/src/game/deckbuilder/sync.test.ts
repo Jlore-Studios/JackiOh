@@ -1608,14 +1608,14 @@ describe("the catalog a deck was last saved under (R2097000)", () => {
   });
 });
 
-describe("a stale catalog (#7340)", () => {
+describe("R7340000 a stale catalog (#7340)", () => {
   const PATCH_VERSION = "patch-2-catalog";
 
   function staleServer(decks: SavedDeck[] = [], trios: SavedTrio[] = []): DecksResponse {
     return { ...response(decks, trios), catalogVersion: PATCH_VERSION };
   }
 
-  it("#7340 a server version newer than the client's marks the store stale before any save", async () => {
+  it("R7340000 a server version newer than the client's marks the store stale before any save", async () => {
     const server = fakeServer();
     const clock = manualClock();
     const storage = memoryStorage();
@@ -1633,7 +1633,7 @@ describe("a stale catalog (#7340)", () => {
     expect(parseMirror(storage.getItem(mirrorKey(PROFILE)))?.decks.map((entry) => entry.item.id)).toContain(id);
   });
 
-  it("#7340 a per-item 409 update_required marks the store stale and schedules no retry", async () => {
+  it("R7340000 a per-item 409 update_required marks the store stale and schedules no retry", async () => {
     const server = fakeServer();
     const clock = manualClock();
     const initial = response([savedDeck("d1", "Aggro", [], 1)]);
@@ -1656,7 +1656,7 @@ describe("a stale catalog (#7340)", () => {
     expect(clock.pending(), "a stale store schedules no retry").toBe(0);
   });
 
-  it("#7340 a whole-request 409 update_required marks the store stale instead of transient", async () => {
+  it("R7340000 a whole-request 409 update_required marks the store stale instead of transient", async () => {
     const server = fakeServer();
     const clock = manualClock();
     const message = "Update required.";
@@ -1677,7 +1677,7 @@ describe("a stale catalog (#7340)", () => {
     expect(store.getSnapshot().staleCatalog).toBe(true);
   });
 
-  it("#7340 other 409s still refuse without a reload prompt", async () => {
+  it("R7340000 other 409s still refuse without a reload prompt", async () => {
     const server = fakeServer();
     const clock = manualClock();
     const store = open({ api: server.api, clock });

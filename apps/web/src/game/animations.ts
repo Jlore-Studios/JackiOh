@@ -1227,8 +1227,12 @@ export const ANOMALY_LAND_MS = 900;
  */
 export type EntrySetPiece = { key: string; holdMs: number };
 
-/** R2785000: what claims an entry as a set piece: its key and the beat it asks for at speed 1. */
-export type SetPieceClaim = { key: string; holdMs: number; shortHoldMs?: number };
+/**
+ * R2785000: what claims an entry as a set piece: its key and the beat it asks for at speed 1. R7053000: a
+ * win piece is a beat of its own (`ownBeat`): it holds outside SET_PIECES_PER_ACTION, may claim an entry
+ * of no duration (`gameOver`'s), and lands `tailMs` after its hold.
+ */
+export type SetPieceClaim = { key: string; holdMs: number; shortHoldMs?: number; ownBeat?: true; tailMs?: number };
 
 /** R2785000: the set piece an entry is, or null. It reads only the entry, whose events are the seat's own (R202). */
 export type SetPieceClaimer = (entry: AnimationEntry) => SetPieceClaim | null;
@@ -1287,7 +1291,8 @@ export function setPieceHoldMs(askedMs: number, bigMoments: FxBigMoments, speed:
  * Mythic's entrance whose own wipe in the action is claimed yields to it, claiming nothing. R3338000: so
  * does one whose own signature is, and an entry whose entrance yielded may still be claimed for another
  * set piece (a Terminus Trap's firing is its own signature's entry). R3405000: a Mythic takes over once an
- * action, so a later copy's entrance of one that took over yields too.
+ * action, so a later copy's entrance of one that took over yields too. R7053000: a win piece's claim
+ * (`ownBeat`) holds the `gameOver` entry alone, outside the per-action count (`ownBeat`).
  */
 export function setPieceEntries(
   entries: readonly AnimationEntry[],
@@ -1310,13 +1315,30 @@ export function setPieceEntries(
     const yields = entrance?.tier === "mythic" && entrance.yielded !== true && (own.has(entrance.instanceId) || tookOver.has(entrance.defId));
     if (entrance?.tier === "mythic" && !yields && entrance.yielded !== true) tookOver.add(entrance.defId);
     const entry = yields ? { ...given, entrance: { ...entrance, yielded: true as const } } : given;
-    if (opts.reduced || held >= SET_PIECES_PER_ACTION || entry.durationMs <= 0) return entry;
+    if (opts.reduced) return entry;
+    // R7053000: the game is over and no clock runs, so a win piece holds as a beat of its own.
+    if (entry.type === "gameOver") return ownBeat(entry, claimOf(entry), opts);
+    if (held >= SET_PIECES_PER_ACTION || entry.durationMs <= 0) return entry;
     const claim = claimOf(entry);
+    if (claim?.ownBeat === true) return entry;
     const holdMs = claim === null ? 0 : setPieceHoldMs(claim.holdMs, opts.bigMoments, opts.speed, claim.shortHoldMs);
     if (claim === null || holdMs <= 0) return entry;
     held += 1;
     return { ...entry, setPiece: { key: claim.key, holdMs }, durationMs: entry.durationMs + holdMs };
   });
+}
+
+/**
+ * R7053000: a `gameOver` entry a win piece claims (`ownBeat`), held for its beat (Big moments and the
+ * speed set it, as every set piece's) and then its landing, `tailMs` at the speed; any other claim, and a
+ * hold of nothing (Big moments "off"), leaves it as it was.
+ */
+function ownBeat(entry: AnimationEntry, claim: SetPieceClaim | null, opts: { bigMoments: FxBigMoments; speed: number }): AnimationEntry {
+  if (claim?.ownBeat !== true) return entry;
+  const holdMs = setPieceHoldMs(claim.holdMs, opts.bigMoments, opts.speed, claim.shortHoldMs);
+  if (holdMs <= 0) return entry;
+  const landMs = scaleForSpeed(claim.tailMs ?? 0, opts.speed);
+  return { ...entry, setPiece: { key: claim.key, holdMs }, durationMs: entry.durationMs + holdMs + landMs };
 }
 
 const isTrapType = (type: CardType): boolean => type === "Trap" || type === "Field Trap";

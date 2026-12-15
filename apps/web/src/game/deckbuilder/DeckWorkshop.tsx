@@ -22,8 +22,9 @@ import { upTo } from "../../breakpoints.ts";
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import type { DecksResponse } from "../../net/api.ts";
 import { navigate, paths, practiceDeckPath, useSearch, wantsNewDeck } from "../../net/navigate.ts";
+import type { Loaded } from "../../patches/context.tsx";
 import { fullLoadPage } from "../../net/update.ts";
-import { deckChanges, type NewestChanges } from "../../patches/deckChanges.ts";
+import type { NewestChanges } from "../../patches/deckChanges.ts";
 import { useShortcutHints } from "../../shortcuts/Kbd.tsx";
 import { ariaKeyshortcuts, SHORTCUTS, shortcutTitle } from "../../shortcuts/shortcuts.ts";
 import { useUndoHold } from "../../undo/hold.ts";
@@ -32,7 +33,7 @@ import DeckCosmeticsPicker from "./DeckCosmeticsPicker.tsx";
 import DeckEditor from "./DeckEditor.tsx";
 // R2100000: the kept versions' popover, under another name than #2099's undo history (history.ts).
 import DeckHistoryPopover from "./DeckHistory.tsx";
-import DeckPatchBadge, { useNewestChanges } from "./DeckPatchBadge.tsx";
+import { DeckPatchSlot, useNewestChanges } from "./DeckPatchBadge.tsx";
 import { emptyHistory, historyKey, inTextField, recorded, redone, sealed, undone, type DeckHistory, type DeckPatch } from "./history.ts";
 import { DECK_SIZE } from "./deckSize.ts";
 import type { PoolFilter, PoolSort } from "./filters.ts";
@@ -169,7 +170,7 @@ function SyncStatusLine({ status }: { status: SyncStatus }): ReactElement {
 }
 
 /**
- * #7340: the server's catalog moved past this workshop's build. Saves stop here — the store sends
+ * #7340, R7340000: the server's catalog moved past this workshop's build. Saves stop here — the store sends
  * nothing and schedules no retry — and the banner offers the way forward: a full load, which reads
  * the fresh catalog and re-validates the edits the mirror kept. Removed-by-the-patch cards cannot be
  * re-saved, so the banner promises kept edits, never that all will land.
@@ -199,8 +200,8 @@ type RailProps = {
   onNewDeck: () => void;
   onDuplicateDeck: (deck: DeckItem) => void;
   onNewTrio: () => void;
-  /** R2097000: the newest patch's changes while it is the catalog shown, else null. */
-  patch: NewestChanges | null;
+  /** R2097000: the newest patch's changes while it is the catalog shown, else ready with null; loading or failed with its retry. */
+  patch: Loaded<NewestChanges | null>;
 };
 
 function Rail(props: RailProps): ReactElement {
@@ -359,7 +360,7 @@ type DeckRowProps = {
   unsynced: boolean;
   atCap: boolean;
   reasonId: string | undefined;
-  patch: NewestChanges | null;
+  patch: Loaded<NewestChanges | null>;
   onOpen: () => void;
   onDuplicate: () => void;
 };
@@ -414,7 +415,7 @@ function DeckRow({ deck, catalog, collection, nameLength, current, unsynced, atC
         aria-describedby={reasonId}
         onClick={onDuplicate}
       />
-      {patch === null ? null : <DeckPatchBadge deckId={deck.id} cards={deckChanges(deck, patch)} version={patch.version} />}
+      <DeckPatchSlot deck={deck} patch={patch} />
     </li>
   );
 }
