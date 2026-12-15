@@ -49779,14 +49779,10 @@
     "what": "spot-check #7598 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-15T23:40:13Z",
+    "at": "2026-12-15T23:50:33Z",
     "notes": [
-      "delivered review #7604 on claude-8 (run 49674507546): approved",
-      "delivered review #7587 on claude-4 (run 49673372806): approved",
-      "started build #7579 on claude-8 (run 49676605786)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` 5-hour usage is 51%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-16T01:30:00Z; it can start a build or a plan again in 45m; `claude-8` is busy; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7583 behind #7593 (`crates/tools/src/duos_fuzz.rs`), until 17:59 at most; #7584 behind #7579 (being built now) and #7587 (`crates/tools/tests/acceptance.rs`, `crates/cards/src/scripts/meditative/c087_tatches_the_totem.rs`), until 18:14 at most; #7585 behind #7586 (being built now) (`crates/ai/src/decide.rs`), until 18:21 at most",
-      "pruned 3 plan file(s) older than 7 days",
-      "#7606: typed it Task"
+      "delivered plan #7599 on claude-6 (run 49673473358): planned",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` 5-hour usage is 51%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-16T01:30:00Z; it can start a build or a plan again in 36m; `claude-8` is busy; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7583 behind #7593, #7600 (being built now) and #7606 (being built now) (`crates/tools/src/duos_fuzz.rs`, `crates/engine/src/testkit/invariants.rs`, `crates/tools/src/fuzz.rs`), until 17:59 at most; #7584 behind #7579 (being built now), #7587 and #7600 (being built now) (`crates/tools/tests/acceptance.rs`, `crates/cards/src/scripts/meditative/c087_tatches_the_totem.rs`, `crates/engine/src/testkit/invariants.rs` and 1 more), until 18:14 at most; #7585 behind #7586 (being built now) (`crates/ai/src/decide.rs`), until 18:21 at most; #7599 behind #7586 (being built now), #7600 (being built now) and #7605 (being built now) (`crates/ai/README.md`, `crates/engine/src/play_steps.rs`, `crates/engine/src/view_for.rs` and 4 more), until 19:53 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -50490,7 +50486,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-15T23:40:13Z",
+  "loop_tick": "2026-12-15T23:50:33Z",
   "machine_disk": {
     "issue": null,
     "reading": {
