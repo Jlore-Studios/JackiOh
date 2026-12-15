@@ -121,7 +121,7 @@
   width: 60%;
 }
 
-/* R7360000: a control's, one pill a hit target high and as wide as its word, which it holds unseen; no mark,
+/* R7482000: a control's, one pill a hit target high and as wide as its word, which it holds unseen; no mark,
    which would crowd a pill. The bar it stands in gives it its control's padding and type (top-bar.css). */
 .skeleton[data-variant="control"] {
   flex: none;

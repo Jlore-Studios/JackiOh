@@ -131,7 +131,7 @@ describe("R2115000 the skeleton", () => {
     expect(flat(join(here, "..", "auth", "tavern.css"))).toContain(".tavern.shell-panel .skeleton__blocks::before { content: none; }");
   });
 
-  it("R7360000 a control's skeleton is one pill a hit target high, holding its word unseen to take the control's width, with no mark", () => {
+  it("R7482000 a control's skeleton is one pill a hit target high, holding its word unseen to take the control's width, with no mark", () => {
     render(<Skeleton variant="control" word="Account" label={LABEL} testId={TEST_ID} />);
     const root = rootOf(screen.getByTestId(TEST_ID));
     const pill = root.querySelector(".skeleton__block.skeleton__control");

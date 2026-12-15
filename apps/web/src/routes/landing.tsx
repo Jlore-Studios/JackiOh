@@ -285,7 +285,7 @@ function useSlowLoading(account: Account): boolean {
 function Corner({ account }: { account: Account }): ReactElement {
   const slow = useSlowLoading(account);
   if (account.kind === "loading" && !slow) {
-    // R7360000
+    // R7482000
     return <Skeleton variant="control" word={t("Account")} label={t("Checking your account…")} testId={landingTestid.accountLoading} />;
   }
   // A slow or failed read with a local session still offers Account.

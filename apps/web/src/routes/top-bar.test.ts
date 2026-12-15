@@ -194,7 +194,7 @@ describe("R7362000 the bar on a 320 px phone", () => {
     expect(block(css, `.top-bar-button__glyph,\n${BAR} .top-bar-button__glyph`)).toContain("display: none;");
   });
 
-  it("R7360000 a control's skeleton in the bar is named in the text pill's rules, its type's and the 360 px circle's, so it holds Account's size", () => {
+  it("R7482000 a control's skeleton in the bar is named in the text pill's rules, its type's and the 360 px circle's, so it holds Account's size", () => {
     const css = sheet("routes/top-bar.css");
     const text = block(css, `${BAR} .skeleton__control,\n${BAR} .top-bar-button--text`);
     expect(text).toContain("padding: 0 18px;");

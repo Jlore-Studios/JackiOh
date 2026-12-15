@@ -45,7 +45,7 @@ export type SkeletonProps = {
   variant: SkeletonVariant;
   /** The status line's testid: the one the panel's loading line had. */
   testId?: string;
-  /** R7360000: a `control`'s own word, drawn unseen so its pill takes the control's width. */
+  /** R7482000: a `control`'s own word, drawn unseen so its pill takes the control's width. */
   word?: string;
 };
 

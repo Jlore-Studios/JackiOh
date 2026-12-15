@@ -280,7 +280,7 @@ describe("B37 the corner slot", () => {
     expect(screen.queryByTestId(devButtonTestid.button)).toBeNull();
   });
 
-  it("R7360000 while /api/auth/me is unanswered the slot holds Account's skeleton, its words a status line, until the slow notice offers Account", async () => {
+  it("R7482000 while /api/auth/me is unanswered the slot holds Account's skeleton, its words a status line, until the slow notice offers Account", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     signIn();
     serve("hang");
@@ -307,7 +307,7 @@ describe("B37 the corner slot", () => {
     expect(screen.queryByTestId(landingTestid.accountLoading)).toBeNull();
   });
 
-  it("R7360000 the answer puts Account where its skeleton stood, first in the corner", async () => {
+  it("R7482000 the answer puts Account where its skeleton stood, first in the corner", async () => {
     signIn();
     render(<LandingRoute />);
     const corner = landing().querySelector(".landing-corner");
