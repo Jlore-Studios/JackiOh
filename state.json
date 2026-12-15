@@ -52567,7 +52567,8 @@
     "7554": {
       "owner": "muse-2",
       "owner_since": "2026-12-15T18:55:29Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -79036,13 +79037,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T23:07:45Z",
-        "number": 4644,
-        "title": "Patch: every condition hook is held to what its controller may see",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T23:07:53Z",
         "number": 4641,
         "title": "Patch: a static check that every game-playing e2e spec sets its seed",
@@ -80432,6 +80426,13 @@
         "at": "2026-12-15T18:54:39Z",
         "number": 7553,
         "title": "Patch: the lobby's loading wait draws a skeleton like every other wait",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T18:55:39Z",
+        "number": 7554,
+        "title": "Patch: an error frame answers only the send whose nonce it names, in both match clients",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
