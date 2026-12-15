@@ -1229,14 +1229,16 @@ mpsc channel. Time: `tokio::time::pause()` and `advance()` replace the TS manual
 ## 13. Golden traces
 
 > **Historical (#2578).** The 240 games below, the oracle of the TypeScript → Rust port, are retired, and `golden bless` with them. The
-> format lives on: `golden record --seeds A..B [--force ids] [--core] --out <path>` (`--core` deals the decks from Core cards alone) writes §13.3's lines from the build it runs on, and
+> format lives on: `golden record --seeds A..B [--force ids] [--core] [--start run|dealt|last-boards|glitch-boards] [--format id] --out <path>` (`--core` deals the decks from Core cards alone; `--start` and `--format` set every game up as §10.7's gate does, from its own seed streams, #7332) writes §13.3's lines from the build it runs on, and
 > `golden check --file <path>` replays them with §13.2's hashes on any build; `golden check` alone folds the hotseat fixture to
-> `HOTSEAT_HASH` (now `ceea0935`), one pinned co-op record to `DUOS_HASH` and one pinned handicapped record
-> (`tests/fixtures/handicap-golden.json`, §13.1's seed 224 dealt with `--core`) to `HANDICAP_HASH`, the state hash its last step ends on
-> (`crates/tools/src/golden.rs`). Its record replays identically with every random pool rotated, since a pool that names no set draws from every set (R380)
-> and Core decks alone would not hold it still; a unit test folds all three fixtures with every pool rotated (#7130).
+> `HOTSEAT_HASH` (now `ceea0935`), one pinned co-op record to `DUOS_HASH`, one pinned handicapped record
+> (`tests/fixtures/handicap-golden.json`, §13.1's seed 224 dealt with `--core`) to `HANDICAP_HASH` and one pinned dungeon-fight record
+> (`tests/fixtures/runstart-golden.json`, seed 58 dealt with `--start run --core`) to `RUN_START_HASH`, the state hash its last step ends on
+> (`crates/tools/src/golden.rs`). Each record replays identically with every random pool rotated, since a pool that names no set draws from every set (R380)
+> and Core decks alone would not hold it still; a unit test folds all four fixtures with every pool rotated (#7130).
 > A change to a handicapped game's fold moves `HANDICAP_HASH` and regenerates the record
-> (`golden record --seeds 224..224 --core --out crates/tools/tests/fixtures/handicap-golden.json`) with the ruling that moved it. The co-op
+> (`golden record --seeds 224..224 --core --out crates/tools/tests/fixtures/handicap-golden.json`) with the ruling that moved it, and the dungeon-fight record's
+> (`golden record --seeds 58..58 --start run --core --out crates/tools/tests/fixtures/runstart-golden.json`) likewise. The co-op
 > record is regenerated the same way, from its pinned setup (`golden record --duos --out crates/tools/tests/fixtures/duos-golden.json`), and a test holds the file to what the command writes.
 
 The oracle the rewrite is held to, recorded from the TypeScript engine **before** any Rust runs

@@ -688,6 +688,7 @@ fn describe_card(id: &str) -> String {
 }
 
 /// Seeded deck draw (§9.3): one shuffle of the pool, distinct cards (§2.6 L3).
+#[cfg(test)]
 pub fn decks_for_seed(seed: u32) -> (Vec<String>, Vec<String>) {
     decks_for_seed_from(seed, &FUZZ_POOL)
 }
@@ -1579,10 +1580,13 @@ pub(crate) fn actor_of(state: &GameState, order: &mut Rng) -> PlayerId {
     }
 }
 
+/// The pools a game's decks are dealt from: the plain (and Run) start's, then the handicapped wave's.
+pub(crate) type DealPools<'a> = (&'a [String], &'a [String]);
+
 /// What one game is played as: the seed naming its streams, the handicapped seat (`handicap_for_seed`) in
 /// the handicapped wave, and its start (`StartKind`). Both waves share one loop.
 #[derive(Clone, Copy, Debug)]
-struct GameSetup {
+pub(crate) struct GameSetup {
     seed: u32,
     rotation: Option<SeedHandicap>,
     start: StartKind,
@@ -1668,13 +1672,35 @@ impl GameSetup {
         GameSetup { format, ..self }
     }
 
-    /// R6369000: what the decks are dealt from: `FUZZ_POOL`, or its cards of the format's sets, same order.
-    fn deck_pool(&self) -> Vec<String> {
-        let Some(format) = self.format else {
-            return FUZZ_POOL.clone();
+    /// `golden record`'s game for `seed` (the handicapped wave's when `handicapped`), its start and format given,
+    /// not drawn, and no endings channel (#7332).
+    pub(crate) fn pinned(
+        seed: u32,
+        handicapped: bool,
+        start: StartKind,
+        format: Option<Format>,
+    ) -> GameSetup {
+        let base = if handicapped {
+            GameSetup {
+                rotation: Some(handicap_for_seed(seed)),
+                ..GameSetup::plain(seed)
+            }
+        } else {
+            GameSetup::plain(seed)
         };
-        FUZZ_POOL
-            .iter()
+        GameSetup {
+            start,
+            format,
+            ..base
+        }
+    }
+
+    /// R6369000: what the decks are dealt from: `pool`, or its cards of the format's sets, same order.
+    fn deck_pool_from(&self, pool: &[String]) -> Vec<String> {
+        let Some(format) = self.format else {
+            return pool.to_vec();
+        };
+        pool.iter()
             .filter(|id| CATALOG.get(id.as_str()).is_some_and(|def| format.holds(def.set)))
             .cloned()
             .collect()
@@ -1706,24 +1732,32 @@ impl GameSetup {
     /// `RUN_START_DECK_MIN` to `RUN_START_DECK_MAX` cards from the `run-start-decks-` stream, at least
     /// `forced` long so forced cards (put first) stay whole.
     fn decks(&self, forced: usize) -> (Vec<String>, Vec<String>) {
+        self.decks_from(forced, (&FUZZ_POOL, &HANDICAP_POOL))
+    }
+
+    /// `decks` dealt from `pools` (the plain and Run pool, the handicapped wave's), as the golden traces deal
+    /// from the shipped sets alone (R1420, §13.1).
+    pub(crate) fn decks_from(&self, forced: usize, pools: DealPools) -> (Vec<String>, Vec<String>) {
+        let (fuzz_pool, handicap_pool) = pools;
         if self.start == StartKind::Run {
             let mut rng = Rng::new(&self.stream("run-start-decks-"), 0);
             let first = run_deck_size(&mut rng, forced);
             let second = run_deck_size(&mut rng, forced);
-            let mut shuffled = rng.shuffle(self.deck_pool().as_slice()).into_iter();
+            let mut shuffled = rng.shuffle(self.deck_pool_from(fuzz_pool).as_slice()).into_iter();
             let p1 = deal_deck(&mut shuffled, first);
             return (p1, deal_deck(&mut shuffled, second));
         }
         match self.rotation {
-            Some(SeedHandicap { seat, handicap, .. }) => handicap_decks_for_seed(self.seed, seat, &handicap),
-            None if self.format.is_some() => decks_for_seed_from(self.seed, &self.deck_pool()),
-            None => decks_for_seed(self.seed),
+            Some(SeedHandicap { seat, handicap, .. }) => {
+                handicap_decks_for_seed_from(self.seed, seat, &handicap, handicap_pool)
+            }
+            None => decks_for_seed_from(self.seed, &self.deck_pool_from(fuzz_pool)),
         }
     }
 
     /// What `create_game` takes: the stream, `decks`, handicaps and the start's inputs (from
     /// `start-inputs-`). Equal on every call, so the fold and checkpoint rebuild the game from `fold_args`.
-    fn create_options(&self, decks: (Vec<String>, Vec<String>)) -> CreateGameOptions {
+    pub(crate) fn create_options(&self, decks: (Vec<String>, Vec<String>)) -> CreateGameOptions {
         let mut options = CreateGameOptions {
             seed: self.stream(""),
             decks,
@@ -4484,6 +4518,7 @@ pub fn handicap_for_seed(seed: u32) -> SeedHandicap {
     }
 }
 
+#[cfg(test)]
 pub(crate) fn handicap_decks_for_seed(
     seed: u32,
     seat: PlayerId,
