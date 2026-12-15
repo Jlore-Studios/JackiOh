@@ -76109,7 +76109,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7483": {
+        "at": "2026-12-15T10:39:08Z",
+        "why": "Confirmed on main: crates/tools/tests/golden.rs:247 hard-codes the duos hash while :12 imports HOTSEAT_HASH, and the handicap hash/seed repeat at golden.rs:257-258 and replay_check.rs:28, so sharing via testkit DUOS_HASH and a #[path] module follows export_card_text.rs:13."
+      }
+    },
     "auto_approved": [
       "2026-12-14T10:07:51Z",
       "2026-12-14T10:07:51Z",
