@@ -44983,13 +44983,24 @@
       "taken_asks": [],
       "verdict_rounds": 3,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "muse",
         "built_by": "muse-4",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-1",
+            "run": "49442352828",
+            "tier": "medium"
+          }
+        ],
         "sha": "96874686f4ccce6f2d981c3343f3af6fc10fc0cc",
-        "tiers": {}
+        "tiers": {
+          "claude": "medium"
+        }
       }
     },
     "7355": {
