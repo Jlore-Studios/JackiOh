@@ -2775,7 +2775,7 @@ fn resolve_echo_repeats(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
             if paused(sink) {
                 return;
             }
-            if still_resolving(sink.state, run).is_none() || sink.state.result.is_some() {
+            if still_resolving(sink.state, run).is_none() {
                 drop_echo_repeats(sink.state, &run.instance_id);
                 return;
             }

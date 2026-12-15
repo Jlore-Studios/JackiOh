@@ -1049,32 +1049,27 @@ mod r3556001_spells_gain_echo {
     }
 }
 
-mod r216_no_echo_repeat_after_the_game_is_over {
+mod r216_nothing_resolves_once_the_game_is_over {
     use super::*;
+    use jackioh_engine::prompts::{HookResumableOptions, run_hook_resumable};
 
     #[test]
-    fn r216_a_repeat_owed_when_the_first_resolution_ends_the_game_never_resolves() {
-        let mut state = playing("echo-game-over");
-        pending_echo(&mut state, P1, 2);
-        state.players.p2.hero.health = 2;
+    fn r216_a_cry_asked_to_resolve_after_the_game_ended_runs_nothing() {
+        let mut state = playing("r216-after-game-over");
         let card = hand_card(&mut state, &pinger().id, P1);
-        let played = act_result(
-            &state,
-            json!({ "type": "play", "instanceId": card.id, "playerId": "p1" }),
+        state.result = Some(GameResult {
+            winner: Winner::P1,
+            reason: GameOverReason::HeroDeath,
+        });
+        let mut bench = Bench::new(&state);
+        let ran = run_hook_resumable(
+            &mut bench.sink(&mut state),
+            &card,
+            "cry",
+            HookResumableOptions::default(),
         );
-        assert_eq!(played.error, None);
-        assert!(played.state.result.is_some(), "the first hit ends the game");
-        assert_eq!(
-            played.state.players.p2.hero.health, 0,
-            "no repeat hits after the end"
-        );
-        let over = played
-            .events
-            .iter()
-            .position(|event| matches!(event, GameEvent::GameOver { .. }))
-            .expect("a gameOver event");
-        let after: Vec<&GameEvent> = played.events[over + 1..].iter().collect();
-        assert!(after.is_empty(), "nothing after gameOver: {after:?}");
-        assert_eq!(echo_queue(&played.state), Vec::<EchoItem>::new());
+        assert!(ran, "nothing is left owed");
+        assert_eq!(bench.events, Vec::<GameEvent>::new(), "no hookResolving, no hit");
+        assert_eq!(state.players.p2.hero.health, HERO_HEALTH);
     }
 }
