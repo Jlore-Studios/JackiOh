@@ -80799,15 +80799,6 @@
         "rejudge": [],
         "run_id": "49565947211",
         "taken_asks": []
-      },
-      "2": {
-        "area": "client",
-        "count": 4,
-        "last_run": "2026-12-15T14:33:41Z",
-        "provider": "muse-4",
-        "rejudge": [],
-        "run_id": "49564387163",
-        "taken_asks": []
       }
     },
     "survey_on_at": "2026-12-15T14:41:02Z",
