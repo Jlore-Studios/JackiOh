@@ -49534,7 +49534,8 @@
     "7471": {
       "owner": "muse-4",
       "owner_since": "2026-12-15T08:30:33Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7472": {
       "owner": "muse-4",
@@ -75999,13 +76000,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-19T12:18:28Z",
-        "number": 1283,
-        "title": "Patch: the AI's lethal holds against every trap a face-down card could be, not three guesses",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-19T05:36:39Z",
         "number": 1268,
         "title": "Patch: a friend's challenge shows its time left, and the challenger is told when it was declined or lapsed",
@@ -77397,6 +77391,13 @@
         "at": "2026-12-15T08:30:45Z",
         "number": 7470,
         "title": "Patch: the AI prices the traps its own plays reveal",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-15T08:30:53Z",
+        "number": 7471,
+        "title": "Patch: the AI prices a Field Spell's event triggers",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
