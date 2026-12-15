@@ -45588,6 +45588,13 @@
         "sha": "7c9b7359d81eb1842c9408002a182496c7dd187f",
         "tiers": {}
       }
+    },
+    "7387": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-14T23:46:20Z",
+      "issue": 7378,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
