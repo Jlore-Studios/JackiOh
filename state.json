@@ -45744,6 +45744,15 @@
       "failures": 0,
       "feedback_since": "2026-12-15T01:08:46Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-15T01:11:04Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-6",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- Bash: {\"command\": \"cd bot && python3 -m unittest tests.test_db_size 2>&1 | tail -5; date -u\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7386 && git diff --stat 66a88dda07cbab6ecb837e3fa6006e8986da0e47...HEAD -- bot | tail -2; python3 -m unittest discover -s bot/tests -t bot 2>&1 | tai\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Duos fuzz wave's failures carry the failing step's trace, as the 1v1 waves' do\", \"ci_local\": \"passed\"} --> I changed nothing. The `bot selftest` failure is a midnight flake in `bot/tests/test_db_size.py`, not something this branch broke. - **Cause:*\u2026"
+      },
       "interruptions": 0,
       "issue": 7331,
       "kind": "revise",
