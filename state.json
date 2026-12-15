@@ -51380,7 +51380,16 @@
       "failures": 0,
       "feedback_since": "2026-12-15T11:19:29Z",
       "issue": 7470,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "fdaa41f76f47c25f3c873fb9c2919330a1e413b6",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
