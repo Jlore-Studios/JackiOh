@@ -48133,10 +48133,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-4",
+        "built_by": "claude-3",
         "rejections": [],
         "reviews": [],
-        "sha": "cd63e7088fc169dd6f5b6f48ebd384e00222ab5a",
+        "sha": "1827e80af6f74a116efd25bc22c63e50365004d7",
         "tiers": {}
       }
     },
