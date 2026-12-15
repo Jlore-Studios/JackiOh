@@ -1,5 +1,4 @@
-//! Vainglorious Mechanic Break's options (B15, R5865312) on `vg-break-` fixtures: Armor that cannot be
-//! lowered, infinite luck, Discover from either exile, and a card from anywhere weighted to rare ones.
+//! VG Mechanic Break (B15, R5865312).
 
 use jackioh_engine::config::{ANYWHERE_RARE_WEIGHT, INFINITE_LUCK_ROLLS};
 use jackioh_engine::damage::hero_armor_of;
@@ -10,9 +9,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{Bench, both, setup_catalog};
 
-/// (0) 1/1 vanilla Unit: the running card.
 const BREAKER: &str = "vg-break-breaker";
-/// (0) 1/1 vanilla Unit.
 const PAWN: &str = "vg-break-pawn";
 /// A token no ordinary pool offers.
 const COG: &str = "vg-break-cog";
@@ -133,7 +130,7 @@ mod r5865312_mechanic_breaks_options {
 
     #[test]
     fn r5865312_discover_offers_cards_from_both_exiles() {
-        let mut s = board("vg-break-exile", json!([PAWN]), json!([COG]));
+        let mut s = board("vg-break-exile", json!([PAWN]), json!([BREAKER]));
         let mine = s.state().players[P1].exile[0].id.clone();
         let theirs = s.state().players[P2].exile[0].id.clone();
         run(

@@ -227,6 +227,9 @@ func command(name string, args []string, cwd string, env map[string]string, limi
 		for _, dir := range filepath.SplitList(path) {
 			if found := filepath.Join(dir, name); dir != "" && isExecutable(found) {
 				cmd.Path = found
+				// exec.Command recorded its failed lookup on this process's PATH, and Start
+				// returns that error whatever Path says: drop it once the job's PATH found one.
+				cmd.Err = nil
 				break
 			}
 		}

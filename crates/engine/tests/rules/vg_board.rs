@@ -77,8 +77,8 @@ fn two_sided(seed: &str, p1_field: Value, p2_field: Value) -> Scenario {
     let mut s = scenario(json!({
         "seed": seed,
         "active": "p1",
-        "p1": { "field": p1_field, "hand": [WIDE, PAWN, BLADE], "library": [] },
-        "p2": { "field": p2_field, "hand": [], "library": [] },
+        "p1": { "field": p1_field, "hand": [WIDE, PAWN, BLADE], "library": [PAWN, PAWN, PAWN, PAWN] },
+        "p2": { "field": p2_field, "hand": [], "library": [PAWN, PAWN, PAWN, PAWN] },
     }));
     for player in [P1, P2] {
         s.state_mut().players[player].auto_end_turn = Some(false);

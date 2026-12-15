@@ -1,5 +1,4 @@
-//! Vainglorious recursion pieces (B7) on `vg-copy-` fixtures: playing a copy of the last Spell or Unit played
-//! at a price (R5865309), and filling the board with friendly Units that died this game (R5865310).
+//! VG copies and returning deaths (B7, R5865309, R5865310).
 
 use jackioh_engine::effects::{self, CastLastPlayedArgs, SummonFromDeathsArgs, last_played_copy_price};
 use jackioh_engine::recursion_log::{RecursionLog, deaths_this_game};
@@ -9,11 +8,8 @@ use jackioh_engine::zones::active_units_of;
 
 use crate::rules::fixtures::harness::{Bench, both, setup_catalog};
 
-/// (3) Spell: deal 1 damage to the enemy hero.
 const BOLT: &str = "vg-copy-bolt";
-/// (2) 3/3 vanilla Unit.
 const ORC: &str = "vg-copy-orc";
-/// (1) 1/1 vanilla Unit.
 const PAWN: &str = "vg-copy-pawn";
 
 const MANA: i32 = 10;

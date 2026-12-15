@@ -16,6 +16,8 @@ use super::radiant_stats::{CATALOG_NOTE, TABLE_HEADER};
 
 const AURA_FLAGS: &[&str] = &[
     "antiOneshot",
+    // R5865311: VG #80.6 Fusatron-3000's exile aura.
+    "exilesCostingAtMost",
     "heroArmor",
     "infiniteReserves",
     "giftedProgram",
@@ -47,6 +49,16 @@ const AURA_FLAGS: &[&str] = &[
     "revealsOpponentsHand",
     // R5235000: FvH #92's binary-digit counts, every card's.
     "log2Utility",
+    // R5865200 to R5865206: the Vainglorious Items' standing pieces.
+    "hitCapPercent",
+    "heroDamageCutPercent",
+    "heroHealthAura",
+    "heroImmuneToSpells",
+    "healBonusPercent",
+    // R5865211, R5865212, R5865217: Vainglorious #28, #42 and #61's.
+    "chainsEnemies",
+    "chainsAllies",
+    "firstAttackRider",
 ];
 
 const KEYWORD: &str = "a keyword or play-time rule, printed as one (§6)";
@@ -57,6 +69,7 @@ const ELSEWHERE: &str = "works off the field: a Spell's, a hand's or a deck's";
 
 const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("castOnDraw", KEYWORD),
+    ("castOnDiscard", KEYWORD),
     ("quickdraw", KEYWORD),
     ("tribute", KEYWORD),
     ("tributeWorth", KEYWORD),
@@ -94,6 +107,12 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("sweepAdjacent", OWN),
     ("attacksOnlyAcross", OWN),
     ("immuneToToxic", OWN),
+    // R3550001, R5865213, R5865214, R5865215, R5865218: Vainglorious #66, #67, #71 and #72's.
+    ("attacksPerTurn", OWN),
+    ("delaysAttackDamage", OWN),
+    ("chainsAttackDamage", OWN),
+    ("standsWide", OWN),
+    ("critsFreeze", OWN),
     // R5235000: FvH #100.1, #100.2's tribe immunity and #112.12's Radiant Toxic, each its own card's (#88
     // Cattail's `harmIgnoresTags`: a script kept for v0.7.0, R5382008).
     ("immuneToTag", OWN),
@@ -120,6 +139,10 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("flashbackWithoutCry", ELSEWHERE),
     // R5482005: FvH #112 Jilliax Deluxe's "X can be 0", read as it is played from a hand.
     ("xCanBeZero", KEYWORD),
+    // R5865207, R5865202: VG #4.1's line is its own; Lifespring's record serves its end of turn.
+    ("attackableOnlyBy", OWN),
+    ("readsDamageTurns", TRIGGER),
+    ("affectedBySpellDamage", OWN),
 ];
 
 /// Cards whose script sets a standing hook while no line starts "Aura:".
@@ -145,26 +168,12 @@ const PRINTED_UNSCRIPTED: &[(&str, &str)] = &[
     ("stinkyscapeplus-074", "Galaxia's line is a field trigger on plays (R3568000)"),
     ("stinkyscape-148", "the engine gives Alteran Reach's travel (R1847001)"),
     ("felinorsvshumans-037", "Old Grum's Aura is its own summoning sickness, Script.stays_sick (R5237004)"),
-    ("vainglorious-005", "R5865100: a held stub until slice VG-E scripts it"),
-    ("vainglorious-007", "R5865100: a held stub until slice VG-E scripts it"),
-    ("vainglorious-008", "R5865100: a held stub until slice VG-E scripts it"),
-    ("vainglorious-009", "R5865100: a held stub until slice VG-E scripts it"),
-    ("vainglorious-012", "R5865100: a held stub until slice VG-B scripts it"),
-    ("vainglorious-019", "R5865100: a held stub until slice VG-H scripts it"),
-    ("vainglorious-020", "R5865100: a held stub until slice VG-A scripts it"),
-    ("vainglorious-024", "R5865100: a held stub until slice VG-A scripts it"),
-    ("vainglorious-025", "R5865100: a held stub until slice VG-A scripts it"),
-    ("vainglorious-026", "R5865100: a held stub until slice VG-A scripts it"),
-    ("vainglorious-027", "R5865100: a held stub until slice VG-A scripts it"),
-    ("vainglorious-028", "R5865100: a held stub until slice VG-F scripts it"),
-    ("vainglorious-029", "R5865100: a held stub until slice VG-E scripts it"),
-    ("vainglorious-037", "R5865100: a held stub until slice VG-C scripts it"),
-    ("vainglorious-042", "R5865100: a held stub until slice VG-F scripts it"),
-    ("vainglorious-043", "R5865100: a held stub until slice VG-B scripts it"),
-    ("vainglorious-052", "R5865100: a held stub until slice VG-D scripts it"),
-    ("vainglorious-061", "R5865100: a held stub until slice VG-F scripts it"),
-    ("vainglorious-080-6", "R5865100: a held stub until slice VG-I scripts it"),
-    ("vainglorious-081-3", "R5865100: a held stub until slice VG-I scripts it"),
+    ("vainglorious-037", "R5865706: the designer labels its own conditional Indestructible an Aura"),
+    ("vainglorious-043", "Shiversteel freezes by a field trigger on attacks (R5865658)"),
+    (
+        "vainglorious-081-3",
+        "R5865961: its printed Aura, \"After you play a card, refresh this\", is a trigger",
+    ),
     ("vainglorious-092", "R5865100: a held stub until slice VG-E scripts it"),
 ];
 

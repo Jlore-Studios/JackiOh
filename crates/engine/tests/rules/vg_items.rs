@@ -165,8 +165,8 @@ fn board(seed: &str, p1_field: Value, p1_backrow: Value, p2_field: Value) -> Sce
     let mut s = scenario(json!({
         "seed": seed,
         "active": "p1",
-        "p1": { "field": atk(p1_field), "backrow": p1_backrow, "hand": [], "library": [] },
-        "p2": { "field": atk(p2_field), "hand": [], "library": [] },
+        "p1": { "field": atk(p1_field), "backrow": p1_backrow, "hand": [], "library": [WALL, WALL, WALL, WALL] },
+        "p2": { "field": atk(p2_field), "hand": [], "library": [WALL, WALL, WALL, WALL] },
     }));
     for player in [P1, P2] {
         s.state_mut().players[player].auto_end_turn = Some(false);

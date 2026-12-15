@@ -38,6 +38,12 @@ export type Side = "you" | "opponent";
 export const DISCOVER_OPTION_LIMIT = PROMPT_CARD_OPTION_LIMIT;
 
 /**
+ * R5865020, R5865551: the option a Heroic card's mode declaration offers alone at its dearer price, the engine's
+ * `heroic::MIGHTY` (a card script's option key, as every Choose one's is): the Mighty play.
+ */
+export const MIGHTY_OPTION = "mighty";
+
+/**
  * #492: a play's X offered as this many values or fewer is picked from cards in the middle of the
  * screen, as a short "Choose one" is; more values keep the X stepper.
  */

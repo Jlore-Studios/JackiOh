@@ -1,5 +1,4 @@
-//! R5865314 (VG #54 Viola, #54.1, #54.2): plays a card tracks on itself (`CardInstance.tracked_plays`), its
-//! newest `keep` kept, shown on its unit view; its script's trigger feeds them and its ability spends them.
+//! R5865314 (VG #54 Viola): plays a card tracks on itself (`CardInstance.tracked_plays`).
 
 use serde::{Deserialize, Serialize};
 

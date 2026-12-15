@@ -5249,14 +5249,24 @@ pub(crate) mod tests {
 
         #[test]
         fn a_planted_step_that_breaks_an_invariant_prints_its_events_in_the_trace() {
-            let drain = TriggerDef::new("fuzz-drainer-drain", &[GameEventType::TurnStarted], |_, _| {
+            // p1's own turn start, whose `manaChanged` I9 reads; at p2's only I17 sees it.
+            let drain = TriggerDef::new("fuzz-drainer-drain", &[GameEventType::TurnStarted], |_, event| {
+                if !matches!(
+                    event,
+                    GameEvent::TurnStarted {
+                        player: PlayerId::P1,
+                        ..
+                    }
+                ) {
+                    return Vec::new();
+                }
                 vec![Effect::new("fuzz-drain", |ctx| {
                     ctx.sink.state.players[PlayerId::P1].mana.current = -1;
                 })]
             });
             install_planted(
                 DRAINER,
-                "Can't attack\nAt the start of each turn: drain mana.",
+                "Can't attack\nAt the start of p1's turn: drain mana.",
                 drain,
             );
             let failure = (1..=PLANTED_SEEDS)
