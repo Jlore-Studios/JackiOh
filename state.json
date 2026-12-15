@@ -45829,18 +45829,19 @@
       "merge_owner": "muse-2",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-2",
+      "provider": "claude-4",
       "question": "",
       "queued_at": "2026-12-15T08:41:04Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "49500071742",
+      "run_id": "pending:cd8c053a-1797333455",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 970,
-      "started_at": "2026-12-15T08:42:41Z",
+      "started_at": "2026-12-15T11:18:27Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -50148,9 +50149,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-15T11:17:17Z",
+    "at": "2026-12-15T11:18:27Z",
     "url": "",
-    "what": "build #7486 on muse-1"
+    "what": "spot-check #7397 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-15T10:49:27Z",
@@ -76548,7 +76549,15 @@
         "n": 970,
         "pr": 7397,
         "queued_at": "2026-12-15T11:10:58Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:cd8c053a-1797333455",
         "sha": "758a9303895066664267f3c3bfd3d2f48ed426b4",
+        "started_at": "2026-12-15T11:18:27Z",
         "status": "queued",
         "title": "Patch: golden record and check learn the gate's non-plain starts",
         "tries": 0
