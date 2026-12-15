@@ -46009,24 +46009,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-4",
+        "built_by": "claude-6",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-6",
-            "run": "49434771658",
-            "tier": "medium"
-          }
-        ],
-        "sha": "bf9c2fa622a79631774374a7b17f5fc89160d9d1",
-        "tiers": {
-          "claude": "medium"
-        }
+        "reviews": [],
+        "sha": "39a9cd37c24129943d1e7d5ba4eb60aaf59baec2",
+        "tiers": {}
       }
     },
     "7398": {
