@@ -49493,6 +49493,13 @@
     "7606": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-15T23:45:03Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No hard line holds: tooling-only reader fix plus unit test in two files, not engine rules, AI, cross-crate design, migration, or big."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
