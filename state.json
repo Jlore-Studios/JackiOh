@@ -45652,15 +45652,6 @@
       "failures": 0,
       "feedback_since": "2026-12-15T08:00:52Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-15T08:56:46Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "",
-        "provider": "claude-1",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"sed -n 1,60p .bot-notes.md; grep -n \\\"DuosSeedOutcome\\\" crates/tools/src/duos_fuzz.rs | head -40\"}\n- Bash: {\"command\": \"sed -n 1090,1160p crates/tools/src/duos_fuzz.rs; sed -n 1255,1295p crates/tools/src/duos_fuzz.rs; sed -n 1570,1600p crates/tools/src/duos_fuzz.rs; git status --short\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/tools/src/duos_fuzz.rs'\\ns=open(p).read()\\na=\\\"\\\"\\\" played: IndexSet::new(),\\n })\\n })\\n .collect()\\\"\\\"\\\"\\nassert s.count(a)==1\\ns=s.replace(a,\\\"\\\"\\\" played: I\u2026\n- said: Clippy is clean. Next I'll run the duos tests.\n- Bash: {\"command\": \"cargo test -p jackioh-tools --features jackioh-engine/testkit --bin jackioh duos 2>&1 | tail -8; cargo test -p jackioh-tools --test fuzz_json 2>&1 | tail -5\", \"timeout\": 900000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Duos fuzz wave's failures carry the failing step's trace, as the 1v1 waves' do\"} --> The CI failure came from the merge of `main`. It added two places that build a `DuosSeedOutcome` for a stalled seed, and neither had this branch's new `at` field. C\u2026"
-      },
       "interruptions": 0,
       "issue": 7331,
       "kind": "review",
