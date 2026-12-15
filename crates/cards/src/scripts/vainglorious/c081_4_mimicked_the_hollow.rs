@@ -107,6 +107,12 @@ mod tests {
         let attacker = s.unit_at(P2, 1).id;
         s.attack(attacker.as_str(), "hero");
         assert_eq!(s.state().players.p1.hero.health, before, "radiant {radiant}: immune");
+        // Its controller's next turn begins: the immunity is over by the opponent's next attack.
+        s.end_turn();
+        s.end_turn();
+        let then = s.state().players.p1.hero.health;
+        s.attack(attacker.as_str(), "hero");
+        assert_eq!(s.state().players.p1.hero.health, then - 6, "radiant {radiant}: no longer immune");
     }
 
     fn mana(s: &Scenario) -> i32 {
@@ -134,6 +140,17 @@ mod tests {
         }
 
         #[test]
+        fn r5865962_when_its_controller_cannot_pay_the_copy_the_activate_is_not_offered() {
+            // (3) and (3) spend all 6: the copy's (1) cannot be paid.
+            let mut s = board(false, "vg-081-4-broke", 6);
+            s.play(THREE, json!({}));
+            s.play(ID, json!({}));
+            assert_eq!(mana(&s), 0);
+            let card = s.card(ID);
+            assert!(s.activations_of(card.id.as_str()).is_empty());
+        }
+
+        #[test]
         fn r5865962_with_nothing_played_the_activate_is_not_offered() {
             let mut s = board(false, "vg-081-4-none", 10);
             s.play(ID, json!({}));
@@ -148,6 +165,16 @@ mod tests {
         #[test]
         fn its_cry_makes_your_hero_immune_until_your_next_turn() {
             cry_makes_the_hero_immune(true);
+        }
+
+        #[test]
+        fn r5865962_with_no_mana_left_the_free_copy_is_still_offered() {
+            let mut s = board(true, "vg-081-4-rbroke", 6);
+            s.play(THREE, json!({}));
+            s.play(ID, json!({}));
+            assert_eq!(mana(&s), 0);
+            let card = s.card(ID);
+            assert!(!s.activations_of(card.id.as_str()).is_empty());
         }
 
         #[test]

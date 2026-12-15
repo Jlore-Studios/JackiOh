@@ -224,13 +224,20 @@ mod tests {
         play(&mut s, radiant, 3);
         let mine: Vec<CardInstance> = active_units_of(s.state(), P1).into_iter().cloned().collect();
         assert_eq!(mine.len() as i32, UNIT_ZONES);
-        let top = query_whole(&CatalogQueryArgs::default())
+        // The costliest five of the pool's Units, whichever ties at the cut were drawn.
+        let mut pool: Vec<i32> = query_whole(&CatalogQueryArgs::default())
             .into_iter()
             .filter(|def| def.type_ == CardType::Unit)
             .map(sort_cost)
-            .max()
-            .expect("units");
-        assert!(mine.iter().any(|card| sort_cost(def_of(Some(s.state()), &card.def_id)) == top));
+            .collect();
+        pool.sort_by_key(|cost| std::cmp::Reverse(*cost));
+        let defs: Vec<&CardDef> = mine.iter().map(|card| def_of(Some(s.state()), &card.def_id)).collect();
+        let mut costs: Vec<i32> = defs.iter().map(|def| sort_cost(def)).collect();
+        costs.sort_by_key(|cost| std::cmp::Reverse(*cost));
+        assert_eq!(costs, pool[..UNIT_ZONES as usize].to_vec(), "the costliest");
+        let distinct: IndexSet<&str> = defs.iter().map(|def| def.id.as_str()).collect();
+        assert_eq!(distinct.len(), defs.len(), "each a different Unit");
+        assert!(defs.iter().all(|def| !def.token), "no token");
     }
 
     mod base {
