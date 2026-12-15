@@ -50515,6 +50515,7 @@
       "run_id": "49585064312",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 990,
       "started_at": "2026-12-15T16:07:39Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -78472,9 +78473,33 @@
         "title": "Patch: replay-check's boundary pins the uncarried-catalog refusal",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "sonnet",
+          "provider": "claude-3",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "4aea33dc6aad435b92e54404aa5b8f56c18cbf79",
+        "issue": 7502,
+        "merged_at": "2026-12-15T16:46:34Z",
+        "n": 990,
+        "pr": 7505,
+        "queued_at": "2026-12-15T16:46:34Z",
+        "sha": "8c1bc8a6e97f7ec5f1084b7ca6d147d38e71dab0",
+        "status": "queued",
+        "title": "Patch: the drag ghost follows the pointer with translate, not left/top",
+        "tries": 0
       }
     ],
-    "count": 989
+    "count": 990
   },
   "statistics": {
     "at": "2026-12-15T16:36:25Z"
