@@ -240,7 +240,7 @@ mod tests {
             #[test]
             fn summons_each_unit_that_had_a_token_from_its_owners_graveyard_under_your_control_owner_unchanged_in_lane_order() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": NUKE, "radiant": true }, ANCHOR], "field": [plagued(VANILLA, 1)] },
+                    "p1": { "hand": [card_spec(NUKE, true), ANCHOR], "field": [plagued(VANILLA, 1)] },
                     "p2": { "hand": [ANCHOR], "field": [MENACE, plagued(MENACE, 2)] },
                 }));
                 let mine = s.card(VANILLA).id.clone();
@@ -263,7 +263,7 @@ mod tests {
             #[test]
             fn r1_r78_a_summoned_unit_returns_reset_and_fires_no_cry_a_duplicating_felinors_makes_no_copy_and_its_tokens_are_gone() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": NUKE, "radiant": true }, ANCHOR] },
+                    "p1": { "hand": [card_spec(NUKE, true), ANCHOR] },
                     "p2": { "hand": [ANCHOR], "field": [plagued(FELINORS, 1)] },
                 }));
 
@@ -276,7 +276,7 @@ mod tests {
             #[test]
             fn r64_r83_a_reborn_unit_the_check_already_put_back_is_not_summoned_again() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": NUKE, "radiant": true }, ANCHOR] },
+                    "p1": { "hand": [card_spec(NUKE, true), ANCHOR] },
                     "p2": { "hand": [ANCHOR], "field": [plagued(DEFENDER, 1)] },
                 }));
                 let defender = s.card(DEFENDER).id.clone();
@@ -291,7 +291,7 @@ mod tests {
             #[test]
             fn r11_a_token_that_had_a_token_is_gone_not_summoned() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": NUKE, "radiant": true }, ANCHOR] },
+                    "p1": { "hand": [card_spec(NUKE, true), ANCHOR] },
                     "p2": { "hand": [ANCHOR], "field": [plagued(RUSH_TOKEN, 2)] },
                 }));
                 let token = s.unit(PlayerId::P2, 1).expect("a token").id.clone();
@@ -306,7 +306,7 @@ mod tests {
             #[test]
             fn an_indestructible_survivor_with_tokens_stays_where_it_is_with_its_controller() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": NUKE, "radiant": true }, ANCHOR] },
+                    "p1": { "hand": [card_spec(NUKE, true), ANCHOR] },
                     "p2": { "hand": [ANCHOR], "field": [plagued(STATE, 1)] },
                 }));
 
@@ -319,7 +319,7 @@ mod tests {
             #[test]
             fn r13_only_the_piles_top_was_hit_the_stack_top_that_had_a_token_is_summoned_and_the_card_beneath_stays_with_its_owner() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": NUKE, "radiant": true }, ANCHOR] },
+                    "p1": { "hand": [card_spec(NUKE, true), ANCHOR] },
                     "p2": {
                         "hand": [ANCHOR],
                         "field": [plagued(BIG_FELINOR, 2), { "def": FIENDER, "stack": true, "counters": { "plague": 1 } }],
@@ -336,7 +336,7 @@ mod tests {
             #[test]
             fn a_full_board_leaves_the_rest_in_the_graveyard() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": NUKE, "radiant": true }, ANCHOR], "field": [STATE, STATE, STATE, STATE] },
+                    "p1": { "hand": [card_spec(NUKE, true), ANCHOR], "field": [STATE, STATE, STATE, STATE] },
                     "p2": { "hand": [ANCHOR], "field": [plagued(VANILLA, 1), plagued(MENACE, 1)] },
                 }));
 
@@ -355,7 +355,7 @@ mod tests {
                 // Voidwalker's Aura exiles what would go to a graveyard; an Indestructible one survives
                 // (R46), so the plagued Vanilla beside it is exiled (R4207000).
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": NUKE, "radiant": true }, ANCHOR] },
+                    "p1": { "hand": [card_spec(NUKE, true), ANCHOR] },
                     "p2": { "hand": [ANCHOR], "field": [plagued(VANILLA, 1), VOIDWALKER] },
                 }));
                 let voidwalker = s.card(VOIDWALKER).id.clone();
@@ -375,7 +375,7 @@ mod tests {
             #[test]
             fn r398_r463_a_voidwalker_the_nuke_kills_leaves_with_the_others_and_exiles_none_the_unit_is_summoned() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": NUKE, "radiant": true }, ANCHOR] },
+                    "p1": { "hand": [card_spec(NUKE, true), ANCHOR] },
                     "p2": { "hand": [ANCHOR], "field": [plagued(VANILLA, 1), VOIDWALKER] },
                 }));
 

@@ -62,8 +62,8 @@ mod tests {
         weapon_board(
             seed,
             json!({
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
-                "library": [{ "def": ID, "radiant": radiant }, FILLER, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
+                "library": [card_spec(ID, radiant), FILLER, FILLER],
                 "field": [{ "def": VANILLA, "lane": 2 }],
                 "health": health,
                 "armor": armor,

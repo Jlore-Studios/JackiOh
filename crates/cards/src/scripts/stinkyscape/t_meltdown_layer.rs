@@ -39,7 +39,7 @@ mod tests {
 
     fn alone(radiant: bool) -> (Scenario, String) {
         let s = scenario(json!({
-            "p1": { "hand": [FILLER], "field": [{ "def": MELTDOWN, "radiant": radiant }], "library": filler(6) },
+            "p1": { "hand": [FILLER], "field": [card_spec(MELTDOWN, radiant)], "library": filler(6) },
             "p2": { "hand": [FILLER], "library": filler(6) },
         }));
         let id = s.unit(P1, 1).expect("the Meltdown Layer").id;

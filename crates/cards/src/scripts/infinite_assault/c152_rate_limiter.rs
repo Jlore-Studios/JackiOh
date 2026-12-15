@@ -41,7 +41,7 @@ mod tests {
             "seed": "rate-limiter",
             "active": "p2",
             "p1": {
-                "field": [{ "def": LIMITER, "radiant": radiant }],
+                "field": [card_spec(LIMITER, radiant)],
                 "hand": [FILLER],
                 "library": filler(6),
             },
@@ -151,7 +151,7 @@ mod tests {
                 "seed": seed,
                 "active": "p2",
                 "p1": {
-                    "field": [{ "def": LIMITER, "radiant": true }],
+                    "field": [card_spec(LIMITER, true)],
                     "hand": [FILLER],
                     "library": filler(6),
                 },

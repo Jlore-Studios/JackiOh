@@ -81,7 +81,7 @@ mod tests {
         #[test]
         fn adds_all_three_radiant() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": MAGIC, "radiant": true }, FILLER] },
+                "p1": { "hand": [card_spec(MAGIC, true), FILLER] },
                 "p2": { "hand": [FILLER] },
             }));
 

@@ -35,7 +35,7 @@ mod tests {
 
     fn played(radiant: bool, backrow: Value) -> Scenario {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "backrow": backrow },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "backrow": backrow },
             "p2": { "hand": [FILLER] },
         }));
         s.play(ID, json!({}));

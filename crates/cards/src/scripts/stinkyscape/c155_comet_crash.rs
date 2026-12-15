@@ -35,8 +35,8 @@ mod tests {
 
     fn crash(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -85,7 +85,7 @@ mod tests {
     fn destroyed_sooner_it_gains_too() {
         let mut s = scenario(json!({
             "p1": { "hand": [NETHER, FILLER], "library": filler(4), "backrow": [ID] },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.play(NETHER, json!({}));
         s.expect_in_zone(ID, "graveyard");
@@ -97,7 +97,7 @@ mod tests {
     fn resources_reads_through_param() {
         let mut s = scenario(json!({
             "p1": { "hand": [NETHER, FILLER], "library": filler(4), "backrow": [ID] },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         set_param(s.card_mut(ID), "resources", 5);
         s.play(NETHER, json!({}));

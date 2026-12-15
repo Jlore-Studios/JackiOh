@@ -51,7 +51,7 @@ mod tests {
 
     fn recompiled(radiant: bool, unit: Value, seed: &str) -> (Scenario, CardInstance) {
         let mut s = scenario(
-            json!({ "seed": seed, "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "field": [unit] } }),
+            json!({ "seed": seed, "p1": { "hand": [card_spec(ID, radiant), FILLER], "field": [unit] } }),
         );
         let before = s.unit_at(P1, 1);
         s.play(ID, pick::targets(pick::instance(&before)));
@@ -87,7 +87,7 @@ mod tests {
 
         #[test]
         fn r4577006_the_new_unit_keeps_the_radiant_face() {
-            let (_, after) = recompiled(false, json!({ "def": SEED_DRONE, "radiant": true }), "recompile");
+            let (_, after) = recompiled(false, json!(card_spec(SEED_DRONE, true)), "recompile");
             assert_ne!(after.def_id, SEED_DRONE);
             assert!(after.radiant);
         }

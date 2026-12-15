@@ -80,7 +80,7 @@ mod tests {
                     "hand": [HIT_JOB, ANCHOR],
                     "mana": 10,
                     "health": 29,
-                    "field": [{ "def": NANOBOTS, "radiant": true }],
+                    "field": [card_spec(NANOBOTS, true)],
                     "library": filler(4),
                 },
                 "p2": { "hand": [ANCHOR], "library": filler(4) },

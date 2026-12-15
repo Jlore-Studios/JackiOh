@@ -99,7 +99,7 @@ mod tests {
     fn wildar_at(cursor: u32, radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": "wildar",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, ANCHOR], "library": filler(4), "mana": 10 },
+            "p1": { "hand": [card_spec(ID, radiant), ANCHOR], "library": filler(4), "mana": 10 },
             "p2": { "hand": [ANCHOR], "library": filler(4) },
         }));
         s.state_mut().rng_cursor = cursor;

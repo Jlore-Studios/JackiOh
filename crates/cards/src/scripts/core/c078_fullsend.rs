@@ -113,7 +113,7 @@ mod tests {
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
-                "hand": [{ "def": FULLSEND, "radiant": radiant }, COST_0, COST_3, COST_4, X_CARD],
+                "hand": [card_spec(FULLSEND, radiant), COST_0, COST_3, COST_4, X_CARD],
                 "library": LIBRARY
             },
             // R82: the opponent keeps something to do.

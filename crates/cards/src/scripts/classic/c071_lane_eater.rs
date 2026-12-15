@@ -105,7 +105,7 @@ mod tests {
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
-                "hand": [{ "def": LANE_EATER, "radiant": radiant }, STOCKPILE],
+                "hand": [card_spec(LANE_EATER, radiant), STOCKPILE],
                 "field": [{ "def": TIMMY, "lane": 1 }],
                 "backrow": [{ "def": MANA_WELL, "lane": 2 }, { "def": GIFTED, "lane": 1 }],
                 "library": spare()["library"],
@@ -358,7 +358,7 @@ mod tests {
     fn r3546001_radiant_eats_only_an_enemy_giga_covering_its_lane() {
         let mut s = scenario(json!({
             "p1": merged(spare(), json!({
-                "hand": [{ "def": LANE_EATER, "radiant": true }, STOCKPILE],
+                "hand": [card_spec(LANE_EATER, true), STOCKPILE],
                 "backrow": [{ "def": MANA_WELL, "lane": 3 }],
                 "mana": 10,
             })),

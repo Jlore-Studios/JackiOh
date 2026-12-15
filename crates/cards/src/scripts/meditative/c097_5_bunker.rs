@@ -332,7 +332,7 @@ mod tests {
         #[test]
         fn radiant_is_10_20_with_armor_6() {
             let mut s = crate::scenario(json!({
-                "p1": { "field": [{ "def": ID, "radiant": true }] },
+                "p1": { "field": [card_spec(ID, true)] },
             }));
             s.expect_stats(ID, json!({ "attack": 10, "health": 20 }));
             assert_eq!(s.stats(ID).armor, 6);

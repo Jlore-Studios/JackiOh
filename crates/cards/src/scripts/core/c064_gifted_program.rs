@@ -53,7 +53,7 @@ mod tests {
     fn r386_an_upgrade_reaches_a_2_cost_card_and_a_radiant_degrade_stops_at_1() {
         for (radiant, upgrade, limit, made_radiant) in [(false, true, 2, true), (true, false, 1, false)] {
             let mut s = scenario(json!({
-                "p1": { "backrow": [{ "def": GIFTED, "radiant": radiant }], "hand": [POINTMASTER, MENACE], "mana": 4 }
+                "p1": { "backrow": [card_spec(GIFTED, radiant)], "hand": [POINTMASTER, MENACE], "mana": 4 }
             }));
             let moved = if upgrade {
                 crate::upgrade_number(&mut s, GIFTED, "giftLimit")
@@ -141,7 +141,7 @@ mod tests {
         #[test]
         fn r56_radiant_s_threshold_of_2_catches_a_2_cost_card_the_base_one_does_not() {
             let mut s = scenario(json!({
-                "p1": { "backrow": [{ "def": GIFTED, "radiant": true }], "hand": [POINTMASTER], "mana": 4 },
+                "p1": { "backrow": [card_spec(GIFTED, true)], "hand": [POINTMASTER], "mana": 4 },
                 "p2": {},
             }));
 
@@ -196,7 +196,7 @@ mod tests {
         fn r662_radiant_the_2_cost_card_glows_too_and_once_one_cheap_card_is_played_nothing_does() {
             let mut s = scenario(json!({
                 "seed": "r662-064-radiant",
-                "p1": { "backrow": [{ "def": GIFTED, "radiant": true }], "hand": [FRIEND, POINTMASTER, MENACE] },
+                "p1": { "backrow": [card_spec(GIFTED, true)], "hand": [FRIEND, POINTMASTER, MENACE] },
             }));
             assert!(glows_in_hand(&s, FRIEND));
             assert!(glows_in_hand(&s, POINTMASTER));
@@ -210,7 +210,7 @@ mod tests {
         fn r662_a_card_already_radiant_gains_nothing_so_it_does_not_glow() {
             let s = scenario(json!({
                 "seed": "r662-064-already",
-                "p1": { "backrow": [GIFTED], "hand": [{ "def": FRIEND, "radiant": true }, MENACE] },
+                "p1": { "backrow": [GIFTED], "hand": [card_spec(FRIEND, true), MENACE] },
             }));
             assert!(!glows_in_hand(&s, FRIEND));
         }

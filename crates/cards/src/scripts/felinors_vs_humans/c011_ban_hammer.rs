@@ -26,12 +26,12 @@ mod tests {
     fn holding(radiant: bool, field: Value) -> Scenario {
         scenario(json!({
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "field": field,
                 "library": filler(4),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -87,7 +87,7 @@ mod tests {
 
         #[test]
         fn r1086_equipped_onto_a_radiant_unit_it_fuses_its_radiant_line_rush_and_poisonous() {
-            let mut s = holding(true, json!([{ "def": RADIANT_HOST, "radiant": true }]));
+            let mut s = holding(true, json!([card_spec(RADIANT_HOST, true)]));
             let host = s.unit_at(P1, 1);
             s.play(ID, json!({ "zone": 1, "equip": true }));
             let fused = s.unit_at(P1, 1);

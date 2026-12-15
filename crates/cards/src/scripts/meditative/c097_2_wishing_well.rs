@@ -90,7 +90,7 @@ mod tests {
     fn setup(seed: &str, radiant: bool) -> Scenario {
         crate::scenario(json!({
             "seed": seed,
-            "p1": { "hand": [FILLER], "field": [{ "def": ID, "radiant": radiant }], "library": [SPARE, SPARE] },
+            "p1": { "hand": [FILLER], "field": [card_spec(ID, radiant)], "library": [SPARE, SPARE] },
             "p2": { "hand": [FILLER], "library": [SPARE, SPARE] },
         }))
     }
@@ -297,7 +297,7 @@ mod tests {
                     "seed": format!("well-luck-{n}"),
                     "p1": {
                         "hand": [FILLER],
-                        "field": [{ "def": ID, "radiant": radiant }],
+                        "field": [card_spec(ID, radiant)],
                         "backrow": backrow(P1),
                         "library": [SPARE, SPARE]
                     },

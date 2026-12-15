@@ -48,7 +48,7 @@ mod tests {
         let mut hand = vec![json!(SPELL)];
         hand.extend((0..created).map(|_| json!({ "def": SPELL, "created": true })));
         let mut s = scenario(json!({
-            "p1": { "hand": hand, "field": [{ "def": ID, "radiant": radiant }], "library": crate::filler(2) },
+            "p1": { "hand": hand, "field": [card_spec(ID, radiant)], "library": crate::filler(2) },
             "p2": { "library": crate::filler(2) },
         }));
         s.start_turn();

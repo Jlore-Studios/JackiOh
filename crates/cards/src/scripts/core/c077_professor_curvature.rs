@@ -83,7 +83,7 @@ mod tests {
 
     fn board(radiant: bool) -> Scenario {
         crate::register_all();
-        let hand: Vec<Value> = std::iter::once(json!({ "def": CURVATURE, "radiant": radiant }))
+        let hand: Vec<Value> = std::iter::once(json!(card_spec(CURVATURE, radiant)))
             .chain(PROBES.iter().map(|probe| match *probe {
                 COST_6 => json!({ "def": COST_6, "costMod": 2 }),
                 probe => json!(probe),

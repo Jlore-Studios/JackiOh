@@ -83,7 +83,7 @@ mod tests {
     const BOOK: &str = "classicplus-054";
 
     fn book(radiant: bool, seed: Option<&str>, fillers: Option<usize>) -> Scenario {
-        let mut hand = vec![json!({ "def": BOOK, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(BOOK, radiant))];
         hand.extend((0..fillers.unwrap_or(1)).map(|_| json!(FILLER)));
         scenario(json!({
             "seed": seed.unwrap_or("book-of-books"),

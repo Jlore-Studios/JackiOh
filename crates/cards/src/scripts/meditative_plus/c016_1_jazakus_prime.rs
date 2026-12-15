@@ -68,7 +68,7 @@ mod tests {
 
     fn sides(radiant: bool) -> Value {
         json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "mana": 10, "library": [VANILLA] },
+            "p1": { "hand": [card_spec(ID, radiant)], "mana": 10, "library": [VANILLA] },
             "p2": { "hand": [VANILLA], "library": [VANILLA, VANILLA] },
         })
     }

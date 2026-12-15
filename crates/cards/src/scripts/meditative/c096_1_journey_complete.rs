@@ -88,7 +88,7 @@ mod tests {
             "p1": {
                 "hand": hand,
                 "exile": exile,
-                "library": [{ "def": ID, "radiant": radiant }, FILLER, FILLER],
+                "library": [card_spec(ID, radiant), FILLER, FILLER],
             },
             "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
         }))
@@ -313,7 +313,7 @@ mod tests {
         crate::register_all();
         for radiant in [false, true] {
             let mut s = crate::scenario(json!({
-                "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "exile": [SEVEN, HIT_JOB], "library": [FILLER] },
+                "p1": { "hand": [card_spec(ID, radiant), FILLER], "exile": [SEVEN, HIT_JOB], "library": [FILLER] },
                 "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
             }));
             let went = ids(&s.pile(P1, "exile"));

@@ -105,7 +105,7 @@ mod tests {
     fn played_on(seed: &str, radiant: bool) -> (Scenario, String) {
         let mut s = weapon_board(
             seed,
-            json!({ "hand": [{ "def": ID, "radiant": radiant }], "field": [VANILLA, VANILLA, VANILLA], "mana": 10 }),
+            json!({ "hand": [card_spec(ID, radiant)], "field": [VANILLA, VANILLA, VANILLA], "mana": 10 }),
             json!({}),
         );
         let tributes = [1, 2, 3].map(|lane| s.unit_at(P1, lane).id);
@@ -197,7 +197,7 @@ mod tests {
             assert_eq!(s.stats(host.as_str()).health, before + radiant_health(&offered[0]));
             held.push(offered[0].clone());
         }
-        assert!(s.state().pending.is_none());
+        assert_no_prompt(&s);
         // R1852001: each Miner is a piece, the kept Galaxy none.
         assert!(!unit_has(s.state(), s.card(host.as_str()), KeywordKind::StarshipPiece));
         s.activate(host.as_str(), json!({ "ability": "mine" }));
@@ -208,7 +208,7 @@ mod tests {
     fn r1872003_radiant_4_4_and_every_radiant_miner_fused_in_catalog_order_asking_nothing() {
         // The Radiant face rolls nothing: it fuses the whole Miner pool in order (R3869002).
         let (mut s, host) = with_pool_shift(0, || played(true));
-        assert!(s.state().pending.is_none());
+        assert_no_prompt(&s);
         let fusions = s
             .last_events()
             .iter()
@@ -243,10 +243,10 @@ mod tests {
         let mut s = crate::scenario(json!({
             "p1": {
                 "hand": [HIT_JOB, FILLER],
-                "field": [{ "def": ID, "radiant": radiant }],
+                "field": [card_spec(ID, radiant)],
                 "library": crate::filler(4),
             },
-            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            "p2": idle(),
         }));
         let me = s.card(ID).clone();
         assert!(!unit_has(s.state(), &me, KeywordKind::StarshipPiece));

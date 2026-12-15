@@ -146,7 +146,7 @@ mod tests {
     fn s6_3_radiant_heals_your_hero_5_with_no_cap() {
         let mut s = game(
             "m+013-radiant-no-cap",
-            json!({ "health": 30, "field": [{ "def": ID, "radiant": true }], "hand": [FILLER] }),
+            json!({ "health": 30, "field": [card_spec(ID, true)], "hand": [FILLER] }),
             json!({}),
         );
         activate(ID, &mut s);
@@ -159,7 +159,7 @@ mod tests {
             "m+013-radiant-heals",
             json!({
                 "health": 20,
-                "field": [{ "def": ID, "radiant": true }, { "def": BODY, "lane": 2, "damage": 6 }, { "def": BODY, "lane": 3, "damage": 2 }],
+                "field": [card_spec(ID, true), { "def": BODY, "lane": 2, "damage": 6 }, { "def": BODY, "lane": 3, "damage": 2 }],
                 "hand": [FILLER],
             }),
             json!({}),

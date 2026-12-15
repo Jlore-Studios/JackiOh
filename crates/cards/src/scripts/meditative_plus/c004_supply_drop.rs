@@ -142,7 +142,7 @@ mod tests {
     fn game(seed: &str, radiant: bool, p1: Value, p2: Value) -> Scenario {
         let p1 = crate::merged(
             json!({
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "library": library(),
                 "mana": 4,
                 "health": 20,

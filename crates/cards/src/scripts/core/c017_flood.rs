@@ -162,7 +162,7 @@ mod tests {
             s.play("core-017", json!({}));
 
             s.expect_in_zone("core-019", "hand");
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
         }
     }
 
@@ -185,7 +185,7 @@ mod tests {
             s.expect_in_zone(&theirs, "hand");
             s.expect_in_zone("core-010", "hand");
             assert_eq!(s.pile(PlayerId::P1, "library").len(), 0);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
         }
 
         #[test]

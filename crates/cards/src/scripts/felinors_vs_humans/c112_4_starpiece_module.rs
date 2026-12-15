@@ -23,7 +23,7 @@ mod tests {
     const DURABILITY: &str = "felinorsvshumans-112-2";
 
     fn is_a_piece(radiant: bool) {
-        let s = scenario(json!({ "p1": { "hand": ["core-005"], "field": [{ "def": ID, "radiant": radiant }] } }));
+        let s = scenario(json!({ "p1": { "hand": ["core-005"], "field": [card_spec(ID, radiant)] } }));
         assert!(has_keyword(&s.stats(ID).keywords, KeywordKind::StarshipPiece), "radiant {radiant}");
     }
 

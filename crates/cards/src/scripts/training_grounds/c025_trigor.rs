@@ -97,7 +97,7 @@ mod tests {
         crate::scenario(json!({
             "seed": "trigor",
             "p1": { "field": field, "hand": hand, "library": crate::filler(4), "mana": 30 },
-            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -224,9 +224,9 @@ mod tests {
                 "p1": { "field": [ID], "hand": [FILLER], "library": crate::filler(4) },
                 "p2": {
                     "hand": [
-                        { "def": SUPPRESSIVE, "radiant": true },
-                        { "def": SUPPRESSIVE, "radiant": true },
-                        { "def": SUPPRESSIVE, "radiant": true },
+                        card_spec(SUPPRESSIVE, true),
+                        card_spec(SUPPRESSIVE, true),
+                        card_spec(SUPPRESSIVE, true),
                         SUPPRESSIVE,
                         HIT_JOB,
                         FILLER,
@@ -370,7 +370,7 @@ mod tests {
 
         #[test]
         fn r2197002_r1828003_it_is_6_6_its_death_summons_a_base_12_12_whose_death_on_a_later_turn_summons_15_15() {
-            let mut s = game(json!([{ "def": ID, "radiant": true }]), json!([HIT_JOB, HIT_JOB, FILLER]));
+            let mut s = game(json!([card_spec(ID, true)]), json!([HIT_JOB, HIT_JOB, FILLER]));
             assert_eq!(trigors(&s), vec![(1, 6, 6, true)]);
             let first = trigor_id(&s);
             hit(&mut s, &first);

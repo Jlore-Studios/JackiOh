@@ -38,7 +38,7 @@ mod tests {
     /// Stevens in lanes 2 and 3.
     fn flames(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": FELINOR, "radiant": radiant }, FILLER], "field": [BODY, BIG] },
+            "p1": { "hand": [card_spec(FELINOR, radiant), FILLER], "field": [BODY, BIG] },
             "p2": { "hand": [FILLER], "field": [BIG, FRAIL, FRAIL] },
         }));
         s.play(FELINOR, json!({ "zone": 5 }));

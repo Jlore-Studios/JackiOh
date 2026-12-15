@@ -199,7 +199,7 @@ mod tests {
             // p2's draw finds a Radiant Hinder, which casts itself on draw (R58), announced like a play.
             let mut s = scenario(json!({
                 "p1": { "hand": [VANILLA], "backrow": [armed(false, 2)], "library": [VANILLA, VANILLA] },
-                "p2": { "hand": [VANILLA], "library": [{ "def": HINDER, "radiant": true }, VANILLA, VANILLA] },
+                "p2": { "hand": [VANILLA], "library": [card_spec(HINDER, true), VANILLA, VANILLA] },
             }));
             let hinder = s.card(HINDER).clone();
 
@@ -307,7 +307,7 @@ mod tests {
 
         #[test]
         fn r57_the_copy_keeps_the_countered_spell_s_radiant_flag() {
-            let mut s = setup(json!({}), json!({ "hand": [{ "def": STOCKPILE, "radiant": true }, REPLENISH] }), true);
+            let mut s = setup(json!({}), json!({ "hand": [card_spec(STOCKPILE, true), REPLENISH] }), true);
 
             s.play(STOCKPILE, json!({}));
 

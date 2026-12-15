@@ -73,7 +73,7 @@ mod tests {
     fn board(radiant: bool, p2_field: Value) -> Scenario {
         scenario(json!({
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "field": [{ "def": CITADEL, "lane": 2 }],
                 "library": filler(4),
                 "mana": 10,
@@ -120,11 +120,11 @@ mod tests {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [KEENUS, { "def": ID, "radiant": radiant }, FILLER],
+                "hand": [KEENUS, card_spec(ID, radiant), FILLER],
                 "library": filler(4),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         for player in [P1, P2] {
             s.state_mut().players[player].auto_end_turn = Some(false);

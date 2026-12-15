@@ -48,7 +48,7 @@ mod tests {
     use crate::testing::*;
 
     fn board(radiant: bool, hand: usize, field: Vec<Value>) -> Scenario {
-        let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut cards = vec![json!(card_spec(ID, radiant))];
         cards.extend((0..hand).map(|_| json!(VANILLA)));
         scenario(json!({
             "p1": { "hand": cards, "field": field, "library": crate::filler(4) },
@@ -180,7 +180,7 @@ mod tests {
                 "the Radiant face prints no Dormant"
             );
             s.expect_stats(&gargantuar, json!({ "attack": 24, "health": 24 }));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
         }
     }
 }

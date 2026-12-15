@@ -50,7 +50,7 @@ mod tests {
 
     fn assistant(radiant: bool, library: Option<&[&str]>, hand: Option<&[&str]>) -> Scenario {
         crate::register_all();
-        let mut cards = vec![json!({ "def": ASSISTANT, "radiant": radiant })];
+        let mut cards = vec![json!(card_spec(ASSISTANT, radiant))];
         cards.extend(hand.unwrap_or(&[FILLER]).iter().map(|id| json!(id)));
         scenario(json!({
             "p1": { "hand": cards, "library": library.unwrap_or(&DECK) },
@@ -110,7 +110,7 @@ mod tests {
             crate::register_all();
             let def = crate::card_def(super::super::ID);
             assert_eq!(def.id, ASSISTANT);
-            let mut s = scenario(json!({ "p1": { "field": [ASSISTANT, { "def": ASSISTANT, "radiant": true }] } }));
+            let mut s = scenario(json!({ "p1": { "field": [ASSISTANT, card_spec(ASSISTANT, true)] } }));
             let first = s.unit(P1, 1).map(|unit| unit.id).unwrap_or_else(|| ASSISTANT.to_string());
             let second = s.unit(P1, 2).map(|unit| unit.id).unwrap_or_else(|| ASSISTANT.to_string());
             s.expect_stats(first.as_str(), json!({ "attack": 1, "health": 3 }));
@@ -266,7 +266,7 @@ mod tests {
             fn an_empty_deck_asks_nothing() {
                 let mut s = assistant(true, Some(&[]), None);
                 s.play(ASSISTANT, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
             }
         }
     }

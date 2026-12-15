@@ -60,7 +60,7 @@ mod tests {
     /// R5382008: harm whose filter names any tribal tag passes it by; harm naming no tribe reaches it.
     fn tribal_hate_passes_it_by(radiant: bool) {
         let s = scenario(json!({
-            "p1": { "field": [{ "def": ID, "radiant": radiant }, "core-t-felinor"], "hand": [FILLER] },
+            "p1": { "field": [card_spec(ID, radiant), "core-t-felinor"], "hand": [FILLER] },
             "p2": { "hand": [FILLER] },
         }));
         let me = cattail(&s, P1);
@@ -159,7 +159,7 @@ mod tests {
         #[test]
         fn flexible_ranged_pierce_and_cleave_reach_play() {
             let s = scenario(json!({
-                "p1": { "field": [{ "def": ID, "radiant": true }], "hand": [FILLER] },
+                "p1": { "field": [card_spec(ID, true)], "hand": [FILLER] },
                 "p2": { "hand": [FILLER] },
             }));
             let me = cattail(&s, P1);
@@ -176,7 +176,7 @@ mod tests {
         #[test]
         fn r5382008_a_helpful_felinor_aura_reaches_it() {
             let mut s = scenario(json!({
-                "p1": { "field": [{ "def": ID, "radiant": true }, FLAGBEARER], "hand": [FILLER] },
+                "p1": { "field": [card_spec(ID, true), FLAGBEARER], "hand": [FILLER] },
                 "p2": { "hand": [FILLER] },
             }));
             let me = cattail(&s, P1);

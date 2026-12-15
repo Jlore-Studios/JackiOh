@@ -79,7 +79,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = weapon_board(
                 "s126-tribute",
-                json!({ "hand": [{ "def": ID, "radiant": radiant }], "field": vec![FODDER; TRIBUTE as usize] }),
+                json!({ "hand": [card_spec(ID, radiant)], "field": vec![FODDER; TRIBUTE as usize] }),
                 json!({}),
             );
             assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE, "radiant {radiant}");

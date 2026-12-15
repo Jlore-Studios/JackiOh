@@ -140,7 +140,7 @@ mod tests {
         scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "mana": 10,
                 "library": crate::filler(4),
             },
@@ -177,7 +177,7 @@ mod tests {
             "seed": seed,
             "p1": {
                 "hand": [HIT_JOB, HIT_JOB, FILLER],
-                "field": [{ "def": ID, "radiant": radiant }],
+                "field": [card_spec(ID, radiant)],
                 "backrow": [{ "def": REDUNDANT_COPY, "faceUp": false, "lane": 1 }],
                 "mana": 10,
                 "library": crate::filler(4),
@@ -311,7 +311,7 @@ mod tests {
         fn r5475000_a_summoned_copy_counts_its_arrival_controller_turns() {
             let mut s = scenario(json!({
                 "seed": "logic-bomb-copy-side",
-                "p1": { "hand": [{ "def": DEEPFAKE, "radiant": true }, FILLER], "field": [VANILLA], "mana": 10, "library": crate::filler(4) },
+                "p1": { "hand": [card_spec(DEEPFAKE, true), FILLER], "field": [VANILLA], "mana": 10, "library": crate::filler(4) },
                 "p2": { "hand": [FILLER], "field": [{ "def": ID }, VANILLA], "mana": 10, "library": crate::filler(4) },
             }));
             // A copy of the opponent's bomb summoned on P1's side: P1's arrival, P1's turns. Radiant copies

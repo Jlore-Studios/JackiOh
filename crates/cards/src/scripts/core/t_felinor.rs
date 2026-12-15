@@ -90,7 +90,7 @@ mod tests {
     /// Radiant, so a Radiant #29 does, when Rush lets a unit attack a unit and not the hero (§6.1).
     fn fresh_felinor_token(radiant_face: bool) -> (Scenario, CardInstance, CardInstance) {
         let hand = if radiant_face {
-            json!([FRIEND_OF_FELINORS, { "def": GIGA, "radiant": true }, STOCKPILE])
+            json!([FRIEND_OF_FELINORS, card_spec(GIGA, true), STOCKPILE])
         } else {
             json!([FRIEND_OF_FELINORS, STOCKPILE])
         };

@@ -86,7 +86,7 @@ mod tests {
     fn fielded(seed: &str, radiant: bool) -> Scenario {
         crate::scenario(json!({
             "seed": seed,
-            "p1": { "backrow": [{ "def": ID, "radiant": radiant }], "hand": [FILLER], "library": [VANILLA, VANILLA, VANILLA, VANILLA] },
+            "p1": { "backrow": [card_spec(ID, radiant)], "hand": [FILLER], "library": [VANILLA, VANILLA, VANILLA, VANILLA] },
             "p2": { "hand": [FILLER], "library": [VANILLA, VANILLA, VANILLA, VANILLA] },
         }))
     }
@@ -107,7 +107,7 @@ mod tests {
         let mut s = crate::scenario(json!({
             "seed": "aluneth-discount",
             "p1": {
-                "backrow": [{ "def": ID, "radiant": radiant }],
+                "backrow": [card_spec(ID, radiant)],
                 "hand": [FILLER],
                 "library": [MENACE, MENACE, MENACE, MENACE, MENACE],
             },

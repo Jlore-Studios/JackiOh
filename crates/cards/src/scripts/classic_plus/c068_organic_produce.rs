@@ -325,7 +325,7 @@ mod tests {
 
         #[test]
         fn its_cry_adds_3_random_fruits_that_cost_0() {
-            let mut s = scenario(json!({ "p1": { "hand": [{ "def": PRODUCE, "radiant": true }, FILLER] }, "p2": { "hand": [FILLER] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [card_spec(PRODUCE, true), FILLER] }, "p2": { "hand": [FILLER] } }));
             let before = hand_ids(&s);
             s.play(PRODUCE, json!({ "zone": 1 }));
             let fruits: Vec<CardInstance> = s.hand(P1).into_iter().filter(|card| !before.contains(&card.id)).collect();
@@ -342,7 +342,7 @@ mod tests {
         #[test]
         fn r213_its_aura_is_the_same_a_fruit_you_play_resolves_radiant() {
             let mut s = scenario(json!({
-                "p1": { "hand": [FIG, FILLER], "backrow": [{ "def": PRODUCE, "radiant": true }], "health": 10, "mana": 10 },
+                "p1": { "hand": [FIG, FILLER], "backrow": [card_spec(PRODUCE, true)], "health": 10, "mana": 10 },
                 "p2": { "hand": [FILLER] }
             }));
             heal_hero(&mut s, P1);
@@ -356,7 +356,7 @@ mod tests {
             for n in 0..20 {
                 let mut s = scenario(json!({
                     "seed": format!("rproduce-1837-{n}"),
-                    "p1": { "hand": [{ "def": PRODUCE, "radiant": true }, FILLER] },
+                    "p1": { "hand": [card_spec(PRODUCE, true), FILLER] },
                     "p2": { "hand": [FILLER] }
                 }));
                 for id in play_produce(&mut s) {
@@ -366,7 +366,7 @@ mod tests {
             assert!(!seen.contains(TREE));
             assert!(!seen.contains(PRODUCE));
             let mut s = scenario(json!({
-                "p1": { "hand": [TREE, PRODUCE, FILLER], "backrow": [{ "def": PRODUCE, "radiant": true }], "mana": 10 },
+                "p1": { "hand": [TREE, PRODUCE, FILLER], "backrow": [card_spec(PRODUCE, true)], "mana": 10 },
                 "p2": { "hand": [FILLER] }
             }));
             let tree = s.card(TREE).id.clone();
@@ -379,7 +379,7 @@ mod tests {
 
         #[test]
         fn r386_an_upgrade_of_fruits_adds_four() {
-            let mut s = scenario(json!({ "p1": { "hand": [{ "def": PRODUCE, "radiant": true }, FILLER] }, "p2": { "hand": [FILLER] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [card_spec(PRODUCE, true), FILLER] }, "p2": { "hand": [FILLER] } }));
             step_param(s.card_mut(PRODUCE), "fruits", 1);
             let before = hand_ids(&s);
             s.play(PRODUCE, json!({ "zone": 1 }));
@@ -388,7 +388,7 @@ mod tests {
 
         #[test]
         fn r386_a_degrade_makes_the_radiant_fruits_cost_1_and_an_upgrade_finds_the_cost_at_its_floor_of_0() {
-            let mut s = scenario(json!({ "p1": { "hand": [{ "def": PRODUCE, "radiant": true }, FILLER] }, "p2": { "hand": [FILLER] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [card_spec(PRODUCE, true), FILLER] }, "p2": { "hand": [FILLER] } }));
             assert!(!crate::can_upgrade_number(&s, PRODUCE, "setCost"));
             assert_eq!(crate::degrade_number(&mut s, PRODUCE, "setCost"), 1);
             let before = hand_ids(&s);

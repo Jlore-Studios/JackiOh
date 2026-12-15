@@ -66,7 +66,7 @@ mod tests {
     #[test]
     fn radiant_is_a_10_10_with_brittle_4_and_reborn() {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": MODULE, "radiant": true }, ANCHOR], "mana": 10, "library": filler(4) },
+            "p1": { "hand": [card_spec(MODULE, true), ANCHOR], "mana": 10, "library": filler(4) },
             "p2": { "hand": [ANCHOR], "library": filler(4) },
         }));
         s.play(MODULE, json!({ "zone": 1 }));

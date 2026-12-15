@@ -91,7 +91,7 @@ mod tests {
     const RADIANT_USES_BEFORE_6510: i32 = 2;
 
     fn launcher(radiant: bool) -> Value {
-        json!({ "def": ID, "radiant": radiant })
+        json!(card_spec(ID, radiant))
     }
 
     fn board(seed: &str, p1_field: Value, p2_field: Value) -> Scenario {

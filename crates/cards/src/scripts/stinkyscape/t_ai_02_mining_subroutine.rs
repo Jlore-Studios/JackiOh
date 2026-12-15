@@ -55,12 +55,12 @@ mod tests {
     const MINING: &str = "stinkyscape-t-ai-02";
 
     fn cast(radiant: bool, seed: &str, more: Value) -> Scenario {
-        let mut hand = vec![json!({ "def": MINING, "radiant": radiant }), json!(FILLER)];
+        let mut hand = vec![json!(card_spec(MINING, radiant)), json!(FILLER)];
         hand.extend(more.as_array().cloned().unwrap_or_default());
         let mut s = scenario(json!({
             "seed": seed,
             "p1": { "hand": hand, "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.play(MINING, json!({}));
         s

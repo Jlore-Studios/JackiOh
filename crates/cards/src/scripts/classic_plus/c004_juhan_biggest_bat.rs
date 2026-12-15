@@ -133,7 +133,7 @@ mod tests {
         fn r23_an_immutable_card_beneath_stays_itself() {
             crate::register_all();
             let mut s = setup(
-                json!({ "field": [{ "def": MENACE, "radiant": true }, { "def": FIENDER, "stack": true }] }),
+                json!({ "field": [card_spec(MENACE, true), { "def": FIENDER, "stack": true }] }),
                 false,
                 json!({}),
             );

@@ -82,7 +82,7 @@ mod tests {
         #[test]
         fn r1860005_radiant_start_of_turn_gains_8_attack() {
             let mut s = scenario(json!({
-                "p1": { "hand": [ANCHOR], "field": [{ "def": RR, "radiant": true }], "library": filler(4) },
+                "p1": { "hand": [ANCHOR], "field": [card_spec(RR, true)], "library": filler(4) },
                 "p2": { "hand": [ANCHOR], "library": filler(4) },
             }));
             s.expect_stats(RR, json!({ "attack": 8 }));

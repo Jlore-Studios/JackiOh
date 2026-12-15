@@ -54,7 +54,7 @@ mod tests {
     /// p1's launched Starship holding an AP Rounds, a Radiant After Burner and an Ultralight Chassis, in
     /// that order; p1's hand the Doctrine and `fillers` fillers, not yet cast.
     fn board(seed: &str, radiant: bool, fillers: usize, launch: bool) -> Scenario {
-        let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(ID, radiant))];
         hand.extend(vec![json!(FILLER); fillers]);
         let (mut s, ship) = built_starship(
             seed,

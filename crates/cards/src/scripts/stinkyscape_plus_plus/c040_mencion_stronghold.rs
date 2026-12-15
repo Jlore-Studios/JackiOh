@@ -116,7 +116,7 @@ mod tests {
 
     fn stronghold(seed: &str, radiant: bool, played: bool) -> Scenario {
         let (hand, backrow) = if played {
-            (json!([{ "def": ID, "radiant": radiant }]), json!([]))
+            (json!([card_spec(ID, radiant)]), json!([]))
         } else {
             (
                 json!([]),
@@ -194,7 +194,7 @@ mod tests {
                 s.answer(json!(option));
             }
         }
-        assert!(s.state().pending.is_none());
+        assert_no_prompt(&s);
     }
 
     fn turn_start_choice(s: &Scenario) -> Vec<String> {
@@ -264,7 +264,7 @@ mod tests {
         fn r62_the_base_face_asks_nothing_at_the_start_of_your_turn() {
             let mut s = played("spp-040-asks");
             crate::next_turn_of(&mut s, P1);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
         }
     }
 
@@ -321,7 +321,7 @@ mod tests {
         fn r62_no_choice_opens_at_the_start_of_the_opponents_turn() {
             let mut s = stronghold("spp-040-their-turn", true, false);
             s.end_turn();
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(one_stance(&s), IMMUNE);
         }
 

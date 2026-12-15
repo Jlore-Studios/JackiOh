@@ -35,7 +35,7 @@ mod tests {
     /// Dragon's Bane on p1's side, the enemy side empty, the enemy hero with `armor`.
     fn standing(radiant: bool, armor: i32) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [FILLER], "field": [{ "def": ID, "radiant": radiant }], "library": filler(4) },
+            "p1": { "hand": [FILLER], "field": [card_spec(ID, radiant)], "library": filler(4) },
             "p2": { "hand": [FILLER], "library": filler(4), "armor": armor },
         }))
     }
@@ -50,7 +50,7 @@ mod tests {
     fn hits_on_a_unit_and_hero(seed: &str, radiant: bool) -> (String, Vec<(String, i32)>) {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [FILLER], "field": [{ "def": ID, "radiant": radiant }], "library": filler(4) },
+            "p1": { "hand": [FILLER], "field": [card_spec(ID, radiant)], "library": filler(4) },
             "p2": { "hand": [FILLER], "field": [FRAIL], "library": filler(4) },
         }));
         let unit = s.unit_at(P2, 1).id;

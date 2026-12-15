@@ -189,7 +189,7 @@ mod tests {
             #[test]
             fn r275_the_radiant_face_is_a_4_4_with_indestructible_immutable_and_lifesteal() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": STATE, "radiant": true }] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(STATE, true)] },
                     "p2": { "hand": [FILLER] },
                 }));
 
@@ -200,7 +200,7 @@ mod tests {
             #[test]
             fn s4_4_step_8_its_damage_to_the_enemy_hero_heals_your_hero_the_amount_dealt() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": STATE, "radiant": true }], "health": 20 },
+                    "p1": { "hand": [FILLER], "field": [card_spec(STATE, true)], "health": 20 },
                     "p2": { "hand": [FILLER] },
                 }));
 
@@ -213,7 +213,7 @@ mod tests {
             #[test]
             fn s4_4_step_8_its_damage_to_a_unit_heals_you_too_and_the_strike_back_still_deals_it_nothing() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": STATE, "radiant": true }], "health": 10 },
+                    "p1": { "hand": [FILLER], "field": [card_spec(STATE, true)], "health": 10 },
                     "p2": { "hand": [FILLER], "field": [MENACE] },
                 }));
                 let menace = s.unit(PlayerId::P2, 1).expect("the 9/9 should be on the board").id.clone();
@@ -228,7 +228,7 @@ mod tests {
             #[test]
             fn r2179000_set_up_in_defense_it_stands_in_attack_and_has_no_taunt() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": STATE, "radiant": true }] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(STATE, true)] },
                     "p2": { "hand": [FILLER, WHIRLWIND] },
                 }));
                 let state = s.card(STATE).id.clone();
@@ -242,7 +242,7 @@ mod tests {
             #[test]
             fn r46_a_destroy_effect_leaves_the_radiant_face_on_the_field_too() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": STATE, "radiant": true }] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(STATE, true)] },
                     "p2": { "hand": [NETHER, FILLER], "mana": 4 },
                     "active": "p2",
                 }));

@@ -123,7 +123,7 @@ mod tests {
             #[test]
             fn s8_7_destroys_every_damaged_enemy_unit_and_no_other() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": EXECUTE, "radiant": true }, FILLER], "field": [{ "def": TIMMY, "damage": 1 }] },
+                    "p1": { "hand": [card_spec(EXECUTE, true), FILLER], "field": [{ "def": TIMMY, "damage": 1 }] },
                     "p2": { "field": [{ "def": MENACE, "damage": 3 }, { "def": TIMMY, "damage": 1 }, MENACE] },
                 }));
                 s.play(EXECUTE, json!({}));
@@ -140,7 +140,7 @@ mod tests {
             #[test]
             fn r46_an_indestructible_one_is_knocked_down_with_no_damaged_enemy_nothing_happens() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": EXECUTE, "radiant": true }, FILLER] },
+                    "p1": { "hand": [card_spec(EXECUTE, true), FILLER] },
                     "p2": { "field": [{ "def": UNBREAKABLE, "damage": 1, "position": "DEF" }] },
                 }));
                 s.play(EXECUTE, json!({}));
@@ -148,7 +148,7 @@ mod tests {
                 assert_eq!(s.stats(UNBREAKABLE).position, Position::Atk);
 
                 let mut none = scenario(json!({
-                    "p1": { "hand": [{ "def": EXECUTE, "radiant": true }, FILLER] },
+                    "p1": { "hand": [card_spec(EXECUTE, true), FILLER] },
                     "p2": { "field": [MENACE] },
                 }));
                 none.play(EXECUTE, json!({}));

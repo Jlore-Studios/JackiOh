@@ -48,7 +48,7 @@ mod tests {
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "field": [VANILLA, VANILLA, TIMMY, POINTMASTER],
                 "backrow": [{ "def": SHEEPISH, "faceUp": false }],
                 "library": filler(4),
@@ -76,7 +76,7 @@ mod tests {
     fn r101_it_needs_its_tribute_2() {
         let mut s = scenario(json!({
             "p1": { "hand": [ID, FILLER], "field": [MENACE], "library": filler(4), "mana": 10 },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.expect_refused(|s| s.play(ID, json!({})));
     }

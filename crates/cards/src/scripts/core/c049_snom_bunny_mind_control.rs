@@ -87,7 +87,7 @@ mod tests {
 
     /// The radiant face in hand, so the radiant text is the one that resolves (§5.2).
     fn radiant_mind_control() -> Value {
-        json!({ "def": MIND_CONTROL, "radiant": true })
+        json!(card_spec(MIND_CONTROL, true))
     }
 
     mod n49_snom_bunny_mind_control {
@@ -117,7 +117,7 @@ mod tests {
             for radiant in [false, true] {
                 let mut g = scenario(json!({
                     "p1": {
-                        "hand": [{ "def": MIND_CONTROL, "radiant": radiant }],
+                        "hand": [card_spec(MIND_CONTROL, radiant)],
                         "field": [{ "def": SEVEN_SEVEN, "lane": 1 }],
                         "mana": COST,
                     },
@@ -293,8 +293,8 @@ mod tests {
         fn floating(mana: i32, radiant: bool) -> (Scenario, String, String) {
             let s = scenario(json!({
                 "p1": {
-                    "hand": [{ "def": MIND_CONTROL, "radiant": radiant }, FILLER],
-                    "library": [{ "def": MIND_CONTROL, "radiant": radiant }, FILLER, FILLER],
+                    "hand": [card_spec(MIND_CONTROL, radiant), FILLER],
+                    "library": [card_spec(MIND_CONTROL, radiant), FILLER, FILLER],
                     "mana": mana,
                 },
                 "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
@@ -352,7 +352,7 @@ mod tests {
         crate::under_kept(MIND_CONTROL, script_v0_5_11o(), || {
             for radiant in [false, true] {
                 let mut g = scenario(json!({
-                    "p1": { "hand": [{ "def": MIND_CONTROL, "radiant": radiant }], "mana": COST },
+                    "p1": { "hand": [card_spec(MIND_CONTROL, radiant)], "mana": COST },
                     "p2": { "field": [{ "def": DUELIST, "lane": 2 }], "backrow": [{ "def": WEAPONS, "lane": 1 }] },
                 }));
                 let prey = g.unit(PlayerId::P2, 2).expect("setup: Deft Duelist").clone();

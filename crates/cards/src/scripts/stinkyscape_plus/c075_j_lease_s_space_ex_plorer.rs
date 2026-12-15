@@ -51,7 +51,7 @@ mod tests {
 
     /// p1's Starship, one EX-plorer on `side`'s field, and a stocked library for p1.
     fn board(seed: &str, radiant: bool, mine: bool) -> (Scenario, String) {
-        let explorer = json!([{ "def": ID, "radiant": radiant }]);
+        let explorer = json!([card_spec(ID, radiant)]);
         let (p1_field, p2_field) = if mine { (explorer, json!([])) } else { (json!([]), explorer) };
         let mut p1 = json!({ "field": [] });
         p1["field"] = p1_field;

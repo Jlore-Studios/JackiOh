@@ -73,7 +73,7 @@ mod tests {
 
     fn board_against(radiant: bool, seed: &str, p1: Value, p2: Value) -> Scenario {
         let mut p1 = p1;
-        p1["hand"] = json!([{ "def": ID, "radiant": radiant }, FILLER]);
+        p1["hand"] = json!([card_spec(ID, radiant), FILLER]);
         p1["library"] = filler(3);
         p1["mana"] = json!(10);
         let mut p2 = p2;

@@ -17,7 +17,7 @@ mod tests {
     use super::ID;
 
     fn keywords(radiant: bool) -> Vec<Keyword> {
-        let s = scenario(json!({ "p1": { "hand": ["core-005"], "field": [{ "def": ID, "radiant": radiant }] } }));
+        let s = scenario(json!({ "p1": { "hand": ["core-005"], "field": [card_spec(ID, radiant)] } }));
         s.stats(ID).keywords
     }
 

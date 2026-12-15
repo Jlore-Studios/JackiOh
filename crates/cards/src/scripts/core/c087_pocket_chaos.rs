@@ -324,7 +324,7 @@ mod tests {
         fn may_skip_adding_it_the_swap_and_the_exile_still_happen_the_opponent_gains_nothing() {
             let mut s = scenario(json!({
                 "seed": SEED,
-                "p1": { "hand": [{ "def": CHAOS, "radiant": true }, FILLER], "health": 12, "library": [GARY], "mana": 10 }, // (4): keep mana after the play
+                "p1": { "hand": [card_spec(CHAOS, true), FILLER], "health": 12, "library": [GARY], "mana": 10 }, // (4): keep mana after the play
                 "p2": { "hand": [FILLER], "health": 25 },
             }));
             let this = s.card(CHAOS).clone();
@@ -343,7 +343,7 @@ mod tests {
             for gift in ["gift", "skip"] {
                 let mut s = scenario(json!({
                     "seed": SEED,
-                    "p1": { "hand": [{ "def": CHAOS, "radiant": true }, FILLER], "library": [GARY, RENO], "mana": 10 }, // (4): keep mana after the play
+                    "p1": { "hand": [card_spec(CHAOS, true), FILLER], "library": [GARY, RENO], "mana": 10 }, // (4): keep mana after the play
                     "p2": { "hand": [FILLER] },
                 }));
 
@@ -359,7 +359,7 @@ mod tests {
         fn gift_is_still_an_option_and_the_radiant_copy_hands_over_a_base_one() {
             let mut s = scenario(json!({
                 "seed": SEED,
-                "p1": { "hand": [{ "def": CHAOS, "radiant": true }, FILLER], "library": [GARY], "mana": 10 }, // (4): keep mana after the play
+                "p1": { "hand": [card_spec(CHAOS, true), FILLER], "library": [GARY], "mana": 10 }, // (4): keep mana after the play
                 "p2": { "hand": [FILLER], "library": [RENO, POSTDOC] },
             }));
             let this = s.card(CHAOS).clone();
@@ -382,7 +382,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": SEED,
                 "p1": {
-                    "hand": [{ "def": CHAOS, "radiant": true }, FILLER],
+                    "hand": [card_spec(CHAOS, true), FILLER],
                     "field": [{ "def": GARY, "lane": 2 }],
                     "library": [RENO],
                 },

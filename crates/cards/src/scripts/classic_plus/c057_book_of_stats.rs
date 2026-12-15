@@ -40,7 +40,7 @@ mod tests {
 
     fn stats(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": BOOK, "radiant": radiant }, FLOOD, FILLER], "field": [VANILLA] },
+            "p1": { "hand": [card_spec(BOOK, radiant), FLOOD, FILLER], "field": [VANILLA] },
             "p2": { "hand": [FILLER], "field": [VANILLA] },
         }))
     }

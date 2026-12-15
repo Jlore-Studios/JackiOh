@@ -77,7 +77,7 @@ mod tests {
     #[test]
     fn radiant_rocks_are_radiant() {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": true }, FILLER] },
+            "p1": { "hand": [card_spec(ID, true), FILLER] },
             "p2": { "hand": [FILLER] },
         }));
 

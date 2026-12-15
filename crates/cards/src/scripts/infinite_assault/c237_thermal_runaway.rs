@@ -59,7 +59,7 @@ mod tests {
             let s = scenario(json!({
                 "seed": "runaway-discount",
                 "p1": { "field": [{ "def": ID }], "hand": [STOCKPILE], "library": crate::filler(4) },
-                "p2": { "hand": [STOCKPILE], "library": crate::filler(4) },
+                "p2": idle(),
             }));
             let mine = s.hand(P1).into_iter().find(|card| card.def_id == STOCKPILE).expect("a Stockpile");
             let theirs = s.hand(P2).into_iter().find(|card| card.def_id == STOCKPILE).expect("a Stockpile");
@@ -92,7 +92,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "runaway-radiant",
                 "active": "p1",
-                "p1": { "field": [{ "def": ID, "radiant": true }], "hand": [STOCKPILE], "library": crate::filler(4), "health": 10 },
+                "p1": { "field": [card_spec(ID, true)], "hand": [STOCKPILE], "library": crate::filler(4), "health": 10 },
                 "p2": { "hand": [STOCKPILE], "library": crate::filler(4), "health": 10 },
             }));
             s.end_turn();

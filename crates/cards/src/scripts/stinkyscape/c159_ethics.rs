@@ -53,7 +53,7 @@ mod tests {
 
     fn board(radiant: bool, hand: Value) -> Scenario {
         crate::register_all();
-        let mut held = vec![json!({ "def": ETHICS, "radiant": radiant })];
+        let mut held = vec![json!(card_spec(ETHICS, radiant))];
         held.extend(hand.as_array().cloned().unwrap_or_default());
         scenario(json!({ "p1": { "hand": held }, "p2": { "hand": [FILLER] } }))
     }

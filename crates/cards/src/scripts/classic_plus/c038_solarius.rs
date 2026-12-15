@@ -235,7 +235,7 @@ mod tests {
         #[test]
         fn spell_damage_4_a_3_damage_spell_deals_7() {
             let mut s = scenario(json!({
-                "p1": { "hand": [LUNAR_ECLIPSE, FILLER], "field": [{ "def": SOLARIUS, "radiant": true }] },
+                "p1": { "hand": [LUNAR_ECLIPSE, FILLER], "field": [card_spec(SOLARIUS, true)] },
                 "p2": { "hand": [FILLER] },
             }));
             s.play(LUNAR_ECLIPSE, pick::targets(pick::hero("p2")));
@@ -245,7 +245,7 @@ mod tests {
         #[test]
         fn no_cry_on_the_radiant_face_either_playing_draws_nothing() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": SOLARIUS, "radiant": true }, FILLER], "library": [LUNAR_ECLIPSE, FILLER, FILLER] },
+                "p1": { "hand": [card_spec(SOLARIUS, true), FILLER], "library": [LUNAR_ECLIPSE, FILLER, FILLER] },
                 "p2": { "hand": [FILLER] },
             }));
             s.play(SOLARIUS, json!({}));
@@ -255,8 +255,8 @@ mod tests {
         #[test]
         fn death_shuffles_a_radiant_solarius_prime() {
             let mut s = scenario(json!({
-                "p1": { "hand": [FILLER], "field": [{ "def": SOLARIUS, "radiant": true }], "library": [FILLER, FILLER] },
-                "p2": { "hand": [FILLER], "field": [{ "def": MENACE, "radiant": true }] },
+                "p1": { "hand": [FILLER], "field": [card_spec(SOLARIUS, true)], "library": [FILLER, FILLER] },
+                "p2": { "hand": [FILLER], "field": [card_spec(MENACE, true)] },
             }));
             s.attack(SOLARIUS, MENACE);
             s.expect_in_zone(SOLARIUS, "graveyard");

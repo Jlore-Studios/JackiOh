@@ -48,7 +48,7 @@ mod tests {
     fn board_with(radiant: bool, own_backrow: Value, foe_backrow: Value) -> Scenario {
         scenario(json!({
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "field": [UNIT],
                 "backrow": own_backrow,
                 "library": crate::filler(3),

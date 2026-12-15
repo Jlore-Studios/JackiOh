@@ -153,7 +153,7 @@ mod tests {
         /// R5113000: Immutable (R4353000), so no aura reaches it: #46's Radiant -2/-2 three times and a paid -4/-4 leave its 10 Health.
         #[test]
         fn r5113000_no_other_cards_aura_reaches_it_n46_radiant_3_2_2_then_paid_4_4_4() {
-            let radiant_aura = json!({ "def": AURA, "radiant": true });
+            let radiant_aura = json!(card_spec(AURA, true));
             let mut s = board(json!({
                 "p1": { "hand": [radiant_aura], "backrow": [radiant_aura, radiant_aura, radiant_aura] },
                 "p2": { "field": [ROCK] },
@@ -166,7 +166,7 @@ mod tests {
 
         #[test]
         fn r23_the_radiant_face_computes_as_indestructible_plus_immutable_s8_conventions_plus() {
-            let s = board(json!({ "p1": { "field": [{ "def": ROCK, "radiant": true }] } }));
+            let s = board(json!({ "p1": { "field": [card_spec(ROCK, true)] } }));
             let kinds = keywords_of(&s, PlayerId::P1, 1);
             assert!(
                 ["Indestructible", "Immutable"].iter().all(|wanted| kinds.iter().any(|kind| kind == wanted)),
@@ -177,7 +177,7 @@ mod tests {
 
         #[test]
         fn s8_conventions_the_radiant_face_still_costs_tribute_1_a_clause_the_cell_does_not_restate() {
-            let mut s = board(json!({ "p1": { "hand": [{ "def": ROCK, "radiant": true }] } }));
+            let mut s = board(json!({ "p1": { "hand": [card_spec(ROCK, true)] } }));
             s.expect_refused_with(|s| s.play(ROCK, json!({})), TRIBUTE_TEXT);
         }
 
@@ -185,7 +185,7 @@ mod tests {
         fn s4_4_step_4_the_radiant_face_is_still_indestructible_under_damage() {
             let mut s = board(json!({
                 "p1": { "field": [TIMMY] },
-                "p2": { "field": [{ "def": ROCK, "radiant": true }] }
+                "p2": { "field": [card_spec(ROCK, true)] }
             }));
             s.attack(TIMMY, ROCK);
             s.expect_stats(ROCK, json!({ "health": 20, "maxHealth": 20 }))

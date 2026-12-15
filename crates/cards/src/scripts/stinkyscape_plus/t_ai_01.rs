@@ -39,7 +39,7 @@ mod tests {
     fn cast(radiant: bool) -> Scenario {
         let mut s = weapon_board(
             "s-t-ai-01",
-            json!({ "hand": [{ "def": ID, "radiant": radiant }, BLANK], "mana": 10 }),
+            json!({ "hand": [card_spec(ID, radiant), BLANK], "mana": 10 }),
             json!({}),
         );
         s.play(ID, json!({}));

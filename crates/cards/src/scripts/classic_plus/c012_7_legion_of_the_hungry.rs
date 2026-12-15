@@ -73,7 +73,7 @@ mod tests {
         crate::register_all();
         let mut options = json!({
             "p1": merged(
-                json!({ "hand": [{ "def": LEGION, "radiant": radiant }, STOCKPILE], "library": library, "mana": 8 }),
+                json!({ "hand": [card_spec(LEGION, radiant), STOCKPILE], "library": library, "mana": 8 }),
                 p1,
             ),
             "p2": { "hand": [STOCKPILE] },

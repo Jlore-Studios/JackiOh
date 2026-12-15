@@ -32,7 +32,7 @@ mod tests {
 
     fn guerilla(radiant: bool, theirs: Value) -> Scenario {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": GUERILLA, "radiant": radiant }, FILLER], "field": [BIG] },
+            "p1": { "hand": [card_spec(GUERILLA, radiant), FILLER], "field": [BIG] },
             "p2": { "hand": [FILLER], "field": theirs },
         }));
         s.play(GUERILLA, json!({ "zone": 3 }));

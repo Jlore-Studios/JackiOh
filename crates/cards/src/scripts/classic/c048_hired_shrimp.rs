@@ -298,7 +298,7 @@ mod tests {
                 assert!(loc(HONEYPOT) > shrimp_loc());
                 let s = scenario(json!({
                     "p1": {
-                        "hand": [{ "def": SHRIMP, "radiant": true }, FILLER],
+                        "hand": [card_spec(SHRIMP, true), FILLER],
                         "field": [VANILLA],
                         "backrow": [{ "def": GAMBIT, "faceUp": false }, { "def": HONEYPOT, "faceUp": false }],
                     },
@@ -315,7 +315,7 @@ mod tests {
             #[test]
             fn r397_an_offered_target_with_more_lines_is_destroyed() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": SHRIMP, "radiant": true }, FILLER] },
+                    "p1": { "hand": [card_spec(SHRIMP, true), FILLER] },
                     "p2": { "hand": [FILLER], "field": [CUBE, VANILLA] },
                 }));
                 let targets = pick::id(&s.card(CUBE).id);
@@ -327,7 +327,7 @@ mod tests {
             #[test]
             fn r90_a_target_that_is_not_highlighted_is_refused_and_legal_actions_agrees() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": SHRIMP, "radiant": true }, FILLER] },
+                    "p1": { "hand": [card_spec(SHRIMP, true), FILLER] },
                     "p2": { "hand": [FILLER], "field": [VANILLA, CUBE] },
                 }));
                 let vanilla = s.card(VANILLA).clone();
@@ -340,7 +340,7 @@ mod tests {
             #[test]
             fn r177_a_face_down_card_it_may_not_read_is_judged_at_resolution_a_shorter_trap_survives_unnamed() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": SHRIMP, "radiant": true }, FILLER] },
+                    "p1": { "hand": [card_spec(SHRIMP, true), FILLER] },
                     "p2": { "hand": [FILLER], "backrow": [{ "def": GAMBIT, "faceUp": false }] },
                 }));
                 let Some(trap) = s.backrow(P2, 1) else {
@@ -354,7 +354,7 @@ mod tests {
             #[test]
             fn r177_and_a_longer_one_is_destroyed() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": SHRIMP, "radiant": true }, FILLER] },
+                    "p1": { "hand": [card_spec(SHRIMP, true), FILLER] },
                     "p2": { "hand": [FILLER], "backrow": [{ "def": HONEYPOT, "faceUp": false }] },
                 }));
                 let Some(trap) = s.backrow(P2, 1) else {
@@ -367,11 +367,11 @@ mod tests {
             #[test]
             fn r177_the_offer_never_reveals_a_face_down_cards_lines_a_shorter_and_a_longer_trap_are_offered_alike() {
                 let short = scenario(json!({
-                    "p1": { "hand": [{ "def": SHRIMP, "radiant": true }, FILLER] },
+                    "p1": { "hand": [card_spec(SHRIMP, true), FILLER] },
                     "p2": { "hand": [FILLER], "backrow": [{ "def": GAMBIT, "faceUp": false }] },
                 }));
                 let long = scenario(json!({
-                    "p1": { "hand": [{ "def": SHRIMP, "radiant": true }, FILLER] },
+                    "p1": { "hand": [card_spec(SHRIMP, true), FILLER] },
                     "p2": { "hand": [FILLER], "backrow": [{ "def": HONEYPOT, "faceUp": false }] },
                 }));
                 assert_eq!(
@@ -387,7 +387,7 @@ mod tests {
             #[test]
             fn none_qualifies_and_no_face_down_card_no_target_and_it_enters_anyway() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": SHRIMP, "radiant": true }, FILLER], "field": [VANILLA] },
+                    "p1": { "hand": [card_spec(SHRIMP, true), FILLER], "field": [VANILLA] },
                     "p2": { "hand": [FILLER], "field": [VANILLA] },
                 }));
                 assert_eq!(offered(&s, P1), IndexSet::new());

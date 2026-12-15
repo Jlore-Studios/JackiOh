@@ -61,8 +61,8 @@ mod tests {
     fn fermented(seed: &str, radiant: bool) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, "core-005"], "library": filler(4) },
-            "p2": { "hand": ["core-005"], "library": filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant), "core-005"], "library": filler(4) },
+            "p2": idle(),
         }));
         let id = s.hand(P1)[0].id.clone();
         s.end_turn();
@@ -141,7 +141,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": "r5560000-fermented-step",
             "p1": { "hand": [ID, "core-005"], "library": filler(4) },
-            "p2": { "hand": ["core-005"], "library": filler(4) },
+            "p2": idle(),
         }));
         let (mut simple, standard) = split_levels();
         simple.sort();
@@ -196,7 +196,7 @@ mod tests {
     fn r3558005_the_opponents_end_of_turn_fuses_nothing() {
         let mut s = scenario(json!({
             "seed": "r3558005-fermented-p2",
-            "p1": { "hand": ["core-005"], "library": filler(4) },
+            "p1": idle(),
             "p2": { "hand": [ID, "core-005"], "library": filler(4) },
         }));
         let id = s.hand(PlayerId::P2)[0].id.clone();

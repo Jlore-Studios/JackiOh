@@ -77,7 +77,7 @@ mod tests {
     fn board(seed: &str, radiant: bool) -> Scenario {
         crate::weapon_board(
             seed,
-            json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+            json!({ "field": [card_spec(ID, radiant)] }),
             json!({}),
         )
     }
@@ -126,7 +126,7 @@ mod tests {
             let mut s = board("spp-014-third", false);
             discover_twice(&mut s, "spp-014-third");
             s.expect_refused_with(|s| s.activate(ID, json!({})), "used 2 times this turn");
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(gained(&s).len(), USES);
         }
 

@@ -58,7 +58,7 @@ mod tests {
     fn craters(radiant: bool) {
         let mut s = scenario(json!({
             "p1": {
-                "hand": [{ "def": BOOM, "radiant": radiant }, STOCKPILE],
+                "hand": [card_spec(BOOM, radiant), STOCKPILE],
                 "field": [TIMMY, SHEEP, VANILLA],
                 "library": spare_library()
             },
@@ -229,7 +229,7 @@ mod tests {
         #[test]
         fn s8_6_26_16_charge_it_may_attack_the_hero_the_turn_it_enters() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": BOOM, "radiant": true }, STOCKPILE], "field": [SHEEP, TIMMY], "library": spare_library() },
+                "p1": { "hand": [card_spec(BOOM, true), STOCKPILE], "field": [SHEEP, TIMMY], "library": spare_library() },
                 "p2": spare()
             }));
             s.play(BOOM, json!({ "tributes": [SHEEP, TIMMY] }));
@@ -241,11 +241,11 @@ mod tests {
         #[test]
         fn r101_the_radiant_face_keeps_tribute_3_trample_and_indestructible() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": BOOM, "radiant": true }, STOCKPILE], "field": [TIMMY], "library": spare_library() },
+                "p1": { "hand": [card_spec(BOOM, true), STOCKPILE], "field": [TIMMY], "library": spare_library() },
                 "p2": spare()
             }));
             s.expect_refused(|s| s.play(BOOM, json!({ "tributes": [TIMMY] })));
-            let field = scenario(json!({ "p1": { "field": [{ "def": BOOM, "radiant": true }] } }));
+            let field = scenario(json!({ "p1": { "field": [card_spec(BOOM, true)] } }));
             let keywords = field.stats(BOOM).keywords;
             assert!(
                 [KeywordKind::Charge, KeywordKind::Trample, KeywordKind::Indestructible]

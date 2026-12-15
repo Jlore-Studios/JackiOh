@@ -152,7 +152,7 @@ mod tests {
         #[test]
         fn summons_three_rush_tokens_into_the_leftmost_open_zones_each_with_its_own_6_random_keywords() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": CARD, "radiant": true }, FILLER], "field": [{ "def": BODY, "lane": 2 }] },
+                "p1": { "hand": [card_spec(CARD, true), FILLER], "field": [{ "def": BODY, "lane": 2 }] },
                 "p2": { "hand": [FILLER] },
             }));
             s.play(CARD, json!({}));
@@ -172,7 +172,7 @@ mod tests {
         #[test]
         fn r64_a_nearly_full_board_summons_fewer_one_open_zone_one_token() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": CARD, "radiant": true }, FILLER], "field": [BODY, BODY, BODY, BODY] },
+                "p1": { "hand": [card_spec(CARD, true), FILLER], "field": [BODY, BODY, BODY, BODY] },
                 "p2": { "hand": [FILLER] },
             }));
             s.play(CARD, json!({}));
@@ -184,7 +184,7 @@ mod tests {
         fn r386_an_upgrade_summons_4_tokens_and_a_degrade_2_and_the_base_face_s_one_is_never_tuned() {
             for (upgrade, count) in [(true, 4), (false, 2)] {
                 let mut s =
-                    scenario(json!({ "p1": { "hand": [{ "def": CARD, "radiant": true }, FILLER] }, "p2": { "hand": [FILLER] } }));
+                    scenario(json!({ "p1": { "hand": [card_spec(CARD, true), FILLER] }, "p2": { "hand": [FILLER] } }));
                 let moved = if upgrade {
                     crate::upgrade_number(&mut s, CARD, "tokens")
                 } else {

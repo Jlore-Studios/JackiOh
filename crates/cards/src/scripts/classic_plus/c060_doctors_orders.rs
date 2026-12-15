@@ -59,7 +59,7 @@ mod tests {
     }
 
     fn in_hand(radiant: bool, fillers: Option<usize>, backrow: Value) -> Scenario {
-        let mut hand = vec![json!({ "def": ORDERS, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(ORDERS, radiant))];
         hand.extend((0..fillers.unwrap_or(1)).map(|_| json!(FILLER)));
         scenario(json!({
             "p1": { "hand": hand, "backrow": backrow, "library": [FILLER, FILLER] },
@@ -74,7 +74,7 @@ mod tests {
             "active": "p2",
             "turn": 10,
             "p1": {
-                "backrow": [{ "def": ORDERS, "radiant": radiant }],
+                "backrow": [card_spec(ORDERS, radiant)],
                 "hand": hand,
                 "library": [FILLER, FILLER],
             },

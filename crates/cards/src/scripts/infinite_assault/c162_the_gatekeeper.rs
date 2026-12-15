@@ -52,7 +52,7 @@ mod tests {
         scenario(json!({
             "seed": "the-gatekeeper",
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }],
+                "hand": [card_spec(ID, radiant)],
                 "field": [WEAK],
                 "library": crate::filler(3),
                 "mana": 8,

@@ -44,7 +44,7 @@ mod tests {
     fn board(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": "z-patch",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "field": [BODY], "library": filler(3), "mana": 10 },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "field": [BODY], "library": filler(3), "mana": 10 },
             "p2": { "hand": [FILLER], "field": [BODY], "library": filler(4) },
         }));
         s.play(ID, json!({}));
@@ -96,7 +96,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": "z-patch-backrow",
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "field": [BODY],
                 "backrow": [{ "def": FIELD_SPELL, "faceUp": true, "lane": 1 }],
                 "library": filler(3),

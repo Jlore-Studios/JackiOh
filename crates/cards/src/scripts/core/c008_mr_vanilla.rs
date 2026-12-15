@@ -96,7 +96,7 @@ mod tests {
                 "seed": "core-008-radiant-flip",
                 // Radiant #29 makes hand cards and permanents Radiant (§8.2 row 29); cost 7 needs mana above the refresh (§2.3).
                 "p1": {
-                    "hand": [{ "def": GIGA, "radiant": true }, FILLER],
+                    "hand": [card_spec(GIGA, true), FILLER],
                     "field": [{ "def": "core-008", "damage": 3 }],
                     "mana": 7,
                     "library": [FILLER]

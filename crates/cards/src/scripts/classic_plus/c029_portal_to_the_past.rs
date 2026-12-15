@@ -141,7 +141,7 @@ mod tests {
     }
 
     fn game(own: &[Entry], radiant: bool, fillers: usize) -> Scenario {
-        let mut hand = vec![json!({ "def": PORTAL, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(PORTAL, radiant))];
         hand.extend((0..fillers).map(|_| json!(FILLER)));
         scenario(json!({
             "lastBoards": [entries(own), entries(&OPPONENT_BOARD)],
@@ -245,7 +245,7 @@ mod tests {
                     HandView::Count { .. } => panic!("§10.8: the viewer's own hand is a list of cards"),
                 };
                 assert_eq!(hand.iter().find(|card| card.def_id == "core-025").map(|card| card.cost), Some(0));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 s.expect_in_zone(PORTAL, "graveyard");
             }
 
@@ -384,13 +384,13 @@ mod tests {
                 crate::under_kept(PORTAL, super::super::super::script_v0_6_2c(), || {
                     for radiant in [false, true] {
                         let mut s = scenario(json!({
-                            "p1": { "hand": [{ "def": PORTAL, "radiant": radiant }, FILLER] },
+                            "p1": { "hand": [card_spec(PORTAL, radiant), FILLER] },
                             "p2": { "hand": [FILLER] },
                         }));
                         let cursor = s.state().rng_cursor;
                         let played = s.state().counters.played;
                         s.play(PORTAL, json!({}));
-                        assert!(s.state().pending.is_none());
+                        assert_no_prompt(&s);
                         assert_eq!(s.state().rng_cursor, cursor);
                         assert_eq!(s.state().counters.played, played + 1);
                         assert!(made(&s).is_empty());
@@ -560,7 +560,7 @@ mod tests {
                 crate::register_all();
                 let mut s = game(&BOARD, true, 1);
                 s.play(PORTAL, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 let cards = made(&s);
                 assert_eq!(cards.len(), 3);
                 assert_eq!(unique(cards.iter().map(|card| card.def_id.clone())), 3);
@@ -585,12 +585,12 @@ mod tests {
             #[test]
             fn r3837003_r3837004_radiant_an_empty_last_board_adds_3_different_units_or_field_spells_costing_3_or_4() {
                 let none = scenario(json!({
-                    "p1": { "hand": [{ "def": PORTAL, "radiant": true }, FILLER] },
+                    "p1": { "hand": [card_spec(PORTAL, true), FILLER] },
                     "p2": { "hand": [FILLER] },
                 }));
                 for mut s in [none, game(&[], true, 1)] {
                     s.play(PORTAL, json!({}));
-                    assert!(s.state().pending.is_none());
+                    assert_no_prompt(&s);
                     let cards = made(&s);
                     assert_eq!(cards.len(), 3);
                     assert_eq!(unique(cards.iter().map(|card| card.def_id.clone())), 3);

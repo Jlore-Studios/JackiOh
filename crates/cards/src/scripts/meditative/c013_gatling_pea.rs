@@ -204,7 +204,7 @@ mod tests {
         #[test]
         fn r825_armor_4_hits_2_grows_to_4() {
             let mut s = scenario(json!({
-                "p1": side(json!({ "field": [{ "def": ID, "radiant": true }] })),
+                "p1": side(json!({ "field": [card_spec(ID, true)] })),
                 "p2": side(json!({})),
             }));
             assert_eq!(s.stats(ID).armor, 4);

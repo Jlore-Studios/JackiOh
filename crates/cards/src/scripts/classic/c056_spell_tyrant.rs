@@ -211,7 +211,7 @@ mod tests {
             fn none_there_nothing_is_asked_and_nothing_is_cast() {
                 let mut s = scenario(json!({ "p1": { "hand": [TYRANT, FILLER], "graveyard": [VANILLA, MANA_WELL] }, "p2": { "hand": [FILLER] } }));
                 s.play(TYRANT, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(played(&s), vec![TYRANT]);
                 s.expect_in_zone(TYRANT, "field");
             }
@@ -302,7 +302,7 @@ mod tests {
             fn casts_every_spell_in_your_graveyard_as_the_cry_begins_oldest_first_with_no_choice_and_exiles_each() {
                 let mut s = scenario(json!({
                     "p1": {
-                        "hand": [{ "def": TYRANT, "radiant": true }, FILLER],
+                        "hand": [card_spec(TYRANT, true), FILLER],
                         "graveyard": [STOCKPILE, VANILLA, SPEK, MANA_WELL, FRIENDS],
                         "library": DECK,
                     },
@@ -319,7 +319,7 @@ mod tests {
             #[test]
             fn a_spell_a_cast_puts_in_the_graveyard_is_not_cast_zao_gaos_discarded_lunar_eclipse_stays_there() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": TYRANT, "radiant": true }, LUNAR, VANILLA], "graveyard": [ZAO_GAO] },
+                    "p1": { "hand": [card_spec(TYRANT, true), LUNAR, VANILLA], "graveyard": [ZAO_GAO] },
                     "p2": { "hand": [FILLER] },
                 }));
                 s.play(TYRANT, json!({}));
@@ -330,7 +330,7 @@ mod tests {
             #[test]
             fn r70_a_cast_spells_choices_are_still_yours() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": TYRANT, "radiant": true }, FILLER], "graveyard": [LUNAR] },
+                    "p1": { "hand": [card_spec(TYRANT, true), FILLER], "graveyard": [LUNAR] },
                     "p2": { "hand": [FILLER], "field": [MENACE] },
                 }));
                 s.play(TYRANT, json!({}));
@@ -343,10 +343,10 @@ mod tests {
 
             #[test]
             fn with_no_spell_in_your_graveyard_it_casts_nothing() {
-                let mut s = scenario(json!({ "p1": { "hand": [{ "def": TYRANT, "radiant": true }, FILLER], "graveyard": [VANILLA] }, "p2": { "hand": [FILLER] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [card_spec(TYRANT, true), FILLER], "graveyard": [VANILLA] }, "p2": { "hand": [FILLER] } }));
                 s.play(TYRANT, json!({}));
                 assert_eq!(played(&s), vec![TYRANT]);
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
             }
         }
     }

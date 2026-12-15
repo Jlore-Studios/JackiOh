@@ -134,7 +134,7 @@ mod tests {
     fn launcher_on(radiant: bool, p2: Value) -> Scenario {
         weapon_board(
             "s140",
-            json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+            json!({ "field": [card_spec(ID, radiant)] }),
             p2,
         )
     }
@@ -374,7 +374,7 @@ mod tests {
 
     /// The launcher and `bodies` more Units in lanes 1 to `bodies + 1`, the lasting GIGA held (R5700060).
     fn crowded(radiant: bool, bodies: usize) -> Scenario {
-        let mut field = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut field = vec![json!(card_spec(ID, radiant))];
         field.extend((0..bodies).map(|_| json!(VANILLA)));
         let mut s = weapon_board("s140-r5966000", json!({ "field": field }), json!({ "field": [R5966000_TOUGH] }));
         crate::hold_lasting_giga(&mut s, P1);

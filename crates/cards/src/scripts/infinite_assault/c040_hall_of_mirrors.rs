@@ -67,7 +67,7 @@ mod tests {
                 "hand": [TRAP, STOCKPILE, crate::CLOAKED_UNIT],
                 "library": crate::filler(4),
             },
-            "p2": { "hand": [STOCKPILE], "library": crate::filler(4) },
+            "p2": idle(),
         }))
     }
 

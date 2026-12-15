@@ -186,7 +186,7 @@ mod tests {
         let mine = s.unit_at(P1, 1);
         s.play(BOOK, json!({ "targets": pick::instance(&mine) }));
         assert!(!countered(&s), "the opponent's resolves too");
-        assert!(s.state().pending.is_none());
+        assert_no_prompt(&s);
         s.expect_stats(&mine, json!({ "attack": 4 + BUFF, "health": 4 + BUFF }));
     }
 

@@ -155,7 +155,7 @@ mod tests {
         scenario(json!({
             "p1": {
                 "hand": opts["hand"].clone(),
-                "backrow": [{ "def": RECYCLER, "radiant": radiant }],
+                "backrow": [card_spec(RECYCLER, radiant)],
                 "library": library,
             },
             "p2": { "hand": [FILLER], "library": [VANILLA, VANILLA, VANILLA] },
@@ -267,7 +267,7 @@ mod tests {
                 }));
                 s.play(STOCKPILE, json!({}));
                 // Hinder is cast on the first draw and discards at random (R682): no prompt opens.
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(discarded_by(s.last_events(), P1).len(), 1);
                 assert_eq!(drawn_by(s.events(), P1).len(), 4);
             }
@@ -317,7 +317,7 @@ mod tests {
                 let library: Vec<&str> = (0..8).map(|_| VANILLA).collect();
                 let mut s = recycling(json!({ "hand": [RAPID_DRAW, FILLER], "library": library }));
                 s.play(RAPID_DRAW, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(discarded_by(s.last_events(), P1).len(), 4);
                 assert_eq!(drawn_by(s.last_events(), P1).len(), 8);
                 assert_eq!(s.hand(P1).len(), 5);
@@ -368,7 +368,7 @@ mod tests {
                 }));
                 s.play(PICKLE, json!({}));
                 // R1279000: p1 is not active, so no prompt opens until p1's next turn.
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 s.end_turn();
                 assert_eq!(s.state().pending.as_ref().map(|pending| pending.player_id), Some(P1));
                 s.answer(json!("discard"));
@@ -376,7 +376,7 @@ mod tests {
                 assert_eq!(discarded_by(s.last_events(), P1).len(), 1);
                 // The answer is a queued trigger (§10.3): it draws once Pickle has finished asking.
                 s.answer(json!("exile")).answer(json!("exile"));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(drawn_by(s.events(), P1).len(), 2);
                 assert_eq!(s.hand(P1).len(), 3);
                 assert!(s.hand(P1).iter().any(|card| card.def_id == VANILLA));
@@ -454,7 +454,7 @@ mod tests {
                 crate::register_all();
                 let mut s = recycling(json!({ "hand": [MENACE, VANILLA, FILLER] }));
                 s.activate(RECYCLER, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert!(s.view(P2).pending.is_none());
                 let drawn_ids: Vec<Value> =
                     drawn_by(s.last_events(), P1).iter().map(|event| event["instanceId"].clone()).collect();
@@ -492,7 +492,7 @@ mod tests {
                 }));
                 s.activate(RECYCLER, json!({}));
                 // R682: no prompt; the whole two-card hand goes, so both discards are certain.
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(discarded_by(s.last_events(), P1).len(), 2);
                 assert_eq!(drawn_by(s.last_events(), P1).len(), 5);
                 assert_eq!(s.pile(P1, "library").len(), 0);
@@ -505,7 +505,7 @@ mod tests {
                 let library: Vec<&str> = (0..12).map(|_| VANILLA).collect();
                 let mut s = recycling(json!({ "radiant": true, "hand": [MENACE, VANILLA], "library": library }));
                 s.activate(RECYCLER, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(s.hand(P1).len(), 10);
                 assert_eq!(s.events().iter().map(js).filter(|event| event["type"] == "burned").count(), 2);
             }
@@ -526,7 +526,7 @@ mod tests {
             #[test]
             fn an_opponents_discard_still_draws_you_nothing() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "backrow": [{ "def": RECYCLER, "radiant": true }], "library": [VANILLA, VANILLA] },
+                    "p1": { "hand": [FILLER], "backrow": [card_spec(RECYCLER, true)], "library": [VANILLA, VANILLA] },
                     "p2": { "hand": [ZAO_GAO, MENACE, VANILLA, FILLER] },
                     "active": "p2",
                 }));

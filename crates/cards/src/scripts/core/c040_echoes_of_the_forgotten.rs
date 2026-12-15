@@ -230,7 +230,7 @@ mod tests {
         #[test]
         fn twice_the_cards_in_your_exile_three_exiled_cards_deal_6() {
             let mut s = scn(json!({
-                "p1": { "backrow": [{ "def": ECHOES, "radiant": true }], "exile": EXILE_THREE, "library": LIBRARY },
+                "p1": { "backrow": [card_spec(ECHOES, true)], "exile": EXILE_THREE, "library": LIBRARY },
                 "p2": {},
             }));
 
@@ -243,7 +243,7 @@ mod tests {
         #[test]
         fn r63_an_empty_exile_pile_deals_nothing_on_the_radiant_face_either_twice_0_is_0() {
             let mut s = scn(json!({
-                "p1": { "backrow": [{ "def": ECHOES, "radiant": true }], "library": LIBRARY },
+                "p1": { "backrow": [card_spec(ECHOES, true)], "library": LIBRARY },
                 "p2": {},
             }));
 
@@ -257,7 +257,7 @@ mod tests {
         #[test]
         fn the_radiant_face_changes_only_the_multiple_so_the_bottom_card_is_still_exiled() {
             let mut s = scn(json!({
-                "p1": { "backrow": [{ "def": ECHOES, "radiant": true }], "exile": [STOCKPILE], "library": LIBRARY },
+                "p1": { "backrow": [card_spec(ECHOES, true)], "exile": [STOCKPILE], "library": LIBRARY },
                 "p2": {},
             }));
 
@@ -272,7 +272,7 @@ mod tests {
         fn the_exile_this_turn_pays_out_twice_next_turn_0_damage_then_2() {
             let mut s = scn(json!({
                 "p1": {
-                    "backrow": [{ "def": ECHOES, "radiant": true }],
+                    "backrow": [card_spec(ECHOES, true)],
                     "hand": [STOCKPILE, TIMMY],
                     "library": [MENACE, TIMMY, POSTDOC, BIG_D],
                 },
@@ -292,7 +292,7 @@ mod tests {
         #[test]
         fn r72_the_radiant_face_counts_your_own_pile_too() {
             let mut s = scn(json!({
-                "p1": { "backrow": [{ "def": ECHOES, "radiant": true }], "exile": [STOCKPILE], "library": LIBRARY },
+                "p1": { "backrow": [card_spec(ECHOES, true)], "exile": [STOCKPILE], "library": LIBRARY },
                 "p2": { "exile": [STOCKPILE, TIMMY, MENACE] },
             }));
 
@@ -304,7 +304,7 @@ mod tests {
         #[test]
         fn sec8_2_an_empty_library_still_exiles_nothing_on_the_radiant_face() {
             let mut s = scn(json!({
-                "p1": { "backrow": [{ "def": ECHOES, "radiant": true }], "exile": [STOCKPILE, TIMMY] },
+                "p1": { "backrow": [card_spec(ECHOES, true)], "exile": [STOCKPILE, TIMMY] },
                 "p2": {},
             }));
 

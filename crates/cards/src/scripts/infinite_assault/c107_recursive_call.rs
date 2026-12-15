@@ -56,7 +56,7 @@ mod tests {
 
     fn cast(radiant: bool, casts: usize) -> Scenario {
         let hand: Vec<Value> =
-            (0..casts).map(|_| json!({ "def": ID, "radiant": radiant })).collect();
+            (0..casts).map(|_| json!(card_spec(ID, radiant))).collect();
         let mut s = scenario(json!({
             "p1": {
                 "hand": hand,

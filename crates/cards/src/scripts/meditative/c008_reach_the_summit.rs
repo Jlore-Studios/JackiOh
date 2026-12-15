@@ -448,7 +448,7 @@ mod tests {
                 settle(&mut sink, SettleOptions::default());
             }
             s.state_mut().rng_cursor = rng.cursor();
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(times_played_of(s.card(SUMMIT)), 2);
         }
 

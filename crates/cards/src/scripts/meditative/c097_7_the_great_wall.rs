@@ -64,7 +64,7 @@ mod tests {
 
     /// p1 holds the Wall and `hand`, with `field` on the board; spares keep R82 away.
     fn setup(radiant: bool, hand: &[&str], field: Value) -> Scenario {
-        let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut cards = vec![json!(card_spec(ID, radiant))];
         cards.extend(hand.iter().map(|card| json!(card)));
         crate::scenario(json!({
             "p1": { "hand": cards, "field": field, "library": [SPARE, SPARE], "mana": MANA },

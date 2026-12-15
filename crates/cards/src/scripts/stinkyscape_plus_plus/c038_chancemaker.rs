@@ -94,11 +94,11 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "chancemaker-faces",
                 "p1": {
-                    "field": [{ "def": ID, "radiant": radiant }],
+                    "field": [card_spec(ID, radiant)],
                     "hand": [FILLER],
                     "library": filler(4),
                 },
-                "p2": { "hand": [FILLER], "library": filler(4) },
+                "p2": idle(),
             }));
             let chancemaker = s.unit_at(P1, 1).id;
             s.expect_stats(chancemaker.as_str(), json!({ "attack": size, "health": size }));
@@ -174,7 +174,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": "chancemaker-played",
             "p1": { "hand": [ID, FILLER], "library": filler(4), "mana": 10 },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.play(ID, json!({ "zone": 1 }));
         assert_eq!(s.last_count("rolled"), 0);

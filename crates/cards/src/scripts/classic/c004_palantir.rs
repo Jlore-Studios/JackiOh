@@ -243,7 +243,7 @@ mod tests {
                 crate::register_all();
                 let mut s = setup(
                     json!({}),
-                    json!({ "hand": [dearer(STOCKPILE), VANILLA], "library": [VANILLA, { "def": HINDER, "radiant": true }, VANILLA] }),
+                    json!({ "hand": [dearer(STOCKPILE), VANILLA], "library": [VANILLA, card_spec(HINDER, true), VANILLA] }),
                     false,
                 );
                 let hinder = s.card(HINDER).clone();
@@ -371,7 +371,7 @@ mod tests {
 
                 s.play(&stockpile, json!({}));
 
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(s.count("promptOpened"), 0);
                 s.expect_in_zone(&palantir, "graveyard");
                 assert_eq!(s.count("countered"), 1);
@@ -427,7 +427,7 @@ mod tests {
 
                 s.expect_in_zone(&palantir, "field");
                 assert_eq!(s.count("countered"), 0);
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
             }
 
             #[test]
@@ -504,7 +504,7 @@ mod tests {
 
                 s.expect_in_zone(&palantir, "field");
                 assert_eq!(s.count("countered"), 0);
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(draws_by(s.events(), P1), 0);
                 assert!(draws_by(s.events(), P2) >= 1);
             }
@@ -537,7 +537,7 @@ mod tests {
 
                 s.play(&spell, json!({}));
 
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert!(in_your_graveyard(&s, &spell));
                 assert_eq!(draws_by(s.events(), P2), 0);
                 assert_eq!(draws_by(s.events(), P1), 2);

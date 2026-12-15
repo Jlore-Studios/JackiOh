@@ -54,7 +54,7 @@ mod tests {
     fn after_start_of_turn(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "p1": {
-                "field": [{ "def": ID, "radiant": radiant }, SMALL, BIG],
+                "field": [card_spec(ID, radiant), SMALL, BIG],
                 "library": crate::filler(2),
             },
             "p2": { "library": crate::filler(2) },

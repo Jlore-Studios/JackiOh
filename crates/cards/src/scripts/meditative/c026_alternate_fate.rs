@@ -55,7 +55,7 @@ mod tests {
             "seed": seed,
             "p1": {
                 "mana": 10,
-                "hand": [{ "def": FATE, "radiant": radiant }, FILLER],
+                "hand": [card_spec(FATE, radiant), FILLER],
                 "library": library(),
             },
             "p2": { "hand": [FILLER], "library": library() },

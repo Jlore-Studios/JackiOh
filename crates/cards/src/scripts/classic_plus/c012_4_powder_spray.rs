@@ -27,7 +27,7 @@ mod tests {
 
     fn spray(radiant: bool, p1: Value, p2: Value) -> Scenario {
         let mut s = scenario(json!({
-            "p1": merged(json!({ "hand": [{ "def": SPRAY, "radiant": radiant }, FILLER], "field": [MENACE] }), p1),
+            "p1": merged(json!({ "hand": [card_spec(SPRAY, radiant), FILLER], "field": [MENACE] }), p1),
             "p2": merged(json!({ "hand": [FILLER], "field": [MENACE, POINTMASTER] }), p2),
         }));
         s.play(SPRAY, json!({}));
@@ -84,7 +84,7 @@ mod tests {
         #[test]
         fn an_immune_to_spells_unit_takes_none() {
             crate::register_all();
-            let mut s = spray(false, json!({}), json!({ "field": [{ "def": TOP_LOSER, "radiant": true }] }));
+            let mut s = spray(false, json!({}), json!({ "field": [card_spec(TOP_LOSER, true)] }));
             // A Radiant Top Loser is 6/6: untouched.
             assert_eq!(s.stats(TOP_LOSER).health, 6);
             s.expect_health(P2, HERO_HEALTH - 3);

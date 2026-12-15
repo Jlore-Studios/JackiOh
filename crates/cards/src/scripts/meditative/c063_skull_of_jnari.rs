@@ -66,7 +66,7 @@ mod tests {
                 "backrow": [{ "def": SKULL, "lane": 1, "radiant": radiant_face }],
                 "library": filler(4),
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -129,7 +129,7 @@ mod tests {
                         "backrow": [{ "def": SKULL, "lane": 1 }],
                         "library": filler(4),
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 let cursor = s.state().rng_cursor;
                 s.end_turn();
@@ -148,7 +148,7 @@ mod tests {
                         "backrow": [{ "def": SKULL, "lane": 1 }],
                         "library": filler(4),
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 let locked = ZoneSlot { player: P1, row: Row::Units, lane: 5 };
                 lock_zone(s.state_mut(), locked);
@@ -195,7 +195,7 @@ mod tests {
                 assert_eq!(s.unit(P1, 1).map(|unit| unit.def_id), Some(MR_TOKEN.to_string()));
                 // Its Cry would have summoned a Rush Token beside it.
                 assert_eq!(p1_units(&s), 1);
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
             }
 
             #[test]
@@ -208,7 +208,7 @@ mod tests {
                         "backrow": [{ "def": SKULL, "lane": 1 }],
                         "library": filler(4),
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.end_turn();
                 assert_eq!(s.unit(P1, 2).map(|unit| unit.def_id), Some(MR_TOKEN.to_string()));
@@ -262,7 +262,7 @@ mod tests {
                         "backrow": [{ "def": SKULL, "lane": 1 }],
                         "library": filler(4),
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 let cursor = s.state().rng_cursor;
                 s.end_turn();
@@ -295,7 +295,7 @@ mod tests {
                         "backrow": [{ "def": SKULL, "lane": 1 }],
                         "library": filler(4),
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 set_param(s.card_mut(SKULL), "units", 2);
                 s.end_turn();

@@ -60,7 +60,7 @@ mod tests {
                 "hand": [{ "def": LAWYER, "radiant": radiant_face }, FILLER],
                 "library": filler(4),
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.play(LAWYER, json!({}));
         s
@@ -152,7 +152,7 @@ mod tests {
                 let mut plain = scenario(json!({
                     "seed": "lawyer-no-lock",
                     "p1": { "hand": [VANILLA, FILLER], "library": filler(4) },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 plain.play(VANILLA, json!({}));
 
@@ -200,7 +200,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "lawyer-burn",
                     "p1": { "hand": hand, "library": filler(4) },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.play(LAWYER, json!({}));
                 s.state_mut().players.p2.locks.backrow[0] = true;

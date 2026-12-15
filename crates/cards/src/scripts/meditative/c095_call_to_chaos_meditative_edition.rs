@@ -114,7 +114,7 @@ mod tests {
     }
 
     fn side(radiant: bool, extra: Value) -> Value {
-        let mut hand = vec![json!({ "def": ID, "radiant": radiant }), json!(VANILLA)];
+        let mut hand = vec![json!(card_spec(ID, radiant)), json!(VANILLA)];
         if let Value::Array(more) = extra {
             hand.extend(more);
         }
@@ -350,7 +350,7 @@ mod tests {
             crate::register_all();
             let s = chaos(
                 "fuse",
-                side(false, json!([TIMMY, { "def": MENACE, "radiant": true }])),
+                side(false, json!([TIMMY, card_spec(MENACE, true)])),
                 json!({ "hand": [VANILLA] }),
             );
             let hand = s.hand(P1);

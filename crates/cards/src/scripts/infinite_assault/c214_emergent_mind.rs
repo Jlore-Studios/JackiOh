@@ -56,7 +56,7 @@ mod tests {
                 "library": crate::filler(8),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            "p2": idle(),
         }))
     }
 

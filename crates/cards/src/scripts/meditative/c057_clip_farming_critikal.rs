@@ -209,7 +209,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "critikal-radiant-graveyard",
                     "p1": {
-                        "hand": [STOCKPILE, { "def": CRITIKAL, "radiant": true }, FILLER],
+                        "hand": [STOCKPILE, card_spec(CRITIKAL, true), FILLER],
                         "library": filler(4),
                     },
                     "p2": { "hand": [FILLER], "library": filler(4) },
@@ -226,7 +226,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "critikal-radiant-bounce",
                     "p1": {
-                        "hand": [VANILLA, { "def": CRITIKAL, "radiant": true }, FILLER],
+                        "hand": [VANILLA, card_spec(CRITIKAL, true), FILLER],
                         "library": filler(4),
                     },
                     "p2": { "hand": [FILLER], "library": filler(4) },
@@ -246,7 +246,7 @@ mod tests {
         crate::register_all();
         for radiant in [false, true] {
             let mut s = crate::scenario(json!({
-                "p1": { "hand": [STOCKPILE, { "def": CRITIKAL, "radiant": radiant }, VANILLA], "library": [VANILLA, VANILLA, VANILLA], "mana": 10 },
+                "p1": { "hand": [STOCKPILE, card_spec(CRITIKAL, radiant), VANILLA], "library": [VANILLA, VANILLA, VANILLA], "mana": 10 },
                 "p2": { "hand": [STOCKPILE], "library": [VANILLA, VANILLA] },
             }));
             let critikal = s.card(CRITIKAL).id.clone();

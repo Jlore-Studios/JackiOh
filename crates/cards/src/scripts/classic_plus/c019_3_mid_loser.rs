@@ -263,7 +263,7 @@ mod tests {
                 let tesla = |seed: &str| -> Scenario {
                     scenario(json!({
                         "seed": seed,
-                        "p1": { "hand": [{ "def": MID, "radiant": true }, FILLER], "library": DECK },
+                        "p1": { "hand": [card_spec(MID, true), FILLER], "library": DECK },
                         "p2": { "hand": [FILLER], "library": DECK, "backrow": [{ "def": TESLA, "lane": 1, "faceUp": false }] },
                     }))
                 };
@@ -501,7 +501,7 @@ mod tests {
                             ..HookOptions::default()
                         },
                     );
-                    apply_effects(&[cast_new(json_as(json!({ "def": MID, "radiant": true })))], &mut ctx);
+                    apply_effects(&[cast_new(json_as(json!(card_spec(MID, true))))], &mut ctx);
                 }
                 settle(&mut sink, SettleOptions::default());
             }

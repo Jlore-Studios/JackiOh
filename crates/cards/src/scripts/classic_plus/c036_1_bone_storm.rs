@@ -42,7 +42,7 @@ mod tests {
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // keeps p1's turns alive.
 
     fn storm(radiant: bool) -> Value {
-        json!({ "def": BONE_STORM, "radiant": radiant })
+        json!(card_spec(BONE_STORM, radiant))
     }
 
     fn draw_storm(library: Vec<Value>, field: Option<Vec<&str>>, hand: Option<Vec<&str>>) -> Scenario {
@@ -167,7 +167,7 @@ mod tests {
         #[test]
         fn played_from_hand_echo_repeats_it_too() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": BONE_STORM, "radiant": true }, FILLER] },
+                "p1": { "hand": [card_spec(BONE_STORM, true), FILLER] },
                 "p2": { "hand": [FILLER], "field": [MENACE] },
             }));
             s.play(BONE_STORM, json!({}));

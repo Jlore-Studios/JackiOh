@@ -62,7 +62,7 @@ mod tests {
 
     fn opened(seed: &str, radiant: bool, hand: &[Value]) -> Scenario {
         crate::register_all();
-        let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut cards = vec![json!(card_spec(ID, radiant))];
         cards.extend(hand.iter().cloned());
         let mut s = scenario(json!({
             "seed": seed,
@@ -162,7 +162,7 @@ mod tests {
         fn r1000_leave_loses_the_yuan_and_the_spell_is_played() {
             let mut s = opened("market-leave", false, &[]);
             s.answer(json!(["none"]));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.expect_in_zone(ID, "graveyard");
             assert!(s.hand(P1).is_empty(), "nothing bought");
         }
@@ -369,7 +369,7 @@ mod tests {
             s.answer(json!([format!("mode:{ROCK}")]));
             assert_eq!(pending(&s).budget, Some(40));
             s.answer(json!(["none"]));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.play(&markets[1], json!({}));
             assert_eq!(pending(&s).budget, Some(50));
         }
@@ -412,7 +412,7 @@ mod tests {
             let mut s = opened(
                 "market-barter",
                 true,
-                &[json!({ "def": FILLER, "radiant": true })],
+                &[json!(card_spec(FILLER, true))],
             );
             let traded = s.hand(P1)[0].clone();
             let price = subsystems::yuan_price(&crate::card_def(FILLER), true);

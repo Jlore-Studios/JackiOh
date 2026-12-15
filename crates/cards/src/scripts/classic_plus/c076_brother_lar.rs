@@ -136,8 +136,8 @@ mod tests {
             #[test]
             fn r74_its_death_summons_a_radiant_brother_ping_an_8_8() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": LAR, "radiant": true }] },
-                    "p2": { "hand": [FILLER], "field": [{ "def": MENACE, "radiant": true }] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(LAR, true)] },
+                    "p2": { "hand": [FILLER], "field": [card_spec(MENACE, true)] },
                 }));
                 s.attack(LAR, MENACE);
                 let ping = s.unit(P1, 1);
@@ -150,7 +150,7 @@ mod tests {
             #[test]
             fn s6_2_exiled_the_radiant_face_summons_nothing_either() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [COLLATERAL, FILLER], "field": [{ "def": LAR, "radiant": true }] },
+                    "p1": { "hand": [COLLATERAL, FILLER], "field": [card_spec(LAR, true)] },
                     "p2": { "hand": [FILLER], "library": [FILLER] },
                 }));
                 let targets = pick::card(&s, LAR);

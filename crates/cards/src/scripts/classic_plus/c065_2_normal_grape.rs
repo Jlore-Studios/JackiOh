@@ -47,7 +47,7 @@ mod tests {
     const BILLY: &str = "classicplus-069";
 
     fn grape(radiant: bool) -> Value {
-        if radiant { json!({ "def": GRAPE, "radiant": true }) } else { json!({ "def": GRAPE }) }
+        if radiant { json!(card_spec(GRAPE, true)) } else { json!({ "def": GRAPE }) }
     }
 
     fn fillers(n: usize) -> Vec<Value> {
@@ -174,7 +174,7 @@ mod tests {
         #[test]
         fn r596_a_card_cast_on_draw_never_reaches_the_hand_neither_it_nor_the_card_its_draw_then_brings_is_discounted() {
             let mut s = scenario(json!({
-                "p1": { "hand": [GRAPE, FILLER], "library": [{ "def": HINDER, "radiant": true }, DECK_B] },
+                "p1": { "hand": [GRAPE, FILLER], "library": [card_spec(HINDER, true), DECK_B] },
                 "p2": { "hand": [FILLER] }
             }));
             s.play(GRAPE, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
@@ -272,7 +272,7 @@ mod tests {
                 "p2": { "hand": [FILLER] }
             }));
             s.play(GRAPE, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
 
             let revived: GameState = serde_json::from_value(js(s.state())).expect("the state round-trips");
             assert_eq!(&revived, s.state());

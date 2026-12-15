@@ -146,7 +146,7 @@ mod tests {
             let mut s = scn(json!({
                 "seed": SEED,
                 "p1": {
-                    "field": [{ "def": GRAVEDIGGER, "radiant": true }],
+                    "field": [card_spec(GRAVEDIGGER, true)],
                     "graveyard": [STOCKPILE, HIT_JOB, THREE_SPELL],
                     "library": [DRAWN],
                 },
@@ -185,7 +185,7 @@ mod tests {
             let mut s = scn(json!({
                 "seed": SEED,
                 "p1": {
-                    "field": [{ "def": GRAVEDIGGER, "radiant": true }],
+                    "field": [card_spec(GRAVEDIGGER, true)],
                     "graveyard": [STOCKPILE, HIT_JOB, THREE_SPELL],
                     "library": [DRAWN],
                 },
@@ -194,7 +194,7 @@ mod tests {
 
             s.start_turn().answer(json!(THREE_SPELL));
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert!(s.state().work.is_empty());
             assert_eq!(sorted(def_ids(&s.hand("p1"))), sorted(strings(&[DRAWN, THREE_SPELL])));
             assert_eq!(s.state().phase, Phase::Main);
@@ -205,13 +205,13 @@ mod tests {
         fn radiant_does_nothing_with_an_empty_graveyard_no_prompt_at_all_sec6_3() {
             let mut s = scn(json!({
                 "seed": SEED,
-                "p1": { "field": [{ "def": GRAVEDIGGER, "radiant": true }], "library": [DRAWN] },
+                "p1": { "field": [card_spec(GRAVEDIGGER, true)], "library": [DRAWN] },
                 "p2": { "hand": [STOCKPILE], "library": [STOCKPILE] },
             }));
 
             s.start_turn();
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(def_ids(&s.hand("p1")), strings(&[DRAWN]));
         }
 
@@ -220,7 +220,7 @@ mod tests {
             let mut s = scn(json!({
                 "seed": SEED,
                 "p1": {
-                    "field": [{ "def": GRAVEDIGGER, "radiant": true }],
+                    "field": [card_spec(GRAVEDIGGER, true)],
                     "graveyard": [STOCKPILE, HIT_JOB, THREE_SPELL],
                     "library": [DRAWN],
                 },

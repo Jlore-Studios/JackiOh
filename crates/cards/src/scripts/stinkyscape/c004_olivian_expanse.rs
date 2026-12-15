@@ -104,7 +104,7 @@ mod tests {
     ];
 
     fn expanse(seed: &str, radiant: bool, hand: Value, library: Value) -> Scenario {
-        let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut cards = vec![json!(card_spec(ID, radiant))];
         cards.extend(hand.as_array().cloned().unwrap_or_default());
         let mut s = scenario(json!({
             "seed": seed,
@@ -129,7 +129,7 @@ mod tests {
 
     /// R4189000: unplayed, so the glow can be read off the view first.
     fn holding(seed: &str, radiant: bool, hand: Value, library: Value) -> Scenario {
-        let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut cards = vec![json!(card_spec(ID, radiant))];
         cards.extend(hand.as_array().cloned().unwrap_or_default());
         scenario(json!({
             "seed": seed,

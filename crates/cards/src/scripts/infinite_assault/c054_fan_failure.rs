@@ -41,7 +41,7 @@ mod tests {
 
         #[test]
         fn it_has_brittle_2_and_rush() {
-            let mut s = scenario(json!({ "p1": { "field": [{ "def": ID, "radiant": true }] } }));
+            let mut s = scenario(json!({ "p1": { "field": [card_spec(ID, true)] } }));
             let unit = s.unit_at(P1, 1);
             s.expect_stats(&unit, json!({ "attack": 12, "health": 8 }));
             assert_eq!(brittle_of(&s, &unit), Some(2));

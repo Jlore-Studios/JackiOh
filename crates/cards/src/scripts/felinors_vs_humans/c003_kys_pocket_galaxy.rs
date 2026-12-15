@@ -68,7 +68,7 @@ mod tests {
     fn galaxy(seed: &str, radiant: bool) -> Scenario {
         weapon_board(
             seed,
-            json!({ "hand": [{ "def": ID, "radiant": radiant }, DEAR, CHEAP], "library": [DEAR, CHEAP] }),
+            json!({ "hand": [card_spec(ID, radiant), DEAR, CHEAP], "library": [DEAR, CHEAP] }),
             json!({ "hand": [DEAR] }),
         )
     }
@@ -83,7 +83,7 @@ mod tests {
     fn an_embiggened_price_follows(radiant: bool) {
         let mut s = weapon_board(
             "fvh003-embiggen",
-            json!({ "hand": [{ "def": ID, "radiant": radiant }, TRAVERTINE], "mana": 10 }),
+            json!({ "hand": [card_spec(ID, radiant), TRAVERTINE], "mana": 10 }),
             json!({ "hand": [DEAR] }),
         );
         s.play(ID, json!({}));
@@ -101,7 +101,7 @@ mod tests {
     fn later_arrivals_keep_their_price(radiant: bool) {
         let mut s = weapon_board(
             "fvh003-later",
-            json!({ "hand": [{ "def": ID, "radiant": radiant }, WHIMSY_AND_JOY], "mana": 10 }),
+            json!({ "hand": [card_spec(ID, radiant), WHIMSY_AND_JOY], "mana": 10 }),
             json!({ "hand": [DEAR] }),
         );
         s.play(ID, json!({}));

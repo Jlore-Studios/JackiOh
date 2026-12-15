@@ -61,7 +61,7 @@ mod tests {
 
     fn meteor_board(radiant: bool, units: Value) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": METEOR, "radiant": radiant }, FILLER] },
+            "p1": { "hand": [card_spec(METEOR, radiant), FILLER] },
             "p2": { "hand": [FILLER], "field": units, "library": filler(4) },
         }))
     }
@@ -71,7 +71,7 @@ mod tests {
     fn dormant_board(seed: &str, radiant: bool) -> (Scenario, [CardInstance; 3]) {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": METEOR, "radiant": radiant }, FILLER] },
+            "p1": { "hand": [card_spec(METEOR, radiant), FILLER] },
             "p2": { "hand": [FILLER], "field": [VANILLA, VANILLA, VANILLA], "library": filler(4) },
         }));
         let units = [1, 2, 3].map(|lane| s.unit_at(P2, lane));

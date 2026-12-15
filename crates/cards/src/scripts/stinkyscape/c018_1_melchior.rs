@@ -120,7 +120,7 @@ mod tests {
         scenario(json!({
             "p1": {
                 "hand": [FILLER],
-                "backrow": [{ "def": MELCHIOR, "radiant": radiant }],
+                "backrow": [card_spec(MELCHIOR, radiant)],
                 "field": mine,
                 "library": filler(4),
             },
@@ -169,7 +169,7 @@ mod tests {
             "seed": seed,
             "p1": {
                 "hand": [FILLER],
-                "backrow": [{ "def": MELCHIOR, "radiant": radiant }],
+                "backrow": [card_spec(MELCHIOR, radiant)],
                 "field": [VANILLA, VANILLA],
                 "library": filler(4),
             },
@@ -218,7 +218,7 @@ mod tests {
             let mut s = table(false, json!([]), json!([VANILLA]));
             let melchior = melchior_id(&s);
             s.activate(melchior.as_str(), json!({ "ability": "keywords" }));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert!(!s.events().iter().any(|event| event.event_type() == GameEventType::KeywordGranted));
             // R384: the turn's use is spent all the same.
             s.expect_refused(|s| s.activate(melchior.as_str(), json!({ "ability": "keywords" })));
@@ -267,7 +267,7 @@ mod tests {
                 // Radiant, kept as it is: three random ones each, no prompt.
                 let mut s = table(true, json!([VANILLA]), json!([]));
                 s.activate(melchior_id(&s).as_str(), json!({ "ability": "keywords" }));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(keywords(&s, &units(&s, P1)[0]).len(), 3);
             });
         }

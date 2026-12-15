@@ -372,7 +372,7 @@ mod tests {
                 "p2": { "hand": [VANILLA], "field": [VANILLA], "library": [VANILLA] },
             }));
             s.play(BOX, json!({}));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             let placed: i32 = [s.unit(P1, 1), s.unit(P2, 1)]
                 .iter()
                 .map(|unit| unit.as_ref().and_then(|unit| unit.counters.plague).unwrap_or(0))
@@ -632,7 +632,7 @@ mod tests {
                     // The owed start-of-turn draw landed. The first game that pauses has the box cast Core #90
                     // Super-Virus Injection, so p2's draw takes a Super-Virus (cast on its draw, §2.4) and goes
                     // on to the next card.
-                    assert!(s.state().pending.is_none());
+                    assert_no_prompt(&s);
                     assert_eq!(
                         s.events()[from..]
                             .iter()

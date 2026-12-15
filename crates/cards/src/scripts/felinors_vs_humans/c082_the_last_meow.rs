@@ -193,7 +193,7 @@ mod tests {
         let mut s = weapon_board(
             "fvh082",
             json!({
-                "hand": [{ "def": ID, "radiant": radiant }, SPARE, SPARE],
+                "hand": [card_spec(ID, radiant), SPARE, SPARE],
                 "field": [UNIT],
                 "backrow": [FIELD],
                 "library": filler(6),
@@ -385,7 +385,7 @@ mod tests {
     fn among_felinors(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FELINOR, FELINOR, SPARE],
+                "hand": [card_spec(ID, radiant), FELINOR, FELINOR, SPARE],
                 "library": [FELINOR, SPARE, FELINOR, SPARE, FELINOR],
                 "mana": 10,
             },
@@ -418,7 +418,7 @@ mod tests {
         fn r5482000_with_no_felinor_in_hand_or_deck_the_meow_costs_its_printed_4() {
             for radiant in [false, true] {
                 let s = scenario(json!({
-                    "p1": { "hand": [{ "def": ID, "radiant": radiant }, SPARE], "library": filler(3) },
+                    "p1": { "hand": [card_spec(ID, radiant), SPARE], "library": filler(3) },
                 }));
                 assert_eq!(meow_cost(&s), 4, "radiant {radiant}");
             }

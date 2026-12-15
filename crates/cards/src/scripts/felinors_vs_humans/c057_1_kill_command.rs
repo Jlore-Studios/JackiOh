@@ -54,7 +54,7 @@ mod tests {
             p2_field.extend(more);
         }
         scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "field": mine },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "field": mine },
             "p2": { "hand": [FILLER], "field": p2_field },
         }))
     }

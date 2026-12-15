@@ -46,7 +46,7 @@ mod tests {
     fn booked(seed: &str, radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": BOOK, "radiant": radiant }, FILLER] },
+            "p1": { "hand": [card_spec(BOOK, radiant), FILLER] },
             "p2": { "hand": [FILLER] },
         }));
         s.play(BOOK, json!({}));

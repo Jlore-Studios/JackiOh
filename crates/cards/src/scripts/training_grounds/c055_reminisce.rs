@@ -208,7 +208,7 @@ mod tests {
             s.play("traininggrounds-055", json!({}));
 
             // §6.3: nothing to offer fizzles; the card still resolves.
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(def_ids(&s.hand(P1)), ["core-005"]);
             s.expect_in_zone(&spell, "exile").expect_events(json!(["cardPlayed", "exiled"]));
         }
@@ -318,7 +318,7 @@ mod tests {
 
             s.play("traininggrounds-055", json!({}));
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.expect_in_zone(&spell, "exile");
             assert_eq!(def_ids(&s.hand(P1)), ["core-005"]);
         }

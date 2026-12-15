@@ -87,7 +87,7 @@ mod tests {
     fn it_costs_1_on_both_faces() {
         for radiant in [false, true] {
             let s = scenario(json!({
-                "p1": { "hand": [{ "def": HALFCYCLER, "radiant": radiant }] },
+                "p1": { "hand": [card_spec(HALFCYCLER, radiant)] },
                 "p2": { "hand": [FILLER] },
             }));
             assert_eq!(effective_cost(s.state(), s.card(HALFCYCLER), Default::default()), 1, "radiant {radiant}");

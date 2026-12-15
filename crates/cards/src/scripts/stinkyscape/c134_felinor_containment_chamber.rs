@@ -83,7 +83,7 @@ mod tests {
             "p1": {
                 "hand": [HIT_JOB, WARP, ANCHOR],
                 "mana": 10,
-                "field": [{ "def": CHAMBER, "radiant": radiant }],
+                "field": [card_spec(CHAMBER, radiant)],
                 "library": filler(4),
             },
             "p2": { "hand": [ANCHOR], "library": filler(4) },
@@ -244,7 +244,7 @@ mod tests {
                 "p1": {
                     "hand": [NETHER, ANCHOR],
                     "mana": 10,
-                    "field": [{ "def": CHAMBER, "radiant": true }, PILLOW],
+                    "field": [card_spec(CHAMBER, true), PILLOW],
                     "library": filler(4),
                 },
                 "p2": { "hand": [ANCHOR], "library": filler(4) },
@@ -266,7 +266,7 @@ mod tests {
                 "p1": {
                     "hand": [HIT_JOB, ANCHOR],
                     "mana": 10,
-                    "field": [{ "def": CHAMBER, "radiant": true }],
+                    "field": [card_spec(CHAMBER, true)],
                     "library": filler(4),
                 },
                 "p2": { "hand": [ANCHOR], "library": filler(4) },

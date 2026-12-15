@@ -178,7 +178,7 @@ mod tests {
             "seed": seed,
             "p1": {
                 "mana": 10,
-                "hand": [{ "def": SHOWDOWN, "radiant": radiant }, FILLER],
+                "hand": [card_spec(SHOWDOWN, radiant), FILLER],
                 "library": library,
             },
             "p2": { "hand": [FILLER], "library": self::library() },
@@ -259,7 +259,7 @@ mod tests {
             "seed": "showdown-book",
             "p1": {
                 "mana": 10,
-                "hand": [{ "def": SHOWDOWN, "radiant": true }, { "def": VANILLA }, FILLER],
+                "hand": [card_spec(SHOWDOWN, true), { "def": VANILLA }, FILLER],
                 "library": library(),
             },
             "p2": { "hand": [FILLER], "library": self::library() },
@@ -302,7 +302,7 @@ mod tests {
             "seed": "showdown-summon",
             "p1": {
                 "mana": 10,
-                "hand": [{ "def": SHOWDOWN, "radiant": true }, { "def": VANILLA }, { "def": RECRUIT }, FILLER],
+                "hand": [card_spec(SHOWDOWN, true), { "def": VANILLA }, { "def": RECRUIT }, FILLER],
                 "library": [{ "def": VANILLA }, FILLER, FILLER],
             },
             "p2": { "hand": [FILLER], "library": self::library() },
@@ -324,7 +324,7 @@ mod tests {
             "seed": "showdown-watch-end",
             "p1": {
                 "mana": 10,
-                "hand": [{ "def": SHOWDOWN, "radiant": true }, { "def": VANILLA }, { "def": FIENDER }, FILLER],
+                "hand": [card_spec(SHOWDOWN, true), { "def": VANILLA }, { "def": FIENDER }, FILLER],
                 "library": library(),
             },
             "p2": { "hand": [FILLER], "library": self::library() },
@@ -354,7 +354,7 @@ mod tests {
                 "seed": "showdown-empty",
                 "p1": {
                     "mana": 10,
-                    "hand": [{ "def": SHOWDOWN, "radiant": radiant }, FILLER],
+                    "hand": [card_spec(SHOWDOWN, radiant), FILLER],
                     "library": library(),
                 },
                 "p2": {
@@ -395,7 +395,7 @@ mod tests {
                     "seed": "showdown-full",
                     "p1": {
                         "mana": 10,
-                        "hand": [{ "def": SHOWDOWN, "radiant": radiant }, FILLER],
+                        "hand": [card_spec(SHOWDOWN, radiant), FILLER],
                         "field": [{ "def": VANILLA, "lane": 1 }, { "def": VANILLA, "lane": 3 }],
                         "library": library(),
                     },
@@ -466,8 +466,8 @@ mod tests {
                 "seed": "showdown-trade",
                 "p1": {
                     "hand": [
-                        { "def": SHOWDOWN, "radiant": radiant },
-                        { "def": SHOWDOWN, "radiant": radiant },
+                        card_spec(SHOWDOWN, radiant),
+                        card_spec(SHOWDOWN, radiant),
                         FILLER,
                     ],
                     "library": library(),

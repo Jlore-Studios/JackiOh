@@ -207,7 +207,7 @@ mod tests {
         fn r882_adds_a_crafted_card_to_hand() {
             let mut s = any_block_at(1);
             s.answer(json!([{ "pick": "craft", "recipe": unit_recipe(1, 3, 4) }]));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             let hand = s.hand(P1);
             assert_eq!(hand.len(), 1, "the crafted card is the hand: {hand:?}");
             assert!(
@@ -697,7 +697,7 @@ mod tests {
                 let answer = json!([{ "pick": "craft", "recipe": recipe }]);
                 if valid {
                     s.answer(answer);
-                    assert!(s.state().pending.is_none());
+                    assert_no_prompt(&s);
                 } else {
                     s.expect_refused_with(|s| s.answer(answer.clone()), "cannot be crafted");
                 }
@@ -711,7 +711,7 @@ mod tests {
         #[test]
         fn r882_the_crafted_card_is_radiant_and_doubles_every_number_and_stat() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": ID, "radiant": true }], "mana": 10 },
+                "p1": { "hand": [card_spec(ID, true)], "mana": 10 },
                 "p2": { "hand": ["core-053"] },
             }));
             s.play(ID, json!({}));
@@ -739,7 +739,7 @@ mod tests {
         #[test]
         fn r882_it_is_exiled_after_it_resolves() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": ID, "radiant": true }], "mana": 10 },
+                "p1": { "hand": [card_spec(ID, true)], "mana": 10 },
                 "p2": { "hand": ["core-053"], "library": ["core-001", "core-002"] },
             }));
             let spell = s.card(ID).clone();
@@ -756,7 +756,7 @@ mod tests {
             for cost in [1, 3, 4] {
                 let budget = true_craft_points_budget(cost);
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": ID, "radiant": true }], "mana": 10 },
+                    "p1": { "hand": [card_spec(ID, true)], "mana": 10 },
                     "p2": { "hand": ["core-053"] },
                 }));
                 s.play(ID, json!({}));
@@ -776,7 +776,7 @@ mod tests {
         #[test]
         fn r882_a_stats_only_unit_gains_the_cheapest_keyword() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": ID, "radiant": true }], "mana": 10 },
+                "p1": { "hand": [card_spec(ID, true)], "mana": 10 },
                 "p2": { "hand": ["core-053"] },
             }));
             s.play(ID, json!({}));

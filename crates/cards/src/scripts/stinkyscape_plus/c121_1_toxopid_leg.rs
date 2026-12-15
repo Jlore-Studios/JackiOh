@@ -34,7 +34,7 @@ mod tests {
     fn leg_on(radiant: bool, seed: &str) -> Scenario {
         weapon_board(
             seed,
-            json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+            json!({ "field": [card_spec(ID, radiant)] }),
             json!({}),
         )
     }
@@ -59,7 +59,7 @@ mod tests {
             let mut s = weapon_board(
                 "s121-1-immune",
                 json!({ "field": [MORTAR] }),
-                json!({ "field": [{ "def": ID, "radiant": radiant }, TOUGH] }),
+                json!({ "field": [card_spec(ID, radiant), TOUGH] }),
             );
             let leg = s.unit_at(PlayerId::P2, 1).id;
             let tough = s.unit_at(PlayerId::P2, 2).id;
@@ -95,7 +95,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = weapon_board(
                 "s121-1-crater",
-                json!({ "hand": [{ "def": ID, "radiant": radiant }] }),
+                json!({ "hand": [card_spec(ID, radiant)] }),
                 json!({}),
             );
             s.play(ID, json!({ "zone": 3 }));

@@ -54,7 +54,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "ears-plain",
                     "p1": { "hand": [EARS, FILLER], "library": filler(3) },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 let id = s.card(EARS).id.clone();
                 s.play(EARS, json!({}));
@@ -107,7 +107,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "ears-standing",
                     "p1": { "hand": [EARS, FILLER], "field": [VANILLA], "library": filler(3) },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 let host = s.card(VANILLA).id.clone();
                 crate::stand_in_backrow(&mut s, &host, 2);
@@ -132,7 +132,7 @@ mod tests {
                         "field": [{ "def": "core-019", "radiant": true }],
                         "library": filler(3),
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.expect_refused(|s| s.play(EARS, json!({ "zone": 1, "equip": true })));
             }
@@ -142,7 +142,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "ears-bomb",
                     "p1": { "hand": [EARS, FILLER], "library": filler(3) },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.play(EARS, json!({}));
                 s.end_turn();
@@ -158,7 +158,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "ears-param",
                     "p1": { "hand": [EARS, FILLER], "library": filler(3) },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 set_param(s.card_mut(EARS), "bombs", 3);
                 s.play(EARS, json!({}));
@@ -179,10 +179,10 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "ears-radiant",
                     "p1": {
-                        "hand": [{ "def": EARS, "radiant": true }, FILLER],
+                        "hand": [card_spec(EARS, true), FILLER],
                         "library": filler(3),
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.play(EARS, json!({}));
                 let stats = s.stats(EARS);

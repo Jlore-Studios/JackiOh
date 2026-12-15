@@ -419,7 +419,7 @@ mod tests {
 
     fn setup(seed: &str, radiant: bool, extra: &[&str]) -> Scenario {
         let mut hand = vec![
-            json!({ "def": ID, "radiant": radiant }),
+            json!(card_spec(ID, radiant)),
             json!(VANILLA),
             json!(SLIME),
             json!(RUSHER),

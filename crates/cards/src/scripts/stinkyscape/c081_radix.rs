@@ -61,7 +61,7 @@ mod tests {
     fn arms(radiant: bool, pool: &[&str]) -> (Scenario, String) {
         let mut s = weapon_board(
             "s081",
-            json!({ "hand": [{ "def": ID, "radiant": radiant }] }),
+            json!({ "hand": [card_spec(ID, radiant)] }),
             json!({ "field": [VANILLA] }),
         );
         s.play(ID, json!({ "zone": 1 }));
@@ -96,7 +96,7 @@ mod tests {
             assert_eq!(s.stats(host.as_str()).health, before + gained, "{}", offered[0]);
             held.push(offered[0].clone());
         }
-        assert!(s.state().pending.is_none());
+        assert_no_prompt(&s);
         (s, host)
     }
 
@@ -120,7 +120,7 @@ mod tests {
         fn its_death_fuses_nothing_it_is_no_starship_piece() {
             let mut s = crate::scenario(json!({
                 "p1": { "hand": [HIT_JOB, FILLER], "field": [ID], "library": crate::filler(4) },
-                "p2": { "hand": [FILLER], "library": crate::filler(4) },
+                "p2": idle(),
             }));
             let me = s.card(ID).clone();
             assert!(!unit_has(s.state(), &me, KeywordKind::StarshipPiece));

@@ -72,7 +72,7 @@ mod tests {
         let mut s = weapon_board(
             seed,
             json!({
-                "hand": [{ "def": ID, "radiant": radiant }],
+                "hand": [card_spec(ID, radiant)],
                 "library": filler(4),
             }),
             json!({ "hand": [PLAIN, RANGER], "library": filler(4) }),

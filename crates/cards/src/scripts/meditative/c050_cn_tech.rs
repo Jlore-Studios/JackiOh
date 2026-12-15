@@ -72,7 +72,7 @@ mod tests {
                 "hand": [{ "def": TECH, "radiant": radiant_face }, FILLER],
                 "library": filler(4),
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -206,7 +206,7 @@ mod tests {
             added_by(scenario(json!({
                 "seed": seed,
                 "p1": { "hand": [{ "def": TECH }, FILLER], "library": filler(4) },
-                "p2": { "hand": [FILLER], "library": filler(4) },
+                "p2": idle(),
                 "winRates": table(rows),
             })))
         }
@@ -235,7 +235,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "cn-tech-snapshot",
                 "p1": { "hand": [{ "def": TECH }, FILLER], "library": filler(4) },
-                "p2": { "hand": [FILLER], "library": filler(4) },
+                "p2": idle(),
                 "winRates": table(vec![(LEADER, 30, 40), ("core-008", 10, 40)]),
             }));
             // A table registered after the game was made changes nothing: the game reads its own.
@@ -424,7 +424,7 @@ mod tests {
                     "hand": [{ "def": TECH }, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER],
                     "library": filler(4),
                 },
-                "p2": { "hand": [FILLER], "library": filler(4) },
+                "p2": idle(),
             }));
             // Eleven in hand, ten once CN Tech is cast: the hand is full (HAND_CAP) as the card arrives.
             s.play(TECH, json!({}));

@@ -41,7 +41,7 @@ mod tests {
             "active": "p2",
             "p1": {
                 "hand": [FILLER],
-                "field": [{ "def": ID, "radiant": radiant }, VANILLA],
+                "field": [card_spec(ID, radiant), VANILLA],
                 "library": filler(4),
             },
             "p2": { "hand": [HIT_JOB, FILLER], "library": filler(4), "mana": 10 },
@@ -109,7 +109,7 @@ mod tests {
         #[test]
         fn r636_windfury_lets_it_attack_twice_a_turn() {
             let mut s = scenario(json!({
-                "p1": { "hand": [FILLER], "field": [{ "def": ID, "radiant": true }], "library": filler(4) },
+                "p1": { "hand": [FILLER], "field": [card_spec(ID, true)], "library": filler(4) },
                 "p2": { "hand": [FILLER], "field": [SMALL, SMALL, SMALL], "library": filler(4) },
             }));
             let force = s.unit_at(P1, 1);

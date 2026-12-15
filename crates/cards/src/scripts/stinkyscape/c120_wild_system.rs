@@ -66,7 +66,7 @@ mod tests {
     fn wild_board(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         scenario(json!({
             "p1": {
-                "hand": [{ "def": WILD, "radiant": radiant }, FILLER],
+                "hand": [card_spec(WILD, radiant), FILLER],
                 "field": mine,
                 "library": filler(4),
             },

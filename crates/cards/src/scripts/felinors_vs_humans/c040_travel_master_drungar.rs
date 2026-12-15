@@ -68,7 +68,7 @@ mod tests {
         scenario(json!({
             "seed": "travel-master-drungar",
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "field": [BODY],
                 "library": library,
                 "mana": 10,

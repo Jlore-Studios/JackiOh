@@ -120,7 +120,7 @@ mod tests {
     fn prime_game(radiant: bool) -> Scenario {
         scenario(json!({
             "seed": "fvh-074-1",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER] },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER] },
             "p2": { "hand": [FILLER] },
         }))
     }

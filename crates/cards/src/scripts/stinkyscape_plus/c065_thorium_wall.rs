@@ -138,7 +138,7 @@ mod tests {
     fn holding(radiant: bool, seed: &str) -> Scenario {
         weapon_board(
             seed,
-            json!({ "hand": [{ "def": ID, "radiant": radiant }], "mana": 10 }),
+            json!({ "hand": [card_spec(ID, radiant)], "mana": 10 }),
             json!({}),
         )
     }
@@ -279,7 +279,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = weapon_board(
                 &format!("s65-cant-{radiant}"),
-                json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+                json!({ "field": [card_spec(ID, radiant)] }),
                 json!({ "field": [VANILLA] }),
             );
             let wall = s.unit_at(P2, 1).id;

@@ -77,7 +77,7 @@ mod tests {
                     "seed": "outfitter",
                     "p1": {
                         "mana": 10,
-                        "hand": [OUTFITTER, VANILLA, STOCKPILE, { "def": MENACE, "radiant": true }],
+                        "hand": [OUTFITTER, VANILLA, STOCKPILE, card_spec(MENACE, true)],
                         "library": filler(4),
                     },
                     "p2": { "hand": [FILLER], "library": filler(4) },
@@ -125,7 +125,7 @@ mod tests {
                     "seed": "outfitter-radiant",
                     "p1": {
                         "mana": 10,
-                        "hand": [{ "def": OUTFITTER, "radiant": true }, VANILLA, STOCKPILE],
+                        "hand": [card_spec(OUTFITTER, true), VANILLA, STOCKPILE],
                         "library": filler(4),
                     },
                     "p2": { "hand": [FILLER], "library": filler(4) },
@@ -149,7 +149,7 @@ mod tests {
             assert!(!crate::can_upgrade_number(&base, OUTFITTER, "times"));
             let mut radiant = scenario(json!({
                 "seed": "outfitter-tuned-radiant",
-                "p1": { "mana": 10, "hand": [{ "def": OUTFITTER, "radiant": true }, VANILLA], "library": filler(4) },
+                "p1": { "mana": 10, "hand": [card_spec(OUTFITTER, true), VANILLA], "library": filler(4) },
                 "p2": { "hand": [FILLER], "library": filler(4) },
             }));
             assert!(crate::can_upgrade_number(&radiant, OUTFITTER, "times"));
@@ -172,7 +172,7 @@ mod tests {
             scenario(json!({
                 "p1": {
                     "mana": 10,
-                    "hand": [{ "def": OUTFITTER, "radiant": radiant }, VANILLA],
+                    "hand": [card_spec(OUTFITTER, radiant), VANILLA],
                     "library": filler(4),
                 },
                 "p2": { "hand": [FILLER], "library": filler(4) },

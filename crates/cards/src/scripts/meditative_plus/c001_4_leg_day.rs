@@ -30,7 +30,7 @@ mod tests {
     fn leg_day(radiant: bool) -> Scenario {
         scenario(json!({
             "seed": "leg-day",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "field": [VANILLA, TIMMY] },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "field": [VANILLA, TIMMY] },
             "p2": { "hand": [FILLER], "field": [VANILLA] },
         }))
     }

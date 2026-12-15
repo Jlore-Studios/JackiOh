@@ -126,7 +126,7 @@ mod tests {
 
             #[test]
             fn r596_a_card_cast_on_draw_ends_the_chain_though_its_casts_own_repeat_brings_a_1_card() {
-                let mut s = chain(json!([{ "def": HINDER, "radiant": true }, TIMMY, TIMMY, TIMMY]), false, None);
+                let mut s = chain(json!([card_spec(HINDER, true), TIMMY, TIMMY, TIMMY]), false, None);
                 s.play(CHAIN, json!({}));
                 s.expect_in_zone(HINDER, "graveyard");
                 // The cast's repeat drew the first Timmy; the chain itself drew nothing more.
@@ -180,7 +180,7 @@ mod tests {
                 s.play(CHAIN, json!({}));
                 // R682: "Discard 1" names no "of your choice", so the discard is random and no prompt
                 // pauses the draw; the cast-on-draw card still ends the chain (R58, R596).
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
 
                 // Timmy, then Hinder cast (discarding one at random), whose repeat drew the second Timmy; the third stays.
                 assert_eq!(drawn(&s), 3);
@@ -213,7 +213,7 @@ mod tests {
 
             #[test]
             fn r596_a_card_cast_on_draw_still_ends_it() {
-                let mut s = chain(json!([{ "def": HINDER, "radiant": true }, D_FENDER, D_FENDER]), true, None);
+                let mut s = chain(json!([card_spec(HINDER, true), D_FENDER, D_FENDER]), true, None);
                 s.play(CHAIN, json!({}));
                 assert_eq!(s.pile(P1, "library").len(), 1);
             }

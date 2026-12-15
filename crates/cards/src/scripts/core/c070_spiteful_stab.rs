@@ -213,7 +213,7 @@ mod tests {
             for radiant in [false, true] {
                 // #25 prints Armor 7: the 7 skips it (§4.4 step 2).
                 let mut s = board(json!({
-                    "p1": { "hand": [{ "def": STAB, "radiant": radiant }], "health": 20 },
+                    "p1": { "hand": [card_spec(STAB, radiant)], "health": 20 },
                     "p2": { "field": ["core-025"] },
                 }));
                 let targets = pick::unit_at(&s, P2, 1);
@@ -253,21 +253,21 @@ mod tests {
 
         #[test]
         fn s8_3_the_radiant_base_is_4_at_30_health_with_an_empty_exile() {
-            let mut s = board(json!({ "p1": { "hand": [{ "def": STAB, "radiant": true }] } }));
+            let mut s = board(json!({ "p1": { "hand": [card_spec(STAB, true)] } }));
             s.play(STAB, json!({ "targets": pick::hero("p2") }));
             s.expect_health(P2, 26);
         }
 
         #[test]
         fn s8_3_the_radiant_step_is_a_full_3_health_21_health_is_missing_9_so_4_3_7() {
-            let mut s = board(json!({ "p1": { "hand": [{ "def": STAB, "radiant": true }], "health": 21 } }));
+            let mut s = board(json!({ "p1": { "hand": [card_spec(STAB, true)], "health": 21 } }));
             s.play(STAB, json!({ "targets": pick::hero("p2") }));
             s.expect_health(P2, 23);
         }
 
         #[test]
         fn s8_3_the_radiant_division_floors_too_23_health_is_missing_7_so_4_floor_7_3_6() {
-            let mut s = board(json!({ "p1": { "hand": [{ "def": STAB, "radiant": true }], "health": 23 } }));
+            let mut s = board(json!({ "p1": { "hand": [card_spec(STAB, true)], "health": 23 } }));
             s.play(STAB, json!({ "targets": pick::hero("p2") }));
             s.expect_health(P2, 24);
         }
@@ -275,7 +275,7 @@ mod tests {
         #[test]
         fn s8_3_the_radiant_face_adds_two_per_card_in_your_exile_23_health_and_2_exiled_is_4_2_4_10() {
             let mut s = board(json!({
-                "p1": { "hand": [{ "def": STAB, "radiant": true }], "health": 23, "exile": pile_of(2) }
+                "p1": { "hand": [card_spec(STAB, true)], "health": 23, "exile": pile_of(2) }
             }));
             s.play(STAB, json!({ "targets": pick::hero("p2") }));
             s.expect_health(P2, 20);
@@ -284,7 +284,7 @@ mod tests {
         #[test]
         fn r72_the_radiant_faces_exile_is_your_own_pile_too_the_opponents_exile_adds_nothing() {
             let mut s = board(json!({
-                "p1": { "hand": [{ "def": STAB, "radiant": true }] },
+                "p1": { "hand": [card_spec(STAB, true)] },
                 "p2": { "exile": pile_of(3) }
             }));
             s.play(STAB, json!({ "targets": pick::hero("p2") }));
@@ -293,7 +293,7 @@ mod tests {
 
         #[test]
         fn r72_the_radiant_face_measures_from_30_as_well_35_health_is_still_missing_0() {
-            let mut s = board(json!({ "p1": { "hand": [{ "def": STAB, "radiant": true }], "health": 35 } }));
+            let mut s = board(json!({ "p1": { "hand": [card_spec(STAB, true)], "health": 35 } }));
             s.play(STAB, json!({ "targets": pick::hero("p2") }));
             s.expect_health(P2, 26);
         }
@@ -301,7 +301,7 @@ mod tests {
         #[test]
         fn s8_conventions_the_radiant_face_still_targets_a_unit_on_either_side() {
             let mut s = board(json!({
-                "p1": { "hand": [{ "def": STAB, "radiant": true }], "health": 24, "exile": pile_of(1) },
+                "p1": { "hand": [card_spec(STAB, true)], "health": 24, "exile": pile_of(1) },
                 "p2": { "field": [SPONGE] },
             }));
             let targets = pick::unit_at(&s, P2, 1);
@@ -350,12 +350,12 @@ mod tests {
 
         #[test]
         fn r662_radiant_a_full_step_is_3_so_27_glows_and_28_does_not() {
-            let mut off = board(json!({ "p1": { "hand": [{ "def": STAB, "radiant": true }], "health": 28 } }));
+            let mut off = board(json!({ "p1": { "hand": [card_spec(STAB, true)], "health": 28 } }));
             assert!(!stab_glows(&off));
             off.play(STAB, json!({ "targets": pick::hero("p2") }));
             assert_eq!(dealt(&off), [4]);
 
-            let mut on = board(json!({ "p1": { "hand": [{ "def": STAB, "radiant": true }], "health": 27 } }));
+            let mut on = board(json!({ "p1": { "hand": [card_spec(STAB, true)], "health": 27 } }));
             assert!(stab_glows(&on));
             on.play(STAB, json!({ "targets": pick::hero("p2") }));
             assert_eq!(dealt(&on), [5]);

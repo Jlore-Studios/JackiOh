@@ -183,7 +183,7 @@ mod tests {
         #[test]
         fn r74_the_mythics_are_radiant_and_cost_0() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": MYTHIC_GRAPE, "radiant": true }, FILLER, TIMMY] },
+                "p1": { "hand": [card_spec(MYTHIC_GRAPE, true), FILLER, TIMMY] },
                 "p2": { "hand": [FILLER] }
             }));
             s.play(MYTHIC_GRAPE, json!({}));
@@ -198,7 +198,7 @@ mod tests {
             for i in 0..20 {
                 let mut s = scenario(json!({
                     "seed": format!("distinct-r-{i}"),
-                    "p1": { "hand": [{ "def": MYTHIC_GRAPE, "radiant": true }, FILLER, FILLER, FILLER, FILLER, FILLER] },
+                    "p1": { "hand": [card_spec(MYTHIC_GRAPE, true), FILLER, FILLER, FILLER, FILLER, FILLER] },
                     "p2": { "hand": [FILLER] }
                 }));
                 s.play(MYTHIC_GRAPE, json!({}));
@@ -209,7 +209,7 @@ mod tests {
 
         #[test]
         fn r129_an_empty_hand_does_nothing_on_the_radiant_face_either() {
-            let mut s = scenario(json!({ "p1": { "hand": [{ "def": MYTHIC_GRAPE, "radiant": true }] }, "p2": { "hand": [FILLER] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [card_spec(MYTHIC_GRAPE, true)] }, "p2": { "hand": [FILLER] } }));
             let cursor = s.state().rng_cursor;
             s.play(MYTHIC_GRAPE, json!({}));
             assert!(s.hand(P1).is_empty());

@@ -41,7 +41,7 @@ mod tests {
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, "core-005"], "library": crate::filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant), "core-005"], "library": crate::filler(4) },
             "p2": { "field": [WALL], "hand": ["core-005"], "library": crate::filler(4) },
         }))
     }
@@ -62,7 +62,7 @@ mod tests {
             s.expect_mana(P1, 4 + gain);
             // A second Plug that destroys nothing: the gain is the attack's, not the death's.
             let mut s = scenario(json!({
-                "p1": { "field": [{ "def": ID, "radiant": radiant }], "hand": ["core-005"], "library": crate::filler(4) },
+                "p1": { "field": [card_spec(ID, radiant)], "hand": ["core-005"], "library": crate::filler(4) },
                 "p2": { "field": ["stand-in (1) 0/30"], "hand": ["core-005"], "library": crate::filler(4) },
             }));
             let before = s.state().players.p1.mana.current;

@@ -57,11 +57,11 @@ mod tests {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [SLEEPER, { "def": ID, "radiant": radiant }, FILLER],
+                "hand": [SLEEPER, card_spec(ID, radiant), FILLER],
                 "library": crate::filler(4),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            "p2": idle(),
         }));
         // Played from the hand, the sleeper enters Dormant.
         s.play(SLEEPER, json!({ "zone": 1 }));
@@ -76,11 +76,11 @@ mod tests {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "library": crate::filler(4),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            "p2": idle(),
         }));
         s.state_mut().players[P1].auto_end_turn = Some(false);
         assert!(is_tradable(s.state(), s.card(ID)), "radiant {radiant}");

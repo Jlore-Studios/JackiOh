@@ -190,7 +190,7 @@ mod tests {
             let mut s = crate::scenario(json!({
                 "seed": "floodgates-own",
                 "p1": { "hand": [ID, FILLER], "library": crate::filler(4), "mana": 10 },
-                "p2": { "hand": [FILLER], "library": crate::filler(4) },
+                "p2": idle(),
             }));
             s.play(ID, json!({ "zone": 1 }));
             assert_eq!(s.stats(ID).armor, 3);

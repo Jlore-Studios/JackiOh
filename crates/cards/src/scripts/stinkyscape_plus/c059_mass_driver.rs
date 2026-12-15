@@ -98,7 +98,7 @@ mod tests {
             seed,
             json!({
                 "mana": 10,
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "library": filler(6),
             }),
             json!({

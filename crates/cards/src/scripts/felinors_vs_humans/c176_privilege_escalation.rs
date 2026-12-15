@@ -70,7 +70,7 @@ mod tests {
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "seed": "privilege-escalation",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "mana": 10 },
+            "p1": { "hand": [card_spec(ID, radiant)], "mana": 10 },
             "p2": { "field": [CHEAP, PRICEY] },
         }))
     }
@@ -79,7 +79,7 @@ mod tests {
     fn overloaded(radiant: bool) -> i32 {
         let mut s = scenario(json!({
             "seed": "privilege-escalation-overload",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "library": crate::filler(4), "mana": 10 },
+            "p1": { "hand": [card_spec(ID, radiant)], "library": crate::filler(4), "mana": 10 },
             "p2": { "field": [CHEAP], "library": crate::filler(4) },
         }));
         let cheap = s.unit_at(P2, 1).id;

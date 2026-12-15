@@ -142,7 +142,7 @@ mod tests {
             assert_ne!(scripts.base.flags().quickdraw, Some(true));
             assert_ne!(scripts.radiant.flags().quickdraw, Some(true));
             let s = scenario(json!({
-                "p1": { "library": [GOING_LONG, { "def": GOING_LONG, "radiant": true }] },
+                "p1": { "library": [GOING_LONG, card_spec(GOING_LONG, true)] },
             }));
             let library = s.pile(P1, "library");
             let plain = library.first().expect("the plain copy");
@@ -297,7 +297,7 @@ mod tests {
         fn armor_4_paid_2_on_the_radiant_face_so_a_6_attack_hit_lands_for_2() {
             let mut s = scenario(json!({
                 "active": "p2",
-                "p1": { "backrow": [{ "def": GOING_LONG, "radiant": true }], "hand": [STOCKPILE] },
+                "p1": { "backrow": [card_spec(GOING_LONG, true)], "hand": [STOCKPILE] },
                 "p2": { "field": [six_one()], "hand": [STOCKPILE] },
             }));
 
@@ -313,7 +313,7 @@ mod tests {
         fn paid_4_armor_10_the_radiant_embiggen_price_gives_armor_10_so_a_6_attack_hit_is_nothing_r63() {
             let mut s = scenario(json!({
                 "p1": {
-                    "hand": [{ "def": GOING_LONG, "radiant": true }, STOCKPILE],
+                    "hand": [card_spec(GOING_LONG, true), STOCKPILE],
                     "field": [SCARAB],
                     "library": [MENACE, TIMMY],
                 },
@@ -336,7 +336,7 @@ mod tests {
         fn the_radiant_face_is_still_a_field_spell_in_the_backrow_and_has_no_quickdraw() {
             let mut s = scenario(json!({
                 "p1": {
-                    "hand": [{ "def": GOING_LONG, "radiant": true }, STOCKPILE],
+                    "hand": [card_spec(GOING_LONG, true), STOCKPILE],
                     "field": [SCARAB],
                     "library": [MENACE, TIMMY],
                 },

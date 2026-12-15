@@ -52,7 +52,7 @@ mod tests {
 
     fn caller(radiant: bool, field: Value) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": CALLER, "radiant": radiant }, FILLER], "field": field },
+            "p1": { "hand": [card_spec(CALLER, radiant), FILLER], "field": field },
             "p2": { "hand": [FILLER] },
         }))
     }

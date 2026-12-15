@@ -192,7 +192,7 @@ mod tests {
             "seed": seed,
             "p1": {
                 "hand": [TRANSMOGULATE, "core-056"],
-                "field": ["core-011", { "def": IMMUTABLE, "radiant": true }],
+                "field": ["core-011", card_spec(IMMUTABLE, true)],
                 "backrow": [
                     { "def": "core-073", "lane": 1 },
                     { "def": "core-041", "lane": 2 },

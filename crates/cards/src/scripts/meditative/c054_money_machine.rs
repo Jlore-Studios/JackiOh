@@ -202,7 +202,7 @@ mod tests {
             "seed": seed,
             "p1": {
                 "hand": [FILLER],
-                "backrow": [{ "def": ID, "radiant": radiant }],
+                "backrow": [card_spec(ID, radiant)],
                 "library": [FILLER, FILLER],
             },
             "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
@@ -247,7 +247,7 @@ mod tests {
     }
 
     fn holding(seed: &str, radiant: bool, others: usize) -> Scenario {
-        let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(ID, radiant))];
         hand.extend((0..others).map(|_| json!(FILLER)));
         crate::scenario(json!({
             "seed": seed,

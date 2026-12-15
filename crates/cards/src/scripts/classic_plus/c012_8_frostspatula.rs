@@ -131,7 +131,7 @@ mod tests {
 
     fn played(radiant: bool, lane: i32, p1: Value, p2: Value) -> Scenario {
         let mut s = scenario(json!({
-            "p1": merged(json!({ "hand": [{ "def": SPATULA, "radiant": radiant }, FILLER, FILLER], "library": DECK, "mana": 8 }), p1),
+            "p1": merged(json!({ "hand": [card_spec(SPATULA, radiant), FILLER, FILLER], "library": DECK, "mana": 8 }), p1),
             "p2": merged(json!({ "hand": [FILLER], "library": DECK, "field": [TOKENS] }), p2),
         }));
         s.play(SPATULA, json!({ "zone": lane }));

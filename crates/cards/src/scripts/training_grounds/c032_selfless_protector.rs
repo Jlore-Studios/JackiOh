@@ -125,7 +125,7 @@ mod tests {
                 "seed": "selfless-protector-cry",
                 "p1": {
                     "field": [{ "def": VANILLA, "lane": 2 }],
-                    "hand": [{ "def": ID, "radiant": true }, FILLER],
+                    "hand": [card_spec(ID, true), FILLER],
                     "library": crate::filler(4),
                     "mana": 10,
                 },

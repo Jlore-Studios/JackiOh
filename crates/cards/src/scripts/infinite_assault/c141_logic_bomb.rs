@@ -131,7 +131,7 @@ mod tests {
         scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "mana": 10,
                 "library": crate::filler(4),
             },
@@ -168,7 +168,7 @@ mod tests {
             "seed": seed,
             "p1": {
                 "hand": [HIT_JOB, HIT_JOB, FILLER],
-                "field": [{ "def": ID, "radiant": radiant }],
+                "field": [card_spec(ID, radiant)],
                 "backrow": [{ "def": REDUNDANT_COPY, "faceUp": false, "lane": 1 }],
                 "mana": 10,
                 "library": crate::filler(4),

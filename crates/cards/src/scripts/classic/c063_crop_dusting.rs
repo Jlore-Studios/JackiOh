@@ -327,7 +327,7 @@ mod tests {
             #[test]
             fn r386_a_degrade_places_1_on_each_and_draws_1() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": DUSTING, "radiant": true }, FILLER], "field": [VANILLA], "library": lib(5, X) },
+                    "p1": { "hand": [card_spec(DUSTING, true), FILLER], "field": [VANILLA], "library": lib(5, X) },
                     "p2": { "hand": [FILLER], "library": lib(4, X) },
                 }));
                 step_param(s.card_mut(DUSTING), "tokens", -1);

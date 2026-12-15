@@ -43,7 +43,7 @@ mod tests {
     const FILLER: &str = "stand-in (0) Spell";
 
     fn drafted(radiant: bool, held: usize) -> Scenario {
-        let mut hand: Vec<Value> = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut hand: Vec<Value> = vec![json!(card_spec(ID, radiant))];
         hand.extend((0..held).map(|_| json!(FILLER)));
         let mut s = scenario(json!({
             "p1": { "hand": hand, "library": crate::filler(8) },
@@ -76,7 +76,7 @@ mod tests {
     #[test]
     fn r7239000_a_buffed_radiant_draft_draws_three_more() {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": true }, FILLER, FILLER, FILLER], "library": crate::filler(8) },
+            "p1": { "hand": [card_spec(ID, true), FILLER, FILLER, FILLER], "library": crate::filler(8) },
             "p2": { "library": crate::filler(3) },
         }));
         step_param(s.card_mut(ID), "extra", 1);

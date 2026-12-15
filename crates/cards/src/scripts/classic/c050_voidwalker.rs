@@ -201,7 +201,7 @@ mod tests {
             fn r4207000_a_reborn_unit_fires_its_death_returns_from_exile_and_its_second_death_is_exiled() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [HIT_JOB, HIT_JOB, FILLER], "field": [VOID], "mana": 10 },
-                    "p2": { "hand": [FILLER], "field": [{ "def": DEFENDER, "radiant": true }] },
+                    "p2": { "hand": [FILLER], "field": [card_spec(DEFENDER, true)] },
                 }));
                 let defender = s.card(DEFENDER).clone();
                 let copies = |s: &Scenario| {
@@ -345,7 +345,7 @@ mod tests {
             #[test]
             fn cry_exiles_only_your_opponents_graveyard_yours_stays() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": VOID, "radiant": true }, FILLER], "graveyard": [STOCKPILE, VANILLA] },
+                    "p1": { "hand": [card_spec(VOID, true), FILLER], "graveyard": [STOCKPILE, VANILLA] },
                     "p2": { "hand": [FILLER], "graveyard": [HIT_JOB, GARY] },
                 }));
                 s.play(VOID, json!({}));
@@ -358,7 +358,7 @@ mod tests {
             #[test]
             fn aura_only_cards_your_opponent_owns_are_exiled_their_dead_unit_is_your_resolved_spell_is_not() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [HIT_JOB, FILLER], "field": [{ "def": VOID, "radiant": true }] },
+                    "p1": { "hand": [HIT_JOB, FILLER], "field": [card_spec(VOID, true)] },
                     "p2": { "hand": [FILLER], "field": [VANILLA] },
                 }));
                 let targets = pick::unit_at(&s, P2, 1);
@@ -370,7 +370,7 @@ mod tests {
             #[test]
             fn r2618000_aura_judged_by_owner_a_stolen_unit_of_theirs_dying_on_your_side_is_yours_and_reaches_your_graveyard() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [MIND_CONTROL, HIT_JOB, FILLER], "field": [{ "def": VOID, "radiant": true }], "mana": 9 },
+                    "p1": { "hand": [MIND_CONTROL, HIT_JOB, FILLER], "field": [card_spec(VOID, true)], "mana": 9 },
                     "p2": { "hand": [FILLER], "field": [VANILLA] },
                 }));
                 let vanilla = s.card(VANILLA).clone();
@@ -387,7 +387,7 @@ mod tests {
             #[test]
             fn r2618000_aura_judged_by_owner_a_unit_of_yours_they_stole_dying_on_their_side_is_exiled() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": VOID, "radiant": true }, VANILLA] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(VOID, true), VANILLA] },
                     "p2": { "hand": [MIND_CONTROL, HIT_JOB, FILLER], "mana": 9 },
                     "active": "p2",
                 }));
@@ -408,7 +408,7 @@ mod tests {
             #[test]
             fn aura_your_own_cards_reach_your_graveyard_your_unit_that_dies_your_discards() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": VOID, "radiant": true }, GARY] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(VOID, true), GARY] },
                     "p2": { "hand": [HIT_JOB, FILLER] },
                     "active": "p2",
                 }));
@@ -421,7 +421,7 @@ mod tests {
             #[test]
             fn aura_your_opponents_discards_are_exiled() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": VOID, "radiant": true }] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(VOID, true)] },
                     "p2": { "hand": [ZAO_GAO, LUNAR, GARY] },
                     "active": "p2",
                 }));
@@ -433,7 +433,7 @@ mod tests {
             #[test]
             fn r398_its_own_card_reaches_your_graveyard_when_it_dies() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": VOID, "radiant": true }] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(VOID, true)] },
                     "p2": { "hand": [HIT_JOB, FILLER] },
                     "active": "p2",
                 }));
@@ -445,7 +445,7 @@ mod tests {
             #[test]
             fn r4207000_an_enemy_shrinking_felinor_killed_in_combat_fires_its_death_and_is_exiled() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": VOID, "radiant": true }, MENACE] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(VOID, true), MENACE] },
                     "p2": { "hand": [FILLER], "field": [FELINOR] },
                 }));
                 let menace = s.unit_at(P1, 2);
@@ -459,7 +459,7 @@ mod tests {
             #[test]
             fn r4207000_an_enemy_shrinking_felinor_destroyed_fires_its_death_and_is_exiled() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [HIT_JOB, FILLER], "field": [{ "def": VOID, "radiant": true }] },
+                    "p1": { "hand": [HIT_JOB, FILLER], "field": [card_spec(VOID, true)] },
                     "p2": { "hand": [FILLER], "field": [FELINOR] },
                 }));
                 let felinor = s.unit_at(P2, 1);
@@ -471,7 +471,7 @@ mod tests {
             #[test]
             fn r4207000_an_enemy_shrinking_felinor_tributed_fires_its_death_and_is_exiled() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": VOID, "radiant": true }] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(VOID, true)] },
                     "p2": { "hand": [ROCK, FILLER], "field": [FELINOR], "mana": 10 },
                     "active": "p2",
                 }));
@@ -484,7 +484,7 @@ mod tests {
             #[test]
             fn r11_an_enemy_unit_token_still_ceases_to_exist() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [HIT_JOB, FILLER], "field": [{ "def": VOID, "radiant": true }] },
+                    "p1": { "hand": [HIT_JOB, FILLER], "field": [card_spec(VOID, true)] },
                     "p2": { "hand": [FILLER], "field": [RUSH_TOKEN] },
                 }));
                 let token = s.card(RUSH_TOKEN).clone();

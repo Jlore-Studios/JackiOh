@@ -159,7 +159,7 @@ mod tests {
 
     fn in_hand(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": BOMB, "radiant": radiant }, FILLER], "field": [VANILLA], "library": lib(4) },
+            "p1": { "hand": [card_spec(BOMB, radiant), FILLER], "field": [VANILLA], "library": lib(4) },
             "p2": {
                 "hand": [FILLER],
                 "field": [{ "def": MENACE, "lane": 1 }],
@@ -199,7 +199,7 @@ mod tests {
                 );
                 s.answer(json!(menace.id));
 
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(placements(&s), vec![1]);
                 assert_eq!(s.card(&menace).counters.plague, Some(1));
                 for other in [&mine, &well, &pawn, &bomb] {
@@ -468,7 +468,7 @@ mod tests {
 
                 s.play(BOMB, json!({ "zone": 1 }));
 
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert!(placements(&s).is_empty());
                 s.expect_in_zone(BOMB, "field");
             }
@@ -483,7 +483,7 @@ mod tests {
 
                 assert_eq!(must(s.state().pending.as_ref(), "the placement prompt").player_id, P1);
                 s.answer(json!(menace.id));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(placements(&s), vec![1]);
                 assert_eq!(s.card(&menace).counters.plague, Some(1));
                 s.expect_refused(|s| s.activate(BOMB, json!({})));
@@ -512,7 +512,7 @@ mod tests {
             fn r384_only_its_controller_activates_it() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [FILLER], "field": [VANILLA], "library": lib(2) },
-                    "p2": { "hand": [FILLER], "backrow": [{ "def": BOMB, "radiant": true }], "library": lib(2) },
+                    "p2": { "hand": [FILLER], "backrow": [card_spec(BOMB, true)], "library": lib(2) },
                 }));
                 s.expect_refused(|s| s.activate(BOMB, json!({})));
                 assert!(placements(&s).is_empty());
@@ -555,7 +555,7 @@ mod tests {
             #[test]
             fn r46_an_indestructible_enemy_permanent_survives_it_too() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "backrow": [{ "def": BOMB, "radiant": true }], "library": lib(2) },
+                    "p1": { "hand": [FILLER], "backrow": [card_spec(BOMB, true)], "library": lib(2) },
                     "p2": { "hand": [FILLER], "field": [{ "def": ROCK, "counters": { "plague": 1 } }], "library": lib(2) },
                 }));
 

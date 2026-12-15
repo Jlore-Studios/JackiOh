@@ -60,7 +60,7 @@ mod tests {
 
     fn partied(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": PARTY, "radiant": radiant }, FILLER], "mana": 4, "library": filler(6) },
+            "p1": { "hand": [card_spec(PARTY, radiant), FILLER], "mana": 4, "library": filler(6) },
             "p2": { "hand": [FILLER], "library": filler(6) },
         }));
         for player in [PlayerId::P1, PlayerId::P2] {
@@ -160,7 +160,7 @@ mod tests {
         #[test]
         fn costs_3_refused_with_2_mana() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": PARTY, "radiant": true }, FILLER] },
+                "p1": { "hand": [card_spec(PARTY, true), FILLER] },
                 "p2": { "hand": [FILLER] },
             }));
             crate::expect_costs(&mut s, PARTY, 3, json!({}));
@@ -213,7 +213,7 @@ mod tests {
     fn r2657000_the_defenders_it_fills_the_board_with_have_can_t_defend_on_both_faces() {
         for radiant in [false, true] {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": PARTY, "radiant": radiant }, FILLER], "mana": 5 },
+                "p1": { "hand": [card_spec(PARTY, radiant), FILLER], "mana": 5 },
                 "p2": { "hand": [FILLER] },
             }));
             s.play(PARTY, json!({}));
@@ -261,7 +261,7 @@ mod tests {
         // Timmy holds lane 5, so the Party fills 1-4; a Hit Job clears lane 5, the one zone a Death can use.
         let mut s = scenario(json!({
             "p1": {
-                "hand": [{ "def": PARTY, "radiant": true }, HIT_JOB, HIT_JOB, FILLER],
+                "hand": [card_spec(PARTY, true), HIT_JOB, HIT_JOB, FILLER],
                 "field": [{ "def": TIMMY, "lane": 5 }],
                 "mana": 10,
             },

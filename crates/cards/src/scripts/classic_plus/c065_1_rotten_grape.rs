@@ -100,7 +100,7 @@ mod tests {
             s.play(ROTTEN, json!({}));
             s.expect_health(PlayerId::P1, 30 - loss);
         }
-        let s = scenario(json!({ "p1": { "hand": [{ "def": ROTTEN, "radiant": true }, FILLER] } }));
+        let s = scenario(json!({ "p1": { "hand": [card_spec(ROTTEN, true), FILLER] } }));
         assert!(!crate::can_upgrade_number(&s, ROTTEN, "loss"));
     }
 
@@ -196,7 +196,7 @@ mod tests {
         #[test]
         fn r275_its_upgrade_is_the_smaller_loss_your_hero_loses_1() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": ROTTEN, "radiant": true }, FILLER] },
+                "p1": { "hand": [card_spec(ROTTEN, true), FILLER] },
                 "p2": { "hand": [FILLER] },
             }));
             s.play(ROTTEN, json!({}));
@@ -208,7 +208,7 @@ mod tests {
         fn r18_armor_takes_none_of_the_radiant_loss_either() {
             let mut s = scenario(json!({
                 "p1": {
-                    "hand": [{ "def": ROTTEN, "radiant": true }, FILLER],
+                    "hand": [card_spec(ROTTEN, true), FILLER],
                     "backrow": [{ "def": GOING_LONG, "faceUp": true }],
                 },
                 "p2": { "hand": [FILLER] },
@@ -220,7 +220,7 @@ mod tests {
         #[test]
         fn s4_5_at_1_health_the_radiant_face_still_loses_you_the_game() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": ROTTEN, "radiant": true }, FILLER], "health": 1 },
+                "p1": { "hand": [card_spec(ROTTEN, true), FILLER], "health": 1 },
                 "p2": { "hand": [FILLER] },
             }));
             s.play(ROTTEN, json!({}));

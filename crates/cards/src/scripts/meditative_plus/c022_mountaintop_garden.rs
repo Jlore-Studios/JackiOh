@@ -161,7 +161,7 @@ mod tests {
             let mut s = game(
                 "m+022-radiant-card",
                 json!({
-                    "hand": [{ "def": GOING_LONG, "radiant": true }, FILLER],
+                    "hand": [card_spec(GOING_LONG, true), FILLER],
                     "backrow": [garden_at(1, false)],
                 }),
                 json!({}),
@@ -213,7 +213,7 @@ mod tests {
             let mut s = game(
                 "m+022-any-radiant",
                 json!({
-                    "hand": [{ "def": FILLER, "radiant": true }, MAGIC_JAMMED],
+                    "hand": [card_spec(FILLER, true), MAGIC_JAMMED],
                     "backrow": [garden_at(1, false)],
                 }),
                 json!({}),
@@ -367,7 +367,7 @@ mod tests {
     }
 
     fn holding_garden(seed: &str, radiant: bool, others: usize) -> Scenario {
-        let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(ID, radiant))];
         hand.extend(std::iter::repeat_n(json!(FILLER), others));
         game(seed, json!({ "hand": hand }), json!({}))
     }

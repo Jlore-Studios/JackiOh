@@ -196,7 +196,7 @@ mod tests {
         #[test]
         fn radiant_gains_twice_the_cost() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": LIKELY, "radiant": true }, FILLER], "mana": 9, "field": [MENACE] },
+                "p1": { "hand": [card_spec(LIKELY, true), FILLER], "mana": 9, "field": [MENACE] },
                 "p2": { "hand": [FILLER], "field": [FODDER] },
             }));
             let menace = s.card(MENACE).id.clone();
@@ -210,7 +210,7 @@ mod tests {
         #[test]
         fn r386_radiant_multiple_reads_through_param() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": LIKELY, "radiant": true }, FILLER], "mana": 5, "field": [MENACE] },
+                "p1": { "hand": [card_spec(LIKELY, true), FILLER], "mana": 5, "field": [MENACE] },
                 "p2": { "hand": [FILLER] },
             }));
             step_param(s.card_mut(LIKELY), "multiple", 1);

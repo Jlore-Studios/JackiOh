@@ -53,11 +53,11 @@ mod tests {
             "seed": seed,
             "p1": {
                 "field": field,
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "library": crate::filler(6),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            "p2": idle(),
         }));
         s.play(ID, json!({}));
         s

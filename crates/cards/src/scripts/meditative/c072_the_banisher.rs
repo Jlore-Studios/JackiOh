@@ -205,7 +205,7 @@ mod tests {
     #[test]
     fn radiant_cleave_exiles() {
         let mut s = scenario(json!({
-            "p1": { "field": [{ "def": ID, "radiant": true }] },
+            "p1": { "field": [card_spec(ID, true)] },
             "p2": { "field": ["core-007", "core-007", "core-007"] },
         }));
         let banisher = s.unit(P1, 1).unwrap().id;

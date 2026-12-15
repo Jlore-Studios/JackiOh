@@ -46,7 +46,7 @@ mod tests {
     const FIG: &str = "core-047";
     /// The radiant face in hand, so the radiant text is the one that resolves (§5.2).
     fn radiant_fig() -> Value {
-        json!({ "def": FIG, "radiant": true })
+        json!(card_spec(FIG, true))
     }
     const SEVEN_SEVEN: &str = "core-025";
     const BYSTANDER: &str = SEVEN_SEVEN;

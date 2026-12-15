@@ -46,7 +46,7 @@ mod tests {
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "seed": "freeze-ray-drone",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }] },
+            "p1": { "hand": [card_spec(ID, radiant)] },
             "p2": { "field": [VANILLA, VANILLA] },
         }))
     }
@@ -92,7 +92,7 @@ mod tests {
         fn with_one_legal_target_it_freezes_that_one() {
             let mut s = scenario(json!({
                 "seed": "freeze-ray-drone-one",
-                "p1": { "hand": [{ "def": ID, "radiant": true }] },
+                "p1": { "hand": [card_spec(ID, true)] },
                 "p2": { "field": [VANILLA] },
             }));
             let only = s.unit_at(P2, 1);

@@ -124,7 +124,7 @@ mod tests {
                         "field": [{ "def": VANILLA, "lane": 1 }],
                         "library": filler(4),
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 let victim = s.unit(P1, 1).expect("the Vanilla");
                 s.play(
@@ -148,7 +148,7 @@ mod tests {
                         "field": [{ "def": VANILLA, "lane": 1 }, { "def": VANILLA, "lane": 2 }],
                         "library": filler(4),
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 let translated = s.unit(P1, 1).expect("the Vanilla").id;
                 let english = s.unit(P1, 2).expect("the other Vanilla").id;
@@ -197,7 +197,7 @@ mod tests {
                         "field": [{ "def": WALL, "lane": 1 }, { "def": VANILLA, "lane": 2 }, { "def": FELINOR, "lane": 3 }],
                         "library": filler(4),
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 let shielded = s.unit(P1, 2).expect("the Vanilla").id;
                 s.card_mut(&shielded)

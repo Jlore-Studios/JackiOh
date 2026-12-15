@@ -276,7 +276,7 @@ mod tests {
                 let (backrow, p2_backrow) = both_backrows();
                 let mut s = scenario(json!({
                     "p1": {
-                        "field": [{ "def": BACK_BREAKER, "radiant": true }],
+                        "field": [card_spec(BACK_BREAKER, true)],
                         "backrow": backrow,
                         "hand": [HIT_JOB, STOCKPILE],
                         "library": spare_library(),
@@ -295,7 +295,7 @@ mod tests {
                     "active": "p2",
                     "p1": with_spare(json!({ "backrow": [MANA_WELL] })),
                     "p2": {
-                        "field": [{ "def": BACK_BREAKER, "radiant": true }],
+                        "field": [card_spec(BACK_BREAKER, true)],
                         "backrow": [GOING_LONG],
                         "hand": [HIT_JOB, STOCKPILE],
                         "library": spare_library(),

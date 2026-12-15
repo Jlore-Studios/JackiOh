@@ -81,7 +81,7 @@ mod tests {
         let mut s = scenario(json!({
             "p1": {
                 "hand": [FILLER],
-                "field": [{ "def": IN33DH3, "radiant": radiant }],
+                "field": [card_spec(IN33DH3, radiant)],
                 "library": filler(12),
             },
             "p2": { "hand": [FILLER], "field": [MENACE], "library": filler(6) },
@@ -145,7 +145,7 @@ mod tests {
     #[test]
     fn radiant_2_4_and_its_death_shuffles_a_radiant_prime() {
         let s = scenario(json!({
-            "p1": { "hand": [FILLER], "field": [{ "def": IN33DH3, "radiant": true }], "library": filler(6) },
+            "p1": { "hand": [FILLER], "field": [card_spec(IN33DH3, true)], "library": filler(6) },
             "p2": { "hand": [FILLER], "library": filler(6) },
         }));
         let stats = s.stats(IN33DH3);

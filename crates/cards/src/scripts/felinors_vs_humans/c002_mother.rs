@@ -77,7 +77,7 @@ mod tests {
 
     /// M.O.T.H.E.R first in p1's hand, `others` copies of `CARD` after it, two Units to tribute.
     fn board(radiant: bool, others: usize) -> Scenario {
-        let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(ID, radiant))];
         hand.extend((0..others).map(|_| json!(CARD)));
         scenario(json!({
             "seed": "mother",
@@ -100,7 +100,7 @@ mod tests {
         assert_eq!(pending.options.len(), others, "every card of the hand, M.O.T.H.E.R out of it");
         let chosen = s.hand(P1)[at].id.clone();
         s.answer(json!(chosen));
-        assert!(s.state().pending.is_none());
+        assert_no_prompt(&s);
         s.hand(P1).iter().map(|card| card.cost_mod).collect()
     }
 
@@ -128,7 +128,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": "mother-floor",
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, CHEAP, DIVIDEND],
+                "hand": [card_spec(ID, radiant), CHEAP, DIVIDEND],
                 "field": [BODY, BODY],
                 "library": crate::filler(3),
                 "mana": 10,

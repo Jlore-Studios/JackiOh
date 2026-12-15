@@ -201,7 +201,7 @@ mod tests {
             #[test]
             fn sets_the_chosen_hero_s_health_to_13_adds_nothing_and_leaves_the_turn_going() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": VITAL, "radiant": true }, FILLER] },
+                    "p1": { "hand": [card_spec(VITAL, true), FILLER] },
                     "p2": { "hand": [FILLER] },
                 }));
                 play_at(&mut s, P2);
@@ -214,7 +214,7 @@ mod tests {
             #[test]
             fn sets_your_own_hero_too() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": VITAL, "radiant": true }, FILLER], "health": 2 },
+                    "p1": { "hand": [card_spec(VITAL, true), FILLER], "health": 2 },
                     "p2": { "hand": [FILLER] },
                 }));
                 play_at(&mut s, P1);

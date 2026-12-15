@@ -39,12 +39,12 @@ mod tests {
     }
 
     fn played(seed: &str, radiant: bool, hand: usize) -> Scenario {
-        let mut cards = vec![json!({ "def": SYMPATHIZER, "radiant": radiant })];
+        let mut cards = vec![json!(card_spec(SYMPATHIZER, radiant))];
         cards.extend((0..hand).map(|_| json!(FILLER)));
         let mut s = scenario(json!({
             "seed": seed,
             "p1": { "hand": cards, "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.play(SYMPATHIZER, json!({}));
         s
@@ -112,7 +112,7 @@ mod tests {
     fn cards_reads_through_param() {
         let mut s = scenario(json!({
             "p1": { "hand": [SYMPATHIZER, FILLER], "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         set_param(s.card_mut(SYMPATHIZER), "cards", 4);
         s.play(SYMPATHIZER, json!({}));

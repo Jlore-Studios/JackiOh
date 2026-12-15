@@ -42,7 +42,7 @@ mod tests {
 
     fn menace(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": MENACE, "radiant": radiant }, FILLER, FILLER], "library": [FILLER, FILLER] },
+            "p1": { "hand": [card_spec(MENACE, radiant), FILLER, FILLER], "library": [FILLER, FILLER] },
             "p2": { "hand": [FILLER, FILLER], "library": [FILLER, FILLER], "field": [{ "def": BODY, "lane": 1 }] },
         }))
     }

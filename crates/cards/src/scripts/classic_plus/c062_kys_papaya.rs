@@ -53,7 +53,7 @@ mod tests {
 
     fn full(radiant: bool) -> Scenario {
         let mut p1 = full_side();
-        p1["hand"] = json!([{ "def": PAPAYA, "radiant": radiant }, FILLER]);
+        p1["hand"] = json!([card_spec(PAPAYA, radiant), FILLER]);
         scenario(json!({ "p1": p1, "p2": full_side() }))
     }
 
@@ -97,7 +97,7 @@ mod tests {
         for &(x, y) in cells {
             pick(s, x, y);
         }
-        assert!(s.state().pending.is_none());
+        assert_no_prompt(&s);
     }
 
     fn pile_ids(s: &Scenario, pile: &str) -> Vec<String> {
@@ -225,7 +225,7 @@ mod tests {
                 used.push(first.split(',').next().unwrap_or_default().to_string() + ",");
                 s.answer(json!(first));
             }
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert!(exiled(&s).is_empty());
             assert!(!destroyed(&s).is_empty());
         }
@@ -488,7 +488,7 @@ mod tests {
                     PlayerId::P1,
                     true,
                 );
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert!(
                     !events
                         .iter()
@@ -669,7 +669,7 @@ mod tests {
                 assert!(!keys(&s).iter().any(|key| key.as_str() == DONE));
                 pick(&mut s, x, 0);
             }
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
         }
 
         #[test]
@@ -719,7 +719,7 @@ mod tests {
                 assert_eq!(keys(&s).len(), PAPAYA_OFFERS as usize + 1);
                 assert_eq!(keys(&s).last().map(String::as_str), Some(DONE));
                 s.answer(json!(DONE));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(sorted(exiled(&s)), sorted(row));
             });
         }

@@ -141,7 +141,7 @@ mod tests {
             s.answer(json!([AHEAD]));
             assert_eq!(damage(&s, s.unit_at(P2, 3).id.as_str()), DAMAGE, "Pierce went through Armor 3");
             assert_eq!(damage(&s, s.unit_at(P2, 2).id.as_str()), 0, "lane 2 is off the line");
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
         }
 
         #[test]
@@ -220,7 +220,7 @@ mod tests {
                 s.activate(ID, json!({}));
                 let pending = s.state().pending.clone().expect("the tile Discover");
                 s.answer(json!([pending.options[0].key.clone()]));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
             }
             assert_eq!(offers(&s), 0);
             s.expect_refused(|s| s.activate(ID, json!({})));

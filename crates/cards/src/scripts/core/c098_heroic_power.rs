@@ -549,7 +549,7 @@ mod tests {
             s.play(PILE_ON, json!({}));
             let now = must(s.backrow(P1, 1), "the Recruited Heroic Power");
             assert_eq!(now.def_id, HEROIC);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert!(subsystems::power_of(&now).is_some());
             assert_eq!(listed(&s, &now).len(), 1);
         }
@@ -559,7 +559,7 @@ mod tests {
             for radiant_face in [false, true] {
                 let mut s = scenario(json!({ "seed": "hp-summon", "p1": { "hand": [SPARE], "mana": 8 } }));
                 let summoned = summon_heroic(&mut s, radiant_face);
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert!(subsystems::power_of(&summoned).is_some(), "radiant {radiant_face}");
             }
         }
@@ -725,7 +725,7 @@ mod tests {
             let (mut s, card) = on_field("ping", OnField::default());
             s.activate(&card, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
             s.expect_health(P2, 29);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             let (mut bare, bare_power) = on_field("ping", OnField { seed: Some("hp-ping-bare".into()), ..OnField::default() });
             bare.expect_refused(|s| s.activate(&bare_power, json!({})));
         }

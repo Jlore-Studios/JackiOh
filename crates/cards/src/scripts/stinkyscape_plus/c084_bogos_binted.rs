@@ -35,7 +35,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = weapon_board(
                 "s084-cost",
-                json!({ "hand": [{ "def": ID, "radiant": radiant }], "library": filler(4) }),
+                json!({ "hand": [card_spec(ID, radiant)], "library": filler(4) }),
                 json!({}),
             );
             crate::expect_costs(&mut s, ID, 2, json!({}));
@@ -57,7 +57,7 @@ mod tests {
                 json!({
                     "mana": 10,
                     "field": [VANILLA],
-                    "hand": [{ "def": ID, "radiant": radiant }, VANILLA, HIT_JOB],
+                    "hand": [card_spec(ID, radiant), VANILLA, HIT_JOB],
                     "library": filler(4),
                 }),
                 json!({}),
@@ -91,7 +91,7 @@ mod tests {
                 json!({
                     "mana": 10,
                     "field": [VANILLA],
-                    "hand": [{ "def": ID, "radiant": radiant }, HIT_JOB, HIT_JOB],
+                    "hand": [card_spec(ID, radiant), HIT_JOB, HIT_JOB],
                     "library": filler(4),
                 }),
                 json!({}),
@@ -122,7 +122,7 @@ mod tests {
                 json!({
                     "mana": 10,
                     "field": [VANILLA],
-                    "hand": [{ "def": ID, "radiant": radiant }, HIT_JOB, HIT_JOB],
+                    "hand": [card_spec(ID, radiant), HIT_JOB, HIT_JOB],
                     "library": filler(4),
                 }),
                 json!({ "field": [VANILLA, VANILLA] }),
@@ -198,7 +198,7 @@ mod tests {
             json!({
                 "mana": 10,
                 "field": [VANILLA],
-                "hand": [{ "def": ID, "radiant": true }, HIT_JOB],
+                "hand": [card_spec(ID, true), HIT_JOB],
                 "library": filler(4),
             }),
             json!({}),

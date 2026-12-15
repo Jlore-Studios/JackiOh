@@ -48,7 +48,7 @@ mod tests {
         for seed in 0..6 {
             let mut s = scenario(json!({
                 "seed": format!("mass-deployment-{seed}"),
-                "p1": { "hand": [{ "def": ID, "radiant": radiant }], "mana": 10 },
+                "p1": { "hand": [card_spec(ID, radiant)], "mana": 10 },
             }));
             s.play(ID, json!({}));
             let units: Vec<CardInstance> = active_units_of(s.state(), P1).into_iter().cloned().collect();

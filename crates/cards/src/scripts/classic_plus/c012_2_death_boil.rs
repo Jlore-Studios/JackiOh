@@ -50,7 +50,7 @@ mod tests {
 
     fn boil(radiant: bool, p1: Value, p2: Value) -> Scenario {
         scenario(json!({
-            "p1": merged(json!({ "hand": [{ "def": BOIL, "radiant": radiant }, FILLER] }), p1),
+            "p1": merged(json!({ "hand": [card_spec(BOIL, radiant), FILLER] }), p1),
             "p2": merged(json!({ "hand": [FILLER], "field": [MENACE] }), p2),
         }))
     }

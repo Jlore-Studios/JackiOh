@@ -64,7 +64,7 @@ mod tests {
             "seed": "iron-curtain",
             "active": "p2",
             "p1": {
-                "backrow": [{ "def": CURTAIN, "radiant": radiant }],
+                "backrow": [card_spec(CURTAIN, radiant)],
                 "field": [VANILLA],
                 "hand": filler(1),
                 "library": filler(6),

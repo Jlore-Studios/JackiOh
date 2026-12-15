@@ -63,7 +63,7 @@ mod tests {
         scenario(json!({
             "seed": "the-jailbreaker",
             "active": "p2",
-            "p1": { "field": [{ "def": JAILBREAKER, "radiant": radiant }] },
+            "p1": { "field": [card_spec(JAILBREAKER, radiant)] },
             "p2": { "hand": [BURN, VANILLA], "mana": 10, "library": crate::filler(3) },
         }))
     }
@@ -94,7 +94,7 @@ mod tests {
         fn r4590001_the_radiant_aura_hikes_and_draws_and_its_cry_nerfs_the_hand() {
             let mut s = scenario(json!({
                 "seed": "the-jailbreaker-radiant",
-                "p1": { "hand": [{ "def": JAILBREAKER, "radiant": true }, "core-005"], "mana": 10, "library": crate::filler(3) },
+                "p1": { "hand": [card_spec(JAILBREAKER, true), "core-005"], "mana": 10, "library": crate::filler(3) },
                 "p2": { "hand": [BURN, VANILLA], "mana": 10, "library": crate::filler(3) },
             }));
             s.play(ID, json!({ "zone": 1 }));

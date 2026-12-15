@@ -178,7 +178,7 @@ mod tests {
         fn r119_holds_for_the_radiant_face_too_it_is_the_same_flag_so_the_same_arrival_is_silent() {
             let mut s = scn(json!({
                 "p1": {
-                    "hand": [RAPID_REPLENISH, { "def": QUICKSTRIKER, "radiant": true }, TEMPO_TIMMY],
+                    "hand": [RAPID_REPLENISH, card_spec(QUICKSTRIKER, true), TEMPO_TIMMY],
                     "library": [SPARE, SPARE, SPARE],
                 },
                 "p2": { "hand": [SPARE], "library": [SPARE] },
@@ -213,7 +213,7 @@ mod tests {
         fn r281_the_radiant_face_deals_2x_as_one_hit_per_play_0_then_2_then_4() {
             let mut s = scn(json!({
                 "p1": {
-                    "backrow": [{ "def": QUICKSTRIKER, "radiant": true }],
+                    "backrow": [card_spec(QUICKSTRIKER, true)],
                     "hand": [RAPID_REPLENISH, TEMPO_TIMMY, BIG_D_FENDER],
                     "library": [SPARE, SPARE, SPARE, SPARE],
                 },
@@ -231,7 +231,7 @@ mod tests {
         {
             let mut s = scn(json!({
                 "p1": {
-                    "backrow": [{ "def": QUICKSTRIKER, "radiant": true }],
+                    "backrow": [card_spec(QUICKSTRIKER, true)],
                     "hand": [RAPID_REPLENISH, TEMPO_TIMMY, BIG_D_FENDER],
                     "library": [SPARE, SPARE, SPARE, SPARE],
                 },
@@ -249,7 +249,7 @@ mod tests {
         fn r281_anti_oneshot_armors_cap_clamps_the_radiant_2x_once_x_3_deals_6_capped_to_4_not_3_plus_3() {
             let mut s = scn(json!({
                 "p1": {
-                    "backrow": [{ "def": QUICKSTRIKER, "radiant": true }],
+                    "backrow": [card_spec(QUICKSTRIKER, true)],
                     "hand": [RAPID_REPLENISH, TEMPO_TIMMY, BIG_D_FENDER, POINTMASTER],
                     "library": [SPARE, SPARE, SPARE, SPARE],
                     "mana": 10,
@@ -270,7 +270,7 @@ mod tests {
         fn r281_a_base_and_a_radiant_quickstriker_together_deal_x_and_then_2x_each_its_own_hit() {
             let mut s = scn(json!({
                 "p1": {
-                    "backrow": [QUICKSTRIKER, { "def": QUICKSTRIKER, "radiant": true }],
+                    "backrow": [QUICKSTRIKER, card_spec(QUICKSTRIKER, true)],
                     "hand": [RAPID_REPLENISH, TEMPO_TIMMY, BIG_D_FENDER],
                     "library": [SPARE, SPARE, SPARE, SPARE],
                 },
@@ -289,7 +289,7 @@ mod tests {
         fn r281_a_radiant_card_fused_from_two_quickstrikers_r102_keeps_both_grants_each_2x() {
             let mut s = scn(json!({
                 "p1": {
-                    "backrow": [{ "def": QUICKSTRIKER, "radiant": true }],
+                    "backrow": [card_spec(QUICKSTRIKER, true)],
                     "hand": [QUICKSTRIKER, RAPID_REPLENISH, TEMPO_TIMMY],
                     "library": [SPARE, SPARE, SPARE, SPARE],
                 },
@@ -331,7 +331,7 @@ mod tests {
             let mut s = scn(json!({
                 "seed": format!("r662-038-{face}-on"),
                 "p1": {
-                    "backrow": [{ "def": QUICKSTRIKER, "radiant": radiant }],
+                    "backrow": [card_spec(QUICKSTRIKER, radiant)],
                     "hand": [RAPID_REPLENISH, TEMPO_TIMMY, SPARE],
                     "library": [SPARE, SPARE],
                 },
@@ -352,7 +352,7 @@ mod tests {
             let mut s = scn(json!({
                 "seed": format!("r662-038-{face}-hand"),
                 "p1": {
-                    "hand": [{ "def": QUICKSTRIKER, "radiant": radiant }, RAPID_REPLENISH, TEMPO_TIMMY],
+                    "hand": [card_spec(QUICKSTRIKER, radiant), RAPID_REPLENISH, TEMPO_TIMMY],
                     "library": [SPARE],
                 },
             }));

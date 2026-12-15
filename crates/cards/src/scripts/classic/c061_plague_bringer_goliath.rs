@@ -184,7 +184,7 @@ mod tests {
                 );
                 s.answer(json!(menace.id));
 
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(s.card(&menace).counters.plague, Some(3));
                 assert_eq!(s.card(&well).counters.plague.unwrap_or(0), 0);
                 assert_eq!(s.card(&goliath).counters.plague.unwrap_or(0), 0);
@@ -206,7 +206,7 @@ mod tests {
 
                 s.answer(json!(menace.id));
 
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(s.card(&menace).counters.plague, Some(3));
                 let placed: Vec<Value> = s
                     .events()
@@ -227,7 +227,7 @@ mod tests {
 
                 s.answer(json!(menace.id));
 
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(draws_by(s.last_events(), P1), 1);
                 let kinds: Vec<Value> = s
                     .last_events()
@@ -270,7 +270,7 @@ mod tests {
 
                 s.answer(json!(trap.id));
 
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(s.card(&trap).counters.plague, Some(3));
                 assert!(!js(&s.view(P1)).to_string().contains(PAWN));
             }
@@ -379,7 +379,7 @@ mod tests {
 
                 s.answer(json!(menace.id));
 
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(s.card(&menace).counters.plague, Some(4));
                 assert_eq!(draws_by(s.last_events(), P1), 2);
             }
@@ -392,7 +392,7 @@ mod tests {
             fn is_a_14_14_with_rush_and_trample_the_same_tribute_three_placements_on_the_one_pick_then_draw_2() {
                 crate::register_all();
                 let mut s = ready(true, json!({}));
-                let mut alone = scenario(json!({ "p1": { "hand": [{ "def": GOLIATH, "radiant": true }, ANCHOR] } }));
+                let mut alone = scenario(json!({ "p1": { "hand": [card_spec(GOLIATH, true), ANCHOR] } }));
                 alone.expect_refused_with(|s| s.play(GOLIATH, json!({})), "Tribute");
                 let goliath = play_goliath(&mut s);
                 let menace = s.card(MENACE).clone();
@@ -400,7 +400,7 @@ mod tests {
                 s.expect_stats(&goliath, json!({ "attack": 14, "health": 14 }));
                 s.answer(json!(menace.id));
 
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(s.card(&menace).counters.plague, Some(3));
                 assert_eq!(draws_by(s.last_events(), P1), 2);
             }
@@ -416,7 +416,7 @@ mod tests {
 
                 s.answer(json!(menace.id));
 
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert_eq!(s.card(&menace).counters.plague, Some(2));
                 assert_eq!(draws_by(s.last_events(), P1), 1);
             }

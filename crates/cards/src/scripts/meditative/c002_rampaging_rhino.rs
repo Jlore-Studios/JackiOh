@@ -64,7 +64,7 @@ mod tests {
     fn board(radiant: bool, hand: usize, enemies: &[&str]) -> Scenario {
         crate::scenario(json!({
             "active": "p2",
-            "p1": { "field": [{ "def": ID, "radiant": radiant }], "hand": vec![FILLER; hand], "library": [VANILLA, VANILLA] },
+            "p1": { "field": [card_spec(ID, radiant)], "hand": vec![FILLER; hand], "library": [VANILLA, VANILLA] },
             "p2": { "field": enemies, "hand": [FILLER], "library": [VANILLA, VANILLA] },
         }))
     }
@@ -281,7 +281,7 @@ mod tests {
         #[test]
         fn is_10_18_with_first_strike_rush_and_windfury_so_it_strikes_twice_and_takes_nothing_back() {
             let mut s = crate::scenario(json!({
-                "p1": { "field": [{ "def": ID, "radiant": true }], "hand": [FILLER, FILLER, FILLER], "library": [VANILLA, VANILLA] },
+                "p1": { "field": [card_spec(ID, true)], "hand": [FILLER, FILLER, FILLER], "library": [VANILLA, VANILLA] },
                 "p2": { "field": [VANILLA, GARY], "hand": [FILLER], "library": [VANILLA, VANILLA] },
             }));
             s.expect_stats(ID, json!({ "attack": 10, "health": 18, "maxHealth": 18 }));
@@ -302,7 +302,7 @@ mod tests {
         fn still_discards_one_per_hit() {
             let mut s = crate::scenario(json!({
                 "active": "p2",
-                "p1": { "field": [{ "def": ID, "radiant": true }], "hand": [FILLER, FILLER, FILLER], "library": [VANILLA, VANILLA] },
+                "p1": { "field": [card_spec(ID, true)], "hand": [FILLER, FILLER, FILLER], "library": [VANILLA, VANILLA] },
                 "p2": { "hand": [ECLIPSE, FILLER], "library": [VANILLA, VANILLA], "mana": 8 },
             }));
             let rhino = s.card(ID).clone();

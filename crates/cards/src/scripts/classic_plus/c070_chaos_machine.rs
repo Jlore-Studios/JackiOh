@@ -66,7 +66,7 @@ mod tests {
     }
 
     fn machine(p1: Value, p2: Value, radiant: bool, seed: Option<&str>) -> Scenario {
-        let mut backrow = vec![json!({ "def": MACHINE, "radiant": radiant })];
+        let mut backrow = vec![json!(card_spec(MACHINE, radiant))];
         if let Some(rest) = p1.get("backrow").and_then(Value::as_array) {
             backrow.extend(rest.iter().cloned());
         }
@@ -149,7 +149,7 @@ mod tests {
         #[test]
         fn r386_a_pick_on_an_immutable_card_changes_nothing_and_reports_nothing() {
             crate::register_all();
-            let mut s = machine(json!({ "hand": [FILLER] }), json!({ "hand": [], "field": [{ "def": MENACE, "radiant": true }] }), false, None);
+            let mut s = machine(json!({ "hand": [FILLER] }), json!({ "hand": [], "field": [card_spec(MENACE, true)] }), false, None);
             let menace = s.unit(P2, 1).expect("Midrange Menace").id;
             s.start_turn();
             assert!(tunes(s.last_events(), "degraded").is_empty());

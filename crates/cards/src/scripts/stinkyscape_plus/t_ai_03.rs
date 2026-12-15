@@ -25,7 +25,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = weapon_board(
                 "s-t-ai-03",
-                json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+                json!({ "field": [card_spec(ID, radiant)] }),
                 json!({ "field": [ATTACKER] }),
             );
             let munition = s.card(ID).id.clone();
@@ -48,7 +48,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = weapon_board(
                 "s-t-ai-03-steal",
-                json!({ "field": [{ "def": ID, "radiant": radiant }], "health": 20 }),
+                json!({ "field": [card_spec(ID, radiant)], "health": 20 }),
                 json!({}),
             );
             next_turn_of(&mut s, P1);

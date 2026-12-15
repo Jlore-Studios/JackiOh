@@ -44,7 +44,7 @@ mod tests {
     fn grip(radiant: bool, p2_library: Value, p1: Value, seed: Option<&str>) -> Scenario {
         crate::register_all();
         let mut options = json!({
-            "p1": merged(json!({ "hand": [{ "def": GRIP, "radiant": radiant }, FILLER] }), p1),
+            "p1": merged(json!({ "hand": [card_spec(GRIP, radiant), FILLER] }), p1),
             "p2": { "hand": [FILLER], "library": p2_library },
         });
         if let Some(seed) = seed {

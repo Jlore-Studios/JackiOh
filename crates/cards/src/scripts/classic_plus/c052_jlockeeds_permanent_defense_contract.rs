@@ -85,7 +85,7 @@ mod tests {
     ];
 
     fn signed(radiant: bool, seed: Option<&str>, contracts: Option<usize>, fillers: Option<usize>) -> Scenario {
-        let contract = json!({ "def": CONTRACT, "radiant": radiant });
+        let contract = json!(card_spec(CONTRACT, radiant));
         let mut hand: Vec<Value> = (0..contracts.unwrap_or(1)).map(|_| contract.clone()).collect();
         hand.extend((0..fillers.unwrap_or(1)).map(|_| json!(FILLER)));
         scenario(json!({

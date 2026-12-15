@@ -203,7 +203,7 @@ mod tests {
             #[test]
             fn with_several_limits_the_lowest_holds_a_radiant_machine_tuned_to_2_beside_a_base_one_still_stops_the_2nd_draw() {
                 let mut both = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": MACHINE, "radiant": true }, MACHINE] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(MACHINE, true), MACHINE] },
                     "p2": { "hand": [STOCKPILE, FILLER], "library": [VANILLA, VANILLA, VANILLA] },
                     "active": "p2",
                 }));
@@ -215,7 +215,7 @@ mod tests {
                 assert_eq!(drawn(&both, P2).len(), 1);
                 assert_eq!(limited(&both, P2).len(), 1);
                 let mut alone = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": MACHINE, "radiant": true }] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(MACHINE, true)] },
                     "p2": { "hand": [STOCKPILE, FILLER], "library": [VANILLA, VANILLA, VANILLA] },
                     "active": "p2",
                 }));
@@ -230,7 +230,7 @@ mod tests {
                 // Stockpiles made (2): Palantir answers the (1) Cost Spells (R7203003), so these resolve for p2.
                 let dear = json!({ "def": STOCKPILE, "costMod": 1 });
                 let mut palantir_lower = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": MACHINE, "radiant": true }], "backrow": [PALANTIR] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(MACHINE, true)], "backrow": [PALANTIR] },
                     "p2": { "hand": [dear, FILLER], "library": [VANILLA, VANILLA, VANILLA] },
                     "active": "p2",
                 }));
@@ -271,7 +271,7 @@ mod tests {
 
             #[test]
             fn is_an_18_18_with_rush() {
-                let mut s = scenario(json!({ "p1": { "hand": [{ "def": MACHINE, "radiant": true }, FILLER] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [card_spec(MACHINE, true), FILLER] } }));
                 s.play(MACHINE, json!({})).expect_stats(MACHINE, json!({ "attack": 18, "health": 18 }));
                 let kinds: Vec<Value> = js(&s.stats(MACHINE).keywords)
                     .as_array()
@@ -286,7 +286,7 @@ mod tests {
             #[test]
             fn your_draws_are_free_its_controllers_stockpile_draws_2() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [STOCKPILE, FILLER], "field": [{ "def": MACHINE, "radiant": true }], "library": [VANILLA, VANILLA] },
+                    "p1": { "hand": [STOCKPILE, FILLER], "field": [card_spec(MACHINE, true)], "library": [VANILLA, VANILLA] },
                 }));
                 s.play(STOCKPILE, json!({}));
                 assert_eq!(drawn(&s, P1).len(), 2);
@@ -296,7 +296,7 @@ mod tests {
             #[test]
             fn binds_the_opponent_their_start_of_turn_draw_is_their_only_one() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": MACHINE, "radiant": true }] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(MACHINE, true)] },
                     "p2": { "hand": [STOCKPILE, FILLER], "library": [VANILLA, VANILLA, VANILLA] },
                 }));
                 s.end_turn();
@@ -309,7 +309,7 @@ mod tests {
             #[test]
             fn r386_its_limit_is_the_declared_number_a_degrades_step_less_is_better_lets_the_opponent_draw_2() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": MACHINE, "radiant": true }] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(MACHINE, true)] },
                     "p2": { "hand": [STOCKPILE, FILLER], "library": [VANILLA, VANILLA, VANILLA, VANILLA] },
                 }));
                 step_param(s.card_mut(MACHINE), "limit", 1);
@@ -323,7 +323,7 @@ mod tests {
             #[test]
             fn r386_its_limit_never_goes_below_1_a_step_down_from_1_holds_at_1() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": MACHINE, "radiant": true }] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(MACHINE, true)] },
                     "p2": { "hand": [STOCKPILE, FILLER], "library": [VANILLA, VANILLA, VANILLA] },
                 }));
                 step_param(s.card_mut(MACHINE), "limit", -1);
@@ -335,7 +335,7 @@ mod tests {
             #[test]
             fn the_opponents_legal_plays_are_not_changed_by_it_a_limited_draw_is_not_a_refusal() {
                 let s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [{ "def": MACHINE, "radiant": true }] },
+                    "p1": { "hand": [FILLER], "field": [card_spec(MACHINE, true)] },
                     "p2": { "hand": [STOCKPILE, FILLER], "library": [VANILLA, VANILLA, VANILLA] },
                     "active": "p2",
                 }));

@@ -276,7 +276,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": SEED,
                 "active": "p2",
-                "p1": { "hand": [{ "def": EATER, "radiant": true }, FILLER], "field": [{ "def": GARY, "lane": 1 }] },
+                "p1": { "hand": [card_spec(EATER, true), FILLER], "field": [{ "def": GARY, "lane": 1 }] },
                 "p2": { "hand": [FILLER], "field": [{ "def": FELINORS, "lane": 1 }] },
             }));
 
@@ -293,7 +293,7 @@ mod tests {
                 "seed": SEED,
                 "active": "p2",
                 "p1": {
-                    "hand": [{ "def": EATER, "radiant": true }, FILLER],
+                    "hand": [card_spec(EATER, true), FILLER],
                     "field": [{ "def": RENO, "damage": 5, "lane": 1 }],
                 },
                 "p2": { "hand": [FILLER], "field": [{ "def": STRAAZA, "lane": 1 }] },
@@ -311,7 +311,7 @@ mod tests {
                 "seed": SEED,
                 "active": "p2",
                 "p1": {
-                    "hand": [{ "def": EATER, "radiant": true }, FILLER],
+                    "hand": [card_spec(EATER, true), FILLER],
                     "field": [{ "def": FELINOR_TOKEN, "lane": 1 }],
                 },
                 "p2": { "hand": [FILLER], "field": [{ "def": FELINORS, "lane": 1 }] },
@@ -328,7 +328,7 @@ mod tests {
         fn issue_3136_it_is_a_10_10_with_rush_so_it_attacks_a_unit_the_turn_it_enters_never_the_hero() {
             let mut s = scenario(json!({
                 "seed": SEED,
-                "p1": { "hand": [{ "def": EATER, "radiant": true }, FILLER] },
+                "p1": { "hand": [card_spec(EATER, true), FILLER] },
                 "p2": { "hand": [FILLER], "field": [{ "def": GARY, "lane": 1 }] },
             }));
 
@@ -345,7 +345,7 @@ mod tests {
         fn stops_once_on_the_field_and_its_printed_rush_is_the_catalog_s_not_a_grant() {
             let mut s = scenario(json!({
                 "seed": SEED,
-                "p1": { "hand": [{ "def": EATER, "radiant": true }, FILLER], "field": [{ "def": STRAAZA, "lane": 2 }] },
+                "p1": { "hand": [card_spec(EATER, true), FILLER], "field": [{ "def": STRAAZA, "lane": 2 }] },
                 "p2": { "hand": [FILLER], "field": [{ "def": GARY, "lane": 1 }] },
             }));
 
@@ -371,7 +371,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": SEED,
                 "p1": {
-                    "hand": [{ "def": EATER, "radiant": radiant }, crate::CLOAKED_UNIT, MAGIC_JAMMED, FILLER],
+                    "hand": [card_spec(EATER, radiant), crate::CLOAKED_UNIT, MAGIC_JAMMED, FILLER],
                     "mana": 10,
                 },
                 "p2": { "hand": [FILLER] },
@@ -387,7 +387,7 @@ mod tests {
                 "seed": SEED,
                 "active": "p2",
                 "p1": {
-                    "hand": [{ "def": EATER, "radiant": radiant }, FILLER],
+                    "hand": [card_spec(EATER, radiant), FILLER],
                     "backrow": [{ "def": crate::ANIMATED_TRAP, "faceUp": false, "lane": 2 }],
                 },
                 "p2": { "hand": [FILLER, HIT_JOB, FILLER], "mana": 10 },
@@ -457,7 +457,7 @@ mod tests {
                 "seed": SEED,
                 "active": "p2",
                 "p1": {
-                    "hand": [{ "def": EATER, "radiant": radiant }, FILLER],
+                    "hand": [card_spec(EATER, radiant), FILLER],
                     "field": [{ "def": BIG, "lane": 1 }, { "def": BIG, "lane": 2 }],
                 },
                 "p2": { "hand": [HIT_JOB, HIT_JOB, FILLER], "mana": 10 },

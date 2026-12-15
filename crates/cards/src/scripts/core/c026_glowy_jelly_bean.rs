@@ -84,7 +84,7 @@ mod tests {
                 json!({ "targets": [{ "pick": "instance", "instanceId": chosen }] }),
             );
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(radiant_hand(s.state()), vec![chosen.clone()]);
             assert!(!s.card(&other).radiant);
             s.expect_in_zone("core-026", "graveyard")
@@ -134,7 +134,7 @@ mod tests {
 
             s.play("core-026", json!({}));
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert!(radiant_hand(s.state()).is_empty());
             // "Still counts as played": the `cardPlayed` event and game counter, not `turnLog` (cleared by auto-end).
             assert_eq!(
@@ -171,7 +171,7 @@ mod tests {
                 }),
             );
 
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             let mut flagged = radiant_hand(s.state());
             flagged.sort();
             let mut wanted = vec![first.clone(), second.clone()];

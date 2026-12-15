@@ -76,7 +76,7 @@ mod tests {
 
     fn book(radiant: bool, field: Value, seed: Option<&str>) -> Scenario {
         let mut opts = json!({
-            "p1": { "hand": [{ "def": BOOK, "radiant": radiant }, FILLER], "field": field },
+            "p1": { "hand": [card_spec(BOOK, radiant), FILLER], "field": field },
             "p2": { "hand": [FILLER] },
         });
         if let Some(seed) = seed {
