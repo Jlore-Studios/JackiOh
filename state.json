@@ -80394,19 +80394,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7585": {
-        "at": "2026-12-15T21:48:42Z",
-        "why": "Confirmed the three silent panic skips on gate-read paths at decide.rs:86, duos.rs:560 and duos.rs:445-448 that gate.rs:810 and duos.rs:795-804 would miss, extending the #1429 and PR #7558 recording."
-      },
-      "7586": {
-        "at": "2026-12-15T21:48:46Z",
-        "why": "Confirmed reserve_steps is 5 at config.rs:2545 with no recorded screen while its neighbors cite theirs, and training/improve.md prescribes exactly this one 400-game edgeLow screen."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-14T21:47:45Z",
-      "2026-12-14T21:47:45Z",
       "2026-12-14T22:21:15Z",
       "2026-12-14T22:53:42Z",
       "2026-12-14T23:01:57Z",
@@ -80485,7 +80474,9 @@
       "2026-12-15T21:40:04Z",
       "2026-12-15T21:40:52Z",
       "2026-12-15T21:40:52Z",
-      "2026-12-15T21:40:52Z"
+      "2026-12-15T21:40:52Z",
+      "2026-12-15T21:48:49Z",
+      "2026-12-15T21:48:49Z"
     ],
     "decided": [
       {
