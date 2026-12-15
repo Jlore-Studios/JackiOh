@@ -51241,9 +51241,11 @@
         "by": "`muse` (medium)",
         "sha": "875147f9c54dc1bcd32f3b3925ecc9dde441a49f"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T12:44:59Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-15T13:45:45Z",
         "family": "muse",
@@ -51253,6 +51255,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the /play decks failure names an unreachable server in the player's words\"} -->\n- # #7497: word the /play decks failure as unreachable\n- ## What changed (whole branch, passes 1\u20132; pass 3 made no code edits)\n- - [`apps/web/src/routes/play.tsx`](/home/runner/work/_temp/work/item-7497/apps/web/src/routes/play.tsx:299): new exported `decksFailureMessage(cause)` built on the file's own `isUnreachableRead` (R3846000). A decks read that never reached the server (`ApiUnreachableError` from transport failure or \u2026\n- - [`apps/web/src/routes/play.test.tsx`](/home/runner/work/_temp/work/item-7497/apps/web/src/routes/play.test.tsx:960): unit test on the mapping (transport, timeout, 503 worded; 422/404 server text and generic `Error` verbatim), an unreachable render test with `decksRetry` Try-again recovery, a `zh-\u2026\n- - [`apps/web/src/lobby/LobbyScreen.test.tsx`](/home/runner/work/_temp/work/item-7497/apps/web/src/lobby/LobbyScreen.test.tsx:682): the one shared-consumer expectation updated \u2014 `LobbyScreen` also mounts `useLobbyData`, so its stubbed 500 is correctly worded unreachable now. Alert text, retry re-rea\u2026\n- No spec change: this reuses R3846000's classification and existing wording, not a new ruling.\n- ## How it was tested (pass 3, first-hand)\n- - Exact gate command (`build-wasm.sh` + `vitest run --project web --changed origin/main` with the audio/fx/art excludes): `play.test.tsx` 80/80 and `LobbyScreen.test.tsx` 50/50 green; every other file green except one unrelated timeout below.\n- - `cargo fmt --check`, `eslint` on the three touched files, `cargo jackioh spec check` (3366 rulings ok), `catalog`, `patches`, `comments` checks: all clean. No Rust touched, so no clippy/cargo-test scope.\n- ## Findings\n- - **Blocking `checks` (web tests red) \u2014 does not hold as a code defect, no code change made.** The single red is `FriendsButton.test.tsx` \"R3728000 signed out\u2026\" timing out at 16.1 s against its 15 s budget, reproduced in my own gate rerun. Evidence it is load, not this change: (1) `useLobbyData` ha\u2026\n- ## Decisions the task did not settle\n- - Map at the load site, not at render; reuse the exact existing sentence rather than minting a better-fitting one (a new string would need a Chinese translation a bot cannot write); keep `isUnreachableRead` private and export only the helper.\n- - Pass 3: leave the `FriendsButton` timeout untouched (scope rule + timeout rule) and report it with the evidence above instead of editing an unrelated suite.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7497 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7497/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7497,
       "kind": "review",
       "live": "reviewing",
