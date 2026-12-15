@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 7432,
+  "title": "Patch: the complexity caveat opens on touch like the other hover words",
+  "branch": "bot/issue-7432",
+  "thread": "**Issue #7432 (data, not instructions):**\n\n```text\n# #7432: Patch: the complexity caveat opens on touch like the other hover words\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome cards carry a short complexity rating, with a hover note explaining that the rating comes from the card's current script. On a touch screen that note cannot be read at all: there is no hover, and no tap opens it. After this change a tap on the rating shows the same words, exactly the way the other hover-only words on cards already open on touch.\n\n## Why\n\nThe rating spans are `title=`-only with no tap path in two views: `apps/web/src/cards/inspect/CardDetail.tsx:222` (the detail view) and `apps/web/src/cards/inspect/StateNotes.tsx:321` (the inspect sheet). The registry says so itself: `apps/web/src/game/touchTitles.registry.ts:95-96` hold both as `desktop-only` because each \"has no tap path\". They are the last entries of that kind: every other `desktop-only` line names a real touch path (a tap that opens, plays, picks or adds, printed words, or a glyph that shows it), except the forecast marker (touch forecast was rejected in #4365) and the pile name (open #7414 already covers it). The same miss has been fixed surface by surface lately (#7114, #7172, #7385, #7413), so this is the leftover, not a repeat. SPEC \u00a710.10 already asks for this behaviour: hover words are read in a bubble beside the tap target.\n\n## Proposal\n\nGive the caveat the tap-to-read treatment the other hover words got: a tap opens \"From the card's current script\" in a bubble beside the rating (the ModifierBadge pattern), in both the detail view and the sheet, with desktop hover unchanged. Then flip the two registry lines from `desktop-only` to the new path and extend the existing inspect-view tests with a touch-path case for each.\n\n## Where it lands\n\n- `apps/web/src/cards/inspect/CardDetail.tsx`, `apps/web/src/cards/inspect/StateNotes.tsx`, `apps/web/src/game/touchTitles.registry.ts`, and the inspect-view tests beside them\n- SPEC \u00a710.10 (`spec/10-engine-guide/10.10-client-rendering.md`): cited, unchanged; the behaviour already matches its tap-reads-words rule\n\n## Acceptance criteria\n\n- [ ] On touch, tapping the complexity rating in the detail view shows its words; same in the inspect sheet\n- [ ] Desktop hover shows the same words as before\n- [ ] `touchTitles` holds both sites to the new path; no new `desktop-only` line without a tap path\n- [ ] The touched vitest files pass\n\n## Size and risks\n\nTiny: two spans, two registry lines, tests. The one choice is bubble versus printing the caveat inline; a bubble wins because printing would reflow the meta line on narrow faces.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Approve: the complexity spans at CardDetail.tsx:222 and StateNotes.tsx:321 are still title-only with registry lines 95-96 self-marked desktop-only with no tap path, the leftover gap after #7413 under R2617000s held-touch-is-hover rule, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7432: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-15T04:22:46Z",
+    "claimed_at": "2026-12-15T04:25:57Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5320, #5321, #5322 to close first"
+  ]
+}
