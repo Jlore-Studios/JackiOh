@@ -53116,6 +53116,13 @@
     "7680": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T05:38:00Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard-rule line holds: the change stays in the web client (one helper plus call sites), touching no engine rules, no AI, no cross-crate design, no migration, and far fewer than 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
