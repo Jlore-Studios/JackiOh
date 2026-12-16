@@ -91,6 +91,21 @@ mod tests {
         s.activate(ID, json!({ "targets": pick::instance(card) }));
     }
 
+    #[test]
+    fn r5236002_two_uses_spend_its_durability_2() {
+        for radiant in [false, true] {
+            let mut s = lit(radiant);
+            let myth = s.card(ID).clone();
+            let two = enemy(&s, TWO);
+            shatter(&mut s, &two);
+            assert_eq!(durability_left(s.state(), s.card(&myth.id)), Some(DURABILITY - 1));
+            run_as(&mut s, refresh_activates(), P1);
+            let field_spell = enemy(&s, FIELD_SPELL);
+            shatter(&mut s, &field_spell);
+            s.expect_in_zone(&myth, "graveyard");
+        }
+    }
+
     mod base {
         use super::*;
 
@@ -117,19 +132,6 @@ mod tests {
             let field_spell = enemy(&s, FIELD_SPELL);
             shatter(&mut s, &field_spell);
             s.expect_in_zone(&field_spell, "graveyard");
-        }
-
-        #[test]
-        fn r5236002_two_uses_spend_its_durability_2() {
-            let mut s = lit(false);
-            let myth = s.card(ID).clone();
-            let two = enemy(&s, TWO);
-            shatter(&mut s, &two);
-            assert_eq!(durability_left(s.state(), s.card(&myth.id)), Some(DURABILITY - 1));
-            run_as(&mut s, refresh_activates(), P1);
-            let field_spell = enemy(&s, FIELD_SPELL);
-            shatter(&mut s, &field_spell);
-            s.expect_in_zone(&myth, "graveyard");
         }
     }
 

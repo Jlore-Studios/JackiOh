@@ -378,6 +378,7 @@ fn play_arm(job: ArmJob) -> anyhow::Result<ArmOutcome> {
         fallbacks: PerPlayer::new(0, 0),
         sim_panics: PerPlayer::new(0, 0),
         first_sim_panic: None,
+        misses: PerPlayer::new(0, 0),
         times: PerPlayer::new(Vec::new(), Vec::new()),
         turn: job.state.turn,
         this_turn: 0,

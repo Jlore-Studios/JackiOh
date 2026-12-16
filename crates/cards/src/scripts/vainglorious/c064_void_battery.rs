@@ -101,6 +101,18 @@ mod tests {
         options[0].clone()
     }
 
+    #[test]
+    fn r5236000_three_uses_spend_its_durability() {
+        for radiant in [false, true] {
+            let mut s = battery("void-battery-durability", radiant, 10);
+            for _ in 0..3 {
+                discover(&mut s);
+                s.end_turn().end_turn();
+            }
+            s.expect_in_zone(super::ID, "graveyard");
+        }
+    }
+
     mod base {
         use super::*;
 
@@ -140,6 +152,7 @@ mod tests {
         fn r5865660_the_pick_is_made_radiant() {
             let mut s = battery("void-battery-radiant", true, 5);
             let picked = discover(&mut s);
+            assert!(printed(&picked) <= 5, "{picked}");
             let added = s.hand(P1).last().expect("the pick").clone();
             assert_eq!(added.def_id, picked);
             assert!(added.radiant);

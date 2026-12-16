@@ -1,7 +1,6 @@
 // #6023 Live: what is in play now (R6023000). `live` wakes the server, so `awake` is asked first, and the
 // poll stops once nobody but the dev is on, so the tab never holds an empty server awake. R6024000: a 1v1
-// row's Open, or a finished 1v1 match's id, opens that game (`Game.tsx`) in place of the list.
-
+// row's Open, or a finished match's id, opens that game (`Game.tsx`) in place of the list.
 import { Fragment, useCallback, useEffect, useId, useState, type ReactElement } from "react";
 
 import { messageOf, type AdminApi } from "./api.ts";
@@ -12,7 +11,15 @@ import { count } from "./count.ts";
 import { Paused, usePoll } from "./poll.tsx";
 import { when } from "./section.ts";
 import { testids } from "./testids.ts";
-import { SOCKET_KINDS, type LiveMatch, type LiveReport, type LiveSeat } from "./types.ts";
+import {
+  DUOS_SEATS,
+  SEATS,
+  SOCKET_KINDS,
+  type AnySeat,
+  type LiveMatch,
+  type LiveReport,
+  type LiveSeat,
+} from "./types.ts";
 import { MS_PER_SECOND } from "./wire.ts";
 
 export const LIVE_POLL_MS = 10_000;
@@ -71,11 +78,9 @@ type Look = { kind: "reading" } | { kind: "asleep" } | { kind: "awake" } | { kin
 
 type Open = (opened: Opened) => void;
 
-/** R6024000: only a 1v1 game opens; co-op has four seats. */
-const opens = (entry: LiveMatch): boolean => entry.mode !== "duos";
-
-/** R6024000: a Duos row's Open cell names the 1v1-only scope instead of opening. */
-export const DUOS_SCOPE_TEXT = "1v1 only";
+/** R7676000: the seats an opened row reads: two for 1v1, the people's for co-op. */
+const seatsOf = (entry: LiveMatch): readonly AnySeat[] =>
+  entry.mode === "duos" ? (entry.seats.length >= 4 ? DUOS_SEATS : DUOS_SEATS.slice(0, 2)) : SEATS;
 
 export function Live({ api }: { api: AdminApi }): ReactElement {
   const ids = useId();
@@ -279,19 +284,20 @@ function LiveView({ report, open }: { report: LiveReport; open: Open }): ReactEl
                 <td>{count(entry.watchers)}</td>
                 <td>{entry.finished ? "Finished" : "In play"}</td>
                 <td>
-                  {opens(entry) ? (
-                    <button
-                      type="button"
-                      data-testid={testids.liveOpen}
-                      onClick={() => {
-                        open({ kind: "live", matchId: entry.matchId, names: entry.seats.map(seatText) });
-                      }}
-                    >
-                      Open
-                    </button>
-                  ) : (
-                    <span>{DUOS_SCOPE_TEXT}</span>
-                  )}
+                  <button
+                    type="button"
+                    data-testid={testids.liveOpen}
+                    onClick={() => {
+                      open({
+                        kind: "live",
+                        matchId: entry.matchId,
+                        names: entry.seats.map(seatText),
+                        seats: seatsOf(entry),
+                      });
+                    }}
+                  >
+                    Open
+                  </button>
                 </td>
               </tr>
             ))}

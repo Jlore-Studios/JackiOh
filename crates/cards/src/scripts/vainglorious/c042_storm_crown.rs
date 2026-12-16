@@ -85,6 +85,7 @@ mod tests {
     fn radiant_the_first_attack_deals_ten_more_and_also_tramples() {
         let mut s = board(true);
         assert_eq!(dealt(&mut s, 1), 4 + 10);
+        assert!(has(&s, 1, KeywordKind::Pierce));
         assert!(has(&s, 1, KeywordKind::Trample));
         assert!(has(&s, 1, KeywordKind::FirstStrike));
         assert_eq!(dealt(&mut s, 2), 4);

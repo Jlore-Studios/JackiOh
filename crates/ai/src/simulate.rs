@@ -897,7 +897,8 @@ pub fn one_ply_step(
 const TALLY_NODES: usize = 0;
 
 /// R7672000: a counter that only tallies the panics of the one-ply probes it is handed
-/// (`skill_miss_action_counted`, `greedy_action_counted`); nothing takes a node from it.
+/// (`skill_miss_action_counted`, `greedy_action_counted`) and of `lethal_hint_counted`; nothing takes a node
+/// from it.
 pub fn create_tally_counter() -> CountingNodeCounter<'static> {
     create_node_counter(TALLY_NODES, None)
 }

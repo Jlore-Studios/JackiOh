@@ -80,24 +80,8 @@ fn open(row: &DuosMatch, log: Vec<DuosAction>) -> DuosOpened {
     DuosOpened::Ready(steps)
 }
 
-pub async fn get_replay(app: &Arc<App>, req: Req) -> ApiResult {
-    let profile = caller_profile(&req)?;
-    check_rate(app, &profile.id)?;
-    let match_id = req.params.get("matchId").cloned().unwrap_or_default();
-    let Some(row) = one_tx!(app.db, |t| t.duos_matches_get(&match_id).await?)? else {
-        return Err(no_such_match());
-    };
-    // The seat check comes first and answers what an unknown id answers (R3731003: a 2v2's four people).
-    let Some(seat) = row.seat_of(&profile.id) else {
-        return Err(no_such_match());
-    };
-    if row.ended_at.is_none() {
-        return Err(ApiError::new(
-            ApiErrorCode::Conflict,
-            "this co-op match has not finished",
-        ));
-    }
-
+/// R7676001: the folded open of `row`'s log, shared by the player's read and the dashboard's.
+pub(crate) async fn open_match(app: &Arc<App>, row: &DuosMatch) -> Result<Arc<DuosOpened>, ApiError> {
     let replays = &registry(app).replays;
     let kept = replays.get(&row.id, now_ms());
     let opened = match kept {
@@ -131,6 +115,28 @@ pub async fn get_replay(app: &Arc<App>, req: Req) -> ApiResult {
                 .await?
         }
     };
+    Ok(opened)
+}
+
+pub async fn get_replay(app: &Arc<App>, req: Req) -> ApiResult {
+    let profile = caller_profile(&req)?;
+    check_rate(app, &profile.id)?;
+    let match_id = req.params.get("matchId").cloned().unwrap_or_default();
+    let Some(row) = one_tx!(app.db, |t| t.duos_matches_get(&match_id).await?)? else {
+        return Err(no_such_match());
+    };
+    // The seat check comes first and answers what an unknown id answers (R3731003: a 2v2's four people).
+    let Some(seat) = row.seat_of(&profile.id) else {
+        return Err(no_such_match());
+    };
+    if row.ended_at.is_none() {
+        return Err(ApiError::new(
+            ApiErrorCode::Conflict,
+            "this co-op match has not finished",
+        ));
+    }
+
+    let opened = open_match(app, &row).await?;
     match opened.as_ref() {
         DuosOpened::Ready(steps) => ok_of(&DuosReplay {
             seat,

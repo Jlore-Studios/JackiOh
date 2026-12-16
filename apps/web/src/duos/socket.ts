@@ -16,13 +16,17 @@ import type { DuosActionBody } from "../wire/generated/DuosActionBody.ts";
 import type { DuosSeat } from "../wire/generated/DuosSeat.ts";
 import type { DuosView } from "../wire/generated/DuosView.ts";
 import {
-  REFUSAL_CLOSE_CODES,
-  UNAUTHORIZED_CLOSE_CODE,
   ACTION_UNCONFIRMED_ERROR,
   NOT_CONNECTED_ERROR,
+  OPEN,
+  REFUSAL_CLOSE_CODES,
+  UNAUTHORIZED_CLOSE_CODE,
   VOIDED_CLOSE_CODE,
   browserSocket,
+  clearPendingSendOnAck,
+  clearPendingSendOnError,
   createBackoff,
+  createPendingSend,
   createWakeProbe,
   defaultMonotonic,
   defaultTimers,
@@ -30,7 +34,10 @@ import {
   letGo,
   nextNonce,
   pageWake,
+  parseAckErrorFrame,
+  parseLegalList,
   socketUrlFor,
+  unconfirmedPatch,
   type SocketFactory,
   type SocketLike,
   type Timers,
@@ -44,9 +51,6 @@ import { isRecord } from "../wire/json.ts";
 import { DUOS_PINGS_KEPT } from "./config.ts";
 import { isDuosSeat, isPingKind, parsePingTarget } from "./pings.ts";
 import { messageOf } from "../net/errors.ts";
-
-/** `WebSocket.OPEN`, spelled out so this module needs no DOM constant at runtime. */
-const OPEN = 1;
 
 const DUOS_PATH = "/ws/duos";
 
@@ -72,7 +76,7 @@ export type DuosServerFrame =
   | {
       type: "view";
       view: DuosView;
-      legal: readonly DuosActionBody[];
+      legal: readonly DuosActionBody[] | null;
       jloreCapped: boolean;
       economy?: GameEconomy;
       forecast?: CombatForecast;
@@ -88,11 +92,6 @@ export type DuosServerFrame =
   | { type: "spectatorHand"; emotes: readonly EmojiEmoteId[] }
   /** R2990000: a watcher's emote, relayed live. */
   | { type: "spectatorEmote"; watcher: string; emote: EmojiEmoteId };
-
-function parseLegal(value: unknown): readonly DuosActionBody[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter((entry): entry is DuosActionBody => isRecord(entry) && typeof entry.kind === "string");
-}
 
 /** Null for anything this client does not understand (it must not take the board down). */
 export function parseDuosFrame(text: string): DuosServerFrame | null {
@@ -111,22 +110,14 @@ export function parseDuosFrame(text: string): DuosServerFrame | null {
       return {
         type: "view",
         view: parsed.view as unknown as DuosView,
-        legal: parseLegal(parsed.legal),
+        legal: parseLegalList<DuosActionBody>(parsed.legal, "kind"),
         jloreCapped: parsed.jloreCapped === true,
         ...economyField(parsed.economy),
         ...forecastField(parsed.forecast),
       };
     case "ack":
-      if (typeof parsed.nonce !== "string" || typeof parsed.seq !== "number") return null;
-      return { type: "ack", nonce: parsed.nonce, seq: parsed.seq };
     case "error":
-      if (typeof parsed.code !== "string" || typeof parsed.message !== "string") return null;
-      return {
-        type: "error",
-        code: parsed.code,
-        message: parsed.message,
-        ...(typeof parsed.nonce === "string" ? { nonce: parsed.nonce } : {}),
-      };
+      return parseAckErrorFrame(parsed);
     case "clock": {
       const grace = parsed.graceDeadlines;
       if (typeof parsed.now !== "number" || !isNumberOrNull(parsed.roundDeadline) || !isRecord(grace)) return null;
@@ -275,7 +266,7 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
   /** Set on a new socket; its first `view` proves the server answered (§9.5, §13), so an earlier error is stale. */
   let awaitingFirstView = false;
   /** R6914000: the nonce of the last action sent that no ack or error frame has answered; null when none. */
-  let unanswered: string | null = null;
+  const pending = createPendingSend();
   /** When this seat's last pings went out, for the server's own limit (B39). */
   let pingTimes: number[] = [];
   /** R1115000: the token `setToken` last gave; every open carries it. */
@@ -295,13 +286,6 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
     return [...live, ping].slice(-DUOS_PINGS_KEPT);
   }
 
-  /** R6914000: what a drop adds to its patch when an action went unanswered; it says so once. */
-  function unconfirmedPatch(): Partial<DuosSnapshot> {
-    if (unanswered === null) return {};
-    unanswered = null;
-    return { error: ACTION_UNCONFIRMED_ERROR, errorCode: "transport" };
-  }
-
   function handle(frame: DuosServerFrame): void {
     switch (frame.type) {
       case "view": {
@@ -312,7 +296,8 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
         if (fresh) backoff.reset();
         patch({
           view: frame.view,
-          legal: frame.legal,
+          // A view without `legal` does not blank an earlier legal-action list.
+          ...(frame.legal === null ? {} : { legal: frame.legal }),
           jloreCapped: frame.jloreCapped,
           economy: frame.economy ?? null,
           forecast: frame.forecast ?? null,
@@ -322,16 +307,13 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
         return;
       }
       case "ack":
-        // R6914000: only the ack answering the pending send clears it; an ack for an older send
-        // leaves the newer one pending, so a later drop still warns. The patch stays unconditional:
-        // an ack clears the refusal on screen even with nothing pending.
-        if (frame.nonce === unanswered) unanswered = null;
+        // The patch stays unconditional: an ack clears the refusal on screen even with nothing pending.
+        clearPendingSendOnAck(pending, frame.nonce);
         patch({ error: null, errorCode: null });
         return;
       case "error":
-        // R6914000: as an ack does, an error naming an older send leaves the newer one pending; one
-        // with no nonce (no send to answer) or the pending send's clears it. The message shows either way.
-        if (frame.nonce === undefined || frame.nonce === unanswered) unanswered = null;
+        // The message shows either way.
+        clearPendingSendOnError(pending, frame.nonce);
         patch({ error: frame.message, errorCode: frame.code });
         return;
       case "clock":
@@ -414,13 +396,13 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
       wakeProbe.cancel();
       // R3694000: a finished game past its window is closed for good, as a voided one is (R679).
       if (stopped || event.code === VOIDED_CLOSE_CODE || event.code === MATCH_OVER_CLOSE_CODE) {
-        unanswered = null;
+        pending.unanswered = null;
         patch({ connection: "closed" });
         return;
       }
       // R3767000: another tab or device holds the seat: no backoff.
       if (event.code === SEAT_TAKEN_CLOSE_CODE) {
-        unanswered = null;
+        pending.unanswered = null;
         patch({ connection: "elsewhere" });
         return;
       }
@@ -431,7 +413,7 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
           return;
         }
         refusedToken = event.code === UNAUTHORIZED_CLOSE_CODE ? token : null;
-        unanswered = null;
+        pending.unanswered = null;
         patch({
           connection: "refused",
           error: event.reason.length > 0 ? event.reason : "the server refused this co-op socket",
@@ -440,7 +422,7 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
         return;
       }
       // R6914000: a drop with an action unanswered says it may not have gone through.
-      patch({ connection: "reconnecting", ...unconfirmedPatch() });
+      patch({ connection: "reconnecting", ...unconfirmedPatch(pending) });
       backoff.schedule();
     };
   }
@@ -450,7 +432,7 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
     socket = null;
     letGo(stale, "replaced", () => {
       wakeProbe.cancel();
-      patch({ connection: "reconnecting", ...unconfirmedPatch() });
+      patch({ connection: "reconnecting", ...unconfirmedPatch(pending) });
       open();
     });
   }
@@ -479,18 +461,18 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
       if (current === null) {
         // R6914000: a move still unanswered, or the warning a drop made of one, outlives a tap made while
         // down: the first move may have landed, and the warning stays until an answer or a live send.
-        if (unanswered !== null || snapshot.error === ACTION_UNCONFIRMED_ERROR) return;
+        if (pending.unanswered !== null || snapshot.error === ACTION_UNCONFIRMED_ERROR) return;
         // An intent formed against an older view is not replayed later.
         patch({ error: NOT_CONNECTED_ERROR, errorCode: "offline" });
         return;
       }
       const nonce = nextNonce();
-      unanswered = null;
+      pending.unanswered = null;
       patch({ error: null, errorCode: null });
       try {
         current.send(JSON.stringify({ type: "action", nonce, body }));
         // R6914000: remembered until an ack or an error frame answers it.
-        unanswered = nonce;
+        pending.unanswered = nonce;
       } catch {
         patch({ error: ACTION_UNCONFIRMED_ERROR, errorCode: "transport" });
       }
@@ -514,7 +496,7 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
     close: () => {
       stopped = true;
       // R6914000: a deliberate close leaves no action pending to report on a later connection.
-      unanswered = null;
+      pending.unanswered = null;
       backoff.cancel();
       wakeProbe.dispose();
       const current = socket;
@@ -522,7 +504,7 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
       if (current !== null) letGo(current, "leaving the match");
       patch({ connection: "closed" });
     },
-    url: () => base,
+    url: () => socketUrlFor(base, options.matchId),
     setToken: (next) => {
       given = next;
       if (refusedToken === null || next === refusedToken) return;

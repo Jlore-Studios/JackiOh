@@ -540,6 +540,19 @@ describe("the co-op handshake", () => {
     expect(h.socket().protocols).toEqual(socketProtocols("tok"));
   });
 
+  it("the default co-op url() names the match and carries no token", () => {
+    const client = createDuosClient({
+      matchId: MATCH_ID,
+      token: () => "tok",
+      socketFactory: (url, protocols) => new FakeSocket(url, protocols),
+      wake: () => () => undefined,
+    });
+    const address = client.url();
+    expect(address).toContain(`matchId=${MATCH_ID}`);
+    expect(address).not.toContain("tok");
+    expect(address).not.toContain("token");
+  });
+
   it("R1379000 a co-op reconnect after a renewal offers the renewed token, never in the address", () => {
     const h = connected();
     h.client.setToken("new");
@@ -650,6 +663,22 @@ describe("a co-op socket refused for its sign-in", () => {
       expect(h.client.snapshot().connection).toBe(connection);
       expect(h.pending()).toBe(0);
     }
+  });
+});
+
+describe("a co-op view without a usable legal list keeps the earlier actions", () => {
+  it("a view without a usable legal list keeps the earlier actions", () => {
+    const h = connected();
+    h.socket().deliver({ type: "view", view: { round: 1 }, legal: [{ kind: "concede" }] });
+    expect(h.client.snapshot().legal).toEqual([{ kind: "concede" }]);
+    // A view with no `legal` keeps the earlier list, as a 1v1 view does (§13 S6).
+    h.socket().deliver({ type: "view", view: { round: 2 } });
+    expect(roundOf(h)).toBe(2);
+    expect(h.client.snapshot().legal).toEqual([{ kind: "concede" }]);
+    // So does one whose `legal` is no list.
+    h.socket().deliver({ type: "view", view: { round: 3 }, legal: "soon" });
+    expect(roundOf(h)).toBe(3);
+    expect(h.client.snapshot().legal).toEqual([{ kind: "concede" }]);
   });
 });
 

@@ -1308,6 +1308,13 @@ enum DuosFrameBody {
     Encoded(String),
 }
 
+/// R7676000: what `DuosActor::dev_look` answers.
+pub struct DuosDevLook {
+    pub finished: bool,
+    /// When the view's state was reached, and the view.
+    pub shown: Option<(i64, Value)>,
+}
+
 /// One recorded view of a person's seat, with when its state was reached and its place in the record.
 struct DuosSpectateFrame {
     seq: u64,
@@ -1479,6 +1486,34 @@ impl DuosActor {
 
     pub fn watcher_count(&self) -> usize {
         self.lock().spectate.watchers.len()
+    }
+
+    /// R7676000: a dev's look at the person's seat `seat`, as a watcher of it is shown it at `now`.
+    /// `None` for an AI team's seat and once the match can no longer be watched. It reads alone: it
+    /// adds no watcher, sends nothing and arms nothing.
+    pub fn dev_look(&self, seat: DuosSeat, now: i64) -> Option<DuosDevLook> {
+        let index = self.person(seat)?;
+        let core = self.lock();
+        if core.host.is_stopped() || core.spectate.closed {
+            return None;
+        }
+        let shown = core.spectate.records[index]
+            .iter()
+            .rev()
+            .find(|record| record.shown_at + SPECTATE_DELAY_MS <= now)
+            .and_then(|record| {
+                let view = match &record.body {
+                    DuosFrameBody::View(view) => serde_json::to_value(view.as_ref()).ok()?,
+                    DuosFrameBody::Encoded(text) => {
+                        serde_json::from_str::<Value>(text).ok()?.get("view")?.clone()
+                    }
+                };
+                Some((record.shown_at, view))
+            });
+        Some(DuosDevLook {
+            finished: core.host.is_finished(),
+            shown,
+        })
     }
 
     /// For the server's tests (`crates/server/tests/`): frames encoded for a watcher.

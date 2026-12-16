@@ -50,6 +50,7 @@ mod tests {
 
     fn check(radiant: bool) {
         let mut s = board(radiant);
+        assert!(has_keyword(&s.stats(ID).keywords, KeywordKind::Fragile));
         s.end_turn();
         let before: Vec<String> = s.hand(P1).iter().map(|card| card.id.clone()).collect();
         s.end_turn();

@@ -177,6 +177,8 @@ mod tests {
             let mut s = armed(true);
             let blade = s.card(ID).id.clone();
             s.play(blade.as_str(), json!({ "modes": [STAND], "zone": 2 }));
+            assert!(is_animated(s.state(), s.card(blade.as_str())));
+            assert!(has(&s, &blade, KeywordKind::FirstStrike) && has(&s, &blade, KeywordKind::Rush));
             assert!(has(&s, &blade, KeywordKind::Frenzy));
             assert_eq!(s.stats(blade.as_str()).attack, 18);
         }

@@ -17,9 +17,9 @@ fn exiled_units(ctx: &EffectContext<'_>) -> Vec<String> {
     let controller = ctx.controller;
     [controller, opponent_of(controller)]
         .into_iter()
-        .flat_map(|player| ctx.state.players[player].exile.iter())
+        .flat_map(|player| zone_cards(ctx.state, player, OffFieldZone::Exile))
         .filter(|card| def_of(Some(&*ctx.state), &card.def_id).type_ == CardType::Unit)
-        .map(|card| card.id.clone())
+        .map(|card| card.id)
         .collect()
 }
 
@@ -114,6 +114,20 @@ mod tests {
         assert_eq!(units_left(P1) + units_left(P2), 0, "every Unit fused");
         assert!(active_units_of(s.state(), P1).iter().any(|card| card.id == me));
         assert!(unit_view(s.state(), s.card(&me)).attack > before);
+    }
+
+    #[test]
+    fn either_face_is_immune_to_spells() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "active": "p2",
+                "p1": { "field": [{ "def": ID, "radiant": radiant }], "hand": [FILLER] },
+                "p2": { "hand": [LUNAR, FILLER], "mana": 10 },
+            }));
+            let me = s.unit_at(P1, 1);
+            assert!(has_keyword(&s.stats(&me).keywords, KeywordKind::ImmuneToSpells));
+            s.expect_refused(|s| s.play(LUNAR, json!({ "targets": pick::instance(&me) })));
+        }
     }
 
     mod base {

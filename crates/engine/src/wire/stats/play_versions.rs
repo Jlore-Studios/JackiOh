@@ -17,7 +17,7 @@
 use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
 
-use super::window::{Part, PatchStep, PatchTier, part_of, patch_windows, split_by_version};
+use super::window::{Part, PatchStep, PatchTier, part_of, patch_windows, versions_held};
 use super::{
     CardStats, CardTier, CreatedStats, DECIMALS, DecisivenessRow, GameMode, GameSource, ModeFilter,
     NO_FIGURE, PilotFilter, StatsField, StatsTotals, SwingRows, SwingTally, Tally, add_created, add_stats,
@@ -269,14 +269,14 @@ fn counted_swing_rows(
 /// R2777000, R2895000, R3022000, R3070000), against a field of every queried version. Versions before R376
 /// add nothing.
 pub fn play_version_figures(totals: &StatsTotals, query: &PlayVersionQuery) -> PlayVersionTable {
-    let parts: IndexMap<&str, VersionParts> = split_by_version(totals)
-        .iter()
-        .map(|(version, held)| {
-            let part = |source| part_of(held, version, source, query.live_pilot, query.mode);
+    let parts: IndexMap<&str, VersionParts> = versions_held(totals)
+        .into_iter()
+        .map(|version| {
+            let part = |source| part_of(totals, version, source, query.live_pilot, query.mode);
             (
-                *version,
+                version,
                 VersionParts {
-                    live_games: held.live_games(version),
+                    live_games: totals.live_games(version),
                     live: part(GameSource::Live),
                     dev: part(GameSource::Dev),
                 },

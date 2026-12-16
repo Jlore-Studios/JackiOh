@@ -38,6 +38,9 @@ mod tests {
         let mut s = board(radiant);
         let krul = s.unit_at(P1, 1).id;
         let wall = s.unit_at(P2, 1).id;
+        for kind in [KeywordKind::Rush, KeywordKind::Windfury, KeywordKind::Frenzy] {
+            assert!(has_keyword(&s.stats(&krul).keywords, kind));
+        }
         s.attack(&krul, &wall);
         assert_eq!(s.stats(&krul).attack, printed + gain);
         // Windfury: a second attack this turn, at the raised Attack.

@@ -1,5 +1,5 @@
-//! SPEC §8.16 VG #80.5 Mechanic Break mk3 (R5865100, R5865304, R5865312, R5865311, R81, R467, R64, R5865964,
-//! R5865966, R5865967).
+//! SPEC §8.16 VG #80.5 Mechanic Break mk3 (R5865100, R5865304, R5865312, R5865311, R81, R7694000, R64,
+//! R5865964, R5865966, R5865967).
 //! A Spell token of #80.2 printing four effects: (0) summon Classic #41 and Core #66 in Defense Position, no
 //! exertion (R20), their Taunt working though Indestructible (R5865966 waives R347, R2179000); (1) add M #21
 //! and S #154 to the hand, then `gain_infinite_luck`; (2) summon a Fusatron-3000 (#80.6), its Cry run as this
@@ -156,7 +156,7 @@ mod tests {
     fn board(card: Value, seed: &str) -> Scenario {
         scenario(json!({
             "seed": seed,
-            "p1": { "hand": [card, FILLER], "mana": 10 },
+            "p1": { "hand": [card, FILLER], "mana": 10, "graveyard": [FILLER] },
             "p2": { "hand": [FILLER], "field": [ATTACKER], "graveyard": [FILLER] },
         }))
     }
@@ -211,12 +211,16 @@ mod tests {
         assert!(has_infinite_luck(s.state(), P1));
     }
 
-    fn fusatron_effect(radiant: bool) {
+    fn r7694000_fusatron_effect(radiant: bool) {
         let mut s = face(radiant, 2, "vg-080-5-fusatron");
         play(&mut s, radiant, 2);
         let mine: Vec<CardInstance> = active_units_of(s.state(), P1).into_iter().cloned().collect();
         assert!(mine.iter().any(|card| card.def_id == FUSATRON));
-        assert!(s.pile(P2, "graveyard").is_empty(), "its Cry exiled both graveyards");
+        for player in [P1, P2] {
+            let graveyard = s.pile(player, "graveyard");
+            assert!(graveyard.iter().all(|card| card.def_id != FILLER), "both graveyards exiled");
+            assert!(s.pile(player, "exile").iter().any(|card| card.def_id == FILLER));
+        }
     }
 
     fn strongest_effect(radiant: bool) {
@@ -254,8 +258,8 @@ mod tests {
         }
 
         #[test]
-        fn its_fusatron_effect_summons_it_and_runs_its_cry() {
-            fusatron_effect(false);
+        fn r7694000_its_fusatron_effect_summons_it_and_exiles_both_graveyards() {
+            r7694000_fusatron_effect(false);
         }
 
         #[test]
@@ -278,8 +282,8 @@ mod tests {
         }
 
         #[test]
-        fn the_chosen_fusatron_effect() {
-            fusatron_effect(true);
+        fn r7694000_the_chosen_fusatron_effect() {
+            r7694000_fusatron_effect(true);
         }
 
         #[test]

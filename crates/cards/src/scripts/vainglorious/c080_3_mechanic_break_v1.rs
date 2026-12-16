@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #80.3 Mechanic Break mk1 (R5865100, R5865304, R5865312, R81, R90, R50, R5865963, R5865964,
-//! R5865970).
+//! R5865970, R7759002).
 //! A Spell token of #80 Yile printing four effects: (0) one of its controller's Units Ignores Taunt (remembers
 //! `IGNORES_TAUNT_KEY` for §4.2's Taunt step; cleared leaving the field, R78); (1) `discover_from_exiles`, a
 //! Radiant copy of the pick to hand, the pick left in exile (R5865970); (2) gain 3 unlowerable Armor; (3)
@@ -141,6 +141,25 @@ mod tests {
     use jackioh_engine::damage::hero_armor_of;
     use crate::testing::*;
 
+    /// R7759002: named mk1 to mk3, so no name ends in a version label.
+    #[test]
+    fn r7759002_the_mechanic_breaks_are_named_mk1_to_mk3_and_no_name_reads_as_a_version() {
+        for (id, name) in [
+            (ID, "Mechanic Break mk1"),
+            ("vainglorious-080-4", "Mechanic Break mk2"),
+            ("vainglorious-080-5", "Mechanic Break mk3"),
+        ] {
+            assert_eq!(crate::card_def(id).name, name);
+        }
+        let mark = jackioh_engine::wire::ITERATION_MARK;
+        for def in crate::CATALOG.values().filter(|def| def.set == SetName::Vainglorious) {
+            let last = def.name.rsplit(' ').next().unwrap_or_default();
+            let reads_as_version =
+                last.strip_prefix(mark).is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit()));
+            assert!(!reads_as_version, "{}", def.name);
+        }
+    }
+
     const PAWN: &str = "stand-in (1) 3/3";
     const WALL: &str = "stand-in (1) 0/9 Taunt";
 
@@ -167,6 +186,45 @@ mod tests {
         let before = s.state().players.p2.hero.health;
         s.attack(pawn.as_str(), "hero");
         assert_eq!(s.state().players.p2.hero.health, before - 3);
+    }
+
+    fn r5865312_armor_survives_a_hit(s: &mut Scenario) {
+        assert_eq!(hero_armor_of(s.state(), P1), 3);
+        let before = s.state().players.p1.hero.health;
+        run_as(s, damage(json_as(json!({ "to": { "of": "selfHero" }, "amount": 5 }))), P1);
+        assert_eq!(s.state().players.p1.hero.health, before - 2);
+        assert_eq!(hero_armor_of(s.state(), P1), 3, "never lowered");
+    }
+
+    #[test]
+    fn r5865312_its_card_from_anywhere_prefers_one_no_ordinary_pool_offers() {
+        let ordinary: Vec<String> =
+            query_whole(&CatalogQueryArgs::default()).into_iter().map(|def| def.id.clone()).collect();
+        let every = query_whole(&CatalogQueryArgs {
+            every_set: Some(true),
+            with_tokens: Some(true),
+            ..Default::default()
+        });
+        let rare_defs = every.iter().filter(|def| !ordinary.contains(&def.id)).count();
+        let share = rare_defs as f64 / every.len() as f64;
+        const SEEDS: usize = 40;
+        for radiant in [false, true] {
+            let rare = (0..SEEDS)
+                .filter(|seed| {
+                    let seed = format!("vg-080-3-rare-{seed}");
+                    let mut s = if radiant {
+                        board(json!({ "def": ID, "radiant": true }), &seed, json!([]))
+                    } else {
+                        stamped(3, &seed, json!([]))
+                    };
+                    s.play(ID, if radiant { json!({ "modes": [MODES[3]] }) } else { json!({}) });
+                    let added = s.hand(P1).last().expect("the added card").def_id.clone();
+                    !ordinary.contains(&added)
+                })
+                .count();
+            let seen = rare as f64 / SEEDS as f64;
+            assert!(seen > share, "radiant {radiant}: {rare} of {SEEDS}, against {share}");
+        }
     }
 
     mod base {
@@ -196,7 +254,7 @@ mod tests {
         fn effect_2_gives_3_armor_that_stays() {
             let mut s = stamped(2, "vg-080-3-2", json!([]));
             s.play(ID, json!({}));
-            assert_eq!(hero_armor_of(s.state(), P1), 3);
+            r5865312_armor_survives_a_hit(&mut s);
         }
 
         #[test]
@@ -248,7 +306,7 @@ mod tests {
         fn the_chosen_armor_is_gained() {
             let mut s = radiant_board("vg-080-3-r2");
             s.play(ID, json!({ "modes": [MODES[2]] }));
-            assert_eq!(hero_armor_of(s.state(), P1), 3);
+            r5865312_armor_survives_a_hit(&mut s);
         }
 
         #[test]

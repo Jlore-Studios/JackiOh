@@ -1,6 +1,6 @@
 //! SPEC §8.16 VG #38 Miho (R5865100, R5865020, R5865313, R5865401, R5865402, R5865403, R5865457, R5865754;
 //! §6.3, R437, R963, R1140, R5238008).
-//! Heroic, in printed order when Mighty, which costs no mana but opens once its holder has been Unlucky 5
+//! Heroic, in printed order when Mighty, at the normal price but open once its holder has been Unlucky 5
 //! times (Radiant once, the tuned `unlucky`, R5865754) with Miho in hand. Options: Reizan, Charge and Divine
 //! Shield; Shingetsu marks 4 random cards of the opponent's hand, stolen at her controller's next turn start;
 //! Tsukuyomi Allures an enemy Unit and those beside it; Unguarded brings each delayed effect a turn closer,
@@ -160,11 +160,24 @@ mod tests {
 
     #[test]
     fn reizan_gives_charge_and_divine_shield() {
-        let mut s = board(false, json!([]), json!(filler(1)));
-        s.play(ID, json!({ "modes": [REIZAN] }));
-        let keywords = s.stats(miho(&s)).keywords;
-        assert!(keywords.contains(&Keyword::Charge));
-        assert!(keywords.contains(&Keyword::DivineShield));
+        for radiant in [false, true] {
+            let mut s = board(radiant, json!([]), json!(filler(1)));
+            s.play(ID, json!({ "modes": [REIZAN] }));
+            let keywords = s.stats(miho(&s)).keywords;
+            assert!(keywords.contains(&Keyword::Charge));
+            assert!(keywords.contains(&Keyword::DivineShield));
+        }
+    }
+
+    #[test]
+    fn r5865401_mighty_spends_mihos_printed_cost_and_no_premium() {
+        let mut s = board(false, json!([VANILLA]), json!(filler(1)));
+        let target = s.unit_at(P2, 1);
+        unlucky_in_hand(&mut s, UNLUCKY);
+        let before = s.state().players.p1.mana.current;
+        s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY], "targets": pick::instance(&target) }));
+        let CardCost::Fixed(cost) = card_def(ID).cost else { panic!("Miho prints a fixed cost") };
+        assert_eq!(before - s.state().players.p1.mana.current, cost);
     }
 
     /// Shingetsu: 4 of the opponent's 5 hand cards are marked and stolen at p1's next turn start.

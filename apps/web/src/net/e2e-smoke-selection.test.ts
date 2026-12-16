@@ -519,7 +519,9 @@ describe("e2e-smoke-selection", () => {
   it("#6151 editing 50-busy-a.json and 50-busy-b.json each select spec 50 through its support helper", () => {
     for (const key of ["50-busy-a", "50-busy-b"]) {
       const res = select([], [], 4, [`${key}.json`]);
-      expect(res.added).toContain("50-busy-board-frames.cy.ts");
+      // Spec 50's measured weight is past SMOKE_EXTRA_BUDGET_S, so it is selected but left to the daily run.
+      expect([...res.added, ...res.left]).toContain("50-busy-board-frames.cy.ts");
+      expect(res.reached.get("50-busy-board-frames.cy.ts")?.how).toBe("edited");
       expect(res.reached.get("50-busy-board-frames.cy.ts")?.decks).toEqual([key]);
     }
   });

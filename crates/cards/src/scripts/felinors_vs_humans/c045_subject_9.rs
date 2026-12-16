@@ -7,6 +7,7 @@
 //! drawn with it (`for_each_card`, R113), so a pause in between resumes over the same list. `traps` is read
 //! by its Cry (R1748000).
 
+use crate::query::TRAP_TYPES;
 use jackioh_engine::effects::{add_random_from_catalog, draw_from_library, recruit, summon_random};
 use jackioh_engine::prelude::*;
 
@@ -17,7 +18,7 @@ const SHORTFALL: &str = "shortfall";
 const RECRUIT: &str = "recruit";
 
 fn is_trap(kind: CardType) -> bool {
-    matches!(kind, CardType::Trap | CardType::FieldTrap)
+    TRAP_TYPES.contains(&kind)
 }
 
 fn deck_traps(ctx: &EffectContext<'_>) -> Vec<String> {
@@ -31,7 +32,7 @@ fn deck_traps(ctx: &EffectContext<'_>) -> Vec<String> {
 
 /// Every shipped Trap and Field Trap, no token (§5.1).
 fn trap_pool() -> Value {
-    json!({ "type": ["Trap", "Field Trap"] })
+    json!({ "type": TRAP_TYPES })
 }
 
 /// `wanted` keys: the `taken` ones, then `SHORTFALL` for each the deck lacked.
@@ -164,6 +165,26 @@ mod tests {
             let hand = s.hand(P1);
             assert_eq!(hand.iter().filter(|card| is_trap(&s, card)).count(), 5);
             assert_eq!(s.count("drawn"), 0);
+        }
+
+        /// R55: each Trap is a real draw, so a full hand burns what does not fit.
+        #[test]
+        fn r55_a_full_hand_burns_the_traps_that_do_not_fit() {
+            let mut hand = vec![json!(ID)];
+            hand.extend(vec![json!(FILLER); 8]);
+            let mut s = scenario(json!({
+                "seed": "subject-9-full",
+                "p1": {
+                    "hand": hand,
+                    "library": deck(6, 2),
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": crate::filler(3) },
+            }));
+            s.play(ID, json!({}));
+            // Eight cards left once the Cry is played: two Traps fit and the other three burn.
+            assert_eq!(of_def(&s.hand(P1), TRAP), 2, "two fit");
+            assert_eq!(s.last_count(GameEventType::Burned), 3);
         }
 
         #[test]

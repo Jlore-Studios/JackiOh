@@ -5,17 +5,21 @@
 //! else 403 `forbidden` before it reads the request's body. Routes: `/api/admin/me`, `/api/admin/rating`
 //! and `/reset` (R3074001), `/api/admin/leaderboard` (R3074002), `/api/admin/news` and
 //! `/api/admin/news/:postId` (R3074003), `/api/admin/audit` (R3074000), `/api/admin/live` (R6023000),
-//! `/api/admin/matches/:matchId` and `/api/admin/replays/:matchId` (R6024000), `/api/admin/stats/daily`
-//! and `/rebuild` (R6026000), `/api/admin/players` and `/api/admin/players/:profileId/matches` (R6080000).
+//! `/api/admin/matches/:matchId` and `/api/admin/replays/:matchId` (R6024000),
+//! `/api/admin/duos/matches/:matchId` (R7676000) and `/api/admin/duos/replays/:matchId` (R7676001),
+//! `/api/admin/stats/daily` and `/rebuild` (R6026000), `/api/admin/players` and
+//! `/api/admin/players/:profileId/matches` (R6080000).
 //!
 //! Every write is one transaction that writes its audit row ([`audit`]) beside what it changes, as every
 //! `api::dev` and quest tool does, and so are the two player lookups (R6080000). Every other read writes
-//! none, but for R6024000's two, which open one game and write one row per dev, match, seat and hour.
+//! none, but for the game opens, which open one game and write one row per dev, match, seat and hour:
+//! R6024000's 1v1 pair and R7676000's and R7676001's co-op pair.
 
 use std::sync::Arc;
 
 use indexmap::IndexMap;
 use jackioh_engine::PlayerId;
+use jackioh_engine::wire::DuosSeat;
 use serde_json::{Value, json};
 use unicode_normalization::UnicodeNormalization;
 use unicode_segmentation::UnicodeSegmentation;
@@ -46,6 +50,8 @@ use crate::config::{
     NEWS_POSTS_PAGE, PRESENCE_TTL_MS, USERNAME_INPUT_MAX_CHARS,
 };
 use crate::db::store::{Profile, ProfileKind, ProfileStatus, ReplayCursor, ReplayListRow, Tx};
+use crate::duos::registry::registry_if_made;
+use crate::duos::replay::{DuosOpened, open_match};
 use crate::economy::news::post_problems;
 use crate::ranked::glicko2::Glicko;
 use crate::ranked::ladder::Ladder;
@@ -565,15 +571,16 @@ fn seated_refusal() -> ApiError {
     ApiError::new(ApiErrorCode::Forbidden, SEATED_MESSAGE)
 }
 
-/// R6024000: one audit row per dev, route (the match, live or replay) and seat within
-/// `ADMIN_GAME_AUDIT_WINDOW_MS`, so a dashboard's poll writes one, not one a poll. Two reads racing can
-/// each write one; the dashboard never overlaps its reads.
+/// R6024000, R7676000, R7676001: one audit row per dev, route (the match, live or replay) and
+/// seat within `ADMIN_GAME_AUDIT_WINDOW_MS`, so a dashboard's poll writes one, not one a poll. Two
+/// reads racing can each write one; the dashboard never overlaps its reads. The seat is the request's
+/// `seat` literal (`p1`, `a1`, …), so 1v1 and co-op rows share the shape.
 async fn audit_game_read(
     tx: &mut Tx<'_>,
     profile_id: &str,
     route: String,
     match_id: &str,
-    seat: PlayerId,
+    seat: Value,
     at: i64,
 ) -> Result<(), ApiError> {
     let filter = AdminActionFilter {
@@ -583,12 +590,8 @@ async fn audit_game_read(
         since: Some(at - ADMIN_GAME_AUDIT_WINDOW_MS),
         until: None,
     };
-    let seat_text = json!(seat);
     let recent = tx.admin_actions_page(&filter, ADMIN_AUDIT_PAGE).await?;
-    if recent
-        .iter()
-        .any(|row| row.request.get("seat") == Some(&seat_text))
-    {
+    if recent.iter().any(|row| row.request.get("seat") == Some(&seat)) {
         return Ok(());
     }
     audit(
@@ -632,7 +635,7 @@ pub async fn get_match(app: &Arc<App>, req: Req) -> ApiResult {
         &profile.id,
         format!("GET /api/admin/matches/{match_id}"),
         &match_id,
-        seat,
+        json!(seat),
         now,
     )
     .await?;
@@ -676,12 +679,146 @@ pub async fn get_replay(app: &Arc<App>, req: Req) -> ApiResult {
         &profile.id,
         format!("GET /api/admin/replays/{match_id}"),
         &match_id,
-        seat,
+        json!(seat),
         now_ms(),
     )
     .await?;
     tx.commit().await?;
     ok_of(&page)
+}
+
+// ---- One co-op game opened: a seat's live delayed view and a finished game's replay ----
+// (R7676000, R7676001)
+
+const DUOS_SEAT_MESSAGE: &str = "seat must be a1, a2, b1 or b2";
+const NOT_HELD_DUOS_MESSAGE: &str =
+    "No co-op match with that id is held in memory now: it may have ended and been let go. Open its replay.";
+
+/// R7676000, R7676001: the person's seat `?seat=` names; 400 for anything but `a1`..`b2`.
+fn duos_seat_asked(req: &Req) -> Result<DuosSeat, ApiError> {
+    req.query
+        .get("seat")
+        .and_then(|text| text.parse::<DuosSeat>().ok())
+        .ok_or_else(|| bad_request(DUOS_SEAT_MESSAGE))
+}
+
+/// `GET /api/admin/duos/matches/:matchId?seat=` (R7676000): `{ matchId, seat, finished, behindMs,
+/// view }`, a co-op game held in memory as a watcher of the person's seat `seat` is shown it
+/// (§13.6, R2881000). 404 for a match not held, even with a store row, and for an AI-team seat; 403
+/// to a dev seated in it. It adds no watcher and shows the players nothing.
+pub async fn get_duos_match(app: &Arc<App>, req: Req) -> ApiResult {
+    let profile = admin_caller(app, &req)?;
+    let match_id = req.params.get("matchId").cloned().unwrap_or_default();
+    let seat = duos_seat_asked(&req)?;
+    let Some(actor) = registry_if_made(app).and_then(|duos| duos.get(&match_id)) else {
+        return Err(ApiError::new(ApiErrorCode::NotFound, NOT_HELD_DUOS_MESSAGE));
+    };
+    if actor.seat_of(&profile.id).is_some() {
+        return Err(seated_refusal());
+    }
+    let now = now_ms();
+    let Some(look) = actor.dev_look(seat, now) else {
+        return Err(ApiError::new(ApiErrorCode::NotFound, NOT_HELD_DUOS_MESSAGE));
+    };
+    let (behind_ms, view) = match look.shown {
+        Some((shown_at, view)) => (Some(now - shown_at), Some(view)),
+        None => (None, None),
+    };
+    let mut tx = app.db.begin(Some(&profile.id)).await?;
+    audit_game_read(
+        &mut tx,
+        &profile.id,
+        format!("GET /api/admin/duos/matches/{match_id}"),
+        &match_id,
+        json!(seat),
+        now,
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(json(
+        200,
+        json!({
+            "matchId": match_id,
+            "seat": seat,
+            "finished": look.finished,
+            "behindMs": behind_ms,
+            "view": view,
+        }),
+    ))
+}
+
+/// `GET /api/admin/duos/replays/:matchId?seat=&from=` (R7676001): the page of a finished co-op
+/// match's replay from the person's seat `seat`, folded as the players read it: `{ matchId, seat,
+/// from, steps, total }`. 404 unknown, 409 live, 410 `expired`, `replay_unavailable`, 403 seated.
+pub async fn get_duos_replay(app: &Arc<App>, req: Req) -> ApiResult {
+    let profile = admin_caller(app, &req)?;
+    check_rate(app, &profile.id)?;
+    let match_id = req.params.get("matchId").cloned().unwrap_or_default();
+    let seat = duos_seat_asked(&req)?;
+    let (from, count) = page_query(&req)?;
+    let mut tx = app.db.begin(None).await?;
+    let Some(row) = tx.duos_matches_get(&match_id).await? else {
+        return Err(ApiError::new(ApiErrorCode::NotFound, "no such co-op match"));
+    };
+    if row.seat_of(&profile.id).is_some() {
+        return Err(seated_refusal());
+    }
+    if row.ended_at.is_none() {
+        return Err(ApiError::new(
+            ApiErrorCode::Conflict,
+            "this co-op match has not finished",
+        ));
+    }
+    tx.commit().await?;
+    let opened = open_match(app, &row).await?;
+    let views = match opened.as_ref() {
+        DuosOpened::Ready(steps) => steps,
+        DuosOpened::Refused(reason) => {
+            return Err(ApiError::with_details(
+                ApiErrorCode::ReplayUnavailable,
+                format!("this replay cannot be shown: {reason}"),
+                json!({ "reason": reason }),
+            ));
+        }
+    }
+    .of(seat);
+    let total = views.len();
+    if from >= total {
+        return Err(bad_request(format!("no step {from}: this replay has {total}")));
+    }
+    let end = (from + count).min(total);
+    let page: Vec<Value> = views[from..end]
+        .iter()
+        .enumerate()
+        .map(|(offset, view)| {
+            json!({
+                "step": from + offset,
+                "turn": view.round,
+                "view": view,
+            })
+        })
+        .collect();
+    let mut tx = app.db.begin(Some(&profile.id)).await?;
+    audit_game_read(
+        &mut tx,
+        &profile.id,
+        format!("GET /api/admin/duos/replays/{match_id}"),
+        &match_id,
+        json!(seat),
+        now_ms(),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(json(
+        200,
+        json!({
+            "matchId": match_id,
+            "seat": seat,
+            "from": from,
+            "steps": page,
+            "total": total,
+        }),
+    ))
 }
 
 // ---- The figures by day (R6026000) ----

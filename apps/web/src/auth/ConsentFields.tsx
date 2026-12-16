@@ -4,7 +4,7 @@
 
 import type { ReactElement } from "react";
 
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatMonthName, t, useLocale } from "../i18n/i18n.ts";
 import { paths } from "../net/navigate.ts";
 import { followInApp } from "../routes/nav.tsx";
 import { birthMonths, birthYears, utcToday } from "./consent.ts";
@@ -25,17 +25,6 @@ export const CONSENT_MESSAGES = {
   birthMissing: "Choose the month and year you were born.",
   agreeMissing: "Tick the box to agree to the Terms and the Privacy Policy.",
 } as const;
-
-/** Any day in a month gives its name; the 1st, at noon UTC, is in that month everywhere it is read as UTC. */
-const MONTH_NAME_DAY = 1;
-const MONTH_NAME_HOUR_UTC = 12;
-const MONTH_NAME_YEAR = 2000;
-
-function monthName(month: number, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }).format(
-    Date.UTC(MONTH_NAME_YEAR, month - 1, MONTH_NAME_DAY, MONTH_NAME_HOUR_UTC),
-  );
-}
 
 export type BirthMonthYearProps = {
   /** Prefixes the fields' ids, so two forms on one page never share one. */
@@ -72,7 +61,7 @@ export function BirthMonthYear({ idPrefix, value, onChange, error, disabled = fa
             <option value="">{t("Month")}</option>
             {birthMonths().map((month) => (
               <option key={month} value={String(month)}>
-                {monthName(month, locale)}
+                {formatMonthName(month, locale)}
               </option>
             ))}
           </select>

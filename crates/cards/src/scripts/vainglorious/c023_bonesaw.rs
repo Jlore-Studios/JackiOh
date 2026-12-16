@@ -78,7 +78,9 @@ mod tests {
         #[test]
         fn r5865906_each_attack_gives_it_2_attack_for_good() {
             let (mut s, saw) = sawing(false);
-            assert!(unit_has(s.state(), s.card(saw.as_str()), KeywordKind::Rush));
+            for kind in [KeywordKind::Rush, KeywordKind::FirstStrike, KeywordKind::Pierce] {
+                assert!(unit_has(s.state(), s.card(saw.as_str()), kind));
+            }
             swing(&mut s, &saw);
             assert_eq!(s.stats(saw.as_str()).attack, 3 + 2);
             swing(&mut s, &saw);
@@ -131,6 +133,34 @@ mod tests {
             assert!(unit_has(s.state(), s.card(saw.as_str()), KeywordKind::Frenzy));
             swing(&mut s, &saw);
             assert_eq!(s.stats(saw.as_str()).attack, 6 + 4);
+        }
+
+        #[test]
+        fn r5865906_after_its_third_attack_it_ignores_taunt_with_first_strike_rush_and_pierce() {
+            let (mut s, saw) = sawing(true);
+            for kind in [KeywordKind::FirstStrike, KeywordKind::Rush, KeywordKind::Pierce] {
+                assert!(unit_has(s.state(), s.card(saw.as_str()), kind));
+            }
+            for _ in 0..IGNORES_TAUNT_AT {
+                swing(&mut s, &saw);
+            }
+            assert_eq!(s.card(saw.as_str()).memory.get(IGNORES_TAUNT_KEY), Some(&json!(true)));
+            s.attack(saw.as_str(), "hero");
+            s.expect_health(P2, HERO - (6 + 4 * 3));
+        }
+
+        #[test]
+        fn r5865906_equipped_its_host_gains_the_radiant_stats_and_pierce() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [{ "def": ID, "radiant": true }, SPELL], "field": ["stand-in (1) 2/2"], "library": filler(8), "mana": 10 },
+                "p2": { "hand": [SPELL], "field": [WALL], "library": filler(8) },
+            }));
+            let saw = s.card(ID).id.clone();
+            let host = s.unit_at(P1, 1).id;
+            s.play(saw.as_str(), json!({ "modes": [EQUIP], "zone": 2, "targets": pick::id(&host) }));
+            assert_eq!(face_type_of(s.state(), s.card(host.as_str())), CardType::FieldSpell);
+            assert_eq!((s.stats(host.as_str()).attack, s.stats(host.as_str()).health), (2 + 6, 2 + 12));
+            assert!(unit_has(s.state(), s.card(host.as_str()), KeywordKind::Pierce));
         }
     }
 }
