@@ -7389,8 +7389,8 @@ stinkyscape-177: # Cloaking Module
     hurt: Cloak integrity compromised.
   zh:
     name: 隐形模块
-    base: 隐匿，不可变，星舰部件
-    radiant: 隐匿，不可变，法术免疫，星舰部件
+    base: 隐匿，星舰部件
+    radiant: 隐匿，法术免疫，星舰部件
 stinkyscape-t-dormant-starship: # Dormant Starship
   flavour: A hull of borrowed parts, dreaming of a sky it has never seen.
   voice:
@@ -10473,8 +10473,8 @@ stinkyscapeplus-t-terminus-starship-cold-sun: # Cold Sun
     death: Sun goes dark.
   zh:
     name: 寒冷太阳
-    base: "飞行，远程\n休眠直到发射。它携带着机缘制造者和光束炮mk4，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉机缘制造者和光辉光束炮mk4，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射。它携带着机缘制造者和光束炮mk5，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉机缘制造者和光辉光束炮mk5，且无法手动发射。"
 stinkyscapeplus-t-terminus-starship-final-harvest: # Final Harvest
   flavour: Takes the last ice in the system, and the last word too.
   voice:
@@ -13855,8 +13855,8 @@ vainglorious-069: # Yates
     death: Pack scatters.
   zh:
     name: "耶茨"
-    base: "英勇：毁灭连枷、狼之颚、压制或铁律。\n当这张牌在你的手牌中时，你打出一张名称包含字母M、O、U、S和E的牌后，它变为强力。\n毁灭连枷：获得“每回合可以攻击3次，每次攻击比上一次多造成15%的伤害。”\n狼之颚：获得“激活：将一个敌方单位拉到此单位面前并转为守备表示。直到回合结束，其攻击力为0。”\n压制：冻结所有敌方单位并对每个造成2点伤害，此纵列中的为5点。\n铁律：将此单位堆叠在你的一个单位上。此单位和其下方的单位获得“激活：轮换此牌堆并获得冲锋。”"
-    radiant: "英勇：毁灭连枷、狼之颚、压制或铁律。\n当这张牌在你的手牌中时，任意玩家打出一张名称包含字母M、O、U、S和E的牌后，它变为强力。\n毁灭连枷：获得“每回合可以攻击3次，每次攻击比上一次多造成15%的伤害。”\n狼之颚：获得“激活：将一个敌方单位拉到此单位面前并转为守备表示。直到回合结束，其攻击力为0。”\n压制：冻结所有敌方单位并对每个造成2点伤害，此纵列中的为5点。\n铁律：将此单位堆叠在你的一个单位上。此单位和其下方的单位获得“激活：轮换此牌堆并获得冲锋。”"
+    base: "英勇：毁灭连枷、狼之颚、压制或铁律。\n当这张牌在你的手牌中时，你打出一张名称和文本共同包含字母M、O、U、S和E的牌后，它变为强力。\n毁灭连枷：获得“每回合可以攻击3次，每次攻击比上一次多造成15%的伤害。”\n狼之颚：获得“激活：将一个敌方单位拉到此单位面前并转为守备表示。直到回合结束，其攻击力为0。”\n压制：冻结所有敌方单位并对每个造成2点伤害，此纵列中的为5点。\n铁律：将此单位堆叠在你的一个单位上。此单位和其下方的单位获得“激活：轮换此牌堆并获得冲锋。”"
+    radiant: "英勇：毁灭连枷、狼之颚、压制或铁律。\n当这张牌在你的手牌中时，任意玩家打出一张名称和文本共同包含字母M、O、U、S和E的牌后，它变为强力。\n毁灭连枷：获得“每回合可以攻击3次，每次攻击比上一次多造成15%的伤害。”\n狼之颚：获得“激活：将一个敌方单位拉到此单位面前并转为守备表示。直到回合结束，其攻击力为0。”\n压制：冻结所有敌方单位并对每个造成2点伤害，此纵列中的为5点。\n铁律：将此单位堆叠在你的一个单位上。此单位和其下方的单位获得“激活：轮换此牌堆并获得冲锋。”"
 vainglorious-070: # Windmill
   flavour: It grinds grain, and sometimes sheep.
   voice:

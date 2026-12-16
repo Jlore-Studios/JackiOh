@@ -1,0 +1,20 @@
+{
+  "title": "Patch: Mass Driver and Grinder Veteran name their tuned counts",
+  "sources": "issue #7368",
+  "notes": "Issue #7368 (the Stinkyscape+ card audit, item 3): S+ #59 Mass Driver's Activate label reads its declared `count` (`{count|turn|turns}`) instead of a literal \"In 2 turns\", the owner's call of 2026-12-16; S+ #29 Grinder Veteran's label and its hand prompt name the declared `summons` instead of a literal 2. At the printed numbers both read as before; only a tuned card's words change. The prompt is hashed state, so Grinder Veteran's old script is kept (R767000).",
+  "player": {
+    "title": "Mass Driver and Grinder Veteran state their tuned numbers",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "Mass Driver and Grinder Veteran: after a Buff or a Nerf, their Activate now names the new number of turns or Warhero Tokens instead of the printed 2."
+    ]
+  },
+  "cards": [],
+  "plays": [
+    "stinkyscapeplus-029",
+    "stinkyscapeplus-059"
+  ]
+}

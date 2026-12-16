@@ -1,11 +1,11 @@
 //! SPEC §8.16 VG #69 Yates (R5865100, R5865020, R5865209, R5865401, R5865403, R5865990, R5865991,
-//! R5865992, R5865993, R5865938, R5865939, R5865941, R5865943; §6.3).
-//! Heroic, in printed order when Mighty, at the normal price but open once its holder plays a card whose name
-//! holds M, O, U, S and E with Yates in hand (Radiant: either player's play, R5865401). Options (R5865403):
-//! Devastation Flail, 3 attacks a turn, each 15% of his Attack more (R5865209); Wolf's Maw moves an enemy Unit
-//! to face him (R5865990), in Defense with Attack 0 this turn (R5865993); Overwhelm Freezes every enemy Unit,
-//! then deals 2 to each, 5 to the one facing him; Iron Mandate stacks him on a friendly Unit (R5865991), its
-//! pile able to "Rotate this pile and gain Charge" (R5865992).
+//! R5865992, R5865993, R5865938, R5865939, R5865941, R5865943, R7759000; §6.3).
+//! Heroic, in printed order when Mighty, at the normal price but open once its holder plays a card whose
+//! name and text hold M, O, U, S and E (R7759000) with Yates in hand (Radiant: either player's, R5865401).
+//! Options (R5865403): Devastation Flail, 3 attacks a turn, each 15% of his Attack more (R5865209); Wolf's
+//! Maw moves an enemy Unit to face him (R5865990), in Defense with Attack 0 this turn (R5865993); Overwhelm
+//! Freezes every enemy Unit, then deals 2 to each, 5 to the one facing him; Iron Mandate stacks him on a
+//! friendly Unit (R5865991), its pile able to "Rotate this pile and gain Charge" (R5865992).
 
 use jackioh_engine::items::ramp_attacks;
 use jackioh_engine::prelude::*;
@@ -18,7 +18,7 @@ const OVERWHELM: &str = "overwhelm";
 const MANDATE: &str = "ironMandate";
 const OPTIONS: [&str; 4] = [FLAIL, MAW, OVERWHELM, MANDATE];
 
-/// The letters a play's name must hold.
+/// The letters a play's name and text must hold between them (R7759000).
 const LETTERS: &str = "MOUSE";
 /// Devastation Flail: attacks a turn, and each one's rise in percent of his Attack.
 const FLAIL_ATTACKS: i32 = 3;
@@ -175,6 +175,31 @@ mod tests {
         assert!(!offers(&s));
         s.card_mut(ID).heroic = Some(HeroicMemory { spelled: Some(true), ..HeroicMemory::default() });
         assert!(offers(&s));
+    }
+
+    /// R7759000: Small Grab Bag's text spells the letters; a textless stand-in's name does not.
+    #[test]
+    fn r7759000_a_play_whose_text_spells_mouse_opens_mighty() {
+        const NAMED: &str = "stand-in (0) Spell";
+        const WORDED: &str = "vainglorious-088"; // Small Grab Bag: its text spells, its name does not
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "seed": "yates-text",
+                "p1": { "hand": [{ "def": ID, "radiant": radiant }, NAMED, WORDED], "mana": 10, "library": filler(6) },
+                "p2": { "mana": 10, "library": filler(6) },
+            }));
+            s.state_mut().players[P1].auto_end_turn = Some(false);
+            let id = yates(&s).id;
+            let offers = |s: &Scenario| {
+                plays_in(s.state(), P1, &id)
+                    .into_iter()
+                    .any(|action| matches!(action, ActionBody::Play { embiggen: Some(true), .. }))
+            };
+            s.play(NAMED, json!({}));
+            assert!(!offers(&s), "radiant {radiant}");
+            s.play(WORDED, json!({}));
+            assert!(offers(&s), "radiant {radiant}");
+        }
     }
 
     #[test]

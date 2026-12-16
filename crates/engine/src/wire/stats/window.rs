@@ -8,7 +8,7 @@
 
 use std::borrow::Cow;
 
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
 
 use super::{
@@ -321,29 +321,18 @@ pub(super) struct Part {
     pub(super) choices: IndexMap<String, CardChoices>,
 }
 
-/// Each version's records and breakdowns apart, so a version reads only its own keys.
-pub(super) fn split_by_version(totals: &StatsTotals) -> IndexMap<&str, StatsTotals> {
-    let mut by_version: IndexMap<&str, StatsTotals> = IndexMap::new();
-    for (key, records) in &totals.records {
-        by_version
-            .entry(key.patch.as_str())
-            .or_default()
-            .records
-            .insert(key.clone(), *records);
-    }
-    for (key, cards) in &totals.cards {
-        by_version
-            .entry(key.patch.as_str())
-            .or_default()
-            .cards
-            .insert(key.clone(), cards.clone());
-    }
-    by_version
+/// Each version holding records or card totals, the records' first. R7748000: borrowed, never a copy of the
+/// totals, so a cut holds no second snapshot: `part_of` reads a version's own keys in place.
+pub(super) fn versions_held(totals: &StatsTotals) -> IndexSet<&str> {
+    let records = totals.records.keys().map(|key| key.patch.as_str());
+    let cards = totals.cards.keys().map(|key| key.patch.as_str());
+    records.chain(cards).collect()
 }
 
-/// One version's figures from one source: live seats per `live_pilot`, development both (R378, R1451).
+/// One version's figures from one source, read from `totals`' keys under `version` alone: live seats per
+/// `live_pilot`, development both (R378, R1451).
 pub(super) fn part_of(
-    held: &StatsTotals,
+    totals: &StatsTotals,
     version: &str,
     source: GameSource,
     live_pilot: PilotFilter,
@@ -363,7 +352,7 @@ pub(super) fn part_of(
     // R2777001: each mode read, summed; a card's records in two modes are two decks.
     for read in mode.modes() {
         let report = card_stats_of(
-            held,
+            totals,
             &CardStatsFilter {
                 source: filter_source,
                 mode: *read,
@@ -402,22 +391,13 @@ pub(super) fn part_of(
 pub fn windowed_card_stats(totals: &StatsTotals, query: &WindowQuery) -> WindowedReport {
     let collapsed = collapse_gameless(query.history, |version| totals.games(version));
     let (history, at) = resolve(&collapsed, query.at);
-    let by_version = split_by_version(totals);
-    let live: IndexMap<&str, i64> = by_version
-        .iter()
-        .map(|(version, held)| (*version, held.live_games(version)))
+    let live: IndexMap<&str, i64> = versions_held(totals)
+        .into_iter()
+        .map(|version| (version, totals.live_games(version)))
         .collect();
     let live_games = |version: &str| live.get(version).copied().unwrap_or(0);
-    let empty = StatsTotals::default();
-    let part = |version: &str, source: GameSource| {
-        part_of(
-            by_version.get(version).unwrap_or(&empty),
-            version,
-            source,
-            query.live_pilot,
-            query.mode,
-        )
-    };
+    let part =
+        |version: &str, source: GameSource| part_of(totals, version, source, query.live_pilot, query.mode);
     let mut parts: IndexMap<(String, GameSource), Part> = IndexMap::new();
     for step in &history[..=at] {
         for source in [GameSource::Live, GameSource::Dev] {

@@ -70,7 +70,8 @@
 //!      each Duos duel run it.
 //!   I22 every `target` pick is one its source may aim at (§10.5 step 1, R450): no Dormant card (R1839000),
 //!      no face-up Evasive one from a Spell or Field Spell (R781001, R4353002), no face-up card Immune to
-//!      Spells from a Spell (R450); never via `restrictions` or `targeting`. Random draws (R452, R1200) are
+//!      Spells from a Spell (R450), none across the slash from its source but a play's (R3554003, via
+//!      `geometry::reaches`); never via `restrictions` or `targeting`. Random draws (R452, R1200) are
 //!      judged on their state; an effect's random pick is no targeting (R4353002). Each Duos duel runs it;
 //!      I14's branches do not.
 //!   I23 nothing changes an Immutable card's text (§6.1 Immutable, §6.3, R23, R386, R4353000, R4609000): no
@@ -2423,6 +2424,13 @@ struct PickBars {
     immune: bool,
 }
 
+impl PickBars {
+    /// Whether a bar holds whatever the source; the slash's (R3554003) is judged per source.
+    fn any(self) -> bool {
+        self.dormant || self.evasive || self.immune
+    }
+}
+
 /// I22 (R1487000, R4353002): an unflipped, unrevealed Trap or Field Trap, set ones too; its keywords sleep.
 fn face_down_now(state: &GameState, card: &CardInstance) -> bool {
     crate::catalog::TRAP_TYPES.contains(&crate::faces::card_type_of(state, card))
@@ -2430,8 +2438,8 @@ fn face_down_now(state: &GameState, card: &CardInstance) -> bool {
         && card.revealed != Some(true)
 }
 
-/// I22: the barred field cards among `picks` in pick order, read once via one lazy aura table; nothing else
-/// bars.
+/// I22: the barred field cards among `picks` in pick order, read once via one lazy aura table; on a slashed
+/// board every field card, as a source may stand across the slash from it (R3554003).
 fn barred_picks<'p>(
     state: &GameState,
     picks: impl IntoIterator<Item = &'p Selection>,
@@ -2461,18 +2469,20 @@ fn barred_picks<'p>(
                 evasive: face_up && auras.unit_has(card, KeywordKind::Evasive),
                 immune: face_up && auras.unit_has(card, KeywordKind::ImmuneToSpells),
             };
-            (bars.dormant || bars.evasive || bars.immune).then(|| (card.id.clone(), bars))
+            (bars.any() || state.slashed_lane.is_some()).then(|| (card.id.clone(), bars))
         })
         .collect()
 }
 
 /// I22: why `source` may not aim at a card `bars` describes, with the ruling, or `None`. Dormant bars all
 /// (R1839000); Evasive a Spell or Field Spell read as R781001 reads it (a face-down Spell aims as one,
-/// R4353002); Immune to Spells a Spell read where it is (E35, R450), face-down being a Trap.
+/// R4353002); Immune to Spells a Spell read where it is (E35, R450), face-down being a Trap; last, `pick`,
+/// when given, across the slash from it, face-down too (R3554003).
 fn source_barred(
     state: &GameState,
     source: Option<&CardInstance>,
     bars: PickBars,
+    pick: Option<&str>,
 ) -> Option<(&'static str, &'static str)> {
     if bars.dormant {
         return Some(("a Dormant card, which nothing targets", "R1839000"));
@@ -2491,7 +2501,11 @@ fn source_barred(
     if bars.immune && crate::faces::card_type_of(state, source) == CardType::Spell {
         return Some(("a card Immune to Spells, which no Spell targets", "R450"));
     }
-    None
+    let pick = pick.and_then(|id| find_instance(state, id))?;
+    (!crate::geometry::reaches(state, Some(source), pick)).then_some((
+        "a card across the slash, on the other half from its source",
+        "R3554003",
+    ))
 }
 
 /// I22: each random `target` draw's picks (`testkit::seams`), judged on its state (R452, R1200).
@@ -2504,7 +2518,7 @@ pub fn target_draw_findings(draw: &TargetDraw) -> Vec<String> {
     barred_picks(&draw.state, &draw.picks)
         .into_iter()
         .filter_map(|(id, bars)| {
-            let (what, rule) = source_barred(&draw.state, source, bars)?;
+            let (what, rule) = source_barred(&draw.state, source, bars, Some(&id))?;
             Some(format!(
                 "I22 unlawful random target: {} drew {} for {} on turn {} under {under}: {what} ({rule}, {drawn_by})",
                 source.map_or_else(|| "no card".to_string(), name_of),
@@ -2518,7 +2532,8 @@ pub fn target_draw_findings(draw: &TargetDraw) -> Vec<String> {
 
 /// I22: each `target` pick a listed play or activation of `viewer`'s declares is one its source may aim at
 /// (§10.5 step 1, R450), matched by `play_choices::targeting_decls_of`; only `target` declarations are judged
-/// (a Spell may Tribute its own Evasive Unit). None under a Mayor (R1200) or face-down (R1044).
+/// (a Spell may Tribute its own Evasive Unit). None under a Mayor (R1200) or face-down (R1044). The slash
+/// judges activations alone: a play takes its half as it resolves (R3554004).
 pub fn listed_target_findings(state: &GameState, viewer: PlayerId, legal: &[ActionBody]) -> Vec<String> {
     if crate::random_targets::targets_random(state) {
         return Vec::new();
@@ -2542,20 +2557,23 @@ pub fn listed_target_findings(state: &GameState, viewer: PlayerId, legal: &[Acti
         return Vec::new();
     }
     let mut found: IndexSet<String> = IndexSet::new();
-    let names_barred = |targets: &[Selection]| {
-        targets.iter().any(
-            |pick| matches!(pick, Selection::Instance { instance_id } if barred.contains_key(instance_id)),
-        )
+    let names_barred = |targets: &[Selection], halves: bool| {
+        targets.iter().any(|pick| match pick {
+            Selection::Instance { instance_id } => {
+                barred.get(instance_id).is_some_and(|bars| halves || bars.any())
+            }
+            _ => false,
+        })
     };
     for body in legal {
-        let (verb, source, targets, decls) = match body {
+        let (verb, source, targets, decls, halves) = match body {
             ActionBody::Play {
                 instance_id,
                 targets: Some(targets),
                 modes,
                 face_down: None,
                 ..
-            } if names_barred(targets) => {
+            } if names_barred(targets, false) => {
                 let (Some(card), Some(play)) =
                     (find_instance(state, instance_id), PlayAction::from_body(body))
                 else {
@@ -2565,7 +2583,7 @@ pub fn listed_target_findings(state: &GameState, viewer: PlayerId, legal: &[Acti
                 let modes = modes.as_deref().unwrap_or(&[]);
                 let decls =
                     crate::play_choices::targeting_decls_of(state, viewer, &face, targets, modes, None);
-                ("play", face, targets, decls)
+                ("play", face, targets, decls, false)
             }
             ActionBody::Activate {
                 instance_id,
@@ -2573,7 +2591,7 @@ pub fn listed_target_findings(state: &GameState, viewer: PlayerId, legal: &[Acti
                 targets: Some(targets),
                 modes,
                 ..
-            } if names_barred(targets) => {
+            } if names_barred(targets, true) => {
                 let Some(card) = find_instance(state, instance_id) else {
                     continue;
                 };
@@ -2593,7 +2611,7 @@ pub fn listed_target_findings(state: &GameState, viewer: PlayerId, legal: &[Acti
                     modes,
                     Some(decl.targets.as_slice()),
                 );
-                ("activation", card.clone(), targets, decls)
+                ("activation", card.clone(), targets, decls, true)
             }
             _ => continue,
         };
@@ -2604,7 +2622,8 @@ pub fn listed_target_findings(state: &GameState, viewer: PlayerId, legal: &[Acti
             let Some(bars) = barred.get(instance_id) else {
                 continue;
             };
-            if let Some((what, rule)) = source_barred(state, Some(&source), *bars) {
+            let pick = halves.then_some(instance_id.as_str());
+            if let Some((what, rule)) = source_barred(state, Some(&source), *bars, pick) {
                 found.insert(format!(
                     "I22 unlawful listed target: {viewer}'s {verb} of {} offers {} on turn {}: {what} ({rule})",
                     name_of(&source),
@@ -2617,7 +2636,7 @@ pub fn listed_target_findings(state: &GameState, viewer: PlayerId, legal: &[Acti
     found.into_iter().collect()
 }
 
-/// I22: each option an open `target` prompt offers is one its source may aim at (R450;
+/// I22: each option an open `target` prompt offers is one its source may aim at (R450, R3554003;
 /// `prompts::open_prompt`).
 pub fn offered_target_findings(state: &GameState) -> Vec<String> {
     let Some(pending) = state
@@ -2639,7 +2658,7 @@ pub fn offered_target_findings(state: &GameState) -> Vec<String> {
     barred
         .into_iter()
         .filter_map(|(id, bars)| {
-            let (what, rule) = source_barred(state, source, bars)?;
+            let (what, rule) = source_barred(state, source, bars, Some(&id))?;
             Some(format!(
                 "I22 unlawful target offered: prompt {} of {} offers {} to {} on turn {}: {what} ({rule})",
                 pending.id,
@@ -7362,5 +7381,62 @@ mod tests {
             found[0]
         );
         assert_eq!(i22(monitor.after(&[], &state)), Vec::<String>::new());
+    }
+
+    /// I22: a Duos draw across its own duel's slash is judged under that duel (R3554003).
+    #[test]
+    fn i22_a_duos_draw_across_its_duels_slash_is_judged_under_that_duel() {
+        let mut state = crate::testkit::duos_scenario::duos_scenario("i22-duos-slash", test_decks(), None);
+        let duel = &mut state.duels[1];
+        let def_id = duel.players[PlayerId::P1].hand[0].def_id.clone();
+        let mut place = |player: PlayerId, lane: i32| {
+            let at = Zone::Field {
+                player,
+                row: Row::Units,
+                lane,
+            };
+            let card = crate::state::new_instance(duel, &def_id, player, at);
+            let lane = usize::try_from(lane - 1).expect("a board lane");
+            duel.players[player].units[lane] = Some(vec![card.clone()]);
+            card
+        };
+        let source = place(PlayerId::P1, 1);
+        let target = place(PlayerId::P2, 5);
+        let pick = Selection::Instance {
+            instance_id: target.id.clone(),
+        };
+        let i22 = |found: Vec<String>| -> Vec<String> {
+            found.into_iter().filter(|f| f.contains("I22 ")).collect()
+        };
+        let end_turn = DuosActionBody::Duel {
+            body: ActionBody::EndTurn,
+        };
+        let drawn_after = |state: &DuosState| {
+            let mut monitor = create_duos_invariant_monitor(state);
+            monitor.before(state, DuosSeat::A1, &end_turn);
+            crate::testkit::seams::record_target_draw(
+                &state.duels[1],
+                Some(&source),
+                PlayerId::P1,
+                TargetDrawBy::Mayor,
+                std::slice::from_ref(&pick),
+            );
+            i22(monitor.after(&[], state))
+        };
+        assert_eq!(drawn_after(&state), Vec::<String>::new());
+
+        state.duels[1].slashed_lane = Some(3);
+        let found = drawn_after(&state);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].starts_with("duel 1: I22 unlawful random target"),
+            "{}",
+            found[0]
+        );
+        assert!(
+            found[0].contains(&target.id) && found[0].contains("R3554003"),
+            "{}",
+            found[0]
+        );
     }
 }
