@@ -6406,6 +6406,56 @@ pub(crate) mod tests {
             );
         }
 
+        /// #7606: `scripts/failures.py` files an invariant failure under its id, read off the
+        /// `message: ` line (`^(I\d+)\b`), not the blanked signature (`[invariant] IN …`, where the
+        /// id never survives blanking). The pattern is read live out of `scripts/failures.py`, the
+        /// way `the_report_names_every_failed_test_and_both_fixes` reads its markers (#6889):
+        /// whoever rewords the line updates the parser or this pin in the same pull request.
+        #[test]
+        fn invariant_triage_key_comes_from_the_message_id() {
+            let message = "I21 Spell reached Immune to Spells: core-001 names core-002 on turn 3 in P1's run (§6.1, R4453000)";
+            let failure = Failure {
+                seed: 7,
+                signature: signature_of(FailureStage::Invariant, message),
+                message: message.into(),
+                ..failure_with(None)
+            };
+            assert!(failure.signature.starts_with("[invariant] "), "{message}");
+            assert!(!failure.signature.contains("I21"), "{message}");
+            let text = report(std::slice::from_ref(&failure), 1, 0.0);
+            let lines: Vec<&str> = text.lines().collect();
+            let at = lines
+                .iter()
+                .position(|line| line.starts_with("--- signature "))
+                .expect("a signature bucket");
+            let signature = lines[at + 1].trim().to_string();
+            assert_eq!(signature, failure.signature, "{text}");
+            let reported = lines
+                .iter()
+                .find_map(|line| line.strip_prefix("  message: "))
+                .expect("a message line");
+            assert_eq!(reported, message, "{text}");
+            let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+            let triage = fs::read_to_string(root.join("scripts/failures.py")).expect("failures.py reads");
+            let line = triage
+                .lines()
+                .find(|line| line.starts_with("FUZZ_INVARIANT = "))
+                .expect("FUZZ_INVARIANT is in failures.py");
+            let pattern = line
+                .strip_prefix("FUZZ_INVARIANT = re.compile(r\"")
+                .and_then(|rest| rest.strip_suffix("\")"))
+                .expect("FUZZ_INVARIANT is one raw pattern");
+            let invariant = regex::Regex::new(pattern).expect("FUZZ_INVARIANT compiles");
+            let id = invariant
+                .captures(reported)
+                .and_then(|captures| captures.get(1))
+                .map(|id| id.as_str().to_string())
+                .expect("the message line carries the invariant id");
+            assert_eq!(id, "I21", "{reported}");
+            assert!(invariant.captures(&signature).is_none(), "{signature}");
+            assert_eq!(format!("fuzz plain seed 7 ({id})"), "fuzz plain seed 7 (I21)");
+        }
+
         #[test]
         fn a_step_trace_elides_the_middle_of_a_long_event_list_and_counts_the_types() {
             let events: Vec<GameEvent> = (0..500).map(ended).collect();
