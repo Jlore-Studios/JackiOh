@@ -59403,6 +59403,13 @@
     "7843": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T17:24:47Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "none of the hard lines holds: the change is one comparison in e2e/scripts/check-fixtures.mjs plus tests in the web test file, about 3 files, with no engine, AI, cross-crate or migration work."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
