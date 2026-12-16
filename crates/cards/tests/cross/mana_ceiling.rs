@@ -39,7 +39,7 @@ fn mana_of(s: &Scenario, player: PlayerId) -> (i32, i32) {
 #[test]
 fn r7372001_the_x_ceiling_is_10_and_the_overflow_guard_is_no_game_number() {
     assert_eq!(X_CEILING, 10);
-    assert!(MANA_OVERFLOW_GUARD > 1_000_000);
+    const { assert!(MANA_OVERFLOW_GUARD > 1_000_000) };
 }
 
 #[test]
