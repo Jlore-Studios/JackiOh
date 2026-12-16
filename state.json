@@ -60089,7 +60089,8 @@
     "7854": {
       "owner": "muse-4",
       "owner_since": "2026-12-16T18:25:59Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7855": {
       "owner": "muse-4",
@@ -86573,13 +86574,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-12T13:57:24Z",
-        "number": 3774,
-        "title": "Patch: the fuzz's dungeon starts deal the run's own enemy rows: mana caps under 4, smaller opening hands and slow draws",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-12T13:54:10Z",
         "number": 3769,
         "title": "Patch: dungeon enemies are dealt decks they can cast at their tier's mana",
@@ -87971,6 +87965,13 @@
         "at": "2026-12-16T18:25:18Z",
         "number": 7853,
         "title": "Patch: the Duos gate records and triages thrown errors",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T18:26:16Z",
+        "number": 7854,
+        "title": "Patch: every backrow triple reads BACKROW_TYPES, held by a triples scan",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
