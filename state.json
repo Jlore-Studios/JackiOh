@@ -58163,6 +58163,13 @@
         "sha": "69daeefa162f7b1a431c49d291607d8a21161d7f",
         "tiers": {}
       }
+    },
+    "7803": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-16T12:53:58Z",
+      "issue": 7748,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
