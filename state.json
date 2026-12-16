@@ -87604,7 +87604,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7885": {
+        "at": "2026-12-16T22:05:15Z",
+        "why": "Confirmed at crates/ai/src/config.rs:120-121 that the deal screen decided only 2 deals so it says nothing, and training/improve.md:44-46 says exactly such rarely-acting changes read cleanly on the fork screen kept only when forkEdgeLow clears zero."
+      }
+    },
     "auto_approved": [
       "2026-12-15T21:29:19Z",
       "2026-12-15T21:29:19Z",
