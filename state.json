@@ -50479,15 +50479,6 @@
       "failures": 0,
       "feedback_since": "2026-12-16T00:45:39Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-16T00:59:01Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\n\nDone: guards, routes.ts, README, tests (admin vitest 518 pass, typecheck, eslint clean). Nothing left.\n\n## Log\n- built and verified.\n",
-        "provider": "claude-4",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7616/apps/admin/worker/index.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7616/apps/admin/worker/routes.ts\"}\n- Bash: {\"command\": \"cat .bot-notes.md | head -30\"}\n- Bash: {\"command\": \"cd apps/admin; grep -n \\\"AWAKE_PATH\\\\|TRAFFIC_PATH\\\\|PIPELINE_PATH\\\" -r . --include=*.ts --include=*.md --include=*.tsx --exclude-dir=node_modules | grep -v \\\"^./worker/index.ts\\\\|^./wor\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7616/apps/admin; sed -n 1,80p worker/index.test.ts; sed -n 120,160p worker/index.test.ts; sed -n 215,260p worker/index.test.ts; sed -n 20,50p worker/\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='worker/index.ts'\\ns=open(p).read()\\ns=s.replace('''// Access's token for `AWAKE_PATH`, which never reaches the server (access.ts). #6028: it answers `PIPELINE_PATH`\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7616/apps/admin; python3 - <<'EOF'\\np='README.md'\\ns=open(p).read()\\ns=s.replace('''- `GET /api/admin/awake`, only once Access's token checks out (Th\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7616; pnpm --dir apps/admin typecheck 2>&1 | tail -8; pnpm exec eslint apps/admin 2>&1 | tail -15; git status --short\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7616; printf '## State\\\\n\\\\nDone: guards, routes.ts, README, tests (admin vitest 518 pass, typecheck, eslint clean). Nothing left.\\\\n\\\\n## Log\\\\n- bu\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the admin Worker answers non-GET traffic and awake reads as 405\"} --> Non-GET calls to the dashboard's awake and traffic reads now get a 405 from the dashboard Worker itself. The Worker never forwards them to `SITE` and never reads Access's keys for the\u2026"
-      },
       "interruptions": 0,
       "issue": 7616,
       "kind": "review",
