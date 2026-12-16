@@ -82508,12 +82508,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7733": {
-        "at": "2026-12-16T10:36:08Z",
-        "why": "Confirmed no FvH/S++ audit in git log while waves 1/2 covered six other sets, and spec/08-catalog/8.14-felinors-vs-humans.md:3 plus 8.15-stinkyscape-plus-plus.md:3 carry post-ship retunes; keep new tests per-PR cheap."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-15T10:39:16Z",
       "2026-12-15T10:42:44Z",
