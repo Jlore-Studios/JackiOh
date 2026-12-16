@@ -54880,7 +54880,7 @@
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-16T08:22:39Z",
-      "run_id": "pending:3195bfc4-1797409400",
+      "run_id": "49752862478",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
