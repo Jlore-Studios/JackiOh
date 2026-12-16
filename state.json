@@ -53233,7 +53233,8 @@
     "7680": {
       "owner": "muse-3",
       "owner_since": "2026-12-16T05:28:21Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7681": {
       "owner": "muse-3",
@@ -79752,13 +79753,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-28T17:26:46Z",
-        "number": 2254,
-        "title": "Patch: the hand shows its card limit and says when it is full",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-28T12:38:44Z",
         "number": 2209,
         "title": "Patch: Conquest with three dealt decks, so a player who owns fewer than 75 cards can play it",
@@ -81152,6 +81146,13 @@
         "title": "Patch: an identical repeat tap sends once per view",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-16T05:28:38Z",
+        "number": 7680,
+        "title": "Patch: stalled downloads stop hanging the client",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
