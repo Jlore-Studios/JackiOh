@@ -54734,6 +54734,8 @@
       }
     },
     "7712": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T07:44:18Z",
@@ -54747,8 +54749,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; git status --short; wc -l apps/web/src/i18n/i18n.ts apps/web/src/i18n/LanguageButton.tsx\"}\n- Bash: {\"command\": \"cd apps/web/src/i18n; sed -n 1,437p i18n.ts; cat LanguageButton.tsx language.css; ls\"}\n- Bash: {\"command\": \"sed -n 380,470p apps/web/src/settings/controls.tsx; grep -n \\\"SelectRow\\\" -r apps/web/src --include=*.tsx | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7681; grep -n \\\"LanguageSelect\\\" -B3 -A45 apps/web/src/settings/controls.tsx | head -120; grep -rn \\\"SelectRow\\\" apps/web/src --include=*.tsx -l\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7681; grep -n \\\"function SelectRow\\\" -B8 -A40 apps/web/src/settings/controls.tsx; cat apps/web/src/settings/StorageNotice.tsx | head -80; cat apps/we\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7681; grep -rn \\\"visually-hidden\\\\|sr-only\\\" apps/web/src --include=*.css | head -5; grep -rn \\\"LanguageButton\\\\|language-button\\\" apps/web/src --inc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7681; sed -n 2810,2830p apps/web/src/game/board.css; sed -n 1,40p apps/web/src/tutorial/tutorial.css | head -40; grep -n \\\"reduce\\\" apps/web/src/rout\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7681/apps/web/src/i18n; python3 - <<'EOF'\\np='i18n.ts'\\ns=open(p).read()\\nold_start=s.index(\\\"async function apply(\\\")\\nold_end=s.index(\\\"/** Before \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7681/apps/web/src/i18n; python3 - <<'EOF'\\np='i18n.ts'\\ns=open(p).read()\\ns=s.replace(\\\" setSwitch(IDLE_SWITCH);\\\\n notify();\\\\n return locale;\\\",\\\" \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7681/apps/web/src; python3 - <<'EOF'\\np='settings/controls.tsx'\\ns=open(p).read()\\ns=s.replace('import { isLocaleUnsaved, LOCALES, parseLocale, retry\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7681/apps/web/src/i18n; grep -n '\\\"Language' zh-CN.json\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7681/apps/web/src/i18n; python3 - <<'EOF'\\np='zh-CN.json'\\ns=open(p,encoding='utf8').read()\\na=' \\\"Language: {name}. Switch to {next}.\\\": \\\"\\u8bed\\u8\u2026\n- said: Now tests. I'll put them in a new section of LanguageButton.test.tsx (UI) and i18n.test.ts (store).\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7681/apps/web/src/i18n; sed -n 34,48p i18n.test.ts; sed -n 52,70p i18n.test.ts; sed -n 420,460p i18n.test.ts; grep -n \\\"restoreAllMocks\\\\|useRealTime\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7681/apps/web/src/i18n; python3 - <<'EOF'\\np='i18n.test.ts'\\ns=open(p).read()\\ns=s.replace(\\\" getLocale,\\\\n isLocaleUnsaved,\\\",\\\" LOCALES,\\\\n LOCALE_\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-7681/8251feb8-f39e-4d6f-b17a-2b1d671240cf/tasks/bwnf2hx6l.output\"}\n- said: R7681000 confirmed. Write the ruling while tests run.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7681; cat > spec/rulings/R7681000.md <<'EOF'\\n---\\nid: R7681000\\ntitle: The language switch answers while its dictionary loads\\ncards: \\\"\\u00a71.1, \\\u2026\n- Bash: {\"command\": \"sleep 100; tail -40 /tmp/claude-1001/-home-runner-work--temp-work-item-7681/8251feb8-f39e-4d6f-b17a-2b1d671240cf/tasks/bfj2uw9in.output; echo ----; tail -15 /tmp/claude-1001/-home-runner\u2026\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: tail -40 /tmp/claude-1001/-home-runner-work--temp-work-item-7681/8251feb8-f39e-4d6f-b17a-2b1d671240cf/tasks/bfj2uw9in.output echo ---- tail -15 /tmp/cl\u2026\n- Monitor: {\"command\": \"until grep -q \\\"Test Files\\\\|Tests \\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7681/8251feb8-f39e-4d6f-b17a-2b1d671240cf/tasks/bfj2uw9in.output; do sleep 5; done; tail -60 /tmp\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"F=/tmp/claude-1001/-home-runner-work--temp-work-item-7681/8251feb8-f39e-4d6f-b17a-2b1d671240cf/tasks; timeout 110 bash -c \\\"until grep -q 'Test Files' $F/bfj2uw9in.output; do sleep 5; do\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7681/apps/web/src/i18n; python3 - <<'EOF'\\np='i18n.test.ts'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" beforeEach(() => {\\n vi.useFakeTimers();\\n });\\n\\n \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7681/apps/web; python3 - <<'EOF'\\np='src/i18n/i18n.test.ts'\\ns=open(p).read()\\ns=s.replace(''' const second = setLocale(\\\"en\\\");\\n calls[0]?.reject(n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7681; (timeout 118 pnpm --dir apps/web typecheck 2>&1 | tail -15); \"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7681; timeout 118 pnpm exec eslint apps/web/src/i18n apps/web/src/settings/controls.tsx 2>&1 | tail -20\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7681; sed -i 's/const { switching, failed } = useLocaleSwitch();/const { switching } = useLocaleSwitch();/' apps/web/src/i18n/LanguageButton.tsx; gre\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7681; sed -i '79s/{ switching }/{ switching, failed }/' apps/web/src/i18n/LanguageButton.tsx; sed -n 76,82p apps/web/src/i18n/LanguageButton.tsx; tim\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7681; printf '## State\\\\nDone: i18n.ts switch state+timeout, LanguageButton/LanguageSwitchStatus, settings row, css, zh-CN, R7681000 + pending, tests\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the language switch answers while its dictionary loads\"} --> The language switch now shows a busy state while its dictionary loads. It gives up after 8 seconds, keeps the old language and shows a notice naming the switch that did not happen. Tapping aga\u2026"
       },
       "issue": 7681,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T08:23:57Z",
         "from_run": "49746477012",
         "gates": [
           {
@@ -54872,7 +54877,11 @@
         "source": "build",
         "until": "2026-12-16T08:52:39Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-16T08:22:39Z",
+      "run_id": "pending:3195bfc4-1797409400",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16976078571,
@@ -54890,6 +54899,9 @@
         "provider": "claude-6",
         "run": "49746477012"
       },
+      "started_at": "2026-12-16T08:23:57Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -54903,9 +54915,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T08:21:05Z",
+    "at": "2026-12-16T08:23:57Z",
     "url": "",
-    "what": "revise #7693 on claude-3"
+    "what": "review #7712 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-16T08:07:02Z",
