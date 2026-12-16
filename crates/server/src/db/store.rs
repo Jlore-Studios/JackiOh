@@ -18,6 +18,7 @@ use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use jackioh_engine::wire::stats::card_family;
 use jackioh_engine::wire::{
     Action, ActionType, CardStats, CardTotal, EmoteId, GameEventType, GameMode, GameOverReason, GameRecord,
     LeanPick, ListTotal, PlayerId, PortraitId, SourceFilter, Sparse, StatsTotals, TotalsKey,
@@ -853,8 +854,10 @@ pub enum CardRows {
     None,
     /// Every card total under `MERGED_PATCH`, for a read summing every patch (R1583000's play rates).
     Merged,
-    /// As `CardFiling::file`: the kept snapshot (R3067000), a dev account's older patch.
+    /// As `CardFiling::file`: the roll-up's filing (R5368000), the card statistics command's.
     Filed(CardFiling),
+    /// R7748000: the kept snapshot, another patch's reach.
+    Folds(CardFolds),
 }
 
 /// `CardRows::Merged`'s patch, which no version is.
@@ -868,6 +871,7 @@ impl CardRows {
             CardRows::None => None,
             CardRows::Merged => Some(MERGED_PATCH),
             CardRows::Filed(filing) => filing.file(patch, card),
+            CardRows::Folds(folds) => folds.file(patch, card),
         }
     }
 
@@ -878,6 +882,7 @@ impl CardRows {
             CardRows::All | CardRows::Merged => None,
             CardRows::None => Some(Vec::new()),
             CardRows::Filed(filing) => filing.patches(),
+            CardRows::Folds(folds) => folds.patches(),
         }
     }
 
@@ -889,6 +894,7 @@ impl CardRows {
             && match self {
                 CardRows::Merged => true,
                 CardRows::Filed(filing) => filing.patches().is_none(),
+                CardRows::Folds(folds) => folds.every_patch,
                 CardRows::All | CardRows::None => false,
             }
     }
@@ -944,6 +950,58 @@ impl CardFiling {
             .skip(self.kept_from)
             .take(self.kept_to.saturating_add(1).saturating_sub(self.kept_from));
         Some(run.chain(&self.also_kept).cloned().collect())
+    }
+}
+
+/// SPEC §11 R7748000: card totals folded under their span's first version, first and last places in
+/// `versions`: the card's spans, else its family's, else `shared`; none drops the row.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct CardFolds {
+    pub versions: IndexSet<String>,
+    /// Kept as filed.
+    pub also_kept: Vec<String>,
+    pub shared: Vec<(usize, usize)>,
+    pub families: IndexMap<String, Vec<(usize, usize)>>,
+    pub cards: IndexMap<String, Vec<(usize, usize)>>,
+    /// Every patch read (`CardRows::reads_rollups`), not those spanned.
+    pub every_patch: bool,
+}
+
+impl CardFolds {
+    /// Where a total filed under `patch` is kept.
+    pub fn file<'a>(&'a self, patch: &'a str, card: &str) -> Option<&'a str> {
+        if self.also_kept.iter().any(|kept| kept == patch) {
+            return Some(patch);
+        }
+        let at = self.versions.get_index_of(patch)?;
+        let holding = |spans: &[(usize, usize)]| {
+            spans
+                .iter()
+                .find(|(first, last)| *first <= at && at <= *last)
+                .map(|(first, _)| *first)
+        };
+        let first = self
+            .cards
+            .get(card)
+            .and_then(|spans| holding(spans))
+            .or_else(|| holding(self.families.get(card_family(card)).unwrap_or(&self.shared)))?;
+        self.versions.get_index(first).map(String::as_str)
+    }
+
+    /// R5174000: the patches spanned and `also_kept`, unless every patch is read.
+    pub fn patches(&self) -> Option<Vec<String>> {
+        if self.every_patch {
+            return None;
+        }
+        let spans = self.shared.iter().chain(self.families.values().flatten());
+        let places: IndexSet<usize> = spans.flat_map(|(first, last)| *first..=*last).collect();
+        let mut places: Vec<usize> = places.into_iter().collect();
+        places.sort_unstable();
+        let spanned = places
+            .into_iter()
+            .filter_map(|place| self.versions.get_index(place));
+        Some(spanned.chain(&self.also_kept).cloned().collect())
     }
 }
 
