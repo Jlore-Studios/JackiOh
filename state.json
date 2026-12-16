@@ -56342,7 +56342,6 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7724,
           7599,
           7600
         ],
@@ -56352,8 +56351,8 @@
         ],
         "ends": "2026-12-16T13:27:43Z",
         "paths": [
-          "docs/v0.3.0/SURFACE.md",
-          "crates/ai/README.md"
+          "crates/ai/README.md",
+          "docs/v0.3.0/SURFACE.md"
         ],
         "since": "2026-12-16T11:27:43Z"
       },
