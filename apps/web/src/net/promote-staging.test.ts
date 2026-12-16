@@ -148,7 +148,7 @@ function commit(w: World, name: string, green = true, minutes = 0): string {
   return sha;
 }
 
-/** main at c3 (c1..c3 pushed 60, 50, 40 minutes ago, all green), staging at c1, three hours ago. */
+/** main at c3 (c1..c3 pushed 60, 50, 40 minutes ago, all green), staging at c1, seven hours ago: past the pace. */
 function world(): World {
   const root = mkdtempSync(join(tmpdir(), "promote-staging-"));
   roots.push(root);
@@ -168,7 +168,7 @@ function world(): World {
   git(w.work, "push", "-q", "origin", `${w.sha.c1}:refs/heads/_staging`);
   commit(w, "c2", true, 50);
   commit(w, "c3", true, 40);
-  pushedAgo(w, 180);
+  pushedAgo(w, 420);
   return w;
 }
 
@@ -560,7 +560,7 @@ describe("the freeze: staging holds still while the super run on it is red (the 
     const w = world();
     frozen(w);
     ok(run(w, "workflow_dispatch", { INPUT_SHA: w.sha.c2 as string }));
-    pushedAgo(w, 180);
+    pushedAgo(w, 420);
     const r = ok(run(w, "schedule"));
     expect(r.text).toContain(`_staging has moved since, to \`${w.sha.c2?.slice(0, 12)}\`, and nothing is testing it.`);
     expect(staging(w)).toBe(w.sha.c2);
