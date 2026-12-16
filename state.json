@@ -53407,6 +53407,13 @@
     "7685": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T06:08:01Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No hard line holds: a shell-script judge plus its test cases, two files, no engine rules, AI, cross-crate design, migration, or large scope."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
