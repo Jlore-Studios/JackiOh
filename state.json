@@ -52333,24 +52333,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-4",
+        "built_by": "claude-8",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-4",
-            "run": "49900779057",
-            "tier": "strong"
-          }
-        ],
-        "sha": "1d148e2b3214f9ff1c040beef942c9ae5f7d192b",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "a633fdf00f6ebae46784d4a87c2c5c68e1f202b4",
+        "tiers": {}
       }
     },
     "7874": {
