@@ -11,7 +11,7 @@ use crate::catalog::{CatalogQueryArgs, excluding_def_id, pick_generated_unique, 
 use crate::query::HandSide;
 use crate::script::{Effect, EffectContext};
 use crate::state::{CardInstance, find_instance, find_instance_mut, new_instance};
-use crate::wire::{AttackHealth, CardType, Keyword, Tuning, Zone, ZoneName};
+use crate::wire::{AttackHealth, CardType, Enchantment, Keyword, Tuning, Zone, ZoneName};
 
 /// A card's hand riders. R65 prices from `costOverride`, so a stacking discount is a `costMod` (#7, #39), not
 /// a `costOverride` (#54). R78 keeps them in every zone; R766 drops prices in a graveyard or exile.
@@ -55,6 +55,8 @@ struct HandRiders {
     no_overload: Option<bool>,
     /// R3570001: enters evolved (R3536002) if it prints an Evolve hook.
     enters_evolved: Option<bool>,
+    /// R7780004.
+    enchantments: Option<Vec<Enchantment>>,
 }
 
 /// `costMod` adds (R65), the rest replace. Radiant holds everywhere (R74); cost riders go on in the hand
@@ -195,6 +197,9 @@ fn create_in_hand(ctx: &mut EffectContext<'_>, def_id: &str, riders: &HandRiders
     if riders.enters_evolved == Some(true) && crate::evolution::can_evolve(&*ctx.state, &card) {
         card.enters_evolved = Some(true);
     }
+    for enchantment in riders.enchantments.iter().flatten() {
+        crate::enchantments::add_enchantment(&mut card, enchantment);
+    }
     crate::generators::record_generator(ctx, &card);
     let id = card.id.clone();
     let reaches_hand = put_in_hand_with(ctx, card, riders);
@@ -324,6 +329,7 @@ impl AddToHandArgs {
             tribute: None,
             no_overload: None,
             enters_evolved: None,
+            enchantments: None,
         }
     }
 }
@@ -432,6 +438,9 @@ pub struct AddRandomFromCatalogArgs {
     /// R3570001 (Stinkyscape+ #142): each card enters evolved (R3536002) if it prints an Evolve hook.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enters_evolved: Option<bool>,
+    /// R7780004.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub enchantments: Option<Vec<Enchantment>>,
 }
 
 impl AddRandomFromCatalogArgs {
@@ -458,6 +467,7 @@ impl AddRandomFromCatalogArgs {
             tribute: self.tribute,
             no_overload: self.no_overload,
             enters_evolved: self.enters_evolved,
+            enchantments: self.enchantments.clone(),
         }
     }
 }

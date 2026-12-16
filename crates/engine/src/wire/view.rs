@@ -402,6 +402,11 @@ pub enum Enchantment {
     },
     /// VG #197 Tempo Discard: Cast on Discard given for good (R5865010, R7767003).
     CastOnDiscard,
+    /// R7780004: "Disenchant: the others cost (`amount`) less".
+    DisenchantDiscount {
+        group: String,
+        amount: i32,
+    },
 }
 
 /// R437: a mark on a card, and the color key the client draws it with ("purple").

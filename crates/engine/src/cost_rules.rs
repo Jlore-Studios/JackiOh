@@ -366,5 +366,8 @@ pub fn enchant_next_spell_label(enchantment: &Enchantment) -> String {
             format!("Your next Spell becomes a random {rarity} card at the end of your turn")
         }
         Enchantment::CastOnDiscard => "Your next Spell gains Cast on Discard".to_string(),
+        Enchantment::DisenchantDiscount { amount, .. } => {
+            format!("Your next Spell has \"Disenchant: The others cost ({amount}) less\"")
+        }
     }
 }

@@ -13285,8 +13285,8 @@ vainglorious-004-5: # Bot Mobile Loser
     death: Support left me.
   zh:
     name: "下路手机废柴"
-    base: "远程\n回合结束时：将你的玉计数器提高1点。"
-    radiant: "远程\n回合结束时：将你的玉计数器提高2点。"
+    base: "远程\n回合结束时：将你的玉计数器提高{jade}点。"
+    radiant: "远程\n回合结束时：将你的玉计数器提高{jade}点。"
 vainglorious-005: # Oakheart
   flavour: Bark thick enough to shrug off a season of storms.
   voice:

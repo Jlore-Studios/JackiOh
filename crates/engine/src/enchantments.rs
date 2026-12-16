@@ -25,6 +25,8 @@ pub enum EnchantmentKind {
     Trace,
     #[serde(rename = "castOnDiscard")]
     CastOnDiscard,
+    #[serde(rename = "disenchantDiscount")]
+    DisenchantDiscount,
 }
 
 pub fn enchantment_kind(entry: &Enchantment) -> EnchantmentKind {
@@ -35,6 +37,7 @@ pub fn enchantment_kind(entry: &Enchantment) -> EnchantmentKind {
         Enchantment::SwapsBook { .. } => EnchantmentKind::SwapsBook,
         Enchantment::Trace { .. } => EnchantmentKind::Trace,
         Enchantment::CastOnDiscard => EnchantmentKind::CastOnDiscard,
+        Enchantment::DisenchantDiscount { .. } => EnchantmentKind::DisenchantDiscount,
     }
 }
 

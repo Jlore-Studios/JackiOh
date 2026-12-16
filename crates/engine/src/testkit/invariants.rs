@@ -653,8 +653,8 @@ const SLUMBER_KEPT: [&str; 20] = [
 ];
 
 /// I19: board sweeps, each with the ruling letting it exile a Dormant card (R3539002, R3554002); its `exiled`
-/// looks like a random pick's (R4322000), so only the running card tells. Fusions sweep too (R43, R102); a
-/// kept version (`<id>@v<version>`, R767000) only where its script did.
+/// looks like a random pick's (R4322000), so only the running card tells. Fusions sweep too (R43, R102); an id
+/// covers its past versions (R7780007).
 const BOARD_SWEEPS: [(&str, &str); 7] = [
     // S+ #4 through v0.6.5b: every card named with M, O, U, S or E (`exile_named`).
     ("stinkyscapeplus-004@v0.6.5b", "R3567000"),
@@ -677,7 +677,10 @@ const GIGA_GROWTHS: [(&str, &str); 1] = [("felinorsvshumans-100", "R5700060")];
 
 /// I19, I21: whether `def_id` is in `table` or a fusion holding one, which carries its text (R43, R102).
 fn listed_or_fused(state: &GameState, table: &[(&str, &str)], def_id: &str) -> bool {
-    table.iter().any(|(listed, _)| *listed == def_id)
+    let card = crate::catalog::past_card_of(def_id);
+    table
+        .iter()
+        .any(|(listed, _)| *listed == def_id || *listed == card)
         || crate::subsystems::fuse::fused_ingredients(state, def_id)
             .is_some_and(|parts| parts.iter().any(|part| listed_or_fused(state, table, part)))
 }
@@ -6682,6 +6685,23 @@ mod tests {
             b1: ids[size * 2..size * 3].to_vec(),
             b2: ids[size * 3..size * 4].to_vec(),
         }
+    }
+
+    #[test]
+    fn r7780007_a_past_version_of_a_listed_sweep_is_listed() {
+        let state =
+            crate::testkit::duos_scenario::duos_scenario("r7780007", test_decks(), None).duels[0].clone();
+        for id in [
+            "stinkyscapeplus-079@v0.6.7k",
+            "stinkyscapeplus-080@v0.7.3c",
+            "stinkyscapeplus-004@v0.6.5b",
+        ] {
+            assert!(listed_or_fused(&state, &BOARD_SWEEPS, id), "{id}");
+        }
+        assert!(
+            !listed_or_fused(&state, &BOARD_SWEEPS, "stinkyscapeplus-004"),
+            "S+ #4 sweeps no more"
+        );
     }
 
     fn announced(id: &str, player: PlayerId, row: Row, lane: i32) -> GameEvent {

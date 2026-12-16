@@ -138,6 +138,8 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("handGrowth", OWN),
     // R7619003: S+ #163 Accelerationist's play-discount log, a count its own "Has" line reads.
     ("readsPlayDiscounts", ELSEWHERE),
+    // R7780006: VG #98 ICE's play log, read by its own Cry.
+    ("readsPlayBefore", ELSEWHERE),
     ("returnKeepsPrice", ELSEWHERE),
     ("copiesLastSpell", ELSEWHERE),
     ("copyFallback", ELSEWHERE),

@@ -20,10 +20,10 @@
   "vainglorious-003": { cry: { motif: "rise" } }, // 3-Mans Truther
   "vainglorious-004": { cast: { motif: "rise" } }, // Mobile Losers
   "vainglorious-004-1": "none: keywords and passives only", // Top Mobile Loser
-  "vainglorious-004-2": "none: pending its slice (#7758 stub)", // Jungle Mobile Loser
+  "vainglorious-004-2": "none: its end-of-turn attack is the combat's own rows", // Jungle Mobile Loser
   "vainglorious-004-3": { cry: { motif: "conjure" } }, // Mid Mobile Loser
-  "vainglorious-004-4": "none: pending its slice (#7758 stub)", // Support Mobile Loser
-  "vainglorious-004-5": "none: pending its slice (#7758 stub)", // Bot Mobile Loser
+  "vainglorious-004-4": { activate: { motif: "conjure" } }, // Support Mobile Loser
+  "vainglorious-004-5": "none: its Jade is the counter's own row", // Bot Mobile Loser
   "vainglorious-005": { cast: { motif: "mend" }, aura: { look: "holy", scope: "zone" } }, // Oakheart
   "vainglorious-006": { cast: { motif: "conjure" } }, // Reflex Block
   "vainglorious-007": { cast: { motif: "conjure" }, aura: { look: "holy", scope: "zone" } }, // Metal Jacket

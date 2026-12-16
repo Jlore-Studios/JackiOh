@@ -696,6 +696,7 @@ pub enum StateBadgeKind {
     SwapsBook,
     Trace,
     CastOnDiscard,
+    DisenchantDiscount,
     Animated,
     Berserk,
     Frozen,

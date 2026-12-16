@@ -2546,6 +2546,10 @@ pub struct GameLog {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mana_discounted: Option<i32>,
+    /// R7780006: kept by a `reads_play_before` play alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub play_before_last: Option<FaceUpRecord>,
 }
 
 fn empty_row<T: Clone>(size: i32) -> Vec<Option<T>> {

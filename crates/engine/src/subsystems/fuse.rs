@@ -1050,6 +1050,7 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 hero_armor: summed_count(defined.iter().map(|f| f.hero_armor)),
                 counts_plays: flags(|f| f.counts_plays),
                 reads_play_discounts: flags(|f| f.reads_play_discounts),
+                reads_play_before: flags(|f| f.reads_play_before),
                 return_keeps_price: flags(|f| f.return_keeps_price),
                 carrier: flags(|f| f.carrier),
                 fuses_carried: flags(|f| f.fuses_carried),

@@ -523,7 +523,7 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 3 | Cast (E2) into the leftmost open unit zone; Radiant 18/18 with Rush (so it may attack the turn it is cast). |
 | 4 | Mobile Losers (4). Summons #4.1 to #4.5 left to right into its caster's open unit zones (Radiant: Radiant ones), skipping full or Locked zones (C+ #19 League of Losers' rule). |
 | 4.1 | "Only Legendary and Mythic cards can attack this": an attacker whose catalog rarity is Legendary or Mythic (Radiant: Mythic) may declare an attack on it; any other may not, a token included (its rarity is Token, B2.5). A forced attack (§6.3) is still bound by it. Spells, abilities and Activate Attack are not attacks. |
-| 4.2 | Jungle Mobile Loser. Can't attack, but at the end of its controller's turn it attacks (a forced attack, §6.3, whatever Can't attack says) the enemy the Pareto scorer ranks best to attack (`subsystems/pareto.rs`), if any it may attack. |
+| 4.2 | Jungle Mobile Loser. Can't attack, but at the end of its controller's turn it attacks (a forced attack, §6.3, whatever Can't attack says) the enemy whose attack the autopilot's trial on the same §10.7 scorer ranks best (`autopilot::best_forced_attack`, R7780002; the Pareto judge scores plays only), if any it may attack. |
 | 4.3 | Mid Mobile Loser. Cry: a coin flip (luck-based, §10.7); heads adds #98 ICE, tails #99 Glory, to its controller's hand (Radiant: Radiant). |
 | 4.4 | Support Mobile Loser. Activate Attack (A9): shuffles a Meditative #30.1 Love Bomb (Radiant: Radiant) into its controller's deck. |
 | 4.5 | Bot Mobile Loser. End of its controller's turn: Jade +1 (Radiant +2), the Jade counter (R962). |
@@ -936,7 +936,7 @@ rule the spec does not decide a ruling note in its owner's issue block with a pr
 | E32 | **A play replaced**: while an aura holds, a Unit or Field Spell its controller plays is replaced as it lands by a given card (a Scout Trap with Stack and Flexible) | #196 |
 
 **What exists, by card** (no new piece; the pools are VG2's, each written by its slice): #4 `summon` of #4.1 to #4.5
-(C+ #19's lanes); #4.2 a forced attack (§6.3) on the Pareto scorer's pick (`judge_play`); #4.3 a coin flip, `add_to_hand`;
+(C+ #19's lanes); #4.2 a forced attack (§6.3) on the autopilot's best-ranked target (`forced_attack_best`, R7780002); #4.3 a coin flip, `add_to_hand`;
 #4.4 Activate Attack (A9), `shuffle_card_into`; #4.5 `add_jade`; #92 an aura of `give_units_attack`, a keyword aura,
 Crit (E1), Brittle; #93 Spell Damage, a first-damaging-Spell watcher, `bounce` with `cost_mod`; #94 keywords; #97, #97.1
 `add_to_hand`, `summon_for_opponent`, a lasting start-of-turn delay, `plays_on_either_side`, a Fruit pool; #97.2
@@ -1000,7 +1000,7 @@ the build's reading until the designer answers; an answer that changes one is a 
    "spell damage +3" (read Lucky +3); #147 Treant Summoning's Radiant "for your opponent" (read for its caster); #174 Two
    Trick's Radiant "a Roll Locked units" (read two); #140 Scrappy Inventor's Radiant face (only its stats change); #4.4
    Support Mobile Loser's Radiant stats (none printed: 2/2, as its siblings').
-6. **Readings that change how a card plays**: #4.3's "spend ICE on the game" (adds #98 or #99); #96.2 Heir made by
+6. **Readings that change how a card plays**: #4.2's "Pareto Optimal enemy" (the target the autopilot's trial ranks best, R7780002); #4.3's "spend ICE on the game" (adds #98 or #99); #96.2 Heir made by
    Static Lullaby; #98's "set of the last card you played"; #101's barter; #109's "alternate resource"; #113's Shawarma
    stage; #137's "intelligently" (aimed by declaration, R7774003); #108's "Your Units gain" (later arrivals too, R7774001); #114 and #115's reveal (the judge's optimal cards in the opponent's main phase only, R7774010); #134's Attack (read before auras, R7774004); #149's and #189's lane attack ignoring Can't attack; #154's "excess burned"; #155 to
    #159's "X" cost; #93's "first damaging Spell" (the first it hears, and a copy, R7773002); #203's copy (its caster's, fresh, R7773000); #168's Cries, their choices at random (R7779002); #170's "sometimes" (half the time); #190's random option (its "{choose one}" note read as the

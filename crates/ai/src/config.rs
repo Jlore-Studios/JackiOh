@@ -978,6 +978,10 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplusplus-019", CLEARED_2026_12_08),
     ("stinkyscapeplusplus-022", CLEARED_2026_12_08),
     (
+        "vainglorious-004-4",
+        "unjudged: its Activate Attack came in #7780 (2026-12-16), after #5865's sweep of 2026-12-15, so no sweep flag lists it yet",
+    ),
+    (
         "vainglorious-011",
         "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 0 times in 0 plays and 2 playable turns (Radiant 2 in 2 and 5)",
     ),

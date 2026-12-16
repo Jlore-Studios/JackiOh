@@ -3,7 +3,7 @@
 
 use crate::script::{AuraEntry, AuraHook, EngineSink, StatMod};
 use crate::state::{CardInstance, EngineError, GameState};
-use crate::wire::{GameEvent, Keyword, KeywordKind, PlayerId, Zone};
+use crate::wire::{Enchantment, GameEvent, Keyword, KeywordKind, PlayerId, Zone};
 use crate::zones::{OffFieldZone, move_to_zone, report_graveyard_landing};
 
 /// R7760020: read through the layers (§10.4).
@@ -86,5 +86,27 @@ pub fn apply_disenchant(
         def_id: card.def_id.clone(),
     });
     report_graveyard_landing(sink, &card, moved);
+    discount_the_others(sink.state, player, &card);
     Ok(())
+}
+
+/// R7780004.
+fn discount_the_others(state: &mut GameState, player: PlayerId, card: &CardInstance) {
+    let discounts: Vec<(String, i32)> = crate::enchantments::enchantments_of(card)
+        .iter()
+        .filter_map(|entry| match entry {
+            Enchantment::DisenchantDiscount { group, amount } => Some((group.clone(), *amount)),
+            _ => None,
+        })
+        .collect();
+    for (group, amount) in discounts {
+        for other in state.players[player].hand.iter_mut() {
+            let shares = crate::enchantments::enchantments_of(other)
+                .iter()
+                .any(|entry| matches!(entry, Enchantment::DisenchantDiscount { group: held, .. } if *held == group));
+            if other.id != card.id && shares {
+                other.cost_mod -= amount;
+            }
+        }
+    }
 }

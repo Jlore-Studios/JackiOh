@@ -145,6 +145,10 @@ pub fn enchantment_words(words: Words, enchantment: &Enchantment, radiant: bool)
         }
         Enchantment::Trace { rarity, cost } => trace_words(words, *rarity, *cost, radiant),
         Enchantment::CastOnDiscard => words.say("Cast on Discard"),
+        Enchantment::DisenchantDiscount { amount, .. } => words.say_with(
+            "Disenchant: The others cost ({amount}) less",
+            &[("amount", amount.to_string())],
+        ),
     }
 }
 
@@ -205,6 +209,7 @@ fn enchantment_icon(enchantment: &Enchantment) -> BadgeIcon {
         Enchantment::SwapsBook { .. } => BadgeIcon::Cog,
         Enchantment::Trace { .. } => BadgeIcon::Cog,
         Enchantment::CastOnDiscard => BadgeIcon::CastOnDraw,
+        Enchantment::DisenchantDiscount { .. } => BadgeIcon::Cog,
     }
 }
 
@@ -216,6 +221,7 @@ fn enchantment_kind(enchantment: &Enchantment) -> (StateBadgeKind, &'static str)
         Enchantment::SwapsBook { .. } => (StateBadgeKind::SwapsBook, "swapsBook"),
         Enchantment::Trace { .. } => (StateBadgeKind::Trace, "trace"),
         Enchantment::CastOnDiscard => (StateBadgeKind::CastOnDiscard, "castOnDiscard"),
+        Enchantment::DisenchantDiscount { .. } => (StateBadgeKind::DisenchantDiscount, "disenchantDiscount"),
     }
 }
 
