@@ -52860,7 +52860,7 @@
       }
     },
     "7880": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-16T21:36:58Z",
@@ -52896,25 +52896,24 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- <!-- bot: {\"difficulty\": \"medium\", \"why\": \"none of the hard lines hold (not engine rules, AI, cross-crate design, migration, or ~40 files): one-line web presentation clamp plus one focused test\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7880 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7880/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "muse-2",
-      "owner_since": "2026-12-16T21:27:25Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "live": "building",
+      "owner": "muse-4",
+      "owner_since": "2026-12-16T23:43:00Z",
+      "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-16T21:37:03Z",
       "planned_by": "`muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
       "planned_by_id": "muse-2",
       "planned_model": "muse-spark-1.3-contributor",
       "planned_tier": "medium",
-      "provider": "muse-2",
+      "provider": "muse-4",
       "queued_at": "2026-12-16T21:28:00Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49909898077",
+      "run_id": "pending:4c401f0f-1797464519",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T21:31:28Z",
+      "started_at": "2026-12-16T23:43:00Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -54109,9 +54108,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T23:41:44Z",
+    "at": "2026-12-16T23:43:00Z",
     "url": "",
-    "what": "plan #7906 on muse-2"
+    "what": "build #7880 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-16T23:18:36Z",
