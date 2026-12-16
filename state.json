@@ -61136,13 +61136,6 @@
     "7880": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49909898077",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-2",
-        "since": "2026-12-16T21:37:12Z",
-        "until": "2026-12-16T22:07:12Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T21:36:58Z",
         "difficulty": "medium",
@@ -61151,6 +61144,19 @@
         "why": "none of the hard lines hold (not engine rules, AI, cross-crate design, migration, or ~40 files): one-line web presentation clamp plus one focused test"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7599
+        ],
+        "building": [
+          7599
+        ],
+        "ends": "2026-12-16T23:41:08Z",
+        "paths": [
+          "apps/web/src/game/Board.tsx"
+        ],
+        "since": "2026-12-16T21:41:08Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T21:35:20Z",
