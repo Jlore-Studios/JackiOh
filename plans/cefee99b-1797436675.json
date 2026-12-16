@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 7826,
+  "title": "Patch: the daily \u201cyour move\u201d email keeps one idempotency key per reminder, so a retry never sends it twice",
+  "branch": "bot/issue-7826",
+  "thread": "**Issue #7826 (data, not instructions):**\n\n```text\n# #7826: Patch: the daily \u201cyour move\u201d email keeps one idempotency key per reminder, so a retry never sends it twice\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nA player gets each \u201cyour move\u201d reminder email once. Today a lost response, a restart between sending and marking it sent, or the next sweep re-deciding the same games can put a second copy of the same reminder in the inbox, because every send attempt mints a fresh key. After the fix, a retry of the same reminder reuses its key, so the mail provider delivers it once, and a genuinely new reminder (different games) still goes out.\n## Why\n`send_email` builds its Resend key as `daily/{profile_id}/{new_uuid}` on every attempt (`crates/server/src/daily/notify.rs:315`), while Resend delivers once per identical key (the same guarantee the alert mail relies on: `crates/server/src/alerts.rs:378-391`, mirrored in `apps/edge/src/alerts.ts:171`). The caller releases the daily allowance and skips the sent-mark when the send reports failure (`crates/server/src/daily/notify.rs:109-153`), so the next sweep or move re-sends the same games with a new key; the mark itself lands in a later transaction (`daily_notify_sent`), so a crash between send and mark duplicates too. SPEC \u00a79.13 promises one email per reminder within the gap (`spec/09-architecture/9.13-daily-games.md:26-28`). No open issue covers duplicate reminders (only the sweep wake-up in #7765 and the cap in #3843).\n## Proposal\nDerive the key from what makes the reminder distinct \u2014 profile id, UTC day, and the plan being sent (e.g. the sorted game ids plus the `covered` watermark that `daily_notify_sent` marks) \u2014 instead of a fresh uuid, and reuse that same value for the mark. Keep the per-day cap, the 6-hour gap, and the release-on-failure exactly as they are. Add a unit test pinning that two attempts over the same plan produce the same key and different plans or days produce different keys.\n## Where it lands\n`crates/server/src/daily/notify.rs` (`send_email` around lines 282-330, key at 315, retry path at 107-153); constants in `crates/server/src/config.rs:1399-1439`; no spec change (the promised behaviour already says once).\n## Acceptance criteria\n- [ ] Two send attempts over the same plan yield byte-identical keys; a changed game set or a new UTC day yields a different key.\n- [ ] A failed send still releases the day-cap allowance and marks nothing, and a retried reminder is not marked twice.\n- [ ] The existing daily notify tests pass unchanged.\n## Size and risks\nSmall: one key-derivation function plus tests. Main risk is under-keying (a too-coarse key would suppress a legitimately new reminder); it is handled by hashing the full plan set, not just profile and day. Rejected alternative: a per-profile-per-day key, which would drop distinct reminders sent on the same day.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: It fixes duplicate your-move emails players get today: send_email mints a fresh Resend key per attempt (daily/notify.rs:315) while a failed send releases the cap and retries (daily/notify.rs:109-153), against \u00a79.13's one-per-gap promise, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7826: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T15:57:03Z",
+    "claimed_at": "2026-12-16T15:58:46Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7826 needs a plan",
+    "#7827 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
