@@ -215,6 +215,8 @@ export const GAME_EVENT_TYPES = [
   "evolved",
   // Issue #1838's Trade (R1838001).
   "traded",
+  // #7760's Disenchant: a hand card put into its owner's graveyard by its Disenchant (R7760020).
+  "disenchanted",
   // Issue #1840's Credits (R1840005); its Resources are hand cards since #2250 (R2250000).
   "marketCreditsChanged",
   // Issue #1853's Marketplace: a card bought, a card sold from the hand (R1853003, R1861000).

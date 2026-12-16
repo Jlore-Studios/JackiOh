@@ -608,6 +608,19 @@ const DRAW: Readonly<Record<Exclude<KeywordKind, "Divine Shield" | "Armor">, () 
       </Part>
     </>
   ),
+  // R7760020: a card broken in two over a spark, its halves drifting apart as it is Disenchanted. A hand keyword,
+  // drawn only so the map stays total (its `onField` is false, as Tradable's is).
+  Disenchant: () => (
+    <>
+      <Part className="kw-glyph-art" fit="contain">
+        <path d={sparkle(50, 56, 20)} fill="#c9a0ff" stroke="#0b0d12" strokeWidth="2.5" strokeLinejoin="round" />
+      </Part>
+      <Part className="kw-glyph-art kw-disenchant" anim fit="contain">
+        <path d="M22 12 H52 L44 40 L54 58 L46 88 H22 Z" fill="#e9dcff" stroke="#0b0d12" strokeWidth="3.5" strokeLinejoin="round" />
+        <path d="M60 12 H78 V88 H54 L62 58 L52 40 Z" fill="#e9dcff" stroke="#0b0d12" strokeWidth="3.5" strokeLinejoin="round" />
+      </Part>
+    </>
+  ),
 };
 
 function isDrawnHere(kind: KeywordKind): kind is Exclude<KeywordKind, "Divine Shield" | "Armor"> {

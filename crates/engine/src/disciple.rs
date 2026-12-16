@@ -1,14 +1,5 @@
-//! Disciple (R7760010, R7760011): a Unit tagged Disciple prints "Disciple of X", X a Heroic card (E3,
-//! R5865020), and either helps X become Mighty or, "if X is already Mighty", helps it further. The link is the
-//! Disciple script's own: it names X's catalog id.
-//!
-//! - **Mighty in hand or on the field** (R7760010). A Heroic card is Mighty in a hand when its Mighty play is
-//!   open by terms it met there (R5865401: Unlucky outcomes, letters spelled) or it was marked Mighty; on the
-//!   field when it resolved Mighty (R5865403). Nowhere else counts. `heroic_mighty` reads every copy the
-//!   player holds or controls.
-//! - **"Add X to your hand" takes it from wherever it is** (R7760011): the topmost copy in the player's deck,
-//!   else the newest in their graveyard, else a new one is made (`add_to_hand`). Asked Radiant, the card taken
-//!   becomes Radiant; else it keeps its face. A full hand burns it, as any card reaching one (§2.4).
+//! Disciple (R7760010, R7760011): a Heroic card's Mighty in hand or on the field, and "Add X to your hand"
+//! from the deck, then the graveyard, else made.
 
 use serde::{Deserialize, Serialize};
 
@@ -16,23 +7,21 @@ use crate::script::{Effect, EffectContext};
 use crate::state::{CardInstance, GameState};
 use crate::wire::{PlayerId, Zone};
 
-/// R7760010: whether this Heroic card is Mighty where it is now.
+/// R7760010.
 pub fn is_mighty(state: &GameState, card: &CardInstance) -> bool {
     let marked = card.heroic.as_ref().and_then(|memory| memory.mighty) == Some(true);
     match card.zone {
         Zone::Hand { .. } => {
             marked
-                || crate::heroic::mighty_terms(state, card).is_some_and(|terms| {
-                    (terms.unlucky.is_some() || terms.letters.is_some())
-                        && crate::heroic::mighty_open(state, card)
-                })
+                || crate::heroic::mighty_terms(state, card)
+                    .is_some_and(|terms| terms.open_in_hand() && crate::heroic::mighty_open(state, card))
         }
         Zone::Field { .. } => marked,
         _ => false,
     }
 }
 
-/// R7760010: whether `player` holds or controls a Mighty `heroic` (its catalog id), either face.
+/// R7760010: in `player`'s hand or under their control.
 pub fn heroic_mighty(state: &GameState, player: PlayerId, heroic: &str) -> bool {
     crate::state::every_instance(state)
         .filter(|card| match card.zone {
@@ -53,8 +42,7 @@ pub struct AddWhereverArgs {
     pub radiant: Option<bool>,
 }
 
-/// R7760011: the card `addWherever` takes for `player`: the topmost `def_id` in their deck, else the newest
-/// in their graveyard.
+/// R7760011: the topmost in the deck, else the newest in the graveyard.
 pub fn wherever_card(state: &GameState, player: PlayerId, def_id: &str) -> Option<CardInstance> {
     let side = &state.players[player];
     side.library
@@ -64,7 +52,7 @@ pub fn wherever_card(state: &GameState, player: PlayerId, def_id: &str) -> Optio
         .cloned()
 }
 
-/// R7760011: "Add X to your hand", X taken from the controller's deck or graveyard when it is there, else made.
+/// R7760011.
 pub fn add_wherever(args: AddWhereverArgs) -> Effect {
     Effect::new("addWherever", move |ctx: &mut EffectContext<'_>| {
         let player = ctx.controller;
