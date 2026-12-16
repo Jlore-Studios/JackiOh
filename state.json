@@ -80447,23 +80447,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7901": {
-        "at": "2026-12-16T23:26:20Z",
-        "why": "Confirmed Board.tsx:723-730 and 735-745 duplicate the turn words Game.tsx:167-180 also computes, and the helper keeps R7329001's plate distinction with no key changes."
-      },
-      "7902": {
-        "at": "2026-12-16T23:26:26Z",
-        "why": "Confirmed Prompt.tsx:1809 and 1866 hold the identical min/max range expression, so one helper removes the drift risk with no rendered change."
-      },
-      "7903": {
-        "at": "2026-12-16T23:26:32Z",
-        "why": "Confirmed the only two cardsWord copies at workshop.ts:34 and TheirHand.tsx:42 share one plural rule with both zh-CN keys intact, so one leaf avoids the validator bundle import."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-15T23:00:51Z",
-      "2026-12-15T23:10:36Z",
       "2026-12-15T23:38:41Z",
       "2026-12-16T00:39:13Z",
       "2026-12-16T00:39:13Z",
@@ -80556,7 +80541,10 @@
       "2026-12-16T22:22:06Z",
       "2026-12-16T22:22:06Z",
       "2026-12-16T22:23:22Z",
-      "2026-12-16T22:23:22Z"
+      "2026-12-16T22:23:22Z",
+      "2026-12-16T23:26:34Z",
+      "2026-12-16T23:26:34Z",
+      "2026-12-16T23:26:34Z"
     ],
     "decided": [
       {
