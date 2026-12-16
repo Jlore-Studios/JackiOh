@@ -142,7 +142,29 @@ pub fn shaped_price(def: &CardDef, price: i32, shape: &MarketShape) -> i32 {
     }
 }
 
-/// R7769005: report `player`'s gain of `amount` of `resource` (after any bonus); nothing at 0 or less.
+/// R7769005: whether a card of the game, on either face, answers `resourceGained`: a field, hand, deck or
+/// graveyard trigger on it.
+pub fn gains_watched(state: &GameState) -> bool {
+    let answers = |script: &crate::script::Script| {
+        [
+            &script.triggers,
+            &script.hand_triggers,
+            &script.deck_triggers,
+            &script.graveyard_triggers,
+        ]
+        .into_iter()
+        .flatten()
+        .any(|trigger| trigger.on.contains(&GameEventType::ResourceGained))
+    };
+    crate::state::every_instance(state).any(|card| {
+        crate::scripts::registered_entry(&card.def_id)
+            .is_some_and(|entry| answers(&entry.base) || answers(&entry.radiant))
+    })
+}
+
+/// R7769005: report `player`'s gain of `amount` of `resource` (after any bonus); nothing at 0 or less. In a
+/// game where no card answers it, the report is a marker: off the trigger loop's frontier and out of the
+/// loop cap's count (R2783000's way), so the game plays and hashes as before.
 pub fn report_gain(sink: &mut EngineSink<'_>, player: PlayerId, resource: GainedResource, amount: i32) {
     if amount <= 0 {
         return;
@@ -152,6 +174,11 @@ pub fn report_gain(sink: &mut EngineSink<'_>, player: PlayerId, resource: Gained
         resource,
         amount,
     });
+    if !gains_watched(sink.state) {
+        let at = sink.events.len() - 1;
+        crate::triggers::withhold_report(sink, at);
+        crate::loop_cap::leave_uncounted(sink);
+    }
 }
 
 /// R7769001, R7769002: who an aura's Credits reach.
