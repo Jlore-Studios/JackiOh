@@ -80471,15 +80471,6 @@
     "requested": false,
     "run_id": null,
     "running": {
-      "1": {
-        "area": "server",
-        "count": 4,
-        "last_run": "2026-12-16T02:11:54Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "49699357708",
-        "taken_asks": []
-      },
       "4": {
         "area": "tests",
         "count": 4,
