@@ -60100,9 +60100,11 @@
         "by": "`claude` (strong)",
         "sha": "1e0d8de7910df3ede0d5bc412731992bdf8344d6"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T17:34:44Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T17:50:20Z",
         "family": "claude",
@@ -60112,6 +60114,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; cat e2e/scripts/check-fixtures.mjs\"}\n- Bash: {\"command\": \"cd apps/web/src/net; wc -l check-fixtures.test.ts; sed -n 1,140p check-fixtures.test.ts; grep -n \\\"^ it(\\\\|^describe\\\\|^function\\\\|^const\\\" check-fixtures.test.ts | head -80; sed -n 28,3\u2026\n- bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7843 && python3 - <<'EOF'\\np='e2e/scripts/check-fixtures.mjs'\\ns=open(p).read()\\ns=s.replace('''// `seed:`/`preview:` values inside a `seedGame` list\u2026\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7843 && python3 - <<'EOF'\\np='e2e/scripts/check-fixtures.mjs'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert a in s, a\\n s=s.replace(a,b,1)\\nre\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='check-fixtures.test.ts'\\ns=open(p).read()\\na='''describe(\\\"check-fixtures\\\", () => {\\n'''\\nhelper='''/** #7843: the turn-cap pair's documented swaps, as the script \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7843 && timeout 110 pnpm exec eslint apps/web/src/net/check-fixtures.test.ts 2>&1 | tail -15\"}\n- Bash: {\"command\": \"sleep 100; tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-7843/6da3c144-fe69-48c9-999c-8b269bb088ec/tasks/b3a35rg32.output\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-7843/6da3c144-fe69-48c9-999c-8b269bb088ec/tasks/b3a35rg32.output. To wait for a condition, \u2026\n- Bash: {\"command\": \"until grep -qE \\\"Tests |FAIL|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7843/6da3c144-fe69-48c9-999c-8b269bb088ec/tasks/b3a35rg32.output; do sleep 5; done; tail -40 /tmp/\u2026\n- Bash: {\"command\": \"git status --short && timeout 100 pnpm --dir e2e typecheck 2>&1 | tail -5\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: check-fixtures holds the 08 reserves decks to their base decks\"} --> `check-fixtures` now fails when an 08 reserves deck differs from its base deck by anything other than the two documented swaps. The four real 08 decks pass the new rule, and no deck JS\u2026"
       },
+      "interruptions": 0,
       "issue": 7843,
       "kind": "review",
       "live": "reviewing",
