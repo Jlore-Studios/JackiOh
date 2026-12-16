@@ -52819,11 +52819,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-16T04:58:20Z",
+        "at": "2026-12-16T05:15:15Z",
         "difficulty": "hard",
-        "provider": "muse-1",
-        "tier": "medium",
-        "why": "Rule 2 The AI (crates/ai/src/): touches one-ply search probes in skill/baselines/simulate/match_"
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "Rule 2, the AI: it threads panic counters through crates/ai/src/ one-ply probes (simulate.rs, skill.rs, baselines.rs) and play_match's records and rows"
       },
       "failures": 0,
       "forced": false,
