@@ -60260,7 +60260,7 @@
     "7868": {
       "action": "build",
       "asks": [],
-      "failures": 1,
+      "failures": 0,
       "handoff": {
         "at": "2026-12-16T21:23:33Z",
         "family": "claude",
@@ -60271,6 +60271,7 @@
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7868/.bot-plan.md\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7868/.bot-plan.md\", \"old_string\": \"The planner reproduced the leg at `cf1747cf9`. The leg fails, and keyed as it was on 2026-12-\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7868/.bot-plan.md\", \"old_string\": \"Locally the server binary ran 990 s, the nested build plus run took 20m48s, and the binary pe\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7868/.bot-plan.md\", \"old_string\": \"- The leg itself, once, at the end (about 30 minutes): `cargo fetch && cargo test\", \"new_stri\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7868/.bot-plan.md\", \"old_string\": \"Locally the full leg reproduces only the keyed r6370000 failure.\", \"new_string\": \"Locally the\u2026\n- Bash: {\"command\": \"git status --porcelain; git log --oneline -1; wc -w .bot-plan.md\", \"description\": \"Confirm the worktree is clean and the plan's length\"}\n- Bash: {\"command\": \"git log --oneline cf1747cf9..HEAD | wc -l; git diff --stat cf1747cf9 HEAD -- crates/server/tests/actor/engine_real.rs crates/cards/src/scripts/stinkyscape/c138_pocket_peptides.rs crates/\u2026\n- said: Planned."
       },
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-16T20:15:48Z",
@@ -60281,8 +60282,10 @@
       "planned_by_id": "claude-1",
       "planned_model": "opus",
       "planned_tier": "strong",
+      "pr": 7895,
       "provider": "claude-1",
-      "round_tier": "",
+      "question": "",
+      "round_tier": "strong",
       "run_id": "49909645857",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-16T21:30:13Z",
