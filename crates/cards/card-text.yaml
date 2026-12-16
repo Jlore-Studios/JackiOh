@@ -14521,8 +14521,8 @@ vainglorious-119: # Soulfire
     cast: Soul ablaze!
   zh:
     name: "灵魂之火"
-    base: "闪回\n分解\n造成{damage}点伤害。从墓地施放时造成两倍伤害。"
-    radiant: "闪回\n分解\n造成{damage}点伤害。从墓地施放时造成两倍伤害。"
+    base: "分解，闪回\n造成{damage}点伤害。从墓地施放时造成两倍伤害。"
+    radiant: "分解，闪回\n造成{damage}点伤害。从墓地施放时造成两倍伤害。"
 vainglorious-120: # Rivershop
   flavour: The river carries gold downstream, and the shopkeeper nets every coin.
   voice:

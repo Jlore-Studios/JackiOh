@@ -99,7 +99,7 @@ mod tests {
         let def = card_def(ID);
         for face in [&def.base, &def.radiant] {
             let kinds: Vec<KeywordKind> = face.keywords.iter().map(Keyword::kind).collect();
-            assert_eq!(kinds, vec![KeywordKind::Flashback, KeywordKind::Disenchant]);
+            assert_eq!(kinds, vec![KeywordKind::Disenchant, KeywordKind::Flashback]);
         }
     }
 
