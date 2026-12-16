@@ -51425,6 +51425,8 @@
       }
     },
     "7638": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T01:37:12Z",
@@ -51438,8 +51440,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the deck history panel's failed versions read offers Try again\"} -->\n- ## What changed\n- - [DeckHistory.tsx](apps/web/src/game/deckbuilder/DeckHistory.tsx): the `failed` branch keeps its message verbatim and gains a `Try again` button (`link-button`, the same quiet style as the card pool's win-rate Retry). Pressing it sets the listing back to `loading` and bumps a `retries` counter tha\u2026\n- - [testids.ts](apps/web/src/game/deckbuilder/testids.ts): new `DECK_HISTORY_RETRY` id beside the history panel ids.\n- - [DeckWorkshop.test.tsx](apps/web/src/game/deckbuilder/DeckWorkshop.test.tsx): new `R2100000 a failed versions read offers Try again, and pressing it reads again in place` \u2014 failed read shows message plus button, a retry while still failing keeps both with the popover open, and a retry after heali\u2026\n- ## How I tested it\n- - `pnpm --dir apps/web test src/game/deckbuilder/DeckWorkshop.test.tsx` \u2014 92/92 passed, including the new test (run twice: once before and once after the lint rework).\n- - `pnpm exec eslint` on all three touched files \u2014 clean.\n- - `pnpm --dir apps/web typecheck` \u2014 clean.\n- ## Decisions the issue didn't settle\n- - **Retry is a counter, not an extracted fetch function.** My first version shared a `loadListing` callback between the effect and the button, but this repo's `react-hooks/set-state-in-effect` rule rejects synchronous `setListing`/ref writes from inside an effect. The counter keeps the fetch in exa\u2026\n- - **Button class `link-button`, not `patch-retry`.** `patch-retry` lives in `patches.css`, which the history panel doesn't import; `link-button` is the global quiet action and matches the win-rate notice. Label stays `Try again` per the plan.\n- - No engine, spec, or ruling change: the test reuses existing R2100000 exactly like its neighbors, so no ruling note and no `spec check` impact.\n- A reviewer should look twice at the `retries`-in-deps effect: on retry it refetches under the same `canceled` guard as an open, and the render-phase `asking` block still owns the open-time loading reset.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7629 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7629/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7629,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T02:18:24Z",
         "from_run": "49694340627",
         "gates": [
           {
@@ -51563,7 +51568,14 @@
         "source": "build",
         "until": "2026-12-16T02:47:28Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-16T02:17:28Z",
+      "run_id": "pending:23148442-1797387478",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-16T02:18:24Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -51577,9 +51589,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T02:16:09Z",
+    "at": "2026-12-16T02:18:24Z",
     "url": "",
-    "what": "suggestions (ui) on muse-4"
+    "what": "review #7638 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-16T02:10:48Z",
