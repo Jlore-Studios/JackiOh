@@ -431,7 +431,7 @@ pub fn move_to_any_zone(args: MoveToAnyZoneArgs) -> Effect {
         let Some(card) = instance_of(ctx, &args.target) else {
             return;
         };
-        let chosen = args.zone.clone().or_else(|| {
+        let chosen = args.zone.or_else(|| {
             ctx.targets.iter().find_map(|selection| match selection {
                 crate::wire::Selection::Zone { player, row, lane } => Some(crate::wire::ZoneRef {
                     player: *player,
