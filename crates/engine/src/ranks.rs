@@ -42,6 +42,17 @@ pub struct RankText {
     pub memory: Option<RankMemory>,
 }
 
+impl RankText {
+    /// R7771001: the face of a ranked Field Spell printing "Your units are BOOSTED one rank" (base) or "three
+    /// ranks" (Radiant), `RANK_BOOST`'s; its other lines are set on it.
+    pub fn boosting(radiant: bool) -> RankText {
+        RankText {
+            boost: crate::config::RANK_BOOST.on(radiant),
+            ..RankText::default()
+        }
+    }
+}
+
 /// R7771006: a fusion's ranked texts (R102) as one: BOOSTs summed, a line held if any holds it, the memory that
 /// counts more (`LowerOrEqual` over `Lower`).
 pub fn combined(texts: impl IntoIterator<Item = RankText>) -> Option<RankText> {

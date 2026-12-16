@@ -5,7 +5,7 @@ use jackioh_engine::config::{
     NATURAL_RANK_MAX, NATURAL_RANK_MIN, RANK_BONUS_ARMOR, RANK_BONUS_HIT_CAP, RANK_BONUS_TOP, RANK_BOOST,
     RANK_MIN, RANK_SHIFT_STEP,
 };
-use jackioh_engine::effects::{DELAYED_ALLURE_HOOK, ShiftRankArgs, shift_rank};
+use jackioh_engine::effects::{DELAYED_ALLURE_HOOK, rank_down, rank_up};
 use jackioh_engine::ranks::{self, RankMemory, RankText};
 use jackioh_engine::resolve::{HookOptions, apply_effects, make_context};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -108,16 +108,7 @@ fn register() {
     scripts.insert(SYSTEM.to_string(), faces(text, text));
     scripts.insert(
         BOOSTER.to_string(),
-        faces(
-            RankText {
-                boost: RANK_BOOST.base,
-                ..text
-            },
-            RankText {
-                boost: RANK_BOOST.radiant,
-                ..text
-            },
-        ),
+        faces(RankText::boosting(false), RankText::boosting(true)),
     );
     let fight = RankText { fight: true, ..text };
     scripts.insert(FIGHT.to_string(), faces(fight, fight));
@@ -652,21 +643,14 @@ mod r7771004_shifts {
         );
         let unit = s.unit_at(P1, 1).id;
         set_rank(&mut s, &unit, 1);
-        let shift = |by: i32| {
-            shift_rank(ShiftRankArgs {
-                instance_id: Some(unit.clone()),
-                by,
-                ..ShiftRankArgs::default()
-            })
-        };
-        run(&mut s, shift(RANK_SHIFT_STEP));
-        assert_eq!(rank(&s, &unit), Some(2));
-        run(&mut s, shift(-RANK_SHIFT_STEP));
-        run(&mut s, shift(-RANK_SHIFT_STEP));
+        run(&mut s, rank_up(unit.as_str()));
+        assert_eq!(rank(&s, &unit), Some(1 + RANK_SHIFT_STEP));
+        run(&mut s, rank_down(unit.as_str()));
+        run(&mut s, rank_down(unit.as_str()));
         assert_eq!(rank(&s, &unit), Some(RANK_MIN));
-        run(&mut s, shift(-RANK_SHIFT_STEP));
+        run(&mut s, rank_down(unit.as_str()));
         assert_eq!(rank(&s, &unit), Some(RANK_MIN));
-        run(&mut s, shift(RANK_SHIFT_STEP));
+        run(&mut s, rank_up(unit.as_str()));
         assert_eq!(rank(&s, &unit), Some(1), "a shift down past 0 was no shift");
     }
 
