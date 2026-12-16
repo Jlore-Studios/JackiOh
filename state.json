@@ -61261,15 +61261,23 @@
     "what": "build #7599 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-16T20:44:58Z",
+    "at": "2026-12-16T21:01:43Z",
     "notes": [
-      "delivered build #7845 on claude-3 (run 49898017058): built",
-      "delivered build #7841 on muse-3 (run 49895853891): built",
-      "started review #7874 on claude-3 (run 49901828115)",
-      "started review #7875 on muse-3 (run 49902086673)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7853 behind #7599 (being built now), #7846 and #7847 (`crates/ai/README.md`, `crates/tools/README.md`), until 16:30 at most; #7854 behind #7599 (being built now) (`crates/engine/src/subsystems/scorer.rs`), until 16:30 at most",
-      "#7808: closed, so `bot:merging` is off",
-      "runner gate: started 0 of 16 waiting run(s); 16 wait for room (72 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#7799: green and waiting for a person to merge it, so `claude-6` gives up its claim on it",
+      "delivered review #7847 on claude-3 (run 49905245118): reviewed",
+      "delivered review #7875 on muse-3 (run 49902086673): approved",
+      "delivered build #7842 on muse-4 (run 49896082479): built",
+      "delivered build #7839 on muse-1 (run 49895373297): built",
+      "delivered build #7827 on claude-6 (run 49895143242): built",
+      "delivered plan #7868 on claude-1 (run 49894687022): failed",
+      "started review #7877 on muse-4 (run 49907414173)",
+      "started review #7878 on muse-1 (run 49907682724)",
+      "started plan #7868 on claude-1 (run 49907958420)",
+      "started review #7879 on muse-3 (run 49908220280)",
+      "started build #7599 on claude-8 (run 49908466490)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7853 behind #7599 (being built now) and #7846 (`crates/tools/README.md`, `crates/ai/README.md`), until 16:30 at most; #7854 behind #7599 (being built now) (`crates/engine/src/subsystems/scorer.rs`), until 16:30 at most",
+      "pruned 1 plan file(s) older than 7 days",
+      "runner gate: started 0 of 17 waiting run(s); 17 wait for room (79 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -61973,7 +61981,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-16T20:44:58Z",
+  "loop_tick": "2026-12-16T21:01:43Z",
   "machine_disk": {
     "issue": null,
     "reading": {
