@@ -55113,6 +55113,13 @@
         "sha": "bb51fc9a4ff9f659854124589639d6988761c2fe",
         "tiers": {}
       }
+    },
+    "7716": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-16T07:49:38Z",
+      "issue": 7683,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
