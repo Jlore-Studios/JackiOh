@@ -78148,42 +78148,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-25T16:41:32Z",
-        "every": 5,
-        "findings": 0,
-        "head": "91029295c6b46ac5f488ed723d32ffb33aea407a",
-        "issue": 4805,
-        "last_why": "interrupted: `claude-7` stops before it starts: 5-hour usage is 70%, at or over its 70% cap; it resets at 2026-11-25T16:50:00Z",
-        "merged_at": "2026-11-25T15:12:52Z",
-        "n": 555,
-        "pr": 4918,
-        "queued_at": "2026-11-25T15:12:52Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/45654485129",
-        "sha": "daee3b7b411241506d95243436e980ab2c7f38df",
-        "started_at": "2026-11-25T16:29:47Z",
-        "status": "done",
-        "title": "Patch: the AI's count of a board's coming damage includes a Cleave splash's Trample excess over a neighbour that has no Taunt",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-3",
           "tier": "strong"
         },
@@ -81659,7 +81623,9 @@
           "provider": "muse-2"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-16T08:51:00Z",
         "every": 5,
+        "findings": 0,
         "head": "4a5921d49f91b5358e28afbe682eb8f8bfec2124",
         "issue": 7699,
         "merged_at": "2026-12-16T08:45:26Z",
@@ -81672,12 +81638,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:8d206a30-1797410792",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49756781640",
         "sha": "f68ab779d79a8102a34b32bd8a0a22554fe00b3e",
         "started_at": "2026-12-16T08:47:04Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: one helper reads the opponents' usernames for a page of matches",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1055
