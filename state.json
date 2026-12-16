@@ -54953,10 +54953,13 @@
         ],
         "building": [],
         "ends": "2026-12-16T11:09:01Z",
+        "lifted": true,
+        "lifted_at": "2026-12-16T11:10:40Z",
         "paths": [
           "crates/ai/src/config.rs"
         ],
-        "since": "2026-12-16T09:09:01Z"
+        "since": "2026-12-16T09:09:01Z",
+        "why": "it waited 120 minutes behind #7724, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
