@@ -1108,6 +1108,7 @@ GATE_GAMES_COLUMNS = {
     "replay_hash": "str",
     "replay_errors": "int64",
     "rejected": "int64",
+    "thrown": "int64",
     "first_rejected_seat": "str",
     "first_rejected_action": "str",
     "first_rejected_error": "str",
@@ -1184,6 +1185,8 @@ def _gate_game_row(matchup: str, line: dict) -> dict:
         "replay_hash": line.get("replayHash", ""),
         "replay_errors": line.get("replayErrors", 0),
         "rejected": line.get("rejected", 0),
+        # A game the controller threw in reads 1: `firstThrown` is exactly what the gate fails on.
+        "thrown": int(bool(thrown)),
         "first_rejected_seat": rejected.get("seat") or "",
         # The refused 1v1 action's `type`, "" when the line names none.
         "first_rejected_action": rejected_action.get("type") or "",
@@ -1230,8 +1233,9 @@ def load_1v1_gate(paths: str | Path | Iterable[str | Path]) -> OneVOneGate:
     gate's `check_report_series` judges it), decisions, fallbacks, sim_panics and decision_rows_cut
     (the subject's decisions past the cap its line leaves out; 0 for a line that predates it),
     replay_hash and replay_errors (two of the counts the gate's verdict fails on; "" and 0 for a
-    line that predates them), rejected (the refused actions the gate's verdict fails on; 0 for a
-    line that predates it), first_rejected_seat, first_rejected_action and first_rejected_error
+    line that predates them), rejected and thrown (the refused actions and the thrown errors the
+    gate's verdict fails on; 0 for a line that predates them), first_rejected_seat,
+    first_rejected_action and first_rejected_error
     (the game's first refused action as its `firstRejected` writes it, for triage only: "" for a
     game with none or a line that predates it), first_panic_seat and first_panic_message (the
     game's first caught search panic as its `firstSimPanic` writes it, likewise), first_thrown_seat
