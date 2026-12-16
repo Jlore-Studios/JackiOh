@@ -57575,6 +57575,13 @@
     "7796": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T14:10:12Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No hard line holds: one new test-only hold, not engine rules, AI, cross-crate design, a migration, or a big change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
