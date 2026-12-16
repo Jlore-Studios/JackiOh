@@ -1093,6 +1093,10 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-199",
         "unjudged: its Activate came in #7781 (2026-12-16), after its last sweep (2026-12-15), so no sweep flag lists it yet",
     ),
+    (
+        "vainglorious-215-7",
+        "unjudged: its Activates came in #7781 (2026-12-16), after its last sweep (2026-12-15), so no sweep flag lists it yet",
+    ),
 ];
 
 /// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer

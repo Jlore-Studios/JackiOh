@@ -275,7 +275,7 @@
   "vainglorious-215-4": { cast: { motif: "hex" } }, // Coldsnap
   "vainglorious-215-5": { cast: { motif: "hex" } }, // Permafrost
   "vainglorious-215-6": { trigger: { motif: "hex" } }, // Hrimthurr
-  "vainglorious-215-7": { cast: { motif: "rise" }, aura: { look: "arcane", scope: "zone" } }, // Fimbulwinter
+  "vainglorious-215-7": { cast: { motif: "rise" }, activate: { motif: "hex" }, aura: { look: "frost", scope: "zone" } }, // Fimbulwinter
   "vainglorious-216": { cast: { motif: "rise" }, aura: { look: "drift", scope: "zone" } }, // Superscout 2000
   "vainglorious-217": { cast: { motif: "conjure" } }, // KY's Archive
   "vainglorious-218": { cast: { motif: "conjure" } }, // Weighted Trace

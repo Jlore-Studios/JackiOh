@@ -11,7 +11,9 @@ fn face(radiant: bool) -> Script {
         cry: Some(hook(move |_ctx| {
             let mut effects = vec![freeze_hero(FreezeHeroArgs::default())];
             if radiant {
-                effects.push(freeze_all(json_as(json!({ "side": "enemy", "rows": ["units", "backrow"] }))));
+                effects.push(freeze_all(json_as(
+                    json!({ "side": "enemy", "rows": ["units", "backrow"] }),
+                )));
             }
             effects
         })),
@@ -50,7 +52,10 @@ mod tests {
         assert_eq!(s.state().active, P2, "its caster's next turn is passed too");
         s.end_turn();
         assert_eq!(s.state().active, P1, "the turn after is its caster's own again");
-        assert!(s.unit(P2, 1).expect("p2's unit").frozen.is_none(), "the base face freezes no Unit");
+        assert!(
+            s.unit(P2, 1).expect("p2's unit").frozen.is_none(),
+            "the base face freezes no Unit"
+        );
     }
 
     #[test]

@@ -169,7 +169,10 @@ mod tests {
         let frost = s.hand(P2).iter().filter(|card| card.def_id == PERMAFROST).count();
         assert_eq!(frost, 1);
         let body = s.unit(P2, 1).expect("p2's unit");
-        assert!(body.frozen.is_some(), "the opponent's Coldsnap freezes the opponent's Units");
+        assert!(
+            body.frozen.is_some(),
+            "the opponent's Coldsnap freezes the opponent's Units"
+        );
         assert_eq!(body.brittle.map(|b| b.count), Some(2));
     }
 
@@ -177,7 +180,14 @@ mod tests {
     fn r7767008_radiant_two_cards_and_a_radiant_coldsnap() {
         let mut s = winter(true, json!([FILLER, FILLER, FILLER]));
         s.activate(ID, json!({ "ability": "long-winter" }));
-        assert_eq!(s.hand(P2).iter().filter(|card| card.def_id == PERMAFROST).count(), 2);
-        assert_eq!(s.unit(P2, 1).expect("p2's unit").brittle.map(|b| b.count), Some(1), "a Radiant Coldsnap");
+        assert_eq!(
+            s.hand(P2).iter().filter(|card| card.def_id == PERMAFROST).count(),
+            2
+        );
+        assert_eq!(
+            s.unit(P2, 1).expect("p2's unit").brittle.map(|b| b.count),
+            Some(1),
+            "a Radiant Coldsnap"
+        );
     }
 }
