@@ -61263,6 +61263,13 @@
     "7882": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49910163605",
+        "model": "sonnet",
+        "provider": "claude-3",
+        "since": "2026-12-16T21:36:11Z",
+        "until": "2026-12-16T22:06:11Z"
+      },
       "difficulty_by": {
         "at": "2026-12-16T21:35:56Z",
         "difficulty": "medium",
