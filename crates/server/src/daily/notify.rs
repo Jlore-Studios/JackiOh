@@ -281,13 +281,7 @@ fn subject_of(plan: &NotifyPlan) -> String {
     }
 }
 
-/// The Resend `Idempotency-Key` for a "your move" reminder (§9.13): one per profile, UTC day
-/// and plan, so a retry of the same reminder reuses its key and Resend delivers it once, while a
-/// genuinely new reminder (different games, a new `since`) goes out. `NotifyPlan.games` is hashed,
-/// never concatenated, to stay under Resend's 256-char key cap no matter how many games it lists.
-/// `day` is the same value the cap claim and release use, computed once in [`notify_one`]: a
-/// midnight-boundary send and its retry key the same day. The pairs are sorted by id so the key does
-/// not depend on the plan's listing order.
+/// Resend `Idempotency-Key` for one reminder (§9.13): stable across retries of the same plan.
 fn email_key(profile_id: &str, day: i64, plan: &NotifyPlan) -> String {
     let mut pairs: Vec<(&str, i64)> = plan
         .games
@@ -820,12 +814,9 @@ mod tests {
         }
     }
 
-    /// §9.13 keeps one email per reminder within the gap (#7826): a retry of the same plan reuses
-    /// its Resend key so the mail provider delivers it once, while a new reminder keys differently.
     #[test]
     fn daily_email_key_is_stable_for_a_retry_and_splits_on_plan_or_day() {
-        // `utc_day_bounds(now).0`: the UTC day's start in epoch ms, as `notify_one` passes it.
-        let day = 1_769_472_000_000; // 2026-01-27T00:00:00Z.
+        let day = 1_769_472_000_000;
         let games = vec![game("match-b", 1_000), game("match-a", 2_000)];
         let key = email_key("profile-1", day, &plan(games.clone()));
         assert_eq!(
