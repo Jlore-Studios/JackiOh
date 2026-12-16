@@ -79403,12 +79403,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7676": {
-        "at": "2026-12-16T05:10:00Z",
-        "why": "Confirmed on main: Live.tsx:75 blocks duos opens while peaks.rs:18 lists co-op games, admin.rs:606-607,651 404s them, and duos/replay.rs:83 plus watch.rs:1-12 already read co-op seats."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-15T06:41:42Z",
       "2026-12-15T06:47:31Z",
@@ -79493,7 +79488,8 @@
       "2026-12-16T04:02:29Z",
       "2026-12-16T04:03:54Z",
       "2026-12-16T04:50:57Z",
-      "2026-12-16T04:50:57Z"
+      "2026-12-16T04:50:57Z",
+      "2026-12-16T05:10:02Z"
     ],
     "decided": [
       {
