@@ -59295,7 +59295,8 @@
     "7840": {
       "owner": "muse-2",
       "owner_since": "2026-12-16T16:59:08Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7841": {
       "owner": "muse-2",
@@ -85792,13 +85793,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-22T16:02:25Z",
-        "number": 4471,
-        "title": "Patch: an e2e test that passes only on its retry is named in every run, and fails the daily run",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-22T06:18:47Z",
         "number": 4467,
         "title": "Patch: a daily test holds the ladder skill knob's order, full skill over mid over miss",
@@ -87189,6 +87183,13 @@
         "at": "2026-12-16T16:59:41Z",
         "number": 7839,
         "title": "Patch: the Conquest series standing reads on a touch screen",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T16:59:54Z",
+        "number": 7840,
+        "title": "Patch: the /stats table headers explain themselves on touch",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
