@@ -60252,7 +60252,16 @@
       "failures": 0,
       "feedback_since": "2026-12-16T17:16:51Z",
       "issue": 7834,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "b92e41414969fe818ea8746a1724eec2414f6be3",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
