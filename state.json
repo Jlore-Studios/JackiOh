@@ -57618,15 +57618,6 @@
       "failures": 0,
       "feedback_since": "2026-12-16T16:22:20Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-16T16:35:28Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "",
-        "provider": "claude-6",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -40; grep -n \\\"answerSweep\\\" apps/edge/src/index.test.ts | head -30\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7799/apps/edge/src/index.test.ts\", \"offset\": 1730, \"limit\": 140}\n- Bash: {\"command\": \"cd apps/edge/src; grep -n \\\"sweepDaily\\\" index.ts | head; \"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7799/apps/edge/src/index.ts\", \"offset\": 225, \"limit\": 130}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7799 && pnpm exec vitest run --project edge src/index.test.ts -t '#7765' 2>&1 | tail -40\"}\n- Bash: {\"command\": \"grep -n \\\"settled = \\\\|function settled\\\\|const settled\\\" -A8 apps/edge/src/index.test.ts | head -30; for i in 1 2 3; do pnpm exec vitest run --project edge 2>&1 | tail -8; done\"}\n- Bash: {\"command\": \"cd apps/edge/src; grep -n \\\"retireOlderImage\\\" -A40 index.ts | sed -n 1,90p; sed -n 354,400p index.ts\"}\n- bash: {\"command\": \"echo\"}\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7799 && grep -n \\\"vi.waitFor\\\\|^import.*vitest\\\" apps/edge/src/index.test.ts | head -5; grep -n \\\"async rememberSettings\\\\|rememberSettings()\\\" -A8 a\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7799/apps/edge/src/index.test.ts\", \"old_string\": \" const sweeping = server.sweepDaily();\\n await settled();\\n // A request arriv\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project edge 2>&1 | tail -6; pnpm exec eslint apps/edge/src/index.test.ts && pnpm --dir apps/edge typecheck 2>&1 | tail -5\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a wake only the hourly daily-games sweep caused sleeps once the sweep is done\"} --> **What failed:** CI's `web (unit 1/6)` failed on the new test `#7765 a wake that also served a request stays up` with `answerSweep is not a function`. The `web` job's ow\u2026"
-      },
       "interruptions": 0,
       "issue": 7765,
       "kind": "review",
