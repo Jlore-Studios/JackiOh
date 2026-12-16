@@ -57443,6 +57443,8 @@
       "suggestion": true
     },
     "7799": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T13:19:39Z",
@@ -57456,8 +57458,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a wake only the hourly daily-games sweep caused sleeps once the sweep is done\"} -->\n- What changed and why: a container woken only by the hourly daily-games sweep used to sit idle for the full `SLEEP_AFTER` after each sweep. Now `Server.sweepDaily` ([index.ts](/home/runner/work/_temp/work/item-7765/apps/edge/src/index.ts)) records whether the container was already running, and when \u2026\n- `Activity` ([activity.ts](/home/runner/work/_temp/work/item-7765/apps/edge/src/activity.ts)) gained a small `personSince(at)` predicate backed by a new `lastPersonAt` timestamp: only `api` and `ws/*` causes count, open now or opened/moved/closed since `at`. The sweep's own `cron` cause and the obje\u2026\n- I chose 2 minutes because headroom is large: boots measure in seconds against `START_WAIT_MS` of 60 s (itself held under the client's timeout by test), and a signed-in tab beats every 45 s, so 2 minutes still covers presence plus jitter while each quiet wake holds the container ~3 minutes less. The\u2026\n- How I tested it: `pnpm exec vitest run --project edge` \u2014 296 passed, including 7 new `#7765` tests (also run in isolation via `-t \"#7765\"`). They show a sweep-only wake stopping once the sweep answers with the next-due time kept (both over the mocked library in [index.test.ts](/home/runner/work/_te\u2026\n- Docs: [apps/edge/README.md](/home/runner/work/_temp/work/item-7765/apps/edge/README.md) (\"It sleeps\", both test descriptions, sweep paragraph), [docs/deploy-cloudflare.md](/home/runner/work/_temp/work/item-7765/docs/deploy-cloudflare.md) (\u00a71, \u00a76 levers + tab math now ~4 minutes, cost paragraph rewr\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7765 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7765/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7765,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T13:51:31Z",
         "from_run": "49806178326",
         "gates": [
           {
@@ -57581,7 +57586,14 @@
         "source": "build",
         "until": "2026-12-16T14:19:50Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-16T13:49:50Z",
+      "run_id": "pending:4fbecc9a-1797429040",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-16T13:51:31Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -57595,9 +57607,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T13:41:30Z",
+    "at": "2026-12-16T13:51:31Z",
     "url": "",
-    "what": "plan #7795 on muse-2"
+    "what": "review #7799 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-16T13:28:13Z",
