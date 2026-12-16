@@ -51077,11 +51077,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-16T02:13:02Z",
+        "at": "2026-12-16T02:32:00Z",
         "difficulty": "hard",
-        "provider": "muse-4",
-        "tier": "medium",
-        "why": "Engine rules (crates/engine/src/): adds halves bar to I22 using geometry::reaches in crates/engine/src/"
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "Engine rules (line 1): the change is to I22, the engine's rules oracle in crates/engine/src/testkit/invariants.rs, which must judge (source, pick) reach under R3554003"
       },
       "failures": 0,
       "forced": false,
