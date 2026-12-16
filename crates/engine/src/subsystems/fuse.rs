@@ -1088,6 +1088,11 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 // R4665000: never stacking on a target.
                 stacks_on_target: None,
                 stack_base_buffs: numbers(|f| f.stack_base_buffs),
+                end_of_each_turn: flags(|f| f.end_of_each_turn),
+                stack_base_damage: numbers(|f| f.stack_base_damage),
+                stacked_attacked_burn: numbers(|f| f.stacked_attacked_burn),
+                // R7770005: the first's lanes.
+                plays_in_lanes: defined.iter().find_map(|f| f.plays_in_lanes.clone()),
                 tribute_cheap: numbers(|f| f.tribute_cheap),
                 lane_multiplier: numbers(|f| f.lane_multiplier),
                 sweep_lane: numbers(|f| f.sweep_lane),

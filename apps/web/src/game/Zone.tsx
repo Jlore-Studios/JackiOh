@@ -79,6 +79,12 @@ export default function Zone(props: ZoneProps): ReactElement {
   // R64: a zone held for a dying Reborn unit takes no summon either, so it is drawn as held —
   // but it is not Locked, and only a lock gets `data-locked` (BUILD M5-T4 `locked`).
   const reserved = flagAt(seat.reserved, row, lane);
+  // R7770008: a tripwire stretched across this zone's row, public; a play into it Locks it.
+  const wired = seat.tripwires?.includes(row) ?? false;
+  // R7770010: a lane sigil on this zone's lane, either seat's, public.
+  const sigil = [view.you, view.opponent].some((each) => each.laneSigils?.some((thrown) => thrown.lane === lane) ?? false);
+  // R7770011: a bulwark of this side covering this lane, both rows.
+  const bulwark = seat.bulwarks?.some((raised) => raised.lanes.includes(lane)) ?? false;
 
   const testId = testid.zone(side, row, lane);
   const legal = isLegal(props.highlight, testId);
@@ -101,6 +107,9 @@ export default function Zone(props: ZoneProps): ReactElement {
       data-lane={lane}
       data-locked={locked ? "true" : undefined}
       data-reserved={reserved ? "true" : undefined}
+      data-tripwire={wired ? "true" : undefined}
+      data-sigil={sigil ? "true" : undefined}
+      data-bulwark={bulwark ? "true" : undefined}
       data-giga={gigaCellOf(view, side, row, lane) ?? undefined}
       data-chain={chainMarkOf(view, side, row, lane) ?? undefined}
       data-legal={legalAttr(legal)}
@@ -127,6 +136,9 @@ export default function Zone(props: ZoneProps): ReactElement {
     >
       <TileAura view={view} side={side} row={row} lane={lane} highlight={zoneHighlight} animating={props.animating} />
       {locked && <LockIcon />}
+      {wired && !locked && <span className="tripwire" title={t("Tripwire: a card played here Locks this zone")} aria-hidden="true" />}
+      {sigil && <span className="lane-sigil" title={t("Sigil: hurts enemies and heals allies in this lane at each turn's end")} aria-hidden="true" />}
+      {bulwark && <span className="bulwark" title={t("Bulwark: cards here are Vanilla until it fades")} aria-hidden="true" />}
       {reserved && !locked && <BadgeBubble note={heldFor(lookup, view, side, row, lane)} className="lock-icon reserved-icon" aria-label={t("Reserved zone")} title={heldFor(lookup, view, side, row, lane)} />}
       {/* R3340000: a replacement in this lane is a new face with a new motion age, even when no empty view renders between them. */}
       {unit !== null && (

@@ -2417,8 +2417,41 @@ fn fight(
     copies_for: Option<PlayerId>,
 ) {
     let fought_from = sink.events.len();
+    burn_stacked_attacked(sink, target);
     resolve_combat(sink, attacker, target);
     close_combat(sink, attacker, target, forced, copies_for, fought_from);
+}
+
+/// R7770004 (VG #151.1 Goo Puddle): a Unit attacked while it tops a pile gets the Burn each card beneath it
+/// with `stacked_attacked_burn` gives (`burn` declared), before the combat's first blow.
+fn burn_stacked_attacked(sink: &mut EngineSink<'_>, target: &AttackTarget) {
+    let DamageTarget::Unit { instance } = target else {
+        return;
+    };
+    let Some(live) = live_card(sink.state, instance) else {
+        return;
+    };
+    let Some(slot) = crate::zones::slot_of(sink.state, &live) else {
+        return;
+    };
+    let burns: Vec<i32> = crate::zones::beneath_at(sink.state, slot)
+        .iter()
+        .filter_map(|base| {
+            crate::scripts::flags_of(sink.state, base)
+                .stacked_attacked_burn
+                .map(|n| crate::params::declared_or(sink.state, base, "burn", n))
+        })
+        .collect();
+    for amount in burns {
+        crate::afflictions::afflict(
+            sink,
+            &DamageTarget::Unit {
+                instance: live.clone(),
+            },
+            crate::afflictions::Affliction::Burn,
+            amount,
+        );
+    }
 }
 
 fn close_combat(

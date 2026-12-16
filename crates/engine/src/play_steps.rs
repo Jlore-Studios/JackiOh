@@ -1661,6 +1661,12 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
             .stack_base_buffs
             .map(|n| crate::params::declared_or(sink.state, b, "buffs", n))
     });
+    // R7770003: and the damage the base deals the Unit as it lands.
+    let landing_damage = base.as_ref().and_then(|b| {
+        crate::scripts::flags_of(sink.state, b)
+            .stack_base_damage
+            .map(|n| crate::params::declared_or(sink.state, b, "damage", n))
+    });
 
     // R1852007: a Dormant Starship under it, read first.
     let onto_starship = run
@@ -1772,6 +1778,10 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
     }
     // R783010: a Crater Unit Locks its zone before its Cry.
     crate::crater::lock_on_arrival(sink, &card.id);
+    // R7770008: a tripwire across its row Locks the zone it was played into.
+    if placed && run.cast != Some(true) {
+        crate::effects::lanes::trip_on_play(sink, run.player, &card.id);
+    }
     if placed
         && let Some(times) = landing_buffs
         && times > 0
@@ -1793,6 +1803,31 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
             &mut ctx,
         );
     }
+    // R7770003: the base's damage, after its Buffs, before the Cry; a Unit it kills dies at the next check.
+    if placed
+        && let Some(amount) = landing_damage
+        && amount > 0
+    {
+        let mut ctx = crate::resolve::make_context(
+            sink,
+            base.as_ref(),
+            crate::resolve::HookOptions {
+                controller: Some(run.player),
+                ..Default::default()
+            },
+        );
+        crate::resolve::apply_effects(
+            &[crate::effects::damage(crate::effects::DamageEffectArgs {
+                to: crate::effects::TargetSpec::Instance {
+                    instance_id: card.id.clone(),
+                },
+                amount,
+                flags: crate::effects::DamageFlagArgs::default(),
+            })],
+            &mut ctx,
+        );
+    }
+    let card = live_or(sink.state, &card);
     // B3.1 rule 4 (R383): Animated Field Spells, and "Animated on your turn" on its turn, animate on entry.
     animate_on_entry(sink, &card);
     // §6.2 Echo, R30: granted as played, not at step 6 after the text (#87's Twinspell swap would take none).

@@ -700,6 +700,36 @@ pub fn queue_hooks_in_trigger_order(
     queued
 }
 
+/// R7770001 (VG #149, #189): at the end of `player`'s turn, after their own End of turn hooks, queue the End
+/// of turn of each card on another side's field or backrow whose text runs it at the end of either player's
+/// turn (`StaticFlags.end_of_each_turn`), in R68's order, once each: "your End of turn effects trigger twice"
+/// (`Multiplied::TurnHooks`) reads its own player's turn only.
+pub fn queue_each_turn_hooks(sink: &mut EngineSink<'_>, player: PlayerId) -> Vec<QueuedTrigger> {
+    let hook = HookName::EndOfTurn;
+    let holders: Vec<TriggerHolder> = PLAYER_IDS
+        .into_iter()
+        .filter(|&other| other != player)
+        .flat_map(|other| {
+            holder_sites(sink.state, other)
+                .into_iter()
+                .filter(|&(card, zone)| {
+                    matches!(zone, TriggerZone::Field | TriggerZone::Backrow)
+                        && crate::scripts::flags_of(sink.state, card).end_of_each_turn == Some(true)
+                        && zone_registers_hook_in(zone, card, hook)
+                        && crate::scripts::script_of(sink.state, card)
+                            .hook_named(hook.as_str())
+                            .is_some()
+                })
+                .map(|(card, zone)| holder_of(sink.state, card, zone, other))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    holders
+        .iter()
+        .map(|holder| queue_hook(sink, holder, hook))
+        .collect()
+}
+
 /// The `hook` of an entry queueing a player's next round of end-of-turn hooks (R824). No trigger id starts
 /// with `@`.
 pub const TURN_HOOKS_ROUND: &str = "@turnHooksRound";

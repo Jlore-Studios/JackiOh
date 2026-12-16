@@ -853,6 +853,8 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
         // R4207000 (superseding R461): it died; step 5's `enteredGraveyard` is not its own.
         let elsewhere = card.exiled || landed == MoveResult::Replaced;
         pass.owed.push(card.snapshot.clone());
+        // R7770007: its linked partner is destroyed, dying at the next pass.
+        crate::effects::lanes::destroy_linked_partner(sink.state, &card.snapshot);
         // R1852000: fused by the pass's last step.
         if card.piece {
             pass.pieces
@@ -1215,6 +1217,10 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
             // R3569000: Tears of the Kwzki Tree turns every card Radiant; R3908000: that can change what
             // dies, so the check restarts.
             if crate::effects::radiant::radiate_world(sink) {
+                continue;
+            }
+            // R7770011: a bulwark's Vanilla follows the zones it covers, which can change what dies.
+            if crate::effects::lanes::sync_bulwarks(sink.state) {
                 continue;
             }
             // R5236002: a spent non-Unit goes to its owner's graveyard by a plain move after its activation

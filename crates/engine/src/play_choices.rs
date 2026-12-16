@@ -545,7 +545,32 @@ pub fn legal_equip_zones_for(
 /// §3.2 "the player picks the zone": empty, unlocked, unreserved zones of the row, occupied ones for a Stack
 /// card (§6.2, B5 E21), a carrier's for a Unit (R446), Tribute-emptied ones (R391, B4.5: paid at §10.5 step
 /// 2, placed at step 4); `refuse_zone` agrees.
+/// R7770005: the lanes `card`'s play is bound to, read where it is (`StaticFlags.plays_in_lanes`); `None`:
+/// any lane.
+pub fn bound_lanes(state: &GameState, card: &CardInstance) -> Option<Vec<i32>> {
+    crate::scripts::flags_of(state, card)
+        .plays_in_lanes
+        .filter(|lanes| !lanes.is_empty())
+}
+
+/// Whether `card`'s play may name `lane` (R7770005).
+pub fn plays_in_lane(state: &GameState, card: &CardInstance, lane: i32) -> bool {
+    bound_lanes(state, card).is_none_or(|lanes| lanes.contains(&lane))
+}
+
 pub fn legal_zones_for(
+    state: &GameState,
+    player: PlayerId,
+    card: &CardInstance,
+    tributes: &[String],
+) -> Vec<ZoneChoice> {
+    let mut zones = legal_zones_unbound(state, player, card, tributes);
+    // R7770005: a lane-bound card keeps to its lanes.
+    zones.retain(|zone| plays_in_lane(state, card, zone.lane));
+    zones
+}
+
+fn legal_zones_unbound(
     state: &GameState,
     player: PlayerId,
     card: &CardInstance,
@@ -608,6 +633,14 @@ pub fn legal_zones_for(
                 .filter(|slot| !immutable_fuser(state, slot)),
         );
     }
+    // R7770002: a Unit then the backrow stack bases its controller holds.
+    if row == Row::Units && !stack {
+        for slot in crate::zones::slots_of(player, Row::Backrow) {
+            if onto_stack_base(state, player, card, &slot) && !slots.contains(&slot) {
+                slots.push(slot);
+            }
+        }
+    }
     // R1081000: a Flexible Unit (R3543000) then its backrow zones.
     if flies(state, card) {
         for slot in crate::zones::slots_of(player, Row::Backrow) {
@@ -643,6 +676,8 @@ pub fn other_side_zones_for(state: &GameState, player: PlayerId, card: &CardInst
     let stack = plays_on_stack(state, card);
     crate::zones::slots_of(side, row_for_card(state, card))
         .into_iter()
+        // R7770005: a lane-bound card keeps to its lanes there too.
+        .filter(|slot| plays_in_lane(state, card, slot.lane))
         .filter(|slot| {
             if stack {
                 accepts_stack(state, slot)
@@ -743,6 +778,17 @@ pub fn default_zone_for(
     tributes: &[String],
 ) -> Option<ZoneSlot> {
     let row = row_for_card(state, card);
+    // R7770005: a lane-bound card's first zone it may name.
+    if bound_lanes(state, card).is_some() {
+        return legal_zones_for(state, player, card, tributes)
+            .into_iter()
+            .next()
+            .map(|zone| ZoneSlot {
+                player,
+                row: zone.row,
+                lane: zone.lane,
+            });
+    }
     // R3546000: a GIGA's leftmost fit, R391's Tribute-emptied zones counting.
     if crate::giga::enters_giga(state, card) {
         return crate::giga::first_anchor(player, row, |slot| crate::zones::is_open(state, slot)).or_else(
@@ -2730,6 +2776,16 @@ fn refuse_zone(
     if !needs {
         return refuse(format!("{name} takes no zone"));
     }
+    // R7770005: a lane-bound card names only its lanes.
+    if let Some(lanes) = bound_lanes(state, card)
+        && !lanes.contains(&zone.lane)
+    {
+        let listed: Vec<String> = lanes.iter().map(i32::to_string).collect();
+        return refuse(format!(
+            "{name} can only be played in lane {}",
+            listed.join(" or ")
+        ));
+    }
     // R3546000: only a left lane where it fits, as listed.
     if crate::giga::enters_giga(state, card) {
         if legal_zones_for(state, player, card, tributes).contains(zone) {
@@ -2760,6 +2816,10 @@ fn refuse_zone(
             row: zone.row,
             lane: zone.lane,
         };
+        // R7770002: a backrow stack base takes any Unit its controller plays.
+        if !plays_on_stack(state, card) && onto_stack_base(state, player, card, &slot) {
+            return Ok(());
+        }
         // R1081000: a Flying Unit may stand in a backrow zone it takes; a carrier's only as its Unit (R446
         // below, R653).
         if flies(state, card) {
