@@ -116,7 +116,7 @@ resource "github_repository_ruleset" "production" {
 }
 
 # docs/deploy-cloudflare.md §2.2 (#3275): `_staging`, which promote-staging.yml fast-forwards to a
-# green commit of main every two hours (with BOT_GITHUB_TOKEN) and deploy-staging.yml deploys on each
+# green commit of main every six hours (with BOT_GITHUB_TOKEN) and deploy-staging.yml deploys on each
 # push. Restrict deletions and Block force pushes, as on `_production`, so it only ever moves forward
 # along main, and nothing that would hold back that push. Made with the API on 2026-11-06, with the
 # branch itself (at 334d721581, the commit staging served), so the import adopts it.
