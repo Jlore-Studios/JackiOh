@@ -83798,6 +83798,10 @@
       "7797": {
         "at": "2026-12-16T13:48:17Z",
         "why": "Confirmed the eight dashboard dev bodies match the web client's (apps/admin/src/api.ts:178-190 vs net/api.ts:507-544) while forwardedCalls.test.ts holds paths only; dashboard drift already shipped (#7729), so cover every /api/dev/* call."
+      },
+      "7798": {
+        "at": "2026-12-16T13:48:25Z",
+        "why": "Confirmed the same AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) fetch in pipeline.ts:155,173, traffic.ts:461 and access.ts:119; keep each caller's error wording word for word and behavior identical."
       }
     },
     "auto_approved": [
