@@ -11,6 +11,7 @@ import type { ActionBody, PlayerView } from "@jackioh/shared";
 
 import { DISCONNECT_GRACE_SECONDS, MATCH_OVER_CLOSE_CODE, MULLIGAN_CLOCK_MS, POST_GAME_FRAME_VERSION, RANK_STREAK_FLAME_LENGTH as N, SEAT_TAKEN_CLOSE_CODE, SERIES_MAX_GAMES, SERIES_POLL_SECONDS, SERIES_WINS_NEEDED, TURN_CLOCK_MS } from "@jackioh/server-config";
 
+import { shellTestid } from "../auth/testids.ts";
 import { MATCH_RANKS_READ_ATTEMPTS, MATCH_RANKS_RETRY_MS } from "../game/config.ts";
 import { resetProficiencySyncForTests, useProficiencyAccountSync, type ProficiencyAccountApi } from "../cards/proficiencySync.ts";
 import { __resetWalletForTests } from "../economy/wallet.ts";
@@ -36,6 +37,8 @@ import { sidelineTestid } from "../sideline/testids.ts";
 import { pressBack } from "../test/history.ts";
 import { foldedReplaySteps } from "../test/replay.ts";
 import { settle } from "../test/settle.ts";
+import { expectSkeleton } from "../test/skeleton.ts";
+import { SKELETON_DELAY_MS } from "../skeleton/Skeleton.tsx";
 import { navTestid } from "./nav.tsx";
 
 vi.mock("../net/navigate.ts", async (importOriginal) => {
@@ -541,6 +544,25 @@ describe("the match screen in a player's words", () => {
     const status = screen.getByTestId("match-status");
     expect(status).toHaveTextContent("Connecting…");
     expect(status).toHaveAttribute("data-connection", "connecting");
+  });
+
+  it("R2108000 the joining wait draws a skeleton panel past the delay and keeps the reconnect row", async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    await settle({ advance: 0 });
+    // Before the delay the panel reserves its shape, hidden, with the words already there.
+    expect(screen.getByTestId("match-connecting")).toHaveAttribute("data-shown", "false");
+    expect(screen.getByTestId("match-connecting")).toHaveTextContent("Joining the match…");
+    expect(screen.getByTestId("match-status")).toBeInTheDocument();
+    await settle({ advance: SKELETON_DELAY_MS });
+    const status = screen.getByTestId(shellTestid.loading);
+    expect(status).toHaveTextContent("Joining the match…");
+    expectSkeleton(status, "panel");
+    expect(screen.getByTestId("match-connecting")).toHaveAttribute("data-shown", "true");
+    expect(screen.getByTestId("match-status")).toBeInTheDocument();
   });
 
   it("says a refused match isn't available, and keeps the server's reason for the console", () => {
