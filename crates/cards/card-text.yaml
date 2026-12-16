@@ -15327,16 +15327,16 @@ vainglorious-201: # Learning to Spell
     cast: Spell it out!
   zh:
     name: "学习施法"
-    base: "光环：你的法术每再消灭{kills}个单位，获得法术伤害+1。\n激活：将一张随机伤害法术置入你的手牌。"
-    radiant: "光环：你的法术每再消灭{kills}个单位，获得法术伤害+1。\n激活：将一张随机光辉伤害法术置入你的手牌。"
+    base: "你的法术每再消灭{kills}个单位，获得法术伤害+1。\n激活：将一张随机伤害法术置入你的手牌。"
+    radiant: "你的法术每再消灭{kills}个单位，获得法术伤害+1。\n激活：将一张随机光辉伤害法术置入你的手牌。"
 vainglorious-202: # Paper Weights
   flavour: Heavy enough to hold your luck down when the wind picks up.
   voice:
     cast: Weigh the odds.
   zh:
     name: "纸镇"
-    base: "光环：你每再消灭{kills}个单位，你的一方获得幸运+1。\n激活：将一张随机运气类牌置入你的手牌。"
-    radiant: "光环：你每再消灭{kills}个单位，你的一方获得幸运+1。\n激活：将一张随机光辉运气类牌置入你的手牌。"
+    base: "你每再消灭{kills}个单位，你的一方获得幸运+1。\n激活：将一张随机运气类牌置入你的手牌。"
+    radiant: "你每再消灭{kills}个单位，你的一方获得幸运+1。\n激活：将一张随机光辉运气类牌置入你的手牌。"
 vainglorious-203: # Snom Bunny Water
   flavour: One sip and the bunny multiplies. Nobody knows what is in the bottle.
   voice:

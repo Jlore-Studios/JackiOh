@@ -34,7 +34,9 @@ enum Acts {
 /// The table's keyword members, restated.
 fn keyword_acts(kind: KeywordKind) -> Acts {
     match kind {
-        KeywordKind::Cloaked | KeywordKind::Tradable | KeywordKind::Temporary => Acts::InHand,
+        KeywordKind::Cloaked | KeywordKind::Tradable | KeywordKind::Disenchant | KeywordKind::Temporary => {
+            Acts::InHand
+        }
         KeywordKind::Crater
         | KeywordKind::Equip
         | KeywordKind::Stack

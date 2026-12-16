@@ -549,6 +549,8 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
     /// An Immutable card's number (R386).
     const IMMUTABLE: &str = "an Immutable card's number, which nothing tunes";
     const CARD_NAME: &str = "a digit in a card name the text names";
+    /// R7783006: a quest's goal, which no tuning reaches, and VG #200's Radiant lines beside it.
+    const QUEST_GOAL: &str = "a quest's goal or a number its script holds beside it";
 
     const FIXED: &[(&str, &str)] = &[
         ("core-023", KEYWORD),
@@ -802,6 +804,15 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("vainglorious-081-3", PRICE),
         ("vainglorious-082", KEYWORD),
         ("vainglorious-082", STRUCTURE),
+        // R7783001 to R7783008: slice VG-U's. Soulfire's "twice that" and the printed Lucky, Unlucky and Spell
+        // Damage counts; #200's quest goal.
+        ("vainglorious-119", STRUCTURE),
+        ("vainglorious-129", KEYWORD),
+        ("vainglorious-130", KEYWORD),
+        ("vainglorious-170", KEYWORD),
+        ("vainglorious-200", QUEST_GOAL),
+        ("vainglorious-201", KEYWORD),
+        ("vainglorious-202", KEYWORD),
         // R7239000: counts spelled as words that stay fixed. Each names what its text is built on,
         // a "twice the ..." term or a declared target count.
         ("core-065", STRUCTURE),
