@@ -24,7 +24,7 @@ pub(crate) fn summon_random_minions(
 ) -> Vec<Effect> {
     let lucky = minion_luck(ctx, extra);
     (0..count.max(0))
-        .map(|_| roll_minion(&mut ctx.rng, lucky))
+        .map(|_| roll_minion(ctx.rng, lucky))
         .filter(|def_id| !def_id.is_empty())
         .map(|def_id| summon_minion(def_id, radiant))
         .collect()

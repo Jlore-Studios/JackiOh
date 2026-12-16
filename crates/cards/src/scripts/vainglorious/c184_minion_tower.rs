@@ -15,7 +15,7 @@ fn face(radiant: bool) -> Script {
             let lucky = minion_luck(ctx, 0);
             let count = 1 + param(&*ctx, "stacked").max(0);
             let def_ids: Vec<String> = (0..count)
-                .map(|_| roll_minion(&mut ctx.rng, lucky))
+                .map(|_| roll_minion(ctx.rng, lucky))
                 .filter(|def_id| !def_id.is_empty())
                 .collect();
             vec![summon_pile(SummonPileArgs {
