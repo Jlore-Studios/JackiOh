@@ -76382,24 +76382,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7615": {
-        "at": "2026-12-16T00:38:57Z",
-        "why": "Confirmed on main: lobby create checks both room tables in lobby/mod.rs:645-648 while 1v1 open in actor/rooms.rs:419-424 and co-op create in duos/rooms.rs:194-197 check only lobbies, so a 1v1/co-op collision hides behind the preview order in lobby/mod.rs:569-590."
-      },
-      "7616": {
-        "at": "2026-12-16T00:39:02Z",
-        "why": "Confirmed on main: pipeline answers non-GET 405 locally in admin/worker/index.ts:55-64 while traffic in index.ts:77-80 and awake in index.ts:73-74 fall through to SITE.fetch through the prefix in routes.ts:15-25."
-      },
-      "7617": {
-        "at": "2026-12-16T00:39:06Z",
-        "why": "Confirmed on main: a present-but-bad page falls back to 1 in api/stats.rs:3667-3674 while a bad before is 400 in api/stats.rs:3660-3665 and an over-max page is 400 in api/stats.rs:3676-3680."
-      },
-      "7618": {
-        "at": "2026-12-16T00:39:11Z",
-        "why": "Confirmed on main: lookup always claims with false in api/guesses.rs:105 before the own checks in actor/rooms.rs:464-471 and duos/rooms.rs:456-466 and lobby/mod.rs:724-733, against the own-reads-claim-nothing rule in api/guesses.rs:13-14."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-15T01:49:49Z",
       "2026-12-15T01:49:49Z",
@@ -76476,7 +76459,11 @@
       "2026-12-15T21:48:49Z",
       "2026-12-15T23:00:51Z",
       "2026-12-15T23:10:36Z",
-      "2026-12-15T23:38:41Z"
+      "2026-12-15T23:38:41Z",
+      "2026-12-16T00:39:13Z",
+      "2026-12-16T00:39:13Z",
+      "2026-12-16T00:39:13Z",
+      "2026-12-16T00:39:13Z"
     ],
     "decided": [
       {
