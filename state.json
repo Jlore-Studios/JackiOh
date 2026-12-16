@@ -59374,13 +59374,6 @@
     "7840": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49854824440",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-16T17:27:48Z",
-        "until": "2026-12-16T17:57:48Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T17:27:35Z",
         "difficulty": "medium",
@@ -59389,6 +59382,19 @@
         "why": "Rule 1\u20135 do not hold: the change is confined to apps/web (stats.tsx, the touch-title registry and tests), about 3\u20134 files, with no engine, AI, cross-crate or migration work."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7838
+        ],
+        "building": [
+          7838
+        ],
+        "ends": "2026-12-16T19:33:09Z",
+        "paths": [
+          "apps/web/src/test/touchTitles.registry.ts"
+        ],
+        "since": "2026-12-16T17:33:09Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T17:09:39Z",
