@@ -51553,6 +51553,13 @@
     "7641": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T02:40:01Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "none of the hard lines hold: client-only two-file refactor, no engine rules, AI, cross-crate, migration, or 40-file scope"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
