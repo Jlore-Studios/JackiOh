@@ -386,11 +386,14 @@ pub fn accepts_stack_card(
     slot.row == Row::Units || carried_at(state, slot).is_none()
 }
 
-/// MD-F12, R1281: whether this slot is an active stack base for `player`.
+/// MD-F12, R1281: whether this slot is an active stack base for `player`; R7770002: in the backrow too, a
+/// Field Spell or other card there that is no standing Unit, the Unit then standing on it (R1081000).
 pub fn stack_base_at(state: &GameState, player: PlayerId, slot: &ZoneSlot) -> bool {
-    slot.row == Row::Units
-        && slot.player == player
-        && card_at(state, *slot).is_some_and(|card| flags_of(state, card).stack_base == Some(true))
+    slot.player == player
+        && card_at(state, *slot).is_some_and(|card| {
+            flags_of(state, card).stack_base == Some(true)
+                && (slot.row == Row::Units || !is_standing_unit(state, card))
+        })
         && accepts_stack_card(state, slot, Default::default())
 }
 

@@ -12,6 +12,7 @@ import type { HeroState } from "./HeroState";
 import type { ManaState } from "./ManaState";
 import type { PlayerModifier } from "./PlayerModifier";
 import type { RecursionLog } from "./RecursionLog";
+import type { Row } from "./Row";
 import type { RowFlags } from "./RowFlags";
 import type { SetName } from "./SetName";
 import type { StarscapeMap } from "./StarscapeMap";
@@ -133,6 +134,12 @@ stolenManaCrystals?: number,
  * added to `Handicap.mana_cap` (`mana::mana_cap_of`). Never 0 stored (D14).
  */
 manaCapBonus?: number, 
+/**
+ * R7770008 (VG #127 Silvernail): the rows of this side a tripwire is stretched across, an opponent's;
+ * a card this player plays into a zone of one Locks that zone after it lands
+ * (`effects::lanes::trip_on_play`). Absent until stretched (D14).
+ */
+tripwires?: Array<Row>, 
 /**
  * R5237002 (FvH #16.2): mana unspent at this player's last turn end (last Float, R1563000), set at
  * cleanup (`query::float_last_turn`); only with a Felinors vs Humans card in the game

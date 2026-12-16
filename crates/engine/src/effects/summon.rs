@@ -40,7 +40,7 @@ const _: () = assert!(
 );
 
 /// A scratch instance, off the state's ids, to read a def's running face from.
-fn face_probe(def_id: &str, player: PlayerId, radiant: bool) -> CardInstance {
+pub(crate) fn face_probe(def_id: &str, player: PlayerId, radiant: bool) -> CardInstance {
     let mut scratch: u32 = 0;
     let mut probe = new_instance(&mut scratch, def_id, player, Zone::Resolving { player });
     probe.radiant = radiant;
