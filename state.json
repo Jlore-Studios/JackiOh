@@ -85052,16 +85052,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7826": {
-        "at": "2026-12-16T15:56:44Z",
-        "why": "It fixes duplicate your-move emails players get today: send_email mints a fresh Resend key per attempt (daily/notify.rs:315) while a failed send releases the cap and retries (daily/notify.rs:109-153), against \u00a79.13's one-per-gap promise."
-      },
-      "7827": {
-        "at": "2026-12-16T15:56:52Z",
-        "why": "Both opaque cursors repeat the same split-validate-round-trip shape (api/replays.rs:273, api/stats.rs:3628) with one shared refusal in three places, so one helper keeps both wire formats byte-identical under their R768 and R6388000 tests."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-15T16:18:47Z",
       "2026-12-15T16:22:30Z",
@@ -85161,7 +85152,9 @@
       "2026-12-16T15:07:05Z",
       "2026-12-16T15:07:05Z",
       "2026-12-16T15:09:12Z",
-      "2026-12-16T15:52:20Z"
+      "2026-12-16T15:52:20Z",
+      "2026-12-16T15:56:55Z",
+      "2026-12-16T15:56:55Z"
     ],
     "decided": [
       {
