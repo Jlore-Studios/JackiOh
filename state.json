@@ -57559,8 +57559,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-1",
-      "owner_since": "2026-12-16T13:57:47Z",
-      "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
+      "owner_since": "2026-12-16T17:17:09Z",
+      "owner_why": "its turn came (it waited 120 minutes for #7808, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-16T14:21:32Z",
       "planned_by": "`claude-1` (claude, `sonnet`, medium)",
@@ -58239,12 +58239,12 @@
       "forced": false,
       "interruptions": 0,
       "issue": 7798,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner": "claude-1",
       "pending_request": false,
       "provider": "claude-1",
-      "queued_at": "2026-12-16T14:57:10Z",
+      "queued_at": "2026-12-16T17:17:09Z",
       "run_id": "49826528738",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -58264,9 +58264,17 @@
         "provider": "claude-1",
         "run": "49819398374"
       },
+      "source": "conflict",
       "started_at": "2026-12-16T14:59:05Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "sonnet",
+        "provider": "claude-1",
+        "since": "2026-12-16T17:17:09Z",
+        "until": "2026-12-16T17:47:09Z",
+        "why": "it waited 120 minutes for #7808, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
+      },
       "votes": {
         "approvals": [
           "claude"
@@ -58286,17 +58294,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          7808
-        ],
-        "ends": "2026-12-16T17:16:58Z",
-        "from_run": "49826528738",
-        "head": "26b096720ebb6077e1dbe1748ab4c2c0974cba4b",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-16T15:16:58Z"
       }
     },
     "7812": {
