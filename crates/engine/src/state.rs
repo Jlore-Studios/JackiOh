@@ -245,6 +245,35 @@ pub struct TurnBuff {
     pub keywords: Vec<Keyword>,
 }
 
+/// R5865213: one attack hit set aside.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct DelayedHit {
+    pub source: CardInstance,
+    pub target_id: String,
+    pub amount: i32,
+    pub player: PlayerId,
+    pub due: i32,
+}
+
+/// R5865209: "can attack N times per turn", each attack `percent`% of its base Attack more than the last.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct AttackRamp {
+    pub attacks: i32,
+    pub percent: i32,
+}
+
 /// R5237001 (FvH #7, #8): "+N Attack and <keywords>" for one or two turns, held while `player` has started
 /// fewer than `until_turns_started` turns.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -397,6 +426,22 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub crit_spent: Option<i32>,
+    /// R5865202: the last turn a hit dealt it 1 or more, kept while the game keeps the record (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub damaged_on_turn: Option<i32>,
+    /// R5865209: an attack ramp (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub attack_ramp: Option<AttackRamp>,
+    /// R5865217: the first-attack rider its declared attack took, spent by that combat's strike (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub attack_rider: Option<crate::script::FirstAttackRider>,
+    /// R5865216: the type it was made (R78's reset clears it).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub became: Option<CardType>,
     /// R2179001: Temporary X's count after its first end of turn in hand (`temporary.rs`); kept in every
     /// zone, never by a copy (R57).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -474,6 +519,17 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub fixed_x: Option<i32>,
+    /// R5865303, R5865304 (VG #62.1 Second Jolt, #75, #80.3–#80.5): numbers printed on this card when it was
+    /// made (`effects::stamp`, `addToHand`'s `stamped`): a damage, a heal, the one effect of several it has. Kept
+    /// through every zone and reset and by a copy, not by a Transform (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub stamped: Option<IndexMap<String, i32>>,
+    /// R5865314 (VG #54 Viola): the plays this card tracks (`effects::track_play`), oldest first, public;
+    /// R78's reset clears them (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub tracked_plays: Option<Vec<crate::recursion_log::FaceUpPlay>>,
     /// R1845000: hidden Nerfs landing at §10.5 step 3 of its next play or cast (R1845001); kept in every
     /// zone, not by a copy or Transform (R57) (D3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -497,6 +553,10 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub giga: Option<bool>,
+    /// R5865215: standing in three unit zones; stamped on entering, cleared by R78's reset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub wide: Option<bool>,
     /// R3548001: the Woozy counter stamped as it arrived, for its owner's view; R78's reset clears it. Stored
     /// under the old name, so a game filed before the rename hashes as it was filed (R5181000).
     #[serde(rename = "tipsy", default, skip_serializing_if = "Option::is_none")]
@@ -526,6 +586,10 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub contained: Option<ContainedUntil>,
+    /// R5865401, R5865403: its Mighty progress in hand, then the options it resolved with.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub heroic: Option<crate::heroic::HeroicMemory>,
     /// R6554000: what a given Lucky or Unlucky cancelled off the face's opposite, by keyword (`"Lucky"`,
     /// `"Unlucky"`), the given entry lowered beside it (`luck::settle`); R78's reset clears it with the given
     /// keywords (R215).
@@ -613,6 +677,12 @@ pub enum ModifierExpiry {
     },
     Used,
     Never,
+    /// R5865305 (VG #82 DC Glitch): through the cleanup of `player`'s turn once their `turns_started` reaches
+    /// `turns_started`.
+    ThroughOwnTurn {
+        player: PlayerId,
+        turns_started: i32,
+    },
 }
 
 /// One price rung (E15). `types`: card types by running face (B2.7, `faces::card_type_of`), all if absent;
@@ -877,6 +947,15 @@ pub enum ModifierKind {
     /// R5700060 (FvH #100's entry 7): every Unit and Field Spell this player controls on the field, in hand,
     /// deck or graveyard, or resolving, has GIGA (`layers::lasting_giga`), arrivals too. Expiry `never`.
     GigaUnitsAndFieldSpells,
+    // ---- Vainglorious (issue #5865) ----
+    /// R5865301 (VG #19 Minion's Foot): the next card this player plays face-up from hand gains Lucky
+    /// `amount`, every such modifier spent and summed (`play_steps::give_next_card_lucky`). Expiry `used`.
+    LuckyNextCard {
+        amount: i32,
+    },
+    /// R5865312 (VG #80.5 Mechanic Break mk3): this player has infinite luck for the game (`query::lucky_on`,
+    /// `query::luck_of`, `crit`). Expiry `never`.
+    InfiniteLuck,
 }
 
 /// `{ id; expiry } & (kind union)`: a player modifier (§10.1 `PlayerState.mods`), its kind's fields
@@ -1575,6 +1654,11 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hand_cap: Option<i32>,
+    /// R5865300 (VG #31 VG Flare): this player's hand cards revealed to the opponent, each until it leaves the
+    /// hand (`revealed_hand::forget_revealed`); a card arriving later stays hidden (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub revealed_hand_cards: Option<Vec<String>>,
     /// ME-JADE, R961: this player's public Jade Counter, which only rises (`effects::jade`) (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -1606,6 +1690,14 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub last_float: Option<i32>,
+    /// R5865202: the last turn a hit dealt this hero 1 or more, kept while the game keeps the record (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub hero_damaged_on_turn: Option<i32>,
+    /// R5865203: the health the hero's health auras lend it now (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub hero_health_lent: Option<i32>,
     /// R846 (Meditative #19.1): extra turns owed, taken by restarting their turn as it ends; never 0 stored,
     /// so a game without one hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1685,6 +1777,10 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub once_a_game: Option<Vec<String>>,
+    /// R5865402: this player's Unlucky outcomes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub unlucky: Option<i32>,
 }
 
 /// R1843000: votes to remove a player on turn `turn` (earlier turns count nothing): `ballots`, one card per
@@ -1931,6 +2027,14 @@ pub struct GameState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub radiant_world: Option<bool>,
+    /// R5865202: the game keeps each hit's turn (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub damage_turns: Option<bool>,
+    /// R5865213: attack hits set aside (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub delayed_hits: Option<Vec<DelayedHit>>,
     /// R1956001: each Created card's generator (minter's catalog id, or its own generator;
     /// `generators::record_generator`). Presentation only (CLAUDE.md rule 7): unread by rules, unhashed
     /// (`replay::hash_state`), owner-only (`CardView.createdBy`).
@@ -2426,12 +2530,15 @@ pub fn create_player_state() -> PlayerState {
         recursion: None,
         draws: None,
         hand_cap: None,
+        revealed_hand_cards: None,
         jade: None,
         lost_refresh_through: None,
         mana_crystals: None,
         stolen_mana_crystals: None,
         mana_cap_bonus: None,
         last_float: None,
+        hero_damaged_on_turn: None,
+        hero_health_lent: None,
         extra_turns: None,
         rift_extra_turn: None,
         won_by_effect: None,
@@ -2453,6 +2560,7 @@ pub fn create_player_state() -> PlayerState {
         hero_toxic: None,
         woozy: None,
         once_a_game: None,
+        unlucky: None,
     }
 }
 
@@ -2980,6 +3088,10 @@ pub fn new_instance(state: &mut impl NextId, def_id: &str, owner: PlayerId, zone
         brittle: None,
         durability_spent: None,
         crit_spent: None,
+        damaged_on_turn: None,
+        attack_ramp: None,
+        attack_rider: None,
+        became: None,
         temporary: None,
         enchantments: None,
         berserk: None,
@@ -2996,11 +3108,14 @@ pub fn new_instance(state: &mut impl NextId, def_id: &str, owner: PlayerId, zone
         granted_tags: None,
         grants: None,
         fixed_x: None,
+        stamped: None,
+        tracked_plays: None,
         hidden_nerfs: None,
         shown_to_opponent: None,
         evolved: None,
         enters_evolved: None,
         giga: None,
+        wide: None,
         woozy: None,
         half: None,
         shared_chain: None,
@@ -3008,6 +3123,7 @@ pub fn new_instance(state: &mut impl NextId, def_id: &str, owner: PlayerId, zone
         started_in: None,
         attack_this_turn: None,
         contained: None,
+        heroic: None,
         given_luck_cancelled: None,
     };
     *next_id += 1;
@@ -3137,6 +3253,8 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
         hand_meets: None,
         radiance_lends: None,
         radiant_world: None,
+        damage_turns: None,
+        delayed_hits: None,
         generators: IndexMap::new(),
         makers: IndexMap::new(),
         win_cards: IndexMap::new(),

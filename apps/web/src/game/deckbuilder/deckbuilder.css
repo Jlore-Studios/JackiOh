@@ -465,9 +465,13 @@
   -webkit-user-drag: none;
 }
 
-/* The ghost follows the pointer while the card is in flight: the card's name on the deck's own badge. */
+/* The ghost follows the pointer while the card is in flight: the card's name on the deck's own badge. It is parked at
+   the origin and DeckDrag writes the standalone `translate` per frame (#7595; `left`/`top` cost a layout per write,
+   #7502), which composes with the centering `transform` below. */
 .db-drag-ghost {
   position: fixed;
+  top: 0;
+  left: 0;
   z-index: var(--z-drag);
   max-width: 60vw;
   padding: var(--space-1) var(--space-4);

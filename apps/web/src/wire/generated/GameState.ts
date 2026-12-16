@@ -8,6 +8,7 @@ import type { CardInstance } from "./CardInstance";
 import type { CastMode } from "./CastMode";
 import type { DeclaredAttack } from "./DeclaredAttack";
 import type { DelayedEffect } from "./DelayedEffect";
+import type { DelayedHit } from "./DelayedHit";
 import type { DispatchItem } from "./DispatchItem";
 import type { EchoItem } from "./EchoItem";
 import type { FieldExits } from "./FieldExits";
@@ -232,6 +233,14 @@ radianceLends?: Array<RadianceLend>,
  * settled check (D14).
  */
 radiantWorld?: boolean, 
+/**
+ * R5865202: the game keeps each hit's turn (D14).
+ */
+damageTurns?: boolean, 
+/**
+ * R5865213: attack hits set aside (D14).
+ */
+delayedHits?: Array<DelayedHit>, 
 /**
  * R1956001: each Created card's generator (minter's catalog id, or its own generator;
  * `generators::record_generator`). Presentation only (CLAUDE.md rule 7): unread by rules, unhashed

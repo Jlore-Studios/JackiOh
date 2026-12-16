@@ -734,7 +734,7 @@ fn ingredient_part(
 }
 
 /// Each ingredient's list in turn, as parts (R102, R113). A continuation names its ingredient
-/// (`work::PART_KEY`) and returns to that list alone: one Masochism Mask's "choose one" is that Mask's.
+/// (`work::PART_KEY`) and returns to that list alone: one Anguish Amulet's "choose one" is that Amulet's.
 fn combined_hook(fns: Vec<Option<Hook>>, step: bool) -> Hook {
     let fns = Arc::new(fns);
     hook(move |ctx| {
@@ -1019,6 +1019,7 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 cast_on_draw: flags(|f| f.cast_on_draw),
                 // R5865010.
                 cast_on_discard: flags(|f| f.cast_on_discard),
+                exiles_costing_at_most: numbers(|f| f.exiles_costing_at_most),
                 quickdraw: flags(|f| f.quickdraw),
                 pays_credits: flags(|f| f.pays_credits),
                 infinite_reserves: flags(|f| f.infinite_reserves),
@@ -1159,6 +1160,24 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 endless_evolve: flags(|f| f.endless_evolve),
                 // R5482005: "X can be 0" rides the fusion, which R5262002 makes no X card.
                 x_can_be_zero: flags(|f| f.x_can_be_zero),
+                // Vainglorious E4 (#5865): the lowest cap, the sums, the first rarity list.
+                hit_cap_percent: least_number(defined.iter().map(|f| f.hit_cap_percent)),
+                hero_damage_cut_percent: sum_defined(defined.iter().map(|f| f.hero_damage_cut_percent)),
+                hero_health_aura: sum_defined(defined.iter().map(|f| f.hero_health_aura)),
+                hero_immune_to_spells: flags(|f| f.hero_immune_to_spells),
+                heal_bonus_percent: sum_defined(defined.iter().map(|f| f.heal_bonus_percent)),
+                attackable_only_by: defined.iter().find_map(|f| f.attackable_only_by.clone()),
+                reads_damage_turns: flags(|f| f.reads_damage_turns),
+                chains_enemies: numbers(|f| f.chains_enemies),
+                chains_allies: defined.iter().find_map(|f| f.chains_allies),
+                delays_attack_damage: flags(|f| f.delays_attack_damage),
+                chains_attack_damage: flags(|f| f.chains_attack_damage),
+                first_attack_rider: defined.iter().find_map(|f| f.first_attack_rider.clone()),
+                crits_freeze: flags(|f| f.crits_freeze),
+                affected_by_spell_damage: flags(|f| f.affected_by_spell_damage),
+                stands_wide: flags(|f| f.stands_wide),
+
+                mighty: defined.iter().find_map(|f| f.mighty.clone()),
             })
         }
     }

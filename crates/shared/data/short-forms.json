@@ -645,6 +645,135 @@
       "radiant": {
         "en": "Exile your hand. For the rest of the game: ({mana}) less mana, and at the start of every other turn of yours, add a random Radiant Terminus card. It costs (3)."
       }
+    },
+    "vainglorious-011": {
+      "base": {
+        "en": "End of turn: Heal your unhurt hero and Units {percent}% of their missing Health.\nActivate: Heal all of them {percent}% of it. Extra cooldown."
+      },
+      "radiant": {
+        "en": "End of turn: Heal your unhurt hero and Units {percent}% of their max Health.\nActivate: Heal all of them {percent}% of it. Extra cooldown."
+      }
+    },
+    "vainglorious-023": {
+      "base": {
+        "en": "Animated on your turn, Pierce\nAttacks give +{gain} Attack; the third, Ignores Taunt.\nChoose one: First Strike and Rush; or Equip."
+      },
+      "radiant": {
+        "en": "Animated on your turn, Pierce\nAttacks give +{gain} Attack; the third, Ignores Taunt.\nChoose one: First Strike, Rush and Frenzy; or Equip."
+      }
+    },
+    "vainglorious-038": {
+      "base": {
+        "en": "Heroic: Reizan, Shingetsu, Tsukuyomi or Unguarded.\nMighty once you've been Unlucky {unlucky|time|times} in hand."
+      },
+      "radiant": {
+        "en": "Heroic: Reizan, Shingetsu, Tsukuyomi or Unguarded.\nMighty once you've been Unlucky {unlucky|time|times} in hand."
+      }
+    },
+    "vainglorious-044": {
+      "base": {
+        "en": "Heroic: Captain of the Guard, Merciless Pursuit, Stormguard or Blast Tremor.\nMighty: Tribute {tribute}.\nWhen this attacks, Freeze and Vanilla its target."
+      },
+      "radiant": {
+        "en": "Heroic: Captain of the Guard, Merciless Pursuit, Stormguard or Blast Tremor.\nMighty: Tribute {tribute}.\nWhen this attacks, Freeze and Vanilla its target."
+      }
+    },
+    "vainglorious-054": {
+      "base": {
+        "en": "Heroic: Melodious Tune, Harmony, Discord or Power Ballad.\nMighty: Discard your hand.\nCry: Immune for a turn. Add {notes} random Notes."
+      },
+      "radiant": {
+        "en": "Heroic: Melodious Tune, Harmony, Discord or Power Ballad.\nMighty: Discard your hand.\nCry: Immune for a turn. Add four Notes that cost (0)."
+      }
+    },
+    "vainglorious-061": {
+      "base": {
+        "en": "Armor 2\nAura: Chain enemy Units to share damage. Chain yours to split it, rounded down."
+      },
+      "radiant": {
+        "en": "Armor 4\nAura: Chain enemy Units to share damage twice. Chain yours to split it, Armored first."
+      }
+    },
+    "vainglorious-069": {
+      "base": {
+        "en": "Heroic: Devastation Flail, Wolf's Maw, Overwhelm or Iron Mandate.\nMighty once you play a card holding M, O, U, S and E."
+      },
+      "radiant": {
+        "en": "Heroic: Devastation Flail, Wolf's Maw, Overwhelm or Iron Mandate.\nMighty once either player plays a card holding M, O, U, S and E."
+      }
+    },
+    "vainglorious-072": {
+      "base": {
+        "en": "Rush, Ranged, Crit 25\nAttacks {attacks|time|times} a turn; Crits Freeze.\nEmbiggened (+1): Durability 1, \"Activate: Burn {burn} a weak enemy.\""
+      },
+      "radiant": {
+        "en": "Rush, Ranged, Crit 25\nAttacks {attacks|time|times} a turn; Crits Freeze.\nEmbiggened (+1): Durability 1, \"Activate: Burn {burn} a weak enemy.\""
+      }
+    },
+    "vainglorious-075": {
+      "base": {
+        "en": "Deal {damage} damage, then a fixed random extra: Freeze; Burn {burn}; Toxic {toxic}; +{extra} Lifesteal damage; Nerf; or Allure."
+      }
+    },
+    "vainglorious-080-3": {
+      "base": {
+        "en": "One fixed at random: a Unit Ignores Taunt; Discover from exile, Radiant; +{armor} lasting Armor; or a rare card to your hand."
+      },
+      "radiant": {
+        "en": "Choose one: a Unit Ignores Taunt; Discover from exile, Radiant; +{armor} lasting Armor; or a rare card to your hand."
+      }
+    },
+    "vainglorious-080-4": {
+      "base": {
+        "en": "One fixed at random: a Unit becomes an Animated Field Spell; a Unit doubles each turn; a Unit gains Immune to Spells, Indestructible and Evasive; or {credits} Credits."
+      },
+      "radiant": {
+        "en": "Choose one: a Unit becomes an Animated Field Spell; a Unit doubles each turn; a Unit gains Immune to Spells, Indestructible and Evasive; or {credits} Credits."
+      }
+    },
+    "vainglorious-080-5": {
+      "base": {
+        "en": "One fixed at random: State of the Game and The Rock; API Key Fishing, Dice of Doom and infinite luck; a Fusatron-3000 and its Cry; or the strongest Units."
+      },
+      "radiant": {
+        "en": "Choose one: State of the Game and The Rock; API Key Fishing, Dice of Doom and infinite luck; a Fusatron-3000 and its Cry; or the strongest Units."
+      }
+    },
+    "vainglorious-081": {
+      "radiant": {
+        "en": "Choose a Radiant Mimicked Frost Lich, Shadowreaper, The Hollow or Bloodreaver to add to your hand."
+      }
+    },
+    "vainglorious-081-1": {
+      "radiant": {
+        "en": "Indestructible, Immutable\nCry: Summon a Radiant Mimicked Elemental.\nActivate: Deal {damage} damage with Pierce; a kill summons another."
+      }
+    },
+    "vainglorious-081-3": {
+      "radiant": {
+        "en": "Indestructible, Immutable\nCry: Destroy enemy Units with 5+ Attack.\nActivate: Deal {damage} damage with Pierce. Refreshes as you play."
+      }
+    },
+    "vainglorious-081-4": {
+      "base": {
+        "en": "Indestructible, Immutable\nCry: Your hero is immune to damage until your turn.\nActivate: Play a copy of your last Spell or Unit for ({discount}) less."
+      },
+      "radiant": {
+        "en": "Indestructible, Immutable\nCry: Your hero is immune to damage until your turn.\nActivate: Play a copy of your last Spell or Unit for free."
+      }
+    },
+    "vainglorious-081-5": {
+      "radiant": {
+        "en": "Indestructible, Immutable\nCry: Fill your zones with your strongest dead Units, +{buff}/+{buff}.\nActivate: Deal {damage} damage. Lifesteal."
+      }
+    },
+    "vainglorious-082": {
+      "base": {
+        "en": "Tradable\nEnd the turn: {ban}% you lose, {nothing}% nothing, {immune}% your hero is immune for two turns.\nEmbiggened (+3): Lucky 3."
+      },
+      "radiant": {
+        "en": "Tradable\nAbuse the glitch: {ban}% you lose, {nothing}% nothing, {immune}% your hero is immune for two turns.\nEmbiggened (+3): Lucky 3."
+      }
     }
   },
   "long": [
@@ -680,6 +809,16 @@
     "felinorsvshumans-112 base",
     "felinorsvshumans-112 radiant",
     "stinkyscapeplusplus-042 base",
-    "stinkyscapeplusplus-042 radiant"
+    "stinkyscapeplusplus-042 radiant",
+    "vainglorious-038 base",
+    "vainglorious-038 radiant",
+    "vainglorious-044 base",
+    "vainglorious-044 radiant",
+    "vainglorious-054 base",
+    "vainglorious-054 radiant",
+    "vainglorious-069 base",
+    "vainglorious-069 radiant",
+    "vainglorious-080-5 base",
+    "vainglorious-080-5 radiant"
   ]
 }

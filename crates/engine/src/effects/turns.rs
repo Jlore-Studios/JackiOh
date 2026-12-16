@@ -72,3 +72,12 @@ pub fn take_extra_turn(args: TakeExtraTurnArgs) -> Effect {
         });
     })
 }
+
+/// R5865313 (VG #38 Miho's Unguarded): every effect the controller set to happen in a future turn happens a
+/// turn sooner (`hasten::hasten_future_effects`): one due next turn happens now.
+pub fn bring_effects_forward() -> Effect {
+    Effect::new("bringEffectsForward", move |ctx| {
+        let player = ctx.controller;
+        crate::hasten::hasten_future_effects(&mut ctx.sink, player);
+    })
+}

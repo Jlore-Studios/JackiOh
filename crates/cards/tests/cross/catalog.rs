@@ -141,7 +141,7 @@ const CORE: &[SpecRow] = &[
     row("62", "Friend of Felinors", c(1), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
     row("63", "Plastic Surgery", c(1), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
     row("64", "Gifted Program", c(2), T::FieldSpell, &[], R::Rare, NO_STATS, NO_STATS),
-    row("65", "Masochism Mask", c(1), T::FieldSpell, &[G::Quickdraw], R::Epic, NO_STATS, NO_STATS),
+    row("65", "Anguish Amulet", c(1), T::FieldSpell, &[G::Quickdraw], R::Epic, NO_STATS, NO_STATS),
     row("65.1", "Spikey Pillow", c(1), T::Unit, &[G::Token], R::Token, st(0, 2), st(0, 4)),
     row("66", "The Rock", c(4), T::Unit, &[G::Human], R::Common, st(10, 10), st(20, 20)),
     row("67", "Zoomerbin Oomen", c(1), T::Unit, &[G::Human], R::Rare, st(1, 2), st(2, 4)),
@@ -1317,7 +1317,7 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
     row("6", "Wines McCheese", c(2), T::Unit, &[G::Human], R::Epic, st(4, 5), st(8, 10)),
     row("6.1", "Fine Fermented Grape", c(1), T::Spell, &[G::Fruit, G::Token], R::Token, NO_STATS, NO_STATS),
     row("6.2", "Stinky Cheese", c(1), T::FieldSpell, &[G::Token], R::Token, NO_STATS, NO_STATS),
-    row("7", "Churnwalker", c(4), T::Unit, &[], R::Legendary, st(3, 15), st(6, 30)),
+    row("7", "Blood Bonder", c(4), T::Unit, &[G::Human], R::Legendary, st(3, 15), st(6, 30)),
     row("8", "Drone Assembler mk3", c(2), T::Unit, &[G::Weapon], R::Rare, st(0, 2), st(0, 4)),
     row("9", "Drone Assembler mk4", c(3), T::Unit, &[G::Weapon], R::Epic, st(0, 3), st(0, 6)),
     row("10", "Drone Assembler mk5", c(4), T::Unit, &[G::Weapon], R::Legendary, st(0, 4), st(0, 8)),
@@ -3379,6 +3379,295 @@ const STINKYSCAPE_PLUS_PLUS: &[SpecRow] = &[
     ),
 ];
 
+/// R5865100: the Vainglorious set (`docs/vainglorious-set.md` VG1, §8.16), held while tracker #5865 builds
+/// it; #4 and #4.2 to #4.5 wait for the designer's text, their stats a stand-in until VG4 settles them.
+const VAINGLORIOUS: &[SpecRow] = &[
+    row("1", "Cataclysm Black", c(2), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
+    row("2", "Evil Engine", c(2), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
+    row("3", "3-Mans Truther", c(3), T::Unit, &[], R::Common, st(9, 9), st(18, 18)),
+    row("4", "Mobile Losers", c(3), T::Spell, &[G::Cn], R::Legendary, NO_STATS, NO_STATS), // held: waits on #4.2 to #4.5 (VG4)
+    row("4.1", "Top Mobile Loser", c(1), T::Unit, &[G::Cn, G::Token], R::Token, st(1, 1), st(2, 2)),
+    row("4.2", "Jungle Mobile Loser", c(1), T::Unit, &[G::Cn, G::Token], R::Token, st(1, 1), st(2, 2)), // held: the designer's text is TBD (VG4)
+    row("4.3", "Mid Mobile Loser", c(1), T::Unit, &[G::Cn, G::Token], R::Token, st(1, 1), st(2, 2)), // held: the designer's text is TBD (VG4)
+    row("4.4", "Support Mobile Loser", c(1), T::Unit, &[G::Cn, G::Token], R::Token, st(1, 1), st(2, 2)), // held: the designer's text is TBD (VG4)
+    row("4.5", "Bot Mobile Loser", c(1), T::Unit, &[G::Cn, G::Token], R::Token, st(1, 1), st(2, 2)), // held: the designer's text is TBD (VG4)
+    row("5", "Oakheart", c(1), T::FieldSpell, &[G::Item, G::DefenseItem], R::Common, NO_STATS, NO_STATS),
+    row("6", "Reflex Block", c(1), T::Trap, &[G::Item, G::DefenseItem], R::Common, NO_STATS, NO_STATS),
+    row("7", "Metal Jacket", c(3), T::FieldSpell, &[G::Item, G::DefenseItem], R::Rare, NO_STATS, NO_STATS),
+    row("8", "Aegis", c(4), T::FieldSpell, &[G::Item, G::DefenseItem], R::Epic, NO_STATS, NO_STATS),
+    row("9", "Slumbering Husk", c(3), T::FieldSpell, &[G::Item, G::DefenseItem], R::Rare, NO_STATS, NO_STATS),
+    row("10", "Lifespring", c(2), T::FieldSpell, &[G::Item, G::DefenseItem], R::Rare, NO_STATS, NO_STATS),
+    row(
+        "11",
+        "Fountain of Renewal",
+        c(4),
+        T::FieldSpell,
+        &[G::Item, G::DefenseItem],
+        R::Epic,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row("12", "Atlas Pauldron", c(2), T::FieldSpell, &[G::Item, G::DefenseItem], R::Rare, NO_STATS, NO_STATS),
+    row("13", "Ishtar", c(3), T::Unit, &[], R::Epic, st(4, 4), st(8, 8)),
+    row("13.1", "Living Blade", c(1), T::Unit, &[G::Token], R::Token, st(1, 1), st(2, 2)),
+    row(
+        "14",
+        "Teleport Beans",
+        c(2),
+        T::Spell,
+        &[G::Item, G::UtilityItem, G::JellyBean],
+        R::Rare,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row("15", "Sprint Boots", c(0), T::FieldSpell, &[G::Item, G::UtilityItem], R::Common, NO_STATS, NO_STATS),
+    row("16", "Lance", c(3), T::Unit, &[G::Human], R::Epic, st(9, 7), st(18, 14)),
+    row("17", "Krul", c(2), T::Unit, &[], R::Epic, st(1, 10), st(2, 20)),
+    row("18", "Celeste", c(1), T::Unit, &[G::Human], R::Legendary, st(1, 4), st(2, 8)),
+    row("18.1", "Fallen Star", c(1), T::Unit, &[G::Token], R::Token, st(0, 2), st(0, 4)),
+    row("19", "Minion's Foot", c(0), T::FieldSpell, &[G::Item, G::PowerItem], R::Common, NO_STATS, NO_STATS),
+    row(
+        "20",
+        "Book of Eulogies",
+        c(1),
+        T::FieldSpell,
+        &[G::Item, G::PowerItem],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row("21", "Blazing Salvo", c(2), T::FieldSpell, &[G::Item, G::PowerItem], R::Rare, NO_STATS, NO_STATS),
+    row("22", "Sorrow Blade", c(4), T::FieldSpell, &[G::Item, G::PowerItem], R::Epic, st(9, 3), st(18, 6)),
+    row("23", "Bonesaw", c(4), T::FieldSpell, &[G::Item, G::PowerItem], R::Epic, st(3, 6), st(6, 12)),
+    row("24", "Breaking Point", c(3), T::FieldSpell, &[G::Item, G::PowerItem], R::Rare, NO_STATS, NO_STATS),
+    row("25", "Tornado Trigger", c(4), T::FieldSpell, &[G::Item, G::PowerItem], R::Rare, NO_STATS, NO_STATS),
+    row("26", "Tyrant's Monocle", c(3), T::FieldSpell, &[G::Item, G::PowerItem], R::Rare, NO_STATS, NO_STATS),
+    row("27", "Lucky Strike", c(1), T::FieldSpell, &[G::Item, G::PowerItem], R::Common, NO_STATS, NO_STATS),
+    row("28", "Tension Bow", c(3), T::FieldSpell, &[G::Item, G::PowerItem], R::Rare, NO_STATS, NO_STATS),
+    row("29", "Serpent Mask", c(2), T::FieldSpell, &[G::Item, G::PowerItem], R::Rare, NO_STATS, NO_STATS),
+    row("30", "Thieves Gloves", c(3), T::FieldSpell, &[G::Item, G::UtilityItem], R::Rare, NO_STATS, NO_STATS),
+    row("31", "VG Flare", c(1), T::Spell, &[G::Item, G::ConsumableItem], R::Common, NO_STATS, NO_STATS),
+    row("32", "Halcyon Potion", c(1), T::Spell, &[G::Item, G::ConsumableItem], R::Common, NO_STATS, NO_STATS),
+    row("33", "Glaive", c(4), T::Unit, &[G::Felinor], R::Epic, st(5, 11), st(10, 22)),
+    row("34", "Taka", c(2), T::Unit, &[], R::Rare, st(3, 2), st(6, 4)),
+    row("35", "Grumpjaw", c(4), T::Unit, &[], R::Legendary, st(3, 10), st(6, 20)),
+    row("36", "Tanyay", c(3), T::Unit, &[G::Human, G::Acclaimed], R::Legendary, st(2, 2), st(4, 4)),
+    row("37", "Ardan", c(3), T::Unit, &[G::Human], R::Epic, st(4, 8), st(8, 16)),
+    row("38", "Miho", c(4), T::Unit, &[G::Heroic, G::Acclaimed], R::Mythic, st(6, 6), st(12, 12)),
+    row("39", "Coldlight Joracle", c(2), T::Unit, &[], R::Rare, st(2, 2), st(4, 4)),
+    row("40", "Alpha", c(2), T::Unit, &[], R::Legendary, st(6, 3), st(12, 6)),
+    row("41", "Flare Gun", c(3), T::FieldSpell, &[G::Item, G::UtilityItem], R::Rare, NO_STATS, NO_STATS),
+    row("42", "Storm Crown", c(4), T::FieldSpell, &[G::Item, G::UtilityItem], R::Rare, NO_STATS, NO_STATS),
+    row("43", "Shiversteel", c(3), T::FieldSpell, &[G::Item, G::UtilityItem], R::Rare, NO_STATS, NO_STATS),
+    row("44", "Catherine", c(4), T::Unit, &[G::Heroic], R::Legendary, st(2, 12), st(4, 24)),
+    row("45", "Twilight Drake", c(2), T::Unit, &[], R::Rare, st(4, 1), st(8, 2)),
+    row("46", "Midnight Drake", c(2), T::Unit, &[], R::Rare, st(1, 4), st(2, 8)),
+    row("47", "Sunrise Drake", c(2), T::Unit, &[], R::Rare, st(4, 1), st(8, 2)),
+    row("48", "Midday Drake", c(2), T::Unit, &[], R::Rare, st(4, 1), st(8, 2)),
+    row("49", "Drake Breeder", c(2), T::Unit, &[G::Human], R::Rare, st(4, 4), st(8, 8)),
+    row("50", "Conjure Drakes", c(1), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
+    row("51", "GIGA Drake", c(4), T::Unit, &[], R::Rare, st(4, 4), st(8, 8)),
+    row("52", "Koshka", c(1), T::Unit, &[G::Felinor], R::Epic, st(3, 1), st(6, 2)),
+    row("53", "Crystal Bit", c(1), T::FieldSpell, &[G::Item, G::CrystalItem], R::Common, NO_STATS, NO_STATS),
+    row("54", "Viola", c(4), T::Unit, &[G::Human, G::Heroic], R::Legendary, st(2, 6), st(4, 12)),
+    row("54.1", "Harmony Note", c(1), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("54.2", "Discord Note", c(1), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("55", "Shatterglass", c(4), T::FieldSpell, &[G::Item, G::CrystalItem], R::Epic, NO_STATS, NO_STATS),
+    row(
+        "56",
+        "Healing Flask",
+        c(2),
+        T::FieldSpell,
+        &[G::Item, G::ConsumableItem],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row("57", "Eclipse Prism", c(2), T::FieldSpell, &[G::Item, G::CrystalItem], R::Rare, NO_STATS, NO_STATS),
+    row("58", "Heavy Prism", c(3), T::FieldSpell, &[G::Item, G::CrystalItem], R::Rare, NO_STATS, NO_STATS),
+    row("59", "Frostburn", c(3), T::FieldSpell, &[G::Item, G::CrystalItem], R::Epic, NO_STATS, NO_STATS),
+    row("60", "Broken Myth", c(4), T::FieldSpell, &[G::Item, G::CrystalItem], R::Epic, NO_STATS, NO_STATS),
+    row("61", "Churnwalker", c(4), T::Unit, &[], R::Legendary, st(2, 12), st(4, 24)),
+    row(
+        "62",
+        "Alternating Current",
+        c(2),
+        T::FieldSpell,
+        &[G::Item, G::CrystalItem],
+        R::Epic,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row("62.1", "Second Jolt", X, T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("63", "Kestrel", c(2), T::Unit, &[], R::Epic, st(5, 2), st(10, 4)),
+    row("64", "Void Battery", c(2), T::FieldSpell, &[G::Item, G::CrystalItem], R::Common, NO_STATS, NO_STATS),
+    row("65", "Clockwork", c(4), T::FieldSpell, &[G::Item, G::CrystalItem], R::Epic, NO_STATS, NO_STATS),
+    row("66", "Baron", c(1), T::Unit, &[G::Human], R::Rare, st(5, 2), st(10, 4)),
+    row("67", "Vox", c(2), T::Unit, &[G::Human], R::Rare, st(2, 7), st(4, 14)),
+    row("68", "Angry Alex", c(1), T::Unit, &[G::Human], R::Common, st(4, 1), st(8, 2)),
+    row("69", "Yates", c(4), T::Unit, &[G::Heroic, G::Acclaimed], R::Mythic, st(7, 7), st(14, 14)),
+    row("70", "Windmill", c(2), T::FieldSpell, &[], R::Common, NO_STATS, NO_STATS),
+    row("71", "Mr. Wide", c(2), T::Unit, &[G::Human], R::Common, st(5, 11), st(15, 33)),
+    row("72", "Ringo", emb(3, 4), T::Unit, &[G::Human], R::Common, st(1, 8), st(2, 16)),
+    row("73", "Baptiste", c(2), T::Unit, &[G::Human], R::Common, st(2, 6), st(4, 12)),
+    row("74", "Unstable Potion", c(1), T::Spell, &[G::Potion], R::Common, NO_STATS, NO_STATS),
+    row("75", "Stable Potion", c(1), T::Spell, &[G::Potion], R::Common, NO_STATS, NO_STATS),
+    row("76", "Potion Launcher", c(3), T::Unit, &[], R::Epic, st(0, 3), st(0, 6)),
+    row("77", "Potion of Madness", c(1), T::Spell, &[G::Potion], R::Common, NO_STATS, NO_STATS),
+    row("78", "Otherworldly Potions", c(2), T::Spell, &[G::Otherworldly], R::Epic, NO_STATS, NO_STATS),
+    row(
+        "78.1",
+        "Blastcrystal Potion",
+        c(1),
+        T::Spell,
+        &[G::OtherOrigins, G::Token],
+        R::Token,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "78.2",
+        "Volcanic Potion",
+        c(0),
+        T::Spell,
+        &[G::OtherOrigins, G::Token],
+        R::Token,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "78.3",
+        "Greater Healing Potion",
+        c(1),
+        T::Spell,
+        &[G::OtherOrigins, G::Token],
+        R::Token,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row("79", "Arch Astrologist", c(1), T::Unit, &[G::Human, G::Catalyst], R::Epic, st(3, 2), st(6, 4)),
+    row(
+        "79.1",
+        "Arch Astrologist Prime",
+        emb(1, 4),
+        T::Unit,
+        &[G::Human, G::Prime, G::Token],
+        R::Token,
+        st(5, 5),
+        st(10, 10),
+    ),
+    row(
+        "80",
+        "Yile, Mechanical Anomaly",
+        c(2),
+        T::Unit,
+        &[G::Human, G::Acclaimed, G::Catalyst],
+        R::Mythic,
+        st(2, 6),
+        st(4, 12),
+    ),
+    row(
+        "80.1",
+        "Yile, Mechanical Anomaly Prime",
+        c(2),
+        T::Unit,
+        &[G::Human, G::Acclaimed, G::Prime, G::Token],
+        R::Token,
+        st(4, 12),
+        st(8, 24),
+    ),
+    row(
+        "80.2",
+        "Yile, Mechanical Anomaly Prime Prime",
+        c(2),
+        T::Unit,
+        &[G::Human, G::Acclaimed, G::Prime, G::Token],
+        R::Token,
+        st(8, 24),
+        st(16, 48),
+    ),
+    row("80.3", "Mechanic Break mk1", c(0), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("80.4", "Mechanic Break mk2", c(2), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("80.5", "Mechanic Break mk3", c(4), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("80.6", "Fusatron-3000", c(10), T::Unit, &[G::Token], R::Token, st(4, 12), st(8, 24)),
+    row("81", "The Mimicked Otherworld", c(2), T::Spell, &[G::Otherworldly], R::Mythic, NO_STATS, NO_STATS),
+    row(
+        "81.1",
+        "Mimicked Frost Lich",
+        c(3),
+        T::FieldSpell,
+        &[G::OtherOrigins, G::Token],
+        R::Token,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "81.2",
+        "Mimicked Elemental",
+        c(1),
+        T::Unit,
+        &[G::OtherOrigins, G::Token],
+        R::Token,
+        st(3, 6),
+        st(6, 12),
+    ),
+    row(
+        "81.3",
+        "Mimicked Shadowreaper",
+        c(3),
+        T::FieldSpell,
+        &[G::OtherOrigins, G::Token],
+        R::Token,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "81.4",
+        "Mimicked The Hollow",
+        c(3),
+        T::FieldSpell,
+        &[G::OtherOrigins, G::Token],
+        R::Token,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "81.5",
+        "Mimicked Bloodreaver",
+        c(3),
+        T::FieldSpell,
+        &[G::OtherOrigins, G::Token],
+        R::Token,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row("82", "DC Glitch", emb(1, 4), T::Spell, &[], R::Legendary, NO_STATS, NO_STATS),
+    row("83", "Make-a-Wish Felinor", c(1), T::Unit, &[G::Felinor], R::Common, st(1, 1), st(2, 2)),
+    row("84", "SAW", c(3), T::Unit, &[G::Human], R::Rare, st(7, 9), st(14, 18)),
+    row("85", "TmackTrogg", c(1), T::Unit, &[], R::Common, st(2, 4), st(4, 8)),
+    row("86", "TmackTroggasaur", c(2), T::Unit, &[], R::Rare, st(4, 8), st(8, 16)),
+    row("87", "Big Grab Bag", c(1), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
+    row("87.1", "Reforger", c(0), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("88", "Small Grab Bag", c(0), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
+    row("89", "Eternal Forge", c(1), T::FieldSpell, &[], R::Common, NO_STATS, NO_STATS),
+    row("90", "Armed and Dangerous", c(0), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
+    row("91", "Coronation", c(1), T::Spell, &[G::Quickdraw], R::Mythic, NO_STATS, NO_STATS),
+    row("91.1", "Black Cat Charm", c(1), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("91.2", "Muster the Flock", c(2), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("91.3", "Encore", c(0), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("91.4", "Mousetrap", c(1), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row(
+        "92",
+        "Capacitor Plate",
+        c(2),
+        T::FieldSpell,
+        &[G::Item, G::DefenseItem],
+        R::Rare,
+        NO_STATS,
+        NO_STATS,
+    ),
+];
+
 const FIXTURES: &[(SetName, &[SpecRow])] = &[
     (SetName::Core, CORE),
     (SetName::Classic, CLASSIC),
@@ -3391,10 +3680,11 @@ const FIXTURES: &[(SetName, &[SpecRow])] = &[
     (SetName::InfiniteAssault, INFINITE_ASSAULT),
     (SetName::FelinorsVsHumans, FELINORS_VS_HUMANS),
     (SetName::StinkyscapePlusPlus, STINKYSCAPE_PLUS_PLUS),
+    (SetName::Vainglorious, VAINGLORIOUS),
 ];
 
 /// The only tags an entry may carry: BUILD M4-T1's and B2.4's plus those added since (R1837000, R1857000,
-/// R3535002, R4577001, R5235002, R5382000, R5680001).
+/// R3535002, R4577001, R5235002, R5382000, R5680001, R5865100).
 const ALLOWED_TAGS: &[&str] = &[
     "Human",
     "Felinor",
@@ -3449,6 +3739,13 @@ const ALLOWED_TAGS: &[&str] = &[
     "Golem",
     "Losecon",
     "Miner",
+    "Item",
+    "Defense-Item",
+    "Power-Item",
+    "Crystal-Item",
+    "Utility-Item",
+    "Consumable-Item",
+    "Heroic",
     "Token",
 ];
 
@@ -3871,6 +4168,18 @@ mod r5680000_every_stinkyscape_plus_plus_entry_equals_its_fixture_row {
         assert_eq!(set.len(), census.card_count() + census.token_count());
         assert_eq!(STINKYSCAPE_PLUS_PLUS.len(), set.len());
         assert!(set_ships(SetName::StinkyscapePlusPlus));
+    }
+}
+
+mod r5865100_every_vainglorious_entry_equals_its_fixture_row {
+    use super::*;
+
+    /// R5865100: every entry the foundation wrote equals its row; the rows of cards not yet written wait.
+    #[test]
+    fn r5865100_every_vainglorious_entry_equals_its_fixture_row_while_the_set_is_held() {
+        assert_eq!(fixture_report(SetName::Vainglorious), "");
+        assert!(!set_ships(SetName::Vainglorious));
+        assert_eq!(VAINGLORIOUS.len(), set_size("Vainglorious"));
     }
 }
 
@@ -4340,7 +4649,7 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
         }
         assert_eq!(printed, expected);
         // §7 prints a designer rarity on tokens of Meditative (keyed apart: their indices repeat Classic+ ones),
-        // S (R1857000), TG #39.1 (R2194000), S+ (R3535000), FvH (R5235000), S++: every printed rarity is a token's.
+        // S (R1857000), TG #39.1 (R2194000), S+ (R3535000), FvH (R5235000), S++, VG (R5865100): every printed rarity is a token's.
         assert!(entries().into_iter().filter(|entry| entry.printed_rarity.is_some()).all(
             |entry| entry.token
                 && (entry.set == SetName::ClassicPlus
@@ -4350,7 +4659,8 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
                     || entry.set == SetName::TrainingGrounds
                     || entry.set == SetName::StinkyscapePlus
                     || entry.set == SetName::FelinorsVsHumans
-                    || entry.set == SetName::StinkyscapePlusPlus)
+                    || entry.set == SetName::StinkyscapePlusPlus
+                    || entry.set == SetName::Vainglorious)
         ));
     }
 
@@ -4559,9 +4869,10 @@ fn words(n: usize) -> String {
 mod sections_one_and_seven_token_totals_match_the_census {
     use super::*;
 
-    /// The sets §1 counts: all but Infinite Assault, which it leaves out (R4577000).
+    /// The sets §1 counts: all but Infinite Assault, which it leaves out (R4577000), and a set still held
+    /// (R1420, R5865100).
     fn counted() -> Vec<&'static SetCensus> {
-        CENSUS.iter().filter(|set| set.set != "Infinite Assault").collect()
+        CENSUS.iter().filter(|set| set.set != "Infinite Assault" && ships(set.set)).collect()
     }
 
     #[test]
@@ -4888,7 +5199,9 @@ mod the_catalyst_prime_and_acclaimed_tags_spec_5_7_8_6_8_7_patch_v0_2_y {
                 // S #147.
                 landed(&["stinkyscape-147"]),
                 // R3535000: S+ #4 Profe Yates, whose Death shuffles in its #4.1 Prime (R4440004).
-                landed(&["stinkyscapeplus-004"])
+                landed(&["stinkyscapeplus-004"]),
+                // R5865100: VG #79 and #80.
+                landed(&["vainglorious-079", "vainglorious-080"])
             ]
             .concat()
         );
@@ -4907,7 +5220,9 @@ mod the_catalyst_prime_and_acclaimed_tags_spec_5_7_8_6_8_7_patch_v0_2_y {
                 // S #147.1.
                 landed(&["stinkyscape-147-1"]),
                 // S+ #4.1.
-                landed(&["stinkyscapeplus-004-1"])
+                landed(&["stinkyscapeplus-004-1"]),
+                // R5865100: VG #79.1, #80.1 and #80.1's own Prime, #80.2.
+                landed(&["vainglorious-079-1", "vainglorious-080-1", "vainglorious-080-2"])
             ]
             .concat()
         );
@@ -4923,12 +5238,17 @@ mod the_catalyst_prime_and_acclaimed_tags_spec_5_7_8_6_8_7_patch_v0_2_y {
         assert_eq!(named, tagged(Tag::Prime), "entries named <card> Prime");
         for id in tagged(Tag::Prime) {
             let prime = CATALOG.get(id.as_str());
-            let catalyst = CATALOG.get(id.strip_suffix("-1").unwrap_or(id.as_str()));
+            // R5865100: VG #80.2 is #80.1's Prime, a Prime of the Catalyst VG #80's Prime.
+            let catalyst = CATALOG.get(match id.as_str() {
+                "vainglorious-080-2" => "vainglorious-080",
+                _ => id.strip_suffix("-1").unwrap_or(id.as_str()),
+            });
             assert_eq!(prime.map(|entry| entry.token), Some(true), "{id}");
             assert!(catalyst.is_some_and(|entry| entry.tags.contains(&Tag::Catalyst)), "{id}");
             // The designer named M #91.1 Windfurious Prime, not "Windfast Prime".
             if let Some(name) = match id.as_str() {
                 "meditative-091-1" => Some("Windfurious Prime"),
+                "vainglorious-080-2" => Some("Yile, Mechanical Anomaly Prime Prime"),
                 _ => None,
             } {
                 assert_eq!(prime.map(|entry| entry.name.clone()), Some(name.to_string()), "{id}");
@@ -4981,6 +5301,15 @@ mod the_catalyst_prime_and_acclaimed_tags_spec_5_7_8_6_8_7_patch_v0_2_y {
                     "stinkyscapeplus-004-1",
                     "stinkyscapeplus-005",
                     "stinkyscapeplus-061"
+                ]),
+                // VG's #36, #38, #69, #80, #80.1, #80.2, as the designer's v5 prints them (R5865100).
+                landed(&[
+                    "vainglorious-036",
+                    "vainglorious-038",
+                    "vainglorious-069",
+                    "vainglorious-080",
+                    "vainglorious-080-1",
+                    "vainglorious-080-2"
                 ])
             ]
             .concat()
@@ -5050,7 +5379,9 @@ mod the_tags_issue_1837_moves_r1837000 {
                 strings(&["classicplus-032"]),
                 // FvH's #57, #72.
                 landed(&["felinorsvshumans-057", "felinorsvshumans-072"]),
-                landed(&["stinkyscape-010", "stinkyscape-011", "stinkyscape-012"])
+                landed(&["stinkyscape-010", "stinkyscape-011", "stinkyscape-012"]),
+                // R5865100: VG #78 and #81.
+                landed(&["vainglorious-078", "vainglorious-081"])
             ]
             .concat()
         );
@@ -5080,6 +5411,17 @@ mod the_tags_issue_1837_moves_r1837000 {
                     "stinkyscape-012-1",
                     "stinkyscape-012-2",
                     "stinkyscape-012-3",
+                ]),
+                // R5865100: VG #78's three and #81's five, #81.2 from #81.1.
+                landed(&[
+                    "vainglorious-078-1",
+                    "vainglorious-078-2",
+                    "vainglorious-078-3",
+                    "vainglorious-081-1",
+                    "vainglorious-081-2",
+                    "vainglorious-081-3",
+                    "vainglorious-081-4",
+                    "vainglorious-081-5",
                 ])
             ]
             .concat()
@@ -5092,15 +5434,21 @@ mod the_tags_issue_1837_moves_r1837000 {
                 landed(&["stinkyscapeplus-069"]),
                 landed(&["stinkyscapeplusplus-025"]),
                 landed(&["traininggrounds-027", "traininggrounds-050"]),
+                landed(&["vainglorious-014"]),
             ]
             .concat()
         );
         // A Jelly Bean is a card named one; each Other-Origins card is a token an Otherworldly card adds, its
         // maker named: Otherworldly Removal's three and each of S #10 to #12's three (maker: the card whose
-        // number the token's carries). S++ #25, Jelly Bean Crumb, carries the tag under another name.
+        // number the token's carries). S++ #25, Jelly Bean Crumb, and VG #14, Teleport Beans (R5865100), carry
+        // the tag under another name.
         let mut beans: Vec<String> = entries()
             .into_iter()
-            .filter(|entry| entry.name.ends_with("Jelly Bean") || entry.id == "stinkyscapeplusplus-025")
+            .filter(|entry| {
+                entry.name.ends_with("Jelly Bean")
+                    || entry.id == "stinkyscapeplusplus-025"
+                    || entry.id == "vainglorious-014"
+            })
             .map(|entry| entry.id.clone())
             .collect();
         beans.sort();
@@ -5112,6 +5460,9 @@ mod the_tags_issue_1837_moves_r1837000 {
             // R5235000: #57.4 to #57.6 come from #57.3 Felinor Companion, so it names them, and #57 names it.
             let maker_id = if FELINOR_COMPANION_SUMMONS.contains(&id.as_str()) {
                 FELINOR_COMPANION.to_string()
+            } else if id == "vainglorious-081-2" {
+                // R5865100: VG #81.2 Mimicked Elemental comes from #81.1 Mimicked Frost Lich.
+                "vainglorious-081-1".to_string()
             } else {
                 number_of(&id)
             };

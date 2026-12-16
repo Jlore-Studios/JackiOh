@@ -292,6 +292,28 @@ pub const CENSUS: &[SetCensus] = &[
             ("Mythic", 1),
         ],
     },
+    // R1420, R5865100: the Vainglorious set (docs/vainglorious-set.md VG1, §8.16), held while tracker #5865
+    // builds it: 92 cards (#92 Capacitor Plate, the list's second #12) and 30 tokens (#87.1 Reforger, the
+    // list's `#Token`), after Stinkyscape++; #4 and #4.2 to #4.5 wait for the designer's text.
+    SetCensus {
+        set: "Vainglorious",
+        segment: "vainglorious",
+        cards: 92,
+        shared_cards: &[],
+        card_defined_tokens: &[
+            "4.1", "4.2", "4.3", "4.4", "4.5", "13.1", "18.1", "54.1", "54.2", "62.1", "78.1", "78.2",
+            "78.3", "79.1", "80.1", "80.2", "80.3", "80.4", "80.5", "80.6", "81.1", "81.2", "81.3", "81.4",
+            "81.5", "87.1", "91.1", "91.2", "91.3", "91.4",
+        ],
+        shared_tokens: &[],
+        rarities: &[
+            ("Common", 26),
+            ("Rare", 31),
+            ("Epic", 21),
+            ("Legendary", 9),
+            ("Mythic", 5),
+        ],
+    },
     // R4577000: the Infinite Assault (docs/infinite-assault.md IA11), single-player: in no total or tag count.
     SetCensus {
         set: "Infinite Assault",
@@ -320,7 +342,8 @@ pub fn tag_count(tag: Tag) -> usize {
     match tag {
         // Meditative+ #7, #8, #10, #16 and #16.1. Stinkyscape #6, #14, #15, #17, #26, #37, #42, #45, #88,
         // #94, #96, #103, #109, #110, #111, #113, #114, #115, #137, #147 and #147.1. Training Grounds #1,
-        // #2, #3, #5, #8, #9, #18, #25, #28, #32, #38 and Legacy #41, #43, #53, #54. Stinkyscape+ #61, #4.1.
+        // #2, #3, #5, #8, #9, #18, #25, #28, #32, #38 and Legacy #41, #43, #53, #54. Stinkyscape+ #4, #4.1,
+        // #5, #6, #7 (Blood Bonder since #5865), #25, #26.1, #33, #34, #61, #75, #141, #162 and #163.
         // Felinors vs Humans #1, #2, #5, #6, #10, #12, #13, #18, #22, #35, #40, #41, #42, #46, #47, #48,
         // #49, #52, #53, #54, #59, #60, #63, #64, #67, #68, #69, #73, #74, #74.1, #75, #76, #78, #78.1, #79,
         // #83, #90, #95, #99, #100.2, #101, #103, #106, #107, #108, #109, #110 and #113 (R5222000; #15 left
@@ -330,8 +353,9 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::MeditativePlus, 5)
                 + shipped_count(SetName::Stinkyscape, 21)
                 + shipped_count(SetName::TrainingGrounds, 15)
-                + shipped_count(SetName::StinkyscapePlus, 13)
+                + shipped_count(SetName::StinkyscapePlus, 14)
                 + shipped_count(SetName::FelinorsVsHumans, 48)
+                + shipped_count(SetName::Vainglorious, 18)
         }
         // Not Core #62 nor Classic #32 (R1837000). Stinkyscape #87; Training Grounds #17, #22, #23, #33,
         // Legacy #44 and #51; Stinkyscape+ #4 and #4.1; Felinors vs Humans #44, #57.4, #57.5, #57.6, #62,
@@ -343,6 +367,7 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::TrainingGrounds, 6)
                 + shipped_count(SetName::StinkyscapePlus, 2)
                 + shipped_count(SetName::FelinorsVsHumans, 22)
+                + shipped_count(SetName::Vainglorious, 3)
         }
         // Meditative+ #20, #20.1, #25; Stinkyscape #4.2, #25; Felinors vs Humans #3, #4, #39, #91, #92, #107.
         Tag::Ky => {
@@ -361,6 +386,7 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::StinkyscapePlus, 2)
                 + shipped_count(SetName::FelinorsVsHumans, 1)
                 + shipped_count(SetName::StinkyscapePlusPlus, 2)
+                + shipped_count(SetName::Vainglorious, 6)
         }
         // Meditative #4, #55, not C+ #61 nor Classic+ #63 and #68, the Field Spells that make Fruit
         // (R1837000). Meditative+ #23; Stinkyscape #21; Training Grounds #59; Felinors vs Humans #66.
@@ -391,6 +417,7 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::StinkyscapePlus, 3)
                 + shipped_count(SetName::FelinorsVsHumans, 1)
                 + shipped_count(SetName::StinkyscapePlusPlus, 1)
+                + shipped_count(SetName::Vainglorious, 1)
         }
         // Meditative #87 (every tribal tag, R1424), #97 and #97.9; Meditative+ #4.
         // Stinkyscape #124 to #130. Training Grounds Legacy #45 and #48.
@@ -428,6 +455,7 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::Stinkyscape, 1)
                 + shipped_count(SetName::StinkyscapePlus, 1)
                 + shipped_count(SetName::FelinorsVsHumans, 3)
+                + shipped_count(SetName::Vainglorious, 2)
         }
         Tag::Prime => {
             2 + shipped_count(SetName::Meditative, 3)
@@ -435,6 +463,7 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::Stinkyscape, 1)
                 + shipped_count(SetName::StinkyscapePlus, 1)
                 + shipped_count(SetName::FelinorsVsHumans, 3)
+                + shipped_count(SetName::Vainglorious, 3)
         }
         // Meditative #49, #49.1, not #49.2 nor #49.3. Stinkyscape #6, #26, #37, #87, #88, #109 to #111, #115.
         // Stinkyscape+ #4, #5, #61, #4.1. Felinors vs Humans #74, #74.1, #107.
@@ -443,6 +472,7 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::Stinkyscape, 9)
                 + shipped_count(SetName::StinkyscapePlus, 4)
                 + shipped_count(SetName::FelinorsVsHumans, 3)
+                + shipped_count(SetName::Vainglorious, 6)
         }
         // Meditative #8 and #20, the tag's only cards. Stinkyscape #148 and #148.1.
         // Felinors vs Humans #196, beside its Plagiarized (R5235001). Stinkyscape++ #39.
@@ -455,7 +485,9 @@ pub fn tag_count(tag: Tag) -> usize {
         }
         // Meditative+ #11 to #13, the Living Potions (R1178000). Felinors vs Humans #85 and #86.
         Tag::Potion => {
-            shipped_count(SetName::MeditativePlus, 3) + shipped_count(SetName::FelinorsVsHumans, 2)
+            shipped_count(SetName::MeditativePlus, 3)
+                + shipped_count(SetName::FelinorsVsHumans, 2)
+                + shipped_count(SetName::Vainglorious, 3)
         }
         // R1837000, ahead of Stinkyscape: Core #100, #26 to #29; Classic #90; Classic+ #32 to #32.3.
         // Stinkyscape #4.1 to #4.6, #7, #112, #10 to #12 and their nine tokens; Felinors vs Humans #82,
@@ -468,16 +500,21 @@ pub fn tag_count(tag: Tag) -> usize {
         }
         Tag::Quest => 1 + shipped_count(SetName::Stinkyscape, 2),
         Tag::Otherworldly => {
-            1 + shipped_count(SetName::Stinkyscape, 3) + shipped_count(SetName::FelinorsVsHumans, 2)
+            1 + shipped_count(SetName::Stinkyscape, 3)
+                + shipped_count(SetName::FelinorsVsHumans, 2)
+                + shipped_count(SetName::Vainglorious, 2)
         }
         Tag::OtherOrigins => {
-            3 + shipped_count(SetName::Stinkyscape, 9) + shipped_count(SetName::FelinorsVsHumans, 9)
+            3 + shipped_count(SetName::Stinkyscape, 9)
+                + shipped_count(SetName::FelinorsVsHumans, 9)
+                + shipped_count(SetName::Vainglorious, 8)
         }
         // Training Grounds #27 and Legacy #50; Stinkyscape+ #69 (R5691005); Stinkyscape++ #25.
         Tag::JellyBean => {
             4 + shipped_count(SetName::TrainingGrounds, 2)
                 + shipped_count(SetName::StinkyscapePlus, 1)
                 + shipped_count(SetName::StinkyscapePlusPlus, 1)
+                + shipped_count(SetName::Vainglorious, 1)
         }
         // R1857000, Stinkyscape's four: #27 to #36; #50 to #61, #140 to #143; the four #137 tokens; #91, #92.
         Tag::DroneCore => shipped_count(SetName::Stinkyscape, 10),
@@ -548,6 +585,15 @@ pub fn tag_count(tag: Tag) -> usize {
         }
         // R5680001: S #62 to #66; S++ #13 to #18.
         Tag::Miner => shipped_count(SetName::Stinkyscape, 5) + shipped_count(SetName::StinkyscapePlusPlus, 6),
+        // R5865100: the Vainglorious Items (#5 to #12, #14, #15, #19 to #32, #41 to #43, #53, #55 to #60,
+        // #62, #64, #65, #92), each with its kind, and its four Heroes (#38, #44, #54, #69).
+        Tag::Item => shipped_count(SetName::Vainglorious, 38),
+        Tag::DefenseItem => shipped_count(SetName::Vainglorious, 9),
+        Tag::PowerItem => shipped_count(SetName::Vainglorious, 11),
+        Tag::CrystalItem => shipped_count(SetName::Vainglorious, 9),
+        Tag::UtilityItem => shipped_count(SetName::Vainglorious, 6),
+        Tag::ConsumableItem => shipped_count(SetName::Vainglorious, 3),
+        Tag::Heroic => shipped_count(SetName::Vainglorious, 4),
         // Every token of the sets that ship carries it, so its count is their tokens' sum (R1420).
         Tag::Token => CENSUS
             .iter()
@@ -558,7 +604,7 @@ pub fn tag_count(tag: Tag) -> usize {
 }
 
 /// R1420, R1178000, R1857000, R2194000, R3535000, R5222000, R5235000, R5677000,
-/// R5680000: `count` once `set` ships, else 0.
+/// R5680000, R5865100: `count` once `set` ships, else 0.
 fn shipped_count(set: SetName, count: usize) -> usize {
     if set_ships(set) { count } else { 0 }
 }

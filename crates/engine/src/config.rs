@@ -131,6 +131,8 @@ pub const UNIT_ZONES: i32 = 5;
 pub const BACKROW_ZONES: i32 = 5;
 /// R3546000: lanes a GIGA permanent spans per row.
 pub const GIGA_LANES: i32 = 2;
+/// R5865215: unit zones a wide Unit stands in.
+pub const WIDE_LANES: i32 = 3;
 /// Classic #18's number choice (SPEC §8.6 row 18, BUILD §2), fixed so it reveals no hand or deck.
 pub const GLITCH_NUMBERS: &[i32] = &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
@@ -2428,6 +2430,17 @@ pub const SINCE_LAST_TURN: i32 = 1;
 /// R5237013: tags keeping the recursion log beside Infinite Assault (`recursion_log::kept`): FvH's
 /// Plagiarized IA reprints (FV4).
 pub const RECURSION_LOG_TAGS: &[Tag] = &[Tag::Plagiarized];
+
+/// R5865312 (VG #80.5): infinite luck as a roll's extra draws: a 5% chance missing all 61 is under 5%, and a
+/// Crit above 0 crits without a roll (`crit::rolls_crit`).
+pub const INFINITE_LUCK_ROLLS: i32 = 60;
+
+/// R5865312 (VG #80.3): the weight of a card no ordinary random pool offers in `anywhere_pool`'s draw, beside 1
+/// for one that does.
+pub const ANYWHERE_RARE_WEIGHT: i32 = 4;
+
+/// R5865310: sets whose cards, anywhere, keep the recursion log (`recursion_log::kept`; VG #81.4, #81.5).
+pub const RECURSION_LOG_SETS: &[SetName] = &[SetName::InfiniteAssault, SetName::Vainglorious];
 
 /// R7087000: Call to Chaos entries (`ChaosEffectDef.name`) that cast `RECURSION_LOG_TAGS` cards mid-game; a
 /// card whose chaos table holds one keeps the recursion log too (`recursion_log::casts_log_readers`), so

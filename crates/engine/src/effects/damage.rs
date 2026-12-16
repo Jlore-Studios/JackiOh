@@ -72,6 +72,7 @@ fn damage_flags(args: &DamageFlagArgs) -> DamageFlags {
         // R5865000: an effect's hit rolls by its source's Crit, as any hit.
         crit: None,
         crit_rolled: false,
+        delayed: false,
     }
 }
 

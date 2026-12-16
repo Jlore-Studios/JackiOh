@@ -5184,6 +5184,417 @@ pub fn ai_decide(
     assert!(wasm_binding_drift(&table[..1], &exports[..1]).is_empty());
 }
 
+/// `index.ts` wraps each export as `normal.<export>(…)` in a camelCase function (#7579).
+const WASM_WRAPPERS: &str = "apps/web/src/wasm/index.ts";
+const WASM_CLIENT: &str = "apps/web/src";
+
+/// Bindings the client never calls, each with its one-line reason (#7579). Empty.
+const WASM_UNCALLED_EXEMPT: &[(&str, &str)] = &[];
+
+/// `text` without its comments, quotes respected: a comment is no caller (#7579).
+fn wasm_without_comments(text: &str) -> String {
+    #[derive(Clone, Copy, PartialEq)]
+    enum Mode {
+        Code,
+        Line,
+        Block,
+        Quote(char),
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut mode = Mode::Code;
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        match mode {
+            Mode::Code => match (c, chars.peek().copied()) {
+                ('/', Some('/')) => {
+                    chars.next();
+                    mode = Mode::Line;
+                }
+                ('/', Some('*')) => {
+                    chars.next();
+                    mode = Mode::Block;
+                }
+                ('"' | '\'' | '`', _) => {
+                    mode = Mode::Quote(c);
+                    out.push(c);
+                }
+                _ => out.push(c),
+            },
+            Mode::Line => {
+                if c == '\n' {
+                    mode = Mode::Code;
+                    out.push(c);
+                }
+            }
+            Mode::Block => {
+                if c == '*' && chars.peek() == Some(&'/') {
+                    chars.next();
+                    mode = Mode::Code;
+                } else if c == '\n' {
+                    out.push(c);
+                }
+            }
+            Mode::Quote(q) => {
+                out.push(c);
+                if c == '\\' {
+                    if let Some(next) = chars.next() {
+                        out.push(next);
+                    }
+                } else if c == q || (c == '\n' && q != '`') {
+                    mode = Mode::Code;
+                }
+            }
+        }
+    }
+    out
+}
+
+fn wasm_is_ident_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() || c == '_' || c == '$'
+}
+
+/// Whether `name` stands in `text` as a whole identifier, not inside a longer one.
+fn wasm_names(text: &str, name: &str) -> usize {
+    let mut count = 0;
+    let mut from = 0;
+    while let Some(found) = text[from..].find(name) {
+        let start = from + found;
+        let end = start + name.len();
+        let before = text[..start].chars().next_back();
+        let after = text[end..].chars().next();
+        if !before.is_some_and(wasm_is_ident_char) && !after.is_some_and(wasm_is_ident_char) {
+            count += 1;
+        }
+        from = end;
+    }
+    count
+}
+
+/// `path` with its `.` and `..` parts folded away.
+fn wasm_normalized(path: &str) -> String {
+    let mut parts: Vec<&str> = Vec::new();
+    for part in path.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop();
+            }
+            other => parts.push(other),
+        }
+    }
+    parts.join("/")
+}
+
+/// Where `word` last stands in `text` as a whole identifier.
+fn wasm_last_word(text: &str, word: &str) -> Option<usize> {
+    let mut last = None;
+    let mut from = 0;
+    while let Some(found) = text[from..].find(word) {
+        let start = from + found;
+        let end = start + word.len();
+        let before = text[..start].chars().next_back();
+        let after = text[end..].chars().next();
+        if !before.is_some_and(wasm_is_ident_char) && !after.is_some_and(wasm_is_ident_char) {
+            last = Some(start);
+        }
+        from = end;
+    }
+    last
+}
+
+/// What the file at `path` takes from the module `wrapper_path`: the names in its `{ … }` import
+/// (or re-export) lists, as the module spells them, and the namespaces it binds with `* as`.
+fn wasm_imports_of(path: &str, text: &str, wrapper_path: &str) -> (Vec<String>, Vec<String>) {
+    let dir = path.rsplit_once('/').map_or("", |(dir, _)| dir);
+    let mut named = Vec::new();
+    let mut spaces = Vec::new();
+    let mut from = 0;
+    while let Some(found) = text[from..].find("from") {
+        let start = from + found;
+        let end = start + "from".len();
+        from = end;
+        let before = text[..start].chars().next_back();
+        if before.is_some_and(wasm_is_ident_char) {
+            continue;
+        }
+        let rest = text[end..].trim_start();
+        let Some(quote) = rest.chars().next().filter(|c| matches!(c, '"' | '\'')) else {
+            continue;
+        };
+        let Some(spec) = rest[1..].split(quote).next() else {
+            continue;
+        };
+        if !spec.starts_with('.')
+            || wasm_normalized(&format!("{dir}/{spec}")) != wasm_normalized(wrapper_path)
+        {
+            continue;
+        }
+        let head = &text[..start];
+        let keyword = ["import", "export"]
+            .iter()
+            .filter_map(|word| wasm_last_word(head, word))
+            .max()
+            .unwrap_or(0);
+        let clause = &head[keyword..];
+        if let Some(list) = clause.split_once('{').and_then(|(_, tail)| tail.split_once('}')) {
+            for item in list.0.split(',') {
+                let item = item.trim();
+                let item = item.strip_prefix("type ").unwrap_or(item);
+                let name = item.split_whitespace().next().unwrap_or("");
+                if !name.is_empty() {
+                    named.push(name.to_string());
+                }
+            }
+        }
+        if let Some((_, tail)) = clause.split_once("* as ") {
+            let space: String = tail
+                .trim_start()
+                .chars()
+                .take_while(|c| wasm_is_ident_char(*c))
+                .collect();
+            if !space.is_empty() {
+                spaces.push(space);
+            }
+        }
+    }
+    (named, spaces)
+}
+
+/// Whether the file at `path` calls the wasm module's `wrapper`: it imports it by name, or names it
+/// as a member of a namespace it imports. A name merely spelled in the file is no call: `face` and
+/// `reduce` are everywhere (#7579).
+fn wasm_file_uses(path: &str, text: &str, wrapper_path: &str, wrapper: &str) -> bool {
+    let (named, spaces) = wasm_imports_of(path, text, wrapper_path);
+    named.iter().any(|name| name == wrapper)
+        || spaces
+            .iter()
+            .any(|space| wasm_names(text, &format!("{space}.{wrapper}")) > 0)
+}
+
+/// The functions of `wrapper_source` calling `normal.<export>`: name and whether exported.
+fn wasm_wrappers_of(wrapper_source: &str, export: &str) -> Vec<(String, bool)> {
+    let call = format!("normal.{export}");
+    let mut current: Option<(String, bool)> = None;
+    let mut found: Vec<(String, bool)> = Vec::new();
+    for line in wrapper_source.lines() {
+        let header = line
+            .strip_prefix("export ")
+            .map(|rest| (rest, true))
+            .or(Some((line, false)));
+        if let Some((rest, exported)) = header {
+            let rest = rest.strip_prefix("async ").unwrap_or(rest);
+            if let Some(after) = rest.strip_prefix("function ") {
+                let name: String = after.chars().take_while(|c| wasm_is_ident_char(*c)).collect();
+                if !name.is_empty() {
+                    current = Some((name, exported));
+                }
+            }
+        }
+        if wasm_names(line, &call) > 0
+            && let Some(wrapper) = &current
+            && !found.contains(wrapper)
+        {
+            found.push(wrapper.clone());
+        }
+    }
+    found
+}
+
+/// Every export no client code calls (#7579): none of its wrappers is imported from `wrapper_path`
+/// by a file of `other_sources` (tests count), or, unexported, named past its definition there.
+/// Also an export with no wrapper and a stale `exempt` entry. Blind spot: a call by a name built at
+/// run time; `exempt` is the way out.
+fn wasm_uncalled_bindings(
+    exports: &[String],
+    wrapper_path: &str,
+    wrapper_source: &str,
+    other_sources: &[(String, String)],
+    exempt: &[(&str, &str)],
+) -> Vec<String> {
+    let wrappers = wasm_without_comments(wrapper_source);
+    let others: Vec<(&str, String)> = other_sources
+        .iter()
+        .map(|(path, text)| (path.as_str(), wasm_without_comments(text)))
+        .collect();
+    let mut problems = Vec::new();
+    for export in exports {
+        let called = wasm_wrappers_of(&wrappers, export);
+        let used = called.iter().any(|(name, exported)| {
+            if *exported {
+                others
+                    .iter()
+                    .any(|(path, text)| wasm_file_uses(path, text, wrapper_path, name))
+            } else {
+                wasm_names(&wrappers, name) > 1
+            }
+        });
+        let reason = exempt.iter().find(|(name, _)| name == export);
+        match (used, called.is_empty(), reason) {
+            (true, _, None) => {}
+            (true, _, Some(_)) => problems.push(format!(
+                "`{export}` is exempt from the caller scan but is called: drop its exemption"
+            )),
+            (false, _, Some(_)) => {}
+            (false, true, None) => problems.push(format!(
+                "`{export}` has no wrapper in {WASM_WRAPPERS}: nothing calls `normal.{export}`"
+            )),
+            (false, false, None) => {
+                let names: Vec<&str> = called.iter().map(|(name, _)| name.as_str()).collect();
+                problems.push(format!(
+                    "`{export}` is called nowhere in {WASM_CLIENT}: its wrapper {} is named in no other file",
+                    names.join(", ")
+                ));
+            }
+        }
+    }
+    for (name, _) in exempt {
+        if !exports.iter().any(|export| export == name) {
+            problems.push(format!(
+                "`{name}` is exempt from the caller scan but is no `#[wasm_bindgen]` export"
+            ));
+        }
+    }
+    problems
+}
+
+/// Every `.ts`/`.tsx` under `dir` but `pkg` (generated glue naming every export) and `node_modules`.
+fn wasm_client_sources(dir: &Path, out: &mut Vec<(String, String)>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = entry.file_name().to_string_lossy().to_string();
+        if path.is_dir() {
+            if !matches!(name.as_str(), "node_modules" | "pkg") {
+                wasm_client_sources(&path, out);
+            }
+        } else if (name.ends_with(".ts") || name.ends_with(".tsx"))
+            && let Ok(text) = fs::read_to_string(&path)
+        {
+            let relative = path.strip_prefix(repo()).unwrap_or(&path);
+            out.push((relative.to_string_lossy().replace('\\', "/"), text));
+        }
+    }
+}
+
+#[test]
+fn wasm_every_binding_has_a_caller() {
+    let source = fs::read_to_string(repo().join("crates/wasm/src/lib.rs")).expect("lib.rs reads");
+    let exports = wasm_exported_bindings(&source);
+    assert!(
+        exports.len() > 60,
+        "only {} `#[wasm_bindgen]` exports read off crates/wasm/src/lib.rs; its shape changed",
+        exports.len()
+    );
+    let wrappers = fs::read_to_string(repo().join(WASM_WRAPPERS)).expect("the wasm wrappers read");
+    let mut sources = Vec::new();
+    wasm_client_sources(&repo().join(WASM_CLIENT), &mut sources);
+    sources.retain(|(path, _)| path != WASM_WRAPPERS);
+    assert!(
+        sources.len() > 100,
+        "only {} client sources read under {WASM_CLIENT}; its layout changed",
+        sources.len()
+    );
+    let problems = wasm_uncalled_bindings(&exports, WASM_WRAPPERS, &wrappers, &sources, WASM_UNCALLED_EXEMPT);
+    assert!(
+        problems.is_empty(),
+        "wasm bindings no client code calls (#7579): drop the binding, or give it a reasoned entry in WASM_UNCALLED_EXEMPT: {problems:#?}"
+    );
+}
+
+#[test]
+fn wasm_the_uncalled_binding_check_finds_each_orphan() {
+    let exports: Vec<String> = ["alpha", "beta", "beta_two", "gamma", "delta", "orphan", "shared"]
+        .map(String::from)
+        .to_vec();
+    let wrappers = "\
+// normal.orphan is only a comment here.
+function ready(): void {
+  normal.delta();
+}
+export function loadIt(): void {
+  ready();
+}
+export function alpha(): string {
+  return normal.alpha();
+}
+export function beta(): string {
+  return normal.beta();
+}
+export async function betaTwo(): Promise<string> {
+  return normal.beta_two();
+}
+export function gamma(): string {
+  /* normal.orphan(); */
+  return normal.gamma();
+}
+export function sharedOne(): string {
+  return normal.shared();
+}
+export function sharedTwo(): string {
+  return normal.shared();
+}
+";
+    let w = WASM_WRAPPERS;
+    let files = |texts: &[(&str, &str)]| -> Vec<(String, String)> {
+        texts
+            .iter()
+            .map(|(path, text)| ((*path).to_string(), (*text).to_string()))
+            .collect()
+    };
+    let sources = files(&[
+        (
+            "apps/web/src/game/a.ts",
+            "import { alpha } from \"../wasm/index.ts\";\nalpha();",
+        ),
+        (
+            "apps/web/src/wasm/b.test.ts",
+            "import {\n  type Thing,\n  betaTwo as two,\n} from \"./index.ts\";\ntwo();",
+        ),
+        (
+            "apps/web/src/game/c.ts",
+            "import * as wasm from \"../wasm/index.ts\";\nwasm.sharedTwo();",
+        ),
+        (
+            "apps/web/src/game/d.ts",
+            "// gamma() is mentioned here\nconst gammaRay = 1; const s = \"/*\"; /* gamma() */",
+        ),
+        (
+            "apps/web/src/game/e.ts",
+            "const beta = [1].map((x) => x); beta.length; items.beta(); wasm.beta(); const gamma = 1;",
+        ),
+        (
+            "apps/web/src/game/f.ts",
+            "import { gamma } from \"../elsewhere/index.ts\";\nimport { beta } from \"../wasm/other.ts\";",
+        ),
+    ]);
+    let problems = wasm_uncalled_bindings(&exports, w, wrappers, &sources, &[]);
+    assert_eq!(
+        problems,
+        [
+            "`beta` is called nowhere in apps/web/src: its wrapper beta is named in no other file",
+            "`gamma` is called nowhere in apps/web/src: its wrapper gamma is named in no other file",
+            "`orphan` has no wrapper in apps/web/src/wasm/index.ts: nothing calls `normal.orphan`",
+        ]
+    );
+    let exempt = [("beta", "kept for the e2e driver"), ("orphan", "dev-only")];
+    assert_eq!(
+        wasm_uncalled_bindings(&exports, w, wrappers, &sources, &exempt),
+        ["`gamma` is called nowhere in apps/web/src: its wrapper gamma is named in no other file"]
+    );
+    let stale = [("alpha", "called after all"), ("missing", "no such export")];
+    let problems = wasm_uncalled_bindings(&exports, w, wrappers, &sources, &stale);
+    assert!(
+        problems.contains(
+            &"`alpha` is exempt from the caller scan but is called: drop its exemption".to_string()
+        )
+    );
+    assert!(problems.contains(
+        &"`missing` is exempt from the caller scan but is no `#[wasm_bindgen]` export".to_string()
+    ));
+}
+
 const BINDGEN_SCRIPT: &str = "scripts/build-wasm.sh";
 const WORKSPACE_MANIFEST: &str = "Cargo.toml";
 
@@ -5690,7 +6101,7 @@ const SET_BRIEFS: &[(&str, &[SetName])] = &[
     ("stinkyscape-plus-set.md", &[SetName::StinkyscapePlus]),
     ("felinors-vs-humans-set.md", &[SetName::FelinorsVsHumans]),
     ("stinkyscape-plus-plus-set.md", &[SetName::StinkyscapePlusPlus]),
-    ("vainglorious-set.md", &[]),
+    ("vainglorious-set.md", &[SetName::Vainglorious]),
 ];
 
 /// #6054: how a brief's file name ends (`docs/*-set.md`, `docs/*-sets.md`).
@@ -6874,6 +7285,44 @@ fn r5715000_no_password_reaches_a_log_a_message_a_bind_or_a_debug_print() {
         "R5715000 (#5715): name no password in a log or message macro, an `.expect` or a `.bind`, and hand-write \
          `Debug` (printing `<redacted>`) for a struct that holds one: {sites:#?}"
     );
+}
+
+/// The line numbers in `text` that hold a debugging leftover: a `dbg!` call or a string literal opening with
+/// `DEBUG`, as the review of #5865 found in a card's test (`c029_serpent_mask.rs`).
+fn debug_leftovers(text: &str) -> Vec<usize> {
+    let call = concat!("dbg", "!(");
+    let literal = concat!("\"DE", "BUG");
+    text.lines()
+        .enumerate()
+        .filter(|(_, line)| line.contains(call) || line.contains(literal))
+        .map(|(at, _)| at + 1)
+        .collect()
+}
+
+#[test]
+fn no_crate_keeps_a_debugging_leftover_a_dbg_call_or_a_debug_labelled_print() {
+    let mut files = Vec::new();
+    rust_sources(&repo().join("crates"), &mut files);
+    assert!(files.len() > 500, "the scan found only {} files", files.len());
+    let sites: Vec<String> = files
+        .iter()
+        .flat_map(|file| {
+            let text = fs::read_to_string(file).unwrap_or_default();
+            debug_leftovers(&text)
+                .into_iter()
+                .map(move |line| format!("{}:{line}", file.display()))
+        })
+        .collect();
+    assert!(
+        sites.is_empty(),
+        "take out the debugging print before pushing (#5865 review): {sites:#?}"
+    );
+    assert_eq!(
+        debug_leftovers(concat!("eprintln!(\n    \"DE", "BUG {:?}\",\n    x\n);")),
+        [2]
+    );
+    assert_eq!(debug_leftovers(concat!("let y = ", "dbg", "!(x);")), [1]);
+    assert!(debug_leftovers("eprintln!(\"debugging is fine to name\");").is_empty());
 }
 
 #[test]

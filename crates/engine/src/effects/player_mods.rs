@@ -94,6 +94,10 @@ pub struct MakeHeroImmuneArgs {
     /// Whose hero; default "self".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
+    /// R5865305 (VG #82): through this many of the player's own next turns instead, the opponent's between
+    /// them included.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub own_turns: Option<i32>,
 }
 
 /// R757's Armor Up expiry: made on the player's turn, through the opponent's next; else at that turn's
@@ -113,7 +117,13 @@ pub(crate) fn armor_up_expiry(state: &GameState, player: PlayerId) -> ModifierEx
 pub fn make_hero_immune(args: MakeHeroImmuneArgs) -> Effect {
     Effect::new("makeHeroImmune", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
-        let expiry = armor_up_expiry(ctx.state, player);
+        let expiry = match args.own_turns {
+            Some(turns) if turns > 0 => ModifierExpiry::ThroughOwnTurn {
+                player,
+                turns_started: ctx.state.players[player].turns_started + turns,
+            },
+            _ => armor_up_expiry(ctx.state, player),
+        };
         add_modifier(ctx, player, expiry, ModifierKind::HeroImmune);
     })
 }
@@ -381,5 +391,73 @@ pub fn give_units_attack(args: GiveUnitsAttackArgs) -> Effect {
                 from_spell: None,
             },
         );
+    })
+}
+
+/// `giveNextCardLucky`'s argument.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct GiveNextCardLuckyArgs {
+    /// The Lucky it adds; 0 or less does nothing.
+    pub amount: i32,
+    /// Whose next card; default "self".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player: Option<PlayerSpec>,
+}
+
+/// R5865301 (VG #19 Minion's Foot): "Your next card has Lucky +N", a `used` modifier; each use adds its own,
+/// and the next face-up play from hand takes their sum.
+pub fn give_next_card_lucky(args: GiveNextCardLuckyArgs) -> Effect {
+    Effect::new("giveNextCardLucky", move |ctx| {
+        if args.amount <= 0 {
+            return;
+        }
+        let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
+        add_modifier(
+            ctx,
+            player,
+            ModifierExpiry::Used,
+            ModifierKind::LuckyNextCard { amount: args.amount },
+        );
+    })
+}
+
+/// `gainUnlowerableHeroArmor`'s argument.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct UnlowerableHeroArmorArgs {
+    pub amount: i32,
+    /// Whose hero; default "self".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player: Option<PlayerSpec>,
+}
+
+/// R5865312 (VG #80.3 Mechanic Break mk1): "+N Armor, it cannot be lowered": R757's `heroArmor` for the game,
+/// counted at §4.4 step 2 on every hit and never worn (R5183000 wears only the hero's own).
+pub fn gain_unlowerable_hero_armor(args: UnlowerableHeroArmorArgs) -> Effect {
+    Effect::new("gainUnlowerableHeroArmor", move |ctx| {
+        if args.amount <= 0 {
+            return;
+        }
+        let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
+        add_modifier(
+            ctx,
+            player,
+            ModifierExpiry::Never,
+            ModifierKind::HeroArmor { amount: args.amount },
+        );
+    })
+}
+
+/// R5865312 (VG #80.5): the controller has infinite luck for the rest of the game.
+pub fn gain_infinite_luck() -> Effect {
+    Effect::new("gainInfiniteLuck", move |ctx| {
+        let player = ctx.controller;
+        if crate::query::has_infinite_luck(ctx.state, player) {
+            return;
+        }
+        add_modifier(ctx, player, ModifierExpiry::Never, ModifierKind::InfiniteLuck);
     })
 }
