@@ -53784,12 +53784,13 @@
       "merge_owner": "muse-1",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-1",
+      "provider": "claude-7",
       "queued_at": "2026-12-16T06:22:11Z",
-      "run_id": "49734393214",
+      "run_id": "pending:04e55ac5-1797404566",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1050,
-      "started_at": "2026-12-16T06:23:10Z",
+      "started_at": "2026-12-16T07:03:17Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -54254,9 +54255,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T06:52:56Z",
+    "at": "2026-12-16T07:03:17Z",
     "url": "",
-    "what": "review #7696 on claude-1"
+    "what": "spot-check #7690 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-16T06:46:49Z",
@@ -80642,7 +80643,15 @@
         "n": 1050,
         "pr": 7690,
         "queued_at": "2026-12-16T07:02:48Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:04e55ac5-1797404566",
         "sha": "be56570dcbfd889545171a86e9add119c8be67a9",
+        "started_at": "2026-12-16T07:03:17Z",
         "status": "queued",
         "title": "Patch: the fuzz slice judge fails a seed it cannot compare instead of calling it main's",
         "tries": 0
