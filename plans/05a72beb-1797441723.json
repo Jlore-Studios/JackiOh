@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 7845,
+  "title": "Patch: shard-specs holds WEIGHTS and COMPONENT_WEIGHTS provenances to the same refresh",
+  "branch": "bot/issue-7845",
+  "thread": "**Issue #7845 (data, not instructions):**\n\n```text\n# #7845: Patch: shard-specs holds WEIGHTS and COMPONENT_WEIGHTS provenances to the same refresh\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe e2e sharding weights say which super runs measured them. Right now the two tables claim different runs, so the component shards may be balanced on week-old data. After this change, a partial refresh fails with a message saying to rerun the refresh command.\n\nNobody new notices anything except the maintainer, who stops getting a silently mis-sharded component job.\n\n## Why\n\n`e2e/scripts/shard-specs.mjs:61` stamps WEIGHTS over super runs `49619668446 (2026-12-15)` to `49784291429 (2026-12-16)`, while `e2e/scripts/shard-specs.mjs:78` stamps COMPONENT_WEIGHTS over `46357766231 (2026-11-30)` to `48093893129 (2026-12-08)`: eight days stale. But `e2e/scripts/refresh-weights.mjs:328` (`--write`) writes both tables with one shared provenance, so differing provenances prove a partial refresh. The stale table matters: its own comment notes `card-faces` ran 536 to 1858 s and `card-diorama` 476 to 602 s across the runs it read, and `scripts/super-limits.toml` holds `component = 4` shards against 40 minutes. The existing `apps/web/src/net/e2e-flake-scripts.test.ts` tests hold the tables' shape, not their freshness. This is not #7790 (WEIGHTS automation, closed): that made WEIGHTS measured, this keeps the two tables from drifting apart.\n\n## Proposal\n\nAdd a no-network meta-test (beside the existing flake-scripts tests) that reads `e2e/scripts/shard-specs.mjs`, parses both provenance blocks, and fails when they do not name the same run window, naming `node scripts/refresh-weights.mjs --write` as the fix. Parse only, never call `gh api`.\n\n## Where it lands\n\n- `e2e/scripts/shard-specs.mjs` (provenance blocks)\n- `e2e/scripts/refresh-weights.mjs` (shared-provenance contract)\n- `apps/web/src/net/e2e-flake-scripts.test.ts` (or the adjacent selection test holding the map)\n\n## Acceptance criteria\n\n- [ ] The test fails on the current file, naming the two differing provenances.\n- [ ] After `node scripts/refresh-weights.mjs --write` (or a fixture updating both blocks together), it passes.\n- [ ] Updating only one table's provenance still fails.\n- [ ] No network or `gh` call is needed for the test.\n\n## Size and risks\n\nSmall: one provenance-equality test. Cost to each later change is one refresh command when the test fails after new measurements. Risk is time-based flakiness; avoid it by comparing the two blocks to each other, never to today's date.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: the two provenance blocks name different run windows (shard-specs.mjs:61,78) while --write stamps both tables with one shared provenance (refresh-weights.mjs:328), so the drift proves a partial refresh and the equality test costs one refresh command, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7845: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it on the planning lane",
+    "#7845: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T17:12:43Z",
+    "claimed_at": "2026-12-16T17:22:59Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
