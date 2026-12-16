@@ -54586,9 +54586,11 @@
         "by": "`muse` (medium)",
         "sha": "4a5921d49f91b5358e28afbe682eb8f8bfec2124"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T07:18:04Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T08:07:52Z",
         "family": "muse",
@@ -54598,6 +54600,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Spec check still running \u2014 ending here; I'll write the final report when its result is delivered.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one helper reads the opponents' usernames for a page of matches\"} -->\n- Both match-listing endpoints now share one opponent-profile helper, so the next screen that lists matches reuses it instead of copying the steps a third time. Nothing the screens show changes.\n- ## What changed\n- - Added `opponent_profiles` in [crates/server/src/api/replays.rs](/home/runner/work/_temp/work/item-7699/crates/server/src/api/replays.rs) beside `opponent_of`: it takes the transaction, a page of `ReplayListRow`s and the viewer's id, then runs the same three steps both callers ran \u2014 collect oppone\u2026\n- - [replays.rs `list_replays`](/home/runner/work/_temp/work/item-7699/crates/server/src/api/replays.rs) calls it instead of building the map inline.\n- - [admin.rs `get_player_matches`](/home/runner/work/_temp/work/item-7699/crates/server/src/api/admin.rs) calls it; `player_match_view` now takes `&IndexMap<String, Profile>` and uses `.get(opponent)` instead of a linear `find`. The `json!` body is untouched.\n- - Added `opponent_profiles_skips_empty_and_unknown` in `replays.rs`'s test module: seeds two profiles on `Db::fake()`, builds four rows (normal opponent on each seat, empty id, unknown id), and asserts the map holds the two known profiles keyed by id and nothing else.\n- ## How I tested it\n- - `cargo test -p jackioh-server --lib opponent_profiles --features jackioh-engine/testkit` \u2014 1 passed (the `testkit` feature lives on `jackioh-engine`, not the server package).\n- - `cargo test -p jackioh-server --test server api::replays::` \u2014 26 passed.\n- - `cargo test -p jackioh-server --test server api::admin::` \u2014 38 passed, including the per-player matches paging test.\n- - `cargo fmt --check` \u2014 clean (one long signature fixed to a single line).\n- - `cargo clippy -p jackioh-server --all-targets -- -D warnings` \u2014 clean.\n- - `cargo jackioh spec check` \u2014 `3535 rulings, 8119 proofs, 94135 citations ... ok`.\n- ## Decisions the issue didn't settle\n- - **Kept the plain `Vec` collect, no `IndexSet` dedupe.** The plan allowed either since both stores collapse duplicates (Postgres `= any`, the fake's `contains` filter), and I verified both. I kept the exact current steps so the diff is purely a move, not a move plus a behavior-preserving tweak.\n- - **Doc comment cites R1436** (opponent usernames shown with the listing) since the helper now owns that read. R1436 already exists, so no new ruling note or proving test beyond the helper's unit test.\n- A reviewer should look twice at `player_match_view`'s signature change \u2014 it's the only place where the shape (not just the location) of the shared code changed, though its JSON output is byte-identical by construction.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7699 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7699/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7699,
       "kind": "review",
       "live": "reviewing",
