@@ -54580,9 +54580,16 @@
     "what": "build #7683 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-16T07:35:40Z",
+    "at": "2026-12-16T07:42:45Z",
     "notes": [
-      "#7696: closed, so `bot:merging` is off"
+      "delivered suggest on muse-4 (run 49743490029): suggested",
+      "delivered review #7693 on claude-7 (run 49735955422): approved",
+      "delivered revise #7633 on claude-1 (run 49735458929): built",
+      "started review #7633 on claude-1 (run 49747178806)",
+      "started build #7683 on muse-4 (run 49747300240)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7694 behind #7633 and #7683 (being built now) (`crates/tools/tests/acceptance.rs`), until 03:10 at most; #7700 behind #7599 (being built now) (`apps/web/src/game/Board.tsx`), until 03:23 at most; #7702 behind #7600 (being built now) and #7681 (being built now) (`apps/web/src/i18n/zh-CN.json`), until 03:24 at most",
+      "#7707: typed it Task",
+      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (56 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -55286,7 +55293,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-16T07:35:40Z",
+  "loop_tick": "2026-12-16T07:42:45Z",
   "machine_disk": {
     "issue": null,
     "reading": {
