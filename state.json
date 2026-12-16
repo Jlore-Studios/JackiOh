@@ -55844,7 +55844,16 @@
       "failures": 0,
       "feedback_since": "2026-12-16T09:24:52Z",
       "issue": 7702,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "451e57dcf0b80acca62a10b2f0f3ffcc0ee649b0",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
