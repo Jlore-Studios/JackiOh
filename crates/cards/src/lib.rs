@@ -44,6 +44,9 @@ pub(crate) mod war_doctrine;
 /// R5382004: the Automa Units' Tribute, Burns and Overload Cry.
 pub(crate) mod automa;
 
+/// The Minions' random summon, auras and Death (R7776000), for every script that summons one.
+pub mod minions;
+
 /// Classic+ #42 KY's Test's problem bank (R420).
 pub mod ky_test_bank;
 
