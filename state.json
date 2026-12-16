@@ -55134,9 +55134,11 @@
         "by": "`muse` (medium)",
         "sha": "71924456849d1cba9371a9c403bb1acf2f889400"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T07:49:38Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T08:41:41Z",
         "family": "muse",
@@ -55146,6 +55148,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: prove the fuzz slice's zero and non-numeric seed guard\"} -->\n- What changed and why: #7666 added a guard to [scripts/fuzz-slice.sh](/home/runner/work/_temp/work/item-7683/scripts/fuzz-slice.sh) that rejects zero and non-numeric `SEEDS`/`DUOS_SEEDS` with exit 2, but no committed test proved it, so nothing in CI would fail if the guard were removed. This change \u2026\n- How I tested it:\n- - `cargo test -p jackioh-tools --test acceptance fuzz_slice` \u2014 all 6 pass (4 new plus the 2 existing empty-value tests).\n- - `cargo fmt --check` \u2014 clean (after folding two overlong `assert_eq!` lines into rustfmt's shape).\n- - `cargo clippy -p jackioh-tools --all-targets -- -D warnings` \u2014 clean.\n- - By hand, `SEEDS=0 DUOS_SEEDS=1 JACKIOH=/nonexistent bash scripts/fuzz-slice.sh play 1 4` exits 2 with the expected error and creates no `OUT` dir, matching what the new tests assert. No `spec check` run: no ruling was added or cited.\n- Decisions the issue didn't settle: I used four individual `#[test]` fns rather than a table-driven loop so a failure names its case, and the helper returns fully-qualified `std::process::Output` so the file's import block stays untouched. I rejected re-verifying failure on the unguarded base commit\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7683 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7683/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7683,
       "kind": "review",
       "live": "reviewing",
