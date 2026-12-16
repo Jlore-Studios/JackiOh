@@ -110,8 +110,7 @@ pub fn make_units_immune(args: MakeUnitsImmuneArgs) -> Effect {
     })
 }
 
-/// R4591004: whether `unit` takes no damage: on the field under its controller's `UnitsImmune`, or (R7772001)
-/// under a lane ward acting for them.
+/// R4591004: whether `unit` takes no damage: on the field under its controller's `UnitsImmune`; R7772001.
 pub fn units_immune_now(state: &GameState, unit: &CardInstance) -> bool {
     crate::zones::acts_on_field(state, unit)
         && (state.players[unit.controller].mods.iter().any(|modifier| {

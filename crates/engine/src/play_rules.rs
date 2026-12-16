@@ -1,11 +1,4 @@
-//! Vainglorious engine I (#7772, E31 and E32): play rules.
-//!
-//! - E31, VG #195 Black Hands (R7772004): a Field Trap (§5.1, R2657001) whose firing is the opponent's second
-//!   Unit play of a turn resolving; it makes that Unit attack the first (`pit_first_two_units`), so its reveal
-//!   and its later firings, its "Aura", are one trigger. `units_played_this_turn` and `second_unit_play` read it.
-//! - E32, VG #196 Certified Throwcon (R7772005): `StaticFlags.replaces_plays`, an aura form of C #23's
-//!   `replacePlays` (R449): a play of a listed type its controller makes is replaced at §10.5 step 3 by a new card
-//!   given keywords, which resolves as that play (`play_steps::replace_played_card`).
+//! Vainglorious engine I's play rules (#7772, E31, E32; R7772004, R7772005).
 
 use serde::{Deserialize, Serialize};
 
@@ -14,25 +7,20 @@ use crate::script::{Effect, TriggerDef};
 use crate::state::{CardInstance, GameState, find_instance};
 use crate::wire::{CardType, GameEvent, GameEventType, Keyword, PlayerId, ZoneName, opponent_of};
 
-/// R7772005: what an aura replaces its controller's plays with (`StaticFlags.replaces_plays`).
+/// R7772005.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct PlayReplacement {
-    /// The card each play becomes.
     pub def_id: String,
-    /// The played types it replaces (VG #196: Unit and Field Spell).
     pub types: Vec<CardType>,
-    /// Keywords the new card is given (VG #196: Stack and Flexible).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub keywords: Vec<Keyword>,
-    /// The new card is Radiant (VG #196's Radiant face).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
 }
 
-/// R7772005: the replacements acting for `player` that reach a play of `card`, in R68's order; never a cast
-/// (R70), which no "you play" reaches.
+/// R7772005: the acting replacements reaching this play; never a cast (R70).
 pub fn play_replacements_for(
     state: &GameState,
     player: PlayerId,
@@ -50,7 +38,6 @@ pub fn play_replacements_for(
         .collect()
 }
 
-/// R7772004: whether the card of `id` was played as a Unit: its face's type, or the type it was set as (R783005).
 fn played_as_unit(state: &GameState, id: &str) -> bool {
     let Some(card) = find_instance(state, id) else {
         return false;
@@ -60,7 +47,7 @@ fn played_as_unit(state: &GameState, id: &str) -> bool {
     type_ == CardType::Unit
 }
 
-/// R7772004: the Units `player` has played this turn, in order (R98's play log; a cast is no play, R70).
+/// R7772004, R98.
 pub fn units_played_this_turn(state: &GameState, player: PlayerId) -> Vec<String> {
     crate::query::played_ids_this_turn(state, player)
         .into_iter()
@@ -68,8 +55,7 @@ pub fn units_played_this_turn(state: &GameState, player: PlayerId) -> Vec<String
         .collect()
 }
 
-/// R7772004: when `event` is the resolving of `watcher`'s opponent's second Unit play this turn (§10.5 step 7's
-/// `cardResolved`, after its Cry), the first Unit and the second, both on the field.
+/// R7772004: the opponent's first and second Units, as the second's play resolves.
 pub fn second_unit_play(state: &GameState, watcher: PlayerId, event: &GameEvent) -> Option<(String, String)> {
     let GameEvent::CardResolved {
         permanent: true,
@@ -97,10 +83,7 @@ pub fn second_unit_play(state: &GameState, watcher: PlayerId, event: &GameEvent)
     (on_field(first) && on_field(second)).then(|| (first.clone(), second.clone()))
 }
 
-/// R7772004 (VG #195 Black Hands): "the first two Units your opponent plays each turn attack each other": as
-/// the second resolves, each of the two is given `keywords` (Radiant: Fragile), then the second attacks the
-/// first, a forced attack on an ally (R5238012). A Field Trap's trigger: its first firing reveals it, the later
-/// ones are plain (R2657001).
+/// R7772004 (VG #195): both given `keywords`, then the second attacks the first (R5238012).
 pub fn pit_first_two_units(keywords: Vec<Keyword>) -> TriggerDef {
     TriggerDef::new(
         "pit-first-two-units",

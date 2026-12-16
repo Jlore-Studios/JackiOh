@@ -1120,9 +1120,7 @@ fn gifted_program_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
 }
 
 /// Classic #23 Devil's Pact, R449: each live `replacePlays` modifier, in creation order, swaps the card for a
-/// new one in the resolving zone that chooses as a cast (R70); the old ceases, paid (R35, R454). R7772005: then
-/// each acting `replacesPlays` aura that reaches the play (`play_rules::play_replacements_for`), its card given
-/// the aura's keywords.
+/// new one in the resolving zone that chooses as a cast (R70); the old ceases, paid (R35, R454); then R7772005.
 fn replace_played_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     let mods = sink.state.players[run.player].mods.clone();
     for modifier in &mods {
@@ -1149,8 +1147,7 @@ fn replace_played_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     }
 }
 
-/// R449: swap the played card for a new `def_id` (Radiant if `radiant`, given `keywords`, R7772005) resolving
-/// as the play; `false` when the play is no longer there to replace (R226).
+/// R449: swap the played card; `false` when it is gone (R226).
 fn swap_played_card(
     sink: &mut EngineSink<'_>,
     run: &mut PlayRun,
@@ -1194,7 +1191,6 @@ fn swap_played_card(
         Zone::Resolving { player: run.player },
     );
     fresh.radiant = radiant;
-    // R7772005: the aura's keywords, given as a grant is.
     fresh.granted_keywords.extend(keywords.iter().cloned());
     cease_to_exist(sink.state, &mut old.clone());
     sink.state.players[run.player].resolving.push(fresh.clone());
