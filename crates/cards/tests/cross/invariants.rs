@@ -3842,3 +3842,70 @@ mod r5262000_i16_a_giga_granted_in_a_graveyard {
         }
     }
 }
+
+/// R5865032 (fuzz seeds 17260, Duos 1707): I23 judges a card gone from the field by its own keywords,
+/// never a conditional one. VG #37 Ardan, Indestructible only in an acting Gauntlet, is tuned lawfully once
+/// the Gauntlet goes, then dies; a granted Immutable, which no board condition holds, is still judged.
+mod r5865032_i23_judges_a_gone_card_by_no_conditional_keyword {
+    use super::*;
+    use jackioh_engine::layers::unit_has;
+    use jackioh_engine::zones::{MoveToZoneOptions, OffFieldZone, move_to_zone, row_size};
+
+    const ARDAN: &str = "vainglorious-037";
+    const GAUNTLET: &str = "stinkyscape-157";
+
+    fn gone(state: &mut GameState, id: &str) {
+        let mut card = find_instance(state, id).expect("on the field").clone();
+        move_to_zone(state, &mut card, OffFieldZone::Graveyard, MoveToZoneOptions::default());
+    }
+
+    fn i23_of(granted: bool) -> Vec<String> {
+        let mut g = scenario(json!({ "p1": { "hand": [ARDAN, VANILLA] }, "p2": { "hand": [VANILLA] } }));
+        g.play(ARDAN, json!({ "zone": 2 }));
+        let ardan = g.unit_at(PlayerId::P1, 2);
+        let gauntlet = (1..=row_size(Row::Backrow))
+            .filter_map(|lane| g.backrow(PlayerId::P1, lane))
+            .find(|card| card.def_id == GAUNTLET)
+            .expect("the Gauntlet Ardan's Cry cast");
+        if granted {
+            find_instance_mut(g.state_mut(), &ardan.id).expect("Ardan").granted_keywords =
+                vec![json_as::<Keyword>(json!({ "kind": "Immutable" }))];
+        }
+        assert!(unit_has(g.state(), &ardan, KeywordKind::Indestructible), "setup: in his Gauntlet");
+        let mut monitor = create_invariant_monitor(g.state());
+        monitor.before(g.state(), PlayerId::P1, &ActionBody::EndTurn);
+        let mut after = g.state().clone();
+        gone(&mut after, &gauntlet.id);
+        gone(&mut after, &ardan.id);
+        let died = |card: &CardInstance| {
+            [
+                event(json!({
+                    "type": "destroyed", "instanceId": card.id, "defId": card.def_id, "owner": "p1",
+                    "controller": "p1", "attack": 0, "maxHealth": 0, "killerId": null,
+                })),
+                event(
+                    json!({ "type": "enteredGraveyard", "instanceId": card.id, "defId": card.def_id, "owner": "p1" }),
+                ),
+            ]
+        };
+        let mut events: Vec<GameEvent> = died(&gauntlet).to_vec();
+        events.push(event(json!({
+            "type": "upgraded", "instanceId": ardan.id, "defId": ARDAN,
+            "change": { "kind": "stats", "attack": 4, "health": 0 },
+        })));
+        events.extend(died(&ardan));
+        monitor.after(&events, &after).into_iter().filter(|finding| finding.starts_with("I23")).collect()
+    }
+
+    #[test]
+    fn r5865032_ardan_tuned_after_his_gauntlet_went_and_then_gone_is_no_i23_finding() {
+        assert_eq!(i23_of(false), Vec::<String>::new());
+    }
+
+    #[test]
+    fn r5865032_a_granted_immutable_on_a_card_gone_by_the_end_is_still_judged() {
+        let found = i23_of(true);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("upgraded names") && found[0].contains(ARDAN), "{}", found[0]);
+    }
+}

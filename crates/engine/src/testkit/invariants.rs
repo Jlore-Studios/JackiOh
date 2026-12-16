@@ -2098,7 +2098,8 @@ struct ImmutableMark {
     label: String,
     /// Its zone as the step begins; its record is held only if it is there after.
     zone: ZoneName,
-    /// Whether its own keywords (`layers::card_keywords`) make it Immutable, judged out of I23's zones too.
+    /// Whether its own keywords (`layers::card_keywords`) make it Immutable, judged out of I23's zones too;
+    /// never a conditional one, which reads the board (R5865032).
     own: bool,
     /// R5166001: whether its own keywords keep it Immutable past R78's reset, for a summon or Flicker anew.
     reset_own: bool,
@@ -2158,8 +2159,8 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
             if !immutable_by_keywords(state, placed.card, &keywords) {
                 return None;
             }
-            let mut own = crate::layers::card_keywords(state, placed.card);
-            own.extend(crate::layers::conditional_keywords_of(state, placed.card));
+            // R5865032: a board condition may lapse in the step before the card leaves, so not its own.
+            let own = crate::layers::card_keywords(state, placed.card);
             let mut fresh = placed.card.clone();
             crate::zones::reset_instance(&mut fresh);
             let mut kept = crate::layers::card_keywords(state, &fresh);
@@ -2200,7 +2201,7 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
 /// lawful resets (R4609002): `flickered` or `summoned` anew (R78) from then on, the whole step after a
 /// `rolledBack` (R419, R4454002) or a Glitch (R676, R678). Radiant is never read (R23). Judged while
 /// Immutable after the step with its starting record put back (R4353000, R6620001), or, gone from field,
-/// hand and library, by its own keywords. Draws nothing. A secret grant's disguise (`shown_to_opponent`, R5238001)
+/// hand and library, by its own keywords, no conditional one (R5865032). Draws nothing. A secret grant's disguise (`shown_to_opponent`, R5238001)
 /// is not in the record: it marks decoys as well as the target.
 ///
 /// R5166001: a card summoned or flickered anew past R78's reset is judged by what the reset kept; one
