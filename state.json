@@ -86420,6 +86420,9 @@
     "readings": [
       "2026-12-16T13:32:03Z,claude-6,ping,before,49808263503,6,2026-12-16T15:20:00Z,,,allowed,70,,",
       "2026-12-16T13:32:40Z,claude-6,stream,call,49808263503,7,2026-12-16T15:20:00Z,,,allowed,70,,"
+    ],
+    "runs": [
+      "2026-12-16T13:37:15Z,49808263503,claude-6,sonnet+opus,review,7790,medium,approved,,5,16,5417,320570,0.4784,6,7,,,1.6,,none,,1,,,"
     ]
   },
   "version": 1
