@@ -93,7 +93,7 @@ pub fn is_trap_window_event(event: &GameEvent) -> bool {
 /// animated Field Trap (R383) still fires.
 pub fn is_trap_type(state: &GameState, instance: &CardInstance) -> bool {
     let face = crate::animated::face_type_of(state, instance);
-    face == crate::wire::CardType::Trap || face == crate::wire::CardType::FieldTrap
+    crate::catalog::TRAP_TYPES.contains(&face)
 }
 
 pub fn is_field_trap(state: &GameState, instance: &CardInstance) -> bool {

@@ -188,6 +188,45 @@ mod tests {
         assert_eq!(s.state().players.p2.hero.health, before - 3);
     }
 
+    fn r5865312_armor_survives_a_hit(s: &mut Scenario) {
+        assert_eq!(hero_armor_of(s.state(), P1), 3);
+        let before = s.state().players.p1.hero.health;
+        run_as(s, damage(json_as(json!({ "to": { "of": "selfHero" }, "amount": 5 }))), P1);
+        assert_eq!(s.state().players.p1.hero.health, before - 2);
+        assert_eq!(hero_armor_of(s.state(), P1), 3, "never lowered");
+    }
+
+    #[test]
+    fn r5865312_its_card_from_anywhere_prefers_one_no_ordinary_pool_offers() {
+        let ordinary: Vec<String> =
+            query_whole(&CatalogQueryArgs::default()).into_iter().map(|def| def.id.clone()).collect();
+        let every = query_whole(&CatalogQueryArgs {
+            every_set: Some(true),
+            with_tokens: Some(true),
+            ..Default::default()
+        });
+        let rare_defs = every.iter().filter(|def| !ordinary.contains(&def.id)).count();
+        let share = rare_defs as f64 / every.len() as f64;
+        const SEEDS: usize = 40;
+        for radiant in [false, true] {
+            let rare = (0..SEEDS)
+                .filter(|seed| {
+                    let seed = format!("vg-080-3-rare-{seed}");
+                    let mut s = if radiant {
+                        board(json!({ "def": ID, "radiant": true }), &seed, json!([]))
+                    } else {
+                        stamped(3, &seed, json!([]))
+                    };
+                    s.play(ID, if radiant { json!({ "modes": [MODES[3]] }) } else { json!({}) });
+                    let added = s.hand(P1).last().expect("the added card").def_id.clone();
+                    !ordinary.contains(&added)
+                })
+                .count();
+            let seen = rare as f64 / SEEDS as f64;
+            assert!(seen > share, "radiant {radiant}: {rare} of {SEEDS}, against {share}");
+        }
+    }
+
     mod base {
         use super::*;
 
@@ -215,7 +254,7 @@ mod tests {
         fn effect_2_gives_3_armor_that_stays() {
             let mut s = stamped(2, "vg-080-3-2", json!([]));
             s.play(ID, json!({}));
-            assert_eq!(hero_armor_of(s.state(), P1), 3);
+            r5865312_armor_survives_a_hit(&mut s);
         }
 
         #[test]
@@ -267,7 +306,7 @@ mod tests {
         fn the_chosen_armor_is_gained() {
             let mut s = radiant_board("vg-080-3-r2");
             s.play(ID, json!({ "modes": [MODES[2]] }));
-            assert_eq!(hero_armor_of(s.state(), P1), 3);
+            r5865312_armor_survives_a_hit(&mut s);
         }
 
         #[test]

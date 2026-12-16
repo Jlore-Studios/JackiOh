@@ -154,8 +154,36 @@ pub fn miner_ids() -> Vec<String> {
     pool_ids(&miners())
 }
 
+/// R1420: the held set's Mineral-tagged cards (not Miner units).
+pub fn minerals() -> CardQuery {
+    CardQuery {
+        set: Some(OneOrMany::One(SetName::StinkyscapePlus)),
+        tags: Some(vec![Tag::Mineral]),
+        ..CardQuery::default()
+    }
+}
+
+/// R1420: the held set's Mindustrial-tagged cards.
+pub fn mindustrial_cards() -> CardQuery {
+    CardQuery {
+        set: Some(OneOrMany::One(SetName::StinkyscapePlus)),
+        tags: Some(vec![Tag::Mindustrial]),
+        ..CardQuery::default()
+    }
+}
+
 /// R1881000: "Common or Rare".
 pub const COMMON_OR_RARE: [PrintedRarity; 2] = [PrintedRarity::Common, PrintedRarity::Rare];
+
+/// R3565001: "Automa" is any of the six Automa tags.
+pub const AUTOMA: [Tag; 6] = [
+    Tag::AutomaAlpha,
+    Tag::AutomaBeta,
+    Tag::AutomaGamma,
+    Tag::AutomaDelta,
+    Tag::AutomaOmega,
+    Tag::AutomaZeta,
+];
 
 /// R1881000, R3869001: the sorted ids of `set`'s Resources that roll as one of `rarities`; one a later
 /// printing adds joins it.
@@ -306,8 +334,9 @@ pub const POOLS: &[NamedPool] = &[
 
 /// Both trap types, for a pool or filter saying "Trap" (SPEC §8 #51, #85/R61, R35): the engine's list.
 pub use jackioh_engine::catalog::TRAP_TYPES;
-/// R5865704 (VG #30, #90): the types an Item that stands in a backrow zone prints.
-pub const BACKROW_TYPES: &[CardType] = &[CardType::FieldSpell, CardType::Trap, CardType::FieldTrap];
+/// The backrow types (a Field Trap is a Trap too, §8 Conventions), read as a set; the order is the badge's
+/// "Trap or Field Spell". Armed and Dangerous (R5865704), the Trickster and Gullible Treatler share it.
+pub const BACKROW_TYPES: &[CardType] = &[CardType::Trap, CardType::FieldTrap, CardType::FieldSpell];
 
 /// R65's out-of-play cost: 0 for X-cost, an embiggen card's base price, else its printed cost. `cost`
 /// and `costRange` compare it, and a script sorting, bracketing or counting costs out of play uses it;

@@ -24,11 +24,9 @@ fn face() -> Script {
         has: None,
         run: hook(|ctx| {
             let rival = opponent_of(ctx.controller);
-            let taxable: Vec<CardInstance> = ctx.state.players[rival]
-                .hand
-                .iter()
+            let taxable: Vec<CardInstance> = zone_cards(ctx.state, rival, OffFieldZone::Hand)
+                .into_iter()
                 .filter(|card| !is_x_cost(ctx.state, card) && cost_now(ctx.state, card) < FROSTBURN_CAP)
-                .cloned()
                 .collect();
             let Some(card) = ctx.rng.pick(&taxable).cloned() else {
                 return vec![];

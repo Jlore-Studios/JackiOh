@@ -94,8 +94,7 @@ fn ready_in_backrow(state: &GameState, card: &CardInstance) -> bool {
     {
         return false;
     }
-    if matches!(face_type_of(state, card), CardType::Trap | CardType::FieldTrap) && card.face_up != Some(true)
-    {
+    if crate::catalog::TRAP_TYPES.contains(&face_type_of(state, card)) && card.face_up != Some(true) {
         return false;
     }
     animated_with_stats(state, card) == Some(AnimatedKind::Animated)

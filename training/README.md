@@ -81,9 +81,10 @@ src/practice/claim.test.ts`, after `sh scripts/build-wasm.sh`) and commits it wi
   appends each finished deal to the file as soon as it is done, and a rerun of the same command
   plays only the deals still missing.
 - `cargo jackioh agent` is this build's AI speaking JSON lines on stdin and stdout (`info`,
-  `decide`, `quit`; SURFACE §14.1). `bin:<path>` spawns `<path> agent`. The referee holds the true
-  state and sends each agent only `redact(state, seat)` (R185). The agent's answers name its rng
-  cursor, so `self` and `bin:<the same build>` play identical games.
+  `decide`, `miss`, `quit`; SURFACE §14.1). `bin:<path>` spawns `<path> agent`. The referee holds the true
+  state and sends each agent only `redact(state, seat)` (R185). Below full skill a `bin:` seat's missed
+  decisions are its own build's skill miss, asked through `miss` (R7673000). The agent's answers name its
+  rng cursor, so `self` and `bin:<the same build>` play identical games at any skill.
 
 ## The gather lane
 
@@ -104,11 +105,11 @@ the database however few its games, and the lane files every version it plays, m
 5,000 games were too few for the card win rates (#2888). A card's rate counts only the games
 where exactly one seat holds it (R1284000), about 375 of the 5,000 for a typical card (150 of 2,000,
 the number before), so its 95% interval is about ±5 points. `cargo jackioh stats sample-size` prints the games a run needs at
-this build's deal pool, and the number grows with the catalog: 29000 at 633 cards when it landed, 50000
-today (1524 entries in `crates/cards/catalog.json`).
+this build's deal pool, and the number grows with the catalog: 29000 at 633 cards when it landed, 49000
+today (1641 entries in `crates/cards/catalog.json`).
 `--explain` shows the working, `--sigma` and `--rho` set its two guesses, and
 `crates/tools/README.md` has the formula. The lane playing without a pause reaches it for a version
-that stays the newest about 20 hours (50,000 games at five runners and about 500 games an hour, 2,500 an
+that stays the newest about 20 hours (49,000 games at five runners and about 500 games an hour, 2,500 an
 hour, #5103). A change to `gather.yml` is a person's, since the bots never edit `.github/`;
 so is growing `GATHER_STRIDE` (100,000), which a run's games pass only past 20,000 a part.
 
