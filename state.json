@@ -49445,6 +49445,8 @@
           7599
         ],
         "ends": "2026-12-16T03:01:11Z",
+        "lifted": true,
+        "lifted_at": "2026-12-16T03:01:37Z",
         "paths": [
           "crates/engine/src/testkit/invariants.rs",
           "crates/engine/src/play_steps.rs",
@@ -49452,7 +49454,8 @@
           "spec/08-catalog/8.12-stinkyscape-plus.md",
           "spec/10-engine-guide/10.8-viewfor.md"
         ],
-        "since": "2026-12-16T01:01:11Z"
+        "since": "2026-12-16T01:01:11Z",
+        "why": "it waited 120 minutes behind #7599, #7633 and #7636, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
