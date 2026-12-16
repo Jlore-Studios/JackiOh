@@ -51472,6 +51472,13 @@
     "7646": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T02:58:15Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rule 3 (cross-crate design) and the other hard rules do not hold: the change is four fixture files plus test and check wiring in crates/tools, with docs in README and SURFACE, about 8 files and no engine, AI or migration work."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
