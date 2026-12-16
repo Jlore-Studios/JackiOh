@@ -59369,7 +59369,7 @@
       "taken_asks": []
     },
     "7842": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-16T17:25:43Z",
@@ -59403,25 +59403,24 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"touched_record_failures|fn the_corpus_records_a_pull_request|fn the_checked_in_corpus_lints\", \"path\": \"/home/runner/work/_temp/work/item-7842/crates/tools/src/fuzz.rs\", \"output_mode\": \"c\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7842/crates/tools/src/fuzz.rs\", \"offset\": 4490, \"limit\": 130}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7842/crates/tools/src/fuzz.rs\", \"offset\": 7320, \"limit\": 150}\n- Grep: {\"pattern\": \"fn read_corpus|retired\", \"path\": \"/home/runner/work/_temp/work/item-7842/crates/tools/src/fuzz.rs\", \"output_mode\": \"content\", \"head_limit\": 60}\n- Grep: {\"pattern\": \"touched|pull request|per-PR|daily\", \"path\": \"/home/runner/work/_temp/work/item-7842/crates/tools/fuzz-corpus/README.md\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"fuzz-corpus|touched record|corpus record\", \"path\": \"/home/runner/work/_temp/work/item-7842/spec\", \"output_mode\": \"content\", \"glob\": \"!spec/history/**\", \"head_limit\": 20}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7842/crates/tools/fuzz-corpus/README.md\", \"offset\": 40, \"limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7842/crates/tools/src/fuzz.rs\", \"offset\": 4478, \"limit\": 12}\n- Grep: {\"pattern\": \"fn corpus_since_base\", \"path\": \"/home/runner/work/_temp/work/item-7842/crates/tools/src\", \"output_mode\": \"content\", \"-A\": 25}\n- Grep: {\"pattern\": \"10\\\\.7|touched|#6824\", \"path\": \"/home/runner/work/_temp/work/item-7842/spec\", \"glob\": \"spec/10*.md\", \"output_mode\": \"content\", \"head_limit\": 15}\n- Grep: {\"pattern\": \"fuzz gate|corpus\", \"path\": \"/home/runner/work/_temp/work/item-7842/spec\", \"glob\": \"1[0-9]-*.md\", \"output_mode\": \"content\", \"-i\": true, \"head_limit\": 15}\n- Bash: {\"command\": \"ls spec | head -40; grep -rln \\\"fuzz-corpus\\\\|6824\\\" spec --include=*.md 2>/dev/null | grep -v history | head\"}\n- Bash: {\"command\": \"ls spec/10-engine-guide; grep -rn \\\"10\\\\.7\\\\|corpus\\\" spec/10-engine-guide* | head -15; grep -n \\\"fn read_named_records\\\" -A40 crates/tools/src/*.rs | grep -n \\\"format!\\\" | head\"}\n- Bash: {\"command\": \"grep -n -i \\\"fuzz\\\\|gate\\\" spec/10-engine-guide/10.7-randomness-pools-scorers.md | head -15; grep -rn \\\"#6824\\\\|touched\\\" crates/tools/perf-corpus/README.md | head\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7842/.bot-plan.md\", \"content\": \"## Goal\\n\\nNarrows the issue's \\\"Where it lands\\\": `spec/10-engine-guide/10.7-randomness-pools-scorers.md` has no fuzz\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only crates/tools/src/fuzz.rs (a test-only filter and its unit test) and one README paragraph change. No engine, AI, migration or cross-crate agreement is involved, and the change is about 2 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-6",
-      "owner_since": "2026-12-16T17:20:37Z",
-      "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-4",
+      "owner_since": "2026-12-16T20:22:30Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-16T17:25:48Z",
       "planned_by": "`claude-6` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-6",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-6",
+      "provider": "muse-4",
       "queued_at": "2026-12-16T17:12:23Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49857859987",
+      "run_id": "pending:917c6509-1797452499",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T17:20:37Z",
+      "started_at": "2026-12-16T20:22:30Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -60318,9 +60317,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T20:21:23Z",
+    "at": "2026-12-16T20:22:30Z",
     "url": "",
-    "what": "build #7841 on muse-3"
+    "what": "build #7842 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-16T18:23:15Z",
