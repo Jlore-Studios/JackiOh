@@ -54520,11 +54520,9 @@
     "what": "build #7673 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-16T07:26:05Z",
+    "at": "2026-12-16T07:35:40Z",
     "notes": [
-      "delivered plan #7704 on claude-7 (run 49742584659): blocked",
-      "started build #7673 on claude-3 (run 49744120220)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7679 behind #7599 (being built now) (`apps/web/src/game/faces.ts`), until 01:42 at most; #7681 behind #7600 (being built now) (`apps/web/src/i18n/zh-CN.json`), until 01:43 at most; #7683 behind #7633 (`crates/tools/tests/acceptance.rs`), until 01:46 at most; #7694 behind #7633 (`crates/tools/tests/acceptance.rs`), until 03:10 at most; #7700 behind #7599 (being built now) (`apps/web/src/game/Board.tsx`), until 03:23 at most; #7702 behind #7600 (being built now) (`apps/web/src/i18n/zh-CN.json`), until 03:24 at most"
+      "#7696: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -55230,7 +55228,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-16T07:26:05Z",
+  "loop_tick": "2026-12-16T07:35:40Z",
   "machine_disk": {
     "issue": null,
     "reading": {
