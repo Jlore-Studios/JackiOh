@@ -87914,7 +87914,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7892": {
+        "at": "2026-12-16T22:23:12Z",
+        "why": "Confirmed: notify_one holds only the in-process lock (daily/notify.rs:73-75) and marks last_push_at only after send_pushes (lines 136-155), so a retry between them duplicates the push, a window #7849's merged email key (line 339) proves real; claim with rollback on the existing column, no migration."
+      }
+    },
     "auto_approved": [
       "2026-12-15T23:00:51Z",
       "2026-12-15T23:10:36Z",
