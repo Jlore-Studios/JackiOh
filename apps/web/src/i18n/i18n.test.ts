@@ -279,6 +279,62 @@ describe("R711000 internationalisation and reader language", () => {
     }
   });
 
+  it("R711000 reuses one PluralRules, NumberFormat and DateTimeFormat per locale and options shape", async () => {
+    // Each swap hands the helpers a fresh cache, so the counts below start from zero.
+    type Name = "PluralRules" | "NumberFormat" | "DateTimeFormat";
+    const real = { PluralRules: Intl.PluralRules, NumberFormat: Intl.NumberFormat, DateTimeFormat: Intl.DateTimeFormat };
+    const built: Record<Name, number> = { PluralRules: 0, NumberFormat: 0, DateTimeFormat: 0 };
+    const counting = <T extends new (...args: never[]) => object>(name: Name, Real: T): T =>
+      class extends (Real as unknown as new (...args: unknown[]) => object) {
+        constructor(...args: unknown[]) {
+          super(...args);
+          built[name]++;
+        }
+      } as unknown as T;
+    for (const name of Object.keys(real) as Name[]) {
+      Object.defineProperty(Intl, name, { value: counting(name, real[name] as never), configurable: true, writable: true });
+    }
+    try {
+      const plural = { one: "{count} card", other: "{count} cards" };
+      for (let i = 0; i < 1000; i++) {
+        expect(words(plural, "en", { count: i })).toBe(i === 1 ? "{count} card" : "{count} cards");
+        words(plural, "zh-CN", { count: i });
+      }
+      expect(words(plural, "en", undefined)).toBe("{count} cards");
+      expect(built.PluralRules).toBe(2);
+
+      for (let i = 0; i < 1000; i++) {
+        expect(formatNumber(1234567 + i)).toBe(new real.NumberFormat(undefined).format(1234567 + i));
+        formatNumber(i, { minimumIntegerDigits: 2, useGrouping: false });
+        formatNumber(i, { useGrouping: false, minimumIntegerDigits: 2 });
+        expect(formatSeconds(5)).toBe(new real.NumberFormat(undefined, { style: "unit", unit: "second", unitDisplay: "narrow", useGrouping: false }).format(5));
+      }
+      // Plain, the two-digit shape in either key order, and seconds: three objects, however many calls.
+      expect(built.NumberFormat).toBe(3);
+      // Another shape is another object, with the exact options it was given.
+      for (let i = 0; i < 10; i++) expect(formatNumber(1.25, { signDisplay: "always" })).toBe("+1.25");
+      expect(built.NumberFormat).toBe(4);
+
+      await setLocale("zh-CN");
+      for (let i = 0; i < 1000; i++) {
+        expect(formatNumber(1234567)).toBe(new real.NumberFormat("zh-CN").format(1234567));
+        formatSeconds(5);
+      }
+      expect(built.NumberFormat).toBe(6);
+
+      for (let i = 0; i < 1000; i++) expect(formatDay("2026-10-10")).toBe("2026年10月10日");
+      expect(formatDay("not a date")).toBe("not a date");
+      expect(built.DateTimeFormat).toBe(1);
+      resetLocaleForTests();
+      for (let i = 0; i < 10; i++) expect(formatDay("2026-10-10")).toBe("2026-10-10");
+      expect(built.DateTimeFormat).toBe(1);
+    } finally {
+      for (const name of Object.keys(real) as Name[]) {
+        Object.defineProperty(Intl, name, { value: real[name], configurable: true, writable: true });
+      }
+    }
+  });
+
   it("R711000 cards print in reader language, Meditative-flagged cards print in Chinese, and the easter egg triggers only for Chinese readers", async () => {
     const sampleDefId = Object.keys(CATALOG)[0] ?? "c-01";
     const sampleDef = CATALOG[sampleDefId]!;
