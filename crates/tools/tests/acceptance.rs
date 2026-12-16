@@ -70,7 +70,7 @@
 //!  - Script tests (#6797): every card script holds `#[cfg(test)] mod tests` or names, in a `No mod tests`
 //!    comment, the script file whose tests prove it.
 //!  - Shell (#6298): the shell scripts pass `shellcheck --severity=warning`, and the fuzz slice
-//!    refuses an empty Duos seed count.
+//!    refuses an empty seed count for either wave.
 //!  - Ranges (#6524, #7244): no tracked file past `scripts/ci-scope.sh`'s skip list, `BUILD.md`
 //!    or `spec/history/` names a stale invariant range (an `I1`-to-`I<n>` range in either dash,
 //!    the list `testkit::invariants` keeps); the fuzz's help, READMEs and headers point there instead.
@@ -344,8 +344,8 @@ const STRUCTURAL_READERS: &[&str] = &[
     // and `crates/wasm/README.md`'s binding table with `crates/wasm/src/lib.rs`'s exports (#6728),
     // the tables of `spec/15-dungeon-run.md` and `spec/16-infinite-assault.md` (B33), the first ten
     // lines of each set brief under `docs/` for the two phrases a shipped set's banner may not hold
-    // (#6054), and the `[[R…]]` links in the last cell of each row of the notes `ROW_AUDITED_SETS`
-    // names (#6149).
+    // (#6054), the `[[R…]]` links in the last cell of each row of the notes `ROW_AUDITED_SETS`
+    // names (#6149), and the backticked spec numbers of `e2e/README.md`'s list of specs (#7631).
     "crates/tools/tests/acceptance.rs",
     // Reads `crates/server/README.md`'s two route tables (Method/Path/Auth, Route/Auth) and the
     // WebSocket surface's backticked socket path literals, holding each served route to its
@@ -4961,6 +4961,118 @@ fn readme_e2e_spec_hold_catches_missing_and_unused_specs() {
     );
 }
 
+/// #7631: `e2e/README.md`'s sentence listing the end-to-end specs against the spec files' stems. A file is
+/// covered when its number is cited bare, inside a `NN`–`NN` range or as a cited stem's prefix; a cited
+/// number or stem with no file is stale.
+fn e2e_readme_spec_list_problems(sentence: &str, stems: &[&str]) -> Vec<String> {
+    let is_number = |span: &str| span.len() == 2 && span.bytes().all(|b| b.is_ascii_digit());
+    let mut numbers: Vec<String> = Vec::new();
+    let mut cited_stems: Vec<String> = Vec::new();
+    let mut previous: Option<String> = None;
+    let mut parts = sentence.split('`');
+    let mut between = parts.next().unwrap_or("");
+    while let (Some(span), Some(after)) = (parts.next(), parts.next()) {
+        if is_number(span) {
+            let ranged = between.trim() == "–";
+            match (ranged, previous.as_deref()) {
+                (true, Some(from)) => {
+                    let (from, to): (u32, u32) = (from.parse().unwrap_or(0), span.parse().unwrap_or(0));
+                    numbers.extend((from + 1..=to).map(|n| format!("{n:02}")));
+                }
+                _ => numbers.push(span.to_string()),
+            }
+            previous = Some(span.to_string());
+        } else if span.len() > 3 && span.get(..2).is_some_and(is_number) && span.as_bytes()[2] == b'-' {
+            numbers.push(span[..2].to_string());
+            cited_stems.push(span.to_string());
+            previous = None;
+        } else {
+            previous = None;
+        }
+        between = after;
+    }
+    let mut problems = Vec::new();
+    for stem in stems {
+        if !numbers
+            .iter()
+            .any(|number| stem.starts_with(&format!("{number}-")))
+        {
+            problems.push(format!(
+                "e2e/cypress/e2e/{stem}.cy.ts: e2e/README.md's spec list (line 3) cites neither its number nor its name"
+            ));
+        }
+    }
+    for stem in &cited_stems {
+        if !stems.contains(&stem.as_str()) {
+            problems.push(format!(
+                "e2e/README.md's spec list cites `{stem}`, but e2e/cypress/e2e/{stem}.cy.ts does not exist"
+            ));
+        }
+    }
+    for number in &numbers {
+        if !stems.iter().any(|stem| stem.starts_with(&format!("{number}-"))) {
+            problems.push(format!(
+                "e2e/README.md's spec list cites `{number}`, but no e2e/cypress/e2e/{number}-*.cy.ts exists"
+            ));
+        }
+    }
+    problems.dedup();
+    problems
+}
+
+#[test]
+fn readme_e2e_readme_names_every_spec() {
+    let readme = fs::read_to_string(repo().join("e2e/README.md")).expect("the e2e README");
+    let sentence = readme
+        .lines()
+        .find(|line| line.starts_with("The end-to-end specs are"))
+        .and_then(|line| line.split(". The component specs").next())
+        .expect("e2e/README.md lists its specs in a line that starts `The end-to-end specs are`");
+    let mut stems: Vec<String> = fs::read_dir(repo().join("e2e/cypress/e2e"))
+        .expect("e2e/cypress/e2e")
+        .flatten()
+        .filter_map(|entry| {
+            entry
+                .file_name()
+                .to_str()?
+                .strip_suffix(".cy.ts")
+                .map(str::to_string)
+        })
+        .collect();
+    stems.sort();
+    assert!(stems.len() > 50, "only {} specs in e2e/cypress/e2e", stems.len());
+    let stems: Vec<&str> = stems.iter().map(String::as_str).collect();
+    let problems = e2e_readme_spec_list_problems(sentence, &stems);
+    assert!(
+        problems.is_empty(),
+        "e2e/README.md's list of specs and e2e/cypress/e2e disagree (#7631): give each spec its phrase: {problems:#?}"
+    );
+}
+
+#[test]
+fn readme_e2e_spec_list_catches_an_uncited_and_a_deleted_spec() {
+    let stems = ["01-a", "02-b", "03-c", "05-e", "05-f", "06-g"];
+    let valid = "specs: `01`–`03`, the e's `05-e` and `05-f`, the g's `06`";
+    assert!(e2e_readme_spec_list_problems(valid, &stems).is_empty());
+    assert_eq!(
+        e2e_readme_spec_list_problems("specs: `01`–`03`, the e's `05-e` and `05-f`", &stems),
+        [
+            "e2e/cypress/e2e/06-g.cy.ts: e2e/README.md's spec list (line 3) cites neither its number nor its name"
+        ]
+    );
+    assert_eq!(
+        e2e_readme_spec_list_problems(&format!("{valid} and the smoke's `99`"), &stems),
+        ["e2e/README.md's spec list cites `99`, but no e2e/cypress/e2e/99-*.cy.ts exists"]
+    );
+    assert_eq!(
+        e2e_readme_spec_list_problems(&format!("{valid}, the h's `07-h`"), &stems),
+        [
+            "e2e/README.md's spec list cites `07-h`, but e2e/cypress/e2e/07-h.cy.ts does not exist",
+            "e2e/README.md's spec list cites `07`, but no e2e/cypress/e2e/07-*.cy.ts exists"
+        ]
+    );
+}
+
 #[test]
 fn readme_the_drift_check_finds_each_disagreement() {
     let root = cli_command(
@@ -7813,6 +7925,38 @@ fn fuzz_slice_refuses_an_empty_duos_seed_count() {
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(!out.status.success(), "an empty DUOS_SEEDS passed: {stderr}");
     assert!(stderr.contains("DUOS_SEEDS"), "{stderr}");
+    assert!(
+        !out_dir.exists(),
+        "the guard let the run start: {} exists",
+        out_dir.display()
+    );
+}
+
+#[test]
+fn fuzz_slice_refuses_an_empty_seed_count() {
+    let scratch = Scratch(std::env::temp_dir().join(format!(
+        "jackioh-fuzz-slice-{}-{}",
+        std::process::id(),
+        SCRATCH.fetch_add(1, Ordering::Relaxed)
+    )));
+    let _ = fs::remove_dir_all(&scratch.0);
+    let out_dir = scratch.0.join("out");
+    let out = Command::new("bash")
+        .arg(repo().join("scripts/fuzz-slice.sh"))
+        .args(["play", "1", "1"])
+        .env("SEEDS", "")
+        .env("DUOS_SEEDS", "1")
+        .env("JACKIOH", scratch.0.join("no-such-jackioh"))
+        .env("OUT", &out_dir)
+        .output()
+        .expect("bash runs");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(!out.status.success(), "an empty SEEDS passed: {stderr}");
+    assert!(
+        stderr.contains("SEEDS, the seeds of the plain and handicapped waves"),
+        "{stderr}"
+    );
+    assert!(!stderr.contains("DUOS_SEEDS"), "{stderr}");
     assert!(
         !out_dir.exists(),
         "the guard let the run start: {} exists",

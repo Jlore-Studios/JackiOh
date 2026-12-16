@@ -59,7 +59,12 @@
 # 4/8 and 8/8 the slowest, whose heavy tests (the jackioh binary's, two and four of them) run side by
 # side on the runner's cores. Shard k of 4 holds shards k and k + 4 of 8, so 4 (#6284, the full
 # build's job ceiling), measured on that pull request's run.
-"tools, wasm" = 4
+# At 4, shard 4/4 ran over ten minutes at its median (#7612): it held both of assault_sim's rank-2 and
+# rank-3 Commander bands, each a rayon fan-out over every core, beside fork_screen's three slow tests
+# and run_sim's enemy tiers, and ran them in 417 s (queue run 49710487306) while 1/4 and 3/4 ran in 268
+# and 210 s, the job included. At 3 the three heaviest bands (ranks 2 and 3, level 20) land one a
+# shard, and a full build runs one job fewer.
+"tools, wasm" = 3
 
 # `web (unit k/K)`: Vitest's `--shard=k/K` over the web's and the Worker's unit tests.
 # 4 shards ran one past seven minutes (web (unit 1/4), 8m 52s, #3258); 8 is the most a count may be (matrix.py's MAX_SHARDS).
