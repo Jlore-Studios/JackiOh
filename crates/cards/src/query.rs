@@ -236,6 +236,29 @@ pub fn benefit_from_luck() -> CardQuery {
     deckable_where(benefits_from_luck)
 }
 
+/// R7768003 (VG E17, #217 KY's Archive): whether a card "changed frequently": its shipped history changed its
+/// text or numbers in `FREQUENTLY_CHANGED_MIN` versions or more (`patch_history::text_or_number_changes`), and
+/// it has a past version that plays differently from it now (`past_ids_of`, R3538002) to offer.
+pub fn changed_frequently(def: &CardDef) -> bool {
+    crate::patch_history::text_or_number_changes(&def.id) >= jackioh_engine::config::FREQUENTLY_CHANGED_MIN
+        && !jackioh_engine::catalog::past_ids_of(&def.id).is_empty()
+}
+
+/// R7768003 (VG E17, #217): the cards that changed frequently, of the sets that ship (R380, R1420).
+pub fn frequently_changed() -> CardQuery {
+    deckable_where(changed_frequently)
+}
+
+/// R7768003 (VG E17, #217): `card`'s past versions alone, each whose play differs from the card's now and from
+/// each other's (R3538002), for "one of 3 patches where the card has had a different effect".
+pub fn past_versions_of(card: &str) -> CardQuery {
+    CardQuery {
+        def_id: Some(OneOrMany::One(card.to_string())),
+        past: Some(jackioh_engine::catalog::PastPool::Only),
+        ..CardQuery::default()
+    }
+}
+
 /// A random pool `spec/CARDS.md` lists (#3804), which `cargo jackioh spec index` writes from this
 /// table so that no spec row lists its members or its cards by hand.
 pub struct NamedPool {
@@ -280,6 +303,12 @@ pub const POOLS: &[NamedPool] = &[
         rule: "The cards that benefit from luck (R7768001): every non-token card either face of which prints Lucky or Crit, flips a coin or rolls a die, or whose script rolls with its card's luck, from the sets that ship (R380, R1420).",
         call: "benefit_from_luck",
         parts: || whole(benefit_from_luck()),
+    },
+    NamedPool {
+        name: "frequently-changed",
+        rule: "The cards that changed frequently (R7768003): every non-token card from the sets that ship whose shipped history changed its text or numbers in 3 versions or more and that has a past version that plays differently (R3538002).",
+        call: "frequently_changed",
+        parts: || whole(frequently_changed()),
     },
     NamedPool {
         name: "embiggen",

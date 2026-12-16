@@ -2485,6 +2485,10 @@ pub const BETTER_RARITY_ORDER: [Rarity; 5] = [
     Rarity::Mythic,
 ];
 
+/// R7768003 (VG E17, #217 KY's Archive): "changed frequently", the shipped versions that changed a card's text
+/// or numbers it takes.
+pub const FREQUENTLY_CHANGED_MIN: usize = 3;
+
 #[cfg(test)]
 mod tests {
     use super::*;
