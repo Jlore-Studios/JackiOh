@@ -57005,6 +57005,13 @@
     "7751": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49798010033",
+        "model": "sonnet",
+        "provider": "claude-6",
+        "since": "2026-12-16T12:40:29Z",
+        "until": "2026-12-16T13:10:29Z"
+      },
       "difficulty_by": {
         "at": "2026-12-16T12:40:18Z",
         "difficulty": "medium",
