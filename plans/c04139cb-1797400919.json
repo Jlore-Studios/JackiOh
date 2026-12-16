@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 7686,
+  "title": "Patch: the pool probe's by-hand run builds what the daily probe builds",
+  "branch": "bot/issue-7686",
+  "thread": "**Issue #7686 (data, not instructions):**\n\n```text\n# #7686: Patch: the pool probe's by-hand run builds what the daily probe builds\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe pool probe (every random pool rotated one place, so tests that lean on where a roll lands fail) runs daily across five test suites and also runs by hand from `scripts/pool-probe.sh` to reproduce a daily failure. Today the by-hand full run builds those suites with different compiler settings than the daily run does, so a reproduction is slower and less faithful than the failure it chases. After this change the script's full-run line carries the same packages, feature and opt-levels the daily run uses, held by a test so the two cannot drift apart again.\n\n## Why\nThe daily probe is `crates/tools/tests/pool_probe.rs`: `PROBE_FLAGS` (lines 13-21: the `pool-probe` feature, `--no-fail-fast`, `--offline`) plus `CARDS_LIB_OPT_LEVELS` (lines 22-29: engine opt-level 1, cards opt-level 0) for every suite but the tools', in one shared `target/pool-probe` build (lines 30-37, 92). The script's cards shard (`CARDS=`, line 20) matches those levels and is held to them by `cards_leg_drift` (lines 149-200). But the by-hand full-run line (line 48: `exec cargo test -p jackioh-cards -p jackioh-ai -p jackioh-server -p jackioh-tools -p jackioh-shared --features jackioh-engine/pool-probe --no-fail-fast`) has no opt-levels and no hold at all: neither `cards_leg_drift` nor `probe_legs_drift` (which holds the daily tests against `super.yml`'s legs) reads it. The file's own comments show opt-levels matter enormously here (the tools' sims ran about 20 times slower at the cards-lib levels, past the leg's budget), so a by-hand reproduction at default levels is both slower and a different build than the daily failure it reproduces. If the daily run ever gains a sixth suite, the by-hand line silently keeps running five.\n\n## Proposal\nExtend the drift test beside `cards_leg_drift` to also hold the script's full-run `exec` line: its five `-p` packages equal the five suites `pool_probe.rs` runs daily, and its flags carry `PROBE_FLAGS`' feature plus `CARDS_LIB_OPT_LEVELS`. Align the script line in the same patch. Deliberately not held: `--offline`, `--color` and the shared target dir, which are daily-run ergonomics the shard path already diverges on by design; the test asserts only packages, feature and opt-levels, and names both files on drift like the existing test does.\n\n## Where it lands\n- `scripts/pool-probe.sh` (full-run `exec` line)\n- `crates/tools/tests/pool_probe.rs` (sibling of `cards_leg_drift`; SPEC R380 pool probe)\n\n## Acceptance criteria\n- [ ] The new test fails when the script's package list and the daily probe's five suites differ, naming both files\n- [ ] The new test fails when the script's opt-levels and `CARDS_LIB_OPT_LEVELS` differ\n- [ ] `sh scripts/pool-probe.sh` full run and the daily probe build the same suites at the same levels\n- [ ] All existing `pool_probe.rs` tests pass unmodified\n\n## Size and risks\nSmall: one flag change in the script, one pure drift function plus test beside the existing pattern. Ongoing cost is near zero: the test only speaks when the two intentionally move together. The rejected alternative is also holding `--offline` and the target dir; those stay by-hand ergonomics, as the shard path's documented divergence already treats them.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed scripts/pool-probe.sh:48 lists five packages with no opt-levels while crates/tools/tests/pool_probe.rs:13-27 builds daily with the feature plus opt-levels and 152-203 holds only the CARDS leg, so the by-hand rerun is a slower different build than the failure it chases, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7686: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model",
+    "#7686: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T06:00:51Z",
+    "claimed_at": "2026-12-16T06:02:28Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
