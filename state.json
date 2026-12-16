@@ -61247,13 +61247,6 @@
     "7883": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49910417479",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-16T21:49:02Z",
-        "until": "2026-12-16T22:19:02Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T21:48:49Z",
         "difficulty": "medium",
@@ -61262,6 +61255,20 @@
         "why": "Only apps/web changes (one helper in AttackOutcome.tsx, a touchTitles registry line, a unit test), so none of the hard rule's lines (engine, AI, cross-crate design, migration, 40+ files) holds."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7878,
+          7875,
+          7873,
+          7850
+        ],
+        "building": [],
+        "ends": "2026-12-16T23:50:53Z",
+        "paths": [
+          "apps/web/src/test/touchTitles.registry.ts"
+        ],
+        "since": "2026-12-16T21:50:53Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T21:36:05Z",
