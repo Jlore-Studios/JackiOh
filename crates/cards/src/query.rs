@@ -172,6 +172,131 @@ pub fn mindustrial_cards() -> CardQuery {
     }
 }
 
+/// R7779000 (VG #163 to #167): a Roll Lock: its Spell, its lane's word, the two Losers it summons and the six
+/// Units it adds, in its text's order.
+pub struct RollLock {
+    pub id: &'static str,
+    pub lane: &'static str,
+    pub loser: &'static str,
+    pub mobile_loser: &'static str,
+    pub units: [&'static str; 6],
+}
+
+/// R7779000: the five Roll Locks, Top to Bot, lanes 1 to 5 (#168's "perfect team").
+pub const ROLL_LOCKS: [RollLock; 5] = [
+    RollLock {
+        id: "vainglorious-163", // Roll Lock: Top
+        lane: "Top",
+        loser: "classicplus-019-1",         // Top Loser
+        mobile_loser: "vainglorious-004-1", // Top Mobile Loser
+        units: [
+            "vainglorious-038", // Miho
+            "vainglorious-035", // Grumpjaw
+            "vainglorious-125", // Blackfeather
+            "vainglorious-153", // Rona
+            "vainglorious-033", // Glaive
+            "vainglorious-162", // Joule
+        ],
+    },
+    RollLock {
+        id: "vainglorious-164", // Roll Lock: Jungle
+        lane: "Jungle",
+        loser: "classicplus-019-2",         // Jungle Loser
+        mobile_loser: "vainglorious-004-2", // Jungle Mobile Loser
+        units: [
+            "vainglorious-017", // Krul
+            "vainglorious-034", // Taka
+            "vainglorious-040", // Alpha
+            "vainglorious-052", // Koshka
+            "vainglorious-044", // Catherine
+            "vainglorious-177", // Malene
+        ],
+    },
+    RollLock {
+        id: "vainglorious-165", // Roll Lock: Mid
+        lane: "Mid",
+        loser: "classicplus-019-3",         // Mid Loser
+        mobile_loser: "vainglorious-004-3", // Mid Mobile Loser
+        units: [
+            "vainglorious-013", // Ishtar
+            "vainglorious-154", // Petal
+            "vainglorious-018", // Celeste
+            "vainglorious-066", // Baron
+            "vainglorious-151", // Skaarf
+            "vainglorious-106", // Lyra
+        ],
+    },
+    RollLock {
+        id: "vainglorious-166", // Roll Lock: Support
+        lane: "Support",
+        loser: "classicplus-019-4",         // Support Loser
+        mobile_loser: "vainglorious-004-4", // Support Mobile Loser
+        units: [
+            "vainglorious-016", // Lance
+            "vainglorious-037", // Ardan
+            "vainglorious-061", // Churnwalker
+            "vainglorious-069", // Yates
+            "vainglorious-094", // Phinn
+            "vainglorious-152", // Lorelai
+        ],
+    },
+    RollLock {
+        id: "vainglorious-167", // Roll Lock: Bot
+        lane: "Bot",
+        loser: "classicplus-019-5",         // Bot Loser
+        mobile_loser: "vainglorious-004-5", // Bot Mobile Loser
+        units: [
+            "vainglorious-063", // Kestrel
+            "vainglorious-072", // Ringo
+            "vainglorious-073", // Baptiste
+            "vainglorious-084", // SAW
+            "vainglorious-054", // Viola
+            "vainglorious-067", // Vox
+        ],
+    },
+];
+
+/// R7779000: the Roll Lock whose Spell is `id`.
+pub fn roll_lock(id: &str) -> &'static RollLock {
+    ROLL_LOCKS
+        .iter()
+        .find(|lock| lock.id == id)
+        .unwrap_or_else(|| panic!("{id} is no Roll Lock (R7779000)"))
+}
+
+/// R7779000: "a Unit of Roll Lock: <lane>", its six named card by card; naming them reaches the held set
+/// (R1420).
+pub fn roll_lock_units(lock: &RollLock) -> CardQuery {
+    CardQuery {
+        def_id: Some(OneOrMany::Many(
+            lock.units.iter().map(|id| id.to_string()).collect(),
+        )),
+        ..CardQuery::default()
+    }
+}
+
+/// R7779000 (#173, #174): "a Roll Lock Unit", any of the five Roll Locks' thirty, one draw over them all.
+pub fn every_roll_lock_unit() -> CardQuery {
+    CardQuery {
+        def_id: Some(OneOrMany::Many(
+            ROLL_LOCKS
+                .iter()
+                .flat_map(|lock| lock.units.iter().map(|id| id.to_string()))
+                .collect(),
+        )),
+        ..CardQuery::default()
+    }
+}
+
+/// R7779005 (#176): the non-token Units printing Frenzy, from the sets that ship (R380, R1420).
+pub fn frenzy_units() -> CardQuery {
+    CardQuery {
+        type_: Some(OneOrMany::One(CardType::Unit)),
+        keywords: Some(vec![KeywordKind::Frenzy]),
+        ..CardQuery::default()
+    }
+}
+
 /// R1881000: "Common or Rare".
 pub const COMMON_OR_RARE: [PrintedRarity; 2] = [PrintedRarity::Common, PrintedRarity::Rare];
 
@@ -392,6 +517,23 @@ pub const POOLS: &[NamedPool] = &[
         rule: "The Miners (R5680001): every non-token card tagged Miner, from the sets that ship (R380, R1420).",
         call: "miners",
         parts: || whole(miners()),
+    },
+    NamedPool {
+        name: "roll-lock-units",
+        rule: "Each Roll Lock's Units (R7779000): the six Vainglorious Units its text lists, named card by card, Top to Bot; \"a Roll Lock Unit\" is any of the thirty.",
+        call: "roll_lock_units",
+        parts: || {
+            ROLL_LOCKS
+                .iter()
+                .map(|lock| (lock.lane, query(&roll_lock_units(lock))))
+                .collect()
+        },
+    },
+    NamedPool {
+        name: "frenzy-units",
+        rule: "The Frenzy Units (R7779005): every non-token Unit printing Frenzy, from the sets that ship (R380, R1420).",
+        call: "frenzy_units",
+        parts: || whole(frenzy_units()),
     },
     NamedPool {
         name: "common-or-rare-stinkyscape-resources",

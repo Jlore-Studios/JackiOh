@@ -169,7 +169,7 @@
   "vainglorious-122": { cry: { motif: "conjure" } }, // Questing Adventurer
   "vainglorious-123": { cry: { motif: "conjure" } }, // Commander of the Guard
   "vainglorious-124": { cry: { motif: "conjure" } }, // Songbird
-  "vainglorious-125": "none: pending its slice (#7758 stub)", // Blackfeather
+  "vainglorious-125": "none: its trigger (Whenever this attacks) is a whenAttacks hook, which no effects table keys yet (R5189001); its Allure shows the pink mark", // Blackfeather
   "vainglorious-126": { cast: { motif: "rise" }, aura: { look: "arcane", scope: "zone" } }, // Entrench
   "vainglorious-127": { cry: { motif: "conjure" } }, // Silvernail
   "vainglorious-128": { cast: { motif: "conjure" } }, // Ultimate Bravery

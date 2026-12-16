@@ -1,23 +1,56 @@
-//! SPEC §8.16 VG #167 Roll Lock: Bot (R7758000): STUB (#7758), slice VG-Q.
+//! SPEC §8.16 VG #167 Roll Lock: Bot (R5865100, R7779000; §6.3, R64, §2.4, R4).
+//! VG #163's script over this Roll Lock's row of `query::ROLL_LOCKS`.
 
 use jackioh_engine::prelude::*;
+
+use super::c163_roll_lock_top::roll_lock_scripts;
 
 pub const ID: &str = "vainglorious-167";
 
 pub fn script() -> CardScripts {
-    let base = Script::default();
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    roll_lock_scripts(ID)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, script};
+    use super::ID;
+    use crate::scripts::vainglorious::c163_roll_lock_top::proof::*;
 
-    #[test]
-    fn r7758000_the_stub_holds_its_entry_and_runs_no_cry() {
-        let scripts = script();
-        assert!(scripts.base.cry.is_none() && scripts.radiant.cry.is_none());
-        assert_eq!(crate::card_def(ID).id, ID);
+    mod base {
+        use super::*;
+
+        #[test]
+        fn r7779000_summons_its_losers_and_adds_its_six() {
+            summons_its_losers_and_adds_its_six(ID, false);
+        }
+
+        #[test]
+        fn r7779000_a_full_hand_burns_the_rest() {
+            a_full_hand_burns_the_rest(ID, false);
+        }
+
+        #[test]
+        fn r7779000_a_full_board_summons_nothing() {
+            a_full_board_summons_nothing(ID, false);
+        }
+    }
+
+    mod radiant {
+        use super::*;
+
+        #[test]
+        fn r7779000_summons_its_radiant_losers_and_adds_its_six_radiant() {
+            summons_its_losers_and_adds_its_six(ID, true);
+        }
+
+        #[test]
+        fn r7779000_a_full_hand_burns_the_rest() {
+            a_full_hand_burns_the_rest(ID, true);
+        }
+
+        #[test]
+        fn r7779000_a_full_board_summons_nothing() {
+            a_full_board_summons_nothing(ID, true);
+        }
     }
 }

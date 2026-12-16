@@ -1002,9 +1002,9 @@ the build's reading until the designer answers; an answer that changes one is a 
 6. **Readings that change how a card plays**: #4.3's "spend ICE on the game" (adds #98 or #99); #96.2 Heir made by
    Static Lullaby; #98's "set of the last card you played"; #101's barter; #109's "alternate resource"; #113's Shawarma
    stage; #137's "intelligently"; #149's and #189's lane attack ignoring Can't attack; #154's "excess burned"; #155 to
-   #159's "X" cost; #93's "first damaging Spell" (the first it hears, and a copy, R7773002); #203's copy (its caster's, fresh, R7773000); #170's "sometimes" (half the time); #190's random option (its "{choose one}" note read as the
+   #159's "X" cost; #93's "first damaging Spell" (the first it hears, and a copy, R7773002); #203's copy (its caster's, fresh, R7773000); #168's Cries, their choices at random (R7779002); #170's "sometimes" (half the time); #190's random option (its "{choose one}" note read as the
    random outcome its header names); #194's "falls below half"; #200's "anything else"; #209's tie; #211's highest-rank
-   tie; the rank system's natural rank (VG2).
+   tie; #176's "no enemies left" (no enemy Unit, the hero never attacked, R7779005); the rank system's natural rank (VG2).
 7. **v5's confirmations still open** (#7316), part 2's to settle where the list now does: #44 Catherine's Radiant 4/24, #46
    Midnight Drake's Radiant 2/8, #49 Drake Breeder's Radiant 8/8, #19's Radiant Activate ♾️, #18 Celeste's target zones,
    #25's Radiant aura, #13's Radiant stats, #9's Radiant cap, #50's four Drakes, #71 Mr. Wide's Radiant 15/33.

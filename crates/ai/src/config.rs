@@ -2091,9 +2091,8 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-136", VG_STUB_UNJUDGED),
     ("vainglorious-139", VG_K_UNJUDGED),
     ("vainglorious-145", VG_STUB_UNJUDGED),
-    ("vainglorious-168", VG_STUB_UNJUDGED),
-    ("vainglorious-173", VG_STUB_UNJUDGED),
-    ("vainglorious-174", VG_STUB_UNJUDGED),
+    ("vainglorious-173", DISCOUNT_UNFOUND),
+    ("vainglorious-174", DISCOUNT_UNFOUND),
     ("vainglorious-178", VG_STUB_UNJUDGED),
     ("vainglorious-192", VG_STUB_UNJUDGED),
     ("vainglorious-193", VG_STUB_UNJUDGED),
@@ -2252,9 +2251,9 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-157", VG_STUB_UNJUDGED),
     ("vainglorious-158", VG_STUB_UNJUDGED),
     ("vainglorious-159", VG_STUB_UNJUDGED),
-    ("vainglorious-168", VG_STUB_UNJUDGED),
-    ("vainglorious-169", VG_STUB_UNJUDGED),
-    ("vainglorious-176", VG_STUB_UNJUDGED),
+    ("vainglorious-168", CLEAR_NO_REMOVAL),
+    ("vainglorious-169", CLEAR_NO_REMOVAL),
+    ("vainglorious-176", CLEAR_UNLISTED),
     ("vainglorious-191-1", VG_STUB_UNJUDGED),
     ("vainglorious-191-2", VG_STUB_UNJUDGED),
     ("vainglorious-193", VG_STUB_UNJUDGED),
@@ -2274,7 +2273,10 @@ pub const EXPENSIVE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-083",
         "its Play ranks nothing: its Start of turn ranks every shipped card, which turn_scorer_def_ids lists",
     ),
-    ("vainglorious-168", VG_STUB_UNJUDGED),
+    (
+        "vainglorious-168",
+        "its \"perfect team\" is one random Unit of each Roll Lock (R7779002), never ranked by the §10.7 scorer",
+    ),
 ];
 
 /// #7155: an answer that plays out no turn.
