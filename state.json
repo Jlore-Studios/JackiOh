@@ -57159,6 +57159,8 @@
       }
     },
     "7790": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T13:07:17Z",
@@ -57172,8 +57174,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; grep -n \\\"WEIGHTS\\\\|estimate\\\\|provenance\\\\|82 s\\\\|heaviest\\\" e2e/scripts/shard-specs.mjs | head -60\"}\n- Bash: {\"command\": \"sed -n 25,100p e2e/scripts/shard-specs.mjs; grep -n \\\"renderProvenance\\\\|replaceProvenance\\\\|function renderTable\\\" e2e/scripts/refresh-weights.mjs | head; sed -n 340,380p apps/web/src/n\u2026\n- Bash: {\"command\": \"sed -n 105,185p e2e/scripts/refresh-weights.mjs\"}\n- Bash: {\"command\": \"mkdir -p /tmp/stamp && cat > /tmp/stamp/stamp.mjs <<'EOF'\\nimport { readFileSync, writeFileSync } from \\\"node:fs\\\";\\nimport { renderTable, replaceTable, renderProvenance, replaceProvenan\u2026\n- Bash: {\"command\": \"git checkout e2e/scripts/shard-specs.mjs && sed -i 's/renderTable(\\\"WEIGHTS\\\", Object.entries(W))/renderTable(\\\"WEIGHTS\\\", Object.keys(W).sort().map((k) => [k, W[k]]))/' /tmp/stamp/stamp\u2026\n- Bash: {\"command\": \"cd e2e && node -e '\\nimport(\\\"./scripts/shard-specs.mjs\\\").then(async m=>{console.log(Object.keys(m));\\nconst fs=await import(\\\"node:fs\\\");const specs=fs.readdirSync(\\\"cypress/e2e\\\").fil\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7750 && grep -n \\\"smoke\\\" scripts/ci-shards.toml\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np=\\\"e2e/scripts/shard-specs.mjs\\\"\\ns=open(p).read()\\ns=s.replace(\\\"today's heaviest smoke\\\\n * shard is 82 s,\\\",\\\"today's heaviest smoke\\\\n * shard is 70 s,\\\")\\nold=\\\"\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7750/a31ced04-0950-4177-a7a2-33cb3c7dacfe/tasks/bn616hyp9.output | tail -20\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-7750/a31ced04-0950-4177-a7a2-33cb3c7dacfe/tasks/bn616hyp9.output tail -20. To wait for a conditi\u2026\n- Monitor: {\"command\": \"until grep -q \\\"Tests\\\\|ERR\\\\|typecheck\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7750/a31ced04-0950-4177-a7a2-33cb3c7dacfe/tasks/bn616hyp9.output 2>/dev/null; do sleep 3; don\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"until grep -q \\\"Tests \\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7750/a31ced04-0950-4177-a7a2-33cb3c7dacfe/tasks/bn616hyp9.output 2>/dev/null; do sleep 3; done; tail -20 /tmp/\u2026\n- Bash: {\"command\": \"sed -n 495,530p apps/web/src/net/e2e-smoke-selection.test.ts\"}\n- Bash: {\"command\": \"grep -n \\\"const select\\\\|function select\\\" -A12 apps/web/src/net/e2e-smoke-selection.test.ts | head -30; grep -n \\\"export function smokeSelection\\\" -A60 e2e/scripts/shard-specs.mjs | hea\u2026\n- bash: {\"command\": \"true\"}\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7750/apps/web/src/net/e2e-smoke-selection.test.ts\", \"old_string\": \" expect(res.added).toContain(\\\"50-busy-board-frames.cy.ts\\\");\u2026\n- Bash: {\"command\": \"timeout 110 pnpm --dir apps/web test src/net/e2e-flake-scripts.test.ts src/net/e2e-smoke-selection.test.ts 2>&1 | tail -8\", \"timeout\": 115000}\n- Bash: {\"command\": \"timeout 110 pnpm --dir e2e typecheck 2>&1 | tail -5; git diff --stat; git diff e2e | grep -c COMPONENT; cat >> .bot-notes.md <<'EOF'\\n\\n## State (run 3, sonnet)\\n- Done: WEIGHTS stamped \u2026\n- Bash: {\"command\": \"git diff e2e | grep COMPONENT\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the e2e WEIGHTS ride the super runs' measured times, like COMPONENT_WEIGHTS does\"} --> ## What changed - **`e2e/scripts/shard-specs.mjs`** - `WEIGHTS` now holds measured medians for all 60 spec prefixes on disk, up from 40 keys. The 21 prefixes that rod\u2026"
       },
       "issue": 7750,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T13:30:25Z",
         "from_run": "49803817424",
         "gates": [
           {
@@ -57297,7 +57302,11 @@
         "source": "build",
         "until": "2026-12-16T13:58:52Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-16T13:28:52Z",
+      "run_id": "pending:e18820a8-1797427780",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17005410359,
@@ -57315,6 +57324,9 @@
         "provider": "claude-6",
         "run": "49803817424"
       },
+      "started_at": "2026-12-16T13:30:25Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -57328,9 +57340,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T13:24:57Z",
+    "at": "2026-12-16T13:30:25Z",
     "url": "",
-    "what": "suggestions (client) on muse-2"
+    "what": "review #7790 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-16T13:16:11Z",
