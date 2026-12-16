@@ -54137,6 +54137,13 @@
     "7697": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T07:13:43Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "None of the hard lines holds: no engine rules, no AI, one app's Worker plus its tests (no cross-crate design), no migration, far under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
