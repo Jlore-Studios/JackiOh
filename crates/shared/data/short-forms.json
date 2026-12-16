@@ -406,7 +406,7 @@
     },
     "classicplus-049": {
       "radiant": {
-        "en": "Taunt\nEnd of turn: A random hand card costs ({discount}) less.\nEvolves at {zeroes|(0) Cost card|(0) Cost cards} in hand.\nEvolve: Poisonous."
+        "en": "Taunt\nEnd of turn: A random hand card costs ({discount}) less."
       }
     },
     "classicplus-073-1": {
@@ -483,10 +483,10 @@
     },
     "stinkyscapeplus-087": {
       "base": {
-        "en": "Animated\nEvolves when a Starship launches.\nEvolve: {counters|Plague Counter|Plague Counters}.\nHas 3X/3X, X its Plague Counters."
+        "en": "Animated\nFirst Starship launch: {counters|Plague Counter|Plague Counters}.\nHas 3X/3X, X its Plague Counters."
       },
       "radiant": {
-        "en": "Animated\nEvolves when a Starship launches.\nEvolve: {counters|Plague Counter|Plague Counters}.\nHas 3X/3X, X its Plague Counters."
+        "en": "Animated\nFirst Starship launch: {counters|Plague Counter|Plague Counters}.\nHas 3X/3X, X its Plague Counters."
       }
     },
     "stinkyscapeplus-098": {

@@ -628,10 +628,6 @@ const PARAPHRASED_RADIANT: &[(&str, &str)] = &[
     ),
     ("stinkyscapeplus-076", "the cell names the Ayy tokens without the mixed 3; it lives in the Base cell"),
     (
-        "stinkyscapeplus-087",
-        "the cell names the placed four without the 3X stats; they live in the Base cell",
-    ),
-    (
         "stinkyscapeplus-098",
         "the cell names the (0) meeting without the Shockwave447's 447 and the added 1; they live in the Base cell",
     ),

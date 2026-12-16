@@ -45,7 +45,11 @@ mod tests {
         s.end_turn();
         s.end_turn();
         s.attack(&chiton, s.unit_at(P2, 1));
-        assert_eq!(s.state().players.p1.jade, Some(2), "the mark holds for the rest of the stay");
+        assert_eq!(
+            s.state().players.p1.jade,
+            Some(2),
+            "the mark holds for the rest of the stay"
+        );
         jackioh_engine::zones::reset_instance(s.card_mut(&chiton));
         s.end_turn();
         s.end_turn();

@@ -290,7 +290,6 @@ mod tests {
             let dead = s.unit_at(P1, 2);
             kill(&mut s, P1, 2);
             assert!(first_time_spent(&s, &replicators));
-            assert_eq!(evolutions_of(s.state(), P1), 1);
             assert!(units_of(&s, VANILLA).is_empty(), "the Unit stays dead until the Replicators dies");
 
             kill(&mut s, P1, 1);
@@ -329,7 +328,6 @@ mod tests {
             kill(&mut s, P1, 1);
             assert_eq!(units_of(&s, VANILLA).len(), 1);
             assert!(units_of(&s, OTHER).is_empty(), "the second death counted for nothing and was forgotten");
-            assert_eq!(evolutions_of(s.state(), P1), 1);
         }
 
         #[test]

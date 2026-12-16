@@ -60,6 +60,17 @@ pub fn register_cards() {
     jackioh_cards::register_all();
 }
 
+/// R767000, R7619000: the last shipped version whose cards evolved, before issue #7619 took Evolve off them.
+pub const LAST_EVOLVE_VERSION: &str = "v0.8.5l";
+
+/// R4648000, R7619000: runs `run` on `LAST_EVOLVE_VERSION`'s catalog, its kept scripts registered, so the
+/// AI's Evolve price, kept for a game of that version, still meets cards that evolve.
+pub fn with_evolve_cards<T>(run: impl FnOnce() -> T) -> T {
+    register_cards();
+    let shipped = jackioh_cards::catalog_at(LAST_EVOLVE_VERSION).expect("the last Evolve version is carried");
+    jackioh_engine::with_shipped(Some(shipped), run)
+}
+
 /// R4515000: a full row of five Units pinned to their lanes: four copies of `unit` in 1 to 4, `fifth` in 5.
 pub fn row(unit: Value, fifth: &str) -> Value {
     let unit = if unit.is_string() {

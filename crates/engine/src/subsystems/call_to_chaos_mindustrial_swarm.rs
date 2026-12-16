@@ -10,8 +10,8 @@ use serde_json::{Value, json};
 use crate::catalog::def_id_by_index;
 use crate::config::{
     CHAOS_MS_CARD_COST, CHAOS_MS_GIGA_MIN_COST, CHAOS_MS_GIGA_UNITS, CHAOS_MS_LAUNCH_WATCH_ANSWERS_PER_TURN,
-    CHAOS_MS_LAUNCH_WATCH_CAP, CHAOS_MS_PAPERCLIP_REPLENISH, CHAOS_MS_TERMINUS_REPLENISH, CHAOS_MS_UNIT_BUFFS,
-    CHAOS_MS_UNIT_PRINTED_COST, CHAOS_MS_WEAPON_COST,
+    CHAOS_MS_LAUNCH_WATCH_CAP, CHAOS_MS_PAPERCLIP_REPLENISH, CHAOS_MS_TERMINUS_REPLENISH,
+    CHAOS_MS_UNIT_BUFFS, CHAOS_MS_UNIT_PRINTED_COST, CHAOS_MS_WEAPON_COST,
 };
 use crate::effects::delay::delayed_resume;
 use crate::params::{param, param_or};
@@ -119,13 +119,19 @@ fn build_units() -> Effect {
         let count = param(&*ctx, SWARM_COUNT_KEY);
         vec![Effect::new("callToChaosMindustrialSwarm:buffAdded", move |ctx| {
             let player = ctx.controller;
-            let before: Vec<String> = ctx.state.players[player].hand.iter().map(|card| card.id.clone()).collect();
+            let before: Vec<String> = ctx.state.players[player]
+                .hand
+                .iter()
+                .map(|card| card.id.clone())
+                .collect();
             crate::resolve::apply_effects(
-                &[crate::effects::add_to_hand::add_random_from_catalog(json_as(json!({
-                    "query": { "type": "Unit", "cost": CHAOS_MS_UNIT_PRINTED_COST, "set": CATALOG_SETS },
-                    "count": count,
-                    "costOverride": CHAOS_MS_CARD_COST,
-                })))],
+                &[crate::effects::add_to_hand::add_random_from_catalog(json_as(
+                    json!({
+                        "query": { "type": "Unit", "cost": CHAOS_MS_UNIT_PRINTED_COST, "set": CATALOG_SETS },
+                        "count": count,
+                        "costOverride": CHAOS_MS_CARD_COST,
+                    }),
+                ))],
                 ctx,
             );
             let added: Vec<String> = ctx.state.players[player]

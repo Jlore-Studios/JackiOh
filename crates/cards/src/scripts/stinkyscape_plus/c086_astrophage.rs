@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #86 Astrophage (R1420, R3535000, R7619000).
+//! SPEC §8.12 S+ #86 Astrophage (R1420, R3535000, R783005, R7619000).
 //! A `cardPlayed` trigger of its own, the first time a stay an opponent's Unit has been played (`first_time`,
 //! R7619000). "Each Unit" is every other Unit on both sides a harmful walk reaches (`cards_in_scope_aimed`,
 //! `excludeSelf`; a Dormant card is passed by, R1839000), the Unit just played among them. It places one

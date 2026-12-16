@@ -366,7 +366,8 @@ mod tests {
             assert_eq!(kept[0], now[0]);
             assert_eq!(kept[2..], now[2..]);
             crate::under_kept(ID, script_before_7619(), || {
-                let s = chaos_seeded(&format!("{SEED}-kept"), "swarm");
+                // The entry keeps its place, so the cursor that rolls "units" now rolls "swarm" in the kept table.
+                let s = chaos_seeded(&format!("{SEED}-kept"), "units");
                 assert_eq!(events_of(&s, "chaosRolled")[0]["effects"], json!([kept[1]]));
                 // No card of the catalog carries the Swarm tag any more (R7619004): nothing to add.
                 assert!(events_of(&s, "upgraded").is_empty());

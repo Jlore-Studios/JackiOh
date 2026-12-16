@@ -170,7 +170,9 @@ pub fn record_discount(state: &mut GameState, player: PlayerId, card: &CardInsta
     if discount <= 0 || !discounts_kept(state) {
         return;
     }
-    let log = state.players[player].game_log.get_or_insert_with(GameLog::default);
+    let log = state.players[player]
+        .game_log
+        .get_or_insert_with(GameLog::default);
     log.mana_discounted = Some(log.mana_discounted.unwrap_or(0).saturating_add(discount));
 }
 

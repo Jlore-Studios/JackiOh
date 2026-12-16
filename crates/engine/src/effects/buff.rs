@@ -71,7 +71,8 @@ fn hand_buff_times(state: &GameState, unit: &CardInstance) -> i32 {
     let zone = find_instance(state, &unit.id).map_or(&unit.zone, |live| &live.zone);
     match zone {
         crate::wire::Zone::Hand { player } => {
-            1 + crate::multipliers::extra_runs(state, *player, crate::multipliers::Multiplied::HandBuffs).max(0)
+            1 + crate::multipliers::extra_runs(state, *player, crate::multipliers::Multiplied::HandBuffs)
+                .max(0)
         }
         _ => 1,
     }

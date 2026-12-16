@@ -108,9 +108,9 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("exilesOnDamage", TRIGGER),
     ("infiniteMana", TRIGGER),
     ("creditLapses", TRIGGER),
-    // FvH #111 Vicious Fledgeling's "Endless Evolve:", an Evolve its own line times.
-    ("endlessEvolve", TRIGGER),
     ("countsPlays", ELSEWHERE),
+    // R7619003: S+ #163 Accelerationist's play-discount log, a count its own "Has" line reads.
+    ("readsPlayDiscounts", ELSEWHERE),
     ("returnKeepsPrice", ELSEWHERE),
     ("copiesLastSpell", ELSEWHERE),
     ("copyFallback", ELSEWHERE),
@@ -128,6 +128,7 @@ const SCRIPTED_BARE: &[(&str, &str)] = &[
     ("classic-074", "Corpse Plantation's graveyard permission is its Activate's (R454)"),
     ("classic-090", "In Too Deep's aura and graveyard permission are its quest rewards (R404)"),
     ("infiniteassault-080", "Hive Ganger's aura raises its own Attack (R5039000)"),
+    ("stinkyscapeplus-002", "Lone Drifter's aura raises its own stats while its row is full (R7619001)"),
     ("stinkyscapeplus-087", "Frontier Flora's aura gives itself its stat line (R5039000)"),
     ("stinkyscapeplus-163", "Accelerationist's aura raises its own stats (R5039000)"),
     (
@@ -171,6 +172,7 @@ fn standing_hooks(script: &Script, trap: bool) -> Vec<String> {
         ("death_extra", script.death_extra.is_some()),
         ("reborn_extra", script.reborn_extra.is_some()),
         ("evolve_extra", script.evolve_extra.is_some()),
+        ("hand_buff_extra", script.hand_buff_extra.is_some()),
         ("trades_per_turn", script.trades_per_turn.is_some()),
         ("exile_auras", !script.exile_auras.is_empty()),
         ("resolves_set_spells", script.resolves_set_spells),

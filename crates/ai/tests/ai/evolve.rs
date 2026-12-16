@@ -1,3 +1,6 @@
+//! R7619000: no card evolves since issue #7619, so each test runs on `LAST_EVOLVE_VERSION`, the price kept for
+//! a game of that version.
+//!
 //! An unevolved card's Evolve text in the AI's evaluation (R4648000): the decision's root evolves each
 //! readable card that can still evolve on a sandbox copy, every unit on either field and every Unit in the
 //! seat's own hand, placed first (`evolve_prices`), and `unit_worth` adds `AI_EVAL.evolve` of what one run
@@ -15,7 +18,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, budget_counter, close, register_cards, unit};
+use super::support::{AI, HUMAN, budget_counter, close, register_cards, unit, with_evolve_cards};
 
 const DRIFTER: &str = "stinkyscapeplus-002";
 const FUNGUS: &str = "classicplus-049";
@@ -95,126 +98,136 @@ fn drifter_board(player: PlayerId, filled: usize) -> GameState {
 
 #[test]
 fn r4648000_a_drifter_counts_its_evolution_by_the_zones_its_side_has_filled() {
-    for (player, sign) in [(AI, 1.0), (HUMAN, -1.0)] {
-        let mut added = Vec::new();
-        for filled in [4, 1] {
-            let state = drifter_board(player, filled);
-            let (evolutions, used) = priced(&state);
-            assert_eq!(evolutions.len(), 1, "{player:?} {filled}: {evolutions:?}");
-            let found = entry(&evolutions, DRIFTER, player);
-            assert_eq!(found.condition, EvolveCondition::ZonesFull, "{player:?} {filled}");
-            assert!(found.price > 0.0, "{player:?} {filled}: {}", found.price);
-            assert!((1..=AI_EVOLVE_PROBE_NODES).contains(&used), "{used} nodes");
-            let closeness = filled as f64 / f64::from(jackioh_engine::config::UNIT_ZONES);
-            let prices = prices_of(evolutions.clone());
-            let gain = diff(&state, &prices);
-            close(gain, sign * closeness * AI_EVAL.evolve * found.price);
-            added.push(gain.abs());
+    with_evolve_cards(|| {
+        for (player, sign) in [(AI, 1.0), (HUMAN, -1.0)] {
+            let mut added = Vec::new();
+            for filled in [4, 1] {
+                let state = drifter_board(player, filled);
+                let (evolutions, used) = priced(&state);
+                assert_eq!(evolutions.len(), 1, "{player:?} {filled}: {evolutions:?}");
+                let found = entry(&evolutions, DRIFTER, player);
+                assert_eq!(found.condition, EvolveCondition::ZonesFull, "{player:?} {filled}");
+                assert!(found.price > 0.0, "{player:?} {filled}: {}", found.price);
+                assert!((1..=AI_EVOLVE_PROBE_NODES).contains(&used), "{used} nodes");
+                let closeness = filled as f64 / f64::from(jackioh_engine::config::UNIT_ZONES);
+                let prices = prices_of(evolutions.clone());
+                let gain = diff(&state, &prices);
+                close(gain, sign * closeness * AI_EVAL.evolve * found.price);
+                added.push(gain.abs());
 
-            let mut evolved = state.clone();
-            let id = unit(&evolved, player, DRIFTER).id.clone();
-            find_instance_mut(&mut evolved, &id).expect("the Drifter").evolved = Some(true);
-            close(eval_with(&evolved, &prices), eval_with(&evolved, Prices::NONE));
-            assert_eq!(priced(&evolved), (Vec::new(), 0));
+                let mut evolved = state.clone();
+                let id = unit(&evolved, player, DRIFTER).id.clone();
+                find_instance_mut(&mut evolved, &id).expect("the Drifter").evolved = Some(true);
+                close(eval_with(&evolved, &prices), eval_with(&evolved, Prices::NONE));
+                assert_eq!(priced(&evolved), (Vec::new(), 0));
+            }
+            assert!(
+                added[0] > added[1],
+                "{player:?}: four zones {} against one {}",
+                added[0],
+                added[1]
+            );
         }
-        assert!(
-            added[0] > added[1],
-            "{player:?}: four zones {} against one {}",
-            added[0],
-            added[1]
-        );
-    }
+    })
 }
 
 #[test]
 fn r4648000_an_own_jay_fungus_counts_the_free_cards_held_and_an_enemy_one_the_event_share() {
-    for (seed, hand, held) in [
-        ("ai-evolve-fungus-two", json!([FREE, FREE, DEAR]), 2.0),
-        ("ai-evolve-fungus-none", json!([DEAR, DEAR]), 0.0),
-    ] {
-        let state = board(seed, json!({ "field": [FUNGUS], "hand": hand }), json!({}));
+    with_evolve_cards(|| {
+        for (seed, hand, held) in [
+            ("ai-evolve-fungus-two", json!([FREE, FREE, DEAR]), 2.0),
+            ("ai-evolve-fungus-none", json!([DEAR, DEAR]), 0.0),
+        ] {
+            let state = board(seed, json!({ "field": [FUNGUS], "hand": hand }), json!({}));
+            let (evolutions, _) = priced(&state);
+            let found = entry(&evolutions, FUNGUS, AI).clone();
+            assert_eq!(found.condition, EvolveCondition::FreeCards(3), "{seed}");
+            assert!(found.price > 0.0, "{seed}: {}", found.price);
+            let prices = prices_of(evolutions);
+            close(diff(&state, &prices), held / 3.0 * AI_EVAL.evolve * found.price);
+        }
+        // The human's Fungus: its hand is hidden, so the free cards it holds are no AI fact.
+        let state = board(
+            "ai-evolve-fungus-enemy",
+            json!({}),
+            json!({ "field": [FUNGUS], "hand": [FREE, FREE] }),
+        );
         let (evolutions, _) = priced(&state);
-        let found = entry(&evolutions, FUNGUS, AI).clone();
-        assert_eq!(found.condition, EvolveCondition::FreeCards(3), "{seed}");
-        assert!(found.price > 0.0, "{seed}: {}", found.price);
-        let prices = prices_of(evolutions);
-        close(diff(&state, &prices), held / 3.0 * AI_EVAL.evolve * found.price);
-    }
-    // The human's Fungus: its hand is hidden, so the free cards it holds are no AI fact.
-    let state = board(
-        "ai-evolve-fungus-enemy",
-        json!({}),
-        json!({ "field": [FUNGUS], "hand": [FREE, FREE] }),
-    );
-    let (evolutions, _) = priced(&state);
-    let found = entry(&evolutions, FUNGUS, HUMAN).clone();
-    assert_eq!(found.condition, EvolveCondition::Event);
-    assert!(found.price > 0.0, "{}", found.price);
-    close(
-        diff(&state, &prices_of(evolutions)),
-        -AI_EVAL.evolve_event_share * AI_EVAL.evolve * found.price,
-    );
+        let found = entry(&evolutions, FUNGUS, HUMAN).clone();
+        assert_eq!(found.condition, EvolveCondition::Event);
+        assert!(found.price > 0.0, "{}", found.price);
+        close(
+            diff(&state, &prices_of(evolutions)),
+            -AI_EVAL.evolve_event_share * AI_EVAL.evolve * found.price,
+        );
+    })
 }
 
 #[test]
 fn r4648000_an_event_condition_counts_at_the_event_share() {
-    for (player, sign) in [(AI, 1.0), (HUMAN, -1.0)] {
-        let (p1, p2) = sides(player, vec![json!(WHELP)]);
-        let state = board("ai-evolve-whelp", p1, p2);
-        let (evolutions, _) = priced(&state);
-        let found = entry(&evolutions, WHELP, player).clone();
-        assert_eq!(found.condition, EvolveCondition::Event, "{player:?}");
-        assert!(found.price > 0.0, "{player:?}: {}", found.price);
-        close(
-            diff(&state, &prices_of(evolutions)),
-            sign * AI_EVAL.evolve_event_share * AI_EVAL.evolve * found.price,
-        );
-    }
+    with_evolve_cards(|| {
+        for (player, sign) in [(AI, 1.0), (HUMAN, -1.0)] {
+            let (p1, p2) = sides(player, vec![json!(WHELP)]);
+            let state = board("ai-evolve-whelp", p1, p2);
+            let (evolutions, _) = priced(&state);
+            let found = entry(&evolutions, WHELP, player).clone();
+            assert_eq!(found.condition, EvolveCondition::Event, "{player:?}");
+            assert!(found.price > 0.0, "{player:?}: {}", found.price);
+            close(
+                diff(&state, &prices_of(evolutions)),
+                sign * AI_EVAL.evolve_event_share * AI_EVAL.evolve * found.price,
+            );
+        }
+    })
 }
 
 #[test]
 fn r4648000_the_evolution_multiplier_counts_each_run_where_it_acts() {
-    let state = board(
-        "ai-evolve-twice",
-        json!({ "field": [drifter(), HIGH_EVOLUTIONARY, plain(1, 1), plain(1, 1)] }),
-        json!({}),
-    );
-    let (evolutions, _) = priced(&state);
-    let price = entry(&evolutions, DRIFTER, AI).price;
-    assert!(price > 0.0, "{price}");
-    let prices = prices_of(evolutions);
-    close(diff(&state, &prices), 0.8 * AI_EVAL.evolve * 2.0 * price);
-    let once = board(
-        "ai-evolve-twice",
-        json!({ "field": [drifter(), plain(7, 7), plain(1, 1), plain(1, 1)] }),
-        json!({}),
-    );
-    close(diff(&once, &prices), 0.8 * AI_EVAL.evolve * price);
+    with_evolve_cards(|| {
+        let state = board(
+            "ai-evolve-twice",
+            json!({ "field": [drifter(), HIGH_EVOLUTIONARY, plain(1, 1), plain(1, 1)] }),
+            json!({}),
+        );
+        let (evolutions, _) = priced(&state);
+        let price = entry(&evolutions, DRIFTER, AI).price;
+        assert!(price > 0.0, "{price}");
+        let prices = prices_of(evolutions);
+        close(diff(&state, &prices), 0.8 * AI_EVAL.evolve * 2.0 * price);
+        let once = board(
+            "ai-evolve-twice",
+            json!({ "field": [drifter(), plain(7, 7), plain(1, 1), plain(1, 1)] }),
+            json!({}),
+        );
+        close(diff(&once, &prices), 0.8 * AI_EVAL.evolve * price);
+    })
 }
 
 #[test]
 fn r4648000_a_card_its_own_turn_or_attack_text_evolves_is_left_to_that_price() {
-    let state = board(
-        "ai-evolve-own-hook",
-        json!({ "field": [WASP, SPACE_INVADER, DISTILLER] }),
-        json!({}),
-    );
-    assert_eq!(priced(&state), (Vec::new(), 0));
-
-    const ZERO: EvalWeights = EvalWeights {
-        evolve: 0.0,
-        ..AI_EVAL
-    };
-    assert_eq!(GREEDY_EVAL.evolve, 0.0);
-    let state = drifter_board(AI, 4);
-    let prices = prices_of(priced(&state).0);
-    assert!(!prices.evolutions.is_empty());
-    for w in [&ZERO, &GREEDY_EVAL] {
-        assert_eq!(
-            evaluate_priced(&state, AI, NextSwing::Enemy, w, &prices),
-            evaluate_priced(&state, AI, NextSwing::Enemy, w, Prices::NONE)
+    with_evolve_cards(|| {
+        let state = board(
+            "ai-evolve-own-hook",
+            json!({ "field": [WASP, SPACE_INVADER, DISTILLER] }),
+            json!({}),
         );
-    }
+        assert_eq!(priced(&state), (Vec::new(), 0));
+
+        const ZERO: EvalWeights = EvalWeights {
+            evolve: 0.0,
+            ..AI_EVAL
+        };
+        assert_eq!(GREEDY_EVAL.evolve, 0.0);
+        let state = drifter_board(AI, 4);
+        let prices = prices_of(priced(&state).0);
+        assert!(!prices.evolutions.is_empty());
+        for w in [&ZERO, &GREEDY_EVAL] {
+            assert_eq!(
+                evaluate_priced(&state, AI, NextSwing::Enemy, w, &prices),
+                evaluate_priced(&state, AI, NextSwing::Enemy, w, Prices::NONE)
+            );
+        }
+    })
 }
 
 /// The AI's turn 3 at `tier`, with three Radiant Drifters in lanes 1 to 3, one crystal and a Felinor Token
@@ -258,129 +271,135 @@ fn best_play(state: &GameState, def_id: &str, prices: &Prices) -> f64 {
 
 #[test]
 fn r4648000_given_one_crystal_the_ai_fills_a_zone_toward_three_drifters_evolving() {
-    for tier in [AI_DIFFICULTY.medium, AI_DIFFICULTY.hard] {
-        let state = setup_board(tier, &[VANILLA]);
-        let (felinor, hotfix) = (
-            best_play(&state, FELINOR, Prices::NONE),
-            best_play(&state, HOTFIX, Prices::NONE),
-        );
-        assert!(
-            felinor < hotfix,
-            "{tier:?} at body value: Felinor {felinor} against Hotfix {hotfix}"
-        );
-        let prices = prices_of(priced(&state).0);
-        let (felinor, hotfix) = (
-            best_play(&state, FELINOR, &prices),
-            best_play(&state, HOTFIX, &prices),
-        );
-        assert!(
-            felinor > hotfix,
-            "{tier:?} priced: Felinor {felinor} against Hotfix {hotfix}"
-        );
-        for cursor in 0..2 {
-            let turn = play_ai_turn(
-                &state,
-                AI,
-                &mut AiOptions::new(create_rng("ai-evolve-setup", cursor)),
+    with_evolve_cards(|| {
+        for tier in [AI_DIFFICULTY.medium, AI_DIFFICULTY.hard] {
+            let state = setup_board(tier, &[VANILLA]);
+            let (felinor, hotfix) = (
+                best_play(&state, FELINOR, Prices::NONE),
+                best_play(&state, HOTFIX, Prices::NONE),
             );
-            let felinor = turn
-                .actions
-                .iter()
-                .any(|action| plays_card(&action.body, &state, FELINOR));
-            assert!(felinor, "{tier:?} cursor {cursor}: {:?}", turn.actions);
+            assert!(
+                felinor < hotfix,
+                "{tier:?} at body value: Felinor {felinor} against Hotfix {hotfix}"
+            );
+            let prices = prices_of(priced(&state).0);
+            let (felinor, hotfix) = (
+                best_play(&state, FELINOR, &prices),
+                best_play(&state, HOTFIX, &prices),
+            );
+            assert!(
+                felinor > hotfix,
+                "{tier:?} priced: Felinor {felinor} against Hotfix {hotfix}"
+            );
+            for cursor in 0..2 {
+                let turn = play_ai_turn(
+                    &state,
+                    AI,
+                    &mut AiOptions::new(create_rng("ai-evolve-setup", cursor)),
+                );
+                let felinor = turn
+                    .actions
+                    .iter()
+                    .any(|action| plays_card(&action.body, &state, FELINOR));
+                assert!(felinor, "{tier:?} cursor {cursor}: {:?}", turn.actions);
+            }
         }
-    }
+    })
 }
 
 #[test]
 fn r4648000_given_one_removal_the_ai_polymorphs_the_drifter_a_zone_from_evolving() {
-    for (seed, field) in [
-        (
-            "ai-evolve-removal",
-            json!([drifter(), plain(5, 5), plain(1, 1), plain(1, 1)]),
-        ),
-        (
-            "ai-evolve-removal-flipped",
-            json!([plain(1, 1), plain(1, 1), plain(5, 5), drifter()]),
-        ),
-    ] {
-        let state = board(
-            seed,
-            json!({ "hand": [POLYMORPH], "mana": 3 }),
-            json!({ "field": field }),
-        );
-        let drifter = unit(&state, HUMAN, DRIFTER);
-        let big = active_units_of(&state, HUMAN)
-            .into_iter()
-            .find(|card| unit_view(&state, card).health == 5)
-            .expect("the 5/5");
-        let (drifter_body, big_body) = (
-            kill_worth(&state, drifter, &AI_EVAL, Prices::NONE),
-            kill_worth(&state, big, &AI_EVAL, Prices::NONE),
-        );
-        assert!(
-            drifter_body < big_body,
-            "{seed}: {drifter_body} against {big_body}"
-        );
-        let prices = prices_of(priced(&state).0);
-        let (drifter_priced, big_priced) = (
-            kill_worth(&state, drifter, &AI_EVAL, &prices),
-            kill_worth(&state, big, &AI_EVAL, &prices),
-        );
-        assert!(
-            drifter_priced > big_priced,
-            "{seed}: {drifter_priced} against {big_priced}"
-        );
+    with_evolve_cards(|| {
+        for (seed, field) in [
+            (
+                "ai-evolve-removal",
+                json!([drifter(), plain(5, 5), plain(1, 1), plain(1, 1)]),
+            ),
+            (
+                "ai-evolve-removal-flipped",
+                json!([plain(1, 1), plain(1, 1), plain(5, 5), drifter()]),
+            ),
+        ] {
+            let state = board(
+                seed,
+                json!({ "hand": [POLYMORPH], "mana": 3 }),
+                json!({ "field": field }),
+            );
+            let drifter = unit(&state, HUMAN, DRIFTER);
+            let big = active_units_of(&state, HUMAN)
+                .into_iter()
+                .find(|card| unit_view(&state, card).health == 5)
+                .expect("the 5/5");
+            let (drifter_body, big_body) = (
+                kill_worth(&state, drifter, &AI_EVAL, Prices::NONE),
+                kill_worth(&state, big, &AI_EVAL, Prices::NONE),
+            );
+            assert!(
+                drifter_body < big_body,
+                "{seed}: {drifter_body} against {big_body}"
+            );
+            let prices = prices_of(priced(&state).0);
+            let (drifter_priced, big_priced) = (
+                kill_worth(&state, drifter, &AI_EVAL, &prices),
+                kill_worth(&state, big, &AI_EVAL, &prices),
+            );
+            assert!(
+                drifter_priced > big_priced,
+                "{seed}: {drifter_priced} against {big_priced}"
+            );
 
-        let drifter = drifter.id.clone();
-        let polymorph = state.players[AI].hand[0].id.clone();
-        let turn = play_ai_turn(&state, AI, &mut AiOptions::new(create_rng(seed, 0)));
-        let targets = turn.actions.iter().find_map(|action| match &action.body {
-            ActionBody::Play {
-                instance_id, targets, ..
-            } if *instance_id == polymorph => Some(targets.clone()),
-            _ => None,
-        });
-        assert_eq!(
-            targets,
-            Some(Some(vec![Selection::Instance { instance_id: drifter }])),
-            "{seed}: {:?}",
-            turn.actions
-        );
-    }
+            let drifter = drifter.id.clone();
+            let polymorph = state.players[AI].hand[0].id.clone();
+            let turn = play_ai_turn(&state, AI, &mut AiOptions::new(create_rng(seed, 0)));
+            let targets = turn.actions.iter().find_map(|action| match &action.body {
+                ActionBody::Play {
+                    instance_id, targets, ..
+                } if *instance_id == polymorph => Some(targets.clone()),
+                _ => None,
+            });
+            assert_eq!(
+                targets,
+                Some(Some(vec![Selection::Instance { instance_id: drifter }])),
+                "{seed}: {:?}",
+                turn.actions
+            );
+        }
+    })
 }
 
 #[test]
 fn r4648000_an_enemy_hand_card_is_never_priced_and_hidden_cards_change_no_decision() {
-    let enemy = board(
-        "ai-evolve-hidden",
-        json!({ "hand": [VANILLA] }),
-        json!({ "hand": [DRIFTER] }),
-    );
-    assert_eq!(priced(&enemy), (Vec::new(), 0));
-    let own = board(
-        "ai-evolve-hidden",
-        json!({ "hand": [DRIFTER] }),
-        json!({ "hand": [VANILLA] }),
-    );
-    let (evolutions, used) = priced(&own);
-    assert_eq!(evolutions.len(), 1, "{evolutions:?}");
-    assert_eq!(
-        entry(&evolutions, DRIFTER, AI).condition,
-        EvolveCondition::ZonesFull
-    );
-    assert!(
-        (2..=AI_EVOLVE_PROBE_NODES).contains(&used),
-        "a spawn and an evolve: {used}"
-    );
+    with_evolve_cards(|| {
+        let enemy = board(
+            "ai-evolve-hidden",
+            json!({ "hand": [VANILLA] }),
+            json!({ "hand": [DRIFTER] }),
+        );
+        assert_eq!(priced(&enemy), (Vec::new(), 0));
+        let own = board(
+            "ai-evolve-hidden",
+            json!({ "hand": [DRIFTER] }),
+            json!({ "hand": [VANILLA] }),
+        );
+        let (evolutions, used) = priced(&own);
+        assert_eq!(evolutions.len(), 1, "{evolutions:?}");
+        assert_eq!(
+            entry(&evolutions, DRIFTER, AI).condition,
+            EvolveCondition::ZonesFull
+        );
+        assert!(
+            (2..=AI_EVOLVE_PROBE_NODES).contains(&used),
+            "a spawn and an evolve: {used}"
+        );
 
-    let decide_on = |state: &GameState| {
-        decide(state, AI, &mut AiOptions::new(create_rng("ai-evolve-hidden", 0))).expect("a decision")
-    };
-    let (one, other) = (
-        setup_board(AI_DIFFICULTY.hard, &[DRIFTER]),
-        setup_board(AI_DIFFICULTY.hard, &[VANILLA]),
-    );
-    assert_ne!(hash_state(&one), hash_state(&other));
-    assert_eq!(decide_on(&one), decide_on(&other));
+        let decide_on = |state: &GameState| {
+            decide(state, AI, &mut AiOptions::new(create_rng("ai-evolve-hidden", 0))).expect("a decision")
+        };
+        let (one, other) = (
+            setup_board(AI_DIFFICULTY.hard, &[DRIFTER]),
+            setup_board(AI_DIFFICULTY.hard, &[VANILLA]),
+        );
+        assert_ne!(hash_state(&one), hash_state(&other));
+        assert_eq!(decide_on(&one), decide_on(&other));
+    })
 }

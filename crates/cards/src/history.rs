@@ -2547,7 +2547,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         crate::scripts::classic_plus::c027_zephrys_zealotism::ID,
         "fragment:zephrys-zealotism-deals-only-cards-its-caster-can-play",
         crate::scripts::classic_plus::c027_zephrys_zealotism::script_before_7407,
-    ),    // R767000, R7619000.
+    ), // R767000, R7619000.
     (
         crate::scripts::classic_plus::c049_jay_fungus::ID,
         "fragment:remove-evolve-and-the-swarm-tag",

@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #3 High Evolutionary (R1420, R3535000, R1, R81, R3555000, R7619002).
+//! SPEC §8.12 S+ #3 High Evolutionary (R1420, R3535000, R1, R81, R3555000, R7619002; R3542001 for `script_before_7619`).
 //! Cry (R1): a declared hand pick of one Unit (R81, R3555000), which gains +N/+N (`buff`, carried onto the
 //! field), the declared `buff`; with no Unit in hand nothing is offered and the Cry does nothing. The Aura
 //! (`Script.hand_buff_extra`, R7619002) lands each stat gain on a card in its controller's hand 1 more time
