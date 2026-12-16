@@ -57424,6 +57424,13 @@
     "7797": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T13:59:23Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "one new test file in apps/admin reading two sources as text; no engine, AI, migration, cross-crate design or ~40 files, so none of the five hard lines holds"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
