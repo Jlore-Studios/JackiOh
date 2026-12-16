@@ -56130,24 +56130,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-1",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-1",
-            "run": "49777245714",
-            "tier": "strong"
-          }
-        ],
-        "sha": "d6e538d69b5f33a58a9a0d27a00af2a750196c67",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "8fe67834e14bb1fcc53bf833a2fb24b1e998eaa8",
+        "tiers": {}
       }
     },
     "7736": {
