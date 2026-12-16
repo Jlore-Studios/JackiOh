@@ -61,7 +61,7 @@
 //!    that its random picks repeat while its code calls a draw R3563000 makes unique;
 //!  - Core comments (#5880): a Core script cites the §8 note holding the card it names, and no card script
 //!    names a token's only maker (§7's row lists them).
-//!  - Row citations (#6149, #6589, #6651, #6716, #7550): every script of a set in `ROW_AUDITED_SETS` pairs with one
+//!  - Row citations (#6149, #6589, #6651, #6716, #7550, #7694): every script of a set in `ROW_AUDITED_SETS` pairs with one
 //!    row of its notes (the longest prefix, so sub-row 19.1 is `c019_1_`; token `T-AI-1` is `t_ai_01.rs` or
 //!    `t_ai_01_…`), cites in its header each ruling the row's Engine cell links, and names no test for its
 //!    build issue's item (`fn b5_…`); an unpaired `t_` script passes when its first line names `SPEC §7` and
@@ -586,6 +586,7 @@ const ROW_AUDITED_SETS: &[(&str, &[&str])] = &[
     ("stinkyscape", &["spec/08-catalog/8.10-stinkyscape.md"]),
     ("stinkyscape_plus", &["spec/08-catalog/8.12-stinkyscape-plus.md"]),
     ("classic_plus", &["spec/08-catalog/8.7-classic-plus.md"]),
+    ("vainglorious", &["spec/08-catalog/8.16-vainglorious.md"]),
 ];
 
 /// Every token's index in `catalog.json`, §7's keys: R1177001 pairs each with a §7 row. A test reading

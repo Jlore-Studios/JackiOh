@@ -50,6 +50,24 @@ mod tests {
     const UNIT: &str = "stand-in (1) 2/30";
     const DAMAGE: i32 = 25;
 
+    #[test]
+    fn both_faces_print_tradable_and_trade_for_a_draw() {
+        let _open = preview_sets(&[SetName::Vainglorious]);
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(2) },
+                "p2": { "hand": [FILLER], "library": filler(2) },
+            }));
+            let card = s.card(ID).clone();
+            assert!(jackioh_engine::is_tradable(s.state(), &card), "radiant {radiant}");
+            let mana = s.state().players.p1.mana.current;
+            s.trade(&card.id);
+            s.expect_events(json!(["traded", "shuffledIn", "drawn"]));
+            assert_eq!(s.hand(P1).len(), 2, "radiant {radiant}: one card went in and one came out");
+            assert_eq!(s.state().players.p1.mana.current, mana, "radiant {radiant}: at no mana");
+        }
+    }
+
     fn plated(radiant: bool) -> Scenario {
         let mut s = crate::scenario(json!({
             "p1": {
