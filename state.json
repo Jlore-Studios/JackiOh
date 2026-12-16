@@ -51074,13 +51074,6 @@
     "7635": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49699789020",
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-12-16T02:32:09Z",
-        "until": "2026-12-16T03:02:09Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T02:32:00Z",
         "difficulty": "hard",
@@ -51089,6 +51082,23 @@
         "why": "Engine rules (line 1): the change is to I22, the engine's rules oracle in crates/engine/src/testkit/invariants.rs, which must judge (source, pick) reach under R3554003"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7636,
+          7633,
+          7599
+        ],
+        "building": [
+          7599
+        ],
+        "ends": "2026-12-16T04:33:41Z",
+        "paths": [
+          "crates/engine/src/testkit/invariants.rs",
+          "crates/tools/README.md",
+          "crates/tools/src/fuzz.rs"
+        ],
+        "since": "2026-12-16T02:33:41Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T02:28:21Z",
