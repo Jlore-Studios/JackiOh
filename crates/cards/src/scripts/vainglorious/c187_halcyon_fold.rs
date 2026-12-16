@@ -1,8 +1,5 @@
 //! SPEC §8.16 VG #187 Halcyon Fold (R5865100, R55, R64, R7770006, R7777003).
-//! Its cost is the printed 12 less 1 for each turn of the game so far (`state.turn`, R7777003), floored at 0
-//! and read every time (R55). It summons #132 Turret, #148 Gold Miner, #172 Crystal Miner and #149 The
-//! Kraken where each fits (engine F's `summon_fitting`, R7770006: none is lane-bound, so each goes into R64's
-//! leftmost free unit zone in that order), Radiant on the Radiant face; one with no zone free is not summoned.
+//! Its cost reads `state.turn` (R7777003, R55); `summon_fitting` of its four (R7770006, R64).
 
 use jackioh_engine::effects::{SummonFittingArgs, summon_fitting};
 use jackioh_engine::prelude::*;
