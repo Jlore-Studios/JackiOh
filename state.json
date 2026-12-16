@@ -54138,7 +54138,8 @@
     "7694": {
       "owner": "muse-4",
       "owner_since": "2026-12-16T06:38:53Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -80619,13 +80620,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-08T00:04:47Z",
-        "number": 5921,
-        "title": "Patch: the shared logic's README keeps one copy of its cosmetics and economy sections, dropping the stale copy that says game and quest pay have not moved in yet",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-07T23:51:02Z",
         "number": 5898,
         "title": "Patch: the AI prices doubling start-of-turn growth past one firing, so Hard plays Exponent",
@@ -82018,6 +82012,13 @@
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-16T06:38:59Z",
+        "number": 7694,
+        "title": "Patch: card audit wave holds Vainglorious rows, headers and tests to SPEC \u00a78",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
