@@ -1,11 +1,6 @@
 //! Vainglorious #98 ICE's card pack, opened in game (E22, #7769; R7769020 to R7769023; docs/vainglorious-set.md
-//! VG3): §14.3's slots and their rarities, the floored slot, and §14.4's pity from counters of 0 (bumped by
-//! the Radiant face), each rolled from the match's rng (§10.7), then a card of the slot's rarity of the pack's
-//! set for each slot, landed for the opener: a Unit, Field Spell or Trap summoned (a Trap face-down), a Spell
-//! cast at random (R452), and what finds no zone added to the hand.
-//!
-//! The engine cannot reach `jackioh-shared`'s economy (CLAUDE.md rule 4), so the pack's numbers are the
-//! engine's own constants (`config.rs`), held equal to the shared ones by `jackioh-shared`'s test.
+//! VG3): §14.3's slots and §14.4's pity on the match's rng (§10.7), a card per slot landed for the opener (R452).
+//! Its numbers are `config.rs`'s, held equal to `jackioh-shared`'s by its test.
 
 use serde::{Deserialize, Serialize};
 
@@ -19,9 +14,7 @@ use crate::script::{Effect, EffectContext};
 use crate::state::{GameState, new_instance};
 use crate::wire::{CardType, PlayerId, PrintedRarity, Rarity, SetName, Zone};
 
-/// R7769020: one slot's tiered roll (R1339000) on `draw` (below `CARD_PACK_TIER_TOTAL`): the first rarity of
-/// `CARD_PACK_TIER_WEIGHTS`, rarest first, whose running weight passes the draw, else Common; below `floor`
-/// becomes `floor`.
+/// R7769020: one slot's tiered roll (R1339000) on `draw`, at least `floor`.
 pub fn pack_slot_rarity(draw: i32, floor: Option<PrintedRarity>) -> PrintedRarity {
     let mut edge = 0;
     let mut landed = PrintedRarity::Common;
@@ -35,9 +28,7 @@ pub fn pack_slot_rarity(draw: i32, floor: Option<PrintedRarity>) -> PrintedRarit
     floor.map_or(landed, |floor| landed.max(floor))
 }
 
-/// R7769021: §14.4's pity on one pack whose counters all start at `counter`: a rarity whose counter would
-/// reach its threshold, and which no slot rolled, is forced into one slot, Mythic first (R1339001's order and
-/// slot choice).
+/// R7769021: §14.4's pity from counters of `counter`: each due rarity no slot rolled forced in (R1339001).
 pub fn pack_pity(counter: i32, mut slots: Vec<PrintedRarity>) -> Vec<PrintedRarity> {
     let mut forced = vec![false; slots.len()];
     for (rarity, threshold) in CARD_PACK_PITY_PACKS {
@@ -52,9 +43,7 @@ pub fn pack_pity(counter: i32, mut slots: Vec<PrintedRarity>) -> Vec<PrintedRari
     slots
 }
 
-/// R1339001: the slot a force of `rarity` takes, from the floored slot on, never one forced before: the first
-/// below `rarity` whose loss takes no Epic or better from the pack, else the first whose rarity another slot
-/// also holds.
+/// R1339001: the slot a force of `rarity` takes, from the floored slot on, never one forced before.
 fn forced_slot(slots: &[PrintedRarity], forced: &[bool], rarity: PrintedRarity) -> Option<usize> {
     let order: Vec<usize> = std::iter::once(CARD_PACK_FLOORED_SLOT)
         .chain((0..slots.len()).filter(|at| *at != CARD_PACK_FLOORED_SLOT))
@@ -69,8 +58,7 @@ fn forced_slot(slots: &[PrintedRarity], forced: &[bool], rarity: PrintedRarity) 
         .or_else(|| order.iter().copied().find(|at| shared(*at)))
 }
 
-/// R7769020, R7769021: a pack's slot rarities: `CARD_PACK_SLOTS` draws in slot order, the floored slot at
-/// least `CARD_PACK_FLOOR_RARITY`, then pity from counters of `pity_start`. No draw but the slots'.
+/// R7769020, R7769021: a pack's slot rarities, then pity from `pity_start`.
 pub fn roll_pack_rarities(rng: &mut Rng, pity_start: i32) -> Vec<PrintedRarity> {
     let slots: Vec<PrintedRarity> = (0..CARD_PACK_SLOTS)
         .map(|at| {
@@ -86,8 +74,7 @@ fn as_rarity(rarity: PrintedRarity) -> Option<Rarity> {
     rarity.as_str().parse::<Rarity>().ok()
 }
 
-/// R7769022: the non-token cards of `set` of `rarity`, in catalog order, never rule-made (R1857001) nor held
-/// out of a held game (R2201001).
+/// R7769022: `set`'s non-token cards of `rarity`, in catalog order, less R1857001's and R2201001's.
 pub fn pack_pool(state: &GameState, set: SetName, rarity: PrintedRarity) -> Vec<String> {
     let Some(wanted) = as_rarity(rarity) else {
         return Vec::new();
@@ -106,8 +93,7 @@ pub fn pack_pool(state: &GameState, set: SetName, rarity: PrintedRarity) -> Vec<
         .collect()
 }
 
-/// R1301001, R7769022: the rarities a slot that rolled `rolled` tries, in order: it, the ones below it down to
-/// `fallback`, then the ones above it nearest first, then the ones below `fallback`.
+/// R1301001, R7769022: the rarities a slot tries: `rolled` down to `fallback`, then above, then below.
 fn rarities_to_try(rolled: PrintedRarity, fallback: PrintedRarity) -> Vec<PrintedRarity> {
     let all = PrintedRarity::ALL;
     let mut order: Vec<PrintedRarity> = all
@@ -121,8 +107,7 @@ fn rarities_to_try(rolled: PrintedRarity, fallback: PrintedRarity) -> Vec<Printe
     order
 }
 
-/// R7769022: one slot's card: uniform among the first rarity `rarities_to_try` finds in the pool; `None` for
-/// a set with no card at all.
+/// R7769022: one slot's card, uniform in the first rarity found; `None` for an empty set.
 pub fn pick_pack_card(
     state: &GameState,
     rng: &mut Rng,
@@ -136,7 +121,7 @@ pub fn pick_pack_card(
     })
 }
 
-/// R7769020 to R7769022: a pack of `set` for one opening: its slots' rarities, then a card each, in slot order.
+/// R7769020 to R7769022: a pack of `set`, a card per slot.
 pub fn roll_pack(state: &GameState, rng: &mut Rng, set: SetName, pity_start: i32) -> Vec<String> {
     let rarities = roll_pack_rarities(rng, pity_start);
     rarities
@@ -153,8 +138,7 @@ pub fn roll_pack(state: &GameState, rng: &mut Rng, set: SetName, pity_start: i32
         .collect()
 }
 
-/// `openCardPack`'s argument: the pack's set and the pity counters' start (Radiant ICE bumps them by 5); its
-/// controller opens it.
+/// `openCardPack`'s argument: the pack's set and the pity counters' start.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -164,9 +148,8 @@ pub struct OpenCardPackArgs {
     pub pity_bump: Option<i32>,
 }
 
-/// R7769023: one card of the pack landed for `player`: a Spell cast at random (R452), anything else summoned
-/// with no Cry (R1) where R64 puts it, a Trap or Field Trap face-down (R227), and a card finding no zone added
-/// to the hand (burned by a full one, R4).
+/// R7769023: one pack card landed for `player`: a Spell cast (R452), else summoned with no Cry (R1, R64, R227),
+/// else to hand (R4).
 fn land_pack_card(ctx: &mut EffectContext<'_>, player: PlayerId, def_id: &str) {
     let Some(def) = find_def(Some(&*ctx.sink.state), def_id) else {
         return;
@@ -183,8 +166,7 @@ fn land_pack_card(ctx: &mut EffectContext<'_>, player: PlayerId, def_id: &str) {
     let _ = crate::draw::add_to_hand(&mut ctx.sink, &mut card);
 }
 
-/// R7769020 to R7769023 (VG #98 ICE): "Open a card pack from <set>. Summon its contents.": the pack rolled as
-/// it applies, then each card landed in slot order.
+/// R7769020 to R7769023 (VG #98 ICE): "Open a card pack from <set>. Summon its contents."
 pub fn open_card_pack(args: OpenCardPackArgs) -> Effect {
     Effect::new("openCardPack", move |ctx| {
         let player = ctx.controller;

@@ -1567,8 +1567,6 @@ pub const CARD_PACK_PITY_PACKS: &[(PrintedRarity, i32)] = &[
     (PrintedRarity::Legendary, 20),
     (PrintedRarity::Epic, 10),
 ];
-/// R7769021 (VG #98 ICE's Radiant face): "Bump all pity counters by 5 beforehand".
-pub const ICE_RADIANT_PITY_BUMP: i32 = 5;
 
 /// R7769004 (VG #172 Crystal Miner): the count a set added to a player's Marketplace rolls as, a set catch-all's
 /// (Stinkyscape's and Stinkyscape+'s).

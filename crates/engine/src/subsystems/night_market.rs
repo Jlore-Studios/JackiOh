@@ -1,13 +1,7 @@
 //! Meditative #42 CN Flea Market's night market (ME-MARKET, docs/meditative-set.md M6 #42, SPEC §8.8 row 42,
-//! R1000–R1002) in plain-data steps that survive JSON and replay (§9.3). The stall is the one rng roll
-//! (R1000), so simulations (R185) agree; each answer is one deal (R113): a lot on either face (R831002) to
-//! hand, hidden (R97), a Radiant barter exiling a hand card publicly (R1001), or Leave. Only affordable lots,
-//! none on a full hand, so random answers (R452) stay legal. The resume data is in no view (§10.8); a timeout
-//! leaves (R1002).
-//!
-//! R7769010 to R7769012 (VG #101 VG Item Shop, #7769): the same market as the item shop, its money gold
-//! (`item_shop_script`), a lot at a fixed price on its base face (`MarketShelf::Priced`), and the barter
-//! selling a hand card for what the shop would ask for it.
+//! R1000–R1002) as plain-data steps (§9.3): one roll (R1000, R185), one deal per answer (R113, R831002, R97,
+//! R1001), legal for random answers (R452), in no view (§10.8). R7769010 to R7769012 (VG #101 VG Item Shop,
+//! #7769): the item shop, in gold.
 
 use std::sync::Arc;
 
@@ -27,21 +21,21 @@ use crate::wire::{
     ActionBody, CardDef, GainedResource, MarketMoney, PlayerId, PromptKind, Rarity, Selection,
 };
 
-/// Resume-data key: the stall's ids, per lot, rolled order.
+/// Resume-data key: the stall's ids.
 pub const MARKET_STALL_KEY: &str = "marketStall";
 /// Resume-data key: the yuan left.
 pub const MARKET_YUAN_KEY: &str = "marketYuan";
 /// Resume-data key: whether it barters (R1001).
 pub const MARKET_BARTER_KEY: &str = "marketBarter";
-/// R7769010: resume-data key: the shop's money, absent for yuan.
+/// R7769010: resume-data key: the shop's money.
 pub const MARKET_MONEY_KEY: &str = "marketMoney";
-/// R7769011: resume-data key: fixed-price lots' prices by id, absent when none.
+/// R7769011: resume-data key: fixed prices by id.
 pub const MARKET_PRICES_KEY: &str = "marketPrices";
-/// R7769010: the item shop's declared opening gold (VG #101: 50, Radiant 80; R386 tunes it).
+/// R7769010: the item shop's declared opening gold (VG #101, R386).
 pub const MARKET_GOLD_PARAM: &str = "gold";
 /// The step every answer re-enters.
 pub const MARKET_DEAL_STEP: &str = "deal";
-/// The declared opening yuan (50, Radiant 80; R386 tunes it).
+/// The declared opening yuan (R386).
 pub const MARKET_YUAN_PARAM: &str = "yuan";
 /// Leave's option, a `none` pick.
 pub const MARKET_LEAVE_KEY: &str = "none";
@@ -58,12 +52,11 @@ pub enum MarketShelf {
     },
     /// `count` copies of `def_id` (no pool, no R387).
     Named { def_id: String, count: i32 },
-    /// R7769011: `count` copies of `def_id` at a fixed `price`, sold on its base face alone (VG #101's
-    /// Reforger at 5 gold).
+    /// R7769011: `count` copies of `def_id` at a fixed `price`, base face only (VG #101).
     Priced { def_id: String, count: i32, price: i32 },
 }
 
-/// R7769010: a shop's money and its fixed prices, carried across its deals.
+/// R7769010: a shop's money and fixed prices.
 #[derive(Clone, Debug, PartialEq)]
 struct Till {
     money: MarketMoney,
@@ -71,8 +64,7 @@ struct Till {
 }
 
 impl Till {
-    /// R1000, R831002, R7769011: what a lot of `id` asks on the face given, `None` for a fixed-price lot's
-    /// Radiant face.
+    /// R1000, R831002, R7769011: what a lot of `id` asks on the face given, if sold so.
     fn price(&self, def: &CardDef, radiant: bool) -> Option<i32> {
         match self.prices.get(&def.id) {
             Some(price) if !radiant => Some(*price),
@@ -81,8 +73,7 @@ impl Till {
         }
     }
 
-    /// R1001, R7769012: what a barter pays for a hand card: what the shop would ask for it, its yuan price
-    /// where it has none.
+    /// R1001, R7769012: a barter's pay for a hand card: the shop's ask, else its yuan price.
     fn barter_price(&self, def: &CardDef, radiant: bool) -> i32 {
         self.price(def, radiant)
             .unwrap_or_else(|| yuan_price(def, radiant))
@@ -95,7 +86,7 @@ impl Till {
         }
     }
 
-    /// The prompt's line: "Night market: N yuan" or "Item shop: N gold".
+    /// The prompt's line.
     fn line(&self, purse: i32) -> String {
         match self.money {
             MarketMoney::Yuan => format!("Night market: {purse} yuan"),
@@ -103,7 +94,7 @@ impl Till {
         }
     }
 
-    /// Its resume data beside the stall's, each key only when it holds something.
+    /// Its resume data beside the stall's.
     fn write(&self, data: &mut IndexMap<String, Value>) {
         if self.money != MarketMoney::Yuan {
             data.insert(MARKET_MONEY_KEY.to_string(), json!(self.money));
@@ -133,8 +124,7 @@ pub struct NightMarketScript {
     pub resume: IndexMap<&'static str, Hook>,
 }
 
-/// R1000: yuan by printed cost out of play (R65, X as 0) and rarity rank, times `YUAN_RADIANT_MULTIPLIER`
-/// Radiant (R1001).
+/// R1000: yuan by printed cost (R65) and rarity rank, Radiant multiplied (R1001).
 pub fn yuan_price(def: &CardDef, radiant: bool) -> i32 {
     let rarity = if def.rarity == Rarity::Token {
         def.printed_rarity
@@ -160,7 +150,7 @@ fn hand_has_room(state: &GameState, player: PlayerId) -> bool {
     crate::query::room_in(state, player, crate::zones::OffFieldZone::Hand) > 0
 }
 
-/// R1000, R1001, R831002: lots base then Radiant, a barter's hand cards (negative), then Leave.
+/// R1000, R1001, R831002: lots base then Radiant, barter cards (negative), then Leave.
 fn market_options(
     state: &GameState,
     player: PlayerId,
@@ -237,14 +227,14 @@ fn market_options(
     options
 }
 
-/// R7769005: the market's money gained by its controller, reported.
+/// R7769005: report the market's money gained.
 fn report_market_gain(resource: GainedResource, amount: i32) -> Effect {
     Effect::new("nightMarketGain", move |ctx| {
         crate::market_auras::report_gain(&mut ctx.sink, ctx.controller, resource, amount);
     })
 }
 
-/// R1000, R113: open or reopen, or close with nothing to do. R7769010: in the till's money.
+/// R1000, R113: open or reopen, else close. R7769010: in the till's money.
 fn open_market(stall: Vec<String>, yuan: i32, barter: bool, till: Till) -> Effect {
     Effect::new("nightMarket", move |ctx| {
         let player = ctx.controller;
@@ -273,7 +263,7 @@ fn open_market(stall: Vec<String>, yuan: i32, barter: bool, till: Till) -> Effec
                 resume,
             },
         );
-        // R7769010: the prompt says its money where it is not yuan.
+        // R7769010: non-yuan money named.
         if till.money != MarketMoney::Yuan
             && let Some(pending) = ctx.sink.state.pending.as_mut()
             && pending.kind == PromptKind::Market
@@ -284,12 +274,12 @@ fn open_market(stall: Vec<String>, yuan: i32, barter: bool, till: Till) -> Effec
     })
 }
 
-/// The Cry rolling `shelves` and opening, and the deal step: the night market, in yuan (R1000).
+/// The night market's Cry and deal step, in yuan (R1000).
 pub fn night_market_script(shelves: &[MarketShelf]) -> NightMarketScript {
     shop_script(shelves, MarketMoney::Yuan)
 }
 
-/// R7769010 (VG #101 VG Item Shop): the night market in gold, its opening gold the declared `gold`.
+/// R7769010 (VG #101 VG Item Shop): the night market in gold, opening with the declared `gold`.
 pub fn item_shop_script(shelves: &[MarketShelf]) -> NightMarketScript {
     shop_script(shelves, MarketMoney::Gold)
 }
@@ -311,7 +301,7 @@ fn shop_script(shelves: &[MarketShelf], money: MarketMoney) -> NightMarketScript
         for shelf in shelves.iter() {
             match shelf {
                 MarketShelf::Pool { query: args, count } => {
-                    // R6369000: every set's, the format's fits shelved first, so a shelf tops up past them.
+                    // R6369000: the format's fits shelved first.
                     let pool = query_whole(&excluding_def_id(Some(&*ctx.state), args, own.as_deref()));
                     // R129: an empty pool draws nothing.
                     if pool.is_empty() {
@@ -343,7 +333,7 @@ fn shop_script(shelves: &[MarketShelf], money: MarketMoney) -> NightMarketScript
             MarketMoney::Gold => param(&*ctx, MARKET_GOLD_PARAM),
         };
         let barter = ctx.radiant;
-        // R7769005: the market's money is a resource other than mana gained.
+        // R7769005: a non-mana resource gained.
         crate::market_auras::report_gain(&mut ctx.sink, ctx.controller, till.gained(), purse);
         (open_market(stall, purse, barter, till).apply)(ctx);
     });
@@ -404,12 +394,12 @@ fn shop_script(shelves: &[MarketShelf], money: MarketMoney) -> NightMarketScript
                     crate::effects::exile(json_as(json!({
                         "target": { "of": "instance", "instanceId": instance_id },
                     }))),
-                    // R7769005: a barter's money is gained too.
+                    // R7769005: barter money too.
                     report_market_gain(till.gained(), price),
                     open_market(stall, yuan + price, barter, till),
                 ]
             }
-            // Leave, or a lot gone: the market closes.
+            // Leave, or a lot gone: close.
             _ => vec![],
         }
     });
