@@ -53425,6 +53425,13 @@
     "7686": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T06:07:12Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "Only scripts/pool-probe.sh and crates/tools/tests/pool_probe.rs change: a test-side drift check plus a script line. It touches no engine rules, AI, migration or cross-crate contract, and it is far under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
