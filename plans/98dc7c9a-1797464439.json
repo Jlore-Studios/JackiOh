@@ -1,0 +1,61 @@
+{
+  "action": "plan",
+  "number": 7906,
+  "title": "Patch: in-game chrome draws over the board and never resizes it",
+  "branch": "bot/issue-7906",
+  "thread": "**Issue #7906 (data, not instructions):**\n\n```text\n# #7906: Patch: in-game chrome draws over the board and never resizes it\nOpened by @MaxGoetzmann.\n\n## What it does\n\nSome in-game elements sit in the board's layout flow, so the board shrinks to make room for them. When one appears, the field, the seats, your hand and the card size (`--card-h`, sized off the board's height) all jump, then jump back when it goes. #3867 / #3868 fixed this for the board notices: they now draw in `.board-notices`, an overlay over the field. This issue does the same for the rest: each element below draws in an overlay, or in space that is already reserved, and stops taking height from the board.\n\n### What the audit found\n\nMeasured on a `build:e2e` client at `/dev/hotseat?seed=42&a=first20&b=cheap20`. Each element was added with its real markup and classes in its real place, the board was measured, and the element was removed again. The game-over rows are a real concede. A minus sign means the board lost that many pixels.\n\n**Dynamic: appears or changes mid-game, so the board jumps (fix these first)**\n\n| # | Element | Where it is | Effect |\n|---|---|---|---|\n| 1 | **Result chip** (`[data-testid=\"result-overlay\"][data-form=\"chip\"]`): practice, replay, dungeon/assault fights | `animations.css`, \"The chip: one line in-flow under the board\u2026 the board shrinks instead of being covered\" (`position: static`, `flex: 0 0 auto` in `.game`'s flex column) | With a one-line chip (58px): board \u221266px at every size. `--card-h` 79\u219267 (1280\u00d7720), 96\u219286 (768\u00d71024), 84\u219271 (390\u00d7844), 62\u219248 (844\u00d7390) |\n| 2 | **Opponent's hand revealed at game over** (R434) | `.hand-opponent` grows from a strip of card backs to face-up cards | 768\u00d71024: opponent's seat and hand 63\u2192133px, field \u221251px, `--card-h` 110\u219296. 390\u00d7844: 76\u2192112px, field \u221224px. 1280\u00d7720 and 844\u00d7390: hand 55\u219291 / 60\u219295px |\n| 3 | **Card mid-resolution** (`.resolving` / `.card-resolving` in `.seat`, Board.tsx `seat.resolving`) | In the seat's flow; the 0.62\u00d7`--card-h` card is taller than the seat's row | Field \u221225px (1280\u00d7720), \u221234px (768\u00d71024), \u221224px (390\u00d7844), and at 390\u00d7844 the board's content overflows it by 46px |\n| 4 | **\"AI is thinking\u2026\"** (`.turn-plate-note`, practice's `turnNote`) | Adds a line to the turn plate in the control bar | 768\u00d71024: field \u221221px. It comes and goes on every AI turn |\n| 5 | **Board status line** (`.board-status`: practice's `ModifierList` once the first modifier lands, a match's connection line) | In the control bar's flow | 768\u00d71024: field \u221234px. Phones hide it or keep it to one row (no change), and so does the desktop sidebar |\n| 6 | **Lesson coach panel, expanded** (`.coach.coach--panel[data-expanded=\"true\"]`, phones) | In the page above the board (`tutorial.css`, `.coach.coach--panel { position: relative; flex: 0 0 auto }`) | Tapping More shrinks the board: 390\u00d7844 board \u221218px; 844\u00d7390 \u22127px |\n\n**Static: in flow for the whole game, so the board is smaller than it needs to be**\n\n| # | Element | Where it is | Effect |\n|---|---|---|---|\n| 7 | **Lesson coach panel, collapsed** (phones) | As in 6 | 390\u00d7844: board 770\u2192648px, `--card-h` 82\u219259. 390\u00d7664: the cards sit at their 44px floor. 844\u00d7390: board 322\u2192262px, `--card-h` 60\u219247 |\n| 8 | **Lesson HUD** (`.practice-hud.tutorial-hud`, sticky, in flow) | Above the board on every layout | 50\u201358px of board height: 1280\u00d7720 `--card-h` 79\u219287; 390\u00d7844 82\u219294 (with the coach hidden) |\n| 9 | **Board rail in the control bar** (`.board-rail`: match, daily, replay, watch; Duos) on tablet portrait, and on any phone route without `phoneRailTop` | In the control bar's flow; on phones the card budget takes off a fixed `--board-rail-phone-h: 62px` | 768\u00d71024: field \u221234px. 390\u00d7844 (no `phoneRailTop`): `--card-h` 84\u219272. A rail that wraps (watcher count, a daily game's older-catalog note, `RematchWatcher`) takes another \u221242px of field at 390\u00d7844, and the content overflows by 15px at 768\u00d71024, because the fixed 62px no longer covers it |\n| 10 | **Dungeon `heroAside`** (`.hero-aside` in `.seat`) | In the seat's flow on layouts under 761px | 390\u00d7844: field \u221218px |\n\n**Checked, no change to the board:** `.board-notices` (already an overlay, #3868), `.random-targets`, the turn clock in End turn's housing, the turn banner (visually hidden), the prompt (`position: fixed`), the sideline strip (fixed), the Trade bar (fixed), the log sheet and match menu (absolute), the result panel form (fixed). Every route that hosts a game besides hotseat's dev bar puts nothing in the shell rows above `.game` (`app-shell--wide[data-game-host]`, rows 1\u20133). Duos (`duos.css`) was not measured: check its card bar and rail the same way.\n\n### How to fix it\n\n- The pattern is #3868's: an absolutely positioned layer anchored to the board (or `.game`) with `pointer-events: none` except on its own controls, and nothing in the layout flow. No element in the list above changes any grid track, flex basis or `--card-h` budget when it appears.\n- **Result chip (1):** float it over the control bar or the bottom edge of the field, in place of End turn, which does nothing once the game is over. Its own comment's constraint still holds: it covers no live control (the log toggle, settings and the \u22ef menu stay reachable).\n- **Opponent's revealed hand (2):** draw the face-up cards in the opponent's hand row at the row's existing height (scale the faces down to fit, as the backs do), or reveal them in an overlay or the result panel (`GameResult`'s `theirHand` already carries them). Keep what R434 requires: the client shows the opponent's hand with the result.\n- **Resolving card (3):** take `.resolving` out of the seat's flow: absolute, beside the hero plate, as the hero tray already hangs off it (#2877).\n- **Thinking line and status line (4, 5):** on tablet portrait, reserve their row in the control bar for the whole game whether they show or not, or float them over the bar's edge, so neither one's arrival grows the bar.\n- **Coach and HUD (6\u20138):** on phones, float the coach panel over the board as an overlay (the desktop `coach--float` already places itself clear of its anchor; `Coach.tsx` has that logic), so expanding it overlays rather than pushes. Fold the lesson HUD into an overlay strip, or into the top strip the turn banner already holds. The coach must not cover the zone, card or control it is pointing at: keep `data-coach-anchor`'s elements visible.\n- **Rail (9) and heroAside (10):** a rail that wraps must not grow past the room the budget reserved (`--board-rail-phone-h`): keep it to one row (ellipsis, or move the extras into the \u22ef menu), or float its extra lines. On tablet portrait, move the rail out of the control bar's flow, as `phoneRailTop` (#2932) does on phones. Hang `heroAside` off the plate the way the tray does.\n- Every change is CSS and markup in `apps/web` (`board.css`, `animations.css`, `tutorial.css`, `practice.css`, `Board.tsx`, `Game.tsx`, `tutorial/Coach.tsx`), plus the specs. Nothing in `crates/`. Keep every test id and role.\n\n## Acceptance\n\n- [ ] Extend `e2e/cypress/e2e/56-board-notices-overlay.cy.ts` (or add a sibling spec) at 1280\u00d7720, 768\u00d71024, 390\u00d7844 and 844\u00d7390. For each of items 1\u20135 and 9\u201310 it records the bounding boxes of `.field`, both seats, both hands and End turn, makes the element appear, and checks every box is unchanged to within 1px, both while the element shows and after it goes. For the result chip and the revealed hand, the \"after\" boxes are compared with the last live frame before the concede.\n- [ ] The same check for the lesson coach on `/practice` (lesson `basics`) at 390\u00d7844 and 844\u00d7390: moving to the next coach step and tapping More / Less change none of those boxes.\n- [ ] At 390\u00d7844 the board's content no longer overflows `.board` (`scrollHeight - clientHeight <= 1`) with a resolving card or a wrapped rail showing.\n- [ ] Each element that moved into an overlay is visible, inside the viewport, painted above the field, and covers neither End turn nor the viewer's hand, except where it replaces End turn after the game ends. The result chip's buttons, the coach's buttons and the rail's controls still take clicks, and a click on a card under an overlay still reaches the card.\n- [ ] R434 still holds: after the game ends the opponent's hand shows face-up (`reveal.test.tsx` and `Hand.test.tsx` stay green).\n- [ ] `e2e/cypress/component/board-layout.cy.tsx` and `practice-table.cy.tsx` stay green with no `.skip`. If a component spec pinned an old in-flow position, update it rather than delete it.\n- [ ] `pnpm --dir apps/web typecheck`, `pnpm --dir apps/web test` and `pnpm exec eslint apps/web e2e` are green. The busy-board frame probe (`pnpm --dir e2e probe:frames`) is no worse.\n\n## Notes\n\n- The board is budgeted off its own height (`board.css`, the header comment and \"the game screen\"), so any in-flow element costs card size, not only field height. That is why a 58px chip takes 12\u201314px off every card.\n- Several of these placements were deliberate (the chip \"so it overlaps no `.control-bar` control\", the coach panel \"the board takes the height that is left\"). This issue reverses those calls for the owner, whose rule is that the board never resizes for chrome. Update each comment with its code.\n\nOpened at the owner's request.\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7906: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) writes it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T23:41:31Z",
+    "claimed_at": "2026-12-16T23:41:44Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7906 needs a plan",
+    "#7880: it waited 120 minutes behind #7599, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
