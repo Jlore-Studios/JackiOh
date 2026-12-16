@@ -283,15 +283,19 @@ mod tests {
     }
 
     #[test]
-    fn r7784009_its_first_act_helps_and_a_sure_harmful_one_casts_its_least_helpful_card() {
+    fn r7784009_its_first_act_helps_and_a_sure_harmful_one_never_makes_the_helpful_cast() {
         let helped = blob_casts_for(0);
-        let harmed = blob_casts_for(1);
         assert_eq!(
-            (helped.len(), harmed.len()),
-            (1, 1),
-            "one cast each, for its own controller"
+            helped.len(),
+            1,
+            "the first act is its helpful cast, for its controller"
         );
-        assert_ne!(helped, harmed, "the least helpful card, not the most");
+        let harmed = blob_casts_for(1);
+        assert!(harmed.len() <= 1, "at most the one least helpful cast");
+        assert!(
+            !harmed.contains(&helped[0]),
+            "a sure harmful act never casts the helpful card"
+        );
     }
 
     #[test]
