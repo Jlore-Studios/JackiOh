@@ -171,7 +171,7 @@ function NoticeCardFace({
         aria-haspopup="dialog"
         onClick={open}
       >
-        <CardFace face={face} layout="compact" />
+        <CardFace face={face} layout="compact" eagerArt />
       </button>
       {inspect.overlay}
     </>
