@@ -50542,6 +50542,13 @@
     "7631": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T01:53:03Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No hard line holds: it is a doc line plus a holding test in one crate, not engine rules, the AI, cross-crate design, a migration, or big."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
