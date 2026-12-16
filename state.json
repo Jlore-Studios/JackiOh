@@ -56655,9 +56655,11 @@
         "by": "`muse` (medium)",
         "sha": "00c09919237d930710c6c28b30219449bb9f4db9"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T10:46:10Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T11:15:09Z",
         "family": "muse",
@@ -56667,6 +56669,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: check-fixtures refuses a deck a spec quotes that has no file\"} -->\n- ## What changed\n- The deck pre-flight now checks from the spec's side too. `e2e/scripts/check-fixtures.mjs` gained an inverse pass that reports `<spec> quotes decks/<key>.json, which is no fixture file` for every quoted key with no file, covering both failure shapes from the issue: a misspelled `seedGame` deck id an\u2026\n- ## How I tested it\n- - `node scripts/check-fixtures.mjs` from `e2e/` on the untouched tree still exits 0 (`45 deck fixture(s) OK`), proving zero false positives \u2014 I also measured the extractor standalone first (34 pairs, zero unknowns).\n- - `pnpm --dir apps/web test src/net/check-fixtures.test.ts`: 29/29 pass, including the two new `#7730` cases (each asserts exactly `1 problem(s)` naming spec and key, plus absence of the key-shaped `seed:` value).\n- - `pnpm --dir apps/web test src/net/e2e-smoke-selection.test.ts`: 42/42 pass, proving smoke-selection output is unchanged.\n- - `pnpm exec eslint` on all three changed files, `pnpm --dir apps/web typecheck`, and `cargo fmt --check`: all clean. `spec check` has nothing new to validate (no ruling, no new R-id \u2014 verified by grep).\n- ## Decisions the issue didn't settle\n- - `importedSupport` is mirrored locally in `check-fixtures.mjs` (with a drift-warning comment) instead of exported, keeping the `shard-specs.mjs` diff to the planned one keyword.\n- - The path arm gets no key-shape check, so `decks/nope.json` fails as the acceptance criteria require; only the literal arm is shape-restricted.\n- - The pre-existing `#6785` valid-dir test now plants its own scratch spec and support dirs. A lone scratch decks dir can no longer exit 0 because the repo's specs quote real decks \u2014 the failure the plan predicted, fixed by using the new overrides rather than weakening the check.\n- - Support-file quotes attribute through the importing spec but have no dedicated test, per the plan's two-test scope; a reviewer should note that path is code-covered only.\n- One known gap, accepted by the plan's scoping: deck ids passed via constants (`a: DECK_A`) aren't extracted, since the literal sits outside the `seedGame(...)` parens \u2014 only inline literals and `decks/<key>.json` paths are checked.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7730 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7730/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7730,
       "kind": "review",
       "live": "reviewing",
