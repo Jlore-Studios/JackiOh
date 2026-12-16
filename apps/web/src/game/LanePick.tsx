@@ -153,7 +153,7 @@ export default function LanePick(props: { lanes: readonly LaneChoice[]; readOnly
             data-active={active === choice.lane ? "true" : undefined}
             role="img"
             aria-label={name}
-            style={{ left: box.left, top: box.top, width: box.width, height: box.height }}
+            style={{ left: 0, top: 0, translate: `${box.left}px ${box.top}px`, width: box.width, height: box.height }}
           />
         );
       })}
@@ -164,11 +164,12 @@ export default function LanePick(props: { lanes: readonly LaneChoice[]; readOnly
           role="tooltip"
           style={{
             width: LANE_TIP_WIDTH_PX,
-            top: tipBox.top + tipBox.height / 2,
-            left: Math.max(
+            left: 0,
+            top: 0,
+            translate: `${Math.max(
               LANE_TIP_MARGIN_PX,
               Math.min(tipBox.left + tipBox.width / 2 - LANE_TIP_WIDTH_PX / 2, window.innerWidth - LANE_TIP_WIDTH_PX - LANE_TIP_MARGIN_PX),
-            ),
+            )}px calc(${tipBox.top + tipBox.height / 2}px - 50%)`,
           }}
         >
           <span className="lane-pick-tip-label">{tipFor.label}</span>

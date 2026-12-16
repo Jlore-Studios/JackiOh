@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   UPDATE_CHECK_MIN_MS,
+  UPDATE_FETCH_TIMEOUT_MS,
   UPDATE_RELOAD_KEY,
   checkForUpdate,
   noteReloadedEntry,
@@ -125,6 +126,72 @@ describe("R4605000 the tab checks the deployed build", () => {
 
   it("R4605000 the running entry is the document's module script", () => {
     expect(runningEntry()).toBe(RUNNING);
+  });
+});
+
+describe("R4605000 a check that gets no answer gives up", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function hanging(): void {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<never>(() => {})),
+    );
+  }
+
+  it("R4605000 a fetch that never answers resolves to no update after the timeout", async () => {
+    hanging();
+    let settled: boolean | null = null;
+    const check = checkForUpdate(UPDATE_CHECK_MIN_MS, "production").then((value) => {
+      settled = value;
+      return value;
+    });
+    await vi.advanceTimersByTimeAsync(UPDATE_FETCH_TIMEOUT_MS - 1);
+    expect(settled).toBeNull();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await check).toBe(false);
+    expect(updateWaiting()).toBe(false);
+    const init = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0]?.[1] as RequestInit;
+    expect(init.signal?.aborted).toBe(true);
+  });
+
+  it("R4605000 a stalled body gives up too", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, json: () => new Promise<never>(() => {}) })),
+    );
+    const check = checkForUpdate(UPDATE_CHECK_MIN_MS, "production");
+    await vi.advanceTimersByTimeAsync(UPDATE_FETCH_TIMEOUT_MS);
+    expect(await check).toBe(false);
+    expect(updateWaiting()).toBe(false);
+  });
+
+  it("R4605000 a wake past the interval retries after a timeout", async () => {
+    hanging();
+    const first = checkForUpdate(UPDATE_CHECK_MIN_MS, "production");
+    await vi.advanceTimersByTimeAsync(UPDATE_FETCH_TIMEOUT_MS);
+    expect(await first).toBe(false);
+    expect(fetchCalls()).toBe(1);
+    // The timed-out check still used its window: a wake inside it sends nothing.
+    expect(await checkForUpdate(UPDATE_CHECK_MIN_MS * 2 - 1, "production")).toBe(false);
+    expect(fetchCalls()).toBe(1);
+    vi.unstubAllGlobals();
+    deployed({ entry: NEWER });
+    expect(await checkForUpdate(UPDATE_CHECK_MIN_MS * 2, "production")).toBe(true);
+    expect(updateWaiting()).toBe(true);
+    expect(fetchCalls()).toBe(1);
+  });
+
+  it("R4605000 a quick answer leaves no timer pending", async () => {
+    deployed({ entry: NEWER });
+    expect(await readDeployedEntry()).toBe(NEWER);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 

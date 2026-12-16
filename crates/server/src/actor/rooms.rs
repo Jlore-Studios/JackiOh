@@ -461,7 +461,13 @@ pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
     let typed = req.params.get("code").cloned().unwrap_or_default();
     let room = app
         .code_guesses
-        .lookup(&req, &profile_id, joinable_room(app, &typed))
+        .lookup(
+            &req,
+            &profile_id,
+            joinable_room(app, &typed),
+            // R7618000: joining your own room is not a guess.
+            |room| room.host_profile_id == profile_id,
+        )
         .await?;
     if room.host_profile_id == profile_id {
         return Err(ApiError::new(
@@ -809,12 +815,18 @@ pub(crate) async fn start_lobby_room(
 }
 
 /// DELETE /api/rooms/:code: the host frees an unjoined room via `release_room` (§9.5, R1075000); one an
-/// open challenge holds is 409, as its challenge's cancel frees it (B49).
+/// open challenge holds is 409, as its challenge's cancel frees it (B49). A lapsed unjoined room answers as a
+/// missing code does.
 pub async fn cancel(app: &Arc<App>, req: Req) -> ApiResult {
     let profile_id = caller_of(&req)?.profile.id.clone();
     let code = normalize_code(&req.params.get("code").cloned().unwrap_or_default());
     let mut tx = app.db.begin(None).await?;
-    let Some(room) = tx.rooms_get(&code).await? else {
+    // A lapsed unjoined room reads as missing, as at `joinable_room` and the host's list.
+    let room = tx
+        .rooms_get(&code)
+        .await?
+        .filter(|room| room.guest_profile_id.is_some() || room.expires_at > now_ms());
+    let Some(room) = room else {
         tx.commit().await?;
         app.code_guesses.claim(&req, &profile_id, false)?;
         return Ok(json_response(200, json!({ "cancelled": false })));

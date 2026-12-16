@@ -32,6 +32,7 @@ import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import chineseJson from "../../../../crates/cards/chinese.json";
 import chaosNames from "../../../../crates/shared/data/chaos-names.json";
 import {
+  SEEN_TRANSLATIONS_MAX,
   formatDateTime,
   formatDay,
   formatNumber,
@@ -40,6 +41,7 @@ import {
   isLocaleUnsaved,
   resetLocaleForTests,
   retryLocalePersist,
+  seenTranslationCountForTests,
   setLocale,
   t,
   words,
@@ -219,6 +221,28 @@ describe("R711000 internationalisation and reader language", () => {
     expect(formatDateTime(1900000000000)).toBe(new Date(1900000000000).toLocaleString("zh-CN"));
   });
 
+  it("#7641 the translation memo caps at SEEN_TRANSLATIONS_MAX and evicts the oldest first", async () => {
+    await setLocale("zh-CN");
+    const total = SEEN_TRANSLATIONS_MAX + 10;
+    for (let n = 0; n < total; n += 1) {
+      const sentence = `Untranslated overflow sentence ${String(n)}`;
+      expect(t(sentence)).toBe(sentence);
+    }
+    expect(seenTranslationCountForTests()).toBe(SEEN_TRANSLATIONS_MAX);
+    // A kept entry still answers without growing the memo...
+    const hot = `Untranslated overflow sentence ${String(total - 1)}`;
+    expect(t(hot)).toBe(hot);
+    expect(seenTranslationCountForTests()).toBe(SEEN_TRANSLATIONS_MAX);
+    // ...and an evicted entry recomputes the identical string, still capped.
+    const evicted = "Untranslated overflow sentence 0";
+    expect(t(evicted)).toBe(evicted);
+    expect(seenTranslationCountForTests()).toBe(SEEN_TRANSLATIONS_MAX);
+    // Exact and pattern-matched entries still translate after the churn.
+    expect(t("Your turn")).toBe("你的回合");
+    expect(t("Your decks could not be loaded: offline")).toBe("无法加载卡组：offline");
+    expect(seenTranslationCountForTests()).toBe(SEEN_TRANSLATIONS_MAX);
+  });
+
   it("R711000 numbers, clocks and moments share one locale rule", async () => {
     // Formatted-string assertions cannot pin this rule: under the English-default locale of the
     // test environment `new Intl.NumberFormat(undefined, …)` and `new Intl.NumberFormat("en", …)`
@@ -252,6 +276,62 @@ describe("R711000 internationalisation and reader language", () => {
     } finally {
       Object.defineProperty(Intl, "NumberFormat", { value: RealNumberFormat, configurable: true, writable: true });
       dateSpy.mockRestore();
+    }
+  });
+
+  it("R711000 reuses one PluralRules, NumberFormat and DateTimeFormat per locale and options shape", async () => {
+    // Each swap hands the helpers a fresh cache, so the counts below start from zero.
+    type Name = "PluralRules" | "NumberFormat" | "DateTimeFormat";
+    const real = { PluralRules: Intl.PluralRules, NumberFormat: Intl.NumberFormat, DateTimeFormat: Intl.DateTimeFormat };
+    const built: Record<Name, number> = { PluralRules: 0, NumberFormat: 0, DateTimeFormat: 0 };
+    const counting = <T extends new (...args: never[]) => object>(name: Name, Real: T): T =>
+      class extends (Real as unknown as new (...args: unknown[]) => object) {
+        constructor(...args: unknown[]) {
+          super(...args);
+          built[name]++;
+        }
+      } as unknown as T;
+    for (const name of Object.keys(real) as Name[]) {
+      Object.defineProperty(Intl, name, { value: counting(name, real[name] as never), configurable: true, writable: true });
+    }
+    try {
+      const plural = { one: "{count} card", other: "{count} cards" };
+      for (let i = 0; i < 1000; i++) {
+        expect(words(plural, "en", { count: i })).toBe(i === 1 ? "{count} card" : "{count} cards");
+        words(plural, "zh-CN", { count: i });
+      }
+      expect(words(plural, "en", undefined)).toBe("{count} cards");
+      expect(built.PluralRules).toBe(2);
+
+      for (let i = 0; i < 1000; i++) {
+        expect(formatNumber(1234567 + i)).toBe(new real.NumberFormat(undefined).format(1234567 + i));
+        formatNumber(i, { minimumIntegerDigits: 2, useGrouping: false });
+        formatNumber(i, { useGrouping: false, minimumIntegerDigits: 2 });
+        expect(formatSeconds(5)).toBe(new real.NumberFormat(undefined, { style: "unit", unit: "second", unitDisplay: "narrow", useGrouping: false }).format(5));
+      }
+      // Plain, the two-digit shape in either key order, and seconds: three objects, however many calls.
+      expect(built.NumberFormat).toBe(3);
+      // Another shape is another object, with the exact options it was given.
+      for (let i = 0; i < 10; i++) expect(formatNumber(1.25, { signDisplay: "always" })).toBe("+1.25");
+      expect(built.NumberFormat).toBe(4);
+
+      await setLocale("zh-CN");
+      for (let i = 0; i < 1000; i++) {
+        expect(formatNumber(1234567)).toBe(new real.NumberFormat("zh-CN").format(1234567));
+        formatSeconds(5);
+      }
+      expect(built.NumberFormat).toBe(6);
+
+      for (let i = 0; i < 1000; i++) expect(formatDay("2026-10-10")).toBe("2026年10月10日");
+      expect(formatDay("not a date")).toBe("not a date");
+      expect(built.DateTimeFormat).toBe(1);
+      resetLocaleForTests();
+      for (let i = 0; i < 10; i++) expect(formatDay("2026-10-10")).toBe("2026-10-10");
+      expect(built.DateTimeFormat).toBe(1);
+    } finally {
+      for (const name of Object.keys(real) as Name[]) {
+        Object.defineProperty(Intl, name, { value: real[name], configurable: true, writable: true });
+      }
     }
   });
 

@@ -4,13 +4,13 @@
 // beside the module, best-effort, so a flagged view's card falls back to English until they arrive. #4222:
 // a face drawn before the scene tables arrive throws, so readiness waits for both; a scene-chunk failure leaves
 // the face undrawn rather than wrong. #7429: a failed load says so (`failed`) as `EngineGate` does, and `retry`
-// asks again in every reader on the screen, since neither download caches a failure.
+// asks again in every reader on the screen, since neither download caches a failure. The module-and-tables download
+// itself is `startEngineLoad` (`loadGate.ts`), shared with `EngineGate`.
 
 import { useCallback, useEffect, useState } from "react";
 
-import { loadSceneData, sceneDataReady } from "../cards/art/sceneLoader.ts";
 import { loadCardTables } from "../cards/chinese.ts";
-import { loadWasm, wasmLoaded } from "./index.ts";
+import { engineLoaded, startEngineLoad } from "./loadGate.ts";
 
 type Load = "loading" | "ready" | "failed";
 
@@ -20,7 +20,7 @@ export type EngineLoad = { ready: boolean; failed: boolean; retry: () => void };
 const retrying = new Set<() => void>();
 
 export function useEngineLoad(): EngineLoad {
-  const [load, setLoad] = useState<Load>(() => (wasmLoaded() && sceneDataReady() ? "ready" : "loading"));
+  const [load, setLoad] = useState<Load>(() => (engineLoaded() ? "ready" : "loading"));
   useEffect(() => {
     const again = (): void => {
       setLoad((now) => (now === "failed" ? "loading" : now));
@@ -32,27 +32,12 @@ export function useEngineLoad(): EngineLoad {
   }, []);
   useEffect(() => {
     if (load !== "loading") return undefined;
-    let live = true;
-    void Promise.all([loadWasm(), loadSceneData()]).then(
-      () => {
-        // Stryker disable next-line ConditionalExpression: React 19 drops an unmounted component's state update, so setting ready after the cleanup shows nothing.
-        if (live) setLoad("ready");
-      },
-      (cause: unknown) => {
-        if (!live) return;
-        console.error("the engine's WebAssembly module or the scene tables did not load", cause);
-        setLoad("failed");
-      },
-    );
+    const cancel = startEngineLoad(setLoad);
     loadCardTables().then(
       () => undefined,
       () => undefined,
     );
-    // Stryker disable next-line BlockStatement: React 19 drops an unmounted component's state update, so a cleanup that leaves live true shows nothing.
-    return () => {
-      // Stryker disable next-line BooleanLiteral: React 19 drops an unmounted component's state update, so leaving live true shows nothing.
-      live = false;
-    };
+    return cancel;
   }, [load]);
   const retry = useCallback(() => {
     for (const again of [...retrying]) again();
