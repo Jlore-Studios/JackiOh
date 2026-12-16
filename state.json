@@ -74493,41 +74493,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-8"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-25T05:23:31Z",
-        "every": 5,
-        "findings": 0,
-        "head": "0019fac76611cf6e8cdd70177cf9bd33995b7403",
-        "issue": 4834,
-        "merged_at": "2026-11-25T05:03:51Z",
-        "n": 530,
-        "pr": 4886,
-        "queued_at": "2026-11-25T05:03:51Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/45551644568",
-        "sha": "97e85e4a2ea94a41fa8b721f78bcfaa99a6ddb9f",
-        "started_at": "2026-11-25T05:09:47Z",
-        "status": "done",
-        "title": "Patch: a Lava Golem handed to the opponent by its Tribute is not fused back into its player's Rod of Ages by an Equip play",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-7",
           "tier": "strong"
         },
@@ -78002,7 +77967,9 @@
           "provider": "claude-7"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-16T02:53:46Z",
         "every": 5,
+        "findings": 0,
         "head": "0bd69d5357f1c82382d647481919bf061d218097",
         "issue": 7585,
         "merged_at": "2026-12-16T02:40:31Z",
@@ -78015,12 +77982,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:4d665cf1-1797388970",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49703957026",
         "sha": "8291337c1dfc31cbe380d2fa5a16ce901d548771",
         "started_at": "2026-12-16T02:43:16Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the AI's fallback candidate rankers count the panics they skip",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1031
