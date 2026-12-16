@@ -83188,33 +83188,6 @@
   "spot_checks": {
     "checks": [
       {
-        "approver": {},
-        "builder": {},
-        "difficulty": "hard",
-        "done_at": "2026-11-26T09:36:29Z",
-        "every": 5,
-        "findings": 0,
-        "head": "75790655c00ba8b9a0b325e198b708679756b7a1",
-        "issue": 4817,
-        "merged_at": "2026-11-26T08:57:37Z",
-        "n": 590,
-        "pr": 4946,
-        "queued_at": "2026-11-26T08:57:37Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/45791766092",
-        "sha": "22a9db19dd2732f368f4612dff9ddf08a9dbfc0b",
-        "started_at": "2026-11-26T09:25:01Z",
-        "status": "done",
-        "title": "Patch: a card made Radiant where it stands starts the Brittle its Radiant face newly prints, and regains a Reborn that face newly prints",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
         "approver": {
           "family": "claude",
           "model": "opus",
@@ -86692,7 +86665,9 @@
           "provider": "muse-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-16T20:24:30Z",
         "every": 5,
+        "findings": 0,
         "head": "ebd28b358ce50da0d67c783108c9bad7587bb7fe",
         "issue": 7813,
         "last_why": "its run ended without finishing",
@@ -86706,12 +86681,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:33314312-1797452033",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49894441192",
         "sha": "4687669fdc075044b42280d5972e788cb761de5b",
         "started_at": "2026-12-16T20:14:41Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the Stinkyscape family tests read their shared card names from the testing prelude",
-        "tries": 1
+        "tries": 1,
+        "verdict": "clean"
       }
     ],
     "count": 1093
