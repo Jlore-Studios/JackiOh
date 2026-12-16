@@ -51856,13 +51856,6 @@
     "7653": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49711699094",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-1",
-        "since": "2026-12-16T03:43:22Z",
-        "until": "2026-12-16T04:13:22Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T03:43:12Z",
         "difficulty": "medium",
@@ -51871,6 +51864,18 @@
         "why": "None of the hard lines hold: client-only Intl memoization in apps/web/src/i18n, not engine/AI/cross-crate/migration/40-files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7649
+        ],
+        "building": [],
+        "ends": "2026-12-16T05:44:57Z",
+        "paths": [
+          "apps/web/src/i18n/i18n.ts",
+          "apps/web/src/i18n/i18n.test.ts"
+        ],
+        "since": "2026-12-16T03:44:57Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T03:42:31Z",
