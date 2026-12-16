@@ -1,13 +1,7 @@
-//! Frozen (SPEC §6.1, §6.3 Freeze, R1174000): a Frozen Unit loses its next attack or switch, thawing at the
-//! end of the turn it could have made one. `CardInstance.frozen` (the thaw turn) is read only here and by
-//! `combat::has_exertion_in`, so `legal_actions`, the refusals, `canAct` and the AI's lethal solver agree
-//! (§4.1); an effect's switch spends no exertion (R20), a forced attack its attack (R7167000), so a Unit Frozen
-//! after one on its own turn keeps the freeze through its next (R7167001).
-//!
-//! The thaw is stamped as the freeze lands (`thaw_turn`, §4.1, R49, R636) and read at its controller's
-//! cleanups only, so an extra turn (R845) moves nothing; a change of control (R171) restamps it. Freezes and
-//! thaws are R437's `marked` (`FROZEN_MARK`), no new event; R78's reset clears it silently. R1848000
-//! (Stinkyscape #2 Absolute Zero): `FROZEN_FOREVER`, a turn no cleanup reaches.
+//! Frozen (SPEC §6.1, §6.3 Freeze, R1174000): a Frozen Unit loses its next attack or switch. `CardInstance.frozen`
+//! (the thaw turn) is read only here and by `combat::has_exertion_in` (§4.1); R20, R7167000, R7167001.
+//! The thaw is stamped as the freeze lands (`thaw_turn`, R49, R636) and read at its controller's cleanups only
+//! (R845, R171). Freezes and thaws are R437's `marked`; R78's reset clears it. R1848000: `FROZEN_FOREVER`.
 
 use crate::combat::{ExertionKind, exertion_unspent};
 use crate::config::{FROZEN_FOREVER, FROZEN_MARK};
@@ -15,8 +9,7 @@ use crate::script::EngineSink;
 use crate::state::{CardInstance, GameState, find_instance, find_instance_mut};
 use crate::wire::{GameEvent, Phase, PlayerId};
 
-/// R1174000: an exertion left this turn, frozen or not: an attack, a switch, Deft's other half (R49),
-/// Windfury's second attack (R636), a summoning-sick switch (§4.1); the opportunity, not legality.
+/// R1174000: an exertion left this turn, frozen or not (R49, R636, §4.1): the opportunity, not legality.
 fn exertion_left(state: &GameState, unit: &CardInstance) -> bool {
     exertion_unspent(state, unit, ExertionKind::Attack) || exertion_unspent(state, unit, ExertionKind::Switch)
 }
@@ -46,8 +39,7 @@ pub fn freeze_unit(sink: &mut EngineSink<'_>, instance_id: &str) {
     freeze_stamped(sink, instance_id, false);
 }
 
-/// R1848000 (Stinkyscape #2 Absolute Zero): thaw `FROZEN_FOREVER`, which no cleanup reaches nor later freeze
-/// lowers; the same `marked` "frozen".
+/// R1848000: thaw `FROZEN_FOREVER`, which no cleanup reaches nor later freeze lowers.
 pub fn freeze_unit_forever(sink: &mut EngineSink<'_>, instance_id: &str) {
     freeze_stamped(sink, instance_id, true);
 }
@@ -107,9 +99,8 @@ pub fn restamp(state: &mut GameState, instance_id: &str) {
     }
 }
 
-/// §2.2 cleanup, beside `modifiers::expire_modifiers`: thaw `player`'s due field Units in lane order, one
-/// dormant under a Stack included. R6202000: never a Dormant card (§6.1), which makes no attack or switch to
-/// miss, so its freeze waits, as `active_units_of` already left a Dormant zone top's.
+/// §2.2 cleanup: thaw `player`'s due field Units in lane order, one under a Stack included; R6202000: never a
+/// Dormant card, whose freeze waits.
 pub fn thaw_at_cleanup(sink: &mut EngineSink<'_>, player: PlayerId) {
     let turn = sink.state.turn;
     let thawing: Vec<String> = crate::zones::active_units_of(sink.state, player)
