@@ -57985,6 +57985,13 @@
     "7800": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49813026937",
+        "model": "opus",
+        "provider": "claude-6",
+        "since": "2026-12-16T14:37:15Z",
+        "until": "2026-12-16T15:07:15Z"
+      },
       "in_lane": true,
       "kind": "build",
       "live": "planning",
