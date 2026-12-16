@@ -1,23 +1,23 @@
-//! SPEC §8.16 VG #93 Crystal Infusion (R5865100, R119, R1748001, R2179002, R7773002).
+//! SPEC §8.16 VG #93 Crystal Infusion (R5865100, R71, R119, R1748001, R2179002, R7773002).
 //! Spell Damage +1 and Brittle 2 are catalog data (its Spell Damage counts from the backrow, R1563002). A
-//! trigger on its controller's resolved plays (§10.5 step 7, S+ #74 Galaxia's shape, R7773002): the first
-//! damaging Spell (`dealsDamage`, R1748001) they play each turn while it stands, once that play has resolved,
-//! returns from their graveyard to their hand (`bounce`), its price there lowered by the declared `discount`
-//! for as long as it stays (R174); Radiant: made Radiant first. "First" is the first such play it hears; a
-//! cast on draw is no play (R2179002), and a Spell no longer in the graveyard spends the turn's offer.
+//! trigger on its controller's resolved plays (§10.5 step 7, S+ #74 Galaxia's shape, R7773002): after the
+//! first damaging Spell (`dealsDamage`, R1748001) they cast each turn while it stands resolves, a fresh copy
+//! of the event's definition (M #11's, R71) is added to their hand, its price there lowered by the declared
+//! `discount` while it stays (R174); Radiant: the copy is Radiant. A copy of a Radiant Spell is Radiant. A
+//! cast on draw is no play (R2179002).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-093";
 
-const RETURNED_TURN: &str = "returnedTurn";
+const COPIED_TURN: &str = "copiedTurn";
 
-/// Its controller's resolved play of a damaging Spell: the Spell's id.
-fn damaging_spell(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
+/// Its controller's resolved play of a damaging Spell: the Spell's definition and whether it was Radiant.
+fn damaging_spell(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<(String, bool)> {
     let GameEvent::CardResolved {
         player,
-        instance_id,
         def_id,
+        radiant,
         ..
     } = event
     else {
@@ -32,32 +32,26 @@ fn damaging_spell(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> 
     {
         return None;
     }
-    Some(instance_id.clone())
+    Some((def_id.clone(), *radiant == Some(true)))
 }
 
 fn first_damaging_spell(radiant: bool) -> TriggerDef {
     TriggerDef::new("crystal-infusion-first-spell", &[GameEventType::CardResolved], move |ctx, event| {
-        let Some(spell) = damaging_spell(&*ctx, event) else {
+        let Some((def_id, was_radiant)) = damaging_spell(&*ctx, event) else {
             return vec![];
         };
         let turn = ctx.state.turn;
-        if recalled(&*ctx, RETURNED_TURN) == Some(json!(turn)) {
+        if recalled(&*ctx, COPIED_TURN) == Some(json!(turn)) {
             return vec![];
         }
-        let mut effects = vec![remember(json_as(json!({ "key": RETURNED_TURN, "value": turn })))];
-        let in_graveyard =
-            find_instance(&*ctx.state, &spell).is_some_and(|card| card.zone.z() == ZoneName::Graveyard);
-        if in_graveyard {
-            let mut args = json!({
-                "target": { "of": "instance", "instanceId": spell },
+        vec![
+            remember(json_as(json!({ "key": COPIED_TURN, "value": turn }))),
+            add_to_hand(json_as(json!({
+                "defId": def_id,
+                "radiant": radiant || was_radiant,
                 "costMod": -param(&*ctx, "discount"),
-            });
-            if radiant {
-                args["radiant"] = json!(true);
-            }
-            effects.push(bounce(json_as(args)));
-        }
-        effects
+            }))),
+        ]
     })
 }
 
@@ -108,36 +102,39 @@ mod tests {
         s.play(id, pick::targets(pick::instance(&enemy)));
     }
 
-    /// The first damaging Spell each turn returns, cheaper by `discount`, Radiant on the Radiant face; the
-    /// second stays in the graveyard; the next turn's first returns again.
-    fn first_returns(radiant: bool, discount: i32) {
+    /// After the first damaging Spell each turn, a copy of it, cheaper by `discount`, Radiant on the Radiant
+    /// face; none after the second; the next turn's first is copied again.
+    fn first_is_copied(radiant: bool, discount: i32) {
         let mut s = board(radiant, json!([FIREBALL, FIREBALL, FILLER]));
         let enemy = s.unit_at(P2, 1);
         let [first, second] = [fireballs(&s)[0].id.clone(), fireballs(&s)[1].id.clone()];
         throw(&mut s, &first);
         s.expect_stats(&enemy, json!({ "health": 40 - 7 }));
-        s.expect_in_zone(&first, "hand");
-        let back = s.card(&first).clone();
-        assert_eq!(back.radiant, radiant);
-        assert_eq!(effective_cost(s.state(), &back, Default::default()), (FIREBALL_COST - discount).max(0));
+        s.expect_in_zone(&first, "graveyard");
+        let copies: Vec<CardInstance> =
+            fireballs(&s).into_iter().filter(|card| card.id != second).collect();
+        assert_eq!(copies.len(), 1, "a copy");
+        let copy = copies[0].clone();
+        assert_eq!(copy.radiant, radiant);
+        assert_eq!(effective_cost(s.state(), &copy, Default::default()), (FIREBALL_COST - discount).max(0));
 
         throw(&mut s, &second);
-        s.expect_in_zone(&second, "graveyard");
+        assert_eq!(fireballs(&s).len(), 1, "no copy of the second");
 
         s.end_turn().end_turn();
-        throw(&mut s, &first);
-        s.expect_in_zone(&first, "hand");
+        throw(&mut s, &copy.id);
+        assert_eq!(fireballs(&s).len(), 1, "the next turn's first is copied");
     }
 
-    /// A Spell that deals no damage neither returns nor spends the offer.
+    /// A Spell that deals no damage is not copied and spends no offer.
     fn plain_spell_passes(radiant: bool) {
         let mut s = board(radiant, json!([PLAIN, FIREBALL, FILLER]));
         let plain = s.hand(P1)[0].id.clone();
         let fireball = fireballs(&s)[0].id.clone();
         s.play(&plain, json!({}));
-        s.expect_in_zone(&plain, "graveyard");
+        assert!(!s.hand(P1).iter().any(|card| card.def_id == PLAIN), "no copy of it");
         throw(&mut s, &fireball);
-        s.expect_in_zone(&fireball, "hand");
+        assert_eq!(fireballs(&s).len(), 1, "the Fireball is copied");
     }
 
     fn adds_spell_damage(radiant: bool) {
@@ -149,8 +146,8 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r7773002_the_first_damaging_spell_each_turn_returns_costing_1_less() {
-            first_returns(false, 1);
+        fn r7773002_after_the_first_damaging_spell_each_turn_a_copy_costing_1_less() {
+            first_is_copied(false, 1);
         }
 
         #[test]
@@ -168,8 +165,8 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r7773002_the_first_damaging_spell_each_turn_returns_radiant_costing_2_less() {
-            first_returns(true, 2);
+        fn r7773002_after_the_first_damaging_spell_each_turn_a_radiant_copy_costing_2_less() {
+            first_is_copied(true, 2);
         }
 
         #[test]
