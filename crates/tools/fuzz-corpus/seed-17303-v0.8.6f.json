@@ -1,0 +1,182 @@
+{
+  "seed": 17303,
+  "catalogVersion": "v0.8.6f",
+  "decks": [
+    [
+      "core-024",
+      "core-042",
+      "core-032",
+      "core-005",
+      "core-018",
+      "meditative-017",
+      "meditativeplus-022",
+      "core-095",
+      "core-086",
+      "meditativeplus-025",
+      "core-039",
+      "meditative-023",
+      "meditative-086",
+      "meditative-101",
+      "meditative-064",
+      "meditative-058",
+      "core-013",
+      "core-087",
+      "core-027",
+      "core-060",
+      "core-053",
+      "meditativeplus-026",
+      "core-062",
+      "meditative-076",
+      "meditative-077"
+    ],
+    [
+      "core-077",
+      "core-054",
+      "core-056",
+      "meditative-013",
+      "meditative-055",
+      "meditative-065",
+      "core-070",
+      "core-015",
+      "core-034",
+      "core-067",
+      "meditative-009",
+      "core-010",
+      "meditativeplus-021",
+      "core-052",
+      "meditative-002",
+      "core-059",
+      "meditativeplus-017",
+      "meditativeplus-014",
+      "meditative-088",
+      "core-031",
+      "core-011",
+      "meditative-071",
+      "core-081",
+      "core-014",
+      "meditative-091"
+    ]
+  ],
+  "start": "last-boards",
+  "lastBoards": [
+    [
+      {
+        "defId": "meditative-049",
+        "radiant": false
+      },
+      {
+        "defId": "meditativeplus-022",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-t-terminus-starship-long-goodbye",
+        "radiant": true
+      },
+      {
+        "defId": "meditative-070",
+        "radiant": false
+      },
+      {
+        "defId": "felinorsvshumans-044",
+        "radiant": true
+      },
+      {
+        "defId": "classicplus-061",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscapeplus-010",
+        "radiant": true
+      },
+      {
+        "defId": "infiniteassault-111",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-t-ai-04",
+        "radiant": true
+      },
+      {
+        "defId": "vainglorious-012",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-067",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscape-147-2",
+        "radiant": true
+      },
+      {
+        "defId": "t-1:meditative-023+felinorsvshumans-065",
+        "radiant": true
+      }
+    ],
+    [
+      {
+        "defId": "meditative-074",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-063",
+        "radiant": false
+      },
+      {
+        "defId": "meditativeplus-011",
+        "radiant": true
+      },
+      {
+        "defId": "felinorsvshumans-190",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-159",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscapeplusplus-017",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscape-092",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-102",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-044",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscapeplus-136",
+        "radiant": false
+      },
+      {
+        "defId": "classic-010",
+        "radiant": true
+      },
+      {
+        "defId": "felinorsvshumans-196",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-155",
+        "radiant": true
+      },
+      {
+        "defId": "felinorsvshumans-059",
+        "radiant": false
+      },
+      {
+        "defId": "t-1:classicplus-051+felinorsvshumans-076",
+        "radiant": true
+      }
+    ]
+  ],
+  "endings": false,
+  "format": "meditative",
+  "found": "The daily-size fuzz on #7721 (`rust (fuzz, daily size 5/5)`): I29 lying card acts as a Unit: Meditative #71.1's The Cane, an animated Field Spell token with Reborn, came back through Reborn lying in its unit zone and was then sent into an attack; the same seed failed on #7637, and R7619008 (an animated Field Spell token's Reborn body returns in Attack Position, #7619) fixed it there."
+}

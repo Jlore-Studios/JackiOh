@@ -3549,6 +3549,93 @@ fn giga_fit_the_check_refuses_a_planted_card_gate() {
     );
 }
 
+/// REVIEW.md B1.7 (#5865's third review, D-4): what a card script outside its tests never writes. A side
+/// is read through the engine's helpers (`turns_started_of`, `zone_cards`, `hero_of`), a pile changes only
+/// by an effect, and no hook borrows the state to write it (rule 5).
+const EFFECTS_ONLY_BANS: [&str; 7] = [
+    ".players[",
+    ".hand.push",
+    ".library.push",
+    ".library.insert",
+    ".library.remove",
+    ".graveyard.push",
+    "&mut GameState",
+];
+
+/// REVIEW.md B1.7: one card script's breaches as `path:line`, its `#[cfg(test)]` items blanked so line
+/// numbers hold. Comments count, as the review's own scan counts them.
+fn effects_only_breaches(path: &str, text: &str) -> Vec<String> {
+    without_test_items(text)
+        .lines()
+        .enumerate()
+        .filter(|(_, line)| EFFECTS_ONLY_BANS.iter().any(|ban| line.contains(ban)))
+        .map(|(at, _)| format!("{path}:{}", at + 1))
+        .collect()
+}
+
+#[test]
+fn b1_7_no_card_script_reaches_into_the_state_outside_its_tests() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    assert!(
+        files.len() > CARD_SCRIPT_FILES,
+        "only {} files found under {CARD_SCRIPTS}",
+        files.len()
+    );
+    let mut found = Vec::new();
+    for file in &files {
+        let text = fs::read_to_string(file).unwrap_or_default();
+        let path = file.strip_prefix(&root).unwrap_or(file).display().to_string();
+        found.extend(effects_only_breaches(&path, &text));
+    }
+    assert!(
+        found.is_empty(),
+        "a card script reads a side straight or writes the state outside an effect (REVIEW.md B1.7, rule 5): \
+         read it through the engine's helpers and return effects: {found:?}"
+    );
+}
+
+#[test]
+fn b1_7_the_scan_finds_each_ban_above_the_tests_and_none_in_them() {
+    let path = "crates/cards/src/scripts/set/c999.rs";
+    for ban in EFFECTS_ONLY_BANS {
+        let live = format!("fn read(state: &GameState) -> i32 {{\n    let at = {ban};\n    0\n}}\n");
+        assert_eq!(effects_only_breaches(path, &live), [format!("{path}:2")], "{ban}");
+    }
+    let tested = "fn read(state: &GameState) -> i32 {\n    turns_started_of(state, P1)\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n    #[test]\n    fn reads() {\n        let turns = s.state().players[P1].turns_started;\n    }\n}\n";
+    assert!(
+        effects_only_breaches(path, tested).is_empty(),
+        "a test module's read is no breach"
+    );
+    let after = format!("{tested}\nfn write(state: &mut GameState) {{}}\n");
+    assert_eq!(
+        effects_only_breaches(path, &after),
+        [format!("{path}:14")],
+        "the code after a test module is still scanned"
+    );
+}
+
+/// #5865's third review (D-3): §8.16 row 54 names Power Ballad's four songs as R5865456 decides them, so the
+/// row says what the Activate plays, not only "the song their mix plays".
+#[test]
+fn vg_row_54_names_power_ballads_four_songs() {
+    let root = repo();
+    let note = fs::read_to_string(root.join("spec/08-catalog/8.16-vainglorious.md")).expect("§8.16");
+    let row = note
+        .lines()
+        .find(|line| line.starts_with("| 54 |"))
+        .expect("§8.16 row 54");
+    let ruling = fs::read_to_string(root.join("spec/rulings/R5865456.md")).expect("R5865456");
+    for song in ["Fleeting Song", "Tempo", "Dissonance", "Lullaby"] {
+        assert!(ruling.contains(song), "R5865456 no longer names {song}");
+        assert!(
+            row.contains(song),
+            "§8.16 row 54 does not name Power Ballad's {song}"
+        );
+    }
+}
+
 /// R783005 (#7249): the name `let name = ... def_of(` binds on `line`, if any: a later
 /// `name.type_` read is the same definition read through a binding.
 fn def_of_binding(line: &str) -> Option<String> {

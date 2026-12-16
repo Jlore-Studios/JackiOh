@@ -1592,6 +1592,53 @@ fn runs_a_spell(state: &GameState, card: &RunCard, set: &IndexSet<String>, fired
     crate::faces::card_type_of_face(state, &card.def_id, radiant) == CardType::Spell
 }
 
+/// R5865909: the card `event` moves to another zone of the field, and that zone, if it names one.
+fn field_move_to(event: &GameEvent) -> Option<(&str, (PlayerId, Row, i32))> {
+    match event {
+        GameEvent::ControlChanged {
+            instance_id,
+            controller,
+            row,
+            lane,
+            ..
+        } => Some((instance_id, (*controller, *row, *lane))),
+        GameEvent::UnitMoved {
+            instance_id,
+            player,
+            row,
+            to_lane,
+            ..
+        } => Some((instance_id, (*player, *row, *to_lane))),
+        GameEvent::Animated {
+            player,
+            instance_id,
+            unit_lane,
+            ..
+        } => Some((instance_id, (*player, Row::Units, *unit_lane))),
+        GameEvent::Deanimated {
+            player,
+            instance_id,
+            backrow_lane,
+            ..
+        } => Some((instance_id, (*player, Row::Backrow, *backrow_lane))),
+        GameEvent::Flickered {
+            player,
+            instance_id,
+            row,
+            lane,
+            ..
+        }
+        | GameEvent::Summoned {
+            player,
+            instance_id,
+            row,
+            lane,
+            ..
+        } => Some((instance_id, (*player, *row, *lane))),
+        _ => None,
+    }
+}
+
 /// I21 (§6.1 Immune to Spells, R4453000): no Spell changes a Unit Immune to Spells on the field. An event is
 /// the doing of the card the run record (`log`, `testkit::seams`, R5432000) says pushed it, none for a game
 /// step; the state check's killerless `destroyed` is the first Spell list that marked the Unit (§6.3 Destroy
@@ -1606,7 +1653,7 @@ fn runs_a_spell(state: &GameState, card: &RunCard, set: &IndexSet<String>, fired
 ///
 /// A card announced face-down or fired in the step runs as a Trap (R4599002). A Unit is free once moved off
 /// the field (R4599015), Nerfed out of its immunity (R4604012), past its grants' turn start (R5575004) or
-/// every aura card giving it left (R5560001); a
+/// every aura card giving it left (R5560001) or was summoned onto where it stood then (R5865909); a
 /// `rolledBack` releases its sides' Units off the field at the end (R4604005, R4524001). Judged only if still
 /// on the field and immune after the step, or gone with its own keywords immune; nothing without a `before`.
 /// Draws nothing.
@@ -1664,8 +1711,15 @@ fn immune_reach_findings(
     let mut released: IndexSet<&str> = IndexSet::new();
     let mut started: Vec<(PlayerId, i32)> = PLAYER_IDS.into_iter().map(|player| (player, 0)).collect();
     let mut left: IndexSet<&str> = IndexSet::new();
+    // R5865909: each aura card's zone, followed through the step's moves on the field.
+    let mut slots: IndexMap<&str, (PlayerId, Row, i32)> = step
+        .aura_slots
+        .iter()
+        .map(|(aura, slot)| (aura.as_str(), *slot))
+        .collect();
     for (at, event) in events.iter().enumerate() {
-        // R5865909: a card arriving on an aura card's zone stacks on it (R13), which stops it acting.
+        // R5865909: a card arriving on an aura card's zone, where it stands now, stacks on it (R13), which
+        // stops it acting.
         if let GameEvent::Summoned {
             player,
             row,
@@ -1675,11 +1729,16 @@ fn immune_reach_findings(
         } = event
         {
             left.extend(
-                step.aura_slots
+                slots
                     .iter()
-                    .filter(|(aura, slot)| **slot == (*player, *row, *lane) && aura.as_str() != instance_id)
-                    .map(|(aura, _)| aura.as_str()),
+                    .filter(|(aura, slot)| **slot == (*player, *row, *lane) && **aura != instance_id.as_str())
+                    .map(|(aura, _)| *aura),
             );
+        }
+        if let Some((moved, slot)) = field_move_to(event)
+            && let Some(at) = slots.get_mut(moved)
+        {
+            *at = slot;
         }
         // R5575004: a Unit is released once every grant holding it has lapsed.
         if let GameEvent::TurnStarted { player, .. } = event {
