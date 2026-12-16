@@ -90,8 +90,7 @@ pub fn rewrites_text(source: &str) -> bool {
     script_code(source).any(|code| TEXT_REWRITE_VERBS.iter().any(|verb| names_call(&code, verb)))
 }
 
-/// R7768001 (VG E19): the engine's readers and verbs that roll with the running card's luck (§6.1 Lucky,
-/// `query::lucky_on`, R1438): a coin, a die, a weighted roll, a luck-kept draw or transform.
+/// R7768001: the calls that roll with the running card's luck (R1438).
 const LUCK_ROLL_CALLS: [&str; 11] = [
     "lucky_on",
     "luck_of",
@@ -106,11 +105,10 @@ const LUCK_ROLL_CALLS: [&str; 11] = [
     "scan_for_anomaly",
 ];
 
-/// R7768001: a verb's field that rolls its draw with the running card's luck (R5700050).
+/// R7768001: a verb's luck field (R5700050).
 const LUCK_ROLL_FIELDS: [&str; 1] = ["\"luckyLowerStats\": true"];
 
-/// R7768001 (VG E19): whether code calls one of `LUCK_ROLL_CALLS` as `verb(` or sets one of
-/// `LUCK_ROLL_FIELDS`, above its tests and outside comments.
+/// R7768001: whether code calls one of `LUCK_ROLL_CALLS` or sets one of `LUCK_ROLL_FIELDS`.
 pub fn rolls_with_luck(source: &str) -> bool {
     script_code(source).any(|code| {
         LUCK_ROLL_CALLS.iter().any(|verb| names_call(&code, verb))

@@ -204,12 +204,10 @@ pub fn resources_of(set: SetName, rarities: &[PrintedRarity]) -> Vec<String> {
         .collect()
 }
 
-/// R7768000 (VG E19): the words a face names Spell Damage with, lower-cased.
+/// R7768000: lower-cased.
 pub const SPELL_DAMAGE_WORDS: &str = "spell damage";
 
-/// R7768000 (VG E19): whether a card benefits from Spell Damage: a Spell that deals damage (`dealsDamage`,
-/// R1748001), which §4.4 step 0 raises, or a card either face of which names Spell Damage, in its text or
-/// as its printed keyword.
+/// R7768000: a damaging Spell (R1748001), or a card either face of which names Spell Damage.
 pub fn benefits_from_spell_damage(def: &CardDef) -> bool {
     (def.type_ == CardType::Spell && def.deals_damage == Some(true))
         || [&def.base, &def.radiant].into_iter().any(|face| {
@@ -221,9 +219,7 @@ pub fn benefits_from_spell_damage(def: &CardDef) -> bool {
         })
 }
 
-/// R7768001 (VG E19): whether a card benefits from luck: a roll of it reads luck. Either face prints Lucky
-/// or flips a coin (R1444), rolls a die (R5694001) or prints Crit (R5865003), or its script rolls with its
-/// card's luck (`LUCK_ROLLERS`, `code_lines::rolls_with_luck`).
+/// R7768001: prints Lucky or Crit, flips a coin, rolls a die, or its script rolls with luck (`LUCK_ROLLERS`).
 pub fn benefits_from_luck(def: &CardDef) -> bool {
     jackioh_engine::catalog::rolls_dice_or_coins(def)
         || [&def.base, &def.radiant].into_iter().any(|face| {
@@ -234,8 +230,7 @@ pub fn benefits_from_luck(def: &CardDef) -> bool {
         || crate::LUCK_ROLLERS.binary_search(&def.id.as_str()).is_ok()
 }
 
-/// R7768000, R7768001: the deckable cards (non-token, not rule-made, of an open set: R380, R1420) `keep`
-/// passes, named card by card; none named matches nothing (an empty `defId` would match every card).
+/// R7768000: the deckable cards `keep` passes, by `defId`; none matches nothing, as an empty `defId` would not.
 fn deckable_where(keep: fn(&CardDef) -> bool) -> CardQuery {
     let ids: Vec<String> = jackioh_engine::catalog::registered_catalog()
         .values()
@@ -254,33 +249,28 @@ fn deckable_where(keep: fn(&CardDef) -> bool) -> CardQuery {
     }
 }
 
-/// R7768000 (VG E19, #104, #201): "cards that benefit from Spell Damage", the non-token cards of the sets
-/// that ship that `benefits_from_spell_damage` passes.
+/// R7768000 (VG #104, #201): "cards that benefit from Spell Damage".
 pub fn benefit_from_spell_damage() -> CardQuery {
     deckable_where(benefits_from_spell_damage)
 }
 
-/// R7768001 (VG E19, #105, #170, #202): "luck-based cards", the non-token cards of the sets that ship that
-/// `benefits_from_luck` passes. Wider than R1444's [`luck_based`], which reads the text alone.
+/// R7768001 (VG #105, #170, #202): "luck-based cards", wider than R1444's [`luck_based`].
 pub fn benefit_from_luck() -> CardQuery {
     deckable_where(benefits_from_luck)
 }
 
-/// R7768003 (VG E17, #217 KY's Archive): whether a card "changed frequently": its shipped history changed its
-/// text or numbers in `FREQUENTLY_CHANGED_MIN` versions or more (`patch_history::text_or_number_changes`), and
-/// it has a past version that plays differently from it now (`past_ids_of`, R3538002) to offer.
+/// R7768003 (VG #217): changed in `FREQUENTLY_CHANGED_MIN` versions or more, with a past version to offer.
 pub fn changed_frequently(def: &CardDef) -> bool {
     crate::patch_history::text_or_number_changes(&def.id) >= jackioh_engine::config::FREQUENTLY_CHANGED_MIN
         && !jackioh_engine::catalog::past_ids_of(&def.id).is_empty()
 }
 
-/// R7768003 (VG E17, #217): the cards that changed frequently, of the sets that ship (R380, R1420).
+/// R7768003: the cards that changed frequently.
 pub fn frequently_changed() -> CardQuery {
     deckable_where(changed_frequently)
 }
 
-/// R7768003 (VG E17, #217): `card`'s past versions alone, each whose play differs from the card's now and from
-/// each other's (R3538002), for "one of 3 patches where the card has had a different effect".
+/// R7768003: `card`'s past versions alone (R3538002).
 pub fn past_versions_of(card: &str) -> CardQuery {
     CardQuery {
         def_id: Some(OneOrMany::One(card.to_string())),

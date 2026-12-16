@@ -43,6 +43,7 @@ export type { CraftEffect } from "./generated/CraftEffect.ts";
 export type { CraftFrame } from "./generated/CraftFrame.ts";
 export type { CraftHat } from "./generated/CraftHat.ts";
 export type { CraftHatKind } from "./generated/CraftHatKind.ts";
+export type { CraftItemKind } from "./generated/CraftItemKind.ts";
 export type { CraftKeyword } from "./generated/CraftKeyword.ts";
 export type { CraftMode } from "./generated/CraftMode.ts";
 export type { CraftOffer } from "./generated/CraftOffer.ts";

@@ -11,9 +11,9 @@ use std::ops::Index;
 use serde::{Deserialize, Serialize};
 
 use crate::wire::{
-    CardElement, CardType, CraftHatKind, CraftHatPrice, CraftKeywordPrice, CraftVerb, CraftVerbPrice,
-    DuosTeamRules, GlitchOutcome, Keyword, KeywordKind, PrintedRarity, Rarity, ResourcePrice, SetName,
-    StarscapeReward, Tag, string_union,
+    CardElement, CardType, CraftHatKind, CraftHatPrice, CraftItemKind, CraftItemRow, CraftKeywordPrice,
+    CraftVerb, CraftVerbPrice, DuosTeamRules, GlitchOutcome, Keyword, KeywordKind, PrintedRarity, Rarity,
+    ResourcePrice, SetName, StarscapeReward, Tag, string_union,
 };
 
 /// §2.6, R1705000
@@ -2616,6 +2616,86 @@ pub const BETTER_RARITY_ORDER: [Rarity; 5] = [
 /// R7768003 (VG E17, #217 KY's Archive): "changed frequently", the shipped versions that changed a card's text
 /// or numbers it takes.
 pub const FREQUENTLY_CHANGED_MIN: usize = 3;
+
+/// R7768004 (VG E18, #95 Craft an Item): how many options each step of the crafting offers ("offer 1 of 5").
+pub const CRAFT_ITEM_OFFERS: usize = 5;
+
+/// R7768004: the Costs the cost step offers, one per option: (0) to `CRAFT_MAX_COST`, the Costs of the catalog's
+/// Items.
+pub const CRAFT_ITEM_COSTS: [i32; CRAFT_ITEM_OFFERS] = [0, 1, 2, 3, CRAFT_MAX_COST];
+
+/// The Field Spell hats an Item's effect may go under: when it lands, and at either end of its controller's turn.
+const ITEM_FIELD_HATS: &[CraftHatKind] = &[
+    CraftHatKind::Cry,
+    CraftHatKind::StartOfTurn,
+    CraftHatKind::EndOfTurn,
+];
+
+/// R7768004: each Item kind's frame, in the order the kind step offers them: a Consumable is a Spell used up as
+/// it is cast, every other kind a Field Spell that stays; each takes the verbs of the catalog's Items of its kind.
+pub const CRAFT_ITEM_ROWS: &[CraftItemRow] = &[
+    CraftItemRow {
+        kind: CraftItemKind::Consumable,
+        type_: CardType::Spell,
+        hats: &[CraftHatKind::WhenCast],
+        verbs: &[
+            CraftVerb::HealYourHero,
+            CraftVerb::HealTarget,
+            CraftVerb::Draw,
+            CraftVerb::GainMana,
+            CraftVerb::BuffTarget,
+            CraftVerb::DamageTarget,
+        ],
+    },
+    CraftItemRow {
+        kind: CraftItemKind::Utility,
+        type_: CardType::FieldSpell,
+        hats: ITEM_FIELD_HATS,
+        verbs: &[
+            CraftVerb::Draw,
+            CraftVerb::Bounce,
+            CraftVerb::AddRandom,
+            CraftVerb::Discover,
+            CraftVerb::LockRandomZone,
+            CraftVerb::OpponentDiscards,
+            CraftVerb::NerfRandomEnemyCard,
+        ],
+    },
+    CraftItemRow {
+        kind: CraftItemKind::Crystal,
+        type_: CardType::FieldSpell,
+        hats: ITEM_FIELD_HATS,
+        verbs: &[
+            CraftVerb::DamageTarget,
+            CraftVerb::DamageEnemyHero,
+            CraftVerb::DamageRandomEnemy,
+            CraftVerb::DamageEachEnemy,
+        ],
+    },
+    CraftItemRow {
+        kind: CraftItemKind::Power,
+        type_: CardType::FieldSpell,
+        hats: ITEM_FIELD_HATS,
+        verbs: &[
+            CraftVerb::BuffTarget,
+            CraftVerb::BuffYourUnits,
+            CraftVerb::BuffRandomCard,
+            CraftVerb::SummonRush,
+            CraftVerb::SummonFelinor,
+        ],
+    },
+    CraftItemRow {
+        kind: CraftItemKind::Defense,
+        type_: CardType::FieldSpell,
+        hats: ITEM_FIELD_HATS,
+        verbs: &[
+            CraftVerb::HealYourHero,
+            CraftVerb::HealTarget,
+            CraftVerb::HealYourSide,
+            CraftVerb::SummonSheep,
+        ],
+    },
+];
 
 /// R1143 (VG #192, entry 4): "Set your max hand size to 15".
 pub const CHAOS_VAIN_HAND_CAP: i32 = 15;
