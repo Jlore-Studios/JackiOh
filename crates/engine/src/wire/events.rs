@@ -1285,6 +1285,13 @@ pub enum GameEvent {
         def_id: String,
         count: i32,
     },
+    /// R7781009: a crit roll of `player`'s card settled, a crit or a miss.
+    CritRolled {
+        player: PlayerId,
+        instance_id: String,
+        def_id: String,
+        crit: bool,
+    },
     /// R5865990: a field pile stepped whole to another lane of its own row.
     UnitMoved {
         instance_id: String,
@@ -1446,6 +1453,7 @@ string_union! {
         Rolled = "rolled",
         HeroicOption = "heroicOption",
         Unlucky = "unlucky",
+        CritRolled = "critRolled",
         UnitMoved = "unitMoved",
         HookResolving = "hookResolving",
     }
@@ -1781,6 +1789,7 @@ impl GameEvent {
             GameEvent::HookResolving { .. } => GameEventType::HookResolving,
             GameEvent::HeroicOption { .. } => GameEventType::HeroicOption,
             GameEvent::Unlucky { .. } => GameEventType::Unlucky,
+            GameEvent::CritRolled { .. } => GameEventType::CritRolled,
             GameEvent::UnitMoved { .. } => GameEventType::UnitMoved,
         }
     }

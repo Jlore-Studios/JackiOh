@@ -1176,6 +1176,8 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 crits_freeze: flags(|f| f.crits_freeze),
                 affected_by_spell_damage: flags(|f| f.affected_by_spell_damage),
                 stands_wide: flags(|f| f.stands_wide),
+                cant_be_frozen: flags(|f| f.cant_be_frozen),
+                cant_be_exiled: flags(|f| f.cant_be_exiled),
 
                 mighty: defined.iter().find_map(|f| f.mighty.clone()),
             })

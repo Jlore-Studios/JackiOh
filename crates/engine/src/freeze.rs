@@ -57,10 +57,18 @@ pub fn frozen_forever(unit: &CardInstance) -> bool {
     unit.frozen == Some(FROZEN_FOREVER)
 }
 
+/// R7781000: "Can't be Frozen", read through its text.
+pub fn cant_be_frozen(state: &GameState, unit: &CardInstance) -> bool {
+    crate::scripts::flags_of(state, unit).cant_be_frozen == Some(true)
+}
+
 fn freeze_stamped(sink: &mut EngineSink<'_>, instance_id: &str, forever: bool) {
     let Some(unit) = find_instance(sink.state, instance_id) else {
         return;
     };
+    if cant_be_frozen(sink.state, unit) {
+        return;
+    }
     let thaw = if forever {
         FROZEN_FOREVER
     } else {

@@ -833,6 +833,12 @@ pub struct StaticFlags {
     /// R5865400, R5865401: a Heroic face's Mighty terms beyond a mana premium.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mighty: Option<crate::heroic::MightyTerms>,
+    /// R7781000: "Can't be Frozen".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cant_be_frozen: Option<bool>,
+    /// R7781010: "Can't be Exiled".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cant_be_exiled: Option<bool>,
 }
 
 string_union! {

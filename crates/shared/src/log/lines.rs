@@ -1340,8 +1340,10 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
         GameEvent::Translated { .. } => return None,
         // R2783000
         GameEvent::HookResolving { .. } => return None,
-        // R5865403, R5865402: markers; the option's effects and the roll write their own lines
-        GameEvent::HeroicOption { .. } | GameEvent::Unlucky { .. } => return None,
+        // R5865403, R5865402, R7781009: markers; the option's effects and the roll write their own lines
+        GameEvent::HeroicOption { .. } | GameEvent::Unlucky { .. } | GameEvent::CritRolled { .. } => {
+            return None;
+        }
     };
     Some(line)
 }
