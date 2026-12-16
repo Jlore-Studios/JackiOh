@@ -58192,24 +58192,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "muse",
-        "built_by": "muse-1",
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-1",
-            "run": "49825712343",
-            "tier": "medium"
-          }
-        ],
-        "sha": "27221506624f219353b7b41754dadda818786a3c",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "7253f24f5d45ac5e20d812b3309f51556738da85",
+        "tiers": {}
       }
     },
     "7810": {
