@@ -55348,6 +55348,8 @@
       }
     },
     "7719": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T08:03:06Z",
@@ -55361,8 +55363,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; grep -n \\\"pub fn run\\\\|pub struct Args\\\\|seeds\\\" crates/tools/src/run_sim.rs | sed -n 1,40p\"}\n- Grep: {\"pattern\": \"pub fn run\\\\(|days: u32|mod tests\", \"path\": \"/home/runner/work/_temp/work/item-7707/crates/tools/src/assault_sim.rs\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"pub fn run\\\\(|pairs|mod tests\", \"path\": \"/home/runner/work/_temp/work/item-7707/crates/tools/src/fused_pairs.rs\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7707/crates/tools/src/fused_pairs.rs\", \"offset\": 538, \"limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7707/crates/tools/src/fused_pairs.rs\", \"offset\": 1024, \"limit\": 20}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7707/crates/tools/src/run_sim.rs\", \"offset\": 84, \"limit\": 70}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7707/crates/tools/src/run_sim.rs\", \"offset\": 998, \"limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7707/crates/tools/src/assault_sim.rs\", \"offset\": 62, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7707/crates/tools/src/assault_sim.rs\", \"offset\": 440, \"limit\": 50}\n- said: Now the edits.\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\ndef sub(path, old, new):\\n s=open(path).read()\\n assert s.count(old)==1,(path,old)\\n open(path,'w').write(s.replace(old,new))\\n\\np='crates/tools/src/run_sim\u2026\n- Bash: {\"command\": \"cargo fmt --check && cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -5; for f in fused_pairs run_sim assault_sim; do cargo test -p jackioh-tools --bin jackioh $f \u2026\n- Bash: {\"command\": \"sleep 540; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7707/67d65e36-6cbe-45a7-a50c-38b216f526e6/tasks/butm20u1t.output | tail\", \"timeout\": 590000}\n- tool error: <tool_use_error>Blocked: sleep 540 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-7707/67d65e36-6cbe-45a7-a50c-38b216f526e6/tasks/butm20u1t.output tail. To wait for a condition, \u2026\n- Bash: {\"command\": \"until pgrep -f \\\"jackioh-tools|cargo test\\\" >/dev/null || true; ! pgrep -f \\\"deps/jackioh-\\\" >/dev/null; do sleep 5; done; tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-7707\u2026\n- Bash: {\"command\": \"until [ -n \\\"$(tail -1 /tmp/claude-1001/-home-runner-work--temp-work-item-7707/67d65e36-6cbe-45a7-a50c-38b216f526e6/tasks/butm20u1t.output | grep -iE 'patch|ok|error|fragment')\\\" ] || ! \u2026\n- Bash: {\"command\": \"cargo jackioh patches check 2>&1 | tail -3; cargo jackioh spec check 2>&1 | tail -2\", \"timeout\": 590000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: run-sim, assault-sim and fused-pairs refuse a zero count instead of passing with nothing played\"} --> `run-sim --seeds 0`, `assault-sim --days 0` and `fused-pairs --pairs 0` now fail at once and name their flag. Before, each printed empty tables and exi\u2026"
       },
       "issue": 7707,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T09:08:11Z",
         "from_run": "49749418967",
         "gates": [
           {
@@ -55481,7 +55486,11 @@
         "source": "build",
         "until": "2026-12-16T09:36:51Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-16T09:06:51Z",
+      "run_id": "pending:b76ced35-1797412055",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16980420475,
@@ -55499,6 +55508,9 @@
         "provider": "claude-7",
         "run": "49749418967"
       },
+      "started_at": "2026-12-16T09:08:11Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -55512,9 +55524,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T08:59:12Z",
+    "at": "2026-12-16T09:08:11Z",
     "url": "",
-    "what": "suggestions (ui) on muse-4"
+    "what": "review #7719 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-16T08:44:50Z",
