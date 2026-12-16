@@ -82088,17 +82088,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "2": {
-        "area": "server",
-        "count": 4,
-        "last_run": "2026-12-16T04:45:43Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "49720840552",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-16T04:45:43Z",
     "taken_asks": []
   },
