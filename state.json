@@ -53786,6 +53786,8 @@
       }
     },
     "7691": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T05:43:08Z",
@@ -53799,8 +53801,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: stalled downloads stop hanging the client\"} -->\n- ## What changed and why\n- Stalled downloads can no longer hang the client forever. A new shared helper, [fetchWithTimeout.ts](/home/runner/work/_temp/work/item-7680/apps/web/src/net/fetchWithTimeout.ts), races `fetch` against a timer: on timeout it aborts the signal and rejects with `FetchTimeoutError`, distinct from HTTP r\u2026\n- - [wasm/index.ts](/home/runner/work/_temp/work/item-7680/apps/web/src/wasm/index.ts): the engine download goes through the helper with new `ENGINE_DOWNLOAD_TIMEOUT_MS` (10s, beside `BOOT_MODULE_FETCH_PRIORITY`). A second wait covers the whole download through `compileStreaming`, because `fetch` set\u2026\n- - [audio/engine.ts](/home/runner/work/_temp/work/item-7680/apps/web/src/audio/engine.ts): `fetchAudioBytes` uses the helper and races `arrayBuffer()` against the same wait with new `AUDIO_FETCH_TIMEOUT_MS` (10s in [constants.ts](/home/runner/work/_temp/work/item-7680/apps/web/src/audio/constants.ts\u2026\n- - [audio/music.ts](/home/runner/work/_temp/work/item-7680/apps/web/src/audio/music.ts): untouched by design; its default `fetchBytes` wraps `fetchAudioBytes`, so music is fixed through the same choke point.\n- ## Tests\n- New tests pin the timeout, the abort, and both failure paths: helper stall/fast/aborted-caller/mid-flight-abort cases; a wasm stall that rejects, aborts, and refetches on retry plus a fast-download no-leak case; an audio `fetchAudioBytes` stall; a stalled voice line (dropped `late` at `VOICE_LATE_M\u2026\n- ## Decisions the issue did not settle\n- - The helper also races a mid-flight caller abort (the `api.ts` `sharedGet` pattern) instead of only forwarding it, since a `fetch` that ignores its signal would otherwise still hang; rejected: forward-only.\n- - One outer wait per call site covers headers plus body read, accepting two same-length timers firing together; rejected: timing only `fetch()`, which leaves mid-body stalls.\n- - A stalled voice line pins outcome `late` rather than the speech fallback, because the existing `VOICE_LATE_MS` drop fires first at 600ms; the fetch timeout still evicts the bytes and frees the slot. The music retry test uses an `opponentTurn` request because an identical re-request is a no-op by \u2026\n- A reviewer should look twice at the double-timer overlap in `fetchAudioBytes` (helper plus outer wait) and at the wasm outer race, which relies on the mocked `compileStreaming` rejecting when its source promise rejects.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7680 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7680/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7680,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T06:29:44Z",
         "from_run": "49728729674",
         "gates": [
           {
@@ -53924,7 +53929,14 @@
         "source": "build",
         "until": "2026-12-16T06:58:43Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-16T06:28:43Z",
+      "run_id": "pending:6f271280-1797402554",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-16T06:29:44Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -53938,9 +53950,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T06:26:32Z",
+    "at": "2026-12-16T06:29:44Z",
     "url": "",
-    "what": "suggestions (rules) on muse-4"
+    "what": "review #7691 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-16T06:19:36Z",
