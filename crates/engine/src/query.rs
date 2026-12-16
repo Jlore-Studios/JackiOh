@@ -1272,6 +1272,35 @@ fn forecast_attack(
         return (forecast, deaths);
     };
     let theirs = unit_view(state, defender);
+    // R7771002: VG #209's fight by rank comes first; a loser that falls to it ends the attack.
+    if let crate::ranks::FightCall::Loser(loser) = crate::ranks::fight_call(state, attacker, defender) {
+        let view = if loser == attacker.id { &mine } else { &theirs };
+        if !has_keyword(&view.keywords, KeywordKind::Indestructible) {
+            let deaths = settle_deaths(
+                state,
+                &[Reached {
+                    id: loser,
+                    dealt: 0,
+                    destroyed: true,
+                    exiled: false,
+                }],
+            );
+            let forecast = AttackForecast {
+                attacker_id: String::new(),
+                target_id: String::new(),
+                dealt: 0,
+                taken: 0,
+                kills: deaths.goes(&defender.id),
+                survives: !deaths.goes(&attacker.id),
+                pops: false,
+                attacker_size,
+                target_size: theirs.attack + theirs.health,
+                splash: Vec::new(),
+                overflow: None,
+            };
+            return (forecast, deaths);
+        }
+    }
     let bonus = crate::combat::attack_mod_for(state, attacker, defender);
     let hit = (mine.attack + bonus.attack) * crate::combat::lane_multiplier_for(state, attacker, defender);
     let hit = hit + crate::damage::strike_raise(state, attacker, hit);

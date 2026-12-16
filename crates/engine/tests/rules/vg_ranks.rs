@@ -480,6 +480,56 @@ mod r7771002_fight {
         assert_eq!(zone_of(&s, &d), ZoneName::Field);
         assert_eq!(damage_of(&s, &a), ATTACK, "the combat went on: it struck back");
     }
+    /// The seat's forecast of `attacker`'s attack on `defender` (R3100000).
+    fn forecast_of(s: &Scenario, attacker: &str, defender: &str) -> AttackForecast {
+        query::combat_forecast(s.state(), P1)
+            .attacks
+            .into_iter()
+            .find(|entry| entry.attacker_id == attacker && entry.target_id == defender)
+            .expect("the attack is legal, so it is forecast")
+    }
+
+    #[test]
+    fn r7771002_the_forecast_reads_the_fight_as_the_attack_plays_it() {
+        // The defender loses: the forecast says it dies and no blow is traded.
+        let (mut s, a, d) = fight_board("r7771002-forecast-defender", 6, 3, json!([standing(FIGHT)]));
+        let forecast = forecast_of(&s, &a, &d);
+        assert!(forecast.kills && forecast.survives);
+        assert_eq!(
+            (forecast.dealt, forecast.taken),
+            (0, 0),
+            "no combat follows the fight"
+        );
+        s.attack(a.as_str(), d.as_str());
+        assert_eq!(zone_of(&s, &d), ZoneName::Graveyard);
+        assert_eq!(damage_of(&s, &a), forecast.taken);
+
+        // The attacker loses: the forecast says it dies and deals nothing.
+        let (mut s, a, d) = fight_board("r7771002-forecast-attacker", 2, 8, json!([standing(FIGHT)]));
+        let forecast = forecast_of(&s, &a, &d);
+        assert!(!forecast.kills && !forecast.survives);
+        assert_eq!((forecast.dealt, forecast.taken), (0, 0));
+        s.attack(a.as_str(), d.as_str());
+        assert_eq!(zone_of(&s, &a), ZoneName::Graveyard);
+        assert_eq!(damage_of(&s, &d), forecast.dealt);
+
+        // An Indestructible loser stands, so the forecast is the plain combat's.
+        let mut s = board(
+            "r7771002-forecast-sturdy",
+            json!({ "field": [attacking(UNIT)], "backrow": [standing(FIGHT)], "library": [] }),
+            json!({ "field": [attacking(STURDY)], "library": [] }),
+        );
+        let a = s.unit_at(P1, 1).id;
+        let d = s.unit_at(P2, 1).id;
+        set_rank(&mut s, &a, 8);
+        set_rank(&mut s, &d, 1);
+        let forecast = forecast_of(&s, &a, &d);
+        assert_eq!(forecast.taken, ATTACK, "the defender strikes back");
+        s.attack(a.as_str(), d.as_str());
+        assert_eq!(zone_of(&s, &d), ZoneName::Field);
+        assert_eq!(damage_of(&s, &a), forecast.taken);
+        assert_eq!(damage_of(&s, &d), forecast.dealt);
+    }
 }
 
 mod r7771003_bonus {
