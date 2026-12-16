@@ -1432,8 +1432,9 @@ pub(crate) struct Paired {
     pub lost_both: usize,
     /// R4319000: the deals whose two games end on different hashes (the agents played differently).
     pub diverged: usize,
-    /// R4319000: on a screen (`--set`) with fewer than `SCREEN_MIN_DECIDED` decided deals; absent
-    /// otherwise, so other series print no new key.
+    /// R4319000: on a screen (`--set`) with fewer than `SCREEN_MIN_DECIDED` decided deals;
+    /// R7673000: also on a skill screen (a seat below `AI_SKILL_MAX`) whose games total no missed
+    /// decisions, which measured nothing. Absent otherwise, so other series print no new key.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub inconclusive: Option<bool>,
 }
@@ -1548,6 +1549,14 @@ pub(crate) fn tally(a: &str, b: &str, outcomes: &[ArenaOutcome], paired: bool, s
             let edges = deal_edges(&results);
             let (edge, edge_low, edge_high) = paired_interval(&edges);
             let (decided, won_both, lost_both) = decided_of(&edges);
+            // R7673000: a skill screen whose games read 0 missed decisions measured nothing.
+            let skill_screen = outcomes.iter().any(|outcome| {
+                outcome.game.skills.p1 < AI_SKILL_MAX || outcome.game.skills.p2 < AI_SKILL_MAX
+            });
+            let misses: usize = outcomes
+                .iter()
+                .map(|outcome| outcome.misses.p1 + outcome.misses.p2)
+                .sum();
             Paired {
                 deals: edges.len(),
                 edge: round_share(edge),
@@ -1557,7 +1566,8 @@ pub(crate) fn tally(a: &str, b: &str, outcomes: &[ArenaOutcome], paired: bool, s
                 won_both,
                 lost_both,
                 diverged: diverged_of(outcomes),
-                inconclusive: (screen && decided < SCREEN_MIN_DECIDED).then_some(true),
+                inconclusive: (screen && (decided < SCREEN_MIN_DECIDED || (skill_screen && misses == 0)))
+                    .then_some(true),
             }
         }),
     }
@@ -2074,6 +2084,34 @@ mod tests {
         assert!(!json.contains("inconclusive"), "{json}");
         let json = serde_json::to_string(&tally("self", "random", &short, true, false)).unwrap();
         assert!(!json.contains("inconclusive"), "{json}");
+    }
+
+    #[test]
+    fn r7673000_a_skill_screen_with_no_misses_is_inconclusive() {
+        let won = |seat: PlayerId| {
+            Some(GameResult {
+                winner: Winner::from(seat),
+                reason: GameOverReason::HeroDeath,
+            })
+        };
+        let mut games: Vec<ArenaOutcome> = Vec::new();
+        for d in 0..20 {
+            games.push(fake_outcome(won(PlayerId::P1), PlayerId::P1, "h", 2 * d + 1));
+            games.push(fake_outcome(won(PlayerId::P2), PlayerId::P2, "h", 2 * d + 2));
+        }
+        let at_full = games.clone();
+        for outcome in &mut games {
+            outcome.game.skills = PerPlayer::new(0.5, 0.5);
+        }
+        let json = |outcomes: &[ArenaOutcome], screen: bool| {
+            serde_json::to_string(&tally("self", "random", outcomes, true, screen)).unwrap()
+        };
+        assert!(json(&games, true).contains("\"inconclusive\":true"));
+        assert!(!json(&games, false).contains("inconclusive"));
+        assert!(!json(&at_full, true).contains("inconclusive"));
+        let mut missed = games.clone();
+        missed[3].misses = PerPlayer::new(0, 2);
+        assert!(!json(&missed, true).contains("inconclusive"));
     }
 
     #[test]

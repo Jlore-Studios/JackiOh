@@ -130,7 +130,7 @@ one screen (R7673000):
   `inconclusive: true` below `SCREEN_MIN_DECIDED` (20) decided deals, decide the size and any
   `--extend` in advance, and never read it twice. `--forks` stays at full skill and cannot run it.
   Each duel line's `misses` counts both seats' missed decisions: a skill screen whose games read 0
-  measured nothing.
+  measured nothing, and prints `inconclusive: true` (as a short one does): it keeps or drops nothing.
 - **Its size.** #7673's screen of `AI_SKILL_MISS_TEMPERATURE` at 3 played its 400 games in 43 minutes
   on a 4-core Intel Xeon (about 2.7 core-hours), with 17,172 missed decisions; it prints nothing until
   its tally, so run it in the background with `--out` outside the tree.
