@@ -2710,6 +2710,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         crate::scripts::stinkyscape_plus::c155_the_far_vagabond::ID,
         "fragment:cold-sun-holds-beam-mk5",
         crate::scripts::stinkyscape_plus::c155_the_far_vagabond::script_before_7368,
+    ),
     // #7867 Stinkyscape++ Balance Changes V (R7867000 to R7867006).
     (
         crate::scripts::stinkyscape::c006_tylannt::ID,

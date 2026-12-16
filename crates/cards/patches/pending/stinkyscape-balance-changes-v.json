@@ -1,7 +1,7 @@
 {
   "title": "Stinkyscape++ Balance Changes V",
   "sources": "#7867",
-  "notes": "The owner's Stinkyscape++ Balance Changes V, shipping with Vainglorious (R7867000 to R7867006): CN C35 Fighter (3), Bob's Plan (1), Otherworldly Endurance (1); Old Grum gains Brittle 4 and loses Tradable; Tylannt's base Cry embarks on a Quest when its controller is on none; Felinor Reanimator's base face falls back to a random Felinor Unit; the Minerals gain Disenchant, cast on a random Unit in the deck when Disenchanted; Book of No-No Words adds 3 with random Xs; Snom Bunny gains Overload (1); Jade Launcher hits an enemy Unit for 1 (Radiant 2).",
+  "notes": "The owner's Stinkyscape++ Balance Changes V, shipping with Vainglorious (R7867000 to R7867006): CN C35 Fighter (3), Bob's Plan (1), Otherworldly Endurance (1); Old Grum gains Brittle 4 and loses Tradable; Tylannt's base Cry embarks on a Quest when its controller is on none; Felinor Reanimator's base face falls back to a random Felinor Unit; the Minerals gain Disenchant, cast on a random Unit in the deck when Disenchanted; Book of No-No Words adds 3 with random Xs; Snom Bunny gains Overload (1); Jade Launcher hits an enemy Unit for 1 (Radiant 2). The --plays are the cards classify's forced games find playing differently against the bundle head: random draws by cost or complexity that the new costs and longer scripts move (R5558000).",
   "player": {
     "title": "The Minerals gain Disenchant, and more balance changes",
     "new": [],
@@ -40,5 +40,34 @@
     "felinorsvshumans-037",
     "felinorsvshumans-071",
     "stinkyscapeplusplus-043"
+  ],
+  "plays": [
+    "classic-023",
+    "classic-051",
+    "classicplus-027",
+    "classicplus-029",
+    "classicplus-041",
+    "classicplus-069",
+    "classicplus-073",
+    "core-007",
+    "felinorsvshumans-006",
+    "felinorsvshumans-096",
+    "felinorsvshumans-115",
+    "meditative-042",
+    "meditative-079",
+    "meditative-083",
+    "meditativeplus-002",
+    "meditativeplus-016",
+    "stinkyscape-001",
+    "stinkyscape-073",
+    "stinkyscape-124",
+    "stinkyscape-125",
+    "stinkyscape-167",
+    "stinkyscapeplus-002",
+    "stinkyscapeplus-053",
+    "stinkyscapeplus-071",
+    "stinkyscapeplus-074",
+    "stinkyscapeplus-103",
+    "traininggrounds-021"
   ]
 }
