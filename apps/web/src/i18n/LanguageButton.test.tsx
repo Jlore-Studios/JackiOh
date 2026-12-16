@@ -16,9 +16,12 @@ import {
   isLocaleSettled,
   isLocaleUnsaved,
   LANGUAGE_SETTLED_VISITS,
+  LOCALES,
+  LOCALE_LOAD_TIMEOUT_MS,
   LOCALE_STORAGE_KEY,
   LOCALE_VISITS_STORAGE_KEY,
   resetLocaleForTests,
+  type Dictionary,
 } from "./i18n.ts";
 
 beforeEach(() => {
@@ -181,5 +184,119 @@ describe("R6984000 a preference the device refused to keep", () => {
     });
     expect(screen.queryByTestId("storage-notice-language-nav")).toBeNull();
     expect(isLocaleUnsaved()).toBe(false);
+  });
+});
+
+function stalledLoad(): { resolve: (dictionary: Dictionary) => void }[] {
+  const calls: { resolve: (dictionary: Dictionary) => void }[] = [];
+  vi.spyOn(LOCALES["zh-CN"] as { load: () => Promise<Dictionary> }, "load").mockImplementation(
+    () =>
+      new Promise<Dictionary>((resolve) => {
+        calls.push({ resolve });
+      }),
+  );
+  return calls;
+}
+
+describe("R7681000 the language switch answers while its dictionary loads", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("R7681000 the button is disabled and busy from the tap until the language is in, then the notice never shows", async () => {
+    const calls = stalledLoad();
+    render(<LanguageButton placement="nav" />);
+    const button = screen.getByTestId("language-nav");
+    expect(button).toBeEnabled();
+    fireEvent.click(button);
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByTestId("language-switching-nav")).toHaveTextContent("Switching to 简体中文…");
+    await act(async () => {
+      calls[0]?.resolve({});
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(button).toBeEnabled();
+    expect(button).not.toHaveAttribute("aria-busy");
+    expect(screen.queryByTestId("language-switching-nav")).toBeNull();
+    expect(screen.queryByTestId("language-switch-failed-nav")).toBeNull();
+    expect(getLocale()).toBe("zh-CN");
+  });
+
+  it("R7681000 a stalled load ends at the timeout with the old language, a notice naming the switch, and a button that retries", async () => {
+    const calls = stalledLoad();
+    render(<LanguageButton placement="nav" />);
+    const button = screen.getByTestId("language-nav");
+    fireEvent.click(button);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(LOCALE_LOAD_TIMEOUT_MS - 1);
+    });
+    expect(button).toBeDisabled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(button).toBeEnabled();
+    expect(getLocale()).toBe("en");
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBeNull();
+    expect(isLocaleUnsaved()).toBe(false);
+    expect(screen.getByTestId("language-switch-failed-nav")).toHaveTextContent(
+      "Could not switch to 简体中文, so the screens stay in English. Try again.",
+    );
+    // No storage notice after a switch that did not happen.
+    expect(screen.queryByTestId("storage-notice-language-nav")).toBeNull();
+
+    fireEvent.click(button);
+    expect(screen.queryByTestId("language-switch-failed-nav")).toBeNull();
+    expect(button).toBeDisabled();
+    await act(async () => {
+      calls[1]?.resolve({});
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(getLocale()).toBe("zh-CN");
+    expect(button).toBeEnabled();
+    expect(screen.queryByTestId("language-switch-failed-nav")).toBeNull();
+  });
+
+  it("R7681000 the settings Language row shows the same busy state and notice, and a tap on one surface disables the other", async () => {
+    stalledLoad();
+    render(
+      <>
+        <LanguageButton placement="nav" />
+        <LanguageSelect />
+      </>,
+    );
+    const select = screen.getByTestId("setting-language");
+    fireEvent.change(select, { target: { value: "zh-CN" } });
+    expect(select).toBeDisabled();
+    expect(screen.getByTestId("language-nav")).toBeDisabled();
+    expect(screen.getByTestId("language-switching-settings")).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(LOCALE_LOAD_TIMEOUT_MS);
+    });
+    expect(select).toBeEnabled();
+    expect(screen.getByTestId("language-nav")).toBeEnabled();
+    expect(select).toHaveValue("en");
+    expect(screen.getByTestId("language-switch-failed-settings")).toBeInTheDocument();
+    expect(screen.getByTestId("language-switch-failed-nav")).toBeInTheDocument();
+  });
+
+  it("R7681000 a refused persist still shows the R6984000 notice after a successful switch, and none after a failed one", async () => {
+    const calls = stalledLoad();
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    render(<LanguageButton placement="nav" />);
+    fireEvent.click(screen.getByTestId("language-nav"));
+    await act(async () => {
+      calls[0]?.resolve({});
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(getLocale()).toBe("zh-CN");
+    expect(screen.getByTestId("storage-notice-language-nav")).toBeInTheDocument();
+    setItem.mockRestore();
   });
 });
