@@ -12,8 +12,8 @@ use crate::query::HandSide;
 use crate::rng::Rng;
 use crate::state::{CardInstance, CostRule, EventStay, GameState, PlayRecord};
 use crate::wire::{
-    ActivationSource, CardType, GameEvent, GameEventType, Keyword, ModeDecl, PlayerId, PreviewValue, Rarity,
-    Selection, Tag, TargetDecl, string_union,
+    ActivationSource, AttackHealth, CardType, GameEvent, GameEventType, Keyword, ModeDecl, PlayerId,
+    PreviewValue, Rarity, Selection, Tag, TargetDecl, string_union,
 };
 
 // The sink and the context
@@ -430,6 +430,11 @@ pub struct StaticFlags {
     /// R5865010: cast from its graveyard once it has been discarded (§6.2, `discard_cast.rs`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cast_on_discard: Option<bool>,
+    /// R7767009 (VG #150 Munion Seed): "Start of turn, even while in hand: gain +A/+H": at the start of its
+    /// controller's turn a hand card gains this for good (`hand_growth.rs`, a hand trigger the engine grants);
+    /// the field half is the script's own start-of-turn hook.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hand_growth: Option<AttackHealth>,
     /// R7767000 (VG #155 to #159 Traces): an X cost that can't be paid as itself: no play offers or takes the
     /// card, from any zone (`cost_rules::why_play_banned`), and no Trace becomes it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
