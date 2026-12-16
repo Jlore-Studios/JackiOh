@@ -59357,6 +59357,13 @@
     "7841": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T17:26:42Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "Two web labels get the shared BadgeBubble plus a registry edit and tests; no engine, AI, migration or cross-crate change, a handful of files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
