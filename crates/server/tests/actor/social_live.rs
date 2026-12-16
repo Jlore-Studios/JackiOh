@@ -614,8 +614,11 @@ mod r3730000_lobbies {
 }
 
 mod r5476000_invite_gone {
-    //! R5476000: closing a lobby or starting its game tells every invited non-member friend
-    //! `lobbyInviteGone`, then their new count. A refused Start sends nothing.
+    //! R5476000: closing a lobby, starting its game or its expiring unstarted (R7642000) tells every invited
+    //! non-member friend `lobbyInviteGone`, then their new count. A refused Start sends nothing.
+    use jackioh_server::api::retention::sweep_lobbies;
+    use jackioh_server::lobby::store::Lobby;
+
     use super::*;
 
     async fn next_of(client: &WsClient, from: usize, kind: &str, who: &str) -> Value {
@@ -805,6 +808,116 @@ mod r5476000_invite_gone {
         assert_eq!(body["error"]["details"]["reason"], "not_ready", "{body}");
         assert_told_nothing(&cy_ws, from_cy, "Cy").await;
         assert_told_nothing(&ana_ws, from_ana, "Ana").await;
+    }
+
+    /// Ana's duel lobby with Bob invited, Bob's invite frames and count waited out; its code.
+    async fn invited_lobby(app: &Arc<App>, ana: &Account, bob: &Account, bob_ws: &WsClient) -> String {
+        let from_bob = bob_ws.received();
+        api_expect(200, app, "POST", "/api/notifications/read", &bob.token, Value::Null).await;
+        assert_eq!(next_social(bob_ws, from_bob).await["notificationsUnread"], 0);
+        let body = api_expect(
+            201,
+            app,
+            "POST",
+            "/api/lobbies",
+            &ana.token,
+            json!({ "format": "duel", "mode": "random" }),
+        )
+        .await;
+        let code = body["code"].as_str().expect("a lobby code").to_string();
+        let from_bob = bob_ws.received();
+        api_expect(
+            204,
+            app,
+            "POST",
+            &format!("/api/lobbies/{code}/invite"),
+            &ana.token,
+            json!({ "profileId": bob.id }),
+        )
+        .await;
+        next_of(bob_ws, from_bob, "lobbyInvite", "Bob").await;
+        assert_eq!(next_social(bob_ws, from_bob).await["notificationsUnread"], 1);
+        code
+    }
+
+    /// The lobby's expiry moved into the past, and its game marked started when `started`.
+    async fn expire(app: &Arc<App>, code: &str, started: bool) {
+        let read: Lobby = q!(app, lobbies_get(code)).expect("the lobby");
+        let mut next = read.clone();
+        next.rev = read.rev + 1;
+        next.expires_at = now_ms() - 1;
+        next.started_at = started.then(|| now_ms() - 2);
+        assert!(q!(app, lobbies_update(&next, read.rev)));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r7642000_an_expiring_lobby_sends_lobby_invite_gone_and_a_new_count() {
+        let app = empty_test_app().await;
+        let (ana, bob, _cy) = three_friends(&app).await;
+        let served = serve(&app);
+        let (ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
+        let code = invited_lobby(&app, &ana, &bob, &bob_ws).await;
+        expire(&app, &code, false).await;
+        let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
+
+        assert_eq!(sweep_lobbies(&app).await.expect("the lobby sweep"), 1);
+        assert_eq!(
+            next_of(&bob_ws, from_bob, "lobbyInviteGone", "Bob").await,
+            json!({ "type": "lobbyInviteGone", "code": code }),
+        );
+        assert_eq!(next_social(&bob_ws, from_bob).await["notificationsUnread"], 0);
+        assert!(
+            ana_ws.of_type_since(from_ana, "lobbyInviteGone").is_empty(),
+            "Ana was told {:?}",
+            ana_ws.frames()
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r7642000_a_lobby_reaped_by_a_new_lobby_sends_lobby_invite_gone() {
+        let app = empty_test_app().await;
+        let (ana, bob, _cy) = three_friends(&app).await;
+        let served = serve(&app);
+        let bob_ws = connected(&served, &bob).await;
+        let code = invited_lobby(&app, &ana, &bob, &bob_ws).await;
+        expire(&app, &code, false).await;
+        let from_bob = bob_ws.received();
+
+        api_expect(
+            201,
+            &app,
+            "POST",
+            "/api/lobbies",
+            &ana.token,
+            json!({ "format": "duel", "mode": "random" }),
+        )
+        .await;
+        assert_eq!(
+            next_of(&bob_ws, from_bob, "lobbyInviteGone", "Bob").await,
+            json!({ "type": "lobbyInviteGone", "code": code }),
+        );
+        assert_eq!(next_social(&bob_ws, from_bob).await["notificationsUnread"], 0);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r7642000_an_expired_started_lobby_sends_nothing_again() {
+        let app = empty_test_app().await;
+        let (ana, bob, _cy) = three_friends(&app).await;
+        let served = serve(&app);
+        let bob_ws = connected(&served, &bob).await;
+        let code = invited_lobby(&app, &ana, &bob, &bob_ws).await;
+        expire(&app, &code, true).await;
+        let from_bob = bob_ws.received();
+
+        assert_eq!(sweep_lobbies(&app).await.expect("the lobby sweep"), 1);
+        // A read's own social frame comes after anything the sweep sent, so Bob has heard it all by then.
+        api_expect(200, &app, "POST", "/api/notifications/read", &bob.token, Value::Null).await;
+        assert_eq!(next_social(&bob_ws, from_bob).await["notificationsUnread"], 0);
+        assert!(
+            bob_ws.of_type_since(from_bob, "lobbyInviteGone").is_empty(),
+            "Bob was told {:?}",
+            bob_ws.frames()
+        );
     }
 }
 

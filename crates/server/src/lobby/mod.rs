@@ -453,7 +453,7 @@ async fn write(app: &App, read: &Lobby, next: Lobby, also: &[&str]) -> Result<Lo
 
 /// R5476000: every profile whose feed holds a `lobbyInvite` for `code` and is not in `members` is told the
 /// invite is gone, with their social frame after it so the bell's dot follows. Runs on the success path
-/// after the lobby closed or started; a failure is logged, never fails the caller.
+/// after the lobby closed, started or expired (R7642000); a failure is logged, never fails the caller.
 async fn tell_invite_gone(app: &App, code: &str, members: &[&str]) {
     let invitees = match one_tx!(app.db, |t| t.notifications_invitees(code).await?) {
         Ok(invitees) => invitees,
@@ -474,6 +474,14 @@ async fn tell_invite_gone(app: &App, code: &str, members: &[&str]) {
         send_lobby_invite_gone(app, id, code);
     }
     push_social(app, &ids).await;
+}
+
+/// R7642000: an expired lobby is closed for its invitations (R3730004, R5476000), so each reaped lobby that
+/// never started has its invites retracted; a started one's went at its start. Runs once the reap committed.
+pub(crate) async fn retract_expired(app: &App, reaped: &[Lobby]) {
+    for lobby in reaped.iter().filter(|lobby| lobby.started_at.is_none()) {
+        tell_invite_gone(app, &lobby.code, &members(lobby)).await;
+    }
 }
 
 pub(crate) fn tell(app: &App, lobbies: &[&Lobby], also: &[&str]) {
@@ -610,11 +618,14 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
     let settings = read_settings(&req.body)?;
     assert_free_to_play(app, &profile.id).await?;
     let now = now_ms();
-    let open = one_tx!(app.db, |t| {
-        t.lobbies_reap(now).await?;
-        t.lobbies_count_open_by_host(&profile.id, settings.format(), now)
-            .await?
+    let (reaped, open) = one_tx!(app.db, |t| {
+        let reaped = t.lobbies_reap(now).await?;
+        let open = t
+            .lobbies_count_open_by_host(&profile.id, settings.format(), now)
+            .await?;
+        (reaped, open)
     })?;
+    retract_expired(app, &reaped).await;
     if open >= MAX_OPEN_ROOMS_PER_HOST {
         return Err(ApiError::new(
             ApiErrorCode::Conflict,

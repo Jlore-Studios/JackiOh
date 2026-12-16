@@ -50,13 +50,15 @@ pub async fn purge_expired(app: &App) -> Result<RetentionPurgeResult, StoreError
     Ok(purged)
 }
 
-/// Deletes every private lobby expired at now, started or not (SPEC §9.5, §13.9, R3730004).
+/// Deletes every private lobby expired at now, started or not (SPEC §9.5, §13.9, R3730004), then retracts the
+/// unstarted ones' invites (R7642000); the count deleted.
 pub async fn sweep_lobbies(app: &App) -> Result<u64, StoreError> {
     let now = now_ms();
     let mut tx = app.db.begin(None).await?;
     let reaped = tx.lobbies_reap(now).await?;
     tx.commit().await?;
-    Ok(reaped)
+    crate::lobby::retract_expired(app, &reaped).await;
+    Ok(reaped.len() as u64)
 }
 
 /// R4390001: deletes every replay share whose match holds no action-log row, the purge having taken it.
