@@ -55536,9 +55536,11 @@
         "by": "`muse` (medium)",
         "sha": "71705f652714c16694f7a616568f4608d866748e"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T09:23:08Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T09:43:07Z",
         "family": "muse",
@@ -55548,6 +55550,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: deck edits during a rate-limit wait ride the wait instead of firing a refused pass\"} -->\n- ## What changed\n- [apps/web/src/game/deckbuilder/sync.ts](/home/runner/work/_temp/work/item-7720/apps/web/src/game/deckbuilder/sync.ts): `schedule()` now returns early while a retry wait is armed (`retry !== null`), so edits during the countdown skip the debounce and ride the already-scheduled retry pass instead of \u2026\n- [apps/web/src/game/deckbuilder/sync.test.ts](/home/runner/work/_temp/work/item-7720/apps/web/src/game/deckbuilder/sync.test.ts): rewrote the test at line 1015 to `R192 an edit during the wait rides the scheduled retry` \u2014 with a 429 wait armed, two consecutive edits send nothing until the wait fires\u2026\n- ## How I tested it\n- - `pnpm --dir apps/web test src/game/deckbuilder/sync.test.ts`: 74/74 pass, including the rewritten case and the unchanged debounce/online/pagehide cases.\n- - `cargo fmt --check`: clean.\n- - `cargo jackioh spec check`: ok (3535 rulings, 8119 proofs).\n- - `pnpm exec eslint` on both touched files: clean.\n- No Rust crates were touched, so no crate tests or clippy run applied; no spec or ruling change, since only client send timing changed.\n- ## Decisions and reviewer notes\n- All decisions came from the issue's plan, which I followed as written. The guard is on `retry !== null` rather than `retryAt`, so offline waits (armed with `retryAt === null`) get the same churn fix. The one judgment call was test timing: after the two edits I advance `wait - DEBOUNCE` so the retry\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7720 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7720/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7720,
       "kind": "review",
       "live": "reviewing",
