@@ -67,6 +67,10 @@
     "Utility-Item": "功能装备",
     "Consumable-Item": "消耗品",
     "Heroic": "英勇",
+    "Disciple": "门徒",
+    "Minion": "小兵",
+    "Trace": "痕迹",
+    "Roll-Lock": "定位锁",
     "Token": "衍生物"
   },
   "rarities": {

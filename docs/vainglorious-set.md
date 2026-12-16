@@ -64,8 +64,8 @@ that the slices (VG5) replace.
 **Ids.** `SetName::Vainglorious`, written `"Vainglorious"`, segment `vainglorious`, abbreviation `VG`,
 `shadow_ban_share` `(1, 5)` as FvH's, the last row of `set_table!`, `stage: Held`. Cards are
 `vainglorious-NNN`, a token `vainglorious-NNN-k` (index `"4.1"`). Scripts live in
-`crates/cards/src/scripts/vainglorious/cNNN_slug.rs` (a token `cNNN_k_slug.rs`; a slug starting with a digit is
-spelled, #3 3-Mans Truther's `c003_three_mans_truther`, #129 5v5 ARAM's `c129_five_v_five_aram`). Its §8 note is
+`crates/cards/src/scripts/vainglorious/cNNN_slug.rs` (a token `cNNN_k_slug.rs`, the slug the name lowercased with `_` between its words: #3 3-Mans
+Truther's `c003_3_mans_truther`, #129 5v5 ARAM's `c129_5v5_aram`). Its §8 note is
 `spec/08-catalog/8.16-vainglorious.md` (§8.16; §8.15 is Stinkyscape++'s).
 
 **The numbers stand as the designer wrote them** (the owner's call of 2026-12-16, #7753), with these fixes, in list
@@ -661,7 +661,7 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 148 | Gold Miner. End of its controller's turn: its Death's Credits +20 (kept on it). "Past turn 10": from turn 11 (the game's turn count), it transforms into #149 The Kraken (Radiant: Radiant) at once. |
 | 149 | The Kraken. Tribute 2 (§10.5). At the end of each player's turn it "attacks down this lane" (E23): one hit of its Attack on the enemy Unit across, else the enemy backrow card in its lane, else the enemy hero, ignoring Taunt; Can't attack and Can't Defend do not stop it. |
 | 150 | Munion Seed. A Fruit Field Spell, Animated (an Animated Field Spell has stats): the list prints none, read as 1/1 (Radiant 2/2) (VG4). Start of its controller's turn, in hand or in play: +2/+2 for good (E12). |
-| 151, 151.1 | Skaarf summons a #151.1 Goo Puddle into an empty enemy backrow zone its controller picks. Goo Puddle: a Unit may be Stacked on it (E25); when a Unit Stacked on it is attacked, that Unit gets Burn 3 (Radiant 6). |
+| 151, 151.1 | Skaarf summons a #151.1 Goo Puddle into an empty enemy backrow zone its controller picks. Goo Puddle: its printed Flexible is a Unit's keyword, which a Field Spell prints none of (R3828000), so it is dropped (VG4); a Unit may be Stacked on it (E25); when a Unit Stacked on it is attacked, that Unit gets Burn 3 (Radiant 6). |
 | 152 | Lorelai. Durability 2 (Radiant 4). Activate: Bounce a Unit, spending 2 Durability; Activate: Divine Shield, spending 1. Each once a turn. |
 | 153, 153.1 | Rona. After it destroys a Unit, a #153.1 Ruptured Ground is summoned into the zone that Unit stood in, on its side. Ruptured Ground: any Unit may be Stacked on it (E25), taking 3 damage (Radiant 6) as it is. |
 | 154 | Petal. 4 #150 Munion Seeds. "Each excess burned": each card its controller burns from a full hand (overdraw) makes every Munion Seed in their hand take its start-of-turn growth once more, now (E12). |

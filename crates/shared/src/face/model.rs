@@ -1141,6 +1141,10 @@ pub fn tag_short(tag: Tag) -> &'static str {
         Tag::UtilityItem => "Util",
         Tag::ConsumableItem => "Cnsm",
         Tag::Heroic => "Hero",
+        Tag::Disciple => "Dscp",
+        Tag::Minion => "Mnn",
+        Tag::Trace => "Trc",
+        Tag::RollLock => "Roll",
         Tag::Token => "Tkn",
     }
 }

@@ -802,7 +802,6 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("vainglorious-081-3", PRICE),
         ("vainglorious-082", KEYWORD),
         ("vainglorious-082", STRUCTURE),
-        ("vainglorious-091-1", KEYWORD),
         // R7239000: counts spelled as words that stay fixed. Each names what its text is built on,
         // a "twice the ..." term or a declared target count.
         ("core-065", STRUCTURE),

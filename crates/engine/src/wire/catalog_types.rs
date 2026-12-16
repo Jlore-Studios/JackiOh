@@ -239,6 +239,10 @@ string_union! {
         UtilityItem = "Utility-Item",
         ConsumableItem = "Consumable-Item",
         Heroic = "Heroic",
+        Disciple = "Disciple",
+        Minion = "Minion",
+        Trace = "Trace",
+        RollLock = "Roll-Lock",
         Token = "Token",
     }
 }

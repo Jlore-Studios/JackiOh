@@ -12,8 +12,10 @@ pub struct SetCensus {
     pub set: &'static str,
     /// B2.2: its id segment (`classicplus` holds no hyphen).
     pub segment: &'static str,
-    /// Non-token cards, indexed 1..=cards.
+    /// Non-token cards, indexed 1..=cards but the `unused` numbers.
     pub cards: usize,
+    /// R7758000: numbers in 1..=cards the designer left unused (Vainglorious #175), each no card.
+    pub unused: &'static [usize],
     /// Non-token cards outside the set's numbers, indexed T-name (R1857001: Stinkyscape's Dormant
     /// Starship); each counts as a card.
     pub shared_cards: &'static [&'static str],
@@ -27,7 +29,12 @@ pub struct SetCensus {
 
 impl SetCensus {
     pub const fn card_count(&self) -> usize {
-        self.cards + self.shared_cards.len()
+        self.cards - self.unused.len() + self.shared_cards.len()
+    }
+
+    /// The numbers its non-token cards take, 1..=cards but the unused ones (R7758000).
+    pub fn numbers(&self) -> impl Iterator<Item = usize> + '_ {
+        (1..=self.cards).filter(|n| !self.unused.contains(n))
     }
 
     pub const fn token_count(&self) -> usize {
@@ -51,6 +58,7 @@ pub const CENSUS: &[SetCensus] = &[
         set: "Core",
         segment: "core",
         cards: 100,
+        unused: &[],
         shared_cards: &[],
         card_defined_tokens: &["51.1", "65.1", "90.1", "93.1", "95.1"],
         shared_tokens: &["T-rush", "T-sheep", "T-felinor", "T-bread", "T-coin", "T-ghoul"],
@@ -68,6 +76,7 @@ pub const CENSUS: &[SetCensus] = &[
         set: "Classic",
         segment: "classic",
         cards: 90,
+        unused: &[],
         shared_cards: &[],
         card_defined_tokens: &[],
         shared_tokens: &["T-glitch"],
@@ -84,6 +93,7 @@ pub const CENSUS: &[SetCensus] = &[
         set: "Classic+",
         segment: "classicplus",
         cards: 78,
+        unused: &[],
         shared_cards: &[],
         card_defined_tokens: &[
             "12.1", "12.2", "12.3", "12.4", "12.5", "12.6", "12.7", "12.8", "19.1", "19.2", "19.3", "19.4",
@@ -107,6 +117,7 @@ pub const CENSUS: &[SetCensus] = &[
         set: "Meditative",
         segment: "meditative",
         cards: 102,
+        unused: &[],
         shared_cards: &[],
         card_defined_tokens: &[
             "19.1", "22.1", "28.1", "30.1", "39.1", "39.2", "39.3", "39.4", "39.5", "45.1", "49.1", "49.2",
@@ -127,6 +138,7 @@ pub const CENSUS: &[SetCensus] = &[
         set: "Meditative+",
         segment: "meditativeplus",
         cards: 26,
+        unused: &[],
         shared_cards: &[],
         card_defined_tokens: &["1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "16.1", "20.1"],
         shared_tokens: &[],
@@ -144,6 +156,7 @@ pub const CENSUS: &[SetCensus] = &[
         set: "Stinkyscape",
         segment: "stinkyscape",
         cards: 177,
+        unused: &[],
         shared_cards: &["T-dormant-starship"],
         card_defined_tokens: &[
             "4.1", "4.2", "4.3", "4.4", "4.5", "4.6", "8.1", "10.1", "10.2", "10.3", "11.1", "11.2", "11.3",
@@ -187,6 +200,7 @@ pub const CENSUS: &[SetCensus] = &[
         set: "Training Grounds",
         segment: "traininggrounds",
         cards: 60,
+        unused: &[],
         shared_cards: &[],
         card_defined_tokens: &["39.1"],
         shared_tokens: &[],
@@ -204,6 +218,7 @@ pub const CENSUS: &[SetCensus] = &[
         set: "Stinkyscape+",
         segment: "stinkyscapeplus",
         cards: 166,
+        unused: &[],
         shared_cards: &[],
         card_defined_tokens: &[
             "4.1", "6.1", "6.2", "26.1", "27.1", "61.1", "69.1", "75.1", "76.1", "121.1", "133.1", "133.2",
@@ -259,6 +274,7 @@ pub const CENSUS: &[SetCensus] = &[
         set: "Felinors vs Humans",
         segment: "felinorsvshumans",
         cards: 197,
+        unused: &[],
         shared_cards: &[],
         card_defined_tokens: &[
             "16.1", "16.2", "19.1", "20.1", "49.1", "57.1", "57.2", "57.3", "57.4", "57.5", "57.6", "60.1",
@@ -281,6 +297,7 @@ pub const CENSUS: &[SetCensus] = &[
         set: "Stinkyscape++",
         segment: "stinkyscapeplusplus",
         cards: 43,
+        unused: &[],
         shared_cards: &[],
         card_defined_tokens: &["6.1"],
         shared_tokens: &["T-water", "T-heavy-water"],
@@ -292,26 +309,30 @@ pub const CENSUS: &[SetCensus] = &[
             ("Mythic", 1),
         ],
     },
-    // R1420, R5865100: the Vainglorious set (docs/vainglorious-set.md VG1, §8.16), held while tracker #5865
-    // builds it: 92 cards (#92 Capacitor Plate, the list's second #12) and 30 tokens (#87.1 Reforger, the
-    // list's `#Token`), after Stinkyscape++; #4 and #4.2 to #4.5 wait for the designer's text.
+    // R1420, R5865100, R7758000: the Vainglorious set (docs/vainglorious-set.md VG1, §8.16), held while tracker
+    // #5865 builds it: 219 cards, #1 to #220 but #175 (#214 to #220 the entries the designer's complete list
+    // does not number uniquely), and 48 tokens on the sub-numbers of the cards that make them, after
+    // Stinkyscape++.
     SetCensus {
         set: "Vainglorious",
         segment: "vainglorious",
-        cards: 92,
+        cards: 220,
+        unused: &[175],
         shared_cards: &[],
         card_defined_tokens: &[
-            "4.1", "4.2", "4.3", "4.4", "4.5", "13.1", "18.1", "54.1", "54.2", "62.1", "78.1", "78.2",
-            "78.3", "79.1", "80.1", "80.2", "80.3", "80.4", "80.5", "80.6", "81.1", "81.2", "81.3", "81.4",
-            "81.5", "87.1", "91.1", "91.2", "91.3", "91.4",
+            "4.1", "4.2", "4.3", "4.4", "4.5", "13.1", "18.1", "54.1", "54.2", "62.1", "78.1", "78.2", "78.3",
+            "79.1", "80.1", "80.2", "80.3", "80.4", "80.5", "80.6", "81.1", "81.2", "81.3", "81.4", "81.5",
+            "87.1", "96.1", "96.2", "97.1", "97.2", "151.1", "153.1", "180.1", "180.2", "180.3", "180.4",
+            "191.1", "191.2", "192.1", "192.2", "215.1", "215.2", "215.3", "215.4", "215.5", "215.6", "215.7",
+            "220.1",
         ],
         shared_tokens: &[],
         rarities: &[
-            ("Common", 26),
-            ("Rare", 31),
-            ("Epic", 21),
-            ("Legendary", 9),
-            ("Mythic", 5),
+            ("Common", 48),
+            ("Rare", 72),
+            ("Epic", 59),
+            ("Legendary", 30),
+            ("Mythic", 10),
         ],
     },
     // R4577000: the Infinite Assault (docs/infinite-assault.md IA11), single-player: in no total or tag count.
@@ -319,6 +340,7 @@ pub const CENSUS: &[SetCensus] = &[
         set: "Infinite Assault",
         segment: "infiniteassault",
         cards: 240,
+        unused: &[],
         shared_cards: &[],
         card_defined_tokens: &[
             "4.1", "10.1", "25.1", "34.1", "35.1", "40.1", "41.1", "74.1", "78.1", "82.1", "143.1", "154.1",
@@ -355,7 +377,7 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::TrainingGrounds, 15)
                 + shipped_count(SetName::StinkyscapePlus, 14)
                 + shipped_count(SetName::FelinorsVsHumans, 48)
-                + shipped_count(SetName::Vainglorious, 18)
+                + shipped_count(SetName::Vainglorious, 40)
         }
         // Not Core #62 nor Classic #32 (R1837000). Stinkyscape #87; Training Grounds #17, #22, #23, #33,
         // Legacy #44 and #51; Stinkyscape+ #4 and #4.1; Felinors vs Humans #44, #57.4, #57.5, #57.6, #62,
@@ -376,6 +398,7 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::Stinkyscape, 2)
                 + shipped_count(SetName::StinkyscapePlus, 1)
                 + shipped_count(SetName::FelinorsVsHumans, 6)
+                + shipped_count(SetName::Vainglorious, 1)
         }
         // Meditative+ #21; Stinkyscape #142; Training Grounds #29; Felinors vs Humans #83.
         Tag::Cn => {
@@ -398,6 +421,7 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::StinkyscapePlus, 7)
                 + shipped_count(SetName::FelinorsVsHumans, 1)
                 + shipped_count(SetName::StinkyscapePlusPlus, 1)
+                + shipped_count(SetName::Vainglorious, 1)
         }
         // Meditative #95; Stinkyscape #150 and #151; Training Grounds #39; Felinors vs Humans #100.
         Tag::CallToChaos => {
@@ -406,6 +430,7 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::TrainingGrounds, 1)
                 + shipped_count(SetName::StinkyscapePlus, 1)
                 + shipped_count(SetName::FelinorsVsHumans, 1)
+                + shipped_count(SetName::Vainglorious, 2)
         }
         // Not Core #84 nor Meditative #80. Meditative+ #1.
         // Stinkyscape #44, #116, #148 and #154. Training Grounds #40. Felinors vs Humans #73.
@@ -417,7 +442,7 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::StinkyscapePlus, 3)
                 + shipped_count(SetName::FelinorsVsHumans, 1)
                 + shipped_count(SetName::StinkyscapePlusPlus, 1)
-                + shipped_count(SetName::Vainglorious, 1)
+                + shipped_count(SetName::Vainglorious, 6)
         }
         // Meditative #87 (every tribal tag, R1424), #97 and #97.9; Meditative+ #4.
         // Stinkyscape #124 to #130. Training Grounds Legacy #45 and #48.
@@ -472,7 +497,7 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::Stinkyscape, 9)
                 + shipped_count(SetName::StinkyscapePlus, 4)
                 + shipped_count(SetName::FelinorsVsHumans, 3)
-                + shipped_count(SetName::Vainglorious, 6)
+                + shipped_count(SetName::Vainglorious, 7)
         }
         // Meditative #8 and #20, the tag's only cards. Stinkyscape #148 and #148.1.
         // Felinors vs Humans #196, beside its Plagiarized (R5235001). Stinkyscape++ #39.
@@ -497,8 +522,9 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::StinkyscapePlus, 9)
                 + shipped_count(SetName::FelinorsVsHumans, 1)
                 + shipped_count(SetName::StinkyscapePlusPlus, 1)
+                + shipped_count(SetName::Vainglorious, 1)
         }
-        Tag::Quest => 1 + shipped_count(SetName::Stinkyscape, 2),
+        Tag::Quest => 1 + shipped_count(SetName::Stinkyscape, 2) + shipped_count(SetName::Vainglorious, 5),
         Tag::Otherworldly => {
             1 + shipped_count(SetName::Stinkyscape, 3)
                 + shipped_count(SetName::FelinorsVsHumans, 2)
@@ -514,7 +540,7 @@ pub fn tag_count(tag: Tag) -> usize {
             4 + shipped_count(SetName::TrainingGrounds, 2)
                 + shipped_count(SetName::StinkyscapePlus, 1)
                 + shipped_count(SetName::StinkyscapePlusPlus, 1)
-                + shipped_count(SetName::Vainglorious, 1)
+                + shipped_count(SetName::Vainglorious, 2)
         }
         // R1857000, Stinkyscape's four: #27 to #36; #50 to #61, #140 to #143; the four #137 tokens; #91, #92.
         Tag::DroneCore => shipped_count(SetName::Stinkyscape, 10),
@@ -575,6 +601,7 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::TrainingGrounds, 1)
                 + shipped_count(SetName::StinkyscapePlus, 2)
                 + shipped_count(SetName::FelinorsVsHumans, 2)
+                + shipped_count(SetName::Vainglorious, 2)
         }
         // R5382000: Stinkyscape #4.4, Stinkyscape+ T-alnilam and FvH #82: they lose their controller
         // the game.
@@ -582,18 +609,26 @@ pub fn tag_count(tag: Tag) -> usize {
             shipped_count(SetName::Stinkyscape, 1)
                 + shipped_count(SetName::StinkyscapePlus, 1)
                 + shipped_count(SetName::FelinorsVsHumans, 1)
+                + shipped_count(SetName::Vainglorious, 1)
         }
         // R5680001: S #62 to #66; S++ #13 to #18.
         Tag::Miner => shipped_count(SetName::Stinkyscape, 5) + shipped_count(SetName::StinkyscapePlusPlus, 6),
-        // R5865100: the Vainglorious Items (#5 to #12, #14, #15, #19 to #32, #41 to #43, #53, #55 to #60,
-        // #62, #64, #65, #92), each with its kind, and its four Heroes (#38, #44, #54, #69).
-        Tag::Item => shipped_count(SetName::Vainglorious, 38),
+        // R5865100, R7758000: the Vainglorious Items (v5's #5 to #12, #14, #15, #19 to #32, #41 to #43, #53,
+        // #55 to #60, #62, #64, #65, #214; the complete list's #92, #93, #108, #112, #114 to #118, #134, #135,
+        // #216), each with its kind, and its Heroes (#38, #44, #54, #69, #106, #177, #96.1, #96.2).
+        Tag::Item => shipped_count(SetName::Vainglorious, 50),
         Tag::DefenseItem => shipped_count(SetName::Vainglorious, 9),
         Tag::PowerItem => shipped_count(SetName::Vainglorious, 11),
-        Tag::CrystalItem => shipped_count(SetName::Vainglorious, 9),
-        Tag::UtilityItem => shipped_count(SetName::Vainglorious, 6),
-        Tag::ConsumableItem => shipped_count(SetName::Vainglorious, 3),
-        Tag::Heroic => shipped_count(SetName::Vainglorious, 4),
+        Tag::CrystalItem => shipped_count(SetName::Vainglorious, 11),
+        Tag::UtilityItem => shipped_count(SetName::Vainglorious, 11),
+        Tag::ConsumableItem => shipped_count(SetName::Vainglorious, 8),
+        Tag::Heroic => shipped_count(SetName::Vainglorious, 8),
+        // R7758000: the complete list's tags: the Disciples (#97, #107, #123, #124, #178, #179, #96.2), the
+        // Minions (#180.1 to #180.4), the Traces (#155 to #159) and the Roll Locks (#163 to #167).
+        Tag::Disciple => shipped_count(SetName::Vainglorious, 7),
+        Tag::Minion => shipped_count(SetName::Vainglorious, 4),
+        Tag::Trace => shipped_count(SetName::Vainglorious, 5),
+        Tag::RollLock => shipped_count(SetName::Vainglorious, 5),
         // Every token of the sets that ship carries it, so its count is their tokens' sum (R1420).
         Tag::Token => CENSUS
             .iter()
