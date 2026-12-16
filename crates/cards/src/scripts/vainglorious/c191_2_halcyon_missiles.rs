@@ -1,19 +1,17 @@
 //! SPEC §8.16 VG #191.2 Halcyon Missiles (R7776004, R59, R386, R5865100).
-//! `damage_split` of 1 a hit, its `missiles` hits, each on an enemy (hero or Unit) still standing at that hit.
+//! `damage_split` of `damage` a hit, its `missiles` hits, each on an enemy (hero or Unit) still standing at that hit.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-191-2";
 
-/// The damage each missile deals.
-const PER_MISSILE: i32 = 1;
-
 fn missiles() -> Script {
     Script {
         cry: Some(hook(|ctx| {
+            let per_missile = param(&*ctx, "damage");
             vec![damage_split(json_as(json!({
-                "amount": param(&*ctx, "missiles") * PER_MISSILE,
-                "perHit": PER_MISSILE,
+                "amount": param(&*ctx, "missiles") * per_missile,
+                "perHit": per_missile,
                 "among": "enemies",
             })))]
         })),
