@@ -54035,6 +54035,13 @@
     "7901": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T23:36:20Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "A web-only refactor: one new helper and call-site swaps in Board.tsx and Game.tsx, so none of the hard rule's five lines (engine, AI, cross-crate design, migration, about 40 files or more) holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
