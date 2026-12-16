@@ -1319,6 +1319,7 @@ fn modifier_label(state: &GameState, player: PlayerId, modifier: &PlayerModifier
         // R3570004: Stinkyscape+ #142's.
         ModifierKind::LaunchWatch { label, .. } => label.clone(),
         ModifierKind::CritWatch { label, .. } => label.clone(),
+        ModifierKind::DisenchantWatch { label, .. } => label.clone(),
         // R5237000: FvH #4's.
         ModifierKind::SummonWatch { label, .. } => label.clone(),
         // R1180001: Meditative+ #11's.
@@ -1345,7 +1346,6 @@ fn modifier_label(state: &GameState, player: PlayerId, modifier: &PlayerModifier
         ModifierKind::HandHasKeyword { keyword } => {
             format!("Your cards in hand have {}", crate::wire::keyword_key(keyword))
         }
-        ModifierKind::DisenchantWatch { label, .. } => label.clone(),
         // R7783000.
         ModifierKind::PlayerLucky { amount } => format!("Your cards have Lucky +{amount}"),
         // R5865301: VG #19's, summed.

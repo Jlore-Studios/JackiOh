@@ -2158,7 +2158,7 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-173", DISCOUNT_UNFOUND),
     ("vainglorious-174", DISCOUNT_UNFOUND),
     ("vainglorious-178", DISCOUNT_OFF_PLAY),
-    ("vainglorious-192", VG_STUB_UNJUDGED),
+    ("vainglorious-192", DISCOUNT_UNFOUND),
     ("vainglorious-193", DISCOUNT_UNFOUND),
     ("vainglorious-218", VG_STUB_UNJUDGED),
 ];

@@ -3844,7 +3844,16 @@ const VAINGLORIOUS: &[SpecRow] = &[
     row("191", "Vain Crystal", c(4), T::Unit, &[G::Losecon], R::Legendary, st(4, 8), st(8, 16)),
     row("191.1", "Rupture Cascade", c(2), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
     row("191.2", "Halcyon Missiles", c(2), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
-    row("192", "Call to Chaos (Vain Edition)", c(4), T::Spell, &[], R::Legendary, NO_STATS, NO_STATS),
+    row(
+        "192",
+        "Call to Chaos (Vain Edition)",
+        c(4),
+        T::Spell,
+        &[G::CallToChaos],
+        R::Legendary,
+        NO_STATS,
+        NO_STATS,
+    ),
     row("192.1", "Vain Golem", c(4), T::Unit, &[G::Golem, G::Token], R::Token, st(8, 8), st(16, 16)),
     row("192.2", "Glory Golem", c(4), T::Unit, &[G::Golem, G::Token], R::Token, st(8, 8), st(16, 16)),
     row(

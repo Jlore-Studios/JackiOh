@@ -14,6 +14,7 @@ const EDITIONS: [(&str, Option<usize>, Option<usize>, usize); 9] = [
     ("stinkyscapeplus-142", Some(8), Some(7), 7),
     ("traininggrounds-039", Some(7), Some(8), 7),
     ("felinorsvshumans-100", Some(8), Some(7), 7),
+    ("vainglorious-192", Some(7), Some(8), 7),
     ("vainglorious-193", None, Some(8), 8),
 ];
 

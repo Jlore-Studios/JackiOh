@@ -1046,6 +1046,12 @@ the build's reading until the designer answers; an answer that changes one is a 
    card of your graveyard (R7778002); #161 Ocean Tracenami adds a Trace for each card discarded (R7778004); #197 Tempo
    Discard's end-of-turn card is chosen, not random (R7778005).
 
+9. **Readings slice VG-V took** (#7784, rulings to confirm): #190's harmful Wardrum Blob act casts its pool's least
+   helpful card (R7784009), and Radiant Midas's Touch reaches the hand, field and deck (R7784010); #192's "max hand
+   size to 15" lands on the game's largest, 14 (R1143), its Disenchant watchers stack to 3 (R7784005), its 40% Crystal
+   runs no Cry (R7784008); #192.1 Vain Golem's attack it dies in adds no Minion (R7784001); #213 Ranked Lobby holds
+   the four's texts as its own face prints them, with its own BOOST alone (R7784006).
+
 ## VG5. The parts and the card slices
 
 **Wave 0 (done, #5865).** E1 Crit, E2 Cast on Discard, E3 Heroic, Engine A, B and Heroic (E4), the renames, and #1 to

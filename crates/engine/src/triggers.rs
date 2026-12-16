@@ -1501,6 +1501,7 @@ pub fn run_queued_trigger(sink: &mut EngineSink<'_>, entry: &QueuedTrigger) {
         || entry.hook == DISENCHANT_WATCH
         || entry.hook == LAUNCH_WATCH
         || entry.hook == CRIT_WATCH
+        || entry.hook == DISENCHANT_WATCH
         || entry.hook == SUMMON_WATCH
     {
         let watcher = entry.resume.data.get("watcher").and_then(Value::as_str);
