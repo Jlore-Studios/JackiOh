@@ -52020,6 +52020,13 @@
     "7658": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49714443000",
+        "model": "muse-spark-1.3-contributor",
+        "provider": "muse-3",
+        "since": "2026-12-16T04:07:08Z",
+        "until": "2026-12-16T04:37:08Z"
+      },
       "difficulty_by": {
         "at": "2026-12-16T04:06:59Z",
         "difficulty": "medium",
