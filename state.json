@@ -57918,10 +57918,13 @@
         ],
         "building": [],
         "ends": "2026-12-16T16:50:11Z",
+        "lifted": true,
+        "lifted_at": "2026-12-16T15:22:05Z",
         "paths": [
           "apps/web/src/i18n/zh-CN.json"
         ],
-        "since": "2026-12-16T14:50:11Z"
+        "since": "2026-12-16T14:50:11Z",
+        "why": "#7749, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
