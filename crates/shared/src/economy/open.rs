@@ -169,8 +169,7 @@ fn unlocked(owned: &IndexMap<String, i64>, granted: impl Iterator<Item = String>
     })
 }
 
-/// Each slot's cosmetic grants, in slot order: an account cosmetic (the global roll's, R1661001) on no card,
-/// an out-of-order pull's lower levels first (R3015003).
+/// Each slot's cosmetic grants (R1661001, R3015003).
 fn slot_cosmetics(registry: &[Cosmetic], slots: &[Slot]) -> Vec<LedgerGrant> {
     let mut grants = Vec::new();
     for slot in slots {
@@ -192,8 +191,7 @@ fn slot_cosmetics(registry: &[Cosmetic], slots: &[Slot]) -> Vec<LedgerGrant> {
     grants
 }
 
-/// R7769025: one slot of a pack opened in a game (VG #98 ICE), as the engine recorded it: its card and the
-/// rarity it rolled.
+/// R7769025: a game pack's slot as the engine recorded it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct GameSlot {
@@ -201,8 +199,7 @@ pub struct GameSlot {
     pub rarity: PrintedRarity,
 }
 
-/// R7769025: a game pack credit's `ref`: the match, the seed its duplicates drew from, the slots it credited
-/// and the draws taken, which replays it.
+/// R7769025: a game pack credit's `ref`, which replays it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct GamePackLog {
@@ -222,11 +219,8 @@ pub struct GamePackCredit {
     pub log: GamePackLog,
 }
 
-/// R7769025, R7769026 (VG #98 ICE's "You keep them if you win the game"): the slots of the packs a player
-/// opened in a ranked game they won, credited to their account as an opening credits its slots: a new card
-/// unlocks a copy, a duplicate takes its cosmetic or goes to the bars ([`credit_known_slots`]), and every slot
-/// adds its rolled rarity's bar points. No pack is spent, nothing is re-rolled, and the pity counters are
-/// neither read nor moved (R7769026). `None` with no slot.
+/// R7769025, R7769026 (VG #98 ICE): a ranked winner's game pack slots credited as an opening's, no pack spent
+/// and no pity read or moved; `None` with no slot.
 pub fn credit_game_packs(
     records: &PackRecords,
     registry: &[Cosmetic],

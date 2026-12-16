@@ -361,9 +361,7 @@ impl Owning {
         }
     }
 
-    /// One slot's grant for `card_id` (§14.3's dupe chain): a new card unlocks; a duplicate takes the global
-    /// roll ([`global_grant`]), else its cosmetic tier and [`duplicate_grant`]; what it grants is owned from
-    /// the next slot on. A new card takes no draw.
+    /// One slot's grant for `card_id` (§14.3's dupe chain), owned from the next slot on.
     fn grant(
         &mut self,
         card_id: &str,
@@ -399,10 +397,7 @@ impl Owning {
     }
 }
 
-/// R7769025 (VG #98 ICE): the slots of packs already rolled in a game, each card with the rarity its slot
-/// rolled, credited as an opening credits its slots (§14.3's dupe chain, [`Owning::grant`]) on `holdings`
-/// with no tier, pity or card draw: a duplicate's draws alone, from `seed`. The holdings' pity is never read
-/// (R7769026). The draws used are `draws`.
+/// R7769025, R7769026: a game's already rolled slots credited as an opening's, with no tier, pity or card draw.
 pub fn credit_known_slots(
     known: &[(String, PrintedRarity)],
     holdings: &Holdings,

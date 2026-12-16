@@ -472,9 +472,7 @@ fn the_boundary_moves_the_quests() {
     assert_eq!(starting["granted"][0]["kind"], "track");
 }
 
-/// R7769020, R7769021: the engine's in-game card pack (VG #98 ICE) holds the economy's numbers: its slots, its
-/// rarity table rarest first, its floored slot and floor, and its pity thresholds, Mythic first. The engine
-/// cannot read these (CLAUDE.md rule 4), so this holds the two copies equal.
+/// R7769020, R7769021: the engine's in-game pack holds the economy's numbers (CLAUDE.md rule 4).
 #[test]
 fn r7769020_r7769021_the_engines_card_pack_holds_the_economys_numbers() {
     use jackioh_engine::config::{
@@ -509,9 +507,7 @@ fn r7769020_r7769021_the_engines_card_pack_holds_the_economys_numbers() {
     );
 }
 
-/// R7769025, R7769026 (VG #98 ICE): a game's pack slots are credited as an opening credits its slots: a new card
-/// unlocks a copy up to `MAX_COPIES`, a card held at `MAX_COPIES` grants no copy, every slot adds its rarity's bar points, and no
-/// pack is spent nor pity counter moved, whatever the account's pity.
+/// R7769025, R7769026: a game's pack slots credit as an opening's, with no pack spent nor pity moved.
 #[test]
 fn r7769025_r7769026_a_games_pack_slots_are_credited_as_an_opening_without_pity_or_a_pack() {
     use jackioh_shared::economy::open::{GameSlot, credit_game_packs};
@@ -537,7 +533,6 @@ fn r7769025_r7769026_a_games_pack_slots_are_credited_as_an_opening_without_pity_
         })
         .flatten()
         .collect();
-    // `MAX_COPIES` of card-1 unlock, its next is a duplicate; card-2 is held already.
     let max = i64::from(MAX_COPIES);
     assert_eq!(cards, vec![("card-0".to_string(), 1), ("card-1".to_string(), max.min(2))]);
     assert!(
@@ -563,7 +558,6 @@ fn r7769025_r7769026_a_games_pack_slots_are_credited_as_an_opening_without_pity_
     );
     assert_eq!(credit.log.match_id, "match-1");
     assert_eq!(credit.log.slots, known);
-    // The same records and seed credit the same.
     assert_eq!(credit_game_packs(&owned, registry(), "match-1", &known, SEED), Some(credit));
     assert_eq!(credit_game_packs(&owned, registry(), "match-1", &[], SEED), None);
 }

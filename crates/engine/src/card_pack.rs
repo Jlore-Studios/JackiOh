@@ -132,7 +132,11 @@ pub fn roll_pack(state: &GameState, rng: &mut Rng, set: SetName, pity_start: i32
 /// R7769024: one slot of a pack opened in game: the card it drew and the rarity it rolled, which it keeps
 /// whatever rarity the card is (R1301001).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
 #[serde(rename_all = "camelCase")]
 pub struct OpenedSlot {
     pub def_id: String,
@@ -142,7 +146,11 @@ pub struct OpenedSlot {
 /// R7769024: a pack its player opened in game, its slots in order, kept on their side
 /// (`PlayerState.opened_packs`) for the server's grant after a ranked win (R7769025).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
 #[serde(rename_all = "camelCase")]
 pub struct OpenedPack {
     pub set: SetName,

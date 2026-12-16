@@ -335,7 +335,7 @@ mod r7769023_the_packs_contents_land_for_its_opener {
 }
 
 mod r7769024_each_opening_is_recorded_on_its_openers_side {
-    use jackioh_engine::card_pack::{OpenedPack, OpenedSlot, roll_pack_slots};
+    use jackioh_engine::card_pack::OpenedPack;
 
     use super::*;
 
@@ -343,8 +343,6 @@ mod r7769024_each_opening_is_recorded_on_its_openers_side {
     fn r7769024_the_opener_keeps_the_whole_pack_as_rolled() {
         let mut s = board("r7769024");
         assert_eq!(s.state().players[P1].opened_packs, None);
-        let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
-        let rolled: Vec<OpenedSlot> = roll_pack_slots(s.state(), &mut rng, SET, 0);
         s.play(ICE, json!({}));
         let packs = s.state().players[P1].opened_packs.clone().expect("a pack opened");
         assert_eq!(packs.len(), 1);
@@ -353,8 +351,20 @@ mod r7769024_each_opening_is_recorded_on_its_openers_side {
         assert_eq!(slots.len(), CARD_PACK_SLOTS);
         assert!(slots[CARD_PACK_FLOORED_SLOT].rarity >= CARD_PACK_FLOOR_RARITY);
         assert!(slots.iter().all(|slot| def_of(None, &slot.def_id).set == SET));
-        // The slots are the roll's, in order, whatever the play's own draws before it.
-        assert_eq!(slots.iter().map(|slot| slot.rarity).count(), rolled.len());
+        // Each recorded card is the one that landed: summoned, cast or added to hand.
+        let landed: Vec<&str> = s
+            .events()
+            .iter()
+            .filter_map(|event| match event {
+                GameEvent::Summoned { def_id, .. }
+                | GameEvent::AddedToHand { def_id, .. }
+                | GameEvent::CardResolved { def_id, .. } => Some(def_id.as_str()),
+                _ => None,
+            })
+            .collect();
+        for slot in slots {
+            assert!(landed.contains(&slot.def_id.as_str()), "{} landed", slot.def_id);
+        }
         assert_eq!(s.state().players[P2].opened_packs, None);
     }
 
