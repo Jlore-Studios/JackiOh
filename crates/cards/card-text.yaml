@@ -14629,8 +14629,8 @@ vainglorious-131: # Brazen Billy
     death: No regrets, Billy.
   zh:
     name: "莽撞比利"
-    base: "光环：你的单位拥有无法守备和暴击+10。\n战吼：将一件随机攻击装备置入你的手牌。"
-    radiant: "光环：你的单位拥有无法守备和暴击+20。\n战吼：将一件随机光辉攻击装备置入你的手牌。"
+    base: "光环：你的单位拥有无法守备和暴击+{crit}。\n战吼：将一件随机攻击装备置入你的手牌。"
+    radiant: "光环：你的单位拥有无法守备和暴击+{crit}。\n战吼：将一件随机光辉攻击装备置入你的手牌。"
 vainglorious-132: # Turret
   flavour: Fires at anything, complains about nothing.
   voice:

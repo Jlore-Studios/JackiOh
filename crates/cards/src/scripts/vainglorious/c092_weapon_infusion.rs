@@ -1,23 +1,75 @@
-//! SPEC §8.16 VG #92 Weapon Infusion (R7758000): STUB (#7758), slice VG-K.
+//! SPEC §8.16 VG #92 Weapon Infusion (R5865100, R5865000).
+//! A layer-5 aura on its controller's Units: +`attack` Attack, First Strike and Crit `crit`.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-092";
 
+fn aura() -> AuraHook {
+    aura_hook(|a| {
+        let controller = a.self_.controller;
+        vec![AuraEntry {
+            applies: Box::new(move |unit: &CardInstance| unit.controller == controller),
+            mod_: StatMod {
+                attack: Some(param(&a, "attack")),
+                keywords: Some(vec![Keyword::FirstStrike, Keyword::Crit { n: param(&a, "crit") }]),
+                ..StatMod::default()
+            },
+        }]
+    })
+}
+
 pub fn script() -> CardScripts {
-    let base = Script::default();
+    let base = Script {
+        aura: Some(aura()),
+        ..Script::default()
+    };
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, script};
+    use super::ID;
+    use crate::testing::*;
+    use jackioh_engine::crit::crit_on;
+
+    const BODY: &str = "stand-in (0) 2/2";
+    const ALEX: &str = "vainglorious-068";
+
+    fn board(radiant: bool) -> Scenario {
+        scenario(json!({
+            "p1": {
+                "backrow": [{ "def": ID, "radiant": radiant, "faceUp": true, "lane": 1 }],
+                "field": [{ "def": BODY, "lane": 1 }, { "def": ALEX, "lane": 2 }],
+                "hand": [FILLER],
+                "library": filler(4),
+            },
+            "p2": { "field": [{ "def": BODY, "lane": 1 }], "hand": [FILLER], "library": filler(4) },
+        }))
+    }
+
+    fn check(radiant: bool, attack: i32, crit: i32) {
+        let s = board(radiant);
+        let (mine, alex, theirs) = (s.unit_at(P1, 1), s.unit_at(P1, 2), s.unit_at(P2, 1));
+        let view = s.stats(&mine.id);
+        assert_eq!(view.attack, 2 + attack, "its controller's Units have +{attack} Attack");
+        assert!(view.keywords.contains(&Keyword::FirstStrike), "and First Strike");
+        assert_eq!(crit_on(s.state(), s.card(&mine.id)), crit, "and Crit {crit}");
+        assert_eq!(crit_on(s.state(), s.card(&alex.id)), 50 + crit, "R5865000: it adds to a printed Crit");
+        let enemy = s.stats(&theirs.id);
+        assert_eq!(enemy.attack, 2, "not the enemy's");
+        assert!(!enemy.keywords.contains(&Keyword::FirstStrike));
+        assert_eq!(crit_on(s.state(), s.card(&theirs.id)), 0);
+    }
 
     #[test]
-    fn r7758000_the_stub_holds_its_entry_and_runs_no_cry() {
-        let scripts = script();
-        assert!(scripts.base.cry.is_none() && scripts.radiant.cry.is_none());
-        assert_eq!(crate::card_def(ID).id, ID);
+    fn r5865000_base_your_units_have_1_attack_first_strike_and_crit_25() {
+        check(false, 1, 25);
+    }
+
+    #[test]
+    fn r5865000_radiant_your_units_have_2_attack_first_strike_and_crit_50() {
+        check(true, 2, 50);
     }
 }

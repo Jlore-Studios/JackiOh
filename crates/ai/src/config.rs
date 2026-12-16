@@ -2079,17 +2079,17 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-065", DISCOUNT_OFF_PLAY),
     ("vainglorious-079-1", DISCOUNT_UNFOUND),
     ("vainglorious-081-4", DISCOUNT_OFF_PLAY),
-    ("vainglorious-093", VG_STUB_UNJUDGED),
+    ("vainglorious-093", DISCOUNT_OFF_PLAY),
     ("vainglorious-097-1", VG_STUB_UNJUDGED),
     ("vainglorious-097-2", VG_STUB_UNJUDGED),
     ("vainglorious-099", VG_STUB_UNJUDGED),
-    ("vainglorious-100", VG_STUB_UNJUDGED),
-    ("vainglorious-102", VG_STUB_UNJUDGED),
+    ("vainglorious-100", VG_K_UNJUDGED),
+    ("vainglorious-102", VG_K_UNJUDGED),
     ("vainglorious-124", VG_STUB_UNJUDGED),
-    ("vainglorious-128", VG_STUB_UNJUDGED),
+    ("vainglorious-128", VG_K_UNJUDGED),
     ("vainglorious-129", VG_STUB_UNJUDGED),
     ("vainglorious-136", VG_STUB_UNJUDGED),
-    ("vainglorious-139", VG_STUB_UNJUDGED),
+    ("vainglorious-139", VG_K_UNJUDGED),
     ("vainglorious-145", VG_STUB_UNJUDGED),
     ("vainglorious-168", VG_STUB_UNJUDGED),
     ("vainglorious-173", VG_STUB_UNJUDGED),
@@ -2106,6 +2106,11 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
 /// pass over the set lists it or gives the reason it is not listed.
 const VG_STUB_UNJUDGED: &str = "unjudged: a held Vainglorious stub (#7758), whose script and AI judgment its slice \
      owes (docs/vainglorious-set.md VG5)";
+
+/// #7773: a slice VG-K card, built after the last sweep; the AI's pass over the set (docs/vainglorious-set.md
+/// VG5) lists it or gives the reason it is not listed.
+const VG_K_UNJUDGED: &str = "unjudged: slice VG-K (#7773) built it after the last sweep, so no sweep or scene has \
+     judged it yet";
 
 const CLEAR_NO_REMOVAL: &str =
     "it takes no Unit off the board and damages none, so no clear is read one step in";
@@ -2239,7 +2244,7 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-054-2", CLEAR_UNLISTED),
     ("vainglorious-078-2", CLEAR_UNLISTED),
     ("vainglorious-091", CLEAR_NO_REMOVAL),
-    ("vainglorious-110", VG_STUB_UNJUDGED),
+    ("vainglorious-110", VG_K_UNJUDGED),
     ("vainglorious-129", VG_STUB_UNJUDGED),
     ("vainglorious-130", VG_STUB_UNJUDGED),
     ("vainglorious-155", VG_STUB_UNJUDGED),

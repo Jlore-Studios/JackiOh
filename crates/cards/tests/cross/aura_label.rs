@@ -164,6 +164,7 @@ const SCRIPTED_BARE: &[(&str, &str)] = &[
     ),
     ("felinorsvshumans-069", "Cosplayer's aura raises its own stats (R5039000)"),
     ("vainglorious-054", "Viola's guard is her Cry's Immune for a turn, on herself alone (R5865454)"),
+    ("vainglorious-103", "Crystal Hoarder's aura raises its own stats (R7773001)"),
 ];
 
 /// Cards that print "Aura:" while their script sets no standing hook.
@@ -180,12 +181,10 @@ const PRINTED_UNSCRIPTED: &[(&str, &str)] = &[
         "vainglorious-081-3",
         "R5865961: its printed Aura, \"After you play a card, refresh this\", is a trigger",
     ),
-    ("vainglorious-092", "R7758000: a STUB (#7758) until its slice builds its aura"),
-    ("vainglorious-093", "R7758000: a STUB (#7758) until its slice builds its aura"),
+    ("vainglorious-093", "Crystal Infusion copies a Spell by a field trigger on plays (R7773002)"),
     ("vainglorious-118", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-120", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-126", "R7758000: a STUB (#7758) until its slice builds its aura"),
-    ("vainglorious-131", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-134", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-148", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-162", "R7758000: a STUB (#7758) until its slice builds its aura"),

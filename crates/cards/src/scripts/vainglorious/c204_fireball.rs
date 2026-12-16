@@ -1,23 +1,92 @@
-//! SPEC §8.16 VG #204 Fireball (R7758000): STUB (#7758), slice VG-K.
+//! SPEC §8.16 VG #204 Fireball (R5865100).
+//! One `damage` to a declared character of either side (§8's Conventions).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-204";
 
 pub fn script() -> CardScripts {
-    let base = Script::default();
+    let base = Script {
+        targets: vec![TargetDecl {
+            aim: Some(TargetAim::Harm),
+            ..TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "hero"] }))
+        }],
+        cry: Some(hook(|ctx| {
+            vec![damage(json_as(json!({ "to": { "of": "chosen" }, "amount": param(&*ctx, "damage") })))]
+        })),
+        ..Script::default()
+    };
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, script};
+    use super::ID;
+    use crate::testing::*;
 
-    #[test]
-    fn r7758000_the_stub_holds_its_entry_and_runs_no_cry() {
-        let scripts = script();
-        assert!(scripts.base.cry.is_none() && scripts.radiant.cry.is_none());
-        assert_eq!(crate::card_def(ID).id, ID);
+    const TOUGH: &str = "stand-in (1) 0/40";
+
+    fn board(radiant: bool, p1_field: Value) -> Scenario {
+        scenario(json!({
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "field": p1_field },
+            "p2": { "hand": [FILLER], "field": [TOUGH] },
+        }))
+    }
+
+    fn hits(radiant: bool, amount: i32) {
+        let mut s = board(radiant, json!([]));
+        let unit = s.unit_at(P2, 1);
+        s.play(ID, pick::targets(pick::instance(&unit)));
+        s.expect_stats(&unit, json!({ "health": 40 - amount }));
+
+        let mut s = board(radiant, json!([]));
+        let before = s.state().players.p2.hero.health;
+        s.play(ID, pick::targets(pick::hero("p2")));
+        s.expect_health(P2, before - amount);
+
+        let mut s = board(radiant, json!(["stand-in (1) 1/1 Spell Damage 1"]));
+        let unit = s.unit_at(P2, 1);
+        s.play(ID, pick::targets(pick::instance(&unit)));
+        s.expect_stats(&unit, json!({ "health": 40 - amount - 1 }));
+    }
+
+    fn aims_at_any_character(radiant: bool) {
+        let mut s = board(radiant, json!([TOUGH]));
+        let ids = pick::instance_ids(&s.play_targets(ID));
+        let mine = s.unit_at(P1, 1);
+        let theirs = s.unit_at(P2, 1);
+        assert!(ids.contains(&mine.id) && ids.contains(&theirs.id), "{ids:?}");
+        let before = s.state().players.p1.hero.health;
+        s.play(ID, pick::targets(pick::hero("p1")));
+        assert!(s.state().players.p1.hero.health < before, "its caster's own hero may be hit");
+    }
+
+    mod base {
+        use super::*;
+
+        #[test]
+        fn deals_6_to_the_declared_character_raised_by_spell_damage() {
+            hits(false, 6);
+        }
+
+        #[test]
+        fn aims_at_any_unit_or_hero_of_either_side() {
+            aims_at_any_character(false);
+        }
+    }
+
+    mod radiant {
+        use super::*;
+
+        #[test]
+        fn deals_12_to_the_declared_character_raised_by_spell_damage() {
+            hits(true, 12);
+        }
+
+        #[test]
+        fn aims_at_any_unit_or_hero_of_either_side() {
+            aims_at_any_character(true);
+        }
     }
 }

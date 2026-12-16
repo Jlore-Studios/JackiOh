@@ -1429,7 +1429,7 @@
   "vainglorious-128": {"name":"终极勇气","base":"将每个种类的随机普通装备各一件置入你的手牌：防御、攻击、水晶、功能和消耗品。它们的法力值消耗为(0)。","radiant":"将每个种类的随机光辉普通装备各一件置入你的手牌：防御、攻击、水晶、功能和消耗品。它们的法力值消耗为(0)。"},
   "vainglorious-129": {"name":"5v5大乱斗","base":"厄运2\n结余减费。\n召唤{units}个随机Vainglorious单位。","radiant":"结余减费。\n召唤{units}个随机Vainglorious单位。"},
   "vainglorious-130": {"name":"3v3大乱斗","base":"厄运2\n召唤{units}个随机Vainglorious单位。","radiant":"召唤{units}个随机Vainglorious单位。"},
-  "vainglorious-131": {"name":"莽撞比利","base":"光环：你的单位拥有无法守备和暴击+10。\n战吼：将一件随机攻击装备置入你的手牌。","radiant":"光环：你的单位拥有无法守备和暴击+20。\n战吼：将一件随机光辉攻击装备置入你的手牌。"},
+  "vainglorious-131": {"name":"莽撞比利","base":"光环：你的单位拥有无法守备和暴击+{crit}。\n战吼：将一件随机攻击装备置入你的手牌。","radiant":"光环：你的单位拥有无法守备和暴击+{crit}。\n战吼：将一件随机光辉攻击装备置入你的手牌。"},
   "vainglorious-132": {"name":"防御塔","base":"灵活，远程\n当此单位对面没有敌方单位时，拥有护甲5。","radiant":"灵活，远程\n当此单位对面没有敌方单位时，拥有护甲10。"},
   "vainglorious-133": {"name":"分解按钮","base":"你的牌拥有分解。当你分解一张牌时，按其稀有度获得信用点：普通为{common}，稀有为{rare}，史诗为{epic}，传说为{legendary}，神话为{mythic}。","radiant":"你的牌拥有分解。当你分解一张牌时，按其稀有度获得信用点：普通为{common}，稀有为{rare}，史诗为{epic}，传说为{legendary}，神话为{mythic}。"},
   "vainglorious-134": {"name":"旅行之靴","base":"耐久2\n光环：你攻击力为{attack}或更低的单位拥有突袭。\n激活：将一个友方单位变形为一个突袭衍生物。","radiant":"耐久2\n光环：你攻击力为{attack}或更低的单位拥有突袭。\n激活：将一个友方单位变形为一个光辉突袭衍生物。"},
