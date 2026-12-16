@@ -54166,16 +54166,12 @@
     "what": "plan #7694 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-16T06:26:48Z",
+    "at": "2026-12-16T06:38:01Z",
     "notes": [
-      "#7633: `rust (fuzz, daily size 5/5)` red in CI run 49723542237; its other early jobs have until 2026-12-16T06:27:57Z to report",
-      "delivered review #7690 on muse-1 (run 49734393214): approved",
-      "delivered build #7680 on muse-3 (run 49728729674): built",
-      "started review #7691 on muse-3 (run 49735333010)",
-      "started revise #7633 on claude-1 (run 49735458929)",
-      "started suggest on muse-1 (run 49735567159)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7672 behind #7599 (being built now), #7600 (being built now), #7635 (being built now), #7636 and #7687 (`crates/tools/README.md`, `docs/v0.3.0/SURFACE.md`, `crates/ai/README.md`), until 01:17 at most; #7673 behind #7599 (being built now), #7600 (being built now), #7635 (being built now), #7636 and #7687 (`crates/tools/README.md`, `docs/v0.3.0/SURFACE.md`), until 01:26 at most; #7679 behind #7599 (being built now) (`apps/web/src/game/faces.ts`), until 01:42 at most; #7681 behind #7600 (being built now) (`apps/web/src/i18n/zh-CN.json`), until 01:43 at most; #7683 behind #7633 (`crates/tools/tests/acceptance.rs`), until 01:46 at most",
-      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (62 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered suggest on muse-4 (run 49734881548): suggested",
+      "started plan #7694 on muse-4 (run 49736836864)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7672 behind #7599 (being built now), #7600 (being built now), #7636, #7687 and #7693 (`crates/tools/README.md`, `docs/v0.3.0/SURFACE.md`, `crates/ai/README.md`), until 01:17 at most; #7673 behind #7599 (being built now), #7600 (being built now), #7636, #7687 and #7693 (`crates/tools/README.md`, `docs/v0.3.0/SURFACE.md`), until 01:26 at most; #7679 behind #7599 (being built now) (`apps/web/src/game/faces.ts`), until 01:42 at most; #7681 behind #7600 (being built now) (`apps/web/src/i18n/zh-CN.json`), until 01:43 at most; #7683 behind #7633 (`crates/tools/tests/acceptance.rs`), until 01:46 at most",
+      "#7694: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -54879,7 +54875,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-16T06:26:48Z",
+  "loop_tick": "2026-12-16T06:38:01Z",
   "machine_disk": {
     "issue": null,
     "reading": {
