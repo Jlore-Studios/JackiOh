@@ -52734,6 +52734,13 @@
     "7673": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T05:03:55Z",
+        "difficulty": "hard",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Rule 2 (The AI: its decisions or its search (crates/ai/src/)) decides it: the change touches skill.rs, greedy baseline, and GREEDY_EVAL weights in crates/ai/src/."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
