@@ -55894,6 +55894,8 @@
       }
     },
     "7729": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T09:09:12Z",
@@ -55907,8 +55909,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dashboard says it opens 1v1 games when a co-op id is pasted or listed\"} -->\n- ## What changed and why\n- The admin dashboard's Live tab lists co-op (Duos) games but can only open 1v1 ones, so pasting a Duos match id into the replay-id box answered \"no such replay\" even though the replay exists. This change makes the dashboard and the server both name the 1v1-only scope instead of misleading (R6024000,\u2026\n- - [Live.tsx](/home/runner/work/_temp/work/item-7717/apps/admin/src/Live.tsx): a Duos row's Open cell renders \"1v1 only\" (`DUOS_SCOPE_TEXT`) instead of an empty cell, and the replay-id form label reads \"A finished 1v1 match's id\".\n- - [admin.rs](/home/runner/work/_temp/work/item-7717/crates/server/src/api/admin.rs): `get_replay` checks `duos_matches_get` when the 1v1 seat lookup misses, so a co-op id answers 404 with \"The dashboard opens 1v1 games\u2026\"; genuinely unknown ids still answer \"no such replay\".\n- - [README updates](apps/admin/README.md, crates/server/README.md): both contracts now describe the 1v1-scoped row and route.\n- - Tests: a server test for a finished co-op id at the admin replay route (scope message, unknown id still \"no such replay\", no audit row on refusal) and `Live` tests for the Duos row scope text and the scoped id form.\n- Pass 2 (this pass) fixed the one red check without touching behavior: pass 1's new comments pushed `crates/server` over its comment-density ceiling, so I shortened the new `COOP_SCOPE_MESSAGE` doc comment to one line and removed the duplicate inline comment at the `duos_matches_get` call.\n- ## How it was tested\n- - `cargo run --release -p jackioh-tools -- comments check` \u2014 11 units under their ceilings.\n- - `cargo fmt --check` \u2014 clean.\n- - `cargo run --release -p jackioh-tools -- spec check` \u2014 ok (3535 rulings, 8119 proofs).\n- - `cargo test -p jackioh-server --test server admin::r6024000` \u2014 10 passed.\n- - `pnpm --dir apps/admin test src/Live.test.tsx` \u2014 21 passed.\n- - `cargo clippy -p jackioh-server --all-targets -- -D warnings` \u2014 clean.\n- ## Decisions\n- - Trimmed my own added comments to clear the density ceiling (rejected: touching the ceiling file or unrelated comments, both out of scope and against the rules).\n- - Kept a single short R6024000 citation on the new constant and dropped the second one at the call site, so `spec check` still sees the ruling cited with its proving tests (rejected: removing all citations, which would break the citations check).\n- ## Findings\n- - The blocking `comments check` finding held: pass 1 added roughly 300 comment bytes to `crates/server`, which sat almost exactly at its ceiling. Answered by shortening those comments; no check was weakened and no test touched.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7717 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7717/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7717,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T10:27:46Z",
         "from_run": "49760662614",
         "gates": [
           {
@@ -56030,7 +56035,14 @@
         "source": "build",
         "until": "2026-12-16T10:55:44Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-16T10:25:44Z",
+      "run_id": "pending:fcf82c5d-1797416832",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-16T10:27:46Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -56044,9 +56056,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T10:26:58Z",
+    "at": "2026-12-16T10:27:46Z",
     "url": "",
-    "what": "review #7728 on claude-1"
+    "what": "review #7729 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-16T10:15:46Z",
