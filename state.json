@@ -54157,9 +54157,11 @@
         "by": "`claude` (strong)",
         "sha": "9a1b28356ae6b2e23d265ae14fb0eb5fd906ed3b"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T06:09:47Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T06:49:40Z",
         "family": "claude",
@@ -54169,6 +54171,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; cat scripts/pool-probe.sh; wc -l crates/tools/tests/pool_probe.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7686/crates/tools/tests/pool_probe.rs\", \"limit\": 260}\n- Bash: {\"command\": \"sed -n 260,493p crates/tools/tests/pool_probe.rs | grep -n 'run_probe\\\\|^fn \\\\|#\\\\[test\\\\]\\\\|ignore' \"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='scripts/pool-probe.sh'\\ns=open(p).read()\\nold=s[s.index('exec cargo test -p jackioh-cards'):]\\nnew='''# The daily probe's two builds (pool_probe.rs, held by its `fu\u2026\n- Bash: {\"command\": \"sed -i 's/(pool_probe.rs, held by its `full_run` test)/(pool_probe.rs, which holds them to this script)/' scripts/pool-probe.sh\\npython3 - <<'EOF'\\np='crates/tools/tests/pool_probe.rs'\\n\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7686/d6e0049f-30c4-435e-974c-894e7a386133/tasks/bour2gqjd.output | tail -30\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-7686/d6e0049f-30c4-435e-974c-894e7a386133/tasks/bour2gqjd.output tail -30. To wait for a conditi\u2026\n- Monitor: {\"command\": \"until grep -q 'test result\\\\|error' /tmp/claude-1001/-home-runner-work--temp-work-item-7686/d6e0049f-30c4-435e-974c-894e7a386133/tasks/bour2gqjd.output; do sleep 5; done; tail -30 /tmp/c\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"until grep -q 'test result\\\\|^error' /tmp/claude-1001/-home-runner-work--temp-work-item-7686/d6e0049f-30c4-435e-974c-894e7a386133/tasks/bour2gqjd.output; do sleep 5; done; tail -30 /tmp/\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok; timeout 560 cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -5; sh -n scripts/pool-probe.sh && echo sh ok; git status --short\", \"\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nDone: script's full run split into two cargo test runs; `full_run_drift` + 2 tests added in pool_probe.rs. pool_probe tests, fmt, clippy -p jack\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the pool probe's by-hand run builds what the daily probe builds\"} --> `scripts/pool-probe.sh` now builds the same packages, feature and opt-levels as the daily probe, and a new test holds them together. `cargo test -p jackioh-tools --test pool_probe` pa\u2026"
       },
+      "interruptions": 0,
       "issue": 7686,
       "kind": "review",
       "live": "reviewing",
