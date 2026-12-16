@@ -49156,21 +49156,21 @@
         "carried": {
           "by": "`claude` (strong)",
           "conflicts": [
-            "spec/rulings/R1853003.md"
+            "spec/rulings/R3342000.md"
           ],
-          "from": "aec35dc5172de2eb9968a21afb891f2fe71a2cbb",
-          "main": "d77fb952285508bdc792292937974dd79d1114d3"
+          "from": "cec31aed1c0f1291afeaabbb9b89e330545f5027",
+          "main": "685df31e5399b8a168320435919dbb3a1d176490"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-4",
-            "run": "49705725866",
+            "run": "49714360851",
             "tier": "strong"
           }
         ],
-        "sha": "cec31aed1c0f1291afeaabbb9b89e330545f5027",
+        "sha": "4135799a31c4ec2c6f0547e23d9a3ec7ccecd43d",
         "tiers": {
           "claude": "strong"
         }
