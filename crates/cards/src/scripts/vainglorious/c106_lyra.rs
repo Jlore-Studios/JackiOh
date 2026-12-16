@@ -1,23 +1,211 @@
-//! SPEC §8.16 VG #106 Lyra (R7758000): STUB (#7758), slice VG-T.
+//! SPEC §8.16 VG #106 Lyra (R5865100, R5865020, R5865403, R7758000, R7760030, R7770009, R7770010, R7770011,
+//! R7782011; §6.3).
+//! Heroic (E3), Mighty once its controller has played 3 Books this game (Radiant 1: E9's `books` term,
+//! R7760030). Options, by key: Arcane Passage asks a zone of either side (`ask_move_zone`) and moves her there
+//! (`move_to_any_zone`, R7770009); Principal Arcanum grants Windfury and Freezes the Unit she attacks; Imperial
+//! Sigil asks a cell of her controller's unit row and throws a sigil at its lane (`throw_lane_sigil`,
+//! R7770010); Bright Bulwark raises a bulwark around her (`raise_bulwark`, R7770011).
 
+use std::sync::Arc;
+
+use jackioh_engine::effects::{
+    AskMoveZoneArgs, MoveToAnyZoneArgs, RaiseBulwarkArgs, ThrowLaneSigilArgs, ask_move_zone, choose_cell,
+    move_to_any_zone, raise_bulwark, throw_lane_sigil,
+};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-106";
 
+const PASSAGE: &str = "arcanePassage";
+const ARCANUM: &str = "principalArcanum";
+const SIGIL: &str = "imperialSigil";
+const BULWARK: &str = "brightBulwark";
+const OPTIONS: [&str; 4] = [PASSAGE, ARCANUM, SIGIL, BULWARK];
+
+/// E9's Books term, by face.
+const BOOKS: i32 = 3;
+const RADIANT_BOOKS: i32 = 1;
+const SIGIL_DAMAGE: i32 = 4;
+const SIGIL_HEAL: i32 = 4;
+const SIGIL_TURNS: i32 = 3;
+const BULWARK_TURNS: i32 = 3;
+const PASSAGE_STEP: &str = "passage";
+const SIGIL_STEP: &str = "sigil";
+
+fn option_effects(option: &str) -> Vec<Effect> {
+    match option {
+        PASSAGE => vec![ask_move_zone(AskMoveZoneArgs { target: TargetSpec::SelfCard, step: PASSAGE_STEP.to_string() })],
+        SIGIL => vec![choose_cell(json_as(json!({
+            "step": SIGIL_STEP,
+            "cells": { "side": "self", "rows": ["units"] },
+            "prompt": "Choose a zone",
+        })))],
+        BULWARK => vec![raise_bulwark(RaiseBulwarkArgs { turns: BULWARK_TURNS })],
+        _ => vec![],
+    }
+}
+
+fn cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+    heroic_option_effects(ctx, &OPTIONS, option_effects)
+}
+
+/// R7782011: Principal Arcanum's Freeze lands on the enemy Unit she attacks.
+fn when_attacks(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+    if !ctx.live_self().is_some_and(|card| has_option(card, ARCANUM)) {
+        return vec![];
+    }
+    let Some(target) = ctx.data.get("targetId").and_then(Value::as_str).map(str::to_string) else {
+        return vec![];
+    };
+    let enemy_unit = find_instance(ctx.state, &target)
+        .is_some_and(|card| card.controller != ctx.controller && card.zone.z() == ZoneName::Field);
+    if !enemy_unit {
+        return vec![];
+    }
+    vec![freeze(json_as(json!({ "target": { "of": "instance", "instanceId": target } })))]
+}
+
+fn option_keywords() -> ConditionalKeywordsHook {
+    Arc::new(|args: HookArgs<'_>| {
+        if has_option(args.self_, ARCANUM) { vec![Keyword::Windfury] } else { vec![] }
+    })
+}
+
+fn face(books: i32) -> Script {
+    Script {
+        modes: vec![heroic_modes(&OPTIONS)],
+        static_flags: Some(json_as(json!({ "mighty": { "books": books } }))),
+        conditional_keywords: Some(option_keywords()),
+        when_attacks: Some(hook(when_attacks)),
+        cry: Some(hook(cry)),
+        resume: IndexMap::from([
+            (
+                PASSAGE_STEP,
+                hook(|_ctx| vec![move_to_any_zone(MoveToAnyZoneArgs { target: TargetSpec::SelfCard, zone: None })]),
+            ),
+            (
+                SIGIL_STEP,
+                hook(|_ctx| {
+                    vec![throw_lane_sigil(ThrowLaneSigilArgs {
+                        lane: None,
+                        damage: SIGIL_DAMAGE,
+                        heal: SIGIL_HEAL,
+                        turns: SIGIL_TURNS,
+                    })]
+                }),
+            ),
+        ]),
+        ..Script::default()
+    }
+}
+
 pub fn script() -> CardScripts {
-    let base = Script::default();
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    CardScripts {
+        base: face(BOOKS),
+        radiant: face(RADIANT_BOOKS),
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, script};
+    use jackioh_engine::heroic::MIGHTY;
+
+    use crate::testing::*;
+
+    use super::{ARCANUM, BULWARK, ID, PASSAGE, SIGIL};
+
+    const WALL: &str = "stand-in (1) 1/9";
+    const BOOK: &str = "classic-024";
+
+    fn board(radiant: bool, hand: Vec<Value>) -> Scenario {
+        let _preview = preview_sets(&[SetName::Vainglorious]);
+        let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
+        cards.extend(hand);
+        scenario(json!({
+            "p1": { "hand": cards, "field": [{ "def": WALL, "lane": 4 }], "mana": 10, "library": filler(6) },
+            "p2": { "field": [{ "def": WALL, "lane": 2 }], "library": filler(6) },
+        }))
+    }
+
+    fn zone(player: &str, lane: i32) -> Value {
+        json!([{ "pick": "zone", "player": player, "row": "units", "lane": lane }])
+    }
+
+    fn lyra(s: &Scenario) -> CardInstance {
+        s.card(ID).clone()
+    }
 
     #[test]
-    fn r7758000_the_stub_holds_its_entry_and_runs_no_cry() {
-        let scripts = script();
-        assert!(scripts.base.cry.is_none() && scripts.radiant.cry.is_none());
-        assert_eq!(crate::card_def(ID).id, ID);
+    fn r7770009_arcane_passage_moves_her_to_any_zone() {
+        let mut s = board(false, vec![]);
+        s.play(ID, json!({ "modes": [PASSAGE], "zone": 1 }));
+        s.answer(zone("p2", 5));
+        assert_eq!(s.unit_at(P2, 5).id, lyra(&s).id);
+        assert_eq!(lyra(&s).controller, P2, "control follows the side");
+    }
+
+    #[test]
+    fn r7782011_principal_arcanum_windfury_and_freezes_its_target() {
+        let mut s = board(false, vec![]);
+        s.play(ID, json!({ "modes": [ARCANUM], "zone": 1 }));
+        assert!(s.stats(lyra(&s).id.as_str()).keywords.contains(&Keyword::Windfury));
+        s.end_turn();
+        s.end_turn();
+        let target = s.unit_at(P2, 2);
+        s.attack(lyra(&s).id.as_str(), target.id.as_str());
+        assert!(s.card(target.id.as_str()).frozen.is_some());
+    }
+
+    #[test]
+    fn r7770010_imperial_sigil_throws_at_the_chosen_lane() {
+        let mut s = board(false, vec![]);
+        s.play(ID, json!({ "modes": [SIGIL], "zone": 1 }));
+        s.answer(zone("p1", 2));
+        let sigils = s.state().players[P1].lane_sigils.clone().expect("a sigil");
+        assert_eq!(sigils[0].lane, 2);
+        s.end_turn();
+        assert_eq!(s.unit_at(P2, 2).damage, 4);
+    }
+
+    #[test]
+    fn r7770011_bright_bulwark_vanillas_the_zones_beside_her() {
+        let mut s = board(false, vec![]);
+        s.play(ID, json!({ "modes": [BULWARK], "zone": 3 }));
+        assert!(s.unit_at(P1, 4).vanilla);
+    }
+
+    #[test]
+    fn r7770011_bright_bulwark_leaves_a_dormant_card_alone() {
+        let mut s = board(false, vec![]);
+        let wall = s.unit_at(P1, 4);
+        s.state_mut().players[P1].units[3].as_mut().expect("the wall")[0].slumber =
+            Some(jackioh_engine::Slumber { turns: Some(2) });
+        s.play(ID, json!({ "modes": [BULWARK], "zone": 3 }));
+        assert!(!s.card(wall.id.as_str()).vanilla, "R1839000: no effect reaches a Dormant card");
+    }
+
+    #[test]
+    fn r7760030_books_played_make_her_mighty() {
+        let mut s = board(false, vec![json!(BOOK), json!(BOOK), json!(BOOK)]);
+        let id = lyra(&s).id;
+        assert!(!heroic_mighty(s.state(), P1, ID));
+        for _ in 0..3 {
+            let book = s.hand(P1).into_iter().find(|card| card.def_id == BOOK).expect("a Book");
+            s.play(book.id.as_str(), json!({}));
+        }
+        assert!(heroic_mighty(s.state(), P1, ID));
+        s.play(id.as_str(), json!({ "embiggen": true, "modes": [MIGHTY], "zone": 1 }));
+        s.answer(zone("p1", 5));
+        s.answer(zone("p1", 2));
+        let held = lyra(&s);
+        assert!(held.heroic.and_then(|memory| memory.options).is_some_and(|options| options.len() == 4));
+    }
+
+    #[test]
+    fn r7760030_radiant_is_mighty_after_one_book() {
+        let mut s = board(true, vec![json!(BOOK)]);
+        let book = s.hand(P1).into_iter().find(|card| card.def_id == BOOK).expect("a Book");
+        s.play(book.id.as_str(), json!({}));
+        assert!(heroic_mighty(s.state(), P1, ID));
     }
 }

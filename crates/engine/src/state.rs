@@ -925,6 +925,17 @@ pub enum ModifierKind {
         resume: Resume,
         label: String,
     },
+    /// R7782009: re-enters `resume` after its holder's crits, `answered` times on `turn` at most.
+    CritWatch {
+        resume: Resume,
+        label: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        turn: Option<i32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        answered: Option<i32>,
+    },
     // ---- Stinkyscape's War Doctrines (issue #1859) ----
     /// R1859007: "your Units have Trample": this player's Units on the field have `keyword` (§10.4) unless
     /// Vanilla, Dormant or buried (`layers::lent_by_player`). R1870004: with expiry `nextTurnOf`

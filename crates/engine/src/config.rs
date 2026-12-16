@@ -2738,6 +2738,8 @@ pub const CRAFT_ITEM_ROWS: &[CraftItemRow] = &[
     },
 ];
 
+pub const CRIT_WATCH_ANSWERS_PER_TURN: i32 = 5;
+
 #[cfg(test)]
 mod tests {
     use super::*;

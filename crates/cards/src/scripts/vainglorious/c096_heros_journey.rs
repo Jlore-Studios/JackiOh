@@ -166,7 +166,7 @@ mod tests {
         let awaited = heroic_of(&last_disciple(&s)).expect("a Heroic card");
         let other = crate::query::DISCIPLE_OF
             .iter()
-            .map(|(_, heroic)| *heroic)
+            .map(|(heroic, _)| *heroic)
             .find(|heroic| *heroic != awaited && *heroic != THE_LAST_HERO)
             .expect("another Heroic card");
         run_as(

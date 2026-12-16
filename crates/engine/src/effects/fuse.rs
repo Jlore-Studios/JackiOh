@@ -87,6 +87,28 @@ pub struct FuseCardsArgs {
     /// R5382001 (Stinkyscape #114): only this many resolved ingredients go in, drawn inside `apply`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ingredient_count: Option<i32>,
+    /// R7782005: the hand card's Temporary N.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub temporary_count: Option<i32>,
+}
+
+/// R7782005: a fused hand card gains Temporary `n` (R5238000).
+fn make_temporary(ctx: &mut EffectContext<'_>, made: Option<CardInstance>, n: Option<i32>) {
+    let (Some(made), Some(n)) = (made, n) else {
+        return;
+    };
+    if n < 1 {
+        return;
+    }
+    if let Some(card) = crate::state::find_instance_mut(ctx.sink.state, &made.id)
+        && card.zone.z() == ZoneName::Hand
+    {
+        card.granted_keywords
+            .retain(|keyword| !matches!(keyword, crate::wire::Keyword::Temporary { .. }));
+        card.granted_keywords
+            .push(crate::wire::Keyword::Temporary { n: Some(n) });
+        card.temporary = Some(n);
+    }
 }
 
 /// §6.3 Fuse per R77, wrapped. Cards (`instanceIds`, #85) go in before definitions (`defIds`, #99), each
@@ -189,7 +211,7 @@ pub fn fuse_cards(args: FuseCardsArgs) -> Effect {
 
         // #99's path: no kept instance, one fusion into a hand.
         if target_ids.is_empty() {
-            fuse(
+            let made = fuse(
                 ctx,
                 FuseArgs {
                     ingredients,
@@ -201,6 +223,7 @@ pub fn fuse_cards(args: FuseCardsArgs) -> Effect {
                     ..FuseArgs::default()
                 },
             );
+            make_temporary(ctx, made, args.temporary_count);
             return;
         }
 

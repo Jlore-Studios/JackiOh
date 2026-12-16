@@ -1023,6 +1023,9 @@ the build's reading until the designer answers; an answer that changes one is a 
    effect for a Disenchant from the leftmost slot, by any grant, and its reward's Disenchant with no effect
    (R7783005, R7783006); #201's "destroy with spells" as a Spell's damage kill, its Spell Damage kept for good
    (R7783007); #202's "you destroy" as the opponent's Units dying, by any cause (R7783008).
+   Slice VG-T's (#7782): #107's helpful Books (R7782007); #124's "next Viola" (R7782004); #178's Death reaching Malene
+   in hand or deck (R7782002); #179's Dormant for 1 turn (R7782001); #193's crit watcher capped at 5 casts a turn
+   (R7782009); #177's hand hits as a Health loss and a landing Freeze (R7782010).
 7. **v5's confirmations still open** (#7316), part 2's to settle where the list now does: #44 Catherine's Radiant 4/24, #46
    Midnight Drake's Radiant 2/8, #49 Drake Breeder's Radiant 8/8, #19's Radiant Activate ♾️, #18 Celeste's target zones,
    #25's Radiant aura, #13's Radiant stats, #9's Radiant cap, #50's four Drakes, #71 Mr. Wide's Radiant 15/33.

@@ -419,13 +419,15 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::FelinorsVsHumans, 1)
                 + shipped_count(SetName::StinkyscapePlusPlus, 1)
         }
-        // Meditative #95; Stinkyscape #150 and #151; Training Grounds #39; Felinors vs Humans #100.
+        // Meditative #95; Stinkyscape #150 and #151; Training Grounds #39; Felinors vs Humans #100;
+        // Vainglorious #193.
         Tag::CallToChaos => {
             2 + shipped_count(SetName::Meditative, 1)
                 + shipped_count(SetName::Stinkyscape, 2)
                 + shipped_count(SetName::TrainingGrounds, 1)
                 + shipped_count(SetName::StinkyscapePlus, 1)
                 + shipped_count(SetName::FelinorsVsHumans, 1)
+                + shipped_count(SetName::Vainglorious, 1)
         }
         // Not Core #84 nor Meditative #80. Meditative+ #1.
         // Stinkyscape #44, #116, #148 and #154. Training Grounds #40. Felinors vs Humans #73.
