@@ -53273,6 +53273,13 @@
     "7892": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T22:56:20Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "none of the hard lines hold: single-crate server change on the existing last_push_at column, no engine/AI/migration/cross-crate/big scope"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
