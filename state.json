@@ -61176,11 +61176,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-16T21:48:06Z",
+        "at": "2026-12-16T21:57:08Z",
         "difficulty": "medium",
         "provider": "claude-3",
-        "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #7849, a medium change"
+        "tier": "medium",
+        "why": "One function and its call site in crates/server/src/daily/notify.rs; no engine, AI, cross-crate, migration or 40-file change, so no hard line holds."
       },
       "failures": 0,
       "forced": false,
