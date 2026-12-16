@@ -1,4 +1,4 @@
-//! VG #192 Call to Chaos (Vain Edition)'s entries (§8.16 row 192, R7784002 to R7784007), rolled by Core #95's
+//! VG #192 Call to Chaos (Vain Edition)'s entries (§8.16 row 192, R7784002 to R7784008), rolled by Core #95's
 //! `call_to_chaos.rs`.
 
 use serde_json::json;
@@ -6,7 +6,8 @@ use serde_json::json;
 use crate::catalog::{def_id_by_index, roll_weighted};
 use crate::config::{
     CHAOS_VAIN_CRIT, CHAOS_VAIN_DISENCHANT_CAST_PERCENT, CHAOS_VAIN_DISENCHANT_WATCH_CAP,
-    CHAOS_VAIN_HAND_CAP, CHAOS_VAIN_LUCKY, CHAOS_VAIN_TRACE_COST, MINION_ODDS, UNIT_ZONES,
+    CHAOS_VAIN_HAND_CAP, CHAOS_VAIN_INFUSION_KEY, CHAOS_VAIN_INFUSION_LEVEL, CHAOS_VAIN_LUCKY,
+    CHAOS_VAIN_TRACE_COST, MINION_ODDS, UNIT_ZONES,
 };
 use crate::effects::delay::delayed_resume;
 use crate::effects::summon::{SummonPlacement, summon_fresh};
@@ -18,6 +19,7 @@ use crate::wire::{PlayerId, SetName, Tag};
 use crate::zones::OffFieldZone;
 
 const SET: SetName = SetName::Vainglorious;
+const CRYSTAL_INDEX: &str = "191";
 const TREANT_INDICES: [&str; 4] = ["141", "142", "143", "144"];
 const DRAKE_INDICES: [&str; 4] = ["45", "46", "47", "48"];
 const LANE_GIANT_INDICES: [&str; 2] = ["149", "189"];
@@ -37,6 +39,7 @@ pub const MIDDLE_LANE: i32 = (UNIT_ZONES + 1) / 2;
 
 fn entry_kind(name: &str) -> &'static str {
     match name {
+        "crystal" => "callToChaosVain:crystal",
         "minions" => "callToChaosVain:minions",
         "treants" => "callToChaosVain:treants",
         "drakes" => "callToChaosVain:drakes",
@@ -77,6 +80,21 @@ fn one_of(ctx: &mut EffectContext<'_>, indices: &[&str]) -> Option<String> {
 
 fn summon_def(def_id: &str, radiant: bool) -> Effect {
     crate::effects::summon(json_as(json!({ "defId": def_id, "radiant": radiant })))
+}
+
+/// 1. R7784008: VG-N's level in memory, no Cry, no Health lost.
+fn build_crystal() -> Effect {
+    entry("crystal", |_ctx| {
+        def_id_by_index(SET, CRYSTAL_INDEX)
+            .map(|def_id| {
+                crate::effects::summon(json_as(json!({
+                    "defId": def_id,
+                    "memory": { CHAOS_VAIN_INFUSION_KEY: CHAOS_VAIN_INFUSION_LEVEL }
+                })))
+            })
+            .into_iter()
+            .collect()
+    })
 }
 
 /// 2. R7784003.
@@ -240,6 +258,12 @@ fn build_disenchant() -> Effect {
 
 /// R436: each `label` printed.
 pub const CHAOS_VAIN_EFFECTS: &[ChaosEffectDef] = &[
+    ChaosEffectDef {
+        name: "crystal",
+        group: ChaosGroup::Unique,
+        label: "Summon a Vain Crystal infused with 40% of your life, without its Cry",
+        build: build_crystal,
+    },
     ChaosEffectDef {
         name: "minions",
         group: ChaosGroup::Unique,

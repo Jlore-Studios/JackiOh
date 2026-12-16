@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #192 Call to Chaos (Vain Edition) (R28, R64, R87, R423, R436, R1080, R1143, R7784002, R7784003,
-//! R7784004, R7784005, R7784007). Core #95's
+//! R7784004, R7784005, R7784007, R7784008). Core #95's
 //! subsystem (`subsystems::call_to_chaos`) with this edition's table (`CHAOS_VAIN_EFFECTS`,
 //! `subsystems/call_to_chaos_vain.rs`): the roll, the announcement both players read (R436), the chain cap
 //! counting casts of every edition (R28) and the Radiant's three in list order (R423) are shared by every
@@ -157,6 +157,16 @@ mod tests {
             assert!(card_def(&trace.def_id).tags.contains(&Tag::Trace), "{}", trace.def_id);
             assert_eq!(trace.cost_override, Some(CHAOS_VAIN_TRACE_COST));
         }
+    }
+
+    #[test]
+    fn r7784008_a_vain_crystal_at_its_40_percent_level_and_no_health_lost() {
+        let _open = preview_sets(&[SetName::Vainglorious]);
+        let health = scenario(json!({})).state().players[P1].hero.health;
+        let s = chaos("crystal", json!({}));
+        let crystal = must(units(&s).into_iter().find(|card| card.def_id == "vainglorious-191"), "the Crystal");
+        assert_eq!(crystal.memory.get(CHAOS_VAIN_INFUSION_KEY), Some(&json!(CHAOS_VAIN_INFUSION_LEVEL)));
+        assert_eq!(s.state().players[P1].hero.health, health, "without its Cry");
     }
 
     #[test]

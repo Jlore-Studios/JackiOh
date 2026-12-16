@@ -2622,6 +2622,10 @@ pub const CHAOS_VAIN_HAND_CAP: i32 = 15;
 pub const CHAOS_VAIN_CRIT: i32 = 25;
 /// R7784002: the Lucky it gains beside.
 pub const CHAOS_VAIN_LUCKY: i32 = 2;
+/// R7784008 (VG #192, entry 1): the memory key VG #191 Vain Crystal keeps its Infusion level under.
+pub const CHAOS_VAIN_INFUSION_KEY: &str = "infusion";
+/// R7784008: "40% infused", VG #191's second level (None, 40%, 80%, All).
+pub const CHAOS_VAIN_INFUSION_LEVEL: i32 = 1;
 /// R7784007 (VG #192, entry 7): "their cards always cost (0)".
 pub const CHAOS_VAIN_TRACE_COST: i32 = 0;
 /// R7784005 (VG #192, entry 9): the chance in percent each Disenchant of its holder casts a Call to Chaos.
