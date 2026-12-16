@@ -422,3 +422,90 @@ fn r7234000_the_hint_lights_for_a_lethal_beside_a_created_spice() {
     }
     assert!(lethal_hint(&state, HUMAN, None));
 }
+
+/// R2102000: the human's Main with only The Coin in hand and an empty field, the AI out of reach, so the
+/// Coin's play is the walk's one move.
+fn coin_only_board() -> GameState {
+    register_cards();
+    let state = scenario(json!({
+        "seed": "lethal-hint-coin-panic",
+        "active": HUMAN,
+        "p1": { "library": SET_A.library },
+        "p2": { "hand": [COIN_DEF_ID], "library": SET_A.library },
+    }))
+    .state()
+    .clone();
+    super::sim_panics::install_panicking_coin();
+    state
+}
+
+/// R2102000: a simulation that panics in the hint's walk leaves it dark, and the panic reaches the tally
+/// (R7672000's counting)
+#[test]
+fn r2102000_a_simulation_that_panics_keeps_the_hint_dark_and_is_counted_on_the_tally() {
+    let state = coin_only_board();
+    let moves = legal_actions(&state, HUMAN);
+    let others = [ActionBody::OfferDraw, ActionBody::EndTurn, ActionBody::Concede];
+    let plays: Vec<_> = moves.iter().filter(|action| !others.contains(action)).collect();
+    assert!(
+        matches!(plays.as_slice(), [ActionBody::Play { .. }]),
+        "the Coin's play is the only move: {moves:?}"
+    );
+    let tally = create_tally_counter();
+    assert!(!lethal_hint_counted(&state, HUMAN, None, &tally));
+    assert_eq!((tally.sim_panics(), tally.sim_errors()), (1, 1));
+    assert_eq!(
+        tally.first_sim_panic().as_deref(),
+        Some(super::sim_panics::COIN_PANIC)
+    );
+    assert!(!lethal_hint(&state, HUMAN, None));
+}
+
+const STOP_PANIC: &str = "ai-test #7737: the hint's clock panicked";
+
+/// R2102000: a panic outside the simulations, caught by the hint itself, darkens a lit hint and is counted
+#[test]
+fn r2102000_a_panic_outside_the_simulations_darkens_a_lit_hint_and_is_counted_on_the_tally() {
+    let state = board("lethal-hint", PlayerId::P2, &SET_A, false, 6);
+    assert!(lethal_hint(&state, HUMAN, None));
+    let panicking = || -> bool { panic!("{STOP_PANIC}") };
+    let tally = create_tally_counter();
+    assert!(!lethal_hint_counted(&state, HUMAN, Some(&panicking), &tally));
+    assert_eq!((tally.sim_panics(), tally.sim_errors()), (1, 1));
+    assert_eq!(tally.first_sim_panic().as_deref(), Some(STOP_PANIC));
+    assert!(!lethal_hint(&state, HUMAN, Some(&panicking)));
+}
+
+/// R2102000: on boards where nothing panics the counted hint answers as `lethal_hint` and counts nothing
+#[test]
+fn r2102000_the_counted_hint_answers_as_the_hint_and_counts_nothing_on_calm_boards() {
+    let stop = || true;
+    let lit = || board("lethal-hint", PlayerId::P2, &SET_A, false, 6);
+    let cases = [
+        ("lit", lit(), false),
+        (
+            "dark",
+            board("lethal-hint", PlayerId::P2, &SET_A, false, 20),
+            false,
+        ),
+        (
+            "off turn",
+            board("lethal-hint", PlayerId::P1, &SET_A, false, 6),
+            false,
+        ),
+        ("knives", knife_board(&[]), false),
+        ("knives and eclipse", knife_board(&[ECLIPSE]), false),
+        ("stopped", lit(), true),
+    ];
+    let mut answers = Vec::new();
+    for (case, state, stopped) in &cases {
+        let should_stop: Option<&dyn Fn() -> bool> = stopped.then_some(&stop);
+        let tally = create_tally_counter();
+        let counted = lethal_hint_counted(state, HUMAN, should_stop, &tally);
+        assert_eq!(counted, lethal_hint(state, HUMAN, should_stop), "{case}");
+        assert_eq!((tally.sim_panics(), tally.sim_errors()), (0, 0), "{case}");
+        assert_eq!(tally.first_sim_panic(), None, "{case}");
+        answers.push(counted);
+    }
+    assert!(answers.contains(&true) && answers.contains(&false), "{answers:?}");
+}
