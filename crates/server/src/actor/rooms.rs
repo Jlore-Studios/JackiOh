@@ -416,8 +416,8 @@ pub async fn open_room(app: &App, req: &Req, ttl_ms: i64) -> Result<OpenedRoom, 
         let code = mint_code();
         let room = room_row(app, &code, &profile_id, &frozen, now, expires_at);
         let mut tx = app.db.begin(None).await?;
-        // R3730006: a code a private lobby holds is its lobby's, so a room never shares it.
-        if tx.lobbies_get(&code).await?.is_some() {
+        // R3730006: a code a private lobby or a co-op room holds is taken, so a room never shares it.
+        if tx.lobbies_get(&code).await?.is_some() || tx.duos_rooms_get(&code).await?.is_some() {
             tx.commit().await?;
             continue;
         }
