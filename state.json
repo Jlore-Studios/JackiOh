@@ -54510,13 +54510,6 @@
     "7710": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49750186535",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-16T08:15:29Z",
-        "until": "2026-12-16T08:45:29Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T08:15:18Z",
         "difficulty": "medium",
@@ -54525,6 +54518,19 @@
         "why": "No rule of the hard list holds: the change is three files in crates/cards, with no engine rules, no AI, no cross-crate design, no migration and far fewer than 40 files. The one trap is that the Trickster's badge text follows type order, so the plan reorders the shared constant."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7709
+        ],
+        "building": [
+          7709
+        ],
+        "ends": "2026-12-16T10:18:24Z",
+        "paths": [
+          "crates/cards/src/query.rs"
+        ],
+        "since": "2026-12-16T08:18:24Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T08:09:50Z",
