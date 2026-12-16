@@ -50443,15 +50443,8 @@
       }
     },
     "7629": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49693113060",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-2",
-        "since": "2026-12-16T01:34:44Z",
-        "until": "2026-12-16T02:04:44Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T01:34:29Z",
         "difficulty": "medium",
@@ -50470,10 +50463,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- <!-- bot: {\"difficulty\": \"medium\", \"why\": \"UI-only rule: one workshop popover gains a retry button reusing its existing fetch, with no engine, AI, cross-crate, migration, or large change\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7629 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7629/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-2",
       "owner_since": "2026-12-16T01:27:58Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
@@ -50486,9 +50478,9 @@
       "provider": "muse-2",
       "queued_at": "2026-12-16T01:28:08Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49693113060",
+      "run_id": "pending:750a7cc3-1797385006",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T01:28:57Z",
+      "started_at": "2026-12-16T01:37:12Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -50658,9 +50650,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T01:36:34Z",
+    "at": "2026-12-16T01:37:12Z",
     "url": "",
-    "what": "review #7630 on muse-4"
+    "what": "build #7629 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-16T01:23:18Z",
