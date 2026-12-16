@@ -80453,15 +80453,6 @@
         "run_id": "49699357708",
         "taken_asks": []
       },
-      "2": {
-        "area": "client",
-        "count": 4,
-        "last_run": "2026-12-16T02:15:29Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "49699896092",
-        "taken_asks": []
-      },
       "4": {
         "area": "tests",
         "count": 4,
