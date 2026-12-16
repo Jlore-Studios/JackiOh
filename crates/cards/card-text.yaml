@@ -14530,7 +14530,7 @@ vainglorious-120: # Rivershop
   zh:
     name: "河道商店"
     base: "不可变，法术免疫，不可摧毁\n光环：市场向双方玩家出售装备和Vainglorious牌。\n光环：在每个玩家的回合开始时，其获得{credits}信用点；当一名玩家消灭一个单位时，其获得{killCredits}信用点。"
-    radiant: "不可变，法术免疫，不可摧毁\n光环：市场向你出售装备和Vainglorious牌。\n光环：在每个玩家的回合开始时，其获得{credits}信用点；当一名玩家消灭一个单位时，其获得{killCredits}信用点。\n光环：你获得的信用点增加{bonus}%。"
+    radiant: "不可变，法术免疫，不可摧毁\n光环：市场向你出售装备和Vainglorious牌。\n光环：在每个玩家的回合开始时，其获得{credits}信用点；当一名玩家消灭一个单位时，其获得{killCredits}信用点。\n光环：你获得的信用点增加{creditBonus}%。"
 vainglorious-121: # Cull
   flavour: Thin the herd, fatten the purse.
   voice:

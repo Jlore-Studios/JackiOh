@@ -1,8 +1,9 @@
-//! SPEC §8.16 VG #172 Crystal Miner (R5865100, R5865208, R1840002).
+//! SPEC §8.16 VG #172 Crystal Miner (R5865100, R5865208, R1840002, R7769004).
+//! Cry: `add_market_set` of Vainglorious for both players, for good (R7769004).
 //! Activate Attack (A9, R5865208), in place of an attack: three `gain_resources` rolls (R1840002), a full hand
 //! burning the rest (R4); the Radiant face's are Radiant.
 
-use jackioh_engine::effects::{GainResourcesArgs, gain_resources};
+use jackioh_engine::effects::{AddMarketSetArgs, GainResourcesArgs, add_market_set, gain_resources};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-172";
@@ -34,6 +35,13 @@ fn miner(radiant: bool) -> Script {
                 })]
             }),
         }],
+        cry: Some(hook(|_ctx| {
+            vec![add_market_set(AddMarketSetArgs {
+                set: SetName::Vainglorious,
+                player: None,
+                both_players: Some(true),
+            })]
+        })),
         ..Script::default()
     }
 }
@@ -49,6 +57,7 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::ID;
     use crate::testing::*;
+    use jackioh_engine::market_auras::market_sets_of;
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
@@ -76,6 +85,20 @@ mod tests {
     #[test]
     fn radiant_activate_attack_adds_3_random_radiant_resources() {
         adds_three_resources(true);
+    }
+
+    #[test]
+    fn r7769004_its_cry_adds_vainglorious_cards_to_both_players_marketplaces() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": crate::filler(3), "mana": 10 },
+                "p2": { "hand": [FILLER], "library": crate::filler(3) },
+            }));
+            s.play(ID, json!({}));
+            for seat in [P1, P2] {
+                assert_eq!(market_sets_of(s.state(), seat), vec![SetName::Vainglorious], "radiant {radiant}");
+            }
+        }
     }
 
     #[test]
