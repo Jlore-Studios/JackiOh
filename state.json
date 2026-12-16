@@ -54849,7 +54849,8 @@
     "7713": {
       "owner": "muse-1",
       "owner_since": "2026-12-16T08:34:56Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7714": {
       "owner": "muse-1",
@@ -81341,13 +81342,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-18T02:16:41Z",
-        "number": 4146,
-        "title": "Patch: each pull request plays a few dozen games in the browser's build of the engine and holds every step to the native build's replay",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-18T02:18:58Z",
         "number": 4142,
         "title": "Patch: the AI quality gate reports and ceilings the learned evaluation's unknown share",
@@ -82739,6 +82733,13 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-16T08:35:09Z",
+        "number": 7713,
+        "title": "Patch: screen the AI's crit-lethal reseed count on the improve-dev fork screen",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
