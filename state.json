@@ -58732,9 +58732,11 @@
         "by": "`muse` (medium)",
         "sha": "7ef75e8c92e9334734b6e29171bf5ff30ba272b2"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T15:16:25Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T16:09:03Z",
         "family": "muse",
@@ -58744,6 +58746,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the run's three saturating length conversions share one helper\"} -->\n- ## What changed\n- Added one private helper in [crates/run/src/lib.rs](/home/runner/work/_temp/work/item-7812/crates/run/src/lib.rs) (`fn saturating_len(len: usize) -> i32`, body exactly `i32::try_from(len).unwrap_or(i32::MAX)`) and pointed all three saturating length conversions at it: `deck_size` in [crates/run/src\u2026\n- ## How I tested it\n- - `grep -rn 'i32::MAX' crates/run/src/` shows only the helper's own body and its doc comment, so no hand-written conversion remains.\n- - `cargo test -p jackioh-run`: 295 passed, 0 failed (1 ignored, pre-existing daily marker).\n- - `cargo fmt --check`: clean.\n- - `cargo clippy -p jackioh-run --all-targets -- -D warnings`: clean.\n- ## Decisions the issue didn't settle\n- - Helper lives in `lib.rs` rather than beside `deck_size` in `fight.rs`, because two of the three sites are in `lib.rs` and `fight.rs` already reaches crate-root items via `crate::`, so no visibility widening was needed. The reverse placement would have forced `mod fight`'s contents `pub(crate)` ju\u2026\n- - Signature takes `usize` and returns `i32` rather than a generic slice/iterator form, because the three sites only share the length value, and a generic form could invite misuse at the `unwrap_or(0)` sites.\n- - No new test: the change is behaviour-neutral and private to the crate, so the existing suite (deck lengths via `fight_tests`, map dealing via `map_tests`/`map_fuzz_tests`) is the proof.\n- ## For the reviewer\n- The diff is 8 insertions and 3 deletions across two files. Worth a glance: `deck_size` keeps its `&[String] -> i32` shape, so its callers are untouched.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7812 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7812/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7812,
       "kind": "review",
       "live": "reviewing",
