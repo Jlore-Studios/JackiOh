@@ -1087,6 +1087,14 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-089",
         "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 9 times in 5 plays and 12 playable turns (Radiant 1 in 1 and 3)",
     ),
+    (
+        "vainglorious-109",
+        "unjudged: its Activate came in #7775 (2026-12-16), after the set's last sweep; the AI's deck use waits for wave 2",
+    ),
+    (
+        "vainglorious-172",
+        "unjudged: its Activate Attack came in #7775 (2026-12-16), after the set's last sweep; the AI's deck use waits for wave 2",
+    ),
 ];
 
 /// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer
