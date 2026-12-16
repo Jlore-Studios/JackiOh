@@ -53154,6 +53154,13 @@
     "7681": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T05:37:11Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "Client-only change in apps/web (i18n.ts, LanguageButton, settings row, tests): no engine, AI, migration or cross-crate contract, and about ten files, so none of the hard lines holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
