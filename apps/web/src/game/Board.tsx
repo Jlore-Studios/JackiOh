@@ -777,7 +777,7 @@ export default function Board({
 
   // §9.9, R188: a board against the practice AI, which declines every draw offer at once, draws no Offer
   // draw (`showOfferDraw`), in the bar or ⋯'s menu. It only hides the control: the action stays legal.
-  const offerDraw = showOfferDraw ? (
+  const offerDrawButton = (
     <ControlButton
       control="offer-draw"
       testId={testid.offerDraw}
@@ -787,7 +787,18 @@ export default function Board({
       animating={animating}
       onPress={() => onControl?.("offer-draw")}
     />
-  ) : null;
+  );
+  // R36: while a declined offer blocks it, the control is dark, so a tap on it fires nothing and its hover
+  // `title` is no use to a finger. The wrapper takes the tap (board.css lets it through the dead button on
+  // a touch screen) and opens the title's own words in a bubble (BadgeBubble, #6988); the button, its
+  // label, its `title` and its disabled press are as they were.
+  const offerDraw = !showOfferDraw ? null : offerDrawText.title === undefined ? (
+    offerDrawButton
+  ) : (
+    <BadgeBubble note={offerDrawText.title} className="control-tap" data-testid="offer-draw-tap">
+      {offerDrawButton}
+    </BadgeBubble>
+  );
   const concede = (
     <ControlButton
       control="concede"
