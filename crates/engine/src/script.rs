@@ -579,6 +579,10 @@ pub struct StaticFlags {
     /// MD-F12, R1281: how many times the Unit is Upgraded as it lands, read through `buffs`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stack_base_buffs: Option<i32>,
+    /// R7770001 (VG #149, #189): "End of EITHER player's turn": its End of turn also runs at the end of its
+    /// controller's opponent's turn, on the field or in the backrow (`triggers::queue_each_turn_hooks`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end_of_each_turn: Option<bool>,
     /// MD-F13, R1282: may tribute any permanent costing this or less on either side, read through `cheap`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tribute_cheap: Option<i32>,

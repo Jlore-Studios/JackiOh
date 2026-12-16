@@ -1088,6 +1088,7 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 // R4665000: never stacking on a target.
                 stacks_on_target: None,
                 stack_base_buffs: numbers(|f| f.stack_base_buffs),
+                end_of_each_turn: flags(|f| f.end_of_each_turn),
                 tribute_cheap: numbers(|f| f.tribute_cheap),
                 lane_multiplier: numbers(|f| f.lane_multiplier),
                 sweep_lane: numbers(|f| f.sweep_lane),
