@@ -52296,6 +52296,15 @@
       "failures": 0,
       "feedback_since": "2026-12-16T22:10:20Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-16T22:36:19Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-8",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -40; git diff 43e22be477df32f400f886bb62e2dcba94b1664f...HEAD -- apps/web/src/routes/stats.css; grep -n \\\"stats.css\\\\|UNMIGRATED\\\" apps/web/src/spacing.test.ts |\u2026\n- Bash: {\"command\": \"sed -n 1,37p apps/web/src/spacing.test.ts; sed -n 100,160p apps/web/src/spacing.test.ts; grep -n \\\"^--space-2\\\\|--space-2:\\\" apps/web/src/*.css | head\"}\n- Bash: {\"command\": \"sed -i 's/margin: var(--space-2, 0.5rem) 0 0;/margin: var(--space-4) 0 0;/' apps/web/src/routes/stats.css && pnpm exec vitest run --project web src/spacing.test.ts 2>&1 | tail -8\"}\n- Bash: {\"command\": \"pnpm exec vitest run --project web src/spacing.test.ts 2>&1 | head -30\"}\n- said: Needs the WASM build first.\n- Bash: {\"command\": \"sh scripts/build-wasm.sh >/tmp/wasm.log 2>&1; tail -3 /tmp/wasm.log; pnpm exec vitest run --project web src/spacing.test.ts 2>&1 | tail -8\", \"timeout\": 600000}\n- Bash: {\"command\": \"pnpm exec vitest run --project web src/routes/stats.test.tsx src/game/touchTitles.test.ts 2>&1 | tail -6; git status --short\", \"timeout\": 300000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the /stats table headers explain themselves on touch\"} --> **CI fix: `spacing.test.ts` was red because of one line in `stats.css`.** - **Cause:** the new `.stats-cards-legend` rule used `margin: var(--space-2, 0.5rem) 0 0`. The #3225 spacing test counts\u2026"
+      },
       "interruptions": 0,
       "issue": 7840,
       "kind": "revise",
