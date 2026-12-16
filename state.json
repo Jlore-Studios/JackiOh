@@ -59490,13 +59490,6 @@
     "7842": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49857859987",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-16T17:25:56Z",
-        "until": "2026-12-16T17:55:56Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T17:25:43Z",
         "difficulty": "medium",
@@ -59505,6 +59498,17 @@
         "why": "Only crates/tools/src/fuzz.rs (a test-only filter and its unit test) and one README paragraph change. No engine, AI, migration or cross-crate agreement is involved, and the change is about 2 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7693
+        ],
+        "building": [],
+        "ends": "2026-12-16T19:33:17Z",
+        "paths": [
+          "crates/tools/src/fuzz.rs"
+        ],
+        "since": "2026-12-16T17:33:17Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T17:22:48Z",
