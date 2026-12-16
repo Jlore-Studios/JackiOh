@@ -342,6 +342,7 @@ fn your_turn_trigger(text: &str) -> bool {
 /// here and `jackioh-shared`'s completeness test guards it.
 const EXPECTED_ORDER: &[&str] = &[
     "Tradable",
+    "Disenchant",
     "Flashback",
     "Temporary",
     "Cloaked",

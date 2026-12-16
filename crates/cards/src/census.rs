@@ -594,6 +594,8 @@ pub fn tag_count(tag: Tag) -> usize {
         Tag::UtilityItem => shipped_count(SetName::Vainglorious, 6),
         Tag::ConsumableItem => shipped_count(SetName::Vainglorious, 3),
         Tag::Heroic => shipped_count(SetName::Vainglorious, 4),
+        // R7760010: the tag; wave 1's part 1 (#7758) tags the Disciples and counts them here.
+        Tag::Disciple => shipped_count(SetName::Vainglorious, 0),
         // Every token of the sets that ship carries it, so its count is their tokens' sum (R1420).
         Tag::Token => CENSUS
             .iter()

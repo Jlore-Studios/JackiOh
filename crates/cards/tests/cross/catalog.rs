@@ -3746,6 +3746,7 @@ const ALLOWED_TAGS: &[&str] = &[
     "Utility-Item",
     "Consumable-Item",
     "Heroic",
+    "Disciple",
     "Token",
 ];
 
