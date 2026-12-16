@@ -83821,41 +83821,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-11-26T10:28:36Z",
-        "every": 5,
-        "findings": 0,
-        "head": "b0e1254ccac9e4c652a916b58a77ed015c9f942f",
-        "issue": 5010,
-        "merged_at": "2026-11-26T10:15:55Z",
-        "n": 595,
-        "pr": 5055,
-        "queued_at": "2026-11-26T10:15:55Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/45800339182",
-        "sha": "9a1dbb8f75b36120e052f0b4b33ef73051471f00",
-        "started_at": "2026-11-26T10:19:59Z",
-        "status": "done",
-        "title": "Patch: a greyed Marketplace Buy answers a press with the engine's reason",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-6",
           "tier": "strong"
         },
@@ -87331,7 +87296,9 @@
           "provider": "claude-1"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-16T21:11:38Z",
         "every": 5,
+        "findings": 0,
         "head": "fb61cb68edc1f89e8c812675b111f065595eebad",
         "issue": 7793,
         "merged_at": "2026-12-16T21:03:37Z",
@@ -87344,12 +87311,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:38fa5d9b-1797455231",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49905245118",
         "sha": "0495319503c34700fdb78da45f3bc2f88e400d06",
         "started_at": "2026-12-16T21:08:12Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: hold the AI's decision-path panic catches to counting what they swallow",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1095
