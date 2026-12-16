@@ -54232,7 +54232,7 @@
       "verdict_rounds": 1
     },
     "7702": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-16T07:20:47Z",
@@ -54269,10 +54269,9 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"not connected to the match|NOT_CONNECTED_ERROR\", \"path\": \"/home/runner/work/_temp/work/item-7702\", \"output_mode\": \"content\", \"glob\": \"!{target,node_modules,.git}/**\", \"head_limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7702/apps/web/src/game/net.ts\", \"offset\": 595, \"limit\": 28}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7702/apps/web/src/i18n/i18n.test.ts\", \"offset\": 470, \"limit\": 40}\n- Grep: {\"pattern\": \"unconfirmed|SOCKET_REFUSED_ERROR =|ACTION_UNCONFIRMED_ERROR =\", \"path\": \"/home/runner/work/_temp/work/item-7702/apps/web/src/i18n/zh-CN.json\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"may not have gone through|refused this match socket|not connected\", \"path\": \"/home/runner/work/_temp/work/item-7702\", \"output_mode\": \"content\", \"glob\": \"!{target,node_modules,.git}/**\", \u2026\n- Bash: {\"command\": \"ls crates/cards/patches | head; ls crates/cards/patches/pending 2>/dev/null | head; grep -n -i \\\"pending\\\\|fragment\\\" docs/issues-and-patches.md | head -20; grep -rn \\\"i18n\\\\|zh-CN\\\" app\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7702/docs/issues-and-patches.md\", \"offset\": 1646, \"limit\": 3}\n- Bash: {\"command\": \"sed -n 1015,1030p apps/web/src/game/Game.test.tsx | head -5; sed -n 1060,1080p apps/web/src/game/Game.test.tsx; sed -n 2015,2035p apps/web/src/routes/match.test.tsx\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7702/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The wording.** Match the voice of `ACTION_UNCONFIRMED_ERROR` (second person, two short sentences, \u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule 1-5 do not hold: one web constant in apps/web/src/game/net.ts and one zh-CN.json key, with no engine, AI, cross-crate or migration change and about 2 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-16T07:11:44Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -54285,9 +54284,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-16T07:07:21Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49741509239",
+      "run_id": "pending:5e307474-1797413055",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T07:11:44Z",
+      "started_at": "2026-12-16T09:24:52Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -55410,9 +55409,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T09:24:02Z",
+    "at": "2026-12-16T09:24:52Z",
     "url": "",
-    "what": "build #7700 on claude-1"
+    "what": "build #7702 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-16T09:00:55Z",
