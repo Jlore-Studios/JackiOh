@@ -60015,6 +60015,13 @@
         "sha": "f4484f72c15c523fd7a6877647eae8f536636610",
         "tiers": {}
       }
+    },
+    "7849": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-16T16:20:57Z",
+      "issue": 7826,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
