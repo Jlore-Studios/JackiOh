@@ -36,12 +36,12 @@ _spec.loader.exec_module(rust_tests)
 BUILDS = ["engine rules, cards lib", "engine", "cards, ai", "server", "server practice", "tools"]
 
 #: ci.yml's `rust (test <job>)` jobs since #6040, in order: the 26 jobs before it, each compiling its
-#: group again, ran these groups' parts; `server api` runs in two shards and `tools, wasm` in four
-#: (scripts/ci-shards.toml, #6284).
+#: group again, ran these groups' parts; `server api` runs in two shards and `tools, wasm` in three
+#: (scripts/ci-shards.toml, #6284, #7612).
 JOBS = [
     "engine rules, cards lib", "engine", "cards, ai", "server",
     "server api 1/2", "server api 2/2", "server practice", "ai slow", "tools",
-    "tools, wasm 1/4", "tools, wasm 2/4", "tools, wasm 3/4", "tools, wasm 4/4",
+    "tools, wasm 1/3", "tools, wasm 2/3", "tools, wasm 3/3",
 ]
 
 #: The `rust_<scope>` lines of scripts/ci-scope.sh, one per scope of .github/ci/rust-test.toml.
@@ -127,7 +127,7 @@ class MatrixTests(unittest.TestCase):
                 ran.setdefault(part["name"], []).append((part["shard"], part["shards"]))
         self.assertEqual(sorted(ran), sorted(PARTS))
         self.assertEqual(ran["server api"], [(k, 2) for k in range(1, 3)])
-        self.assertEqual(ran["tools, wasm"], [(k, 4) for k in range(1, 5)])
+        self.assertEqual(ran["tools, wasm"], [(k, 3) for k in range(1, 4)])
         self.assertEqual({tuple(v) for name, v in ran.items() if name not in ("server api", "tools, wasm")},
                          {((1, 1),)})
         self.assertEqual([build["artifact"] for build in out["rust_test_build"]],
@@ -404,7 +404,7 @@ class ShardTests(unittest.TestCase):
                           "daily_tests_parts", "web_unit_shards", "e2e_smoke_shards", "fuzz_slice_shards",
                           "probe_cards_shards"])
         self.assertIn("rust (build tests engine)", run.stderr)
-        self.assertIn("rust (test tools, wasm 4/4)", run.stderr)
+        self.assertIn("rust (test tools, wasm 3/3)", run.stderr)
 
     def test_the_matrix_command_reads_the_scopes_lines(self):
         # #6084: as the `changes` job calls it, with the lines its scope step wrote.
@@ -662,7 +662,7 @@ class JobsTests(unittest.TestCase):
 
     def test_a_full_pull_request_holds_every_job_and_a_docs_one_few(self):
         full = matrix.expected_jobs(self.lines(), "pull_request")
-        # bot selftest, rust-lint, the two release builds, the checks, the 6 test builds and their 13
+        # bot selftest, rust-lint, the two release builds, the checks, the 6 test builds and their 12
         # test jobs, the base build and the classifier; wasm, the client; the web's check, 6
         # units and the left-out tests' one job (#6325); 3 e2e shards and the changed component specs;
         # 2 db suites; the deploy rehearsal's 4.

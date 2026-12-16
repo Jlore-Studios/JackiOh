@@ -1110,6 +1110,7 @@ function ChoiceOption(props: { item: PickerItem; seed: string; pressed: boolean;
         {...(detail === undefined ? {} : { detail })}
         {...(item.set === undefined ? {} : { set: item.set })}
         {...(item.art === undefined ? {} : { art: item.art })}
+        eagerArt
       />
     </button>
   );

@@ -124,7 +124,7 @@ export function TradeBar({ container, view, legal, onTrade, onRefused }: TradeBa
       className={TRADE_BAR_CLASS}
       data-testid={testid.tradeBar}
       data-spot={spotTestid(focus)}
-      style={{ position: "fixed", left: `${barCenter}px`, top: `${box.top}px` }}
+      style={{ position: "fixed", left: 0, top: 0, translate: `${barCenter}px ${box.top}px` }}
     >
       <TradeButton
         offer={offer}

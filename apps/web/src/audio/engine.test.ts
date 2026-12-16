@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  AUDIO_FETCH_TIMEOUT_MS,
   CARD_EFFECT_DELAY_MS,
   EFFECT_PITCH_JITTER,
   EFFECT_SEQUENCE_GAP_MS,
@@ -268,6 +269,27 @@ describe("fetchAudioBytes", () => {
     vi.stubGlobal("fetch", vi.fn(async () => Promise.resolve(new Response(null, { status: 404 }))));
     await expect(fetchAudioBytes("/a.ogg")).rejects.toThrow("audio: GET /a.ogg answered 404");
     await expect(fetchAudioBytes("/m.ogg", "music")).rejects.toThrow("music: GET /m.ogg answered 404");
+  });
+
+  it("#7680 a fetch that never answers rejects at the timeout and aborts its signal", async () => {
+    const signals: AbortSignal[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_input: string | URL, init?: RequestInit) => {
+        if (init?.signal != null) signals.push(init.signal);
+        return new Promise<Response>(() => {});
+      }),
+    );
+    const pending = fetchAudioBytes("/a.ogg");
+    const outcome = pending.then(
+      () => "resolved",
+      (cause: unknown) => cause,
+    );
+    await vi.advanceTimersByTimeAsync(AUDIO_FETCH_TIMEOUT_MS);
+    const error = (await outcome) as Error;
+    expect(error.message).toContain("timed out");
+    expect(signals).toHaveLength(1);
+    expect(signals[0]?.aborted).toBe(true);
   });
 });
 
@@ -928,7 +950,7 @@ describe("B9 the speech fallback", () => {
     expect(lastVoice(r)).toMatchObject({ defId: "core-005", line: "cast", outcome: "speech" });
   });
 
-  it("B9 a manifest key whose fetch rejects is spoken instead, and the failed load is not fetched again", async () => {
+  it("B9 a manifest key whose fetch rejects is spoken instead, and the failed load is fetched again on the next play (B51)", async () => {
     const r = rig();
     unlocked(r);
     r.fetch.mode = "reject";
@@ -946,7 +968,7 @@ describe("B9 the speech fallback", () => {
     await settle();
     expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
     await elapse(r, 10);
-    expect(r.fetch.fetchBytes).toHaveBeenCalledTimes(1);
+    expect(r.fetch.fetchBytes).toHaveBeenCalledTimes(2);
     expect(r.speech.spoken).toHaveLength(2);
   });
 
@@ -1341,6 +1363,49 @@ describe("B50 muting stops voice at once", () => {
 });
 
 describe("B51 caches and prefetch", () => {
+  it("B51 a rejected voice fetch is not kept: the next play fetches again and voices the file", async () => {
+    const r = rig();
+    unlocked(r);
+    r.fetch.mode = "reject";
+
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+    await elapse(r, 10);
+    expect(lastVoice(r)?.outcome).toBe("speech");
+    expect(r.fetch.urls()).toEqual([url("core-004-play")]);
+
+    r.fetch.mode = "resolve";
+    r.speech.spoken.at(-1)?.onEnd();
+    await settle();
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+    await elapse(r, 10);
+
+    expect(r.fetch.urls()).toEqual([url("core-004-play"), url("core-004-play")]);
+    expect(lastVoice(r)?.outcome).toBe("file");
+
+    r.engine.preloadVoices(["core-004-play"]);
+    await settle();
+    expect(r.fetch.urls(), "the success is kept").toHaveLength(2);
+  });
+
+  it("B51 a failed prefetch is retried when the line is played, and prefetch never rejects", async () => {
+    const r = rig({ engine: { manifest: PRELOAD_MANIFEST } });
+    unlocked(r);
+    r.fetch.mode = "reject";
+
+    r.engine.preloadVoices(["core-004-play"]);
+    await elapse(r, VOICE_PREFETCH_DELAY_MS + 1_000);
+    const all = Object.keys(PRELOAD_MANIFEST.files).map((key) => url(key));
+    expect(r.fetch.urls(), "each line tried once in the pass, no retry loop").toHaveLength(all.length + 1);
+    const before = r.fetch.urls().filter((u) => u === url("core-004-play")).length;
+
+    r.fetch.mode = "resolve";
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+    await elapse(r, 10);
+
+    expect(r.fetch.urls().filter((u) => u === url("core-004-play"))).toHaveLength(before + 1);
+    expect(lastVoice(r)?.outcome).toBe("file");
+  });
+
   it("B51 at most VOICE_DECODED_MAX lines stay decoded; an evicted one decodes again from its bytes, with no second fetch", async () => {
     const r = rig({ engine: { manifest: MANY_MANIFEST } });
     const audio = unlocked(r);
@@ -1462,6 +1527,68 @@ describe("B51 caches and prefetch", () => {
     await settle();
     expect(audio.decodeCalls, "the touched key stayed decoded").toHaveLength(VOICE_DECODED_MAX + 1);
     expect(lastVoice(r)?.outcome).toBe("file");
+  });
+});
+
+describe("#7680 a stalled voice download times out instead of hanging the page", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** The default `fetchBytes` (global `fetch` through `fetchAudioBytes`), answering nothing. */
+  function hungDefaultFetch(): { fetch: ReturnType<typeof vi.fn>; signals: AbortSignal[] } {
+    const signals: AbortSignal[] = [];
+    const fetch = vi.fn((_input: string | URL, init?: RequestInit) => {
+      if (init?.signal != null) signals.push(init.signal);
+      return new Promise<Response>(() => {});
+    });
+    vi.stubGlobal("fetch", fetch);
+    return { fetch, signals };
+  }
+
+  it("a stalled line is dropped late, aborts at the timeout, and is fetched again on the next play", async () => {
+    const r = rig({ engine: { fetchBytes: undefined } });
+    unlocked(r);
+    const { fetch, signals } = hungDefaultFetch();
+
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+    await settle();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    await elapse(r, VOICE_LATE_MS + 10);
+    expect(lastVoice(r)?.outcome).toBe("late");
+
+    await elapse(r, AUDIO_FETCH_TIMEOUT_MS);
+    expect(signals[0]?.aborted).toBe(true);
+
+    // The timed-out bytes were dropped, so the next play fetches again.
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+    await settle();
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("two hung prefetches free their slots at the timeout, and every line is still tried once", async () => {
+    const r = rig({ engine: { manifest: PRELOAD_MANIFEST, fetchBytes: undefined } });
+    unlocked(r);
+    const { fetch } = hungDefaultFetch();
+
+    r.engine.preloadVoices(["core-004-play"]);
+    await settle();
+    expect(fetch).toHaveBeenCalledTimes(1);
+
+    await elapse(r, VOICE_PREFETCH_DELAY_MS);
+    expect(fetch).toHaveBeenCalledTimes(1 + VOICE_PREFETCH_CONCURRENCY);
+
+    for (let i = 0; i < 20; i += 1) {
+      await elapse(r, AUDIO_FETCH_TIMEOUT_MS);
+    }
+    const all = Object.keys(PRELOAD_MANIFEST.files).map((key) => url(key));
+    expect(fetch).toHaveBeenCalledTimes(all.length);
+    expect(new Set(fetch.mock.calls.map((call) => call[0]))).toEqual(new Set(all));
+
+    // A line the timed-out pass tried is fetched again when it is played.
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+    await settle();
+    expect(fetch.mock.calls.filter((call) => call[0] === url("core-004-play"))).toHaveLength(2);
   });
 });
 

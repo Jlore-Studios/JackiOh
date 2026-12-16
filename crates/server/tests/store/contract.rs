@@ -9526,7 +9526,8 @@ mod lobbies {
         assert!(q!(harness, lobbies_get_many(&[])).is_empty());
     }
 
-    /// R3730004: per format, unstarted and unexpired; a member's list newest first.
+    /// R3730004: per format, unstarted and unexpired; a member's list newest first; a reap returns what it
+    /// deleted (#7642).
     async fn r3730004_counts_lists_and_reaps(harness: &StoreHarness) {
         let [host, guest] = active_profiles(harness).await;
         let now = harness.now();
@@ -9553,10 +9554,14 @@ mod lobbies {
         assert_eq!(codes(q!(harness, lobbies_of_member(&host.id, now))), ["LOBBCC", "LOBBCB", "LOBBCA"]);
         assert_eq!(codes(q!(harness, lobbies_of_member(&guest.id, now))), ["LOBBCB"]);
 
-        assert_eq!(q!(harness, lobbies_reap(now)), 1);
+        let reaped = q!(harness, lobbies_reap(now));
+        assert_eq!(reaped.iter().map(|row| row.host.as_str()).collect::<Vec<_>>(), [host.id.as_str()]);
+        assert_eq!(codes(reaped), ["LOBBCD"]);
         assert_eq!(q!(harness, lobbies_get("LOBBCD")), None);
-        assert_eq!(q!(harness, lobbies_reap(now + 600_000)), 1);
+        assert_eq!(codes(q!(harness, lobbies_reap(now + 600_000))), ["LOBBCC"]);
         assert_eq!(q!(harness, lobbies_get("LOBBCC")), None);
+        assert_eq!(codes(q!(harness, lobbies_reap(now + 600_000))), Vec::<String>::new());
+        assert!(q!(harness, lobbies_get("LOBBCA")).is_some());
     }
 
     /// R3732001: unstarted, unexpired, guest seat empty, newest first; an empty set or a non-id name

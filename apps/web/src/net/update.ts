@@ -20,17 +20,35 @@ export function runningEntry(): string | null {
   return document.querySelector('script[type="module"]')?.getAttribute("src") ?? null;
 }
 
-/** Never throws. */
+/** A read that gives no answer in this long counts as a failed one. */
+export const UPDATE_FETCH_TIMEOUT_MS = 10_000;
+
+async function fetchEntry(signal: AbortSignal): Promise<string | null> {
+  const response = await fetch(VERSION_PATH, { cache: "no-store", signal });
+  if (!response.ok) return null;
+  const parsed: unknown = await response.json();
+  if (typeof parsed !== "object" || parsed === null) return null;
+  const entry = (parsed as { entry?: unknown }).entry;
+  return typeof entry === "string" && entry.length > 0 ? entry : null;
+}
+
+/** Never throws, never hangs: no answer within `UPDATE_FETCH_TIMEOUT_MS` is null, as a failure is. */
 export async function readDeployedEntry(): Promise<string | null> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // The timer is raced as well as aborting: a fetch that ignores its signal must still give up.
+  const timedOut = new Promise<null>((resolve) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      resolve(null);
+    }, UPDATE_FETCH_TIMEOUT_MS);
+  });
   try {
-    const response = await fetch(VERSION_PATH, { cache: "no-store" });
-    if (!response.ok) return null;
-    const parsed: unknown = await response.json();
-    if (typeof parsed !== "object" || parsed === null) return null;
-    const entry = (parsed as { entry?: unknown }).entry;
-    return typeof entry === "string" && entry.length > 0 ? entry : null;
+    return await Promise.race([fetchEntry(controller.signal), timedOut]);
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

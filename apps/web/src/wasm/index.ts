@@ -66,6 +66,7 @@ import type { ReplayPage } from "../wire/generated/ReplayPage.ts";
 import type { ReplayRecord } from "../wire/generated/ReplayRecord.ts";
 import type { Handicap } from "../wire/engineConfig.ts";
 import type { Decision, SearchBudget } from "../wire/ai.ts";
+import { FetchTimeoutError, fetchWithTimeout } from "../net/fetchWithTimeout.ts";
 import type { FaceAnswer } from "../wire/generated/FaceAnswer.ts";
 import type { FaceCall } from "../wire/generated/FaceCall.ts";
 import type { LogAnswer } from "../wire/generated/LogAnswer.ts";
@@ -78,8 +79,8 @@ import type { LogCall } from "../wire/generated/LogCall.ts";
  * (Vite's dev and preview servers) is given the type. A body still compressed (the request missed the Worker)
  * cannot be compiled, and says why.
  */
-async function moduleResponse(url: URL, priority: RequestPriority): Promise<Response> {
-  const fetched = await fetch(url, { priority });
+async function moduleResponse(url: URL, priority: RequestPriority, signal?: AbortSignal): Promise<Response> {
+  const fetched = await fetchWithTimeout(url, signal === undefined ? { priority } : { priority, signal }, ENGINE_DOWNLOAD_TIMEOUT_MS);
   if (!fetched.ok || fetched.body === null) {
     throw new Error(`failed to fetch the engine: ${String(fetched.status)} ${fetched.statusText} fetching '${url.href}'`);
   }
@@ -124,6 +125,14 @@ export function whenWasmLoaded(run: () => void): void {
 export const BOOT_MODULE_FETCH_PRIORITY: RequestPriority = "low";
 
 /**
+ * #7680: a module download that answers nothing in this long aborts instead of holding the boot
+ * gate on "Loading…" forever; the wait covers the compile as well as the fetch, since a body that
+ * stalls mid-download would otherwise hang `compileStreaming` after the headers. A failure is not
+ * cached, so Try again fetches anew. Follows `UPDATE_FETCH_TIMEOUT_MS`.
+ */
+export const ENGINE_DOWNLOAD_TIMEOUT_MS = 10_000;
+
+/**
  * Idempotent; a failed fetch is not cached. Only the call that starts the download sets `priority`: a later
  * call waits on that download and never fetches it twice (#4714).
  */
@@ -132,7 +141,18 @@ export function loadWasm(priority: RequestPriority = "auto"): Promise<void> {
   if (loading === null) {
     // Vite emits the literal `new URL(…, import.meta.url)` as an asset, in the page and the worker alike:
     // the .br, and no .wasm (#3183).
-    loading = compileFrom(moduleResponse(new URL("./pkg/jackioh_wasm_bg.wasm.br", import.meta.url), priority))
+    const url = new URL("./pkg/jackioh_wasm_bg.wasm.br", import.meta.url);
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // The whole download through the compile shares one wait: aborting here cancels the body the
+    // compile is reading, so a mid-body stall settles it (its own fetch wait covers headers alone).
+    const timedOut = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        reject(new FetchTimeoutError(url.href, ENGINE_DOWNLOAD_TIMEOUT_MS));
+      }, ENGINE_DOWNLOAD_TIMEOUT_MS);
+    });
+    loading = Promise.race([compileFrom(moduleResponse(url, priority, controller.signal)), timedOut])
       .then(async (module) => {
         await initWasm({ module_or_path: module });
         compiled = module;
@@ -141,6 +161,9 @@ export function loadWasm(priority: RequestPriority = "auto"): Promise<void> {
       .catch((cause: unknown) => {
         loading = null;
         throw cause;
+      })
+      .finally(() => {
+        clearTimeout(timer);
       });
   }
   return loading;

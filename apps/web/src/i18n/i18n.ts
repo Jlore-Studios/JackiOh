@@ -133,9 +133,63 @@ function fill(text: string, params: Params): string {
   return text.replace(TOKEN, (token, name: string) => (Object.hasOwn(params, name) ? String(params[name]) : token));
 }
 
+/**
+ * One `Intl` object per locale (and options shape), kept for the life of the page (#7653): building one
+ * is the slow part of formatting, and a stats page prints thousands of values through a handful of shapes.
+ * The few shapes the client passes bound the key space, so nothing is evicted. A host that swaps the
+ * `Intl` constructor (a test's recording subclass) gets a fresh cache, as `mediaQuery.ts` does for `matchMedia`.
+ */
+class FormatterCache<T extends object> {
+  private readonly kept = new Map<string, T>();
+  private keptFrom: unknown = null;
+
+  private readonly host: () => unknown;
+
+  constructor(host: () => unknown) {
+    this.host = host;
+  }
+
+  /** The object kept under `key`, else the one `build` makes; a null `key` (an options value of no plain shape) builds fresh each time. */
+  get(key: string | null, build: () => T): T {
+    if (key === null) return build();
+    const host = this.host();
+    if (this.keptFrom !== host) {
+      this.kept.clear();
+      this.keptFrom = host;
+    }
+    const known = this.kept.get(key);
+    if (known !== undefined) return known;
+    const made = build();
+    this.kept.set(key, made);
+    return made;
+  }
+}
+
+const pluralRules = new FormatterCache<Intl.PluralRules>(() => Intl.PluralRules);
+const numberFormats = new FormatterCache<Intl.NumberFormat>(() => Intl.NumberFormat);
+const dayFormats = new FormatterCache<Intl.DateTimeFormat>(() => Intl.DateTimeFormat);
+
+/** The locale and options as one key, entries sorted so `{a, b}` and `{b, a}` share an object; null when a value is not a plain string, number, boolean or null. */
+function formatKey(locale: string | undefined, options: object | undefined): string | null {
+  const entries: [string, unknown][] = [];
+  for (const [name, value] of Object.entries(options ?? {})) {
+    if (value === undefined) continue;
+    if (value !== null && typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") return null;
+    entries.push([name, value]);
+  }
+  entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return JSON.stringify([locale ?? null, entries]);
+}
+
+function numberFormat(options: Intl.NumberFormatOptions | undefined): Intl.NumberFormat {
+  const tag = formatTag();
+  return numberFormats.get(formatKey(tag, options), () => new Intl.NumberFormat(tag, options));
+}
+
 export function words(entry: Entry, locale: Locale, params: Params | undefined): string {
   if (typeof entry === "string") return entry;
-  return entry[new Intl.PluralRules(locale).select(Number(params?.["count"]))] ?? entry.other;
+  const rules = pluralRules.get(locale, () => new Intl.PluralRules(locale));
+  return entry[rules.select(Number(params?.["count"]))] ?? entry.other;
 }
 
 /** When a `{name}` key matches a complete English sentence, each value is looked up in turn, as the engine nests its sentences; a value is shorter than its sentence, so the lookup ends. */
@@ -339,11 +393,13 @@ function formatTag(): string | undefined {
 }
 
 export function formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
-  return new Intl.NumberFormat(formatTag(), options).format(value);
+  return numberFormat(options).format(value);
 }
 
+const SECONDS_OPTIONS: Intl.NumberFormatOptions = { style: "unit", unit: "second", unitDisplay: "narrow", useGrouping: false };
+
 export function formatSeconds(seconds: number): string {
-  return new Intl.NumberFormat(formatTag(), { style: "unit", unit: "second", unitDisplay: "narrow", useGrouping: false }).format(seconds);
+  return numberFormat(SECONDS_OPTIONS).format(seconds);
 }
 
 /** A moment (epoch ms, or a Date) as the reader's date and time. */
@@ -355,7 +411,9 @@ export function formatDay(iso: string): string {
   const spec: LocaleSpec = LOCALES[state.locale];
   const at = new Date(`${iso}T00:00:00Z`);
   if (spec.day === undefined || Number.isNaN(at.getTime())) return iso;
-  return new Intl.DateTimeFormat(state.locale, { ...spec.day, timeZone: "UTC" }).format(at);
+  const options: Intl.DateTimeFormatOptions = { ...spec.day, timeZone: "UTC" };
+  const { locale } = state;
+  return dayFormats.get(formatKey(locale, options), () => new Intl.DateTimeFormat(locale, options)).format(at);
 }
 
 /** Test-only: how many entries the translation memo currently holds (#7641). */

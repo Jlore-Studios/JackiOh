@@ -10,6 +10,7 @@ import type { ReactElement, ReactNode } from "react";
 import type { SetName, Tag } from "@jackioh/shared";
 import type { CatalogSnapshot } from "@jackioh/validator";
 
+import { TryAgainButton } from "../../auth/AccountError.tsx";
 import { CardDetail } from "../../cards/inspect/CardDetail.tsx";
 import { t } from "../../i18n/i18n.ts";
 import FilterBar from "./FilterBar.tsx";
@@ -92,9 +93,12 @@ export default function CardBrowser(props: CardBrowserProps): ReactElement {
           {winRates.status === "failed" ? (
             <>
               {" "}
-              <button type="button" className="link-button" data-testid={DB_WINRATE_RETRY} onClick={winRates.retry}>
-                {t("Retry")}
-              </button>
+              <TryAgainButton
+                retryAfterMs={winRates.retryAfterMs}
+                onRetry={winRates.retry}
+                testId={DB_WINRATE_RETRY}
+                className="link-button"
+              />
             </>
           ) : null}
         </div>
