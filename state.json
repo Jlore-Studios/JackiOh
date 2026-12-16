@@ -57355,7 +57355,8 @@
     "7792": {
       "owner": "muse-3",
       "owner_since": "2026-12-16T13:33:03Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7793": {
       "owner": "muse-3",
@@ -83852,13 +83853,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T01:24:37Z",
-        "number": 4538,
-        "title": "Patch: the fuzz monitor fails a game that offers a Spell or Field Spell an Evasive target, and a test offers every Spell and Field Spell at one",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T01:24:44Z",
         "number": 4537,
         "title": "Patch: changing an audit filter cannot mix in an older page from the previous filter",
@@ -85248,6 +85242,13 @@
         "at": "2026-12-16T13:33:18Z",
         "number": 7791,
         "title": "Patch: re-baseline the gather sample-size paragraph on today's catalog and measurement",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T13:33:27Z",
+        "number": 7792,
+        "title": "Patch: a skill screen with zero total misses reads inconclusive instead of a verdict",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
