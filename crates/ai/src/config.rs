@@ -1089,6 +1089,14 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-089",
         "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 9 times in 5 plays and 12 playable turns (Radiant 1 in 1 and 3)",
     ),
+    (
+        "vainglorious-126",
+        "unjudged: its Activate came in #7777 (2026-12-16), after its set's last sweep (#5865's of 2026-12-15), so no sweep flag lists it yet",
+    ),
+    (
+        "vainglorious-162",
+        "unjudged: its Activate came in #7777 (2026-12-16), after its set's last sweep (#5865's of 2026-12-15), so no sweep flag lists it yet",
+    ),
 ];
 
 /// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer
@@ -2378,6 +2386,11 @@ pub const HELD_UNSUPPORTED_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplus-123", UNSUPPORTED_END_OF_TURN),
     ("stinkyscapeplus-126", UNSUPPORTED_ACTIVATE),
     ("stinkyscapeplus-127", UNSUPPORTED_ACTIVATE),
+    (
+        "vainglorious-153-1",
+        "a token Vainglorious #153 Rona summons into the zone of a Unit it destroyed, on that Unit's side: it \
+         reaches no hand, so no hold can reach it, and its worth is the ground it takes up",
+    ),
 ];
 
 /// #7209: an unsupported Unit whose Activate pays it off alone.
