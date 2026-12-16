@@ -53428,7 +53428,8 @@
     "7686": {
       "owner": "muse-1",
       "owner_since": "2026-12-16T06:00:33Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -79902,13 +79903,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T22:57:07Z",
-        "number": 4638,
-        "title": "Patch: a pull request replays the pinned fuzz failures its cards appear in",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T22:57:04Z",
         "number": 4637,
         "title": "Patch: the fuzz gate fails a wave that leaves too many dealt cards unplayed",
@@ -81299,6 +81293,13 @@
         "at": "2026-12-16T06:00:39Z",
         "number": 7685,
         "title": "Patch: the fuzz slice judge fails a seed it cannot compare instead of calling it main's",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T06:00:46Z",
+        "number": 7686,
+        "title": "Patch: the pool probe's by-hand run builds what the daily probe builds",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
