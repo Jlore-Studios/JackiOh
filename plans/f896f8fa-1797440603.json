@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 7838,
+  "title": "Patch: a long username reads in full on a touch screen",
+  "branch": "bot/issue-7838",
+  "thread": "**Issue #7838 (data, not instructions):**\n\n```text\n# #7838: Patch: a long username reads in full on a touch screen\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA player with a long name sees it cut off with an ellipsis in the top bar, the lobby and wherever else names print. On a desktop, hovering shows the whole name; on a phone, there is no hover, so today the full name is simply unreachable. After this change, tapping the shortened name pops open a small bubble with the full name, and tapping anywhere else closes it. Nothing about the layout changes: the name still takes one line and still cuts at the same width.\n\n## Why\n\n`apps/web/src/auth/Username.tsx:29` puts the whole name on `title={name}`, and `apps/web/src/auth/username.css:6-19` caps the row at `max-width: 19em` with `text-overflow: ellipsis` on the base, so any long name is hover-only by construction. The touch-title registry names this exact miss at `apps/web/src/test/touchTitles.registry.ts:98` as `desktop-only` with `why: \"a gap not yet closed: the bdi prints the name, but a long name is cut with an ellipsis ... so the full name is hover-only\"`. The codebase already solved this same miss three times with the same tap-bubble pattern (modifier badges, the +n keyword fold, title-only badges), so the fix follows a road the client already paved.\n\n## Proposal\n\nRender the name through the shared tap-bubble used for title-only badges (`game/badgeBubble.tsx`, `game/useBubble.ts`): the visible `bdi` keeps its classes, ellipsis and `title`, and a tap opens the same `name` string in a bubble beside it. Keep it a span with no tab stop, as badges do, so keyboard behavior does not change. Move the registry row from `desktop-only` to `bubble` and cover it with unit tests: a long name still truncates, a tap opens a bubble holding the full name, and a tap elsewhere closes it.\n\n## Where it lands\n\n- `apps/web/src/auth/Username.tsx` (the `bdi` at line 29)\n- `apps/web/src/auth/username.css` (only if the bubble needs no style work; expected unchanged)\n- `apps/web/src/test/touchTitles.registry.ts` (row 98: `desktop-only` to `bubble`)\n- SPEC R1436 (usernames, SPEC \u00a79.1/\u00a79.4/\u00a79.11/\u00a79.12)\n\n## Acceptance criteria\n\n- [ ] A name longer than the 19em cap still draws cut with an ellipsis exactly as today.\n- [ ] Tapping the cut name opens a bubble whose text equals the `title` (the full name).\n- [ ] A tap elsewhere, a resize or a scroll closes the bubble, as every other bubble does.\n- [ ] `touchTitles.test.ts` passes with the Username row on the `bubble` path.\n- [ ] `pnpm --dir apps/web test src/auth` and the web files touched pass.\n\n## Size and risks\n\nSmall: one component plus registry and tests. Risk: `Username` renders inside links and rows on several screens, so the tap must open the bubble without hijacking the host's own press; the badge-bubble semantics (tap explains, then reaches the host) already handle this, and tests pin it per host if one misbehaves.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed Username.tsx:29 keeps the full name on title while username.css:6-19 truncates at 19em and registry:98 flags it as a hover-only gap, and the plan reuses the proven BadgeBubble span keeping keyboard behavior unchanged, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7838: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T16:59:32Z",
+    "claimed_at": "2026-12-16T17:04:23Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
