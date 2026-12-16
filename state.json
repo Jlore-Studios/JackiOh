@@ -81046,15 +81046,6 @@
     "requested": false,
     "run_id": null,
     "running": {
-      "2": {
-        "area": "server",
-        "count": 4,
-        "last_run": "2026-12-16T03:14:25Z",
-        "provider": "muse-4",
-        "rejudge": [],
-        "run_id": "49708310867",
-        "taken_asks": []
-      },
       "3": {
         "area": "ui",
         "count": 4,
