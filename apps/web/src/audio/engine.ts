@@ -7,6 +7,7 @@
 // repeat does nothing, a later one fades the prior effect. Through a board's scope (R5633000) both are the board's.
 
 import {
+  AUDIO_FETCH_TIMEOUT_MS,
   CARD_EFFECT_DELAY_MS,
   EFFECT_PITCH_JITTER,
   EFFECT_SEQUENCE_GAP_MS,
@@ -44,6 +45,7 @@ import {
 import { buildMix, mixLevels, type Mix } from "./mix.ts";
 import { readAudioSettings, subscribeAudioSettings } from "./settings.ts";
 import { loadSfx, onSfxLoaded, sfxNow, type SfxRecipes } from "./sfxLoader.ts";
+import { FetchTimeoutError, fetchWithTimeout } from "../net/fetchWithTimeout.ts";
 import type {
   AudioEngine,
   AudioScope,
@@ -159,11 +161,35 @@ function defaultContextFactory(): (() => AudioContext) | null {
   return () => new Ctor();
 }
 
-/** A sound file's bytes; a refusal throws naming `what` ("audio" or "music"). */
-export async function fetchAudioBytes(url: string, what: string = "audio"): Promise<ArrayBuffer> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${what}: GET ${url} answered ${response.status}`);
-  return response.arrayBuffer();
+/**
+ * A sound file's bytes; a refusal throws naming `what` ("audio" or "music"). #7680: one wait covers
+ * headers and body together (`fetch` settles on headers, so timing only it still hangs on a
+ * mid-body stall): a download that answers nothing in `timeoutMs` aborts and rejects, and the
+ * callers' `catch` drops it, so the next play or prefetch fetches again and the prefetch slot frees.
+ */
+export async function fetchAudioBytes(
+  url: string,
+  what: string = "audio",
+  timeoutMs: number = AUDIO_FETCH_TIMEOUT_MS,
+): Promise<ArrayBuffer> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timedOut = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new FetchTimeoutError(url, timeoutMs));
+    }, timeoutMs);
+  });
+  try {
+    const response = await Promise.race([
+      fetchWithTimeout(url, { signal: controller.signal }, timeoutMs),
+      timedOut,
+    ]);
+    if (!response.ok) throw new Error(`${what}: GET ${url} answered ${response.status}`);
+    return await Promise.race([response.arrayBuffer(), timedOut]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function defaultNow(): number {
