@@ -56278,6 +56278,13 @@
     "7737": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T11:07:57Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rule 2 (The AI): the change edits crates/ai/src/lethal.rs, the lethal-hint simulation path. It is meant to leave answers unchanged, but it reworks how the search entry point catches panics and forwards counters, and when torn I rate hard."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
