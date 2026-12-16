@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 7720,
+  "title": "Patch: deck edits during a rate-limit wait ride the wait instead of firing a refused pass",
+  "branch": "bot/issue-7720",
+  "thread": "**Issue #7720 (data, not instructions):**\n\n```text\n# #7720: Patch: deck edits during a rate-limit wait ride the wait instead of firing a refused pass\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the deck workshop is told to wait out a rate limit, it shows a countdown and keeps your edits safe. But if you keep editing while that countdown runs, each edit fires off a save right away that the server is guaranteed to refuse, then starts the wait over. After this change, edits made during the wait simply join the save that is already scheduled, so nothing is sent that is known to fail and the countdown is not needlessly re-armed.\n\n## Why\n\n`apps/web/src/game/deckbuilder/sync.ts` documents the current behaviour openly: `scheduleRetry` (lines 629-643) arms the next pass after a failure, and its own comment (lines 630-633) admits an edit during the wait still goes through `schedule` (lines 620-627) to `flush` (lines 847-868) at once, `flush` never checks whether a retry wait is armed, and the server 429s that send again while `halt` (lines 691-699) re-arms the wait. The client already knows the request is doomed: it keeps the rate limit's stated wait as `retryAt` (lines 56-59, 602) and shows it. The constants make the churn concrete (`apps/web/src/wire/serverConfig.ts` lines 27-28: an 800 ms debounce against a 5 s retry base), so steady editing during a long wait burns a refused request roughly every second instead of sending one pass when the wait lifts. Nothing about this is load-bearing: the pass that rides the wait carries the same items, and the reconnect (`online` listener) and page-close (`pagehide` keepalive) flushes stay immediate.\n\n## Proposal\n\nIn `schedule()`, when a retry wait is already armed (`retry !== null`), skip the debounce-and-flush and let the armed retry carry the dirty items; keep the immediate flush when no wait is armed, and keep the `online`, visibility and `pagehide` flushes exactly as they are. Add unit tests in the deckbuilder sync suite pinning: an edit during an armed rate-limit wait sends nothing until the wait fires and the wait's pass carries the edit; an edit with no wait armed still flushes after the debounce; going back online still flushes at once.\n\n## Where it lands\n\n- `apps/web/src/game/deckbuilder/sync.ts` (`schedule`, `flush`, `scheduleRetry` region, lines 620-643 and 847-868)\n- its unit tests (the deckbuilder sync suite)\n- SPEC \u00a79.4 needs no change: the wire and the retry contract are untouched, only when the client sends during a stated wait\n\n## Acceptance criteria\n\n- [ ] With a rate-limit wait armed, consecutive edits send no request until the wait fires, and the fired pass carries every edit made meanwhile\n- [ ] With no wait armed, an edit still autosaves after the debounce as today\n- [ ] Coming back online and closing the page still flush immediately (keepalive preserved)\n- [ ] The deckbuilder sync suite passes, including the new cases\n- [ ] `cargo fmt --check` and the web unit tests for the touched files pass\n\n## Size and risks\n\nSmall: one guard plus a few tests. Risk is delaying a save that should go now, guarded by the acceptance criteria above (no wait armed means no change) and by keeping the `online`/`pagehide` paths untouched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed at sync.ts:620-643 with the pinning test at sync.test.ts:1015, and no open issue, PR, ruling, or decision covers it; plan must update that test to the new wait-riding pass, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7720: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T09:11:00Z",
+    "claimed_at": "2026-12-16T09:13:00Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
