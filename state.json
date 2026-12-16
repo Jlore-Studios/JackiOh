@@ -56982,6 +56982,13 @@
     "7750": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T12:42:14Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No hard-rule line holds: one test-tooling table plus its comment and one test pin, not engine rules, AI, cross-crate design, a migration, or ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
