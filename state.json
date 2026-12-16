@@ -51816,15 +51816,8 @@
       "taken_asks": []
     },
     "7654": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49711785514",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-16T03:49:45Z",
-        "until": "2026-12-16T04:19:45Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T03:49:36Z",
         "difficulty": "medium",
@@ -51843,10 +51836,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7654/apps/web/src/net/update.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7654/apps/web/src/net/update.test.ts\"}\n- Bash: {\"command\": \"ls spec/rulings | grep -E 'R46' ; ls spec/pending | head; sed -n 165,195p apps/web/src/net/api.ts; grep -rn \\\"R4605\\\" --include=* -l . 2>/dev/null | grep -v node_modules | head\"}\n- Bash: {\"command\": \"cat spec/rulings/R4605000.md; ls spec/pending | tail -5; cat spec/pending/7404.md | head -20; grep -n \\\"checkForUpdate\\\" -B3 -A3 apps/web/src/main.tsx | head -30; grep -n \\\"setTimeout\\\\|\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7654/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Timeout lives in `readDeployedEntry`, not `checkForUpdate`.** `main.tsx` also calls `readDeployedE\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of rules 1-5 holds: a client-only change in apps/web/src/net/update.ts, its test and one ruling note, about 3 files, with no engine, AI, cross-crate or migration work.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-16T03:39:08Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -51859,9 +51851,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-16T03:37:24Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49711785514",
+      "run_id": "pending:c27412df-1797393075",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T03:39:08Z",
+      "started_at": "2026-12-16T03:51:45Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -51994,9 +51986,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T03:46:40Z",
+    "at": "2026-12-16T03:51:45Z",
     "url": "",
-    "what": "suggestions (tests) on muse-1"
+    "what": "build #7654 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-16T03:31:41Z",
