@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 7629,
+  "title": "Patch: the deck history panel's failed versions read offers Try again",
+  "branch": "bot/issue-7629",
+  "thread": "**Issue #7629 (data, not instructions):**\n\n```text\n# #7629: Patch: the deck history panel's failed versions read offers Try again\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the deck workshop's history popover cannot load a deck's kept versions (offline, a failed read), it says so and stops. The only way to ask again today is to close the popover and reopen it. After this change the failed panel keeps its message and gains a Try again button that reloads the list in place, like the card pool's win-rate notice already does.\n\n## Why\n\n- `apps/web/src/game/deckbuilder/DeckHistory.tsx:170-184`: the `loading` state renders a status line and the `failed` state renders only `{t(listing.message)}` with no button. The fetch in the same file re-runs only when `store`, `deckId` or `open` change (line 125), so a failed read retries only via close and reopen.\n- The failure source is a real read: `apps/web/src/game/deckbuilder/sync.ts:975-988` (`deckVersions` catches and returns `{ok: false, message}`), including an offline message, so a retry can succeed without any other change.\n- The workshop already sets this standard next door: `apps/web/src/game/deckbuilder/CardBrowser.tsx:92-99` renders a Retry button beside a failed win-rate read, and `DeckWorkshop.tsx:203` documents the patch-notes read as loading-or-failed-with-retry. The versions panel is the one workshop read left without one (the import panels' failures are input validation whose retry is resubmitting, and restore failures retry via the row's own Restore press).\n- This matches ruling R7364000 (a failed read names what didn't load and offers Try again) and the area's simplicity bar: one press instead of close-plus-reopen.\n\n## Proposal\n\n- Extract the versions fetch in `DeckHistory.tsx` so both the open effect and a Try again button run it (set `listing` back to `{kind: 'loading'}` first, ignore a stale answer if the deck changed mid-flight, as the existing effect does).\n- Render a `Try again` button in the `failed` branch that runs it; keep the message text exactly as today.\n- Add a web test: a failing versions read shows the message with Try again; pressing it refetches and renders the versions.\n\n## Where it lands\n\n- `apps/web/src/game/deckbuilder/DeckHistory.tsx` (panel states and refetch)\n- `apps/web/src/game/deckbuilder/history.test.ts` (or the panel's nearest test file) for the new test\n- No engine, spec, or ruling change: the message strings and the store stay as they are.\n\n## Acceptance criteria\n\n- [ ] Opening Deck history with the versions read failing shows the failure message and a Try again button.\n- [ ] Pressing Try again re-issues the versions read without closing the popover and shows the list when it answers.\n- [ ] Pressing Try again on a still-failing read keeps the failure message and the button.\n- [ ] `pnpm --dir apps/web test` passes for the touched test files.\n\n## Size and risks\n\nSmall: one popover, one button, one test. Risk is minimal: web-only, no rule or engine behavior changes, and the retry reuses the exact fetch the open effect already runs.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: the failed branch renders only the message with no button (DeckHistory.tsx:175-179) and the read re-runs only via close/reopen (DeckHistory.tsx:115-125), while the win-rate notice next door already offers Retry (CardBrowser.tsx:92-99), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7629: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T01:28:08Z",
+    "claimed_at": "2026-12-16T01:28:57Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7629 needs a plan",
+    "#7622 is held for `claude-7` until 19:30 (5-hour usage is 53%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
