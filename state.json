@@ -52823,13 +52823,6 @@
     "7672": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49722738360",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-12-16T05:15:25Z",
-        "until": "2026-12-16T05:45:25Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T05:15:15Z",
         "difficulty": "hard",
@@ -52838,6 +52831,30 @@
         "why": "Rule 2, the AI: it threads panic counters through crates/ai/src/ one-ply probes (simulate.rs, skill.rs, baselines.rs) and play_match's records and rows"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7636,
+          7599,
+          7600,
+          7635,
+          7643,
+          7646
+        ],
+        "building": [
+          7599,
+          7600,
+          7635,
+          7643,
+          7646
+        ],
+        "ends": "2026-12-16T07:17:29Z",
+        "paths": [
+          "crates/tools/README.md",
+          "crates/ai/README.md",
+          "docs/v0.3.0/SURFACE.md"
+        ],
+        "since": "2026-12-16T05:17:29Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T05:08:57Z",
