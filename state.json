@@ -61196,15 +61196,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "7882": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49910163605",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-16T21:36:11Z",
-        "until": "2026-12-16T22:06:11Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T21:35:56Z",
         "difficulty": "medium",
@@ -61223,10 +61216,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7882/apps/web/src/game/Clock.tsx\", \"limit\": 480}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7882/apps/web/src/hidden-tab-ticks.test.ts\"}\n- Bash: {\"command\": \"cd apps/web/src; sed -n 1,80p game/clockUrgency.ts; grep -n \\\"export function useTurnClockAlarm\\\" -A60 audio/*.ts | head -120; ls game | grep -i clock; grep -rn \\\"remaining-ms\\\\|data-rem\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7882/apps/web/src; cat audio/clockAlarm.ts | head -120; cat game/clockConstants.ts | head -40; grep -n \\\"advanceTimers\\\\|useFakeTimers\\\\|TICK\\\\|200\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7882/apps/web/src/game; grep -n \\\"Timers\\\\|setInterval\\\\|monotonic\\\" Clock.test.tsx Clock.spark.test.tsx | head -50; grep -rn \\\"advanceTimers\\\" --inc\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7882/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **One file of code, `apps/web/src/game/Clock.tsx`.** Replace `TICK_MS` with two named constants (rul\u2026\n- said: Rated medium: the change is confined to the web client (`Clock.tsx` and its constants and helper). It touches no engine rules, AI, migration or cross-crate contract, and it is well under 40 files. <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No line of the rule holds: the change is a few lines in app\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-16T21:32:49Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -61239,9 +61231,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-16T21:28:11Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49910163605",
+      "run_id": "pending:4a96eb14-1797457210",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T21:32:49Z",
+      "started_at": "2026-12-16T21:41:26Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -61272,9 +61264,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T21:34:05Z",
+    "at": "2026-12-16T21:41:26Z",
     "url": "",
-    "what": "plan #7883 on claude-7"
+    "what": "build #7882 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-16T21:01:43Z",
