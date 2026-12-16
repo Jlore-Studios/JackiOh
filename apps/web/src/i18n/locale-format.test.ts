@@ -22,6 +22,11 @@
 // #7181 and #7189 add the rest: the daily lines, the pack and shop counts, the deck filter, the run bar, the map labels, the
 // patch notes' counts, the token and tutorial lines, the friend badges and the stats panels, and every singular branch:
 // a `=== 1` test that picks a `t()` English holding a Latin digit (`SINGULAR`) is raw in any source.
+//
+// #7804 holds the four ticking seconds readouts (the question-sequence countdown, the match clock, the series picker's
+// clock and the board's turn-mechanism clock) to one writing: a `t()` English there takes `{seconds}` with no unit of
+// its own after it, and the `seconds` parameter is `formatSeconds(…)`, so a second reads the same on every clock. It is
+// scoped to those four files: the one-shot waits (a resend, a retry) elsewhere keep their `{seconds} s`.
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -313,6 +318,26 @@ function rawSingulars(text: string): string[] {
   return [...code(text).matchAll(SINGULAR)].map(([hit]) => hit.replace(/\s+/gu, " "));
 }
 
+/** The files that print a ticking whole-seconds readout (#7804). */
+const TICKING_SECONDS_FILES = ["game/Prompt.tsx", "game/Clock.tsx", "routes/SeriesPicker.tsx", "game/Board.tsx"] as const;
+
+/** A `t()` English that writes its own unit after `{seconds}`: " s", "s", " sec", " seconds" or "秒". */
+const SECONDS_SUFFIX = /\bt\(\s*"(?:[^"\\]|\\.)*\{seconds\}\s*(?:s|sec|secs|seconds?|秒)(?![\p{L}\d])/gu;
+
+/** Every hand-rolled seconds readout in `text`, the source of the file at `path`, when that file is a ticking one. */
+function handRolledSeconds(path: string, text: string): string[] {
+  const posix = path.replace(/\\/gu, "/");
+  if (!TICKING_SECONDS_FILES.some((file) => posix.endsWith(`/${file}`))) return [];
+  const body = code(text);
+  const found = [...body.matchAll(SECONDS_SUFFIX)].map(([hit]) => hit.replace(/\s+/gu, " "));
+  for (const [call, , params] of body.matchAll(T_CALL)) {
+    for (const [key, value] of entries(params ?? "")) {
+      if (key === "seconds" && !/^formatSeconds\(/u.test(value)) found.push(call.replace(/\s+/gu, " "));
+    }
+  }
+  return found;
+}
+
 /** Raw numbers the scan excuses, each with its reason. Empty: a new one is fixed, not listed. */
 const EXCEPTIONS: ReadonlyArray<{ file: string; reason: string }> = [];
 
@@ -564,6 +589,21 @@ describe("#6812 player-visible clocks and bracketed counts read in the reader's 
     expect(rawFixed("/x/together/FriendMenu.tsx", 'aria-label={t("{count} unread", { count: unread })}>\n  {unread}\n</span>')).toHaveLength(2);
     expect(rawFixed("/x/together/FriendsButton.tsx", '<span aria-hidden="true">\n  {count}\n</span>')).toHaveLength(1);
     expect(rawFixed("/x/together/FriendsButton.tsx", '<span aria-hidden="true">\n  {formatNumber(count)}\n</span>')).toEqual([]);
+  });
+
+  it("#7804 no ticking seconds readout writes its own unit or fills {seconds} outside formatSeconds", () => {
+    const offenders = sources().flatMap((path) => handRolledSeconds(path, readFileSync(path, "utf8")).map((hit) => `${relative(SRC, path)}: ${hit}`));
+    expect(offenders, "print the seconds through formatSeconds (i18n/i18n.ts), which writes the unit").toEqual([]);
+  });
+
+  it("#7804 the ticking-seconds scan flags a hand-rolled unit and passes the shared formatter", () => {
+    const prompt = "/x/game/Prompt.tsx";
+    expect(handRolledSeconds(prompt, 't("Time left: {seconds} s", { seconds: formatNumber(left) })')).toHaveLength(2);
+    expect(handRolledSeconds(prompt, 't("Time left: {seconds}s", { seconds: formatSeconds(left) })')).toHaveLength(1);
+    expect(handRolledSeconds(prompt, 't("Time left: {seconds}", { seconds: String(left) })')).toHaveLength(1);
+    expect(handRolledSeconds(prompt, 't("Time left: {seconds}", { seconds: formatSeconds(left) })')).toEqual([]);
+    expect(handRolledSeconds("/x/game/Board.tsx", 't("{seconds} s", { seconds: formatNumber(n) })')).toHaveLength(2);
+    expect(handRolledSeconds("/x/routes/login.tsx", 't("Try again in {seconds} s", { seconds: formatNumber(n) })')).toEqual([]);
   });
 
   it("#6812 the exceptions list stays empty", () => {
