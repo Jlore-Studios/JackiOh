@@ -349,7 +349,7 @@ the card sets):
 | 188 | `vainglorious-188` | Ghostwing | Unit | 2 | Epic | — |  |
 | 189 | `vainglorious-189` | Blackclaw | Unit | 4 | Epic | — |  |
 | 190 | `vainglorious-190` | Deal with the Devil | Spell | 0 | Mythic | Quickdraw |  |
-| 191 | `vainglorious-191` | Vain Crystal | Unit | 4 | Legendary | Losecon |  |
+| 191 | `vainglorious-191` | Vain Crystal | Unit | 4 | Legendary | — |  |
 | 191.1 | `vainglorious-191-1` | Rupture Cascade | Spell | 2 | Legendary | — | yes |
 | 191.2 | `vainglorious-191-2` | Halcyon Missiles | Spell | 2 | Legendary | — | yes |
 | 192 | `vainglorious-192` | Call to Chaos (Vain Edition) | Spell | 4 | Legendary | — |  |
@@ -687,7 +687,7 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 188 | Ghostwing. Played only into lane 2 or 4 (E24). Death: the Unit credited with destroying it (`kill_credit`) becomes Radiant. |
 | 189 | Blackclaw. Tribute 3; played only into lane 3 (E24). "Damage dealt also burns": each hit it deals Burns its target by that amount too (E30). Attacks down its lane at each end of turn (E23). |
 | 190 | Deal with the Devil. A **Spell** (VG1) with Cast on Discard (E2) and "End of turn: Discard this" (a hand trigger, E14). Its four options: one at random ("{Random outcome}"). Metal Flesh: its controller's hero Health is set to 1 and gains Armor 15 (Radiant 30). Midas's Touch: its controller's Units become Radiant and gain Fragile (Radiant: every card of theirs becomes Radiant). Crowdsourced Help: S #147.2 Wardrum Blob summoned, whose each helpful act after the first has a 20% chance (Radiant 10%) more each time to be a harmful one. Payday Loan: max mana set to 8 (Radiant 10), then one less at the end of each of their turns (E15). |
-| 191 | Vain Crystal. Can't attack. Cry: its controller chooses an Infusion: none, 40%, 80% or all of their hero's current Health lost (rounded down; "all" is Losecon: it loses them the game), and the Crystal takes that level's stats, Armor and keywords. Activate: casts #191.1 or #191.2 (the none level), both (40% and 80%), or both with Activate 2 (all). |
+| 191 | Vain Crystal. Its Losecon tag comes with its win animation (R7053000), slice VG-N's. Can't attack. Cry: its controller chooses an Infusion: none, 40%, 80% or all of their hero's current Health lost (rounded down; "all" is Losecon: it loses them the game), and the Crystal takes that level's stats, Armor and keywords. Activate: casts #191.1 or #191.2 (the none level), both (40% and 80%), or both with Activate 2 (all). |
 | 191.1, 191.2 | Rupture Cascade and Halcyon Missiles, **ours** until the designer writes them (VG4): 2 damage to every enemy Unit (Radiant 4); 1 damage to a random enemy 3 times (Radiant 6). |
 | 192 | Call to Chaos (Vain Edition). Its Call to Chaos tag comes with its table (R5698000: every tagged card names a Call to Chaos table in the engine), which slice VG-V writes; the foundation leaves it off. One of its ten at random (Radiant: three different ones). 1: #191 summoned at the 40% level with no Cry and no health lost. 4: the hand size 15 (`set_hand_cap`), then #45 to #48. 6: #149 or #189 into lane 3, the card there exiled first. 7: Traces whose cards always cost (0). 8: #192.1 or #192.2. 9: grants Disenchant, and each later Disenchant of its caster's casts a random Call to Chaos 25% of the time. 10: a random Call to Chaos card of any set, cast. |
 | 192.1, 192.2 | Vain Golem: after each attack, its Death summons one Minion more and it gains Lucky +1. Glory Golem: whenever it attacks, a random backrow Item summoned (Radiant: Radiant). |
@@ -975,7 +975,8 @@ the build's reading until the designer answers; an answer that changes one is a 
    owner confirms the grant, or the build drops it to the game alone.
 3. **Types the type line contradicts** (VG1): #131 Brazen Billy, #185 Armory and #215.6 Hrimthurr Units; #190 Deal with the
    Devil a Spell; #192.1 and #192.2 tokens.
-4. **Tags the rules refuse**: #150 Munion Seed's Fruit (no Field Spell is a Fruit, R1837000) and #151.1 Goo Puddle's Flexible (a Unit's keyword, R3828000) are left off. #192's and #193's Call to Chaos tag waits for their tables (VG2).
+4. **Tags the rules refuse**: #150 Munion Seed's Fruit (no Field Spell is a Fruit, R1837000) and #151.1 Goo Puddle's Flexible (a Unit's keyword, R3828000) are left off. #192's and #193's Call to Chaos tag waits for their tables (VG2), and #191's Losecon for its win animation
+   (R7053000: a Losecon card has a win piece in `apps/web/src/fx/wins/`), which slice VG-N adds with the tag.
 5. **Numbers the list leaves out or repeats**: #150 Munion Seed's stats (1/1, Radiant 2/2) and its Radiant face (the same
    text as its base); #107 Professor's Pet's rarity (Epic) and its Radiant text; #105 High Rolling Initiate's Radiant
    "spell damage +3" (read Lucky +3); #147 Treant Summoning's Radiant "for your opponent" (read for its caster); #174 Two
