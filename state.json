@@ -61148,6 +61148,13 @@
         "sha": "84b484804733e7f0f4de2e40338fab0cebd1a74f",
         "tiers": {}
       }
+    },
+    "7879": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-16T20:18:01Z",
+      "issue": 7827,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
