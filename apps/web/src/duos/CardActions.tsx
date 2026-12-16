@@ -1,6 +1,6 @@
 // The card bar and ping markers (#936 B62, B64), over whichever board the Duos board shows. The pass and
 // Trade (`TradeControl.tsx`, R1838000) controls are live exactly when `legal` lists that card's `pass` (B19)
-// or `trade` (rule 7), else greyed. The bar stays DUOS_HOVER_GRACE_MS after the pointer leaves its card, so
+// or `trade` (rule 7), else greyed. The bar stays CARD_BAR_HOVER_GRACE_MS after the pointer leaves its card, so
 // the pointer can reach it. Nothing here is inside Game.tsx: bar and markers lie over the box of the element
 // it draws for the spot (`spots.ts`), re-measured every frame while any is up, since cards move as the
 // board animates (`game/cardBar.ts`, shared with the Trade control's bar).
@@ -12,9 +12,8 @@ import type { PlayerView } from "@jackioh/shared";
 import type { DuosSeat } from "../wire/generated/DuosSeat.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PING_KINDS, type PingKind, type PingTarget } from "../net/duos.ts";
-import { useBarCenter, useBoxes, useCardBarFocus } from "../game/cardBar.ts";
+import { CARD_BAR_HOVER_GRACE_MS, useBarCenter, useBoxes, useCardBarFocus } from "../game/cardBar.ts";
 import { TradeButton, offersTrade, type TradeOffer } from "../game/TradeControl.tsx";
-import { DUOS_HOVER_GRACE_MS } from "./config.ts";
 import { PING_GLYPH, PING_LABEL } from "./pings.ts";
 import { seatLabel } from "./seats.ts";
 import { spotTestid, targetOfSpot, type BoardSpot } from "./spots.ts";
@@ -62,7 +61,7 @@ export function CardActions({
   markers,
 }: CardActionsProps): ReactElement {
   useLocale();
-  const { focus, close } = useCardBarFocus(container, BAR_CLASS, DUOS_HOVER_GRACE_MS);
+  const { focus, close } = useCardBarFocus(container, BAR_CLASS, CARD_BAR_HOVER_GRACE_MS);
 
   const shownFocus = enabled ? focus : null;
   const idsKey = useMemo(() => {
