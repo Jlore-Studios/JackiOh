@@ -49422,6 +49422,22 @@
       "asks": [],
       "died": 1,
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7583,
+          7584
+        ],
+        "building": [
+          7583,
+          7584
+        ],
+        "ends": "2026-12-16T03:01:11Z",
+        "paths": [
+          "crates/engine/src/testkit/invariants.rs",
+          "crates/engine/src/play_steps.rs"
+        ],
+        "since": "2026-12-16T01:01:11Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-15T23:41:56Z",
