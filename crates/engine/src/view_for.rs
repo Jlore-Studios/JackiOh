@@ -1250,7 +1250,11 @@ fn modifier_label(state: &GameState, player: PlayerId, modifier: &PlayerModifier
             _ => "Your hero is immune to damage until your next turn".to_string(),
         },
         // R4591004: Impenetrable's immunity badge.
-        ModifierKind::UnitsImmune => "Your Units are immune to damage until your next turn".to_string(),
+        // R7774001: VG #108 War Treads' lasts this turn.
+        ModifierKind::UnitsImmune => match modifier.expiry {
+            ModifierExpiry::ThisTurn { .. } => "Your Units are immune to damage this turn".to_string(),
+            _ => "Your Units are immune to damage until your next turn".to_string(),
+        },
         // R4353020: S+ #79's, for the rest of the game.
         ModifierKind::FatigueImmune => "You are immune to fatigue damage".to_string(),
         // R5700060: FvH #100's, read from the affected side.
@@ -1444,11 +1448,15 @@ fn revealed_hand_view(
     {
         return None;
     }
+    // R7774010: and the cards the viewer's face-down Scouts call the opponent's optimal plays.
+    let scouted = crate::subsystems::pareto::scouted_ids(state, viewer);
     let shown: Vec<RevealedHandCard> = state.players[player]
         .hand
         .iter()
         .enumerate()
-        .filter(|(_, card)| crate::revealed_hand::hand_card_revealed_to(state, card, viewer))
+        .filter(|(_, card)| {
+            crate::revealed_hand::hand_card_revealed_to(state, card, viewer) || scouted.contains(&card.id)
+        })
         .map(|(index, card)| RevealedHandCard {
             index: i32::try_from(index).unwrap_or(i32::MAX),
             card: hand_card_view(state, judging, card, viewer),

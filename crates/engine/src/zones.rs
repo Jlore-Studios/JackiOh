@@ -935,6 +935,12 @@ pub fn fresh_face_down_id(state: &mut GameState, instance: &mut CardInstance) ->
     // R419: C+ #35's history names the card by its new id.
     rename_in_board_history(state, &former, &instance.id);
     crate::generators::rename_generator(state, &former, &instance.id);
+    // R7774010: the Pareto judgement of its play follows it, so a Scout reads the card it judged.
+    if let Some(judgement) = state.play_judgement.as_mut()
+        && judgement.instance_id == former
+    {
+        judgement.instance_id = instance.id.clone();
+    }
     former
 }
 

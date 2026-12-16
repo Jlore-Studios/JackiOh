@@ -5118,5 +5118,8 @@
   "Add a Radiant Mimicked Shadowreaper to your hand.": "将一张光辉仿造暗影收割者置入你的手牌。",
   "Add a Radiant Mimicked The Hollow to your hand.": "将一张光辉仿造空洞置入你的手牌。",
   "Add a Radiant Mimicked Bloodreaver to your hand.": "将一张光辉仿造血掠者置入你的手牌。",
-  "Give a Unit “End of turn: Double this one's Attack and Health”.": "使一个单位获得“回合结束时：使此单位的攻击力和生命值翻倍。”"
+  "Give a Unit “End of turn: Double this one's Attack and Health”.": "使一个单位获得“回合结束时：使此单位的攻击力和生命值翻倍。”",
+  "Contraption: Discover a Trap": "奇巧装置：发现一张陷阱牌",
+  "Contraption: fuse it with a Scout Mine or a Scout Trap": "奇巧装置：将其与一个侦察地雷或一个侦察陷阱融合",
+  "Your Units are immune to damage this turn": "本回合，你的单位免疫伤害"
 }

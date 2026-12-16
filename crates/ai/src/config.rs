@@ -632,6 +632,10 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
 const VG_B_ACTIVATE: &str = "a one-step Activate (a Freeze, a keyword, a cast or a Discover) the walk reaches \
      unlisted: vainglorious_b.rs's Boots, Flask and Battery scenes (R5865662); the sweep is the release's";
 
+/// #7774 (slice VG-L): its Activate came after its set's last sweep, so no sweep has flagged it.
+const VG_L_ACTIVATE: &str = "unjudged: its Activate came in #7774 (2026-12-16), after its set's last sweep \
+     (#5865's of 2026-12-15), so no sweep flag lists it yet";
+
 /// Test-pinned: sorted by id, each reason given, no listed card, an Activate on each face; and every
 /// catalog card with an Activate on each face is listed or here.
 pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
@@ -1087,6 +1091,13 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-089",
         "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 9 times in 5 plays and 12 playable turns (Radiant 1 in 1 and 3)",
     ),
+    ("vainglorious-108", VG_L_ACTIVATE),
+    ("vainglorious-116", VG_L_ACTIVATE),
+    ("vainglorious-117", VG_L_ACTIVATE),
+    ("vainglorious-134", VG_L_ACTIVATE),
+    ("vainglorious-135", VG_L_ACTIVATE),
+    ("vainglorious-152", VG_L_ACTIVATE),
+    ("vainglorious-216", VG_L_ACTIVATE),
 ];
 
 /// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer
