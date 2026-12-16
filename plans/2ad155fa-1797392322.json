@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 7654,
+  "title": "Patch: the deployed-build check gives up after a few seconds instead of hanging",
+  "branch": "bot/issue-7654",
+  "thread": "**Issue #7654 (data, not instructions):**\n\n```text\n# #7654: Patch: the deployed-build check gives up after a few seconds instead of hanging\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nA tab left open across a deploy still notices the new build when it wakes, and the next menu move loads it. When the version check itself hangs on a bad network, the tab now treats it as no answer and tries again later instead of staying stale.\n\n## Why\n`apps/web/src/net/update.ts:24-35` fetches `/version.json` with no timeout or abort, and `checkForUpdate` (`:43-47`) sets `lastCheckMs` before awaiting it, so a hanging fetch blocks update detection until it resolves. The wake wiring (`apps/web/src/main.tsx:833-835`) fires `void checkForUpdate()` on every wake with no handling. The client's own request layer already times out this way (`apps/web/src/net/api.ts:176-181` races `fetch` against a timer with `API_REQUEST_TIMEOUT_SECONDS`). No open issue covers the update fetch.\n\n## Proposal\nRace `readDeployedEntry` against an `AbortController` timeout of about 10 seconds and return null on timeout or abort, the same outcome the existing tests hold for failed and non-ok answers (`apps/web/src/net/update.test.ts`). Add a test with a never-resolving `fetch` and fake timers proving `checkForUpdate` returns false and a later check retries.\n\n## Where it lands\n- `apps/web/src/net/update.ts` (`readDeployedEntry`, `checkForUpdate`)\n- `apps/web/src/net/update.test.ts`\n- SPEC R4605000\n\n## Acceptance criteria\n- [ ] A hanging `/version.json` fetch resolves to no update within the timeout instead of pending forever\n- [ ] Failed, non-ok and malformed answers still set nothing waiting, as the current tests hold\n- [ ] A later wake past `UPDATE_CHECK_MIN_MS` retries after a timeout\n- [ ] Menu moves still full-load only when `updateWaiting()` is true over no board\n\n## Size and risks\nSmall. Risk is a too-short timeout hiding real updates on slow networks; mitigate with a generous timeout (around 10s): a timeout only delays the notice, never blocks navigation.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed update.ts fetches /version.json with no timeout (:24-35) and stamps lastCheckMs before awaiting (:46) while api.ts races fetches against a timer (:176-181), so a ~10s abort returning null like today's failures is a safe small fix, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7654: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#7654: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T03:37:24Z",
+    "claimed_at": "2026-12-16T03:39:08Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
