@@ -18,7 +18,7 @@ import {
   type WaitingIssue,
   type WaitingList,
 } from "../src/types.ts";
-import { UPSTREAM_TIMEOUT_MS } from "./headers.ts";
+import { fetchUpstream } from "./headers.ts";
 
 export const PIPELINE_CACHE_TTL_SECONDS = 600;
 
@@ -150,12 +150,7 @@ function githubHeaders(token: string): Record<string, string> {
 }
 
 async function github(path: string, token: string): Promise<unknown> {
-  let answer: Response;
-  try {
-    answer = await fetch(`${GITHUB_API}${path}`, { headers: githubHeaders(token), signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
-  } catch {
-    throw new Unreadable(`GitHub could not be reached for ${path}`);
-  }
+  const answer = await fetchUpstream(`${GITHUB_API}${path}`, { headers: githubHeaders(token) }, () => new Unreadable(`GitHub could not be reached for ${path}`));
   if (!answer.ok) throw new Unreadable(`GitHub answered ${String(answer.status)} for ${path}`);
   try {
     return (await answer.json()) as unknown;
@@ -166,15 +161,7 @@ async function github(path: string, token: string): Promise<unknown> {
 
 async function dataFile(path: string, token: string | undefined): Promise<string | null> {
   const url = `${GITHUB_RAW}/${GITHUB_REPOSITORY}/${DATA_BRANCH}/${path}`;
-  let answer: Response;
-  try {
-    answer = await fetch(url, {
-      headers: token === undefined ? {} : { authorization: `Bearer ${token}` },
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-    });
-  } catch {
-    throw new Unreadable(`the data branch could not be reached for ${path}`);
-  }
+  const answer = await fetchUpstream(url, { headers: token === undefined ? {} : { authorization: `Bearer ${token}` } }, () => new Unreadable(`the data branch could not be reached for ${path}`));
   if (answer.status === 404) return null;
   if (!answer.ok) throw new Unreadable(`the data branch answered ${String(answer.status)} for ${path}`);
   return answer.text();
