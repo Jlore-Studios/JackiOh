@@ -9,6 +9,7 @@ import type { ManaView } from "./ManaView";
 import type { ModifierView } from "./ModifierView";
 import type { PlayerId } from "./PlayerId";
 import type { RevealedHandCard } from "./RevealedHandCard";
+import type { Row } from "./Row";
 import type { RowFlags } from "./RowFlags";
 import type { SecretView } from "./SecretView";
 import type { SetName } from "./SetName";
@@ -108,4 +109,8 @@ deckSets?: Array<SetName>,
 /**
  * R1847000: this seat's starscape map, public; absent until the player first travels (D14).
  */
-starscape?: StarscapeView, };
+starscape?: StarscapeView, 
+/**
+ * R7770008: the rows of this side a tripwire is stretched across, public; absent with none.
+ */
+tripwires?: Array<Row>, };

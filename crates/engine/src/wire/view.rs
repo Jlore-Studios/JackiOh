@@ -1293,6 +1293,10 @@ pub struct SideView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub starscape: Option<StarscapeView>,
+    /// R7770008: the rows of this side a tripwire is stretched across, public; absent with none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub tripwires: Option<Vec<Row>>,
 }
 
 /// The `forYou: true` member of `PendingView`: the prompt this viewer must answer.

@@ -181,3 +181,19 @@ describe("#6896 a key on a unit's +n fold is the fold's, not the zone's", () => 
     expect(onClick).not.toHaveBeenCalled();
   });
 });
+
+describe("R7770008 a tripwire across a row is drawn on each of its zones", () => {
+  it("R7770008 a wired row's zones carry the tripwire, and the other row's do not", () => {
+    const view = baseView({ opponent: emptySide("p2", { hand: { count: 4 }, tripwires: ["units"] }) });
+    render(
+      <CatalogContext.Provider value={lookup}>
+        <Zone view={view} side="opponent" row="units" lane={3} />
+        <Zone view={view} side="opponent" row="backrow" lane={3} />
+      </CatalogContext.Provider>,
+    );
+    const wired = screen.getByTestId(testid.zone("opponent", "units", 3));
+    expect(wired.getAttribute("data-tripwire")).toBe("true");
+    expect(wired.querySelector(".tripwire")).not.toBeNull();
+    expect(screen.getByTestId(testid.zone("opponent", "backrow", 3)).getAttribute("data-tripwire")).toBeNull();
+  });
+});

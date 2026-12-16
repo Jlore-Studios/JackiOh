@@ -1,7 +1,8 @@
 //! Lanes and stacks, Vainglorious wave 1's engine F (issue #7770), on `vg-lanes-` fixtures: "Attack down this
 //! lane" and "End of EITHER player's turn" (R7770000, R7770001); stack bases in the backrow, the damage one
 //! deals and the Burn one gives a Unit on it that is attacked (R7770002 to R7770004); lane-bound plays and
-//! the summon of many cards where each fits (R7770005, R7770006).
+//! the summon of many cards where each fits (R7770005, R7770006); the linked pair (R7770007); tripwires
+//! (R7770008).
 
 use jackioh_engine::effects;
 use jackioh_engine::effects::{AttackDownLaneArgs, LaneTarget, TargetSpec, lane_target};
@@ -25,6 +26,8 @@ const GROUND: &str = "vg-lanes-ground";
 /// A Unit played only into lane 2 or 4 (VG #188's shape), and one only into lane 3 (VG #189's).
 const SIDE_LANES: &str = "vg-lanes-side-lanes";
 const MID_LANE: &str = "vg-lanes-mid-lane";
+/// A 20/30 that kills any fixture Unit it attacks.
+const BRUTE: &str = "vg-lanes-brute";
 const PUDDLE_BURN: i32 = 3;
 const GROUND_DAMAGE: i32 = 3;
 
@@ -104,6 +107,7 @@ fn register() {
         unit(7770907, GROUND, 0, 5, json!([{ "kind": "Can't attack" }])),
         unit(7770908, SIDE_LANES, WALL_ATTACK, WALL_HEALTH, json!([])),
         unit(7770909, MID_LANE, WALL_ATTACK, WALL_HEALTH, json!([])),
+        unit(7770910, BRUTE, 20, 30, json!([])),
     ] {
         catalog.insert(card.id.clone(), card);
     }
@@ -513,5 +517,125 @@ mod r7770006_summoned_where_each_fits {
             .count();
         assert_eq!(mids, 0);
         assert_eq!(s.unit(P1, 1).map(|card| card.def_id).as_deref(), Some(WALL));
+    }
+}
+
+mod r7770007_a_linked_pair {
+    use super::*;
+
+    fn link(s: &mut Scenario, a: &CardInstance, b: &CardInstance) {
+        let target = |card: &CardInstance| {
+            effects::LinkedCard::Target(TargetSpec::Instance {
+                instance_id: card.id.clone(),
+            })
+        };
+        run_effect(
+            s.state_mut(),
+            effects::link_deaths(effects::LinkDeathsArgs {
+                a: target(a),
+                b: target(b),
+            }),
+            P1,
+        );
+    }
+
+    #[test]
+    fn r7770007_when_one_dies_the_other_is_destroyed() {
+        let mut s = stack_board(
+            "r7770007-pair",
+            &[],
+            &[(WALL, "units", 1), (WALL, "units", 2), (WALL, "units", 3)],
+            &[(BRUTE, "units", 1)],
+        );
+        let (a, b, c) = (s.unit_at(P1, 1), s.unit_at(P1, 2), s.unit_at(P1, 3));
+        link(&mut s, &a, &b);
+        s.end_turn();
+        let brute = s.unit_at(P2, 1);
+        s.attack(brute.id.as_str(), a.id.as_str());
+        s.expect_in_zone(a.id.as_str(), "graveyard");
+        s.expect_in_zone(b.id.as_str(), "graveyard");
+        s.expect_in_zone(c.id.as_str(), "field");
+    }
+
+    #[test]
+    fn r7770007_an_unlinked_neighbour_stays() {
+        let mut s = stack_board(
+            "r7770007-unlinked",
+            &[],
+            &[(WALL, "units", 1), (WALL, "units", 2)],
+            &[(BRUTE, "units", 1)],
+        );
+        let (a, b) = (s.unit_at(P1, 1), s.unit_at(P1, 2));
+        s.end_turn();
+        let brute = s.unit_at(P2, 1);
+        s.attack(brute.id.as_str(), a.id.as_str());
+        s.expect_in_zone(a.id.as_str(), "graveyard");
+        s.expect_in_zone(b.id.as_str(), "field");
+    }
+}
+
+mod r7770008_tripwires {
+    use super::*;
+
+    /// P1 has stretched a tripwire across `rows` of P2's side; it is P2's turn, holding a Unit and a Field
+    /// Spell.
+    fn wired(seed: &str, rows: Vec<Row>) -> Scenario {
+        register();
+        let library = json!([WALL, WALL, WALL, WALL, WALL, WALL]);
+        let mut s = scenario(json!({
+            "seed": seed,
+            "active": "p2",
+            "p1": { "field": [{ "def": WALL, "lane": 1, "position": "ATK" }], "hand": [WALL], "library": library.clone() },
+            "p2": { "field": [{ "def": WALL, "lane": 1, "position": "ATK" }], "hand": [WALL, FIELD_SPELL], "library": library },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        run_effect(
+            s.state_mut(),
+            effects::stretch_tripwire(effects::StretchTripwireArgs { rows, player: None }),
+            P1,
+        );
+        s
+    }
+
+    fn locked(s: &Scenario, player: PlayerId, row: Row, lane: i32) -> bool {
+        jackioh_engine::zones::is_locked(s.state(), jackioh_engine::zones::ZoneSlot { player, row, lane })
+    }
+
+    #[test]
+    fn r7770008_a_card_played_along_the_wire_locks_its_zone() {
+        let mut s = wired("r7770008-units", vec![Row::Units]);
+        assert_eq!(s.view(P1).opponent.tripwires, Some(vec![Row::Units]), "public");
+        let wall = s
+            .hand(P2)
+            .into_iter()
+            .find(|card| card.def_id == WALL)
+            .map(|card| card.id);
+        let wall = must(wall, "P2's Unit");
+        s.play(wall.as_str(), json!({ "zone": 3 }));
+        s.expect_in_zone(wall.as_str(), "field");
+        assert!(locked(&s, P2, Row::Units, 3));
+        assert!(!locked(&s, P2, Row::Units, 2));
+        let spell = must(s.hand(P2).first().map(|card| card.id.clone()), "P2's Field Spell");
+        s.play(spell.as_str(), json!({ "zone": 3 }));
+        assert!(!locked(&s, P2, Row::Backrow, 3), "the backrow is not wired");
+    }
+
+    #[test]
+    fn r7770008_both_rows_and_only_the_wired_side() {
+        let mut s = wired("r7770008-both", vec![Row::Units, Row::Backrow]);
+        let spell = s
+            .hand(P2)
+            .into_iter()
+            .find(|card| card.def_id == FIELD_SPELL)
+            .map(|card| card.id);
+        let spell = must(spell, "P2's Field Spell");
+        s.play(spell.as_str(), json!({ "zone": 2 }));
+        assert!(locked(&s, P2, Row::Backrow, 2));
+        s.end_turn();
+        let wall = must(s.hand(P1).first().map(|card| card.id.clone()), "P1's Unit");
+        s.play(wall.as_str(), json!({ "zone": 2 }));
+        assert!(!locked(&s, P1, Row::Units, 2), "P1's own side has no wire");
     }
 }
