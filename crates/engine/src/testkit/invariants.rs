@@ -4951,8 +4951,9 @@ impl InvariantMonitor {
     }
 
     /// R1869002: a credited attacker still on the field with each exertion half spent was readied by nothing:
-    /// its credit goes (only a reset proves `mayAttackAgain` ran, a forced attack's kill too, R7167000). Settled
-    /// once nothing is owed, as a paused `afterAttack` runs later (R113).
+    /// its credit goes (only a reset proves `mayAttackAgain` ran, a forced attack's kill too, R7167000), as
+    /// does one spent past the attacks declared since the credit (R7619007). Settled once nothing is owed, as
+    /// a paused `afterAttack` runs later (R113).
     fn settle_kill_credits(&mut self, state: &GameState) {
         if state.pending.is_some() || !state.work.is_empty() {
             return;
@@ -4966,9 +4967,25 @@ impl InvariantMonitor {
                 .last_switch
                 .get(&id)
                 .is_some_and(|mark| mark.turn == credit.turn && mark.stint == credit.stint);
+            // R7619007: attacks declared after the credit (a forced run's, Wild System's) spend the fresh
+            // exertion again. Spent no more than those, and less than every attack of the turn would leave
+            // unrefreshed (a forced attack spends none past the allowance, R7167000), it was readied.
+            let declared = self
+                .last_attack
+                .get(&id)
+                .filter(|mark| mark.turn == credit.turn && mark.stint == credit.stint)
+                .map_or(0, |mark| mark.count);
+            let since_credit = (declared - credit.at.unwrap_or(0)).max(0);
             let refreshed = find_instance(state, &id).is_some_and(|card| {
+                let per_turn = crate::combat::attacks_per_turn(state, card);
+                let spent = card
+                    .exertion
+                    .attacks
+                    .unwrap_or(if card.exertion.attacked { 1 } else { 0 });
                 card.zone.z() == ZoneName::Field
-                    && ((attack_was_spent && !card.exertion.attacked)
+                    && ((attack_was_spent
+                        && (!card.exertion.attacked
+                            || (spent <= since_credit.min(per_turn) && spent < declared.min(per_turn))))
                         || (switch_was_spent && !card.exertion.switched))
             });
             if refreshed {

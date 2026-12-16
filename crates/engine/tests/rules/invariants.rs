@@ -497,6 +497,56 @@ fn r7167000_i2_forced_attacks_past_the_allowance_leave_a_later_windfurys_attack(
     assert!(found[0].starts_with("I2 extra attack"), "{}", found[0]);
 }
 
+/// Fuzz seed 19828 (#7619): a Windfury Frenzy unit's first forced attack kills and refreshes it, its second
+/// spends the fresh exertion again, and the attack it then declares is its second of two, not a third.
+#[test]
+fn r7619007_i2_a_forced_kills_refresh_spent_again_by_a_later_forced_attack_still_counts() {
+    for (seed, refreshed, extra) in [
+        ("i2-refresh-respent", true, false),
+        ("i2-no-refresh", false, true),
+    ] {
+        let (mut state, attacker_id, defender_id) = exertion_state(seed, "fx-1");
+        let other = put_at(&mut state, "fx-21", unit_slot(P2, 2)).id;
+        live_mut(&mut state, attacker_id.as_str())
+            .granted_keywords
+            .extend([Keyword::Windfury, Keyword::Frenzy]);
+        let mut monitor = create_invariant_monitor(&state);
+        let _ = monitor.before(&state, P1, &ActionBody::EndTurn);
+        // The field after the run: one attack spent past Frenzy's refresh, else both of Windfury's.
+        let exertion = &mut live_mut(&mut state, attacker_id.as_str()).exertion;
+        exertion.attacked = true;
+        exertion.attacks = if refreshed { None } else { Some(2) };
+        let found = monitor.after(
+            &[
+                forced_attack(&attacker_id, &defender_id),
+                destroyed_by(&defender_id, &attacker_id),
+                forced_attack(&attacker_id, &other),
+            ],
+            &state,
+        );
+        assert_eq!(invariant("I2", found), Vec::<String>::new());
+
+        let attack = ActionBody::Attack {
+            attacker_id: attacker_id.clone(),
+            target_id: other.clone(),
+        };
+        let _ = monitor.before(&state, P1, &attack);
+        let found = invariant(
+            "I2",
+            monitor.after(
+                &[GameEvent::AttackDeclared {
+                    attacker_id: attacker_id.clone(),
+                    target_id: other,
+                    forced: false,
+                    instead_of: None,
+                }],
+                &state,
+            ),
+        );
+        assert_eq!(found.len(), usize::from(extra), "{seed}: {found:?}");
+    }
+}
+
 #[test]
 fn r7167000_i12_a_forced_kill_that_refreshes_nothing_does_not_forget_a_spent_switch() {
     let (mut state, attacker_id, defender_id) = exertion_state("i12-forced-no-refresh", "fx-1");
