@@ -2486,6 +2486,10 @@ pub const BETTER_RARITY_ORDER: [Rarity; 5] = [
     Rarity::Mythic,
 ];
 
+/// R7768003 (VG E17, #217 KY's Archive): "changed frequently", the shipped versions that changed a card's text
+/// or numbers it takes.
+pub const FREQUENTLY_CHANGED_MIN: usize = 3;
+
 /// R7784000 (VG #180.1 to #180.4): "a random Minion", rolled worst to best at the list's odds, so a positive
 /// net luck keeps the better Minion (Stabby, Shooty, Big, Captain); config, not params, adding to 100.
 pub const MINION_ODDS: &[RollOdds] = &[
