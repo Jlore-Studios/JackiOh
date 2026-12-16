@@ -3,6 +3,7 @@
 //! `subsystems::pareto`'s `cane_strike`/`cane_return` (MD-D30, R1126, R53): from its backrow zone it animates
 //! and makes one forced attack on a random enemy, then returns home after that combat's state check
 //! unless it is now its controller's turn. Relies on R383's revision for the second-turn attack (M10).
+//! Reborn returns it animated, not lying (R7721000).
 
 use jackioh_engine::prelude::*;
 
@@ -199,6 +200,49 @@ mod tests {
         }
         s.state_mut().rng_cursor = rng.cursor();
         assert_eq!(s.unit(P1, 1).map(|unit| unit.id), Some(cane));
+    }
+
+    /// R7721000: animated with Reborn and sacrificed, it returns standing, not lying (seed 17303).
+    #[test]
+    fn r7721000_an_animated_token_reborn_returns_standing_not_lying() {
+        let mut s = cane_game();
+        s.end_turn().end_turn();
+        let cane = s.unit(P1, 1).expect("the animated Cane").id;
+        let (seed, cursor) = (s.state().seed.clone(), s.state().rng_cursor);
+        let mut events: Vec<GameEvent> = Vec::new();
+        let mut rng = Rng::new(&seed, cursor);
+        {
+            let mut sink = EngineSink::new(s.state_mut(), &mut events, &mut rng);
+            {
+                let mut ctx = make_context(
+                    &mut sink,
+                    None,
+                    HookOptions {
+                        controller: Some(P1),
+                        ..HookOptions::default()
+                    },
+                );
+                let target = json!({ "of": "instance", "instanceId": cane });
+                apply_effects(
+                    &[
+                        grant_keyword(json_as(json!({ "target": target, "keyword": { "kind": "Reborn" } }))),
+                        sacrifice(json_as(json!({ "target": target }))),
+                    ],
+                    &mut ctx,
+                );
+            }
+            state_check(&mut sink);
+        }
+        s.state_mut().rng_cursor = rng.cursor();
+        assert!(
+            events.iter().any(|event| matches!(event,
+                GameEvent::Summoned { instance_id, via: Some(KeywordKind::Reborn), .. } if *instance_id == cane)),
+            "Reborn brings the Cane back: {events:?}"
+        );
+        let back = s.unit(P1, 1).expect("the Cane is back on its unit zone");
+        assert_eq!(back.id, cane);
+        assert_eq!(back.position, Some(Position::Atk));
+        assert!(!jackioh_engine::zones::lies_on_unit_zone(s.state(), &back));
     }
 
     #[test]

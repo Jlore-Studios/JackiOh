@@ -428,7 +428,14 @@ fn reborn_step(sink: &mut EngineSink<'_>, pass: &DeathPass) {
                 Some(card) => card.clone(),
                 None => continue,
             },
-            Some(token) => reborn_token(crate::recursion_log::kept(sink.state), token),
+            Some(token) => {
+                let mut body = reborn_token(crate::recursion_log::kept(sink.state), token);
+                // R7721000: its snapshot still names the unit zone, so one that stood (animated) must not lie.
+                if token.position.is_some() {
+                    body.position = Some(Position::Atk);
+                }
+                body
+            }
         };
         // §4.5 step 4: only from the pile it died into (R4207000), lest a body a Death hook moved be in two
         // zones (§10.1).
