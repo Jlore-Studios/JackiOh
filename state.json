@@ -51365,13 +51365,6 @@
     "7642": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49704044382",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-16T02:53:05Z",
-        "until": "2026-12-16T03:23:05Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T02:52:56Z",
         "difficulty": "medium",
@@ -51380,6 +51373,19 @@
         "why": "Rule 3 does not hold: the change stays inside crates/server and is a store signature plus call sites and tests, with no engine, AI or migration work and well under 40 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7618
+        ],
+        "building": [
+          7618
+        ],
+        "ends": "2026-12-16T04:55:56Z",
+        "paths": [
+          "crates/server/src/lobby/mod.rs"
+        ],
+        "since": "2026-12-16T02:55:56Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T02:47:05Z",
