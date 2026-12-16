@@ -1,4 +1,5 @@
 // Reading untrusted JSON (a server body, a stored value, a bundled manifest) safely.
+// #7887 PROOF ONLY, reverted before merge: a change under apps/web/src/wire/ widens e2e smoke to shard 3's 13 specs.
 
 /** A JSON object: not null, not an array. */
 export function isRecord(value: unknown): value is Record<string, unknown> {
