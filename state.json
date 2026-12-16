@@ -77782,7 +77782,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7642": {
+        "at": "2026-12-16T02:32:50Z",
+        "why": "Both reaps delete silently (store.rs:395,535) while close/start fan out tell_invite_gone (mod.rs:457,773,1252), so an expired invite lingers until its tap answers 404 (mod.rs:61)."
+      }
+    },
     "auto_approved": [
       "2026-12-15T02:53:55Z",
       "2026-12-15T02:53:55Z",
