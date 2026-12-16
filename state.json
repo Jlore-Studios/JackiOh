@@ -90594,15 +90594,6 @@
         "rejudge": [],
         "run_id": "49915873574",
         "taken_asks": []
-      },
-      "2": {
-        "area": "client",
-        "count": 4,
-        "last_run": "2026-12-16T22:03:17Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "49916141376",
-        "taken_asks": []
       }
     },
     "survey_on_at": "2026-12-16T22:03:17Z",
