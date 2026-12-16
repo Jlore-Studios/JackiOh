@@ -9,9 +9,9 @@
 use indexmap::IndexSet;
 use jackioh_engine::prelude::json_as;
 use jackioh_engine::{
-    CardDef, CardInstance, CardType, CatalogQueryArgs, CostOptions, GameState, PLAYER_IDS, PerPlayer,
-    PlayerId, RevealAt, Rng, SecretChoice, SetAs, SetName, active_units_of, effective_cost, every_instance,
-    query, scripts_for, unit_view,
+    CardDef, CardInstance, CatalogQueryArgs, CostOptions, GameState, PLAYER_IDS, PerPlayer, PlayerId,
+    RevealAt, Rng, SecretChoice, SetAs, SetName, active_units_of, effective_cost, every_instance, query,
+    scripts_for, unit_view,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -274,7 +274,7 @@ pub fn det_ground(public_state: &GameState, seat: PlayerId) -> DetGround {
             }
         })
         .collect();
-    let trap_pool = query_ids(json!({ "type": ["Trap", "Field Trap"] }));
+    let trap_pool = query_ids(json!({ "type": jackioh_engine::catalog::TRAP_TYPES }));
     let every_set = query_ids(json!({ "excludeDefId": AI_DETERMINIZE.exclude_def_ids }));
     // R783009: a hidden backrow card may also be one set by its Cloaked: printed, or lent by an aura in that
     // side's hand now.
@@ -306,7 +306,7 @@ pub fn det_ground(public_state: &GameState, seat: PlayerId) -> DetGround {
                         .collect()
                 };
                 (
-                    ids(&|def| matches!(def.type_, CardType::Trap | CardType::FieldTrap)),
+                    ids(&|def| jackioh_engine::catalog::TRAP_TYPES.contains(&def.type_)),
                     ids(&jackioh_engine::alt_play::prints_cloaked),
                     ids(&|_| true),
                 )

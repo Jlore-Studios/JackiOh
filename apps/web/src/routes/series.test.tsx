@@ -499,6 +499,21 @@ describe("the series screen", () => {
     expect(screen.getByText(/concede it on the board/)).toBeInTheDocument();
   });
 
+  it("#7743 forfeit Forfeit wears the danger role, Stay stays quiet", async () => {
+    await renderSeries();
+
+    fireEvent.click(screen.getByTestId(seriesTestid.forfeit));
+    expect(screen.getByTestId(seriesTestid.forfeitConfirm)).toHaveClass("button-danger");
+    expect(screen.getByTestId(seriesTestid.forfeitCancel)).toHaveClass("link-button");
+    expect(screen.getByTestId(seriesTestid.forfeitCancel)).not.toHaveClass("button-danger");
+    // R3221000: the safe choice still comes first, the act last.
+    const answers = screen.getByRole("alertdialog").querySelectorAll("button");
+    expect([...answers].map((answer) => answer.getAttribute("data-testid"))).toEqual([
+      seriesTestid.forfeitCancel,
+      seriesTestid.forfeitConfirm,
+    ]);
+  });
+
   it("R262 a finished ranked series shows the result, why it ended and that it counted as one rated game", async () => {
     vi.mocked(getSeries).mockResolvedValue(
       game2({

@@ -23,7 +23,7 @@ fn low_enough(args: TargetCheckArgs<'_>) -> bool {
     );
     let health = match (args.candidate, args.selection) {
         (Some(card), _) => unit_view(args.state, card).health,
-        (None, Selection::Hero { player }) => args.state.players[*player].hero.health,
+        (None, Selection::Hero { player }) => hero_of(args.state, *player).health,
         _ => return false,
     };
     health <= burn
@@ -101,6 +101,8 @@ mod tests {
     fn count_attacks(radiant: bool) -> i32 {
         let mut s = on_field(radiant);
         let ringo = s.unit_at(P1, 1).id;
+        assert!(has_keyword(&s.stats(&ringo).keywords, KeywordKind::Rush));
+        assert!(has_keyword(&s.stats(&ringo).keywords, KeywordKind::Ranged));
         let mut made = 0;
         let wall = s.unit_at(P2, 1).id;
         while !s.attacks_of(ringo.as_str()).is_empty() {

@@ -5,11 +5,13 @@
 //!
 //! ```text
 //! → {"op":"info"}
-//! ← {"generation":7,"lane":"improve","shadowBan":["core-042", …]}
+//! ← {"generation":7,"lane":"improve","shadowBan":["core-042", …],"skillMiss":true}
 //! → {"op":"decide","state":<redact(state, seat) JSON>,"seat":"p1","rngSeed":"…","rngCursor":0}
 //! ← {"action":<ActionBody JSON>,"rngCursor":3}
 //! → {"op":"decide", …, "verbose":true}
 //! ← {"action":<ActionBody JSON>,"rngCursor":3,"reason":"search","line":[<ActionBody JSON>, …],"stats":{…}}
+//! → {"op":"miss","state":<redact(state, seat) JSON>,"seat":"p1","rngSeed":"…","rngCursor":2}
+//! ← {"action":<ActionBody JSON>,"rngCursor":4}   (+ "stats":{"simPanics":n},"firstSimPanic":"…" if n > 0)
 //! → {"op":"quit"}
 //! ```
 //!
@@ -18,13 +20,15 @@
 //! referee can fall back to the random policy on the same stream when the AI has no move
 //! (`{"action":null,…}`). `"verbose":true` (default false) adds the `Decision`'s other fields (`reason`,
 //! `stats.simPanics`, R1489000), which the referee counts. An unreadable request or a panicked decision is
-//! answered `{"error":"…"}`, recorded as a thrown controller.
+//! answered `{"error":"…"}`, recorded as a thrown controller. R7673000: `miss` is this build's
+//! `skill_miss_action`, asked when the referee's roll misses; `info`'s `skillMiss` says the build has it.
 
 use std::io::{BufRead, Write};
 
 use anyhow::Context;
 use jackioh_ai::{
-    AI_GATE_BUDGET, AiOptions, Decision, DecisionReason, SHADOW_BAN_IDS, SearchBudget, SearchStats, decide,
+    AI_GATE_BUDGET, AiOptions, Decision, DecisionReason, NodeCounter, SHADOW_BAN_IDS, SearchBudget,
+    SearchStats, create_tally_counter, decide, skill_miss_action_counted,
 };
 use jackioh_engine::{ActionBody, GameState, PlayerId, Rng};
 use serde::{Deserialize, Serialize};
@@ -44,6 +48,16 @@ pub(crate) struct AgentInfo {
     pub generation: i64,
     pub lane: String,
     pub shadow_ban: Vec<String>,
+}
+
+/// `info`'s whole answer: R7673000, `skillMiss` says the build answers `miss` (an older one reads false).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct InfoAnswer {
+    #[serde(flatten)]
+    pub info: AgentInfo,
+    #[serde(default)]
+    pub skill_miss: bool,
 }
 
 /// One request line. Only `op` is always present; unknown keys are ignored.
@@ -101,8 +115,15 @@ pub fn run(_args: Args) -> anyhow::Result<()> {
             }
         };
         match request.op.as_str() {
-            "info" => reply(&mut stdout, &serde_json::to_value(own_info())?)?,
+            "info" => reply(
+                &mut stdout,
+                &serde_json::to_value(InfoAnswer {
+                    info: own_info(),
+                    skill_miss: true,
+                })?,
+            )?,
             "decide" => reply(&mut stdout, &answer_decide(request))?,
+            "miss" => reply(&mut stdout, &answer_miss(request))?,
             "quit" => break,
             other => reply(
                 &mut stdout,
@@ -120,17 +141,56 @@ fn reply(out: &mut impl Write, answer: &Value) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn answer_decide(request: Request) -> Value {
-    let Some(state) = request.state else {
-        return json!({ "error": "agent: decide needs a state" });
+/// A `decide` or `miss` request's state, seat and stream, or the error that answers it.
+fn position_of(request: &mut Request) -> Result<(GameState, PlayerId, Rng), Value> {
+    let op = &request.op;
+    let Some(state) = request.state.take() else {
+        return Err(json!({ "error": format!("agent: {op} needs a state") }));
     };
     let Some(seat) = request.seat else {
-        return json!({ "error": "agent: decide needs a seat p1|p2" });
+        return Err(json!({ "error": format!("agent: {op} needs a seat p1|p2") }));
     };
-    let Some(rng_seed) = request.rng_seed else {
-        return json!({ "error": "agent: decide needs an rngSeed" });
+    let Some(rng_seed) = &request.rng_seed else {
+        return Err(json!({ "error": format!("agent: {op} needs an rngSeed") }));
     };
-    let rng = Rng::new(&rng_seed, request.rng_cursor.unwrap_or(0));
+    Ok((state, seat, Rng::new(rng_seed, request.rng_cursor.unwrap_or(0))))
+}
+
+/// R7673000: this build's skill miss on the request's view and stream, and the cursor after it.
+fn answer_miss(mut request: Request) -> Value {
+    let (state, seat, mut rng) = match position_of(&mut request) {
+        Ok(position) => position,
+        Err(error) => return error,
+    };
+    let tally = create_tally_counter();
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        skill_miss_action_counted(&state, seat, &mut rng, &tally)
+    })) {
+        Ok(action) => {
+            let answer = serde_json::to_value(DecideAnswer {
+                action,
+                rng_cursor: rng.cursor(),
+                detail: None,
+            });
+            let mut answer = answer.unwrap_or_else(
+                |error| json!({ "error": format!("agent: answer did not serialize: {error}") }),
+            );
+            // R7672000: its probes' panics, for the referee to count on the seat.
+            if let (1.., Some(fields)) = (tally.sim_panics(), answer.as_object_mut()) {
+                fields.insert("stats".into(), json!({ "simPanics": tally.sim_panics() }));
+                fields.insert("firstSimPanic".into(), json!(tally.first_sim_panic()));
+            }
+            answer
+        }
+        Err(panic) => json!({ "error": format!("agent: miss panicked: {}", panic_message(&*panic)) }),
+    }
+}
+
+fn answer_decide(mut request: Request) -> Value {
+    let (state, seat, rng) = match position_of(&mut request) {
+        Ok(position) => position,
+        Err(error) => return error,
+    };
     let decided = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         decide_full(&state, seat, rng, AI_GATE_BUDGET)
     }));

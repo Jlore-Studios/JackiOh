@@ -81,20 +81,23 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
   `LIVE_POLL_MS` (ten seconds) through `usePoll`, and stops once an answer shows no game in play and no
   socket but the dev's own: it then reads "Nobody is on. Click to refresh", which asks awake again.
   `online` counts the dev too, so the stop reads the sockets.
-  **An opened game** (`src/Game.tsx`, #6024, R6024000): a 1v1 row's Open (a Duos row names the
-  1v1-only scope where Open would be) shows that game in place of the list, whose poll stops while it is
-  open; Back returns to the list and asks awake again. It is read from the seat picked (P1 or P2, the home
-  seats, R677), which shows that seat's hand and nothing of the other's:
-  `GET /api/admin/matches/{id}?seat=` at once and every `GAME_POLL_MS` (two seconds)
+  **An opened game** (`src/Game.tsx`, #6024, R6024000, R7676000, R7676001): a row's Open shows that
+  game in place of the list, whose poll stops while it is open; Back returns to the list and asks awake
+  again. It is read from the seat picked (P1 or P2, the home seats, R677; A1 to B2, the people's seats, for
+  a co-op row), which shows that seat's hand and nothing of the other's, a co-op seat's duel and its
+  teammate's in full: `GET /api/admin/matches/{id}?seat=`, or `GET /api/admin/duos/matches/{id}?seat=` for
+  a co-op seat, at once and every `GAME_POLL_MS` (two seconds)
   through `usePoll`, each view `SPECTATE_DELAY_MS` late as a friend's watch is and how far behind the server
   says, or "No view yet" until one is that old. The poll stops on a view with a result or on a 404 (a game no
   longer held), and either offers "Open its replay". A 404 also offers "Check again", which remounts the
   seat read and polls again. A match id field above the list, there while the server
   sleeps too (opening is a deliberate wake), opens a finished 1v1 match's replay:
   `GET /api/admin/replays/{id}?seat=&from=`, a page of the server's `REPLAY_PAGE_STEPS` steps with Next and
-  Previous. A failed replay read (the server waking, a match not yet finished, a co-op id outside the 1v1
-  scope) shows its message with its own "Check again", which re-reads the same page start. Either shows each view as text (the seat, turn, active seat, phase and result, its events one
-  per line, and the whole view as `JSON.stringify` text), not the site's board. Each read is the server's
+  Previous; a finished co-op id falls back to `GET /api/admin/duos/replays/{id}?seat=&from=` from A1 on a
+  1v1 404. A failed replay read (the server waking, a match not yet finished) shows its message with its own
+  "Check again", which re-reads the same page start. Either shows each view as text (the seat, turn, active seat, phase and result, its events one
+  per line, and the whole view as `JSON.stringify` text; a co-op view the seat, round and result above the
+  whole view), not the site's board. Each read is the server's
   audit row of the dev having seen that seat (one an hour per seat and kind, Audit below).
 - **Statistics** (`src/tabs/stats.tsx`, order 20; `src/Stats.tsx`, R6026000): how the game is doing by UTC
   day over the last 7, 30 or 90 days (`ADMIN_DAILY_RANGES_DAYS`, `GET /api/admin/stats/daily?days=`): per
@@ -302,15 +305,14 @@ suite can drive at http://localhost:5174 (the fixture account must be in that se
   Asleep and the open day's so far (R6081000).
 - `src/Live.test.tsx`: asleep or refused, only the awake read; awake, the rows, counts and queues; the poll's
   stop when nobody else is on, and its click; no live read after the idle wait (fake timers); a person
-  seat's link to the Players tab, and none for a bot, the AI or a deleted seat; R6024000's Open (the
-  1v1-only scope on a Duos row) and the 1v1-scoped replay id field, and that the list's poll stops while a
-  game is open.
+  seat's link to the Players tab, and none for a bot, the AI or a deleted seat; R6024000's Open and
+  R7676000's co-op Open with the delayed seat view, and the replay id field, and that the list's poll stops while a game is open.
   `src/Dashboard.test.tsx` follows the seat's link to a prefilled, unsent search.
-- `src/Game.test.tsx` (R6024000): a seat switch's read, the poll's stop on a result (with no Check again)
+- `src/Game.test.tsx` (R6024000, R7676000, R7676001): a seat switch's read, the poll's stop on a result (with no Check again)
   and on a 404 with the replay offered and Check again, which re-reads (a 200 shows the game and clears
   the notice, a second 404 shows both again), the waiting text, the replay's Next and Previous, a
   refusal's message and the replay's Check again (a 200 renders the page and clears both, a second failure
-  keeps both).
+  keeps both); a duos seat switch's co-op read, and a finished co-op id's fallback to the duos replay.
 - `src/no-raw-html.test.ts`, `src/env.test.ts` (the two `.env` files hold only the web's same two values).
 - `worker/pipeline.test.ts`: the pipeline route from canned GitHub and data-branch answers (every part, the
   `main` and `_staging` runs apart, the ten-minute cache, a part that cannot be read, `SITE` never called).

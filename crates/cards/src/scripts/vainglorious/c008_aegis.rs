@@ -98,6 +98,9 @@ mod tests {
     fn radiant_the_first_enemy_spell_each_turn_is_countered() {
         let mut s = shielded(true);
         assert!(hero_immune_to_spells(s.state(), P1));
+        let wall = s.unit_at(P1, 1);
+        assert!(has_keyword(&s.stats(&wall).keywords, KeywordKind::ImmuneToSpells));
+        s.expect_refused(|s| s.play(ECLIPSE, json!({ "targets": pick::instance(&wall) })));
         s.play(ECLIPSE, pick::targets(pick::hero("p2")));
         assert!(countered(&s), "the first Spell is Countered");
         s.expect_health(P2, HERO_HEALTH);

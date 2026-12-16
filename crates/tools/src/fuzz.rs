@@ -15,8 +15,9 @@
 //!
 //! At every step, INVARIANTS: every invariant `testkit::invariants` lists holds on every applicable state or action
 //! (stage "invariant"). Only the costly I6 (§10.8), I8 (§4.1, §4.2, §6.3, §10.2, §10.5) and I14 (§10.2)
-//! are sampled, by their strides (I14 also at setup); I13 and I15 ride I6's. The ones this file's reports
-//! name:
+//! are sampled, by their strides (I14 also at setup); I13, I15 and the AI's concealed copy (the hand and
+//! backrow cards it blanks against the hidden set, R222, R686, R4592003, R1714000, #7583) ride I6's. The ones
+//! this file's reports name:
 //! - I9: wire against state, each 1v1 hero's health against a tally of the events that move it (§10.3), and
 //!   a `cardAnnounced` zone against the zone its `summoned` names (§10.5 steps 3 and 4, R227).
 //! - I11: no Unit token outside play (R11). I12: switches and declared attacks shadowed (R49, R636).
@@ -5339,6 +5340,56 @@ pub(crate) mod tests {
         }
     }
 
+    /// #7583: I6 holds the AI's concealed copy to what each seat hides, on a fuzz state.
+    mod fuzz_concealed_copy_stage {
+        use super::*;
+        use jackioh_engine::subsystems::scorer::HIDDEN_CARD_DEF_ID;
+        use jackioh_engine::testkit::hold_concealed_copy_tamper;
+
+        const PLANTED_SEEDS: u32 = 20;
+
+        /// A copy that shows every hand card as printed: the rival's hand is no longer blurred.
+        fn shows_every_hand(copy: &mut GameState) {
+            for player in PLAYER_IDS {
+                for card in &mut copy.players[player].hand {
+                    card.def_id = "fuzz-shown".to_string();
+                }
+            }
+        }
+
+        /// A copy that blurs every hand card: the viewer's own hand is no longer readable.
+        fn hides_every_hand(copy: &mut GameState) {
+            for player in PLAYER_IDS {
+                for card in &mut copy.players[player].hand {
+                    card.def_id = HIDDEN_CARD_DEF_ID.to_string();
+                }
+            }
+        }
+
+        #[test]
+        fn a_planted_concealed_copy_violation_fails_the_invariant_stage() {
+            for (tamper, says) in [
+                (
+                    shows_every_hand as fn(&mut GameState),
+                    "but the hidden set hides it",
+                ),
+                (hides_every_hand, "but the hidden set shows it"),
+            ] {
+                let _hold = hold_concealed_copy_tamper(tamper);
+                let failure = (1..=PLANTED_SEEDS)
+                    .find_map(|seed| fuzz_deal(seed, decks_for_seed(seed)).err())
+                    .expect("a copy that misjudges the hands must fail one of the planted seeds");
+                assert_eq!(failure.stage, FailureStage::Invariant, "{}", failure.message);
+                assert!(
+                    failure.message.starts_with("I6 concealed copy:"),
+                    "{}",
+                    failure.message
+                );
+                assert!(failure.message.contains(says), "{}", failure.message);
+            }
+        }
+    }
+
     mod fuzz_growth_stage {
         use super::*;
         use jackioh_engine::config::FROZEN_FOREVER;
@@ -6448,6 +6499,56 @@ pub(crate) mod tests {
                     .any(|line| line == "--- signature 1/1 — 1 seed(s) ---"),
                 "{text}"
             );
+        }
+
+        /// #7606: `scripts/failures.py` files an invariant failure under its id, read off the
+        /// `message: ` line (`^(I\d+)\b`), not the blanked signature (`[invariant] IN …`, where the
+        /// id never survives blanking). The pattern is read live out of `scripts/failures.py`, the
+        /// way `the_report_names_every_failed_test_and_both_fixes` reads its markers (#6889):
+        /// whoever rewords the line updates the parser or this pin in the same pull request.
+        #[test]
+        fn invariant_triage_key_comes_from_the_message_id() {
+            let message = "I21 Spell reached Immune to Spells: core-001 names core-002 on turn 3 in P1's run (§6.1, R4453000)";
+            let failure = Failure {
+                seed: 7,
+                signature: signature_of(FailureStage::Invariant, message),
+                message: message.into(),
+                ..failure_with(None)
+            };
+            assert!(failure.signature.starts_with("[invariant] "), "{message}");
+            assert!(!failure.signature.contains("I21"), "{message}");
+            let text = report(std::slice::from_ref(&failure), 1, 0.0);
+            let lines: Vec<&str> = text.lines().collect();
+            let at = lines
+                .iter()
+                .position(|line| line.starts_with("--- signature "))
+                .expect("a signature bucket");
+            let signature = lines[at + 1].trim().to_string();
+            assert_eq!(signature, failure.signature, "{text}");
+            let reported = lines
+                .iter()
+                .find_map(|line| line.strip_prefix("  message: "))
+                .expect("a message line");
+            assert_eq!(reported, message, "{text}");
+            let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+            let triage = fs::read_to_string(root.join("scripts/failures.py")).expect("failures.py reads");
+            let line = triage
+                .lines()
+                .find(|line| line.starts_with("FUZZ_INVARIANT = "))
+                .expect("FUZZ_INVARIANT is in failures.py");
+            let pattern = line
+                .strip_prefix("FUZZ_INVARIANT = re.compile(r\"")
+                .and_then(|rest| rest.strip_suffix("\")"))
+                .expect("FUZZ_INVARIANT is one raw pattern");
+            let invariant = regex::Regex::new(pattern).expect("FUZZ_INVARIANT compiles");
+            let id = invariant
+                .captures(reported)
+                .and_then(|captures| captures.get(1))
+                .map(|id| id.as_str().to_string())
+                .expect("the message line carries the invariant id");
+            assert_eq!(id, "I21", "{reported}");
+            assert!(invariant.captures(&signature).is_none(), "{signature}");
+            assert_eq!(format!("fuzz plain seed 7 ({id})"), "fuzz plain seed 7 (I21)");
         }
 
         #[test]
