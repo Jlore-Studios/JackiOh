@@ -52671,7 +52671,8 @@
     "7672": {
       "owner": "muse-1",
       "owner_since": "2026-12-16T04:50:48Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7673": {
       "owner": "muse-1",
@@ -79156,13 +79157,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-27T20:35:18Z",
-        "number": 5151,
-        "title": "Patch: Low graphics stills the idle loops the motion budget's revert brought back, and keeps the ones that mark a move",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-26T04:59:03Z",
         "number": 4998,
         "title": "Patch: every field arrival restarts what any arrival starts, held by one catalog-wide entry test",
@@ -80555,6 +80549,13 @@
         "title": "Patch: a static check that every game-playing e2e spec sets its seed",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-16T04:50:59Z",
+        "number": 7672,
+        "title": "Patch: the skill miss's and the greedy baseline's one-ply probes count the simulations they skip",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
