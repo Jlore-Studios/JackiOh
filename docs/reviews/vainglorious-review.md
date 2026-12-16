@@ -1,6 +1,86 @@
 # JackiOh review — Vainglorious (pull request #7381)
 
-Two passes. The second pass, at the pull request's new head, is the one that binds. The first pass, at 153fccc6, is kept below it as the record its fixes answer.
+Three passes. The third pass, at 1469f9cb, is the one that binds. The second pass (9dd7b346) and the first (153fccc6) are kept below it as the record that its re-checks answer.
+
+---
+
+# Third pass — 2026-12-16 — `vainglorious` at 1469f9cb
+
+Scope: the same as the first two passes (Part A A1.3, A1.4 and A2 as they touch the set; Part B B3, B4 and B8; Vainglorious only). It adds the B0 and B1 checks a set's audit can run in this container. Every second-pass finding was re-checked against 1469f9cb. The 31 set commits since 9dd7b346 (`git log --grep=5865 9dd7b346..1469f9cb`, the merges of `main` and the slices aside) were read for new findings. Each new or changed engine ruling was read against its proof: R5865908, R5865909, R5865942 to R5865946, R216's two game-over guards and R7053001's DC Glitch proof. Each invariant the commits relax was also read: I2, I4, I6 and I21.
+
+Verdict: **PASS**
+
+BLOCKER ids: none. MAJOR ids: none.
+
+The set stays Held. PASS means this audit found nothing that stops it shipping. Whether it ships is the owner's call alone, and this verdict does not make it. The designer's open items (D-1, D-2) are MINOR: the brief lets the set ship without them.
+
+## Third-pass findings
+
+| ID | Severity | Location (file:line or SPEC §) | Expected (SPEC §) | Observed | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| D-1 | MINOR (designer review owed; owner: the designer, #7316) | §8.16 #91.1–#91.4; R5865453; #7316 | VG4.4: "the Heroic part designs them … the designer reviews them" | The second pass's C-3, unchanged. Coronation's four assistants are built and tested. #7316 is still open, with no comment since it was filed on 2026-12-14. Still open: the designer's review of the four tokens, and whether #91.1 Black Cat Charm's Radiant face (Unlucky 1, which feeds Miho's Mighty, R5236020) meets §5.2. | `gh api …/issues/7316/comments`: none |
+| D-2 | MINOR (owner: the designer, #7316) | #7316 (the first pass's A-1 to A-4) | — | The second pass's C-7, unchanged. Still open: the #4 and #4.2–#4.5 text, Book of Healing (read as Classic #3), the names-only list of 18, the VG4.5 confirmations, and which shipped cards get Cast on Discard. The brief lets the set ship without them. The census counts #4.2–#4.5 "as at most" (92 cards + 30 tokens; 117 scripts). | #7316; `catalog check` |
+| D-3 | MINOR (owner: the integrator) | §8.16 #54 | — | The first pass's A-10, unchanged. Power Ballad's four songs (Fleeting Song, Tempo, Dissonance, Lullaby) are still named only in VG2 and R5865456. The row and the card text say "the song their mix plays". The code and tests name all four (`r5865456_*`, 8 tests). | `grep` of §8.16 row 54 for the four names: none |
+| D-4 | MINOR (owner: the integrator) | B1.7 scan: `c054_viola.rs:48, 81, 112`; `c059_frostburn.rs:27`; `c072_ringo.rs:26`; `c080_6_fusatron_3000.rs:20` | B1.7: "Zero hits; scripts only return `Vec<Effect>`" | The scan prints six lines for this set. Each one reads `state.players[…]` (turns started, mods, the hand, a hero's health, the exile). None mutates state, and each hook still returns only `Vec<Effect>`. The shipped Stinkyscape+ scripts hold two hits of the same read-only kind, so this is how the scan is read in practice, not a purity break. | REVIEW's B1.7 `awk` loop over `crates/cards/src/scripts/*/*.rs`: 6 vainglorious, 2 stinkyscape_plus, no other set |
+| D-5 | MINOR (owner: the integrator) | `crates/engine/src/testkit/invariants.rs` (I2 at 4756–4790, I4 at 4808–4820, I21 at 1659–1677) | Rule 12: no check is made green by weakening it. Each relaxation is proved to stop where its ruling says. | Three invariant changes since the second pass excuse false reports, each with a ruling that says the engine was right. I2 now counts a traceless token's printed Frenzy, read off either face (85567e06, R3543003). I4 counts a `rotatePile` activation as covering (R5865943). I21 releases a Unit when a card is summoned onto the aura card's zone (R5865909). Each is narrow, and the reviewer judged none to be a weakening. But each proof shows only that the false report is gone: the corpus record `seed-14666-v0.8.5i.json`, `r5865943_a_rotation_covers_its_piles_top…`, and `r5865909_buried_under_a_stack…`, which tests the engine and not the invariant. No test shows the invariant still firing just outside its waiver: an I4 entry turn with no rotation, or a summon onto a zone that holds no aura card. One small gap: the I21 release reads the aura card's zone as the step began, so an aura card that moves in the step and is replaced at its old zone would be released wrongly. | Code read; `grep -rn "5865909\|5865943" crates/engine`: no test in the engine |
+| D-6 | MINOR (owner: the integrator) | `crates/cards/src/scripts/vainglorious/c021_blazing_salvo.rs:106-118` | B3.3: each clause tested, base and Radiant | The first pass's B-18 item for #21, still open. Nothing checks that the Radiant face's Windfury ends with the turn. `radiant_adds_windfury_and_has_no_durability` asserts that Windfury and First Strike are present after each use. It then ends two turns and uses the card again, but never checks the keywords are gone in between. The base test covers the expiry of the base keywords. | Test body |
+
+## Second-pass findings, re-checked at 1469f9cb
+
+| Second pass | Status | Evidence |
+| --- | --- | --- |
+| C-1 #80.4 runaway doubling (BLOCKER) | **fixed** | 7a09cd8d: the granted hook is now `double_stats(SelfCard)`, capped at `MULTIPLIED_STAT_CAP` (999, `config.rs:692`) like every doubling (R4079000, cited in the header). The new test `r4079000_the_granted_doubling_stops_at_the_cap` takes a 600/700 Unit to 999/999. Seed 4 (`fuzz --from 4 --seeds 1 --cards vainglorious-080 --radiant`) passes, 0 past a growth bound. That seed now plays a different game, which ends at step 67, so the replay alone does not prove the fix: the unit test does, together with the forced runs below. `fuzz --seeds 300 --cards Vainglorious --radiant`: 300 passed, 0 past a growth bound. |
+| C-2 required checks not run (MAJOR) | **fixed** | CI run 49666846703 (`pull_request`, head 1469f9cb, conclusion success). All five required checks are green: `rust`, `web`, `e2e smoke`, `db` and `bot selftest`. Every job under them is green too, including `rust (fmt, clippy)`, `rust (classify)`, `rust (checks, fuzz 200)` and `rust (fuzz, daily size 1/5)` to `(5/5)`. The only skips are the matrix placeholders and the queue's cancel jobs (`gh api …/commits/1469f9cb…/check-runs`: 70 runs). |
+| C-3 Coronation assistants' review | open, the designer's | D-1 |
+| C-4 §8.16 token count | **fixed** | 08269e4f: the intro says "30 tokens", which matches the census ("92 cards + 30 tokens"). |
+| C-5 #69 "15% more than the last" | **fixed** | 08269e4f: §8.16 #69's Engine cell now reads "each step 15% of the first attack's damage, so additive, not compounding (7, 8, 9; Radiant 14, 16, 18; R5865209)". The printed text is unchanged. The cell states the reading, as R5865209 does. |
+| C-6 Bonesaw's Equip untested | **fixed** | e460c47a: `r5865906_equipped_its_host_carries_both_and_counts_its_own_attacks`. The host becomes a Field Spell at 2+3 / 2+6 with Pierce, gains +2 per attack, is marked Ignores Taunt at the third, and hits the hero for 11. |
+| C-7 designer's open items | open, the designer's | D-2 |
+| B-17 #3's vacuous tests (first pass) | **fixed** | `c003_3_mans_truther.rs` now has four `r5865652_*` tests. Among them, `…cast_on_discard_its_rush_lets_it_attack_a_unit_that_turn` attacks a Unit, and `…played_from_the_hand_it_is_a_plain_unit` covers the base face. |
+| B-18 clause gaps (first pass) | **fixed but one, spot-checked** | The reviewer read the test names of 35 scripts against the B-18 list. Every item has a named test except #21's Radiant Windfury expiry (D-6). Examples: #1 `r5865650_the_opponents_hand_is_untouched_on_both_faces`; #4.1 `r5865207_a_forced_attack_is_bound_too`, `…a_token_attacker_is_refused`; #10 `a_damaged_hero_is_passed_over`; #18 `…an_occupied_zone_is_no_pick`; #20 `r5865601_each_windfury_attack_and_each_forced_attack_heals` (its header no longer speaks of a cap); #38 `unguarded_alone_brings_a_pending_steal_forward`, `shingetsu_leaves_a_marked_card_that_left_the_hand`; #54 the four songs' durations and the 50/50 split; #67 `base_its_chain_jumps_into_the_backrow_behind_the_hit_unit`; #85 the cast, cast-on-draw and Field Spell or Trap cases; #86 `…with_no_open_zone_it_gains_and_summons_nothing`; #87 `r3563000_its_three_items_are_three_different_cards`. |
+
+## The commits since the second pass
+
+- **Engine rulings.** R5865908, R5865942, R5865944, R5865945 and R5865946 each have a note, a line in `spec/pending/5865.md` and a named proof that asserts the Decision. `spec check` holds the three together.
+  - R5865908: an Immutable Unit is no Equip host and is never made a Field Spell (`items.rs`'s early return; `r5865908_an_immutable_unit_is_no_host_and_is_never_made_a_field_spell`).
+  - R5865942: a Unit token wearing another type is still a unit token (`zones.rs:584`, `is_unit_token` reads the definition's type too; the #80.2 test).
+  - R5865944: a wide Unit's lane must be listed (`play_choices.rs`; the #71 test).
+  - R5865945: the forecast raises a flagged strike by Spell Damage (`damage.rs`, `query.rs`, `lethal.rs`; `vg_chains.rs`).
+  - R5865946: a wide Unit rotates whole or goes home. Its test proves both outcomes but not the landing lane (`r5865946_under_silly_silas…` asserts `contains(&None)` and `any(is_some)`). This is noted, not a finding.
+- **R5865942 is an engine-wide change** to `is_unit_token`. `rust (classify)` with `--claims` is green on the head, so no shipped card's play moved without a claim.
+- **R216.** Nothing resolves or repeats once the game is over (`play_steps.rs`, `prompts.rs`; two tests in `rules/echo.rs`).
+- **R7053001.** DC Glitch's ban names the card on `gameOver` (`r7053001_a_ban_names_dc_glitch_as_the_winners_card`).
+- **The I6 change** (05ba11b2) lets a card's `trackedPlays` name its definitions in either seat's view. Only VG #54 Viola writes `trackPlay`. It tracks only its controller's resolved Harmony and Discord Notes, which are token Spells cast face-up. R5865314 already makes the list public. So this is no hidden-information leak.
+- **The daily fuzz's five shards** (1b447aa3) change the shard count, not the seeds or the gate. CI's five daily shards are green on the head.
+
+## Third-pass coverage of checks
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| B0 (in CI) | pass | Run 49666846703 on 1469f9cb: every required check and job green, as under C-2. That run is this pass's evidence for the workspace tests, clippy, the web unit and type checks, e2e smoke, db and the bot selftest. They were not re-run here (Not verified). |
+| B0 coverage | recorded | `super.yml` `coverage (engine, cards, ai)`: last ran 2026-12-15 04:47 UTC, success (run 49456032714). It does not run on `vainglorious`. |
+| B0 local gates | pass | `cargo fmt --check`: exit 0. `cargo jackioh spec check` (with `origin/main` fetched, so its rule 11 ran): "3526 rulings, 8099 proofs, 93933 citations in 5946 files, 39633 links: ok". `catalog check`: OK, "Vainglorious (not shipped yet, R1420): 92 cards + 30 tokens; rarities 26 Common, 31 Rare, 21 Epic, 9 Legendary, 5 Mythic". `patches check`: ok. `golden check`: hotseat ceea0935, duos 899b90bf, handicap a3eb4b0b, run-start 8bd8bdd6. |
+| B1.1 purity | pass | The five `clippy.toml` are identical. No `Cargo.toml` or `clippy.toml` of a pure crate changed since 9dd7b346. CI's `rust (fmt, clippy)` is green. |
+| B1.3 | pass | `grep -rnwE "async\|await"` over the five pure crates' `src`: no hits. |
+| B1.7 | MINOR D-4 | Six read-only hits. |
+| B3.1, B3.2 | pass | 117 scripts in `scripts/vainglorious/` for 117 entries: 91 cards, with #4 held, and 26 tokens. `grep -L "mod tests"`: none. No `STUB`, `TODO`, `todo!`, `unimplemented!`, `eprintln!`, `println!` or `dbg!` in the set's scripts. |
+| B3.3 tests run | pass | `cargo test -p jackioh-cards` binaries, run here. The lib filtered `vainglorious`: "518 passed; 0 failed" (509 at the second pass). The whole lib: "13972 passed; 0 failed". `--test cards` (the cross suite): "1402 passed; 0 failed". The engine's `cargo test -p jackioh-engine --features testkit --test 'rules*'`, all three binaries in full: `rules` "3603 passed; 0 failed", `rules_2` "702 passed; 0 failed" and `rules_3` "1063 passed; 0 failed". That includes the set's 17 `vg_*` modules (134 tests), which the earlier passes read but did not run. |
+| B3.3 conformance | pass but MINOR D-3 | The changed scripts were read against their rows: #8, #22, #23, #38, #54, #69, #71, #80.2, #80.4 and #82. |
+| B3.4 deep read | done | `seed % 100` from 1469f9cb (`0x1469f9cb % 100` = 47) picks #47–#51. #47 and #48: `cry` buff of `gain` per empty hand space (hand cap less held, floored at 0), both faces one script, Radiant `gain` 2. #49: `start_of_turn` `fuse_generated` of two distinct Drakes from #45–#48 (R5865751) at cost 3, Radiant picks Radiant; the opponent's turn breeds nothing. #50: `cry` `set_hand_cap` raised to `size`, never lowered (R5865750), then `add_to_hand` of #45–#48 in order, a full hand burning the rest. #51: `cry`, one coin between per-card and per-space under Lucky and Luck keeping the larger, a buff of count × `gain`. Prompt kinds: none. Behaviour not in the spec: none. The fixed set was read in the first pass and is unchanged since, except #22 (R5865908, above). |
+| B4 rulings | pass | `spec check` ok. Five notes were read against their proofs: R5865908, R5865942, R5865943, R5865944 and R5865946. Each asserts its Decision; for R5865943's and R5865946's limits, see D-5 and above. No new "decide" row. |
+| B8 fuzz | pass | `cargo jackioh fuzz` (REVIEW's default, 1,000 seeds): exit 0, "1000 passed, 0 failed; 0 panic(s), 0 over the 30000-action bound or stalled, 0 replay mismatch(es), 0 invariant violation(s), 0 past a growth bound". Its waves are also green: the changed cards (48 and 24 seeds), Duos (12), the changed fused pairs ("588 of 10044 … 0 failed") and the carried catalogs ("95 of 95 eras … 0 failed"). `cargo jackioh fuzz --handicap`: exit 0, "1000 passed, 0 failed", every count 0. |
+| B8 the set forced | pass | Every Vainglorious card dealt into the decks of every seed (`--cards Vainglorious`): plain 300 seeds, 300 passed. Radiant (`--radiant`) 300, 300 passed. Handicap 200, 200 passed. Duos 100, "0 failed". Every count is 0 in each run. |
+| B8 replays | pass | `target/release/jackioh replay`: `01-hotseat-full-game.json` folds to ceea0935, as REVIEW states; `pre-equip-log.json` folds to a829f028. No e2e artifacts exist here (e2e not run). |
+| A1.4 tokens | pass | §7's Vainglorious table has 26 rows: #4.1, #13.1, #18.1, #54.1, #54.2, #62.1, #78.1–#78.3, #79.1, #80.1–#80.6, #81.1–#81.5, #87.1 and #91.1–#91.4. That equals the catalog's 26 built tokens; #4.2–#4.5 are held, per §7's sentence. |
+| A2.2 counts | pass | §8.16's intro (30 tokens) and the census agree. The rarity sentence is unchanged and matches the census. |
+
+## Third-pass not verified
+
+- **The workspace suites, run locally.** Rule 8 asks for this session's own run, but `cargo test --workspace` has been OOM-killed in these containers. So the workspace tests, clippy, the web, e2e, db and bot suites stand on CI run 49666846703 alone. Run here: the whole cards crate (lib and cross suite) and the engine's three `rules*` binaries.
+- **e2e artifacts** for B8's third bullet do not exist without an e2e run. Two committed logs were replayed instead.
+- **B1.2, B1.4–B1.6, B2, B5, B6, B7** are outside this set's scope, as in the earlier passes. CI's green jobs cover their tests.
+- **C-1's original path.** Seed 4 no longer reaches step 201, so the fix is proved by its unit test and the forced Radiant runs, not by replaying the failing game.
+- **Each B-18 item's test body.** For most items the reviewer matched test names, not bodies.
 
 ---
 
