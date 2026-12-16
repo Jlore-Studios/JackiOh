@@ -80913,15 +80913,6 @@
     "requested": false,
     "run_id": null,
     "running": {
-      "1": {
-        "area": "client",
-        "count": 4,
-        "last_run": "2026-12-16T03:18:13Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "49708858476",
-        "taken_asks": []
-      },
       "2": {
         "area": "server",
         "count": 4,
