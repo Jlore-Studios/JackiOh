@@ -57775,6 +57775,13 @@
     "7798": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T14:21:27Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "No line of the hard rule holds: the change is confined to apps/admin/worker, so it is one small helper plus three call-site edits across about five files, with no engine, AI, migration or cross-crate contract."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
