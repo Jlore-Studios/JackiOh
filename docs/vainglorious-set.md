@@ -1009,11 +1009,8 @@ the build's reading until the designer answers; an answer that changes one is a 
    Midnight Drake's Radiant 2/8, #49 Drake Breeder's Radiant 8/8, #19's Radiant Activate ♾️, #18 Celeste's target zones,
    #25's Radiant aura, #13's Radiant stats, #9's Radiant cap, #50's four Drakes, #71 Mr. Wide's Radiant 15/33.
    From part 2's review (#7759): #69 Yates's letters read in a card's name and text together, as Profe Yates reads
-   them (R7759000); #80.3 to #80.5 named "mk1" to "mk3", not the list's "v1" to "v3" (R7759002); #24 Breaking Point's
-   Radiant "when your units attack" gains after the combat, not before it, until the engine answers an attack
-   declaration on the attacker's side (R5865602); #44 Catherine's Captain of the Guard counts her own text's Freezes
-   and Vanillas, not every one of her controller's (R5865451); #74 and #75's Lifesteal rider a 1-damage hit of its own
-   (R5865700); #80.3 and #80.4's "a unit" one of the caster's (R5865963).
+   them (R7759000); #80.3 to #80.5 named "mk1" to "mk3", not the list's "v1" to "v3" (R7759002); #74 and #75's
+   Lifesteal rider a 1-damage hit of its own (R5865700); #80.3 and #80.4's "a unit" one of the caster's (R5865963).
 8. **Readings #7760 took** (rulings to confirm): only Temporal Rift among the shipped cards prints Once Per Game (the
    "first time this" cards are a copy's own stay, R7619000); a Once Per Game card still plays once spent; a Disenchant
    is no discard (VG #198 prints both), costs nothing and has no limit a turn, and a unit token cannot be

@@ -52,6 +52,32 @@ pub fn freeze_unit_forever(sink: &mut EngineSink<'_>, instance_id: &str) {
     freeze_stamped(sink, instance_id, true);
 }
 
+/// R7759003: whether the game counts Freezes and Vanillas of enemy cards: once one is counted, or while a
+/// card in it reads the count (`StaticFlags.counts_subdued`, either face).
+pub fn counts_subdued(state: &GameState) -> bool {
+    state.players.p1.subdued.is_some()
+        || state.players.p2.subdued.is_some()
+        || crate::state::every_instance(state).any(|card| {
+            let scripts = crate::scripts::scripts_ref(state, &card.def_id);
+            [&scripts.base, &scripts.radiant]
+                .into_iter()
+                .any(|script| script.flags().counts_subdued == Some(true))
+        })
+}
+
+/// R7759003: the Freezes and Vanillas `player`'s effects have put on enemy cards this game.
+pub fn subdued_count(state: &GameState, player: PlayerId) -> i32 {
+    state.players[player].subdued.unwrap_or(0)
+}
+
+/// R7759003: `actor`'s effect Froze or Vanilla'd `card`; one more for `actor` when it is an enemy's.
+pub fn note_subdued(state: &mut GameState, actor: PlayerId, card: &CardInstance) {
+    if card.controller == actor || !counts_subdued(state) {
+        return;
+    }
+    state.players[actor].subdued = Some(subdued_count(state, actor) + 1);
+}
+
 /// R1848000: only leaving the field or a Vanilla ends it.
 pub fn frozen_forever(unit: &CardInstance) -> bool {
     unit.frozen == Some(FROZEN_FOREVER)

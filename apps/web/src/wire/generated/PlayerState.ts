@@ -246,4 +246,9 @@ onceAGame?: Array<string>,
 /**
  * R5865402: this player's Unlucky outcomes.
  */
-unlucky?: number, };
+unlucky?: number, 
+/**
+ * R7759003: the Freezes and Vanillas this player's effects have put on enemy cards, kept only in a game
+ * that counts them.
+ */
+subdued?: number, };

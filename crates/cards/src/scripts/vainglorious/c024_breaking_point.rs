@@ -1,9 +1,9 @@
-//! SPEC §8.16 VG #24 Breaking Point (R5865100, R2199000, R5865602).
+//! SPEC §8.16 VG #24 Breaking Point (R5865100, R2199000, R5865602, R7759004).
 //! Aura: Frenzy on its controller's Units (§10.4 layer 5, R12). The gain: +`gain` Attack and Armor `gain`,
 //! kept while the Unit stays (R78). Base, after one attacks: `allyAttack`, to a survivor. Radiant, when one
-//! attacks: an `attackDeclared` trigger, answered after the attack's step, so it raises later attacks only.
+//! attacks: `allyAttacks` (R7759004), before its combat, so the gain hits with it.
 
-use jackioh_engine::combat::ally_attack_of;
+use jackioh_engine::combat::{ally_attack_of, ally_attacks_attacker};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-024";
@@ -36,16 +36,6 @@ fn gain(ctx: &EffectContext<'_>, attacker_id: &str) -> Vec<Effect> {
     ]
 }
 
-/// R5865602: the attacker of an `attackDeclared`, when its controller is this card's.
-fn ally_attacker(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
-    let GameEvent::AttackDeclared { attacker_id, .. } = event else {
-        return None;
-    };
-    find_instance(ctx.state, attacker_id)
-        .filter(|attacker| attacker.controller == ctx.controller)
-        .map(|attacker| attacker.id.clone())
-}
-
 pub fn script() -> CardScripts {
     let base = Script {
         aura: Some(aura()),
@@ -62,12 +52,12 @@ pub fn script() -> CardScripts {
     };
     let radiant = Script {
         aura: Some(aura()),
-        triggers: vec![
-            TriggerDef::new("breaking-point", &[GameEventType::AttackDeclared], |ctx, event| {
-                ally_attacker(ctx, event).map(|id| gain(ctx, &id)).unwrap_or_default()
-            })
-            .with_when(|ctx, event| ally_attacker(ctx, event).is_some()),
-        ],
+        ally_attacks: Some(hook(|ctx| {
+            let Some(attacker) = ally_attacks_attacker(ctx) else {
+                return vec![];
+            };
+            gain(ctx, &attacker)
+        })),
         ..Script::default()
     };
     CardScripts { base, radiant }
@@ -128,8 +118,8 @@ mod tests {
     }
 
     #[test]
-    fn r5865602_radiant_when_one_attacks_it_gains_2_attack_and_2_armor_as_its_attack_is_answered() {
-        check(true, 2, false);
+    fn r5865602_r7759004_radiant_when_one_attacks_it_gains_2_attack_and_2_armor_before_its_combat() {
+        check(true, 2, true);
     }
 
     #[test]

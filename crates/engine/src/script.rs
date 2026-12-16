@@ -779,6 +779,10 @@ pub struct StaticFlags {
     /// R3550002: "Freeze any Unit damaged by this" (§4.4 step 7).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub freezes_damaged: Option<bool>,
+    /// R7759003 (VG #44): reads its controller's count of Freezes and Vanillas of enemy cards, which a game
+    /// holding such a card keeps (`freeze::note_subdued`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub counts_subdued: Option<bool>,
     /// R3550004: "The first N damage allies would take per turn is nullified", N the declared `pool`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub damage_pool: Option<i32>,
@@ -1292,6 +1296,10 @@ pub struct Script {
     /// it included, in R68's order, after each combat's closing state check, `afterAttack` and
     /// `afterAttacked`; not for an attack called off before it fought (R44).
     pub ally_attack: Option<Hook>,
+    /// R7759004 (VG #24): "When one of your Units attacks": run for each card acting on the attacker's side,
+    /// it included, in R68's order, as an attack goes ahead and before its own `whenAttacks` and any damage,
+    /// declared or forced; run all at once (`combat::run_ally_attacks`), so its effects ask nothing.
+    pub ally_attacks: Option<Hook>,
     // Hooks: prompts and generation (E13, E19, E26)
     /// B5 E19, R471 (Classic #27): multiplies each Plague Counter placed on this (floor 1); fusions multiply.
     pub plague_multiplier: Option<PlagueMultiplierHook>,
@@ -1386,6 +1394,7 @@ impl Script {
             "evolve" => self.evolve.as_ref(),
             "allyAttacked" => self.ally_attacked.as_ref(),
             "allyAttack" => self.ally_attack.as_ref(),
+            "allyAttacks" => self.ally_attacks.as_ref(),
             "startOfOpponentTurn" => self.start_of_opponent_turn.as_ref(),
             _ => None,
         }

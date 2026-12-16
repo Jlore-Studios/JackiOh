@@ -69,6 +69,7 @@ pub mod unit_text;
 pub mod untributable;
 pub mod validator;
 pub mod validator_drafts;
+pub mod vg_ally_attacks;
 pub mod vg_attacks;
 pub mod vg_board;
 pub mod vg_break;

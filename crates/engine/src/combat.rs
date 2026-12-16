@@ -1169,7 +1169,11 @@ fn resolve_declared_attack(sink: &mut EngineSink<'_>, id: &str) {
     if sink.state.result.is_some() {
         return;
     }
-    // R2285000: the attacker's own "When this attacks" first, before any damage.
+    // R7759004: its side's "When one of your Units attacks", then (R2285000) the attacker's own "When this
+    // attacks", before any damage.
+    if declared_attack_stands(sink.state, &open) {
+        run_ally_attacks(sink, &open.attacker_id, &open.target_id, false);
+    }
     let open = if declared_attack_stands(sink.state, &open)
         && find_instance(sink.state, &open.attacker_id).is_some_and(|card| has_when_attacks(sink.state, card))
     {
@@ -1678,6 +1682,7 @@ pub(crate) fn force_attack_instead(
 /// A forced attack's combat and check (R53) after "When this attacks" (R2285000), while both act on their
 /// starting stays (R174). A question in the hook owes the rest (R113), a run's behind it.
 fn forced_combat(sink: &mut EngineSink<'_>, attacker: &CardInstance, target: &AttackTarget) {
+    run_ally_attacks(sink, &attacker.id, &crate::reduce::attack_target_id(target), true);
     if !has_when_attacks(sink.state, attacker) {
         fight(sink, attacker, target, true, None);
         return;
@@ -2886,6 +2891,53 @@ impl OwedHook for OwedAllyAttacked {
     const WORK: &'static str = ALLY_ATTACKED_WORK;
     const KEY: &'static str = ALLY_ATTACKED_KEY;
     const MARK: HookKind = HookKind::AllyAttacked;
+}
+
+/// R7759004: each card acting on the attacker's side with an `allyAttacks` hook, in R68's order, run at once
+/// with `whenAttacks`' facts and the attacker's id; nothing once the game has ended or the attacker is off
+/// the field.
+fn run_ally_attacks(sink: &mut EngineSink<'_>, attacker_id: &str, target_id: &str, forced: bool) {
+    let Some(attacker) = find_instance(sink.state, attacker_id).cloned() else {
+        return;
+    };
+    let holders: Vec<CardInstance> = crate::damage::acting_texts_of(sink.state, attacker.controller)
+        .into_iter()
+        .filter(|card| crate::scripts::script_of(sink.state, card).ally_attacks.is_some())
+        .collect();
+    for holder in holders {
+        if sink.state.result.is_some()
+            || !find_instance(sink.state, attacker_id)
+                .is_some_and(|card| is_active_on_field(sink.state, card))
+        {
+            return;
+        }
+        let Some(hook) = crate::scripts::script_of(sink.state, &holder)
+            .ally_attacks
+            .clone()
+        else {
+            continue;
+        };
+        let mut data: IndexMap<String, Value> = IndexMap::new();
+        data.insert("attackerId".to_string(), json!(attacker_id));
+        data.insert("targetId".to_string(), json!(target_id));
+        data.insert("forced".to_string(), json!(forced));
+        let mut ctx = crate::resolve::make_context(
+            sink,
+            Some(&holder),
+            crate::resolve::HookOptions {
+                controller: Some(holder.controller),
+                data: Some(data),
+                ..crate::resolve::HookOptions::default()
+            },
+        );
+        let effects = hook(&mut ctx);
+        crate::resolve::apply_effects(&effects, &mut ctx);
+    }
+}
+
+/// R7759004: the attacker an `allyAttacks` hook was handed, or `None` outside one.
+pub fn ally_attacks_attacker(ctx: &crate::script::EffectContext<'_>) -> Option<String> {
+    ctx.data.get("attackerId")?.as_str().map(str::to_string)
 }
 
 /// R1849008: cards acting on the attacked Unit's side with an `allyAttacked` hook, in R68's order; none for a

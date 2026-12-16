@@ -1836,6 +1836,11 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub unlucky: Option<i32>,
+    /// R7759003: the Freezes and Vanillas this player's effects have put on enemy cards, kept only in a game
+    /// that counts them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub subdued: Option<i32>,
 }
 
 /// R1843000: votes to remove a player on turn `turn` (earlier turns count nothing): `ballots`, one card per
@@ -2619,6 +2624,7 @@ pub fn create_player_state() -> PlayerState {
         woozy: None,
         once_a_game: None,
         unlucky: None,
+        subdued: None,
     }
 }
 
