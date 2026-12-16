@@ -4660,8 +4660,12 @@ fn vg_unforeseen(
                 || flags.first_attack_rider.is_some()
         })
     };
+    // R7771002: a tie of VG #209's fight that a coin decides.
+    let coin_fight = |unit: &CardInstance| {
+        crate::ranks::fight_call(state, attacker, unit) == crate::ranks::FightCall::Coin
+    };
     crits(attacker)
-        || target.is_some_and(|unit| crits(unit) || chains(unit))
+        || target.is_some_and(|unit| crits(unit) || chains(unit) || coin_fight(unit))
         || own.delays_attack_damage == Some(true)
         || chains(attacker)
         || chained_side(attacker.controller)

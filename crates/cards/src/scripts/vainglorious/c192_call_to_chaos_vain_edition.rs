@@ -113,7 +113,7 @@ mod tests {
     fn r1143_the_hand_size_set_to_15_lands_on_the_largest_then_one_of_each_drake() {
         let _open = preview_sets(&[SetName::Vainglorious]);
         let s = chaos("drakes", json!({}));
-        assert!(CHAOS_VAIN_HAND_CAP > HAND_CAP_MAX);
+        const { assert!(CHAOS_VAIN_HAND_CAP > HAND_CAP_MAX) };
         assert_eq!(jackioh_engine::query::hand_cap_of(s.state(), P1), HAND_CAP_MAX, "R1143: past 14, 14");
         let hand: Vec<String> = s.hand(P1).into_iter().map(|card| card.def_id).collect();
         for drake in DRAKES {

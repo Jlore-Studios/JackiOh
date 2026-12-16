@@ -8,10 +8,7 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "vainglorious-209";
 
 pub fn boosted(radiant: bool) -> RankText {
-    RankText {
-        boost: if radiant { RANK_BOOST.radiant } else { RANK_BOOST.base },
-        ..RankText::default()
-    }
+    RankText::boosting(radiant)
 }
 
 pub fn ranked(text: RankText) -> Script {
@@ -97,6 +94,25 @@ pub(crate) mod tests {
         s.attack(a.as_str(), d.as_str());
         assert_eq!(zone_of(&s, &a), ZoneName::Graveyard, "rank 3 against 5");
         assert_eq!(s.card(&d).damage, 0, "no combat");
+    }
+
+    #[test]
+    fn r7771002_the_combat_forecast_reads_the_fight() {
+        let mut s = ranked_board(ID, false);
+        let a = s.unit_at(P1, 1).id;
+        let d = s.unit_at(P2, 1).id;
+        set_rank(&mut s, &a, 6);
+        set_rank(&mut s, &d, 2);
+        let forecast = jackioh_engine::query::combat_forecast(s.state(), P1);
+        let entry = must(
+            forecast.attacks.into_iter().find(|entry| entry.attacker_id == a && entry.target_id == d),
+            "the attack's forecast",
+        );
+        assert!(entry.kills && entry.survives);
+        assert_eq!((entry.dealt, entry.taken), (0, 0), "no combat");
+        s.attack(a.as_str(), d.as_str());
+        assert_eq!(zone_of(&s, &d), ZoneName::Graveyard);
+        assert_eq!(s.card(&a).damage, 0);
     }
 
     #[test]

@@ -3,7 +3,7 @@
 //! leftmost on a tie, `highest_ranked_unit`) is Nerfed once and its rank shifted down `RANK_SHIFT_STEP`; each
 //! other ranked Unit of theirs is Buffed (Radiant: 3 times) and shifted up as much (`shift_rank`).
 
-use jackioh_engine::effects::{ShiftRankArgs, shift_rank};
+use jackioh_engine::effects::{rank_down, rank_up};
 use jackioh_engine::prelude::*;
 
 use crate::scripts::vainglorious::c209_skill_based_match_making::{boosted, ranked};
@@ -11,14 +11,6 @@ use crate::scripts::vainglorious::c209_skill_based_match_making::{boosted, ranke
 pub const ID: &str = "vainglorious-211";
 
 const RADIANT_BUFFS: i32 = 3;
-
-fn shift(id: &str, by: i32) -> Effect {
-    shift_rank(ShiftRankArgs {
-        instance_id: Some(id.to_string()),
-        by,
-        ..ShiftRankArgs::default()
-    })
-}
 
 pub fn five_stack(buffs: i32) -> Hook {
     hook(move |ctx| {
@@ -28,11 +20,11 @@ pub fn five_stack(buffs: i32) -> Hook {
         };
         let mut effects = vec![
             degrade(json_as(json!({ "instanceId": top.id }))),
-            shift(&top.id, -RANK_SHIFT_STEP),
+            rank_down(top.id.clone()),
         ];
         for (unit, _) in ranked {
             effects.push(upgrade(json_as(json!({ "instanceId": unit.id, "times": buffs }))));
-            effects.push(shift(&unit.id, RANK_SHIFT_STEP));
+            effects.push(rank_up(unit.id.clone()));
         }
         effects
     })
