@@ -58280,9 +58280,11 @@
         "by": "`claude` (strong)",
         "sha": "26b096720ebb6077e1dbe1748ab4c2c0974cba4b"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T14:25:37Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T14:54:25Z",
         "family": "claude",
@@ -58292,6 +58294,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"git diff 4f41d1b8f8eed17e85a715202af81d0386b9361d...HEAD; cat .bot-notes.md 2>/dev/null | head -30\"}\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -3; grep -n \\\"comments\\\" crates/tools/README.md | head\"}\n- said: Meanwhile, trim the comments I added.\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\np='apps/admin/worker/headers.ts'\\ns=open(p).read()\\ns=s.replace(\\\"/** #7798: `fetch` with the ten-second read limit. A rejection (a refusal, a hang the limit \u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7798/*/tasks/bkebbxoht.output | tail -5\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-7798/*/tasks/bkebbxoht.output tail -5. To wait for a condition, use Monitor with an until-loop (\u2026\n- Bash: {\"command\": \"until grep -q \\\"apps/admin\\\\|Finished.*\\\\n.*error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7798/*/tasks/bkebbxoht.output 2>/dev/null || ! pgrep -f \\\"comments check\\\" >/dev/nu\u2026\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -4; echo exit ${PIPESTATUS[0]}\", \"timeout\": 600000}\n- Bash: {\"command\": \"pnpm exec vitest run --project admin apps/admin/worker 2>&1 | tail -8; pnpm exec eslint apps/admin 2>&1 | tail -5; pnpm --dir apps/admin typecheck 2>&1 | tail -3\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: share one upstream-fetch helper in the admin Worker\"} --> ## What changed `apps/admin/worker/headers.ts` now has `fetchUpstream(input, init?, unreachable?)`. It calls the global `fetch` with `{ ...init, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) }\u2026"
       },
+      "interruptions": 0,
       "issue": 7798,
       "kind": "review",
       "live": "reviewing",
