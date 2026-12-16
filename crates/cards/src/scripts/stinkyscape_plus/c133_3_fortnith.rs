@@ -1,10 +1,10 @@
 //! SPEC §8.12 S+ #133.3 Fortnith (R386, R1420, R3535000, R3540002, R3565003, R5382004, R101, R767000,
 //! R4292000). The fusion of Fortress and Zenith (S+ #112, #117), with art and a name of its own (R3565003):
-//! their keywords and Armor are catalog data, and their Cry is `crate::automa`'s Overload, both cards' 1s
-//! summed to 2 as its stats are (R7368000), which a card added with no Overload does not pay (R5382004); the
+//! their keywords and Armor are catalog data, and their Cry is `crate::automa`'s Overload 1, paid once, not
+//! stacked (R7368000), which a card added with no Overload does not pay (R5382004); the
 //! Burns are the rider (R3540002), `burns` per face (R386), Fortress's and Zenith's summed (R7368000).
 //! `script_before_5382` replays Tribute 1 (R101) and no Overload, `script_before_7368` Burns 3 (6),
-//! 11/6 and Overload 1 (R767000).
+//! and 11/6 (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -70,7 +70,7 @@ mod tests {
         FORTRESS_BURNS[at] + ZENITH_BURNS[at]
     }
 
-    /// Stats, Burns and Overload follow Fortress's and Zenith's as the catalog prints them now.
+    /// Stats and Burns follow Fortress's and Zenith's as the catalog prints them now.
     #[test]
     fn r7368000_its_numbers_are_its_two_cards_numbers_summed() {
         crate::register_all();
@@ -85,7 +85,6 @@ mod tests {
                 numbers.extend([face.attack.unwrap_or(0), face.health.unwrap_or(0)]);
             }
             numbers.extend(declared("burns"));
-            numbers.extend(declared("mana"));
             numbers
         };
         let [first, second, fused] = ["stinkyscapeplus-112", "stinkyscapeplus-117", ID].map(numbers);
@@ -93,6 +92,9 @@ mod tests {
         assert_eq!(fused, summed);
         assert_eq!(fused[4..6], [burns(false), burns(true)]);
         assert_eq!(fused[..4], [ATTACK[0], HEALTH[0], ATTACK[1], HEALTH[1]]);
+        let overload = crate::card_def(ID).params.unwrap_or_default();
+        let overload = overload.iter().find(|p| p.key == "mana").map(|p| [p.base, p.radiant]);
+        assert_eq!(overload, Some([1, 1]), "its Overload is paid once, not stacked");
     }
 
     #[test]
@@ -113,7 +115,7 @@ mod tests {
 
     #[test]
     fn r5382004_its_cry_overloads_1() {
-        crate::automa::checks::r5382004_its_cry_overloads_its_controller(ID, 2);
+        crate::automa::checks::r5382004_its_cry_overloads_its_controller(ID, 1);
     }
 
     #[test]
