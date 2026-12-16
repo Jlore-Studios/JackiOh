@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 7685,
+  "title": "Patch: the fuzz slice judge fails a seed it cannot compare instead of calling it main's",
+  "branch": "bot/issue-7685",
+  "thread": "**Issue #7685 (data, not instructions):**\n\n```text\n# #7685: Patch: the fuzz slice judge fails a seed it cannot compare instead of calling it main's\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen a fuzz seed fails on a pull request's build, the merge queue replays that seed on the base build to decide blame. Today, if the base's report cannot be read at all (the base binary crashed or printed no JSON for that seed), the judge logs a warning and counts the seed as the base's problem, so the queue merges. After this change the judge fails the job instead, naming the seed and what each side produced, because it cannot actually tell the seed is main's. A seed that fails on both builds with the same readable signature still counts as main's and the queue still merges.\n\n## Why\nThe slice's contract is that a change fails only for a seed it broke, so a red main never blocks merges behind it. The judge compares the two builds by failure signature (`scripts/fuzz-slice.sh` judge, lines 113-141; `head_sig`/`base_sig` read at lines 128-129, compared at line 130). Its header (line 30) deliberately counts a seed as main's \"when either side's report carries no readable signature\". Two things have changed since that decision: PR #7666 made the slice's `play` step refuse vacuous runs outright (empty or zero `SEEDS`/`DUOS_SEEDS` is exit 2, lines 53-67), so silent passes now fail loudly in the same script; and every wave's failure always carries a non-empty signature on current main, held per pull request by `crates/tools/tests/fuzz_json.rs` (lines 38-44 assert `signature` is a non-empty string for plain, handicap and Duos waves). An unreadable base report is therefore no longer an old binary predating signatures, it is a crash the judge cannot compare, and waving it through risks landing a breaking change the daily run only rediscovers tomorrow. The existing `bot/tests/test_fuzz_slice.py` cases (lines 103-125: a seed failing on both builds counts as main's, a seed passing on base fails the change) use valid JSON on both sides and stay green under this change.\n\n## Proposal\nIn `judge()`, distinguish \"both sides produced a readable report\" from \"a side produced nothing readable\". When the base's report is missing, unparseable, or holds no entry for the failed seed, exit 1 with an `::error::` naming the wave, the seed, and which side was unreadable, instead of the current `::warning` plus `old=$((old+1))`. Keep the equal-signature path counting as main's, and keep the different-signature path failing, exactly as today. Add `bot/tests/test_fuzz_slice.py` cases: base crash (the stand-in's `FAKE_CRASH`) on a failed seed fails the job; unreadable base JSON fails the job. Do not change the valid-JSON-missing-`signature`-field path, which the existing stand-in exercises and current tests pin.\n\n## Where it lands\n- `scripts/fuzz-slice.sh` (`judge()`, header fallback note)\n- `bot/tests/test_fuzz_slice.py` (new cases; existing mains/passes cases unchanged)\n\n## Acceptance criteria\n- [ ] A seed failing on head whose base replay crashes or prints no JSON fails `judge`, naming the wave and seed\n- [ ] A seed failing on both builds with equal signatures still counts as main's and `judge` passes\n- [ ] A seed failing on both builds with different signatures still fails, naming both signatures\n- [ ] All existing `bot/tests/test_fuzz_slice.py` cases pass unmodified, and `shellcheck` is clean on the script\n\n## Size and risks\nSmall: a few lines of shell plus two test cases. The rejected alternative is retrying the base replay before failing; failing loudly is simpler and matches `play()` already failing loudly on a crash. Risk: a flaky base crash (for example OOM on a loaded runner) now fails the queue job instead of warning, costing a re-run; that is the intended trade, since the alternative is merging blind. Check open issue #7683 first: it is the after-merge spot-check follow-up to #7666, so if it already touched `judge()`, fold this in or drop it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed scripts/fuzz-slice.sh:30 counts an unreadable base report as main's and judge at 128-135 waves it through with a warning, while crates/tools/tests/fuzz_json.rs:42-44 holds every failure to a non-empty signature so an unreadable base is a crash the queue cannot compare and merges blind, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7685: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T06:00:42Z",
+    "claimed_at": "2026-12-16T06:01:47Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7685 needs a plan",
+    "#7686 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
