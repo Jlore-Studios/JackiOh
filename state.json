@@ -78502,12 +78502,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7663": {
-        "at": "2026-12-16T04:03:51Z",
-        "why": "Confirmed pool/pool_whole share one excluding_def_id build in crates/cards/src/query.rs:28,43 and nine pool_ids(&query::miners()) sites, with no open issue or PR touching them."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-15T04:14:24Z",
       "2026-12-15T04:14:24Z",
@@ -78596,7 +78591,8 @@
       "2026-12-16T03:56:08Z",
       "2026-12-16T03:56:08Z",
       "2026-12-16T04:02:29Z",
-      "2026-12-16T04:02:29Z"
+      "2026-12-16T04:02:29Z",
+      "2026-12-16T04:03:54Z"
     ],
     "decided": [
       {
