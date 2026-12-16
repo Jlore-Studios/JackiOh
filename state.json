@@ -51571,9 +51571,11 @@
         "by": "`muse` (medium)",
         "sha": "def8daca97573d6bf859ce31bbdb79432bd24a17"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T02:42:36Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T03:18:53Z",
         "family": "muse",
@@ -51583,6 +51585,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: cap the client's unbounded translation-match and error-dedup caches\"} -->\n- ## What changed\n- - [i18n.ts](/home/runner/work/_temp/work/item-7641/apps/web/src/i18n/i18n.ts): added `SEEN_TRANSLATIONS_MAX = 500`. When `t()` inserts a pattern-matched miss into a full memo, it drops the oldest entry first (`Map` iterates in insertion order). Hits are untouched.\n- - [clientErrors.ts](/home/runner/work/_temp/work/item-7641/apps/web/src/net/clientErrors.ts): added `CLIENT_ERROR_SEEN_MAX = 200`. When `reportClientError` adds a new signature to a full dedup set, it drops the oldest signature first. The per-screen budget of 3 and all resets are unchanged.\n- - Added one test per cache: [i18n.test.ts](/home/runner/work/_temp/work/item-7641/apps/web/src/i18n/i18n.test.ts) translates 510 distinct sentences and asserts the memo stays at 500 with correct exact and pattern-matched translations; [clientErrors.test.ts](/home/runner/work/_temp/work/item-7641/ap\u2026\n- - Added tiny test-only size readers (`seenTranslationCountForTests`, `seenClientErrorCountForTests`), following the existing `reset*ForTests` precedent.\n- ## How I tested it\n- - `pnpm --dir apps/web test src/net/clientErrors.test.ts` \u2014 14 passed.\n- - `pnpm --dir apps/web test src/i18n/i18n.test.ts` \u2014 26 passed.\n- - `pnpm --dir apps/web typecheck` \u2014 clean; `eslint` on the four touched files \u2014 clean.\n- - `cargo jackioh spec check` \u2014 ok (3528 rulings, no ruling cited or touched).\n- - `git status` shows only the four intended files.\n- ## Decisions the issue didn't settle\n- - Added the two `*ForTests` size readers instead of asserting the bound purely behaviorally. The error cache proves eviction behaviorally too (an evicted signature re-sends), but the translation memo is a pure memo \u2014 a recomputed string is identical to a memoized one \u2014 so \"stays at the bound\" can't\u2026\n- - Kept the two bounds as separate per-file constants rather than one shared constant, since the caches are unrelated and the client names only its own numbers (rule 9).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7641 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7641/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7641,
       "kind": "review",
       "live": "reviewing",
