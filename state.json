@@ -79510,15 +79510,6 @@
     "requested": false,
     "run_id": null,
     "running": {
-      "1": {
-        "area": "ui",
-        "count": 4,
-        "last_run": "2026-12-16T01:16:07Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "49691191770",
-        "taken_asks": []
-      },
       "2": {
         "area": "tests",
         "count": 4,
