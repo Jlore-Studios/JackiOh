@@ -273,6 +273,8 @@ mod r278_the_catalog_s_tags_and_the_seed_s_tag_check {
             "Utility-Item",
             "Consumable-Item",
             "Heroic",
+            // R7760010
+            "Disciple",
         ];
         let at = |wanted: &str| {
             Tag::ALL

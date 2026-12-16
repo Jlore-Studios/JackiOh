@@ -133,6 +133,21 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub tradable: Option<bool>,
+    /// R7760020, §10.8: why the viewer's own hand card with Disenchant cannot be Disenchanted now, like
+    /// `trade_reason`; only while they may act and `legal_actions` lists no `disenchant` of it. Never empty.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub disenchant_reason: Option<String>,
+    /// R7760020, §10.8: the viewer's own hand card has Disenchant (by face, granted keyword or aura); only in a
+    /// live game, never `false`. The client offers its drag to the graveyard by it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub disenchantable: Option<bool>,
+    /// R7760000, §10.8: the viewer has spent this own hand card's Once Per Game, so its marked effect will not
+    /// happen. Never `false`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub once_per_game_spent: Option<bool>,
     /// R90, §10.8: R90's bound dropped choice combinations from this own hand card's plays in `legalActions`,
     /// whose first plays still offer every pick. Never `false`.
     #[serde(default, skip_serializing_if = "Option::is_none")]

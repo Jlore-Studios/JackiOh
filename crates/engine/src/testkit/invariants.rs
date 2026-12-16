@@ -24,8 +24,8 @@
 //!      (R763, R764; Glitch resets, R676, R678).
 //!   I7 no orphaned work (§9.3, §10.3, R113): `work` is empty in a live game with no prompt open (§10.6,
 //!      R265).
-//!   I8 every attack, switch, activation, play, Trade, shop buy and sale `reduce` accepts is listed (§4.1,
-//!      §4.2, §6.3, §9.1, §10.2, §10.5; R1838000, R1853003). Not probed: R345, R923000, R79, a well-formed
+//!   I8 every attack, switch, activation, play, Trade, Disenchant, shop buy and sale `reduce` accepts is listed
+//!      (§4.1, §4.2, §6.3, §9.1, §10.2, §10.5; R1838000, R1853003, R7760020). Not probed: R345, R923000, R79, a well-formed
 //!      `answer` (R90); a target under a Mayor (R1200).
 //!   I9 the wire tells the truth (§10.3, §10.10): `turnEnded` (§2.2), `fatigue` as `FATIGUE_DAMAGE(count)`
 //!      (§2.4, R3, R315), the last `manaChanged` (§2.3), and every 1v1 hero health move (R2201000); a
@@ -393,6 +393,7 @@ fn lineage_of(state: &GameState, viewer: PlayerId) -> Lineage {
             }
             GameEvent::CardAnnounced { instance_id, .. }
             | GameEvent::Discarded { instance_id, .. }
+            | GameEvent::Disenchanted { instance_id, .. }
             | GameEvent::Burned { instance_id, .. }
             | GameEvent::ShuffledIn { instance_id, .. }
             | GameEvent::Exiled { instance_id, .. }
@@ -3767,7 +3768,7 @@ pub fn unlisted_accepted(state: &GameState, player: PlayerId, legal: &[ActionBod
             }
         }
     }
-    // I8's forged deals (§10.2, §6.3): a `trade` and `marketSell` per hand card, a `marketBuy` per offer;
+    // I8's forged deals (§10.2, §6.3): a `trade`, `disenchant` (R7760020) and `marketSell` per hand card, a `marketBuy` per offer;
     // reducer and listing share their refusals, and a `marketSell` is always refused (R4410000).
     for card in &state.players[player].hand {
         if accepts(ActionBody::Trade {
@@ -3776,6 +3777,16 @@ pub fn unlisted_accepted(state: &GameState, player: PlayerId, legal: &[ActionBod
             found.push(format!(
                 "I8 unlisted trade accepted: {player} may trade {} on turn {}, though legalActions does not \
                  list it (§10.2, R1838000)",
+                name_of(card),
+                state.turn
+            ));
+        }
+        if accepts(ActionBody::Disenchant {
+            instance_id: card.id.clone(),
+        }) {
+            found.push(format!(
+                "I8 unlisted disenchant accepted: {player} may disenchant {} on turn {}, though legalActions \
+                 does not list it (§10.2, R7760020)",
                 name_of(card),
                 state.turn
             ));

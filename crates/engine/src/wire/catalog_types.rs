@@ -239,6 +239,7 @@ string_union! {
         UtilityItem = "Utility-Item",
         ConsumableItem = "Consumable-Item",
         Heroic = "Heroic",
+        /// R7760010: a Unit printing "Disciple of X", X a Heroic card.
         Disciple = "Disciple",
         Minion = "Minion",
         Trace = "Trace",
