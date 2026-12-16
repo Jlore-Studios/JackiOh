@@ -55394,13 +55394,6 @@
     "7723": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49762631411",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-16T09:26:23Z",
-        "until": "2026-12-16T09:56:23Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T09:26:13Z",
         "difficulty": "medium",
@@ -55409,6 +55402,18 @@
         "why": "No line of the rule holds: the change is web-only (about 5 files in apps/web/src), with no engine, AI or migration work and no agreement needed across crates."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7712
+        ],
+        "building": [],
+        "ends": "2026-12-16T11:29:16Z",
+        "paths": [
+          "apps/web/src/i18n/i18n.ts",
+          "apps/web/src/i18n/i18n.test.ts"
+        ],
+        "since": "2026-12-16T09:29:16Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T09:23:30Z",
