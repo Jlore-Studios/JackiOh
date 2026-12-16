@@ -55678,6 +55678,8 @@
       }
     },
     "7726": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T09:28:31Z",
@@ -55691,8 +55693,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: every looping keyframe stays off layout properties, held by the compositor-loops test\"} -->\n- ## What changed\n- Only [apps/web/src/compositor-loops.test.ts](/home/runner/work/_temp/work/item-7722/apps/web/src/compositor-loops.test.ts) changed (+99/\u22121), exactly the file the plan names:\n- - Added `LAYOUT_PROPS`: the issue's 28 explicit names (`left`, `top`, `right`, `bottom`, `width`, `height`, plus the `margin*`/`padding*` families expanded out), matched case-insensitively through the existing `propsOf` helper.\n- - Added `ALLOWED_LAYOUT_LOOPS` (empty) and `layoutLoops(css, allowed)`, mirroring `paintLoops` line for line while reusing `keyframesOf`, `propsOf`, and `infiniteWords`/`infiniteLoops` untouched, blind spots included.\n- - Added six `R3608000` tests: shorthand loop over every layout property (keyframe named in each finding), longhand/name-after-count loops over `width`, pass-throughs (finite, count-2, no-count, compositor-only loops, custom properties, comments, and a `transition: left` declaration yielding `[]`), \u2026\n- - Extended the header comment to note the #7722 layout half of the guard.\n- No spec or ruling work: this enforces the already-decided #3706/R3608000 rule, and the per-component style-attribute tests were left alone per rule 15.\n- ## How I tested it\n- - `pnpm --dir apps/web test src/compositor-loops.test.ts` \u2014 13/13 passed (7 existing paint tests plus the 6 new layout ones), so the suite starts green with `ALLOWED_LAYOUT_LOOPS` empty and no new allow entry.\n- - `cargo fmt --check` \u2014 clean (no Rust touched, confirmed the tree is otherwise unformatted-dirty-free).\n- - `pnpm --dir apps/web exec eslint src/compositor-loops.test.ts` \u2014 clean.\n- - `git status`/`git diff --stat` \u2014 only the one test file modified; no extra worktrees were created.\n- - `cargo jackioh spec check` was not run: no ruling note was added and no new R-id is cited (new tests reuse the existing `R3608000` cover).\n- ## Decisions the issue didn't settle\n- None beyond the plan's, which I followed as written. The two live calls were already made in the plan and I kept them: no `transition:` scan (the judge's approval narrows scope, and the four one-shot `transition: width \u2026` rules would false-positive), and no `inset*`/`min-max-*`/`inline-size` in the\u2026\n- ## For the reviewer\n- The one thing worth a second look is the negative test asserting `transition: left 1s` yields `[]` \u2014 that's the judge's carve-out made explicit, so a future reader doesn't \"fix\" the guard by adding the blanket transition scan the issue proposed.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7722 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7722/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7722,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T09:51:24Z",
         "from_run": "49764219155",
         "gates": [
           {
@@ -55816,7 +55821,14 @@
         "source": "build",
         "until": "2026-12-16T10:20:12Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-16T09:50:12Z",
+      "run_id": "pending:296ed6d2-1797414652",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-16T09:51:24Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -55830,9 +55842,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T09:47:32Z",
+    "at": "2026-12-16T09:51:24Z",
     "url": "",
-    "what": "build #7714 on claude-1"
+    "what": "review #7726 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-16T09:41:44Z",
