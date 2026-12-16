@@ -60895,6 +60895,8 @@
       }
     },
     "7877": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T20:22:30Z",
@@ -60908,8 +60910,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz-corpus pull-request test lints every record\"} -->\n- ## What changed\n- The per-PR corpus test now lints all 49 pinned records instead of only the ones the pull request touched, while still replaying only touched, unretired records.\n- - [fuzz.rs](/home/runner/work/_temp/work/item-7842/crates/tools/src/fuzz.rs): `touched_record_failures` drops the touched-name filter and fails on every entry of `problems`. The replay short-circuit (`failed.is_empty()`) and the touched-plus-live replay filter are unchanged, and the no-base passthr\u2026\n- - [README.md](/home/runner/work/_temp/work/item-7842/crates/tools/fuzz-corpus/README.md): \"Running it\" now says a pull request lints every record and replays only the ones it adds or edits.\n- - Tests: reworked `a_touched_record_fails_by_its_name\u2026` to expect both the touched and untouched problem lines with no replay, and added `an_untouched_records_lint_fails_a_pull_request_that_touches_no_record` for the empty-touched case.\n- No spec edit: there is no fuzz-gate text to change (nothing outside `history/` and R5344006 mentions the corpus), and no ruling was needed since this is test policy. No patch fragment: no catalog data changed.\n- ## How I tested it\n- - `cargo test -p jackioh-tools --bin jackioh fuzz_regression_corpus` \u2014 11 passed, 1 daily-ignored, including the reworked test, the new test, and the real-corpus PR test.\n- - `cargo fmt --check` \u2014 clean (after fixing one assert formatting).\n- - `cargo clippy -p jackioh-tools --all-targets -- -D warnings` \u2014 clean.\n- - `cargo jackioh spec check` \u2014 ok (3561 rulings, 8157 proofs). `cargo jackioh patches check` \u2014 ok.\n- ## Decisions\n- - Kept the `touched_record_failures` name instead of renaming to something like `pull_request_corpus_failures`, since the plan made the rename optional and it would have churned four call sites plus the test name for no behavior gain.\n- - Kept the PR test's `println!` addition minimal (touched count plus linted record count) rather than listing names, because the assertion output already names the failing records.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7842 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7842/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7842,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T21:18:55Z",
         "from_run": "49896082479",
         "gates": [
           {
@@ -61028,7 +61033,14 @@
         "source": "build",
         "until": "2026-12-16T21:43:39Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-16T21:13:39Z",
+      "run_id": "pending:89e1d86d-1797455860",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-16T21:18:55Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -61235,9 +61247,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T21:09:33Z",
+    "at": "2026-12-16T21:18:55Z",
     "url": "",
-    "what": "suggestions (ui) on muse-2"
+    "what": "review #7877 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-16T20:44:58Z",
