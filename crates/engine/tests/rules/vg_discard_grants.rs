@@ -168,7 +168,6 @@ fn casts(s: &Scenario) -> Vec<(String, Option<bool>)> {
 mod r7767003_given_cast_on_discard {
     use super::*;
 
-    /// R7767003: a hand card given Cast on Discard is cast from the graveyard when it is discarded.
     #[test]
     fn r7767003_a_card_given_it_is_cast_when_discarded() {
         let mut s = board(json!([TOSS, FLARE]));
@@ -186,7 +185,6 @@ mod r7767003_given_cast_on_discard {
         );
     }
 
-    /// R7767003: "for good": it outlasts the turn, and the card shows it.
     #[test]
     fn r7767003_the_grant_lasts_past_the_turn_and_shows() {
         let mut s = board(json!([FLARE]));
@@ -208,7 +206,6 @@ mod r7767003_given_cast_on_discard {
 mod r7767004_discard_this {
     use super::*;
 
-    /// R7767004: discarded from its holder's hand at their turn end, not at the opponent's.
     #[test]
     fn r7767004_it_is_discarded_at_its_holders_turn_end() {
         let mut s = board(json!([DEVIL]));
@@ -228,7 +225,6 @@ mod r7767004_discard_this {
         );
     }
 
-    /// R7767004: the opponent's turn end leaves it in its holder's hand.
     #[test]
     fn r7767004_the_opponents_turn_end_leaves_it() {
         let mut s = board(json!([]));
@@ -243,7 +239,6 @@ mod r7767004_discard_this {
         assert_eq!(s.card(devil.as_str()).zone.z(), ZoneName::Hand);
     }
 
-    /// R7767004, R5865010: with Cast on Discard, its own discard casts it (VG #190).
     #[test]
     fn r7767004_with_cast_on_discard_its_own_discard_casts_it() {
         let mut s = board(json!([DEVIL_CAST]));

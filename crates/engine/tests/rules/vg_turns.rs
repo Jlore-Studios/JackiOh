@@ -166,7 +166,6 @@ fn cast_for_enemy(def: &str) -> Effect {
 mod r7767005_set_max_mana {
     use super::*;
 
-    /// R7767005: max goes to the number, the crystals gained empty; later crystals still come on top.
     #[test]
     fn r7767005_max_mana_is_set_and_gained_crystals_arrive_empty() {
         let mut s = board(json!([]));
@@ -189,7 +188,6 @@ mod r7767005_set_max_mana {
         );
     }
 
-    /// R7767005: a fall takes current down to the new max, empty crystals first.
     #[test]
     fn r7767005_a_lower_max_takes_current_down_to_it() {
         let mut s = board(json!([]));
@@ -227,8 +225,6 @@ mod r7767005_set_max_mana {
 mod r7767006_upkeep {
     use super::*;
 
-    /// R7767006: one max mana less at each of its player's turn ends, for the rest of the game, shown as a
-    /// badge.
     #[test]
     fn r7767006_max_mana_falls_at_each_of_its_players_turn_ends() {
         let mut s = board(json!([]));
@@ -263,7 +259,6 @@ mod r7767006_upkeep {
         assert_eq!(mana(&s, P1).0, LOAN - 1);
     }
 
-    /// R7767006: made during a turn's end, it starts at the next one.
     #[test]
     fn r7767006_one_made_during_a_turns_end_waits_a_turn() {
         let mut s = board(json!([]));
@@ -301,7 +296,6 @@ mod r7767007_frozen_hero {
             .collect()
     }
 
-    /// R7767007: the rest of the turn it lands in is passed.
     #[test]
     fn r7767007_the_rest_of_the_turn_is_passed() {
         let mut s = board(json!([WINTER, BOLT]));
@@ -324,8 +318,6 @@ mod r7767007_frozen_hero {
         );
     }
 
-    /// R7767007: the next turn is passed, not skipped: it starts (drawing) and ends, its steps all run; the turn
-    /// after is free.
     #[test]
     fn r7767007_the_next_turn_starts_and_ends_with_no_action() {
         let mut s = board(json!([WINTER]));
@@ -357,7 +349,6 @@ mod r7767007_frozen_hero {
         );
     }
 
-    /// R7767007: frozen on the opponent's turn, the player's next turn is passed.
     #[test]
     fn r7767007_frozen_on_the_opponents_turn_passes_the_next_one() {
         let mut s = board(json!([]));
@@ -380,7 +371,6 @@ mod r7767007_frozen_hero {
 mod r7767008_cast_for_the_opponent {
     use super::*;
 
-    /// R7767008: the opponent casts it: its card theirs, its "enemy" the first player.
     #[test]
     fn r7767008_a_cast_for_the_opponent_is_theirs() {
         let mut s = board(json!([]));
@@ -400,7 +390,6 @@ mod r7767008_cast_for_the_opponent {
         assert!(s.pile(P1, "graveyard").is_empty());
     }
 
-    /// R7767008: its choices are the opponent's to make.
     #[test]
     fn r7767008_its_choices_are_the_opponents() {
         let mut s = board(json!([]));
