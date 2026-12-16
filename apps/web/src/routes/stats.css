@@ -554,7 +554,7 @@
 
 /* #7840: the key under the Cards table, in the footnote type the page already has */
 .stats-cards-legend {
-  margin: var(--space-2, 0.5rem) 0 0;
+  margin: var(--space-4) 0 0;
   padding: 0;
   list-style: none;
 }
