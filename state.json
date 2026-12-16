@@ -56335,14 +56335,17 @@
       "file_wait": {
         "behind": [
           7724,
+          7599,
           7600
         ],
         "building": [
+          7599,
           7600
         ],
         "ends": "2026-12-16T13:27:43Z",
         "paths": [
-          "docs/v0.3.0/SURFACE.md"
+          "docs/v0.3.0/SURFACE.md",
+          "crates/ai/README.md"
         ],
         "since": "2026-12-16T11:27:43Z"
       },
