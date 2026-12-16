@@ -159,6 +159,8 @@
   "This would be translated to Chinese, but it's already in Chinese!": "本来要把它翻译成中文的——可它已经是中文了！",
   "Art by {artist}": "插画：{artist}",
   "Language: {name}. Switch to {next}.": "语言：{name}。切换至{next}。",
+  "Switching to {name}…": "正在切换至{name}…",
+  "Could not switch to {name}, so the screens stay in {current}. Try again.": "无法切换至{name}，界面仍为{current}。请重试。",
   "You": "你",
   "Opponent": "对手",
   "Almanac": "卡牌图鉴",
