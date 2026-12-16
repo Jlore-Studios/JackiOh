@@ -1465,9 +1465,17 @@ pub enum GraveyardRedirect {
     LibraryBottom,
 }
 
+/// R7781010: "Can't be Exiled".
+pub fn cant_be_exiled(state: &GameState, card: &CardInstance) -> bool {
+    crate::scripts::flags_of(state, card).cant_be_exiled == Some(true)
+}
+
 /// Exile one card (§6.3 Exile): a card reaching the pile counts (R55), a unit token ceases uncounted (R11),
-/// `exiled` reports either; no Death trigger (§6.3).
+/// `exiled` reports either; no Death trigger (§6.3). R7781010.
 pub fn exile_to_pile(sink: &mut EngineSink<'_>, mut card: CardInstance) {
+    if cant_be_exiled(sink.state, &live_or(sink.state, &card)) {
+        return;
+    }
     if move_to_zone(
         sink.state,
         &mut card,

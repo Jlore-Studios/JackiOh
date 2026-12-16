@@ -138,7 +138,7 @@
   "vainglorious-095": { cast: { motif: "conjure" } }, // Craft an Item
   "vainglorious-096": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Hero's Journey
   "vainglorious-096-1": { cry: { motif: "rise" } }, // The Last Hero
-  "vainglorious-096-2": "none: pending its slice (#7758 stub)", // Heir of the Last Light
+  "vainglorious-096-2": { cry: { motif: "conjure" } }, // Heir of the Last Light
   "vainglorious-097": { cry: { motif: "rise" } }, // Deathstalker Dario
   "vainglorious-097-1": "none: pending its slice (#7758 stub)", // MOUSE
   "vainglorious-097-2": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // build-a-companion
@@ -252,7 +252,7 @@
   "vainglorious-196": { cast: { motif: "rise" }, aura: { look: "arcane", scope: "zone" } }, // Certified Throwcon
   "vainglorious-197": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Tempo Discard
   "vainglorious-198": { cry: { motif: "conjure" } }, // Stinky Coder
-  "vainglorious-199": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // A Dance with Fate
+  "vainglorious-199": { cast: { motif: "conjure" }, activate: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // A Dance with Fate
   "vainglorious-200": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // In Pursuit of Arcane Dust
   "vainglorious-201": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Learning to Spell
   "vainglorious-202": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Paper Weights
@@ -274,8 +274,8 @@
   "vainglorious-215-3": { cast: { motif: "hex" } }, // The Third Winter
   "vainglorious-215-4": { cast: { motif: "hex" } }, // Coldsnap
   "vainglorious-215-5": { cast: { motif: "hex" } }, // Permafrost
-  "vainglorious-215-6": "none: pending its slice (#7758 stub)", // Hrimthurr
-  "vainglorious-215-7": { cast: { motif: "rise" }, aura: { look: "arcane", scope: "zone" } }, // Fimbulwinter
+  "vainglorious-215-6": { trigger: { motif: "hex" } }, // Hrimthurr
+  "vainglorious-215-7": { cast: { motif: "rise" }, activate: { motif: "hex" }, aura: { look: "frost", scope: "zone" } }, // Fimbulwinter
   "vainglorious-216": { cast: { motif: "rise" }, aura: { look: "drift", scope: "zone" } }, // Superscout 2000
   "vainglorious-217": { cast: { motif: "conjure" } }, // KY's Archive
   "vainglorious-218": { cast: { motif: "conjure" } }, // Weighted Trace

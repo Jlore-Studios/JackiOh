@@ -814,6 +814,7 @@ export const SOUND_CUES: { readonly [K in GameEventType]: CueRow<K> } = {
   // R5865403, R5865402: markers; the option's effects and the roll already sound.
   heroicOption: silent("a marker: the option's own effects sound"),
   unlucky: silent("a marker: the roll that missed already sounded"),
+  critRolled: silent("a marker: the hit sounds its crit"),
   // R5865990: a moved pile whooshes.
   unitMoved: { sfx: "whoosh", cues: () => [sfx("whoosh")] },
   // R7769005: a marker; the count's own event already sounds.

@@ -1009,6 +1009,10 @@ the build's reading until the designer answers; an answer that changes one is a 
    (R7775006); #148's "past turn 10" read on the game's turn count, every player's turn counted (R7775003); #120's
    shape applied as it enters, its Cry rerolling the open offers (R7775005); the Treants' "your opponent" read as
    their controller's (R7775000).
+   Slice VG-S's (#7781): #215's "Survive" met once the Winter resolves (R7781005); "permanent" read as Unit wherever a
+   Freeze lands or is counted (#215.4, #215.6; R7781001); #215.6's random Freeze among the Units it would change
+   (R7781003); #199's "you" as each crit roll of its controller's cards, its misses counted on it (R7781011); #96's
+   Disciples taken from wherever (R7781007).
 7. **v5's confirmations still open** (#7316), part 2's to settle where the list now does: #44 Catherine's Radiant 4/24, #46
    Midnight Drake's Radiant 2/8, #49 Drake Breeder's Radiant 8/8, #19's Radiant Activate ♾️, #18 Celeste's target zones,
    #25's Radiant aura, #13's Radiant stats, #9's Radiant cap, #50's four Drakes, #71 Mr. Wide's Radiant 15/33.

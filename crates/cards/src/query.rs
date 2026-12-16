@@ -447,6 +447,60 @@ pub fn vainglorious_units() -> CardQuery {
     }
 }
 
+/// R7781006 (VG #122 Questing Adventurer): the Quests, every non-token Field Spell tagged Quest of the sets
+/// that ship (R380, R1420).
+pub fn quests() -> CardQuery {
+    CardQuery {
+        type_: Some(OneOrMany::One(CardType::FieldSpell)),
+        tags: Some(vec![Tag::Quest]),
+        ..CardQuery::default()
+    }
+}
+
+/// R7781007 (VG #96 Hero's Journey): the non-token Disciples of `rarity`; naming the set reaches them whether
+/// or not it ships (R1420), as the Disciples are all Vainglorious.
+pub fn disciples_of(rarity: Rarity) -> CardQuery {
+    CardQuery {
+        set: Some(OneOrMany::One(SetName::Vainglorious)),
+        tags: Some(vec![Tag::Disciple]),
+        rarity: Some(OneOrMany::One(rarity)),
+        ..CardQuery::default()
+    }
+}
+
+/// Each a part of the Disciples' pool: Hero's Journey's two draws.
+const DISCIPLE_RARITIES: [Rarity; 2] = [Rarity::Epic, Rarity::Legendary];
+
+/// R7781007: each Disciple and the Heroic card it is Disciple of (VG2's pairs), by catalog id. A Disciple's
+/// script names its Heroic card too; `tests/cross/catalog.rs` holds this table to the Disciple tag.
+pub const DISCIPLE_OF: &[(&str, &str)] = &[
+    ("vainglorious-097", "vainglorious-069"),
+    ("vainglorious-107", "vainglorious-106"),
+    ("vainglorious-123", "vainglorious-044"),
+    ("vainglorious-124", "vainglorious-054"),
+    ("vainglorious-178", "vainglorious-177"),
+    ("vainglorious-179", "vainglorious-038"),
+    ("vainglorious-096-2", "vainglorious-096-1"),
+];
+
+/// R7781007: the Heroic card `disciple` is Disciple of.
+pub fn heroic_of(disciple: &str) -> Option<&'static str> {
+    DISCIPLE_OF
+        .iter()
+        .find(|(id, _)| *id == disciple)
+        .map(|(_, heroic)| *heroic)
+}
+
+/// R7781012 (VG #96.1 The Last Hero's Static Lullaby): the "Elusive Terminus cards", every token tagged
+/// Terminus, from the sets that ship (R1420).
+pub fn terminus_tokens() -> CardQuery {
+    CardQuery {
+        tags: Some(vec![Tag::Terminus, Tag::Token]),
+        with_tokens: Some(true),
+        ..CardQuery::default()
+    }
+}
+
 /// A random pool `spec/CARDS.md` lists (#3804), which `cargo jackioh spec index` writes from this
 /// table so that no spec row lists its members or its cards by hand.
 pub struct NamedPool {
@@ -499,6 +553,23 @@ pub const POOLS: &[NamedPool] = &[
         parts: || whole(frequently_changed()),
     },
     NamedPool {
+        name: "quests",
+        rule: "The Quests (R7781006): every non-token Field Spell tagged Quest, from the sets that ship (R380, R1420).",
+        call: "quests",
+        parts: || whole(quests()),
+    },
+    NamedPool {
+        name: "disciples",
+        rule: "The Disciples (R7781007): every non-token Vainglorious card tagged Disciple of the rarity the text names, the pool naming its set (R1420).",
+        call: "disciples_of",
+        parts: || {
+            DISCIPLE_RARITIES
+                .iter()
+                .map(|rarity| (rarity.as_str(), query(&disciples_of(*rarity))))
+                .collect()
+        },
+    },
+    NamedPool {
         name: "embiggen",
         rule: "The embiggen cards (R1178001): every non-token card that prints two prices, from the sets that ship.",
         call: "embiggen_cards",
@@ -544,6 +615,12 @@ pub const POOLS: &[NamedPool] = &[
         rule: "The Terminus cards (R3869000): every card and token tagged Terminus, from the sets that ship (R380, R1420).",
         call: "terminus_cards",
         parts: || whole(terminus_cards()),
+    },
+    NamedPool {
+        name: "terminus-tokens",
+        rule: "The Terminus tokens (R7781012): every token tagged Terminus, from the sets that ship (R1420).",
+        call: "terminus_tokens",
+        parts: || whole(terminus_tokens()),
     },
     NamedPool {
         name: "call-to-chaos",

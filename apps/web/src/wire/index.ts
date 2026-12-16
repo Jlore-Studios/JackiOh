@@ -244,6 +244,8 @@ export const GAME_EVENT_TYPES = [
   // #5865's Heroic option keys and Unlucky outcomes, markers (R5865403, R5865402).
   "heroicOption",
   "unlucky",
+  // R7781009: a crit roll settled, a marker.
+  "critRolled",
   // R5865990: a pile moved lane.
   "unitMoved",
   // R7769005: a resource other than mana gained, a watcher's cue.

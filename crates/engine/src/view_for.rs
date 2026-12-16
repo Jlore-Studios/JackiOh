@@ -2802,7 +2802,8 @@ fn redact_event(
         | GameEventType::Evolved
         // R5865402, R5865403: cues public as their card is.
         | GameEventType::HeroicOption
-        | GameEventType::Unlucky => {
+        | GameEventType::Unlucky
+        | GameEventType::CritRolled => {
             if !hidden(&instance) {
                 return event.clone();
             }

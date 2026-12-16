@@ -195,6 +195,7 @@ const SAMPLES: { [K in GameEventType]: Extract<GameEvent, { type: K }> } = {
   hookResolving: { type: "hookResolving", sourceId: "c1", defId: "core-001", controller: "p1", hook: "cry" },
   heroicOption: { type: "heroicOption", player: "p1", instanceId: "c1", defId: "core-001", option: "one" },
   unlucky: { type: "unlucky", player: "p1", instanceId: "c4", defId: "core-004", count: 1 },
+  critRolled: { type: "critRolled", player: "p1", instanceId: "c4", defId: "core-004", crit: false },
   unitMoved: { type: "unitMoved", instanceId: "c4", player: "p1", row: "units", fromLane: 1, toLane: 2 },
   resourceGained: { type: "resourceGained", player: "p1", resource: "credits", amount: 7 },
 };
@@ -369,6 +370,7 @@ const S4_RECIPES: Record<GameEventType, string | null> = {
   hookResolving: null,
   heroicOption: null,
   unlucky: null,
+  critRolled: null,
   unitMoved: null,
   resourceGained: null,
 };
@@ -520,6 +522,7 @@ const KEPT: Record<GameEventType, readonly [string, number, string]> = {
   hookResolving: ["jk-loss-pop", 0, "hero-<side>"],
   heroicOption: ["jk-loss-pop", 0, "hero-<side>"],
   unlucky: ["jk-loss-pop", 0, "hero-<side>"],
+  critRolled: ["jk-loss-pop", 0, "hero-<side>"],
   unitMoved: ["jk-lane-slide", 400, "card-<instanceId>"],
   resourceGained: ["jk-loss-pop", 0, "hero-<side>"],
 };
@@ -544,8 +547,8 @@ describe("B1 the fx column of ANIMATIONS", () => {
 
   it("B1 the 33 rows without an effect have no fx value at all", () => {
     const bare = GAME_EVENT_TYPES.filter((t) => S4_RECIPES[t] === null);
-    // R5865990: `unitMoved` slides, no recipe; R7769005: `resourceGained` is a marker.
-    expect(bare).toHaveLength(33);
+    // R5865990: `unitMoved` slides, no recipe; R7769005: `resourceGained` and R7781009: `critRolled` are markers.
+    expect(bare).toHaveLength(34);
     for (const type of bare) expect(ANIMATIONS[type].fx, type).toBeUndefined();
   });
 

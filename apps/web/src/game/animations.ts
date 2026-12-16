@@ -987,6 +987,13 @@ export const ANIMATIONS: { [K in GameEventType]: AnimationRow<K> } = {
     testid: "hero-<side>",
     target: (e, view) => testid.hero(sideOf(view, e.player)),
   },
+  // R7781009: a crit roll settled; a marker (the hit shows the crit).
+  critRolled: {
+    animation: "jk-loss-pop",
+    durationMs: 0,
+    testid: "hero-<side>",
+    target: (e, view) => testid.hero(sideOf(view, e.player)),
+  },
   // R5865990: the moved Unit slides.
   unitMoved: {
     animation: "jk-lane-slide",

@@ -162,6 +162,7 @@ function samplesFor(view: PlayerView): { [K in GameEventType]: Extract<GameEvent
     hookResolving: { type: "hookResolving", sourceId: unit, defId: "core-004", controller: "p1", hook: "cry" },
     heroicOption: { type: "heroicOption", player: "p1", instanceId: unit, defId: "core-004", option: "one" },
     unlucky: { type: "unlucky", player: "p1", instanceId: unit, defId: "core-004", count: 1 },
+    critRolled: { type: "critRolled", player: "p1", instanceId: unit, defId: "core-004", crit: false },
     unitMoved: { type: "unitMoved", instanceId: unit, player: "p1", row: "units", fromLane: 0, toLane: 1 },
     resourceGained: { type: "resourceGained", player: "p1", resource: "credits", amount: 7 },
   };

@@ -1105,6 +1105,14 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-162",
         "unjudged: its Activate came in #7777 (2026-12-16), after its set's last sweep (#5865's of 2026-12-15), so no sweep flag lists it yet",
     ),
+    (
+        "vainglorious-199",
+        "unjudged: its Activate came in #7781 (2026-12-16), after its last sweep (2026-12-15), so no sweep flag lists it yet",
+    ),
+    (
+        "vainglorious-215-7",
+        "unjudged: its Activates came in #7781 (2026-12-16), after its last sweep (2026-12-15), so no sweep flag lists it yet",
+    ),
 ];
 
 /// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer
@@ -2273,7 +2281,7 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-191-1", VG_STUB_UNJUDGED),
     ("vainglorious-191-2", VG_STUB_UNJUDGED),
     ("vainglorious-193", VG_STUB_UNJUDGED),
-    ("vainglorious-215-3", VG_STUB_UNJUDGED),
+    ("vainglorious-215-3", CLEAR_NO_REMOVAL),
 ];
 
 /// #7155: the cards of the test module's `perfect` shape that `AI_SEARCH.expensive_def_ids` leaves out. The
@@ -2373,8 +2381,17 @@ pub const LAST_RESORT_WAIVED: &[(&str, &str)] = &[
          is played for the Terminus Starships it summons and launches one a turn, so whether to hold it is a \
          ruling of its own",
     ),
-    ("vainglorious-096-1", VG_STUB_UNJUDGED),
-    ("vainglorious-096-2", VG_STUB_UNJUDGED),
+    (
+        "vainglorious-096-1",
+        "listing candidate: its Cry exiles its controller's hand, deck, graveyard and board and the search counts \
+         the fatigue after at nothing (AI_EVAL.fatigue_draw), but it is played for the Heroic option it summons or \
+         adds (#7781, unjudged), so whether to hold it is a ruling of its own",
+    ),
+    (
+        "vainglorious-096-2",
+        "listing candidate: its Cry exiles its controller's deck after taking The Last Hero from it, its only \
+         way to reach that card (#7781, unjudged), so whether to hold it is a ruling of its own",
+    ),
 ];
 
 /// R4783040: the cards of `AI_LAST_RESORT` the seat may also play while it holds a way to put cards back into
