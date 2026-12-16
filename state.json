@@ -52895,13 +52895,6 @@
     "7673": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49723811310",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-16T05:24:19Z",
-        "until": "2026-12-16T05:54:19Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T05:24:09Z",
         "difficulty": "hard",
@@ -52910,6 +52903,29 @@
         "why": "Rule 2 (The AI): the recorded screen changes AI_SKILL_MISS_TEMPERATURE in crates/ai/src/ when it keeps, and the screen needs a new arena/agent protocol op the AI's measurement depends on"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7636,
+          7599,
+          7600,
+          7635,
+          7643,
+          7646
+        ],
+        "building": [
+          7599,
+          7600,
+          7635,
+          7643,
+          7646
+        ],
+        "ends": "2026-12-16T07:26:03Z",
+        "paths": [
+          "crates/tools/README.md",
+          "docs/v0.3.0/SURFACE.md"
+        ],
+        "since": "2026-12-16T05:26:03Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T05:19:23Z",
