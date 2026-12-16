@@ -246,6 +246,8 @@ export const GAME_EVENT_TYPES = [
   "unlucky",
   // R5865990: a pile moved lane.
   "unitMoved",
+  // R7769005: a resource other than mana gained, a watcher's cue.
+  "resourceGained",
 ] as const satisfies readonly GameEventType[];
 
 /**

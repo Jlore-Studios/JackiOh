@@ -1299,6 +1299,34 @@ pub enum GameEvent {
         from_lane: i32,
         to_lane: i32,
     },
+    /// R7769005 (VG #109 Super Evil GIGAcorp): `player` gained `amount` of a resource other than mana
+    /// (`resource`), after any multiplier (R7769000). Public: each such count is.
+    ResourceGained {
+        player: PlayerId,
+        resource: GainedResource,
+        amount: i32,
+    },
+}
+
+string_union! {
+    /// R7769005: the resources other than mana a `resourceGained` names: Credits (R1840005), Jade (R961),
+    /// a Resource card (R2250000), the night market's yuan (R1000) and the item shop's gold (R7769010).
+    pub enum GainedResource {
+        Credits = "credits",
+        Jade = "jade",
+        Resource = "resource",
+        Yuan = "yuan",
+        Gold = "gold",
+    }
+}
+
+string_union! {
+    /// R7769010: the money a `market` prompt's purse and prices are in: the night market's yuan (R1000) or
+    /// the item shop's gold (VG #101).
+    pub enum MarketMoney {
+        Yuan = "yuan",
+        Gold = "gold",
+    }
 }
 
 /// `skip_serializing_if` for a number off the wire at 0 (D14: `damage.absorbed`).
@@ -1454,6 +1482,7 @@ string_union! {
         Unlucky = "unlucky",
         UnitMoved = "unitMoved",
         HookResolving = "hookResolving",
+        ResourceGained = "resourceGained",
     }
 }
 
@@ -1791,6 +1820,7 @@ impl GameEvent {
             GameEvent::HeroicOption { .. } => GameEventType::HeroicOption,
             GameEvent::Unlucky { .. } => GameEventType::Unlucky,
             GameEvent::UnitMoved { .. } => GameEventType::UnitMoved,
+            GameEvent::ResourceGained { .. } => GameEventType::ResourceGained,
         }
     }
 }

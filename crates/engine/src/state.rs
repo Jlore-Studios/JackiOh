@@ -1209,6 +1209,11 @@ pub struct PendingChoice {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub streak: Option<i32>,
+    /// R7769010: a `market` prompt's money when not yuan (the item shop's gold); absent elsewhere, so a state
+    /// without one hashes as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub money: Option<crate::wire::MarketMoney>,
     pub resume: Resume,
 }
 
@@ -1758,6 +1763,12 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub market_credits: Option<i32>,
+    /// R7769004 (VG #172 Crystal Miner): sets added to this player's Marketplace for the rest of the game, in
+    /// the order added (`market_auras::add_market_set`). Absent until one is, so a game without hashes as
+    /// before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub market_sets: Option<Vec<SetName>>,
     /// R1843000 (Stinkyscape #18): this turn's votes to remove this player (`effects::vote_out`) (D3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -2573,6 +2584,7 @@ pub fn create_player_state() -> PlayerState {
         death_watch_casts: None,
         launch_watch_casts: None,
         market_credits: None,
+        market_sets: None,
         votes: None,
         fled: None,
         starscape: None,

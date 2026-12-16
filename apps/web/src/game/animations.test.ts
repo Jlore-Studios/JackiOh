@@ -159,6 +159,7 @@ const BUILD_DURATIONS: Record<GameEventType, number> = {
   heroicOption: 0,
   unlucky: 0,
   unitMoved: 400,
+  resourceGained: 0,
 };
 
 /* One event of every type, so the table can be exercised end to end. */
@@ -304,6 +305,7 @@ const SAMPLES: { [K in GameEventType]: Extract<GameEvent, { type: K }> } = {
   heroicOption: { type: "heroicOption", player: "p1", instanceId: "c1", defId: "core-001", option: "one" },
   unlucky: { type: "unlucky", player: "p1", instanceId: "c4", defId: "core-004", count: 1 },
   unitMoved: { type: "unitMoved", instanceId: "u3", player: "p1", row: "units", fromLane: 1, toLane: 2 },
+  resourceGained: { type: "resourceGained", player: "p1", resource: "credits", amount: 7 },
 };
 
 const ALL_SAMPLES: GameEvent[] = GAME_EVENT_TYPES.map((t) => SAMPLES[t]);
@@ -417,6 +419,7 @@ const SAMPLE_TARGETS: Record<GameEventType, string> = {
   heroicOption: testid.hero("you"),
   unlucky: testid.hero("you"),
   unitMoved: testid.card("u3"),
+  resourceGained: testid.hero("you"),
 };
 
 type AnimationsModule = typeof import("./animations.ts");
@@ -492,9 +495,9 @@ describe("ANIMATIONS covers every event type", () => {
     expect(rows).toEqual(types);
     // `GAME_EVENT_TYPES` in @jackioh/shared is the source of truth; the literal is the second
     // pair of eyes on it, so it moves only when a type is deliberately added there (#5865's
-    // `heroicOption` and `unlucky`, R5865403 and R5865402, `unitMoved`, R5865990, and #7760's
-    // `disenchanted`, R7760020, the latest).
-    expect(rows).toHaveLength(103);
+    // `heroicOption` and `unlucky`, R5865403 and R5865402, `unitMoved`, R5865990, #7760's
+    // `disenchanted`, R7760020, and `resourceGained`, R7769005, the latest).
+    expect(rows).toHaveLength(104);
   });
 
   it("gives every row an animation name and a testid template", () => {

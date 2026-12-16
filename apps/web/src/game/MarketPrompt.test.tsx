@@ -153,3 +153,27 @@ describe("#552 a lot shows its card on a touch hold, and only a tap buys it", ()
     expect(screen.queryByTestId(INSPECT_SHEET)).toBeNull();
   });
 });
+
+// R7769010 (VG #101 VG Item Shop): the same stall in gold, when the engine's prompt names its money.
+describe("R7769010 the item shop's stall is in gold", () => {
+  function shopView(options: PendingOption[]): PlayerView {
+    return baseView({ pending: pendingFor("market", options, { budget: 50, money: "gold" }) });
+  }
+
+  it("R7769010 titles the item shop and prices the purse, lots and barters in gold", () => {
+    renderMarket(shopView([LOT, BARTER, LEAVE]));
+    const modal = screen.getByTestId("prompt-modal");
+    expect(modal.getAttribute("aria-label")).toBe("Item shop");
+    expect(screen.getByTestId("market-purse")).toHaveTextContent("50 gold");
+    expect(screen.getByTestId("market-purse").getAttribute("data-money")).toBe("gold");
+    expect(screen.getByRole("button", { name: "Lot, 30 gold" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Barter Traded for 30 gold" })).toBeInTheDocument();
+    expect(modal.textContent ?? "").not.toContain("¥");
+  });
+
+  it("R7769010 a deal at the item shop sends the same answer as the night market's", () => {
+    const onAction = renderMarket(shopView([LOT, LEAVE]));
+    fireEvent.click(screen.getByTestId("prompt-option-mode:core-080"));
+    sent(onAction, [{ pick: "mode", option: "core-080" }]);
+  });
+});

@@ -185,6 +185,12 @@ answerChain?: AnswerChain,
  */
 marketCredits?: number, 
 /**
+ * R7769004 (VG #172 Crystal Miner): sets added to this player's Marketplace for the rest of the game, in
+ * the order added (`market_auras::add_market_set`). Absent until one is, so a game without hashes as
+ * before.
+ */
+marketSets?: Array<SetName>, 
+/**
  * R1843000 (Stinkyscape #18): this turn's votes to remove this player (`effects::vote_out`) (D3).
  */
 votes?: VoteTally, 

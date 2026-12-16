@@ -1348,6 +1348,10 @@ pub struct PendingPromptView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub streak: Option<i32>,
+    /// R7769010: a `market` prompt's money when not yuan: `gold` for the item shop (VG #101).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub money: Option<crate::wire::MarketMoney>,
     /// R2646000: the asking card's definition, to title the choice, only while the chooser may read it where
     /// it is (`sourceId`'s test, R1088). A view field: no hash moves.
     #[serde(default, skip_serializing_if = "Option::is_none")]

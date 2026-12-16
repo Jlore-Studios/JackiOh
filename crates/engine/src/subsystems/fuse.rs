@@ -1187,6 +1187,9 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 stands_wide: flags(|f| f.stands_wide),
 
                 mighty: defined.iter().find_map(|f| f.mighty.clone()),
+                // R7769000: bonuses add, as heal bonuses do; R7769003: the first shape.
+                credit_bonus_percent: sum_defined(defined.iter().map(|f| f.credit_bonus_percent)),
+                market_shape: defined.iter().find_map(|f| f.market_shape.clone()),
             })
         }
     }

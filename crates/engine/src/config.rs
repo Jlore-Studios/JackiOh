@@ -1544,6 +1544,36 @@ pub const MARKETPLACE_TABLE: &[MarketLot] = &[
 ];
 /// R2250002, R3047000: offers rolled to a player each turn start.
 pub const MARKETPLACE_OFFERS_PER_TURN: i32 = 4;
+/// R7769020 (VG #98 ICE), §14.3: a card pack's slots; `jackioh-shared`'s `PACK_SLOTS`, which its test holds
+/// equal (the engine cannot reach the economy, CLAUDE.md rule 4).
+pub const CARD_PACK_SLOTS: usize = 5;
+/// R7769020, §14.3, R1339000: the total a slot's rarity weights are out of: one draw below it (`TIER_WEIGHT_TOTAL`).
+pub const CARD_PACK_TIER_TOTAL: i32 = 1000;
+/// R7769020, §14.3: a slot's rarity weights, rarest first, Common the fallback taking what is left
+/// (`CARD_TIER_WEIGHTS`: Mythic 10, Legendary 20, Epic 70, Rare 300, so Common 600).
+pub const CARD_PACK_TIER_WEIGHTS: &[(PrintedRarity, i32)] = &[
+    (PrintedRarity::Mythic, 10),
+    (PrintedRarity::Legendary, 20),
+    (PrintedRarity::Epic, 70),
+    (PrintedRarity::Rare, 300),
+];
+/// R7769020, §14.3: the floored slot (`PACK_FLOORED_SLOT`).
+pub const CARD_PACK_FLOORED_SLOT: usize = 0;
+/// R7769020, §14.3: the floored slot's floor (`PACK_FLOOR_RARITY`): every pack holds a Rare or better.
+pub const CARD_PACK_FLOOR_RARITY: PrintedRarity = PrintedRarity::Rare;
+/// R7769021, §14.4: each pity rarity's threshold in packs, Mythic first, the order forces are made in
+/// (`PITY_MYTHIC_PACKS`, `PITY_LEGENDARY_PACKS`, `PITY_EPIC_PACKS`).
+pub const CARD_PACK_PITY_PACKS: &[(PrintedRarity, i32)] = &[
+    (PrintedRarity::Mythic, 30),
+    (PrintedRarity::Legendary, 20),
+    (PrintedRarity::Epic, 10),
+];
+/// R7769021 (VG #98 ICE's Radiant face): "Bump all pity counters by 5 beforehand".
+pub const ICE_RADIANT_PITY_BUMP: i32 = 5;
+
+/// R7769004 (VG #172 Crystal Miner): the count a set added to a player's Marketplace rolls as, a set catch-all's
+/// (Stinkyscape's and Stinkyscape+'s).
+pub const MARKETPLACE_ADDED_SET_LOT_COUNT: i32 = 4;
 /// R2250002: the copies of each rolled offer, its owner's to buy.
 pub const MARKETPLACE_OFFER_STOCK: i32 = 1;
 /// R1853002, R3047000: Credits per mana of cost up to `MARKETPLACE_FULL_PRICE_MANA`.

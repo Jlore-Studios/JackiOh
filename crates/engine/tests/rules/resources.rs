@@ -443,12 +443,20 @@ fn r1840005_credits_are_public_and_absent_until_gained() {
         gain_market_credits(json_as(json!({ "amount": 20 }))),
         P1,
     );
+    // R7769005: the gain is reported after the count.
     assert_eq!(
         events,
-        vec![GameEvent::MarketCreditsChanged {
-            player: P1,
-            value: 20
-        }]
+        vec![
+            GameEvent::MarketCreditsChanged {
+                player: P1,
+                value: 20
+            },
+            GameEvent::ResourceGained {
+                player: P1,
+                resource: GainedResource::Credits,
+                amount: 20
+            }
+        ]
     );
     assert_eq!(view_for(&state, P1).you.market_credits, Some(20));
     assert_eq!(view_for(&state, P2).opponent.market_credits, Some(20));
