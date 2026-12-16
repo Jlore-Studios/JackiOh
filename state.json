@@ -56329,6 +56329,8 @@
       "taken_asks": []
     },
     "7738": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T10:21:53Z",
@@ -56342,8 +56344,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; sed -n 150,230p apps/web/src/i18n/i18n.ts\"}\n- Bash: {\"command\": \"sed -n 380,440p apps/web/src/i18n/i18n.ts; grep -n \\\"formatKey\\\\|FormatterCache\\\" apps/web/src/i18n/i18n.ts | head -40\"}\n- Bash: {\"command\": \"sed -n 120,150p apps/web/src/i18n/i18n.ts; sed -n 440,480p apps/web/src/i18n/i18n.ts; grep -n \\\"formatTag\\\" apps/web/src/i18n/i18n.ts | head -3; sed -n 20,60p apps/web/src/auth/ConsentFi\u2026\n- bash: {\"command\": \"cd . 2>/dev/null; python3 - <<'EOF'\\np='apps/web/src/i18n/i18n.ts'\\ns=open(p).read()\\ns=s.replace('''const dayFormats = new FormatterCache<Intl.DateTimeFormat>(() => Intl.DateTimeFormat)\u2026\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/i18n/i18n.ts'\\ns=open(p).read()\\ns=s.replace('''const dayFormats = new FormatterCache<Intl.DateTimeFormat>(() => Intl.DateTimeFormat);\\n''','''const da\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/auth/ConsentFields.tsx'\\ns=open(p).read()\\ns=s.replace('''function monthName(month: number, locale: string): string {\\n return formatMonthName(month, l\u2026\n- Bash: {\"command\": \"sed -n 290,360p apps/web/src/i18n/i18n.test.ts; sed -n 1,30p apps/web/src/i18n/i18n.test.ts\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/i18n/i18n.test.ts'\\ns=open(p).read()\\ns=s.replace(''' const dateSpy = vi.spyOn(Date.prototype, \\\"toLocaleString\\\");\\n try {''',''' const RealDateTimeFo\u2026\n- Bash: {\"command\": \"sed -i '37s/.*/ formatDay,\\\\n formatList,\\\\n formatMonthName,/' apps/web/src/i18n/i18n.test.ts; sed -n 30,48p apps/web/src/i18n/i18n.test.ts; grep -rn \\\"R711000\\\" spec/rulings/R0711000.m\u2026\n- Bash: {\"command\": \"ls spec/rulings | grep -i \\\"711000\\\\|0711\\\"; ls spec/rulings | head -3; ls spec/pending 2>/dev/null | head; ls docs | head -30\"}\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7723/23c4be9e-7548-4134-845f-4d07b151175f/tasks/bg313z1ih.output | tail -40\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-7723/23c4be9e-7548-4134-845f-4d07b151175f/tasks/bg313z1ih.output tail -40. To wait for a conditi\u2026\n- Monitor: {\"command\": \"until grep -q \\\"Tests \\\\|Error\\\\|FAIL\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7723/23c4be9e-7548-4134-845f-4d07b151175f/tasks/bg313z1ih.output; do sleep 3; done; tail -40 /t\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"until grep -q \\\"Tests \\\\|Error\\\\|FAIL\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7723/23c4be9e-7548-4134-845f-4d07b151175f/tasks/bg313z1ih.output; do sleep 3; done; tail -40 /t\u2026\n- said: i18n tests pass. Now the timing measurement, the other suites, typecheck and lint, and the grep check.\n- Bash: {\"command\": \"cd apps/web && mkdir -p /tmp/bench && cat > src/i18n/zz_bench.test.ts <<'EOF'\\nimport { it } from \\\"vitest\\\";\\nimport { formatDateTime } from \\\"./i18n.ts\\\";\\nit(\\\"bench\\\", () => {\\n cons\u2026\n- said: Grep is clean. The console output was filtered out, so I'll rerun the benchmark with its output shown.\n- Bash: {\"command\": \"cd apps/web && cat > src/i18n/zz_bench.test.ts <<'EOF'\\nimport { it } from \\\"vitest\\\";\\nimport { formatDateTime } from \\\"./i18n.ts\\\";\\nit(\\\"bench\\\", () => {\\n const opts: Intl.DateTimeFo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7723 && ls patches* 2>/dev/null | head; grep -n -i \\\"fragment\\\\|web-only\\\\|no catalog\\\" docs/issues-and-patches.md | head -20; git log -3 --stat --fo\u2026\n- Bash: {\"command\": \"(pnpm --dir apps/web test src/routes/replays.test.tsx src/game/deckbuilder src/inbox src/auth src/routes/account-sections.test.tsx src/dungeon/stats src/daily src/together 2>&1 | tail -2\u2026\n- Bash: {\"command\": \"pnpm exec eslint apps/web/src/i18n apps/web/src/inbox apps/web/src/auth 2>&1 | tail -20; pnpm --dir apps/web typecheck 2>&1 | tail -15\", \"timeout\": 600000}\n- said: Eslint and typecheck are clean. Now I'll wait for the wider test run.\n- Bash: {\"command\": \"until grep -q \\\"Tests \\\\|Error:\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7723/23c4be9e-7548-4134-845f-4d07b151175f/tasks/blyn09b3m.output; do sleep 3; done; tail -25 /tmp/cla\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web test src/together/FriendsButton.test.tsx 2>&1 | tail -12\", \"timeout\": 400000}\n- Bash: {\"command\": \"cargo jackioh patches check 2>&1 | tail -5; git status --short\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -4\", \"timeout\": 300000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the client's remaining uncached Intl constructions ride the shared caches\"} --> `formatDateTime`, the inbox's `ListFormat` and the consent form's month-name formatter now reuse cached `Intl` objects instead of building one per call. Output strings are u\u2026"
       },
       "issue": 7723,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T11:10:47Z",
         "from_run": "49774036120",
         "gates": [
           {
@@ -56467,7 +56472,11 @@
         "source": "build",
         "until": "2026-12-16T11:39:30Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-16T11:09:30Z",
+      "run_id": "pending:1f2068ba-1797419416",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16992345107,
@@ -56485,6 +56494,9 @@
         "provider": "claude-6",
         "run": "49774036120"
       },
+      "started_at": "2026-12-16T11:10:47Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -56498,9 +56510,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T11:05:34Z",
+    "at": "2026-12-16T11:10:47Z",
     "url": "",
-    "what": "plan #7737 on claude-3"
+    "what": "review #7738 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-16T10:53:56Z",
