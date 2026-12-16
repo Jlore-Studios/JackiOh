@@ -52701,7 +52701,16 @@
       "failures": 0,
       "feedback_since": "2026-12-16T04:15:12Z",
       "issue": 7653,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
+        "reviews": [],
+        "sha": "2a29df54df50599395b733566f89dd04830d1d25",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
