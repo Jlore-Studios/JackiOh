@@ -62,6 +62,7 @@ import {
   DECK_EDITOR,
   DECK_HISTORY_BUTTON,
   DECK_HISTORY_PANEL,
+  DECK_HISTORY_RETRY,
   DECK_HISTORY_ROW,
   DECK_IMPORT,
   DECK_IMPORT_CAP_REASON,
@@ -1498,6 +1499,37 @@ describe("the deck's history (R2100000)", () => {
     fireEvent.keyDown(window, { key: "z", ctrlKey: true });
     expect(screen.getByTestId(DECK_COUNT)).toHaveAttribute("data-count", String(ONE.length));
     expect(syncState()).toBe("saved");
+  });
+
+  it("R2100000 a failed versions read offers Try again, and pressing it reads again in place", async () => {
+    const message = "The versions could not be shown.";
+    const server = fakeDeckServer();
+    server.versions.set("a", [
+      { id: "v2", name: "Aggro", cards: ONE, savedAt: Date.UTC(2026, 9, 27, 12) },
+      { id: "v1", name: "Opener", cards: [], savedAt: Date.UTC(2026, 9, 26, 9, 30) },
+    ]);
+    server.state.refusals.set("a", new ApiRequestError(503, { code: "unavailable", message }));
+    mount({ server, decks: [savedDeck("a", "Aggro", ONE, 1)], initialOpen: { kind: "deck", id: "a" } });
+
+    fireEvent.click(screen.getByTestId(DECK_HISTORY_BUTTON));
+    const panel = screen.getByTestId(DECK_HISTORY_PANEL);
+    expect(await within(panel).findByText(message)).toBeInTheDocument();
+    expect(within(panel).getByTestId(DECK_HISTORY_RETRY)).toHaveTextContent("Try again");
+    expect(server.calls.filter((call) => call.op === "getDeckVersions")).toHaveLength(1);
+
+    // A retry while the read still fails keeps the message and the button, without closing.
+    fireEvent.click(within(panel).getByTestId(DECK_HISTORY_RETRY));
+    expect(await within(panel).findByText(message)).toBeInTheDocument();
+    expect(within(panel).getByTestId(DECK_HISTORY_RETRY)).toBeInTheDocument();
+    expect(screen.getByTestId(DECK_HISTORY_PANEL)).toBeInTheDocument();
+    expect(server.calls.filter((call) => call.op === "getDeckVersions")).toHaveLength(2);
+
+    // A retry once the read heals lists the versions where the popover already is.
+    server.state.refusals.delete("a");
+    fireEvent.click(screen.getByTestId(DECK_HISTORY_RETRY));
+    expect(await within(screen.getByTestId(DECK_HISTORY_PANEL)).findAllByTestId(DECK_HISTORY_ROW)).toHaveLength(2);
+    expect(screen.queryByTestId(DECK_HISTORY_RETRY)).toBeNull();
+    expect(server.calls.filter((call) => call.op === "getDeckVersions")).toHaveLength(3);
   });
 });
 

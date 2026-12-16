@@ -14,7 +14,7 @@ import type { DeckVersion } from "../../net/api.ts";
 import { BackLayer } from "../../net/backLayers.ts";
 import { versionChange, type VersionChange } from "./deckHistory.ts";
 import type { DeckStore } from "./sync.ts";
-import { DECK_HISTORY_BUTTON, DECK_HISTORY_PANEL, DECK_HISTORY_ROW, deckHistoryRestoreId } from "./testids.ts";
+import { DECK_HISTORY_BUTTON, DECK_HISTORY_PANEL, DECK_HISTORY_RETRY, DECK_HISTORY_ROW, deckHistoryRestoreId } from "./testids.ts";
 import { useWorkshopPopover } from "./useWorkshopPopover.ts";
 import { cardNames } from "./workshop.ts";
 
@@ -102,6 +102,10 @@ export default function DeckHistory({
   const [restoring, setRestoring] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
 
+  // Try again's signal: the effect below re-reads the list, ignoring a stale answer when
+  // the deck changed mid-flight.
+  const [retries, setRetries] = useState(0);
+
   // Each open reads the list again: a save since the last look may have kept a version.
   const asking = open ? { store, deckId } : null;
   const [asked, setAsked] = useState<{ store: typeof store; deckId: string } | null>(null);
@@ -122,7 +126,7 @@ export default function DeckHistory({
     return () => {
       canceled = true;
     };
-  }, [store, deckId, open]);
+  }, [store, deckId, open, retries]);
 
   const restore = (versionId: string): void => {
     setRestoring(versionId);
@@ -173,9 +177,22 @@ export default function DeckHistory({
             </p>
           ) : null}
           {listing.kind === "failed" ? (
-            <p className="notice" role="alert">
-              {t(listing.message)}
-            </p>
+            <>
+              <p className="notice" role="alert">
+                {t(listing.message)}
+              </p>
+              <button
+                type="button"
+                className="link-button"
+                data-testid={DECK_HISTORY_RETRY}
+                onClick={() => {
+                  setListing({ kind: "loading" });
+                  setRetries((count) => count + 1);
+                }}
+              >
+                {t("Try again")}
+              </button>
+            </>
           ) : null}
           {refusal === null ? null : (
             <p className="notice" role="alert">
