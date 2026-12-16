@@ -1,4 +1,4 @@
-//! SPEC §7 S++ #6.1 Tiny Spacemine (R6510004, R89, R60, R63; S #49's R1852000, R1860004, R4396000).
+//! SPEC §8.15 S++ #6.1 Tiny Spacemine (R6510004, R89, R60, R63; S #49's R1852000, R1860004, R4396000).
 //! S++ #6 Spacemine Launcher's token: S #49 Spacemine's script on a 3/1 (Radiant 6/2) body. Its Death is one hit
 //! of the Attack it died with to each of `targets` different random enemies, then its copy fuses into the
 //! Dormant Starship, as any Starship Piece's does.
@@ -14,6 +14,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
+    use crate::expect_costs;
     use crate::testing::*;
 
     /// Rapid Replenish: a Spell to hold (§2.5).
@@ -47,6 +48,24 @@ mod tests {
                 _ => None,
             })
             .collect()
+    }
+
+    /// R6510004: the token is a (1) Cost 3/1, Radiant 6/2, Starship Piece alone.
+    #[test]
+    fn r6510004_its_faces_are_3_1_and_6_2_starship_piece_at_a_cost_of_1() {
+        for (radiant, attack, health) in [(false, 3, 1), (true, 6, 2)] {
+            let mut s = scenario(json!({
+                "p1": { "hand": [card_spec(ID, radiant), ANCHOR], "library": filler(4), "mana": 10 },
+                "p2": { "hand": [ANCHOR], "library": filler(4) },
+            }));
+            expect_costs(&mut s, ID, 1, json!({ "zone": 1 }));
+            s.state_mut().players.p1.mana.current = 10;
+            s.play(ID, json!({ "zone": 1 }));
+            let mine = s.unit_at(P1, 1).id;
+            s.expect_stats(mine.as_str(), json!({ "attack": attack, "health": health }));
+            let keywords: Vec<String> = s.stats(mine.as_str()).keywords.iter().map(keyword_key).collect();
+            assert_eq!(keywords, ["Starship Piece"], "radiant {radiant}");
+        }
     }
 
     mod base {
