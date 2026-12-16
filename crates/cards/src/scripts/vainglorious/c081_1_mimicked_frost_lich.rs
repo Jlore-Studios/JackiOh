@@ -97,6 +97,17 @@ mod tests {
         s.activate(ID, json!({ "targets": pick::id(id) }));
     }
 
+    #[test]
+    fn either_face_is_indestructible_and_immutable() {
+        for radiant in [false, true] {
+            let mut s = board(radiant, "vg-081-1-keywords", TOUGH);
+            s.play(ID, json!({}));
+            let keywords = jackioh_engine::layers::keywords_of(s.state(), s.card(ID));
+            assert!(has_keyword(&keywords, KeywordKind::Indestructible));
+            assert!(has_keyword(&keywords, KeywordKind::Immutable));
+        }
+    }
+
     fn cry_summons_one(radiant: bool) {
         let mut s = board(radiant, "vg-081-1-cry", TOUGH);
         s.play(ID, json!({}));

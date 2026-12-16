@@ -115,6 +115,17 @@ mod tests {
         assert_eq!(s.state().players.p1.hero.health, then - 6, "radiant {radiant}: no longer immune");
     }
 
+    #[test]
+    fn either_face_is_indestructible_and_immutable() {
+        for radiant in [false, true] {
+            let mut s = board(radiant, "vg-081-4-keywords", 10);
+            s.play(ID, json!({}));
+            let keywords = jackioh_engine::layers::keywords_of(s.state(), s.card(ID));
+            assert!(has_keyword(&keywords, KeywordKind::Indestructible));
+            assert!(has_keyword(&keywords, KeywordKind::Immutable));
+        }
+    }
+
     fn mana(s: &Scenario) -> i32 {
         s.state().players.p1.mana.current
     }

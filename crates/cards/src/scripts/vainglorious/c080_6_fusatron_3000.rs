@@ -116,6 +116,20 @@ mod tests {
         assert!(unit_view(s.state(), s.card(&me)).attack > before);
     }
 
+    #[test]
+    fn either_face_is_immune_to_spells() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "active": "p2",
+                "p1": { "field": [{ "def": ID, "radiant": radiant }], "hand": [FILLER] },
+                "p2": { "hand": [LUNAR, FILLER], "mana": 10 },
+            }));
+            let me = s.unit_at(P1, 1);
+            assert!(has_keyword(&s.stats(&me).keywords, KeywordKind::ImmuneToSpells));
+            s.expect_refused(|s| s.play(LUNAR, json!({ "targets": pick::instance(&me) })));
+        }
+    }
+
     mod base {
         use super::*;
 

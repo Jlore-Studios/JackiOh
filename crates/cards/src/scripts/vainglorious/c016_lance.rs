@@ -58,18 +58,51 @@ mod tests {
         }))
     }
 
+    #[test]
+    fn pierce_and_armor_3_on_either_face() {
+        for (radiant, attack) in [(false, 9), (true, 18)] {
+            let mut s = scenario(json!({
+                "p1": { "field": [{ "def": ID, "radiant": radiant, "lane": 1 }], "hand": [FILLER], "library": filler(6) },
+                "p2": { "field": [{ "def": "stand-in (1) 5/40 Armor 9", "lane": 1 }], "hand": [FILLER], "library": filler(6) },
+            }));
+            let wall = s.unit_at(P2, 1).id;
+            s.attack(ID, wall.as_str());
+            assert_eq!(s.card(wall.as_str()).damage, attack, "Pierce passes its Armor");
+            assert_eq!(s.card(ID).damage, 5 - 3, "Armor 3 soaks its strike back");
+        }
+    }
+
     fn lance_controller(s: &Scenario) -> PlayerId {
         s.card(ID).controller
     }
 
-    fn r5865600_check(radiant: bool) {
-        let mut s = board(radiant, json!([POWER_ITEM, FILLER]));
+    fn r5865600_check(radiant: bool, item: &str) {
+        let mut s = board(radiant, json!([item, FILLER]));
         s.end_turn();
-        s.play(POWER_ITEM, json!({}));
+        s.play(item, json!({}));
         assert_eq!(lance_controller(&s), P1, "Allured, not yet taken");
         s.end_turn();
         s.end_turn();
         assert_eq!(lance_controller(&s), P2, "taken at the start of the opponent's next turn");
+    }
+
+    #[test]
+    fn r5865600_its_own_controllers_power_item_leaves_it_alone() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "field": [{ "def": ID, "radiant": radiant, "lane": 1 }],
+                    "hand": [POWER_ITEM, FILLER],
+                    "library": filler(6),
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": filler(6) },
+            }));
+            s.play(POWER_ITEM, json!({}));
+            s.end_turn();
+            s.end_turn();
+            assert_eq!(lance_controller(&s), P1);
+        }
     }
 
     mod base {
@@ -77,7 +110,7 @@ mod tests {
 
         #[test]
         fn r5865600_an_enemy_power_item_allures_it_for_the_opponent() {
-            r5865600_check(false);
+            r5865600_check(false, POWER_ITEM);
         }
 
         /// C+ #37 Wardrum: at its controller's end of turn it casts a copy of a non-Unit they played (R70).
@@ -157,23 +190,6 @@ mod tests {
             s.end_turn();
             assert_eq!(lance_controller(&s), P1);
         }
-
-        #[test]
-        fn r5865600_its_own_controllers_power_item_leaves_it_alone() {
-            let mut s = scenario(json!({
-                "p1": {
-                    "field": [{ "def": ID, "lane": 1 }],
-                    "hand": [POWER_ITEM, FILLER],
-                    "library": filler(6),
-                    "mana": 10,
-                },
-                "p2": { "hand": [FILLER], "library": filler(6) },
-            }));
-            s.play(POWER_ITEM, json!({}));
-            s.end_turn();
-            s.end_turn();
-            assert_eq!(lance_controller(&s), P1);
-        }
     }
 
     mod radiant {
@@ -181,7 +197,12 @@ mod tests {
 
         #[test]
         fn r5865600_an_enemy_power_item_allures_the_radiant_face_too() {
-            r5865600_check(true);
+            r5865600_check(true, POWER_ITEM);
+        }
+
+        #[test]
+        fn r5865600_an_enemy_crystal_item_allures_the_radiant_face_too() {
+            r5865600_check(true, CRYSTAL_ITEM);
         }
 
         #[test]
