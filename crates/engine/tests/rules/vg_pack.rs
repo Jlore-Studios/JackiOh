@@ -17,6 +17,12 @@ const SPELL_LEGEND: &str = "vg-pack-spell-legend";
 const FIELD_MYTHIC: &str = "vg-pack-field-mythic";
 const ICE: &str = "vg-pack-ice";
 const FILLER: &str = "vg-pack-filler";
+/// R7769023: a set of a lethal Common Spell and a Rare Unit, so a pack lands the Unit (its floored slot) and
+/// casts the Spell, a Unit often after it.
+const LETHAL_SET: SetName = SetName::Boss;
+const LETHAL: &str = "vg-pack-lethal";
+const LETHAL_UNIT: &str = "vg-pack-lethal-unit";
+const ICE_LETHAL: &str = "vg-pack-ice-lethal";
 
 const SPELL_HIT: i32 = 2;
 
@@ -44,7 +50,7 @@ fn def(index: u32, id: &str, type_: &str, rarity: &str, set: &str) -> CardDef {
 fn register() {
     setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();
-    catalog.retain(|_, def| def.set != SET);
+    catalog.retain(|_, def| def.set != SET && def.set != LETHAL_SET);
     for card in [
         def(7769200, UNIT_RARE, "Unit", "Rare", SET.as_str()),
         def(7769201, UNIT_COMMON, "Unit", "Common", SET.as_str()),
@@ -53,6 +59,9 @@ fn register() {
         def(7769204, FIELD_MYTHIC, "Field Spell", "Mythic", SET.as_str()),
         def(7769205, ICE, "Spell", "Legendary", "Core"),
         def(7769206, FILLER, "Spell", "Common", "Core"),
+        def(7769207, LETHAL, "Spell", "Common", LETHAL_SET.as_str()),
+        def(7769208, LETHAL_UNIT, "Unit", "Rare", LETHAL_SET.as_str()),
+        def(7769209, ICE_LETHAL, "Spell", "Legendary", "Core"),
     ] {
         catalog.insert(card.id.clone(), card);
     }
@@ -65,6 +74,29 @@ fn register() {
                 vec![jackioh_engine::effects::damage(json_as(
                     json!({ "to": { "of": "enemyHero" }, "amount": SPELL_HIT }),
                 ))]
+            })),
+            ..Script::default()
+        }),
+    );
+    scripts.insert(
+        LETHAL.into(),
+        both(Script {
+            cry: Some(hook(|_ctx| {
+                vec![jackioh_engine::effects::damage(json_as(
+                    json!({ "to": { "of": "enemyHero" }, "amount": HERO_HEALTH }),
+                ))]
+            })),
+            ..Script::default()
+        }),
+    );
+    scripts.insert(
+        ICE_LETHAL.into(),
+        both(Script {
+            cry: Some(hook(|_ctx| {
+                vec![open_card_pack(OpenCardPackArgs {
+                    set: LETHAL_SET,
+                    pity_bump: None,
+                })]
             })),
             ..Script::default()
         }),
@@ -86,11 +118,15 @@ fn register() {
 }
 
 fn board(seed: &str) -> Scenario {
+    board_with(seed, ICE)
+}
+
+fn board_with(seed: &str, ice: &str) -> Scenario {
     register();
     let mut s = scenario(json!({
         "seed": seed,
         "active": "p1",
-        "p1": { "hand": [ICE], "library": [FILLER, FILLER, FILLER] },
+        "p1": { "hand": [ice], "library": [FILLER, FILLER, FILLER] },
         "p2": { "hand": [FILLER], "library": [FILLER, FILLER, FILLER] },
     }));
     for player in [P1, P2] {
@@ -267,5 +303,35 @@ mod r7769023_the_packs_contents_land_for_its_opener {
             HERO_HEALTH - SPELL_HIT * cast as i32,
             "each Spell cast resolved"
         );
+    }
+
+    #[test]
+    fn r7769023_a_spell_that_ends_the_game_lands_nothing_after_it() {
+        let mut ended = 0;
+        for n in 0..20 {
+            let mut s = board_with(&format!("r7769023-over-{n}"), ICE_LETHAL);
+            s.play(ICE_LETHAL, json!({}));
+            let events = s.last_events();
+            let Some(over) = events
+                .iter()
+                .position(|event| matches!(event, GameEvent::GameOver { .. }))
+            else {
+                continue;
+            };
+            ended += 1;
+            let after: Vec<&GameEvent> = events[over + 1..]
+                .iter()
+                .filter(|event| {
+                    matches!(
+                        event,
+                        GameEvent::Summoned { .. }
+                            | GameEvent::AddedToHand { .. }
+                            | GameEvent::CardPlayed { .. }
+                    )
+                })
+                .collect();
+            assert!(after.is_empty(), "seed {n}: landed after gameOver: {after:?}");
+        }
+        assert!(ended > 0, "some pack's Spell ends the game");
     }
 }
