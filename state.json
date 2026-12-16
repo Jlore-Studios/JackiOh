@@ -52828,16 +52828,19 @@
           7687,
           7636,
           7599,
-          7600
+          7600,
+          7672
         ],
         "building": [
           7599,
-          7600
+          7600,
+          7672
         ],
         "ends": "2026-12-16T07:26:03Z",
         "paths": [
           "crates/tools/README.md",
-          "docs/v0.3.0/SURFACE.md"
+          "docs/v0.3.0/SURFACE.md",
+          "crates/tools/src/arena.rs"
         ],
         "since": "2026-12-16T05:26:03Z"
       },
