@@ -80728,16 +80728,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7701": {
-        "at": "2026-12-16T07:06:51Z",
-        "why": "Confirmed tutorial.css:466-470 and :525-528 transition left/top driven by Coach.tsx:291-320, the only such animated transitions left in apps/web, matching the #7675 translate pattern."
-      },
-      "7702": {
-        "at": "2026-12-16T07:06:57Z",
-        "why": "Confirmed NOT_CONNECTED_ERROR at net.ts:616 is the lowercase fragment rendered verbatim in Game.tsx, shared with duos/socket.ts, with no test pinning the string."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-15T07:23:53Z",
       "2026-12-15T07:24:42Z",
@@ -80831,7 +80822,9 @@
       "2026-12-16T06:38:58Z",
       "2026-12-16T07:02:00Z",
       "2026-12-16T07:02:00Z",
-      "2026-12-16T07:06:08Z"
+      "2026-12-16T07:06:08Z",
+      "2026-12-16T07:07:06Z",
+      "2026-12-16T07:07:06Z"
     ],
     "decided": [
       {
