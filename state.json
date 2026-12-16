@@ -80686,7 +80686,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7700": {
+        "at": "2026-12-16T07:06:06Z",
+        "why": "Confirmed on main that DrawOffer.tsx:74-75 keeps the count's meaning only in the hover title while Board.tsx:633-637 gives touch no tap path, with no open issue covering it; keep the short label and blocked-draw scope only."
+      }
+    },
     "auto_approved": [
       "2026-12-15T07:23:53Z",
       "2026-12-15T07:24:42Z",
