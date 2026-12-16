@@ -6,6 +6,7 @@ use jackioh_engine::geometry::BlackHole;
 use jackioh_engine::layers::unit_view;
 use jackioh_engine::state_check::state_check;
 use jackioh_engine::subsystems::ai_policy::policy_actions;
+use jackioh_engine::subsystems::hero_power::POWER_KEY;
 use jackioh_engine::subsystems::rotation::rotate_rings;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -755,6 +756,160 @@ mod r3554003_halves {
             .clone();
         s.play(second.as_str(), json!({ "zone": 1 }));
         assert_eq!(where_is(s.state(), &newest_plain(&s, &before)), "p1 units 2");
+    }
+
+    /// p1's board slashed at lane 3 (Left 1–2, Right 4–5).
+    fn slashed(seed: &str, p1: Value, p2: Value) -> Scenario {
+        let mut p1 = p1;
+        p1["hand"] = json!([SLASH, PLAIN]);
+        let mut s = board(seed, p1, p2);
+        s.play(SLASH, json!({}));
+        assert_eq!(s.state().slashed_lane, Some(3));
+        s
+    }
+
+    fn instance(id: &str) -> Selection {
+        Selection::Instance {
+            instance_id: id.to_string(),
+        }
+    }
+
+    /// Each target `legal_actions` offers an activation of `source`.
+    fn activation_targets(state: &GameState, source: &str) -> Vec<Selection> {
+        legal_actions(state, P1)
+            .into_iter()
+            .filter_map(|action| match action {
+                ActionBody::Activate {
+                    instance_id, targets, ..
+                } if instance_id == source => Some(targets.unwrap_or_default()),
+                _ => None,
+            })
+            .flatten()
+            .collect()
+    }
+
+    /// `source`'s first ability on `target`, as the client sends it.
+    fn activate_on(state: &GameState, source: &str, target: Selection) -> ReduceResult {
+        let body = ActionBody::Activate {
+            instance_id: source.to_string(),
+            ability: None,
+            targets: Some(vec![target]),
+            modes: None,
+            tributes: None,
+        };
+        reduce(state, &Action::new(body, P1, "r3554003-activate"))
+    }
+
+    #[test]
+    fn r3554003_an_activation_offers_no_target_across_the_slash_and_reduce_refuses_one() {
+        let s = slashed(
+            "r3554003-activation",
+            json!({ "field": [field_unit(PINGER, 1)] }),
+            json!({ "field": [field_unit(PLAIN, 1), field_unit(PLAIN, 5)] }),
+        );
+        let pinger = id_at(&s, P1, 1);
+        let (foe_left, foe_right) = (id_at(&s, P2, 1), id_at(&s, P2, 5));
+        let offered = activation_targets(s.state(), &pinger);
+        assert!(offered.contains(&instance(&foe_left)), "{offered:?}");
+        assert!(!offered.contains(&instance(&foe_right)), "{offered:?}");
+        // Sent anyway, it is refused and nothing changes.
+        let refused = activate_on(s.state(), &pinger, instance(&foe_right));
+        assert!(refused.error.is_some(), "the pick across the slash was accepted");
+        assert_eq!(refused.state, *s.state());
+        // Within its half it resolves.
+        let hit = activate_on(s.state(), &pinger, instance(&foe_left));
+        assert_eq!(hit.error, None);
+        assert_eq!(damage_on(&hit.state, &foe_left), 1);
+        assert_eq!(damage_on(&hit.state, &foe_right), 0);
+    }
+
+    #[test]
+    fn r3554003_heroes_stay_targetable_from_either_half() {
+        let s = slashed(
+            "r3554003-heroes",
+            json!({ "field": [field_unit(PINGER, 1), field_unit(PINGER, 5)] }),
+            json!({}),
+        );
+        let heroes = [Selection::Hero { player: P1 }, Selection::Hero { player: P2 }];
+        for lane in [1, 5] {
+            let offered = activation_targets(s.state(), &id_at(&s, P1, lane));
+            for hero in &heroes {
+                assert!(offered.contains(hero), "lane {lane} lacks {hero:?}: {offered:?}");
+            }
+        }
+        let before = s.state().players[P2].hero.health;
+        let hit = activate_on(s.state(), &id_at(&s, P1, 5), Selection::Hero { player: P2 });
+        assert_eq!(hit.error, None);
+        assert_eq!(hit.state.players[P2].hero.health, before - 1);
+    }
+
+    #[test]
+    fn r3554003_a_backrow_activation_keeps_to_its_half_and_none_there_lists_none() {
+        let mut s = slashed(
+            "r3554003-backrow",
+            json!({ "field": [backrow_card(PING_FIELD, 5)] }),
+            json!({ "field": [field_unit(PLAIN, 1)] }),
+        );
+        let field = s.backrow(P1, 5).expect("the field spell").id;
+        let foe_left = id_at(&s, P2, 1);
+        // R703: its required pick has nothing on its half, so it is neither listed nor accepted.
+        assert!(s.activations_of(field.as_str()).is_empty());
+        assert!(
+            activate_on(s.state(), &field, instance(&foe_left))
+                .error
+                .is_some()
+        );
+        // With an enemy on its half, that one is offered and hit.
+        let foe_right = put_at(s.state_mut(), PLAIN, slot(P2, Row::Units, 4)).id;
+        let offered = activation_targets(s.state(), &field);
+        assert_eq!(offered, vec![instance(&foe_right)]);
+        let hit = activate_on(s.state(), &field, instance(&foe_right));
+        assert_eq!(hit.error, None);
+        assert_eq!(damage_on(&hit.state, &foe_right), 1);
+    }
+
+    #[test]
+    fn r3554003_a_heroic_power_reaches_both_halves() {
+        let mut s = slashed(
+            "r3554003-heroic-power",
+            json!({ "field": [backrow_card("fx-heroic-power", 1), field_unit(PINGER, 1)] }),
+            json!({ "field": [field_unit(PLAIN, 5)] }),
+        );
+        let power = s.backrow(P1, 1).expect("the heroic power").id;
+        let pinger = id_at(&s, P1, 1);
+        for holder in [&power, &pinger] {
+            find_instance_mut(s.state_mut(), holder)
+                .expect("the holder")
+                .memory
+                .insert(POWER_KEY.to_string(), json!("ping"));
+        }
+        let foe_right = id_at(&s, P2, 5);
+        assert!(activation_targets(s.state(), &power).contains(&instance(&foe_right)));
+        // A Unit holding a power (a fused one, R102) still keeps to its half.
+        assert!(!activation_targets(s.state(), &pinger).contains(&instance(&foe_right)));
+        let hit = activate_on(s.state(), &power, instance(&foe_right));
+        assert_eq!(hit.error, None);
+        assert_eq!(damage_on(&hit.state, &foe_right), 1);
+    }
+
+    #[test]
+    fn r3554003_a_cry_triggered_on_the_field_asks_only_its_half() {
+        let mut s = slashed(
+            "r3554003-cry",
+            json!({ "field": [field_unit(ARC, 1)] }),
+            json!({ "field": [field_unit(BULWARK, 1), field_unit(BULWARK, 5)] }),
+        );
+        let arc = id_at(&s, P1, 1);
+        let (foe_left, foe_right) = (id_at(&s, P2, 1), id_at(&s, P2, 5));
+        run_effect(
+            s.state_mut(),
+            effects::trigger_cry(json_as(json!({ "instanceId": arc }))),
+            P1,
+        );
+        let pending = s.state().pending.as_ref().expect("the Cry's target prompt");
+        let options = serde_json::to_string(&pending.options).expect("options serialize");
+        assert!(options.contains(&foe_left), "{options}");
+        assert!(!options.contains(&foe_right), "{options}");
     }
 
     fn unit_count(state: &GameState, player: PlayerId) -> usize {
