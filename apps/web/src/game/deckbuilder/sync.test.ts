@@ -1012,26 +1012,31 @@ describe("refusals", () => {
     }
   });
 
-  it("R192 an edit during the wait is sent in the next pass", async () => {
+  it("R192 an edit during the wait rides the scheduled retry", async () => {
     const server = fakeServer();
     const clock = manualClock();
     const store = open({ api: server.api, clock });
     const id = store.createDeck({ name: "Aggro" }) ?? "";
     const wait = RETRY_MS * 4;
+    const message = "Slow down.";
     server.state.refusals.set(
       id,
-      new ApiRequestError(429, { code: "rate_limited", message: "Slow down.", details: { retryAfterMs: wait } }),
+      new ApiRequestError(429, { code: "rate_limited", message, details: { retryAfterMs: wait } }),
     );
     await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
-    expect(store.getSnapshot().status.state).toBe("error");
+    const retryAt = 1_000 + DECK_AUTOSAVE_DEBOUNCE_MS + wait;
+    expect(store.getSnapshot().status).toEqual({ state: "error", message, retryAt });
 
     store.updateDeck(id, { name: "Aggro 2" });
+    store.updateDeck(id, { name: "Aggro 3" });
     await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
-    expect(server.calls, "the edit goes at once and is refused again, re-arming the wait").toHaveLength(2);
+    expect(server.calls, "edits during the wait ride the armed retry instead of firing a refused pass").toHaveLength(1);
+    expect(store.getSnapshot().status).toEqual({ state: "error", message, retryAt });
 
     server.state.refusals.delete(id);
-    await clock.advance(wait);
-    expect(server.decks.get(id)?.name).toBe("Aggro 2");
+    await clock.advance(wait - DECK_AUTOSAVE_DEBOUNCE_MS);
+    expect(server.calls, "the wait fires one pass carrying every edit made meanwhile").toHaveLength(2);
+    expect(server.decks.get(id)?.name).toBe("Aggro 3");
     expect(store.getSnapshot().status).toEqual({ state: "saved", message: null });
   });
 });
