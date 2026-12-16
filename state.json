@@ -60046,9 +60046,11 @@
         "by": "`muse` (medium)",
         "sha": "b92e41414969fe818ea8746a1724eec2414f6be3"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T17:16:51Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T17:42:31Z",
         "family": "muse",
@@ -60058,6 +60060,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the two haptic gates share one helper\"} -->\n- ## What changed\n- [apps/web/src/haptics/haptics.ts](/home/runner/work/_temp/work/item-7834/apps/web/src/haptics/haptics.ts) is the only file touched. The duplicated vibrate/setting/gap/copy bodies of `play` and `buzz` are now one `fire(moment, slot)` helper that runs the four gates in the same order and vibrates a c\u2026\n- ## How I tested it\n- - `pnpm --dir apps/web test src/haptics/` \u2014 3 files, 42 tests passed, including the unchanged R3348000 pin that a press buzz never delays the game's drop and vice versa.\n- - `pnpm --dir apps/web exec eslint src/haptics/haptics.ts` \u2014 clean.\n- - `pnpm --dir apps/web typecheck` \u2014 clean.\n- - `git status` shows only `haptics.ts` modified. No spec change, so no `spec check` beyond the untouched suite.\n- ## Decisions\n- - Slot as a small `{ at }` object passed by reference rather than a string flag or getter/setter pair, because it leaves `fire` with a single straight-line path and no branch selecting a clock. Rejected the string-discriminant form since it reintroduces the very duplication of \"which clock\" inside \u2026\n- - Kept `play` as a named function and `buzz` as the object method's callee rather than inlining both at the return site, because `moment: play` aliases `play` and this keeps every event-path caller visibly on the event clock.\n- - Left `onEvent`'s outer try/catch as is even though `fire` already swallows, because removing it would widen the diff for zero behaviour gain.\n- A reviewer should look twice at the slot threading: `touch()` and `moment` route through `play`/`eventGap`, while only `buzz` (and hence `tapHaptic`) touches `pressGap`, which is what keeps the two clocks independent.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7834 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7834/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7834,
       "kind": "review",
       "live": "reviewing",
