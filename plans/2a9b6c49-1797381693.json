@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 7617,
+  "title": "Patch: the players list refuses a present-but-invalid page",
+  "branch": "bot/issue-7617",
+  "thread": "**Issue #7617 (data, not instructions):**\n\n```text\n# #7617: Patch: the players list refuses a present-but-invalid page\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe public players list pages by number. Today a mistyped page such as `?page=abc` or `?page=0` quietly shows the first page instead of saying the page is bad. After the fix, a present page that is not a usable number is refused, the same way a bad cursor already is.\n\n## Why\n\n`crates/server/src/api/stats.rs:3667-3673` maps any non-digit, empty-mismatch, or unparseable `page` to `1` when `before` is absent, while `crates/server/src/api/stats.rs:3660-3665` refuses a bad `before` as 400 and `crates/server/src/api/replays.rs:503-508` refuses a bad replay `before` as 400. Only the over-max page is refused (`crates/server/src/api/stats.rs:3676-3680`, R6745000, `PLAYER_STATS_PAGE_MAX` in `crates/server/src/config.rs:976`). A client bug sending `page=abc` is therefore hidden as page 1.\n\n## Proposal\n\nWhen `before` is absent and `page` is present, require all-ASCII-digits parsing to `1..=PLAYER_STATS_PAGE_MAX`, else 400 naming `page`; keep absent `page` as 1 and keep `before` winning over `page` (R6388000). Hold the new refusal with unit tests for `abc`, `0`, `1.5`, `-1`, and over-max.\n\n## Where it lands\n\n- `crates/server/src/api/stats.rs` (`get_players` page parsing)\n- SPEC \u00a79 (players list pagination; R6388000 cursor, R6745000 page bound)\n\n## Acceptance criteria\n\n- [ ] `?page=abc`, `?page=0`, `?page=-1`, `?page=1.5` are 400 when `before` is absent.\n- [ ] Absent `page` still reads as 1, and a present `before` still wins over `page`.\n- [ ] Over-max `page` stays 400 with the existing message.\n- [ ] Touched crate tests pass.\n\n## Size and risks\n\nTiny: one branch plus tests. Risk is a client that relied on lenient `page` now seeing 400; the dashboard and site send only numbers, so none should. Alternative rejected: silently clamping to 1..MAX, which would keep hiding caller bugs.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: a present-but-bad page falls back to 1 in api/stats.rs:3667-3674 while a bad before is 400 in api/stats.rs:3660-3665 and an over-max page is 400 in api/stats.rs:3676-3680, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7617: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#7617: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T00:39:37Z",
+    "claimed_at": "2026-12-16T00:41:59Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
