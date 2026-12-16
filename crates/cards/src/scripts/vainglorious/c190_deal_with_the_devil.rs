@@ -20,7 +20,6 @@ const OFF_STEP_RADIANT: i32 = 10;
 /// R7784009: the Blob's memory keys.
 pub const OFF_STEP: &str = "offStep";
 const OFF_ACTS: &str = "offActs";
-const PERCENT: i32 = 100;
 /// "Reduce your max mana by 1".
 const PAYDAY_UPKEEP: i32 = 1;
 
