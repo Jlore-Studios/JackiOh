@@ -58506,6 +58506,8 @@
       }
     },
     "7819": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T14:34:19Z",
@@ -58519,8 +58521,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: share the 1v1 and Duos sockets' unconfirmed-action core\"} -->\n- ## What changed\n- The 1v1 match socket and the Duos socket shared one copy of their unconfirmed-action logic instead of two. All of it now lives in [apps/web/src/game/net.ts](/home/runner/work/_temp/work/item-7795/apps/web/src/game/net.ts), next to the helpers Duos already imports:\n- - `OPEN` is exported from `game/net.ts`; `duos/socket.ts` imports it instead of spelling `1` locally.\n- - `PendingSend` / `createPendingSend` / `unconfirmedPatch` hold the say-once rule (drop with an unanswered action warns once with `ACTION_UNCONFIRMED_ERROR`/`\"transport\"`, never resends). Each client constructs its own holder, so one match's pending send can't leak into another board.\n- - `clearPendingSendOnAck` / `clearPendingSendOnError` carry the ack/error clearing rules with the full R6914000 comments; both clients' arms call them.\n- - `parseAckErrorFrame` validates ack/error frames for both parsers (strictness unchanged: `nonce` string, `seq` number, `code`/`message` strings, optional string `nonce`; fields picked, never spread, so `__proto__` keys stay dropped).\n- - `parseLegalList<T>(value, key)` replaces both `parseLegal` copies, keyed on `\"type\"` (1v1) or `\"kind\"` (Duos), and returns `null` for a non-array.\n- The one behavioral alignment: a Duos view frame with no usable `legal` now keeps the earlier actions (null means \"keep earlier\", as 1v1 already did) instead of blanking them to `[]`. The `DuosServerFrame` view arm carries `legal: ... | null`, while `DuosSnapshot.legal` stays a plain array. No proto\u2026\n- ## How I tested it\n- - `pnpm --dir apps/web test src/game/net.test.ts src/duos/socket.test.ts` \u2014 171 passed (111 + 60), including the two new `it(\"a view without a usable legal list keeps the earlier actions\")` tests (missing and non-array `legal` keep the earlier list on both boards) and the existing untouched R691400\u2026\n- - `pnpm --dir apps/web test src/duos/spots.test.ts src/game/aim/aim.test.tsx src/duos/DuosRoute.test.tsx` \u2014 61 passed (frame-parser and route consumers).\n- - `pnpm --dir apps/web typecheck` \u2014 clean. `pnpm exec eslint` on the four touched files \u2014 clean. `cargo fmt --check` \u2014 clean. `cargo jackioh spec check` \u2014 ok (3553 rulings, no new ruling needed). No Rust changed, so clippy has nothing new to cover.\n- ## Decisions the issue didn't settle\n- - Plain `{ unanswered }` holder over a two-method factory, so the diff in both clients stays mechanical (`pending.unanswered`); rejected the factory as a bigger rewrite of the send/close paths.\n- - One `parseAckErrorFrame` for both arms (stacked `case \"ack\": case \"error\":`) rather than two validators; the issue asks for one validator.\n- - `parseLegalList` takes a `\"type\" | \"kind\"` key, not an entry-guard callback; both call sites stay one-liners.\n- - `unconfirmedPatch` returns `{error, errorCode} | Record<string, never>` so it spreads into both `Partial<MatchSnapshot>` and `Partial<DuosSnapshot>` without coupling to either snapshot type.\n- - Full rule comments live on the shared helpers; call sites keep one-line pointers, so the duplicated comment blocks the issue complains about are gone. The inline ack/error literals stay in each client's frame union (each client's own shape; only validation is shared).\n- ## For the reviewer\n- Look twice at the union spread in the two view arms (`...(frame.legal === null ? {} : { legal: frame.legal })`) \u2014 same shape 1v1 already used, now mirrored in Duos \u2014 and at `DuosServerFrame`'s `legal: readonly DuosActionBody[] | null`, which is the type-level record of the alignment.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7795 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7795/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7795,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T15:23:19Z",
         "from_run": "49821244347",
         "gates": [
           {
@@ -58644,7 +58649,14 @@
         "source": "build",
         "until": "2026-12-16T15:49:09Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-16T15:19:09Z",
+      "run_id": "pending:f2a5fcf2-1797434551",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-16T15:23:19Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -58658,9 +58670,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T15:22:15Z",
+    "at": "2026-12-16T15:23:19Z",
     "url": "",
-    "what": "review #7818 on claude-6"
+    "what": "review #7819 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-16T15:07:33Z",
