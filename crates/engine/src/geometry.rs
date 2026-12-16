@@ -161,8 +161,9 @@ pub fn lane_in_half(state: &GameState, lane: i32, half: Option<Half>) -> bool {
     }
 }
 
-/// R3554003: across the slash only matching halves reach; anything does with no slash, an off-field target or
-/// a halfless source. Reads `Option`s only.
+/// R3554003: across the slash only matching halves reach; anything does with no slash, an off-field target, a
+/// halfless source or a Heroic Power (a source holding a rolled power that is no Unit, so a fused Unit's attacks
+/// and auras stay narrowed). Reads `Option`s only on an unslashed board.
 pub fn reaches(state: &GameState, source: Option<&CardInstance>, target: &CardInstance) -> bool {
     if state.slashed_lane.is_none() {
         return true;
@@ -173,6 +174,12 @@ pub fn reaches(state: &GameState, source: Option<&CardInstance>, target: &CardIn
     let Some(source) = source else {
         return true;
     };
+    // R3554003: a Heroic Power reaches both halves.
+    if crate::subsystems::hero_power::power_of(source).is_some()
+        && crate::faces::card_type_of(state, source) != crate::wire::CardType::Unit
+    {
+        return true;
+    }
     let Some(from) = half_of_card(state, source) else {
         return true;
     };
