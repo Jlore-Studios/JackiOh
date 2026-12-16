@@ -1812,7 +1812,10 @@ describe("R4691000 the hourly sweep wakes a sleeping server only once one is due
     const server = serverWithCtx({ container, storage }, SETTINGS);
 
     const sweeping = server.sweepDaily();
-    await settled();
+    // The sweep reaches the library only after the settings digest (real async crypto): wait for it, not a fixed number of ticks.
+    await vi.waitFor(() => {
+      expect(answerSweep).toBeTypeOf("function");
+    });
     // A request arrives while the sweep is in flight; its answer stays unread, so it counts open.
     const person = watched("figures");
     library.containerFetch.mockResolvedValueOnce(person.answer);
