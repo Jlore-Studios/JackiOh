@@ -53250,6 +53250,13 @@
     "7891": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T22:57:22Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "medium for the rest: one client function in apps/web/src/audio/engine.ts, no engine rules, AI, cross-crate, migration, or 40-file scope"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
