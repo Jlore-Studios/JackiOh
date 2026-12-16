@@ -59214,10 +59214,13 @@
         ],
         "building": [],
         "ends": "2026-12-16T19:32:57Z",
+        "lifted": true,
+        "lifted_at": "2026-12-16T20:09:30Z",
         "paths": [
           "apps/web/src/test/touchTitles.registry.ts"
         ],
-        "since": "2026-12-16T17:32:57Z"
+        "since": "2026-12-16T17:32:57Z",
+        "why": "it waited 120 minutes behind #7850, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
