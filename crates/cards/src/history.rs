@@ -2673,6 +2673,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:remove-evolve-and-the-swarm-tag",
         crate::scripts::stinkyscape_plus::t_ai_05::script_before_7619,
     ),
+    // #7368: its label and prompt read a literal 2.
+    (
+        crate::scripts::stinkyscape_plus::c029_grinder_veteran::ID,
+        "fragment:mass-driver-and-grinder-veteran-name-their-tuned-counts",
+        crate::scripts::stinkyscape_plus::c029_grinder_veteran::script_before_7368,
+    ),
 ];
 
 /// R767000, R7373000: S #144 before #7373, a card made to fuse revealing it too, here to keep its file under
