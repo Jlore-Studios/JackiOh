@@ -35,6 +35,13 @@ pub fn add_jade(args: AddJadeArgs) -> Effect {
         ctx.sink
             .events
             .push(GameEvent::JadeChanged { player, value: after });
+        // R7769005: Jade is a resource other than mana.
+        crate::market_auras::report_gain(
+            &mut ctx.sink,
+            player,
+            crate::wire::GainedResource::Jade,
+            args.amount,
+        );
         // MD-C3: 5, then 10, in one add.
         if before < JADE_BEAUTY_AT && JADE_BEAUTY_AT <= after {
             let beauty = summon(SummonArgs {

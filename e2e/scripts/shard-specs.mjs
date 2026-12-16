@@ -125,8 +125,8 @@ function quotes(text, word) {
   return ['"', "'", "`"].some((quote) => text.includes(`${quote}${word}${quote}`));
 }
 
-/** True when `text` quotes the deck key (`"09-deckbuilder-a"`) or names its fixture path (`decks/09-deckbuilder-b.json`, as `cy.fixture` takes it). */
-function namesDeck(text, key) {
+/** True when `text` quotes the deck key (`"09-deckbuilder-a"`) or names its fixture path (`decks/09-deckbuilder-b.json`, as `cy.fixture` takes it). Shared with the pre-flight's inverse pass (#7730), so the two arms of "quoted" cannot drift between the passes. */
+export function namesDeck(text, key) {
   return quotes(text, key) || text.includes(`decks/${key}.json`);
 }
 

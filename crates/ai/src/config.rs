@@ -51,7 +51,9 @@ pub const AI_SKILL_MAX: f64 = 1.0;
 /// R2214000: the softmax temperature, in `evaluate`'s points (GREEDY_EVAL), over a skill miss's one-ply
 /// scores (`skill::skill_miss_action`): a move 4 points below the best is drawn e⁻¹ times as often. 4 is
 /// the highest of #2214's plan that ends a turn with a card it can play under half as often as the random
-/// policy.
+/// policy. 3.0's screen (R7673000): skill screen at 0.5 on improve-dev, 400 games, 202-198, edge
+/// +0.010 (-0.071 to +0.091), 68 decided (35–33), 192 diverged vs control eafea15c8 with #7673's
+/// tooling: reverted.
 pub const AI_SKILL_MISS_TEMPERATURE: f64 = 4.0;
 
 /// The practice AI's budget (SPEC §9.9), the same at every difficulty (R180). R2575000 (#2575): 1200 nodes
@@ -2556,7 +2558,8 @@ pub const AI_TRAP_PROBE_ANSWERS: usize = 4;
 /// The greedy baseline's own evaluation (baselines.rs): AI_EVAL exactly as it stood when the quality
 /// gates were fixed on the seed series `gate:v2`, frozen, so tuning AI_EVAL changes the AI and never its
 /// yardstick. Every term and keyword AI_EVAL gained since (R346, #1602, #1886, …) is 0 here, and every
-/// flag that opts into a later reading is off.
+/// flag that opts into a later reading is off. The skill miss reads it too, so a change here (or to
+/// GREEDY_MULLIGAN) gets the skill screen (R7673000).
 pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     win: 1_000_000.0,
     drawn: 0.0,

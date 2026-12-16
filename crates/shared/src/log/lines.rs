@@ -1340,6 +1340,8 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
         GameEvent::Translated { .. } => return None,
         // R2783000
         GameEvent::HookResolving { .. } => return None,
+        // R7769005: a watcher's cue; the count's own event, or the shop's prompt, says it.
+        GameEvent::ResourceGained { .. } => return None,
         // R5865403, R5865402: markers; the option's effects and the roll write their own lines
         GameEvent::HeroicOption { .. } | GameEvent::Unlucky { .. } => return None,
     };

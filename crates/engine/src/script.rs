@@ -833,6 +833,14 @@ pub struct StaticFlags {
     /// R5865400, R5865401: a Heroic face's Mighty terms beyond a mana premium.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mighty: Option<crate::heroic::MightyTerms>,
+    /// R7769000 (VG #120 Rivershop's Radiant face): while it acts, each Credits gain of its controller's is
+    /// this percent larger, rounded down (the declared `creditBonus`, R386).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub credit_bonus_percent: Option<i32>,
+    /// R7769003 (VG #120 Rivershop): while it acts, the Marketplace's offers to the players it reaches roll
+    /// this way (`market_auras::market_shape_for`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub market_shape: Option<crate::market_auras::MarketShape>,
 }
 
 string_union! {
