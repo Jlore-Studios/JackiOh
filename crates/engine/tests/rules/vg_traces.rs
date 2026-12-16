@@ -101,7 +101,6 @@ fn pool() -> Vec<String> {
 mod r7767000_unplayable {
     use super::*;
 
-    /// R7767000: no play of a Trace is offered or taken, whatever X.
     #[test]
     fn r7767000_a_trace_is_never_played_as_itself() {
         let mut s = board("a", json!([TRACE]));
@@ -122,8 +121,6 @@ mod r7767000_unplayable {
 mod r7767001_transform {
     use super::*;
 
-    /// R7767001: at its holder's turn end the Trace becomes a random non-token card of its rarity, never one
-    /// that can't be played as itself, and the card carries the Trace's text.
     #[test]
     fn r7767001_a_trace_becomes_a_random_card_of_its_rarity_at_its_holders_turn_end() {
         let allowed = pool();
@@ -146,8 +143,6 @@ mod r7767001_transform {
         }
     }
 
-    /// R7767001: the card it became transforms again at each of its holder's turn ends, never at the
-    /// opponent's.
     #[test]
     fn r7767001_the_card_it_became_transforms_again_only_at_its_holders_turn_end() {
         let mut s = board("a", json!([TRACE]));
@@ -161,7 +156,6 @@ mod r7767001_transform {
         assert!(trace_of(&twice).is_some());
     }
 
-    /// R7767001: a Radiant Trace becomes a Radiant card, and stays Radiant through each transform.
     #[test]
     fn r7767001_a_radiant_trace_makes_radiant_cards() {
         let mut s = board("a", json!([{ "defId": TRACE, "radiant": true }]));
@@ -171,7 +165,6 @@ mod r7767001_transform {
         assert!(first(&s).radiant);
     }
 
-    /// R7767001: once played, the card keeps no Trace.
     #[test]
     fn r7767001_the_text_ends_when_the_card_is_played() {
         let seed = (0..SEED_SEARCH_BOUND)
@@ -195,7 +188,6 @@ mod r7767001_transform {
 mod r7767002_kept_cost {
     use super::*;
 
-    /// R7767002: a Trace given a set cost passes it to every card it becomes.
     #[test]
     fn r7767002_a_traces_set_cost_is_kept_through_each_transform() {
         let mut s = board("a", json!([{ "def": TRACE, "costOverride": 0 }]));
@@ -218,7 +210,6 @@ mod r7767002_kept_cost {
         assert_eq!(s.state().players[P1].mana.current, before, "played for (0)");
     }
 
-    /// R7767002: a Trace without one keeps none; the card it became costs its own price.
     #[test]
     fn r7767002_a_trace_without_a_set_cost_keeps_none() {
         let mut s = board("a", json!([TRACE]));

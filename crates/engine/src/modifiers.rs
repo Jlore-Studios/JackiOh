@@ -269,6 +269,17 @@ pub fn turn_ends_of(state: &GameState, player: PlayerId) -> Option<&TurnEndsModi
     None
 }
 
+/// R7767007: `player`'s frozen hero, by its source, while one is live.
+pub fn hero_frozen_of(state: &GameState, player: PlayerId) -> Option<Option<String>> {
+    state.players[player]
+        .mods
+        .iter()
+        .find_map(|modifier| match &modifier.kind {
+            ModifierKind::HeroFrozen { by_instance_id } => Some(by_instance_id.clone()),
+            _ => None,
+        })
+}
+
 /// B5 E10, R456: end `player`'s turn after `actionsLeft` more main-phase actions (0: after the current one),
 /// on their own turn only and before it ends; a second rider keeps the sooner end and names its card.
 pub fn cut_turn_short(

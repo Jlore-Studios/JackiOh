@@ -192,7 +192,11 @@ fn holder_of(
     let is_trap = (zone == TriggerZone::Backrow || zone == TriggerZone::Field) && is_trap_card(state, card);
     // R671: enchantments may grant a hand card an unprinted hand trigger.
     let triggers: Vec<TriggerDef> = if zone == TriggerZone::Hand {
-        crate::book_swap::granted_hand_triggers(card, registered_triggers(&script, zone)).to_vec()
+        crate::hand_growth::with_hand_growth(
+            state,
+            card,
+            crate::book_swap::granted_hand_triggers(card, registered_triggers(&script, zone)),
+        )
     } else {
         registered_triggers(&script, zone)
             .iter()
@@ -304,9 +308,13 @@ fn registers_trigger_on(
         def.on.contains(&event_type) && !is_fused_trap_text_in_unit_zone(state, card, zone, def)
     };
     if zone == TriggerZone::Hand {
-        crate::book_swap::granted_hand_triggers(card, printed)
-            .iter()
-            .any(wakes)
+        crate::hand_growth::with_hand_growth(
+            state,
+            card,
+            crate::book_swap::granted_hand_triggers(card, printed),
+        )
+        .iter()
+        .any(wakes)
     } else {
         printed.iter().any(wakes)
     }
