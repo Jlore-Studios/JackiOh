@@ -234,9 +234,11 @@ fn either_miner_yields_to_a_seven_seven_its_evaluation_scores_higher() {
         assert_eq!(ai_plays(&s, miner), HELD, "{miner} radiant {radiant}");
     }
 
-    // #7418: level, so each cursor's worlds decide it: the 7/7 on cursor 3.
+    // #7418: level, so each cursor's worlds decide it. Its line buys off a shelf of the one named lot, Warp
+    // Disruptors and Scanning Probes together (R7580000), its Buffs drawn at the roll (R7580002), and every
+    // cursor mines out.
     let s = bare_scene(STRIP, true, &[SEVEN], SMALL, EASY_FILLER);
-    assert_eq!(ai_plays(&s, STRIP), "P2 P2 P2 -");
+    assert_eq!(ai_plays(&s, STRIP), every_cursor(2));
     let s = bare_scene(STRIP, true, &[SEVEN], SMALL, FULL_FILLER - 1);
     assert_eq!(ai_plays(&s, STRIP), HELD);
 }
