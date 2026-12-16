@@ -56282,18 +56282,14 @@
     "what": "revise #7724 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-16T10:35:41Z",
+    "at": "2026-12-16T10:53:56Z",
     "notes": [
-      "#7732 needs a plan",
-      "delivered plan #7730 on muse-1 (run 49776008598): planned",
-      "delivered review #7729 on muse-2 (run 49775113058): approved",
-      "delivered review #7728 on claude-1 (run 49774971452): approved",
-      "started build #7730 on muse-1 (run 49778450883)",
-      "started suggest on muse-2 (run 49778606094)",
+      "delivered revise #7636 on claude-7 (run 49770450639): built",
+      "started review #7636 on claude-7 (run 49780465856)",
+      "started revise #7724 on claude-3 (run 49780621295)",
       "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7713 behind #7724 (`crates/ai/src/config.rs`), until 05:09 at most",
-      "#7733: typed it Task",
-      "#7732: typed it Task",
-      "#7730: typed it Task"
+      "pruned 1 plan file(s) older than 7 days",
+      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (78 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -56999,7 +56995,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-16T10:35:41Z",
+  "loop_tick": "2026-12-16T10:53:56Z",
   "machine_disk": {
     "issue": null,
     "reading": {
