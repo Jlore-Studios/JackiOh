@@ -55990,15 +55990,6 @@
       "failures": 0,
       "feedback_since": "2026-12-16T11:27:06Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-16T12:07:02Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\n- Done (run 3, item-7714): `fallback_order` in crates/ai/src/match_.rs; `replacements_for` and duos `duel_fallback` read it; two unit tests. All checks were green.\n- Run 4 (ci revision): CI run 49782559682 failed only on cancellations (`web (unit 1/6)` and `rust (test tools, wasm 1/3)` cancelled; `cancel the queue build` hit HTTP 403 \"issue is locked\"; `web` failed because unit=cancelled). No test failed. Re-verifying on the merged branch.\n\n## Log\n- run 4: re-running ai tests, clippy, fmt on merged head 8fe67834e.\n- run 4: fmt ok, clippy ok; ai tests running in background (fresh build).\n- run 4: ai lib 171 + ai 1571 passed on merged head. No code change needed; CI failure was cancellations only.\n",
-        "provider": "claude-1",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- said: The CI failures look like cancellations, not test failures. Checking that the merged branch still builds and passes before I report.\n- Bash: {\"command\": \"git diff origin/main --stat 2>/dev/null || git diff HEAD~1 --stat; git log --oneline -3; cat .bot-notes.md | sed -n '/## State/,$p'\", \"description\": \"Check branch diff and notes\"}\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\n- Done (run 3, item-7714): `fallback_order` in crates/ai/src/match_.rs; `replacements_for` and duos `duel_fallback` read it; two unit tests. All ch\u2026\n- said: fmt and clippy pass. The test run is doing a full first build in this fresh worktree; I'll wait for it.\n- Bash: {\"command\": \"echo \\\"- run 4: fmt ok, clippy ok; ai tests running in background (fresh build).\\\" >> .bot-notes.md\", \"description\": \"Log progress in notes\"}\n- Bash: {\"command\": \"until grep -qE \\\"^test result.*finished\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7734/ef0c7422-5044-449a-986b-38e717672118/tasks/bqlphrxiu.output && [ \\\"$(grep -cE '^test res\u2026\n- Bash: {\"command\": \"echo \\\"- run 4: ai lib 171 + ai 1571 passed on merged head. No code change needed; CI failure was cancellations only.\\\" >> .bot-notes.md; git status --short\", \"description\": \"Finish note\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: share one fallback-answer ordering between the 1v1 and Duos fallbacks\"} --> ## This revision I made no code changes in this pass. No test failed in CI run 49782559682: the red jobs were cancelled, or failed because a job they depend on was cancelled. - \u2026"
-      },
       "interruptions": 0,
       "issue": 7714,
       "kind": "review",
