@@ -52480,7 +52480,7 @@
       "started_at": "2026-12-16T23:04:17Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 3,
       "votes": {
         "approvals": [],
         "builder": "claude",
