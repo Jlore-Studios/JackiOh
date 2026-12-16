@@ -61289,7 +61289,8 @@
     "7883": {
       "owner": "muse-2",
       "owner_since": "2026-12-16T21:27:47Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -87797,13 +87798,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-26T00:48:01Z",
-        "number": 4980,
-        "title": "Patch: a paired Duos screen measures a Duos AI change against a control build",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-26T00:47:41Z",
         "number": 4979,
         "title": "Patch: the Duos gate holds the Medium and Hard AI teams, not just Easy",
@@ -89194,6 +89188,13 @@
         "at": "2026-12-16T21:28:07Z",
         "number": 7882,
         "title": "Patch: the match clock ticks once a second until its last 30 seconds",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T21:28:16Z",
+        "number": 7883,
+        "title": "Patch: the attack forecast's two tentative markers share one label helper",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
