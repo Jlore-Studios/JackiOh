@@ -51996,11 +51996,14 @@
         ],
         "building": [],
         "ends": "2026-12-16T05:55:40Z",
+        "lifted": true,
+        "lifted_at": "2026-12-16T04:26:42Z",
         "paths": [
           "crates/server/src/actor/rooms.rs",
           "crates/server/src/duos/rooms.rs"
         ],
-        "since": "2026-12-16T03:55:40Z"
+        "since": "2026-12-16T03:55:40Z",
+        "why": "#7651, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
