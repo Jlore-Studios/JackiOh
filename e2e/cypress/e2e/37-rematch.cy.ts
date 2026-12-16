@@ -1,5 +1,8 @@
 // 37 — rematch offers after a finished match, between the browser and cy.task("wsPlayer") (#728; §9.5, R672).
-// Daily only: a pull request's `e2e smoke` plays only SMOKE in scripts/shard-specs.mjs, which does not hold 37.
+// Daily, and in a pull request's `e2e smoke` only when scripts/shard-specs.mjs reaches it (37 is not in SMOKE).
+// R109 (#7633): smoke's shard 2 played 06 and 19 as p1 and p2 just before 37, and 37's third test drew a 429 on
+// GET /api/auth/me, so the two room-match tests sit p3 against p4 and the ranked and Conquest ones p1 against p2,
+// and each test frees only its own pair.
 // No wait depends on REMATCH_OFFER_TTL_MS: every wait is a retried DOM assertion, and server state is read
 // after the UI has changed.
 
@@ -155,9 +158,23 @@ function ranksOf(account: E2EAccount, matchId: string): Cypress.Chainable<RanksB
     .its("body");
 }
 
-/** Both fixture accounts sit in `matchId` (or in none). */
-function bothIn(matchId: string | null): void {
-  for (const account of [accounts.p1(), accounts.p2()]) {
+/** The browser plays seat one, the Node client seat two. */
+type Pair = { one: () => E2EAccount; two: () => E2EAccount };
+
+/** R109: the pair the shard's earlier specs (06, 19) leave alone, for the two room matches. */
+const ROOM_PAIR: Pair = { one: accounts.p3, two: accounts.p4 };
+/** The pair the ranked and Conquest tests sit, as before: the ranked one pairs on ratings p1 and p2 hold. */
+const QUEUE_PAIR: Pair = { one: accounts.p1, two: accounts.p2 };
+
+/** Take both seats of `pair` out of whatever an earlier run left them in. */
+function freePair(pair: Pair): void {
+  cy.freeAccount(pair.one());
+  cy.freeAccount(pair.two());
+}
+
+/** Both seats of `pair` sit in `matchId` (or in none). */
+function bothIn(pair: Pair, matchId: string | null): void {
+  for (const account of [pair.one(), pair.two()]) {
     me(account).its("currentMatchId").should("eq", matchId);
   }
 }
@@ -179,9 +196,9 @@ function movedOn(from: string, timeout: number): Cypress.Chainable<string> {
 }
 
 /** A finished Best-of-1 room match: the browser plays seat one, the Node client seat two, which concedes. */
-function finishedRoomMatch(seed: string, seatOneDeck: string, seatTwoDeck: string): Cypress.Chainable<string> {
-  const seatOne = accounts.p1();
-  const seatTwo = accounts.p2();
+function finishedRoomMatch(pair: Pair, seed: string, seatOneDeck: string, seatTwoDeck: string): Cypress.Chainable<string> {
+  const seatOne = pair.one();
+  const seatTwo = pair.two();
   let code = "";
   let matchId = "";
   cy.request<{ code: string }>({
@@ -216,14 +233,11 @@ function finishedRoomMatch(seed: string, seatOneDeck: string, seatTwoDeck: strin
 }
 
 describe("37 rematch — offers after a finished match (§9.5, R672)", () => {
-  beforeEach(() => {
-    cy.freeAccount(accounts.p1());
-    cy.freeAccount(accounts.p2());
-  });
-
   it("a room match: R672 refuses its double-or-nothing, one seat's offer makes nothing, and both seats' offers make one unranked rematch", () => {
-    const seatOne = accounts.p1();
-    const seatTwo = accounts.p2();
+    const pair = ROOM_PAIR;
+    const seatOne = pair.one();
+    const seatTwo = pair.two();
+    freePair(pair);
     let mine: InstalledLoadout | null = null;
     let theirs: InstalledLoadout | null = null;
     let matchId = "";
@@ -237,6 +251,7 @@ describe("37 rematch — offers after a finished match (§9.5, R672)", () => {
     });
     cy.then(() => {
       finishedRoomMatch(
+        pair,
         seedFor("37-rematch-room"),
         installed(mine).deckIds[FIXTURE_DECK] ?? "",
         installed(theirs).deckIds[FIXTURE_DECK] ?? "",
@@ -267,7 +282,7 @@ describe("37 rematch — offers after a finished match (§9.5, R672)", () => {
           mode: "bo1",
         });
       });
-      bothIn(null);
+      bothIn(pair, null);
       cy.location("pathname").should("eq", routes.match(matchId));
     });
 
@@ -283,7 +298,7 @@ describe("37 rematch — offers after a finished match (§9.5, R672)", () => {
     cy.get(ts(heroId("you")), { timeout: timeouts.view }).should("be.visible");
     cy.then(() => {
       offerAs(seatOne, matchId, STAKE_NORMAL).its("matchId").should("eq", rematchId);
-      bothIn(rematchId);
+      bothIn(pair, rematchId);
     });
 
     cy.then(() => {
@@ -296,8 +311,10 @@ describe("37 rematch — offers after a finished match (§9.5, R672)", () => {
   });
 
   it("a ranked match: mismatched stakes make nothing, and the R672 double-or-nothing both seats offer is ranked", () => {
-    const seatOne = accounts.p1();
-    const seatTwo = accounts.p2();
+    const pair = QUEUE_PAIR;
+    const seatOne = pair.one();
+    const seatTwo = pair.two();
+    freePair(pair);
     let mine: InstalledLoadout | null = null;
     let theirs: InstalledLoadout | null = null;
     let matchId = "";
@@ -365,7 +382,7 @@ describe("37 rematch — offers after a finished match (§9.5, R672)", () => {
         expect(body.opponentOffer).to.eq(STAKE_NORMAL);
         expect(body.matchId).to.eq(null);
       });
-      bothIn(null);
+      bothIn(pair, null);
       cy.location("pathname").should("eq", routes.match(matchId));
     });
 
@@ -377,7 +394,7 @@ describe("37 rematch — offers after a finished match (§9.5, R672)", () => {
     });
     cy.then(() => {
       statusAs(seatTwo, matchId).its("matchId").should("eq", doubleId);
-      bothIn(doubleId);
+      bothIn(pair, doubleId);
     });
 
     cy.then(() => {
@@ -389,8 +406,10 @@ describe("37 rematch — offers after a finished match (§9.5, R672)", () => {
   });
 
   it("the buttons show only while the opponent's match socket is open (§9.5)", () => {
-    const seatOne = accounts.p1();
-    const seatTwo = accounts.p2();
+    const pair = ROOM_PAIR;
+    const seatOne = pair.one();
+    const seatTwo = pair.two();
+    freePair(pair);
     let mine: InstalledLoadout | null = null;
     let theirs: InstalledLoadout | null = null;
     let matchId = "";
@@ -403,6 +422,7 @@ describe("37 rematch — offers after a finished match (§9.5, R672)", () => {
     });
     cy.then(() => {
       finishedRoomMatch(
+        pair,
         seedFor("37-rematch-presence"),
         installed(mine).deckIds[FIXTURE_DECK] ?? "",
         installed(theirs).deckIds[FIXTURE_DECK] ?? "",
@@ -439,8 +459,10 @@ describe("37 rematch — offers after a finished match (§9.5, R672)", () => {
   });
 
   it("a Conquest game offers no rematch: the series continues instead (§9.5)", () => {
-    const seatOne = accounts.p1();
-    const seatTwo = accounts.p2();
+    const pair = QUEUE_PAIR;
+    const seatOne = pair.one();
+    const seatTwo = pair.two();
+    freePair(pair);
     let mine: InstalledLoadout | null = null;
     let theirs: InstalledLoadout | null = null;
     let code = "";

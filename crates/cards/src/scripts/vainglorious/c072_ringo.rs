@@ -23,7 +23,7 @@ fn low_enough(args: TargetCheckArgs<'_>) -> bool {
     );
     let health = match (args.candidate, args.selection) {
         (Some(card), _) => unit_view(args.state, card).health,
-        (None, Selection::Hero { player }) => args.state.players[*player].hero.health,
+        (None, Selection::Hero { player }) => hero_of(args.state, *player).health,
         _ => return false,
     };
     health <= burn

@@ -164,6 +164,19 @@ export const SEATS = ["p1", "p2"] as const;
 
 export type Seat = (typeof SEATS)[number];
 
+/** R7676000: a co-op game's person seats, the ones a dev reads from. */
+export const DUOS_SEATS = ["a1", "a2", "b1", "b2"] as const;
+
+export type DuosSeat = (typeof DUOS_SEATS)[number];
+
+/** R7676000: either game's seat literal. */
+export type AnySeat = Seat | DuosSeat;
+
+/** R7676000: whether a seat literal reads the co-op pair. */
+export function isDuosSeat(seat: AnySeat): seat is DuosSeat {
+  return seat !== "p1" && seat !== "p2";
+}
+
 /** What the dashboard shows of the engine's `PlayerView`, as text; the rest is in `JSON.stringify`. */
 export type SeatView = {
   viewer: Seat;
@@ -187,6 +200,28 @@ export type ReplayStep = { step: number; turn: number; view: SeatView };
 
 /** `GET /api/admin/replays/:matchId?seat=&from=`: the players' page; the loadouts and portraits are unread. */
 export type ReplayPage = { matchId: string; from: number; steps: ReplayStep[]; total: number };
+
+/** R7676000: a co-op seat's view (B23). */
+export type DuosView = {
+  seat: DuosSeat;
+  round: number;
+  result: { outcome: string; winner?: string | null; reason: string } | null;
+  [key: string]: unknown;
+};
+
+/** R7676000: a co-op seat's delayed view, nulls until one is old enough. */
+export type DuosLiveGame = {
+  matchId: string;
+  seat: DuosSeat;
+  finished: boolean;
+  behindMs: number | null;
+  view: DuosView | null;
+};
+
+export type DuosReplayStep = { step: number; turn: number; view: DuosView };
+
+/** R7676001: the co-op replay page, shaped like the 1v1 one. */
+export type DuosReplayPage = { matchId: string; seat: DuosSeat; from: number; steps: DuosReplayStep[]; total: number };
 /** R6026000: a time figure, `null` for none. */
 export type Spread = { count: number; median: number | null; high: number | null };
 

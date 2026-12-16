@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #71 Mindustrial Contract (§5.1, §6.3; R65, R387, R1420, R3535000, R3549003).
+//! SPEC §8.12 S+ #71 Mindustrial Contract (§5.1, §6.3; R65, R386, R387, R1420, R3535000, R3549003).
 //! One `add_random_from_catalog` (R57, R60) of `card` picks from the set's Mindustrial cards, tokens out
 //! (§5.1); unique until the pool runs out (R3563000), a full hand burns the rest (§2.4). The pool names its set, so it reaches the
 //! cards while the set is held (R1420); it never offers this card (R387). Radiant adds Radiant cards at
@@ -8,19 +8,16 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-071";
 
-/// R3549003: "Mindustrial cards", the held set's.
-fn mindustrial() -> CatalogQueryArgs {
-    json_as(json!({ "set": SetName::StinkyscapePlus, "tags": [Tag::Mindustrial] }))
-}
-
 fn contract(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            vec![add_random_from_catalog(json_as(json!({
-                "query": mindustrial(),
-                "count": param(&*ctx, "card"),
-                "radiant": radiant,
-            })))]
+            vec![
+                add_random_from_catalog(json_as(json!({
+                    "query": crate::query::mindustrial_cards(),
+                    "count": param(&*ctx, "card"),
+                    "radiant": radiant,
+                }))),
+            ]
         })),
         ..Script::default()
     }
@@ -53,7 +50,7 @@ mod tests {
     }
 
     fn pool() -> Vec<String> {
-        let mut pool: Vec<String> = crate::query::pool(ID, &mindustrial()).iter().map(|def| def.id.clone()).collect();
+        let mut pool: Vec<String> = crate::query::pool(ID, &crate::query::mindustrial_cards()).iter().map(|def| def.id.clone()).collect();
         pool.sort();
         pool
     }

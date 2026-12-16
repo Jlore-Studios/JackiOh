@@ -52,6 +52,21 @@ const PAIRS: readonly (readonly [string, GameEvent, GameEvent])[] = [
     { type: "cardPlayed", player: "p1", instanceId: HIDDEN_ID, defId: HIDDEN_ID, costPaid: 1, fromHand: { index: 0, of: 3 } },
     { type: "cardPlayed", player: "p1", instanceId: "c112", defId: "stinkyscapeplus-024", costPaid: 1, x: 2, embiggened: false, formerId: "c90", fromHand: { index: 0, of: 3 } },
   ],
+  [
+    "R7600000 a played Smoothie's Fruits go with its identity",
+    { type: "cardPlayed", player: "p2", instanceId: HIDDEN_ID, defId: HIDDEN_ID, costPaid: 3 },
+    {
+      type: "cardPlayed",
+      player: "p2",
+      instanceId: "c40",
+      defId: "stinkyscapeplus-017",
+      costPaid: 3,
+      runs: [
+        { defId: "classicplus-065", radiant: false },
+        { defId: "classicplus-066", radiant: false },
+      ],
+    },
+  ],
 ];
 
 describe("R97 sameOccurrence matches an event across the view that hid its card and the view that shows it", () => {

@@ -1,27 +1,17 @@
-//! Disenchant (R7760020, R7760021): in their main phase a player may drag a card with Disenchant from their hand
-//! to their graveyard for its effect, and it stays there. It is free and has no limit a turn.
-//!
-//! `why_disenchant_refused` alone judges one, for `legal_actions`, the reducer and the view's
-//! `disenchantReason`, so a greyed-out drag and a refusal agree (§9.3).
-//!
-//! It is no play, cast or discard (R7760021): no `discarded` is reported, so Cast on Discard (R5865010) and
-//! "when discarded" text do not answer it. The card moves as any card going to its owner's graveyard moves (an
-//! exile replacement may send it elsewhere, B5 E5), then `disenchanted` names it. Its own "When Disenchanted"
-//! is a graveyard trigger on that event matching itself; "When you Disenchant a card" is any other trigger on
-//! it.
+//! Disenchant (R7760020, R7760021): a free main-phase action moving a card with it from hand to its
+//! owner's graveyard; no play, cast or discard. `why_disenchant_refused` alone judges one (§9.3).
 
 use crate::script::{AuraEntry, AuraHook, EngineSink, StatMod};
 use crate::state::{CardInstance, EngineError, GameState};
 use crate::wire::{GameEvent, Keyword, KeywordKind, PlayerId, Zone};
 use crate::zones::{OffFieldZone, move_to_zone, report_graveyard_landing};
 
-/// R7760020: whether this card may be Disenchanted from a hand, read through the layers (§10.4): printed,
-/// granted or lent by a hand aura.
+/// R7760020: read through the layers (§10.4).
 pub fn is_disenchantable(state: &GameState, card: &CardInstance) -> bool {
     crate::layers::unit_has(state, card, KeywordKind::Disenchant)
 }
 
-/// R7760020: "Your cards have Disenchant" (VG #133): the controller's hand cards have it while the source acts.
+/// R7760020: "Your cards have Disenchant" (VG #133).
 pub fn disenchant_hand_aura() -> AuraHook {
     crate::script::aura_hook(|args| {
         let controller = args.self_.controller;
@@ -47,8 +37,7 @@ pub fn disenchanted_card(event: &GameEvent) -> Option<(PlayerId, &str)> {
     }
 }
 
-/// R7760020: why `player` may not Disenchant `instance_id` now. Last, the card must be no unit token, which
-/// would cease to exist instead of staying in the graveyard (R11, R7760021).
+/// R7760020; R7760021: no unit token, which would cease (R11).
 pub fn why_disenchant_refused(
     state: &GameState,
     player: PlayerId,
@@ -75,8 +64,7 @@ pub fn why_disenchant_refused(
     Ok(())
 }
 
-/// R7760020: the Disenchant: the card goes from the hand to its owner's graveyard, then `disenchanted` names it
-/// for the triggers that answer it (its own "When Disenchanted" among them).
+/// R7760020: to the graveyard, then `disenchanted` for its triggers.
 pub fn apply_disenchant(
     sink: &mut EngineSink<'_>,
     player: PlayerId,
@@ -97,7 +85,6 @@ pub fn apply_disenchant(
         instance_id: card.id.clone(),
         def_id: card.def_id.clone(),
     });
-    // B5 E5: where it landed, as a discard's landing is reported.
     report_graveyard_landing(sink, &card, moved);
     Ok(())
 }

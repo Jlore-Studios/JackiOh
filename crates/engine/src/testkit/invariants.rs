@@ -21,7 +21,8 @@
 //!   I4 `summonedTurn` and a spent exertion match the shadow's stint (R171, R424, R1839002, R1869002).
 //!   I5 nothing happens after the game is over (§2.5, R216).
 //!   I6 no seat is sent a card it may not read (§9.1, §10.8, R97, R177), judged off the zones, not `view_for`
-//!      (R763, R764; Glitch resets, R676, R678).
+//!      (R763, R764; Glitch resets, R676, R678); and the AI's concealed copy blanks each hand and backrow card
+//!      the hidden set hides and no other (R222, R686, R4592003, R1714000: `concealed_copy_findings`).
 //!   I7 no orphaned work (§9.3, §10.3, R113): `work` is empty in a live game with no prompt open (§10.6,
 //!      R265).
 //!   I8 every attack, switch, activation, play, Trade, Disenchant, shop buy and sale `reduce` accepts is listed
@@ -90,6 +91,7 @@
 //!      no position (R4665000, §3.2: `lying_step_findings`, `lying_listing_findings`).
 //!   I30 no settled card's keywords carry both Lucky and Unlucky (R6554000).
 
+use std::cell::Cell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use indexmap::{IndexMap, IndexSet};
@@ -120,7 +122,8 @@ use crate::wire::{
 };
 
 /// I6 in the 1,000-seed gate: every this-many-th state plus setup's and the last (a 25% time budget); the
-/// 100-seed waves check every state.
+/// 100-seed waves check every state. The AI's concealed copy (R222) rides it (#7583): seeds 1–200, 4 cores,
+/// `fuzz` 44 s (170 s of CPU) without it, 44 s (169 s) with it, `fuzz --duos` 128 s (504 s) and 127 s (504 s).
 pub const I6_GATE_STRIDE: usize = 5;
 
 /// I8 in the 1,000-seed waves: every this-many-th state (#1192); the test sweep checks all. Seeds 1–1000, 2
@@ -161,7 +164,7 @@ fn face_down_to(state: &GameState, card: &CardInstance, viewer: PlayerId) -> boo
         return false;
     }
     let type_ = crate::faces::card_type_of(state, card);
-    type_ == CardType::Trap || type_ == CardType::FieldTrap
+    crate::catalog::TRAP_TYPES.contains(&type_)
 }
 
 /// R448: a card the other seat is setting face-down waits in `resolving` for its announce window.
@@ -296,6 +299,11 @@ fn lineage_of(state: &GameState, viewer: PlayerId) -> Lineage {
             );
             tie(&mut ties, object.get("newInstanceId"), &[object.get("toDefId")]);
             tie(&mut ties, object.get("resultInstanceId"), &[object.get("defId")]);
+            // R7600000: a play names its Smoothie's Fruits, public while the Smoothie reads where it is.
+            if let Some(Value::Array(parts)) = object.get("runs") {
+                let parts: Vec<Option<&Value>> = parts.iter().map(|part| part.get("defId")).collect();
+                tie(&mut ties, id, &parts);
+            }
             // R2783000: a hook's marker names its card by `sourceId`, as the card stood when the hook began.
             if object.get("type").and_then(Value::as_str) == Some("hookResolving") && !unread_here {
                 tie(&mut ties, object.get("sourceId"), &[object.get("defId")]);
@@ -1593,6 +1601,53 @@ fn runs_a_spell(state: &GameState, card: &RunCard, set: &IndexSet<String>, fired
     crate::faces::card_type_of_face(state, &card.def_id, radiant) == CardType::Spell
 }
 
+/// R5865909: the card `event` moves to another zone of the field, and that zone, if it names one.
+fn field_move_to(event: &GameEvent) -> Option<(&str, (PlayerId, Row, i32))> {
+    match event {
+        GameEvent::ControlChanged {
+            instance_id,
+            controller,
+            row,
+            lane,
+            ..
+        } => Some((instance_id, (*controller, *row, *lane))),
+        GameEvent::UnitMoved {
+            instance_id,
+            player,
+            row,
+            to_lane,
+            ..
+        } => Some((instance_id, (*player, *row, *to_lane))),
+        GameEvent::Animated {
+            player,
+            instance_id,
+            unit_lane,
+            ..
+        } => Some((instance_id, (*player, Row::Units, *unit_lane))),
+        GameEvent::Deanimated {
+            player,
+            instance_id,
+            backrow_lane,
+            ..
+        } => Some((instance_id, (*player, Row::Backrow, *backrow_lane))),
+        GameEvent::Flickered {
+            player,
+            instance_id,
+            row,
+            lane,
+            ..
+        }
+        | GameEvent::Summoned {
+            player,
+            instance_id,
+            row,
+            lane,
+            ..
+        } => Some((instance_id, (*player, *row, *lane))),
+        _ => None,
+    }
+}
+
 /// I21 (§6.1 Immune to Spells, R4453000): no Spell changes a Unit Immune to Spells on the field. An event is
 /// the doing of the card the run record (`log`, `testkit::seams`, R5432000) says pushed it, none for a game
 /// step; the state check's killerless `destroyed` is the first Spell list that marked the Unit (§6.3 Destroy
@@ -1607,7 +1662,7 @@ fn runs_a_spell(state: &GameState, card: &RunCard, set: &IndexSet<String>, fired
 ///
 /// A card announced face-down or fired in the step runs as a Trap (R4599002). A Unit is free once moved off
 /// the field (R4599015), Nerfed out of its immunity (R4604012), past its grants' turn start (R5575004) or
-/// every aura card giving it left (R5560001); a
+/// every aura card giving it left (R5560001) or was summoned onto where it stood then (R5865909); a
 /// `rolledBack` releases its sides' Units off the field at the end (R4604005, R4524001). Judged only if still
 /// on the field and immune after the step, or gone with its own keywords immune; nothing without a `before`.
 /// Draws nothing.
@@ -1665,8 +1720,15 @@ fn immune_reach_findings(
     let mut released: IndexSet<&str> = IndexSet::new();
     let mut started: Vec<(PlayerId, i32)> = PLAYER_IDS.into_iter().map(|player| (player, 0)).collect();
     let mut left: IndexSet<&str> = IndexSet::new();
+    // R5865909: each aura card's zone, followed through the step's moves on the field.
+    let mut slots: IndexMap<&str, (PlayerId, Row, i32)> = step
+        .aura_slots
+        .iter()
+        .map(|(aura, slot)| (aura.as_str(), *slot))
+        .collect();
     for (at, event) in events.iter().enumerate() {
-        // R5865909: a card arriving on an aura card's zone stacks on it (R13), which stops it acting.
+        // R5865909: a card arriving on an aura card's zone, where it stands now, stacks on it (R13), which
+        // stops it acting.
         if let GameEvent::Summoned {
             player,
             row,
@@ -1676,11 +1738,16 @@ fn immune_reach_findings(
         } = event
         {
             left.extend(
-                step.aura_slots
+                slots
                     .iter()
-                    .filter(|(aura, slot)| **slot == (*player, *row, *lane) && aura.as_str() != instance_id)
-                    .map(|(aura, _)| aura.as_str()),
+                    .filter(|(aura, slot)| **slot == (*player, *row, *lane) && **aura != instance_id.as_str())
+                    .map(|(aura, _)| *aura),
             );
+        }
+        if let Some((moved, slot)) = field_move_to(event)
+            && let Some(at) = slots.get_mut(moved)
+        {
+            *at = slot;
         }
         // R5575004: a Unit is released once every grant holding it has lapsed.
         if let GameEvent::TurnStarted { player, .. } = event {
@@ -2368,10 +2435,8 @@ struct PickBars {
 
 /// I22 (R1487000, R4353002): an unflipped, unrevealed Trap or Field Trap, set ones too; its keywords sleep.
 fn face_down_now(state: &GameState, card: &CardInstance) -> bool {
-    matches!(
-        crate::faces::card_type_of(state, card),
-        CardType::Trap | CardType::FieldTrap
-    ) && card.face_up != Some(true)
+    crate::catalog::TRAP_TYPES.contains(&crate::faces::card_type_of(state, card))
+        && card.face_up != Some(true)
         && card.revealed != Some(true)
 }
 
@@ -3137,15 +3202,67 @@ pub fn hidden_information_violations(
 /// R1714000, R222, R686, R4592003, R419 (#7231): one finding per hand or backrow card, snapshots too, that
 /// `scorer::concealed_copy` blanks where the hidden set shows it, or the reverse. Libraries skipped (R222).
 pub fn concealed_copy_findings(state: &GameState, viewer: PlayerId) -> Vec<String> {
-    use crate::subsystems::scorer::{HIDDEN_CARD_DEF_ID, HIDDEN_TRAP_DEF_ID, concealed_copy};
+    concealed_copy_findings_of(
+        state,
+        viewer,
+        &crate::subsystems::scorer::concealed_copy(state, viewer),
+    )
+}
+
+thread_local! {
+    /// The planted-proof seam for I6's concealed-copy check: this thread's tamper with the copy `hidden` judges.
+    static COPY_TAMPER: Cell<Option<fn(&mut GameState)>> = const { Cell::new(None) };
+}
+
+/// Holds this thread's concealed-copy tamper until dropped (a panic included).
+#[must_use = "the tamper is put back when the hold is dropped"]
+pub struct CopyTamperHold(Option<fn(&mut GameState)>);
+
+impl Drop for CopyTamperHold {
+    fn drop(&mut self) {
+        COPY_TAMPER.with(|cell| cell.set(self.0));
+    }
+}
+
+/// Runs `tamper` over the concealed copy each `InvariantMonitor::hidden` judges on this thread until the hold
+/// drops, so a test can plant a copy that shows or blanks the wrong card (R222, R686, R4592003, R1714000).
+pub fn hold_concealed_copy_tamper(tamper: fn(&mut GameState)) -> CopyTamperHold {
+    CopyTamperHold(COPY_TAMPER.with(|cell| cell.replace(Some(tamper))))
+}
+
+/// `concealed_copy_findings` over a `copy` the caller made.
+fn concealed_copy_findings_of(state: &GameState, viewer: PlayerId, copy: &GameState) -> Vec<String> {
+    use crate::subsystems::scorer::{HIDDEN_CARD_DEF_ID, HIDDEN_TRAP_DEF_ID};
     let hidden = hidden_from(state, viewer).ids;
-    let copy = concealed_copy(state, viewer);
     let mut found: Vec<String> = Vec::new();
+    // §10.8: the viewer's own open prompt offers a rival's hand card by name ("Look at your opponent's hand and
+    // choose"), which the hidden set reads. The copy keeps it blurred, under-sharing but never leaking, so that
+    // one direction is no finding (the AI's answer scoring is the engine's to change, not this check's).
+    // R5865300 says the AI's sampled worlds do not yet read per-card reveals: the rival's cards revealed one at
+    // a time show in the hidden set while the copy still blurs them, the same under-sharing, so the same exception.
+    let offered: IndexSet<&str> = state
+        .pending
+        .iter()
+        .filter(|pending| pending.player_id == viewer)
+        .flat_map(|pending| pending.options.iter())
+        .filter_map(|option| match &option.selection {
+            Selection::Instance { instance_id } => Some(instance_id.as_str()),
+            _ => None,
+        })
+        .chain(
+            crate::revealed_hand::revealed_hand_of(state, opponent_of(viewer))
+                .into_iter()
+                .map(|card| card.id.as_str()),
+        )
+        .collect();
     let mut judge = |where_: String, id: &str, copied: &CardInstance, hides: bool| {
         let stand_in = copied.def_id == HIDDEN_CARD_DEF_ID || copied.def_id == HIDDEN_TRAP_DEF_ID;
+        if stand_in && !hides && offered.contains(id) {
+            return;
+        }
         if stand_in != hides {
             found.push(format!(
-                "concealed copy: {viewer}'s copy shows \"{id}\" in {where_} as \"{}\", but the hidden set {} it (R222, R686, R4592003, R1714000)",
+                "I6 concealed copy: {viewer}'s copy shows \"{id}\" in {where_} as \"{}\", but the hidden set {} it (R222, R686, R4592003, R1714000)",
                 copied.def_id,
                 if hides { "hides" } else { "shows" },
             ));
@@ -3153,9 +3270,13 @@ pub fn concealed_copy_findings(state: &GameState, viewer: PlayerId) -> Vec<Strin
     };
     for player in PLAYER_IDS {
         let side = &copy.players[player];
+        // A finished game shows both hands (`hidden_from`), while its copy still blurs the rival's: no
+        // planner reads that copy, as `dry_run_base` takes none and no action is listed (R216, R222).
+        let spent_rival_hand = state.result.is_some() && player != viewer;
         let live = side
             .hand
             .iter()
+            .filter(|_| !spent_rival_hand)
             .map(|card| (format!("{player}'s hand"), card))
             .chain(
                 side.backrow
@@ -6268,7 +6389,8 @@ impl InvariantMonitor {
         found
     }
 
-    /// I6, I13, I15, I22, I25, I27 and I29 for both seats on a fuzz state, panics reported. Empty when clean.
+    /// I6 (the view, the listing and the AI's concealed copy, R222), I13, I15, I22, I25, I27 and I29 for both
+    /// seats on a fuzz state, panics reported. Empty when clean.
     pub fn hidden(&self, state: &GameState) -> Vec<String> {
         let mut found: Vec<String> = Vec::new();
         for viewer in PLAYER_IDS {
@@ -6282,6 +6404,12 @@ impl InvariantMonitor {
                 violations.extend(hole_play_findings(state, viewer, &legal));
                 violations.extend(void_play_findings(state, viewer, &legal));
                 violations.extend(lying_listing_findings(state, viewer, &legal));
+                // I6: and the AI's blurred copy, which blanks what the hidden set hides and no more (R222).
+                let mut copy = crate::subsystems::scorer::concealed_copy(state, viewer);
+                if let Some(tamper) = COPY_TAMPER.with(Cell::get) {
+                    tamper(&mut copy);
+                }
+                violations.extend(concealed_copy_findings_of(state, viewer, &copy));
                 // I22: and every target the listing declares (R450, #4540).
                 violations.extend(listed_target_findings(state, viewer, &legal));
                 violations

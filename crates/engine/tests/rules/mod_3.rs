@@ -87,6 +87,7 @@ pub mod vg_hand_growth;
 pub mod vg_heroic;
 pub mod vg_heroic_terms;
 pub mod vg_items;
+pub mod vg_mighty_terms;
 pub mod vg_notes;
 pub mod vg_once_per_game;
 pub mod vg_pools;

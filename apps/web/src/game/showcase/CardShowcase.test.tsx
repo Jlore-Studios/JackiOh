@@ -30,6 +30,13 @@ const SHEEPISH_NAME = CATALOG[SHEEPISH]?.name ?? "";
 const TESLA = "classic-005";
 const TESLA_NAME = CATALOG[TESLA]?.name ?? "";
 
+const SMOOTHIE = "stinkyscapeplus-017";
+const SMOOTHIE_NAME = CATALOG[SMOOTHIE]?.name ?? "";
+const TWO_GRAPES = "classicplus-065";
+const TWO_GRAPES_NAME = CATALOG[TWO_GRAPES]?.name ?? "";
+const VINE = "classicplus-066";
+const VINE_NAME = CATALOG[VINE]?.name ?? "";
+
 const TURN: GameEvent = { type: "turnStarted", player: "p2", turn: 4 };
 
 function played(player: "p1" | "p2", instanceId: string, defId: string): GameEvent {
@@ -210,6 +217,36 @@ describe("the opponent's play is held up", () => {
     expect(screen.getByTestId(T.root)).toHaveAttribute("data-motion", "reduce");
     advance(SHOWCASE_HOLD_MS);
     expect(screen.queryByTestId(T.root)).toBeNull();
+  });
+});
+
+describe("R7600000 a played Smoothie names its Fruits", () => {
+  function smoothie(radiant: boolean, instanceId = "c40", defId = SMOOTHIE): GameEvent {
+    const runs = [TWO_GRAPES, VINE].map((fruit) => ({ defId: fruit, radiant }));
+    return { type: "cardPlayed", player: "p2", instanceId, defId, costPaid: 3, runs };
+  }
+
+  it("R7600000 the opponent's cast reveal of a Smoothie names its Fruits", () => {
+    expect([SMOOTHIE_NAME, TWO_GRAPES_NAME, VINE_NAME]).not.toContain("");
+    mountThen([smoothie(false)]);
+    expect(screen.getByTestId(T.face)).toHaveTextContent(SMOOTHIE_NAME);
+    expect(screen.getByTestId(T.runs)).toHaveTextContent(`${SMOOTHIE_NAME}: ${TWO_GRAPES_NAME}, ${VINE_NAME}`);
+    expect(screen.getByTestId(T.live)).toHaveTextContent(`Opponent played ${SMOOTHIE_NAME}: ${TWO_GRAPES_NAME}, ${VINE_NAME}`);
+  });
+
+  it("R7600000 a Radiant Smoothie's reveal names its Fruits' Radiant faces", () => {
+    mountThen([smoothie(true)]);
+    expect(screen.getByTestId(T.runs)).toHaveTextContent(`${SMOOTHIE_NAME}: Radiant ${TWO_GRAPES_NAME}, Radiant ${VINE_NAME}`);
+  });
+
+  it("R7600000 a play with no Fruits, or one the view hides, names none", () => {
+    mountThen([played("p2", "c7", PANTHER)]);
+    expect(screen.queryByTestId(T.runs)).toBeNull();
+    cleanup();
+    mountThen([smoothie(false, "hidden", "hidden")]);
+    expect(screen.getByTestId(T.back)).toBeInTheDocument();
+    expect(screen.queryByTestId(T.runs)).toBeNull();
+    expect(document.body.textContent).not.toContain(TWO_GRAPES_NAME);
   });
 });
 

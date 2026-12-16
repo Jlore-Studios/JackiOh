@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { adminApi } from "./api.ts";
 import { AuthLossProvider } from "./authLoss.ts";
 import { GAME_POLL_MS, Game, LIVE_UNREAD, WAITING_TEXT, settleLive, type Opened } from "./Game.tsx";
-import { LIVE_GAME, REPLAY_PAGE, seatView } from "./test/canned.ts";
+import { DUOS_LIVE_GAME, DUOS_REPLAY_PAGE, LIVE_GAME, REPLAY_PAGE, duosView, seatView } from "./test/canned.ts";
 import { fakeFetch, type Route } from "./test/fakes.ts";
 import { testids } from "./testids.ts";
 
@@ -53,6 +53,68 @@ describe("Game", () => {
     await advance(GAME_POLL_MS);
     expect(fake.sent("GET", P1)).toHaveLength(1);
     expect(fake.sent("GET", P2)).toHaveLength(2);
+  });
+
+  it("R7676000 a duos seat switch reads the duos live route", async () => {
+    const a1 = "/api/admin/duos/matches/m-2?seat=a1";
+    const a2 = "/api/admin/duos/matches/m-2?seat=a2";
+    const { fake } = await show(
+      { kind: "live", matchId: "m-2", names: ["Bea#4", "", "AI"], seats: ["a1", "a2"] },
+      {
+        [`GET ${a1}`]: { body: DUOS_LIVE_GAME },
+        [`GET ${a2}`]: { body: { ...DUOS_LIVE_GAME, seat: "a2", view: duosView("a2", 2) } },
+      },
+    );
+    expect(screen.getByTestId(testids.gameSeat("a1"))).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId(testids.gameSeat("a1"))).toHaveTextContent("A1: Bea#4");
+    expect(screen.getByTestId(testids.gameSeat("a2"))).toHaveTextContent("A2");
+    expect(screen.getByTestId(testids.gameView)).toHaveAttribute("data-viewer", "a1");
+    fireEvent.click(screen.getByTestId(testids.gameSeat("a2")));
+    await advance(0);
+    expect(fake.sent("GET", a2)).toHaveLength(1);
+    expect(screen.getByTestId(testids.gameSeat("a2"))).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId(testids.gameView)).toHaveAttribute("data-viewer", "a2");
+    expect(screen.getByTestId(testids.gameBehind)).toHaveTextContent("6 s behind");
+    await advance(GAME_POLL_MS);
+    expect(fake.sent("GET", a1)).toHaveLength(1);
+    expect(fake.sent("GET", a2)).toHaveLength(2);
+  });
+
+  it("R7676001 a finished duos id falls back to the duos replay", async () => {
+    const one = "/api/admin/replays/m-2?seat=p1&from=0";
+    const two = "/api/admin/duos/replays/m-2?seat=a1&from=0";
+    const { fake } = await show(
+      { kind: "replay", matchId: "m-2", names: [] },
+      {
+        [`GET ${one}`]: { status: 404, body: { error: { code: "not_found", message: "no such replay" } } },
+        [`GET ${two}`]: { body: DUOS_REPLAY_PAGE },
+      },
+    );
+    await advance(0);
+    expect(fake.sent("GET", one)).toHaveLength(1);
+    expect(fake.sent("GET", two)).toHaveLength(2);
+    expect(screen.queryByTestId(testids.gameSeat("p1"))).toBeNull();
+    expect(screen.getByTestId(testids.gameSeat("a1"))).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getAllByTestId(testids.gameStep).map((step) => step.dataset["step"])).toEqual(["0", "1"]);
+    expect(screen.getByText("Step 0, round 0")).toBeInTheDocument();
+    const views = screen.getAllByTestId(testids.gameView);
+    expect(views).toHaveLength(2);
+    expect(views[0]).toHaveAttribute("data-viewer", "a1");
+  });
+
+  it("R7676001 a non-404 refusal from the 1v1 replay read surfaces without the duos read", async () => {
+    const one = "/api/admin/replays/m-2?seat=p1&from=0";
+    const two = "/api/admin/duos/replays/m-2?seat=a1&from=0";
+    const { fake } = await show(
+      { kind: "replay", matchId: "m-2", names: [] },
+      {
+        [`GET ${one}`]: { status: 409, body: { error: { code: "conflict", message: "this match has not finished" } } },
+        [`GET ${two}`]: { body: DUOS_REPLAY_PAGE },
+      },
+    );
+    await advance(0);
+    expect(screen.getByTestId(testids.loadError)).toHaveTextContent("this match has not finished");
+    expect(fake.sent("GET", two)).toHaveLength(0);
   });
 
   it("R6024000 the poll stops on a view with a result, and offers the replay", async () => {

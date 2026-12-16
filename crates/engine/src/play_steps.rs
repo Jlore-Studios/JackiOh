@@ -1296,7 +1296,7 @@ fn announce_play(sink: &mut EngineSink<'_>, run: &PlayRun) -> bool {
     }
 
     let type_ = card_type_of(sink.state, &card);
-    let face_down = type_ == CardType::Trap || type_ == CardType::FieldTrap;
+    let face_down = crate::catalog::TRAP_TYPES.contains(&type_);
     begin_announce(
         sink.state,
         AnnounceRecord {
@@ -1474,6 +1474,8 @@ fn played_events(sink: &mut EngineSink<'_>, run: &PlayRun, card: &CardInstance, 
         on_draw: cast_on_draw(run).then_some(true),
         // R5237005: the hand place.
         from_hand: run.from_hand,
+        // R7600000: a played Smoothie's Fruits are public.
+        runs: crate::subsystems::unit_text::gained_parts(sink.state, card),
     });
     // R2250001: a Resource pays its Credits; not on a cast.
     if run.cast != Some(true) {

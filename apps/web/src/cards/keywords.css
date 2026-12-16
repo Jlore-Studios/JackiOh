@@ -517,6 +517,11 @@
   animation: kw-trade-swap var(--kw-period-rewind) ease-in-out infinite;
 }
 
+/* R7760020: Disenchant's broken card eases apart, as it goes to the Graveyard. */
+.cf .kw-fx[data-keyword-fx="Disenchant"][data-kw-motion="on"] .kw-anim {
+  animation: kw-disenchant-split var(--kw-period-rewind) var(--ease-in-out) infinite;
+}
+
 /* R1852000: a Starship Piece's hull plate glints as it waits to be built in. */
 .cf .kw-fx[data-keyword-fx="Starship Piece"][data-kw-motion="on"] .kw-anim {
   animation: kw-starship-piece-glint var(--kw-period-plate) ease-in-out infinite alternate;
@@ -871,6 +876,18 @@
   }
   50% {
     transform: translateX(6%);
+  }
+}
+
+@keyframes kw-disenchant-split {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(4%);
+    opacity: 0.8;
   }
 }
 

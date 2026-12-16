@@ -1,10 +1,10 @@
-//! SPEC §8.16 VG #44 Catherine (R5865100, R5865020, R5865400, R5865403, R5865451, R5865452, R5865754; §6.3,
-//! R2396000).
+//! SPEC §8.16 VG #44 Catherine (R5865100, R5865020, R5865400, R5865403, R5865451, R5865452, R5865754,
+//! R7759001; §6.3, R2396000).
 //! Heroic; Mighty's premium is Tribute 3 (Radiant 1, the tuned `tribute`, R5865754). When it attacks, it
 //! Vanillas then Freezes a Unit target (R1174000). Options: Captain of the Guard's Armor counts her text's
 //! Freezes and Vanillas (R5865451); Merciless Pursuit: Rush, Windfury, First Strike; Stormguard: Immune to
 //! Spells, and an attacker's hit on her is dealt back to it (R5865452); Blast Tremor Vanillas every enemy
-//! Unit, then deals 2 to each.
+//! Unit, then deals 2 to each enemy, the hero too (R7759001).
 
 use std::sync::Arc;
 
@@ -69,7 +69,7 @@ fn blast_tremor(ctx: &EffectContext<'_>) -> Vec<Effect> {
     effects.push(damage_all(json_as(json!({
         "amount": TREMOR_DAMAGE,
         "side": "enemy",
-        "heroes": false,
+        "heroes": true,
     }))));
     effects
 }
@@ -207,6 +207,20 @@ mod tests {
         assert!(s.card(&target).frozen.is_some(), "Frozen");
         assert!(s.card(&target).vanilla, "Vanilla'd");
         assert_eq!(armor(&s, &catherine(&s)), 2);
+    }
+
+    /// R7759001: Blast Tremor's 2 damage reaches every enemy, the hero too; only the Units are Vanilla'd.
+    #[test]
+    fn r7759001_blast_tremor_also_hits_the_enemy_hero() {
+        for radiant in [false, true] {
+            let mut s = board(radiant, json!([]), json!([VANILLA]));
+            let hero = s.state().players[P2].hero.health;
+            s.play(ID, json!({ "modes": [TREMOR] }));
+            assert_eq!(s.state().players[P2].hero.health, hero - TREMOR_DAMAGE, "radiant {radiant}");
+            let enemy = s.unit_at(P2, 1);
+            assert!(s.card(&enemy).vanilla, "radiant {radiant}");
+            assert_eq!(s.card(&enemy).damage, TREMOR_DAMAGE, "radiant {radiant}");
+        }
     }
 
     /// R5865452: Stormguard deals what an attacker's hit lands on her back to the attacker.

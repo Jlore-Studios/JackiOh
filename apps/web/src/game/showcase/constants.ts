@@ -78,6 +78,8 @@ export const showcaseTestid = {
   live: "showcase-live",
   ribbon: "showcase-ribbon",
   ordinal: "showcase-ordinal",
+  /** R7600000: under a played Smoothie, the Fruits it runs. */
+  runs: "showcase-runs",
   /** R436: static Call to Chaos result, one line per effect, when effects do not draw. */
   chaos: "chaos-banner",
   chaosLine: "chaos-banner-line",

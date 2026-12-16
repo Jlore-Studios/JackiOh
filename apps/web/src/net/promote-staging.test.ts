@@ -148,7 +148,7 @@ function commit(w: World, name: string, green = true, minutes = 0): string {
   return sha;
 }
 
-/** main at c3 (c1..c3 pushed 60, 50, 40 minutes ago, all green), staging at c1, three hours ago. */
+/** main at c3 (c1..c3 pushed 60, 50, 40 minutes ago, all green), staging at c1, seven hours ago: past the pace. */
 function world(): World {
   const root = mkdtempSync(join(tmpdir(), "promote-staging-"));
   roots.push(root);
@@ -168,7 +168,7 @@ function world(): World {
   git(w.work, "push", "-q", "origin", `${w.sha.c1}:refs/heads/_staging`);
   commit(w, "c2", true, 50);
   commit(w, "c3", true, 40);
-  pushedAgo(w, 180);
+  pushedAgo(w, 420);
   return w;
 }
 
@@ -204,7 +204,7 @@ const ok = (r: Run): Run => {
 };
 
 describe("the move", () => {
-  it("fast-forwards staging to main's newest green commit once its last move is two hours old", () => {
+  it("fast-forwards staging to main's newest green commit once its last move is six hours old", () => {
     const w = world();
     const r = ok(run(w, "schedule"));
     expect(staging(w)).toBe(w.sha.c3);
@@ -235,16 +235,16 @@ describe("the move", () => {
     expect(staging(w)).toBe(w.sha.c3);
   });
 
-  it("waits, on the schedule and on a green CI run alike, while its last move is under two hours old", () => {
+  it("waits, on the schedule and on a green CI run alike, while its last move is under six hours old", () => {
     const w = world();
-    pushedAgo(w, 119);
+    pushedAgo(w, 359);
     for (const event of ["schedule", "workflow_run"]) {
       const r = ok(run(w, event));
       expect(r.output).toBe("");
-      expect(r.text).toContain("_staging moved 119 minute(s) ago; it moves again once it is 120 old");
+      expect(r.text).toContain("_staging moved 359 minute(s) ago; it moves again once it is 360 old");
       expect(staging(w)).toBe(w.sha.c1);
     }
-    pushedAgo(w, 120);
+    pushedAgo(w, 360);
     expect(ok(run(w, "workflow_run")).output).toContain("moved=true");
     expect(staging(w)).toBe(w.sha.c3);
   });
@@ -294,7 +294,7 @@ describe("the move", () => {
 // #6039 step 7: a pull request lands through the merge queue, whose build tests the exact commit that
 // becomes main's head and ends before main moves; staging took such a commit only once its push run
 // ended, 30 to 70 minutes later on 12-08. A green queue build or a green push run now makes a commit
-// green, and a commit with neither is never taken. The two-hour pace is the owners' and stays.
+// green, and a commit with neither is never taken. The six-hour pace is the owners' and stays.
 describe("#6039 a commit whose merge-queue build passed", () => {
   /** A commit on main whose queue build passed and whose push run has not (yet). */
   const queued = (w: World, name: string, minutes = 0): string => {
@@ -348,13 +348,13 @@ describe("#6039 a commit whose merge-queue build passed", () => {
     expect(staging(w)).toBe(w.sha.c3);
   });
 
-  it("keeps the owners' two-hour pace on a push to main, and moves by hand at once", () => {
+  it("keeps the owners' six-hour pace on a push to main, and moves by hand at once", () => {
     const w = world();
     const c4 = queued(w, "c4");
     pushedAgo(w, 30);
     const r = ok(run(w, "push"));
     expect(r.output).toBe("");
-    expect(r.text).toContain("_staging moved 30 minute(s) ago; it moves again once it is 120 old");
+    expect(r.text).toContain("_staging moved 30 minute(s) ago; it moves again once it is 360 old");
     expect(staging(w)).toBe(w.sha.c1);
     ok(run(w, "workflow_dispatch", { INPUT_SHA: c4 }));
     expect(staging(w)).toBe(c4);
@@ -560,7 +560,7 @@ describe("the freeze: staging holds still while the super run on it is red (the 
     const w = world();
     frozen(w);
     ok(run(w, "workflow_dispatch", { INPUT_SHA: w.sha.c2 as string }));
-    pushedAgo(w, 180);
+    pushedAgo(w, 420);
     const r = ok(run(w, "schedule"));
     expect(r.text).toContain(`_staging has moved since, to \`${w.sha.c2?.slice(0, 12)}\`, and nothing is testing it.`);
     expect(staging(w)).toBe(w.sha.c2);
@@ -717,12 +717,12 @@ describe("what it refuses", () => {
 });
 
 describe("the workflows", () => {
-  it("runs every two hours, on each green push to main and by hand, one at a time", () => {
-    expect(WORKFLOW).toMatch(/^ {2}schedule:\n {4}- cron: "5 \*\/2 \* \* \*"\n {2}push:\n {4}branches: \[main\]\n/mu);
+  it("runs every six hours, on each green push to main and by hand, one at a time", () => {
+    expect(WORKFLOW).toMatch(/^ {2}schedule:\n {4}- cron: "5 \*\/6 \* \* \*"\n {2}push:\n {4}branches: \[main\]\n/mu);
     expect(WORKFLOW).toMatch(/^ {2}workflow_run:\n {4}workflows: \[CI\]\n {4}types: \[completed\]\n {4}branches: \[main\]\n/mu);
     expect(WORKFLOW).toContain("(github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')");
     expect(WORKFLOW).toMatch(/^ {6}sha:\n/mu);
-    expect(WORKFLOW).toContain('          STAGING_EVERY_MINUTES: "120"\n');
+    expect(WORKFLOW).toContain('          STAGING_EVERY_MINUTES: "360"\n');
     expect(WORKFLOW).toMatch(/^ {4}concurrency:\n {6}group: promote-staging\n {6}cancel-in-progress: false$/mu);
   });
 
