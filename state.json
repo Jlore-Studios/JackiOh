@@ -54402,11 +54402,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-16T07:14:31Z",
+        "at": "2026-12-16T07:27:34Z",
         "difficulty": "medium",
         "provider": "claude-7",
-        "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #7690, a medium change"
+        "tier": "medium",
+        "why": "none of rules 1-5 holds: it adds test cases in one Python file and changes no engine, AI, cross-crate or migration code. A person must land it, since the file is under bot/."
       },
       "failures": 0,
       "forced": false,
