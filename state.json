@@ -89305,7 +89305,8 @@
       "2026-12-16T17:50:17Z,49862665991,claude-7,sonnet+opus,review,7848,medium,approved,,5.7,18,5686,330779,0.4478,1,2,,,4.2,,none,,1,,,",
       "2026-12-16T17:50:20Z,49860894342,claude-3,sonnet+opus,build,7843,medium,built,,5,20,9031,478725,0.3072,7,7,,,22.2,claude-3,fresh,,1,,,",
       "2026-12-16T18:03:47Z,49865489716,muse-3,muse-spark-1.3-contributor,review,7851,medium,approved,,4.8,0,0,0,,3,3,20,20,3,,none,,1,,,",
-      "2026-12-16T18:10:37Z,49867005686,claude-3,sonnet+opus,review,7852,medium,approved,,5,14,4042,285745,0.4196,8,9,,,2,,none,,1,,,"
+      "2026-12-16T18:10:37Z,49867005686,claude-3,sonnet+opus,review,7852,medium,approved,,5,14,4042,285745,0.4196,8,9,,,2,,none,,1,,,",
+      "2026-12-16T18:09:56Z,49863863325,claude-8,sonnet+opus,build,7845,medium,blocked,,5.7,24,8252,464447,0.3438,12,13,,,36.2,claude-3,fresh,other,2,,,"
     ]
   },
   "version": 1
