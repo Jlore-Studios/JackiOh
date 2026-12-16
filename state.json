@@ -82665,17 +82665,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7737": {
-        "at": "2026-12-16T11:03:07Z",
-        "why": "Confirmed lethal_hint at crates/ai/src/lethal.rs:761-789 swallows panics uncounted while siblings count via note_sim_panic, with no open cover and the cited bug class behind it."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-15T10:39:16Z",
-      "2026-12-15T10:42:44Z",
-      "2026-12-15T10:42:44Z",
-      "2026-12-15T10:42:44Z",
       "2026-12-15T12:21:56Z",
       "2026-12-15T12:21:56Z",
       "2026-12-15T12:21:55Z",
@@ -82768,7 +82759,8 @@
       "2026-12-16T09:16:41Z",
       "2026-12-16T09:16:41Z",
       "2026-12-16T10:31:27Z",
-      "2026-12-16T10:36:10Z"
+      "2026-12-16T10:36:10Z",
+      "2026-12-16T11:03:10Z"
     ],
     "decided": [
       {
