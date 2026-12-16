@@ -78079,20 +78079,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7643": {
-        "at": "2026-12-16T02:45:10Z",
-        "why": "Confirmed on main: the I-id README hold exists (acceptance.rs:7770) but nothing pins the Duos bounds, probes, wrapper-refused bodies or B-codes (fuzz.rs:2498, duos_fuzz.rs:639-769), and prose drift is the bug class already fixed thrice, with upkeep of one line per future check."
-      },
-      "7644": {
-        "at": "2026-12-16T02:45:14Z",
-        "why": "Confirmed both guards exist in play() (fuzz-slice.sh:55-56) with only DUOS_SEEDS pinned (acceptance.rs:7796), so this mirrors the existing test to the one remaining guard with no behavior change."
-      },
-      "7646": {
-        "at": "2026-12-16T02:45:25Z",
-        "why": "Confirmed on main: START_CASES records six starts fresh each run (tests/golden.rs:324-417) but only four fixtures fold pool-rotated (golden.rs:1136-1144), and pool additions already moved rolls twice (#7130, #7332), so pinning the rest closes the proven gap."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-15T02:53:55Z",
       "2026-12-15T02:53:55Z",
@@ -78174,7 +78161,10 @@
       "2026-12-16T02:05:08Z",
       "2026-12-16T02:30:44Z",
       "2026-12-16T02:31:26Z",
-      "2026-12-16T02:42:23Z"
+      "2026-12-16T02:42:23Z",
+      "2026-12-16T02:45:27Z",
+      "2026-12-16T02:45:27Z",
+      "2026-12-16T02:45:27Z"
     ],
     "decided": [
       {
