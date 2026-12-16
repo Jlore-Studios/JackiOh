@@ -54920,16 +54920,13 @@
     "what": "review #7712 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-16T08:07:02Z",
+    "at": "2026-12-16T08:20:55Z",
     "notes": [
-      "delivered review #7708 on muse-1 (run 49748390314): approved",
-      "delivered build #7699 on muse-2 (run 49742478307): built",
-      "delivered review #7636 on claude-3 (run 49730576896): approved",
-      "started review #7711 on muse-2 (run 49750998044)",
-      "started suggest on muse-1 (run 49751133876)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7694 behind #7633 and #7683 (being built now) (`crates/tools/tests/acceptance.rs`), until 03:10 at most; #7700 behind #7599 (being built now) (`apps/web/src/game/Board.tsx`), until 03:23 at most; #7702 behind #7600 (being built now) and #7681 (being built now) (`apps/web/src/i18n/zh-CN.json`), until 03:24 at most",
-      "#7710: typed it Task",
-      "#7709: typed it Task"
+      "delivered build #7681 on claude-6 (run 49746477012): built",
+      "started review #7712 on claude-6 (run 49752862478)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7694 behind #7633 and #7683 (being built now) (`crates/tools/tests/acceptance.rs`), until 03:10 at most; #7700 behind #7599 (being built now) (`apps/web/src/game/Board.tsx`), until 03:23 at most; #7702 behind #7600 (being built now) and #7712 (`apps/web/src/i18n/zh-CN.json`), until 03:24 at most; #7710 behind #7709 (being built now) (`crates/cards/src/query.rs`), until 04:18 at most",
+      "pruned 1 plan file(s) older than 7 days",
+      "runner gate: started 1 of 1 waiting run(s) (run 49752608985 on bot/issue-7681, 23 job(s)); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -55635,7 +55632,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-16T08:07:02Z",
+  "loop_tick": "2026-12-16T08:20:55Z",
   "machine_disk": {
     "issue": null,
     "reading": {
