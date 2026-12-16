@@ -71,7 +71,7 @@ mod tests {
         <D as std::borrow::Borrow<CardDef>>::borrow(&def).clone()
     }
 
-    fn pool_ids() -> Vec<String> {
+    fn straaza_pool_ids() -> Vec<String> {
         straaza_pool().iter().map(|def| def.id.clone()).collect()
     }
 
@@ -137,7 +137,7 @@ mod tests {
         fn s5_1_holds_only_units_costing_3_no_tokens_and_never_straaza_herself() {
             crate::register_all();
             let pool = straaza_pool();
-            let ids = pool_ids();
+            let ids = straaza_pool_ids();
             assert!(ids.len() > 2);
             assert!(!ids.contains(&"core-054".to_string()));
             for def in &pool {
@@ -165,7 +165,7 @@ mod tests {
             let cards = added(s.hand(P1));
             assert_eq!(cards.len(), 2);
             for card in &cards {
-                assert!(pool_ids().contains(&card.def_id));
+                assert!(straaza_pool_ids().contains(&card.def_id));
                 let def = crate::card_def(&card.def_id);
                 assert_eq!(def.type_, CardType::Unit);
                 assert_eq!(query_cost(&def), 3);
@@ -205,7 +205,7 @@ mod tests {
 
             let def_ids: Vec<String> = added(s.hand(P1)).iter().map(|card| card.def_id.clone()).collect();
             assert_eq!(def_ids.len(), 2);
-            let pool = pool_ids();
+            let pool = straaza_pool_ids();
             assert!(def_ids.iter().all(|id| pool.contains(id)));
             assert_ne!(def_ids[0], def_ids[1], "one effect's random cards are unique (R3563000)");
         }
@@ -230,7 +230,7 @@ mod tests {
             assert_eq!(kept.len(), 1);
             assert_eq!(kept.first().and_then(|card| card.cost_override), Some(1));
             let burned = burned_card(&mut s);
-            assert!(pool_ids().contains(&burned.def_id));
+            assert!(straaza_pool_ids().contains(&burned.def_id));
             assert!(!burned.radiant);
             assert!(burned.cost_override.is_none());
         }
@@ -251,7 +251,7 @@ mod tests {
             for card in &cards {
                 assert!(card.radiant);
                 assert_eq!(card.cost_override, Some(0));
-                assert!(pool_ids().contains(&card.def_id));
+                assert!(straaza_pool_ids().contains(&card.def_id));
             }
             s.expect_events(json!(["cardPlayed", "addedToHand", "addedToHand"]));
         }
@@ -350,7 +350,7 @@ mod tests {
             // R215: the burned card never reached the hand, so it lies in the graveyard at its printed
             // price, its Radiant flag set as it was made (§5.2, R74).
             let burned = burned_card(&mut s);
-            assert!(pool_ids().contains(&burned.def_id));
+            assert!(straaza_pool_ids().contains(&burned.def_id));
             assert!(burned.radiant);
             assert!(burned.cost_override.is_none());
         }
