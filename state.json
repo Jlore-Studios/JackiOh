@@ -59212,9 +59212,11 @@
         "by": "`muse` (medium)",
         "sha": "a4ce5cf1cd0b90922d200b1c75018041157dd7f2"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T16:06:17Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T16:19:16Z",
         "family": "muse",
@@ -59224,6 +59226,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the 1v1 gate triage counts thrown games\"} -->\n- ## What changed\n- Notebook 03's 1v1 summary could print `passes` for a matchup the gate failed, because a thrown controller error never entered the summed counts. The loader now derives a `thrown` 0/1 column from `firstThrown` presence in `_gate_game_row` ([__init__.py](/home/runner/work/_temp/work/item-7825/analysi\u2026\n- ## How it was tested\n- - `uv run --project analysis pytest analysis/tests/test_1v1_gate.py`: 10 passed, including the new `test_load_1v1_gate_derives_thrown_from_first_thrown` (won line with `firstThrown` and zero other counts loads `thrown == 1`; missing/null reads 0).\n- - `uv run --project analysis pytest analysis/tests/test_notebooks.py -k \"1v1 or failing_1v1 or refusal_panic or thrown\"`: 6 passed, including the new `test_the_sweep_notebook_fails_a_won_1v1_game_with_only_a_thrown_error` (one won game with only `firstThrown` prints `ai-vs-random: 1/1 won (needed 1\u2026\n- - Full `uv run --project analysis pytest analysis/tests`: 134 passed. The committed fixtures carry no thrown games, so the fixture-verdict test is unchanged, as the plan predicted.\n- - `cargo fmt --check` is clean. `cargo jackioh spec check` wasn't needed since no ruling was added or cited.\n- ## Decisions the issue left open\n- - I followed the plan exactly with one judgment call inside it: the cell-31 \"Every game was won, and none was refused\u2026\" / \"No game was refused\u2026\" print strings were left as-is because they only print when every count (thrown included) is zero, so they're still true. The alternative was adding \"threw\u2026\n- - `git status` confirms only the four planned `analysis/` files changed: the loader, notebook 03, and the two test files.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7825 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7825/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7825,
       "kind": "review",
       "live": "reviewing",
