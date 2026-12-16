@@ -50121,7 +50121,7 @@
       "taken_asks": []
     },
     "7622": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
@@ -50130,14 +50130,6 @@
       "failures": 0,
       "feedback_since": "2026-12-16T00:01:01Z",
       "forced": false,
-      "hold": {
-        "ends": "2026-12-16T03:04:37Z",
-        "lifted": "2026-12-16T01:31:52Z",
-        "owner": "claude-7",
-        "since": "2026-12-16T01:04:37Z",
-        "until": "2026-12-16T01:30:00Z",
-        "why": "5-hour usage is 53%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)"
-      },
       "interruptions": 0,
       "issue": 7585,
       "kind": "revise",
@@ -50149,13 +50141,13 @@
           "where": "crates/ai/README.md:921-922"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-7",
       "queued_at": "2026-12-16T01:02:56Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "49687989605",
+      "run_id": "pending:2600f123-1797384695",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -50175,7 +50167,7 @@
         "run": "49679356104"
       },
       "source": "cross-review",
-      "started_at": "2026-12-16T00:55:24Z",
+      "started_at": "2026-12-16T01:32:07Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -50476,9 +50468,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T01:28:57Z",
+    "at": "2026-12-16T01:32:07Z",
     "url": "",
-    "what": "plan #7629 on muse-2"
+    "what": "revise #7622 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-16T01:23:18Z",
