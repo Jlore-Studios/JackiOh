@@ -81530,42 +81530,6 @@
     "checks": [
       {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-11-26T01:23:43Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 4985,
-        "head": "93029fec4e6edf743988211b66fc25139048a461",
-        "issue": 4937,
-        "merged_at": "2026-11-26T01:04:06Z",
-        "n": 575,
-        "pr": 4960,
-        "queued_at": "2026-11-26T01:04:06Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/45733504316",
-        "sha": "40d6f5966458dbb2c93c823f2749dce3d53c729e",
-        "started_at": "2026-11-26T01:06:53Z",
-        "status": "done",
-        "title": "Patch: route six held-set hooks through the engine's read helpers instead of GameState fields",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "opus",
           "provider": "claude-4",
@@ -85035,7 +84999,9 @@
         "approver": {},
         "builder": {},
         "difficulty": "hard",
+        "done_at": "2026-12-16T15:05:09Z",
         "every": 5,
+        "findings": 0,
         "head": "7244605c318a6966e4834469870c2640efe752d9",
         "issue": 7584,
         "merged_at": "2026-12-16T14:57:38Z",
@@ -85048,12 +85014,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:1dbd9bcc-1797433161",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49826800678",
         "sha": "bae077f36b9505bfd401d5c214998cd45298e420",
         "started_at": "2026-12-16T15:00:20Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: every hand-written Trap pair reads the shared TRAP_TYPES",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1076
