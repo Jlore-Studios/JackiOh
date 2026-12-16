@@ -60192,7 +60192,16 @@
       "failures": 0,
       "feedback_since": "2026-12-16T17:34:44Z",
       "issue": 7843,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "1e0d8de7910df3ede0d5bc412731992bdf8344d6",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
