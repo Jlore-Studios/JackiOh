@@ -58,6 +58,12 @@ pub use crate::recursion_log::{
 pub use crate::unlucky::unlucky_count;
 // R5237002, R5237005: whether the game keeps Felinors vs Humans records.
 pub use crate::recursion_log::fvh_kept;
+// R7771000 to R7771006: the rank system's reads and its text (#7771, E29). `settle_ranks`, `fight` and the
+// other engine steps are the engine's own.
+pub use crate::ranks::{
+    RankBonusSet, RankMemory, RankSource, RankText, bonus_at, bonus_of, highest_ranked_unit, rank_of,
+    rank_sources, ranks_on, units_by_rank,
+};
 pub use crate::replacements::*;
 pub use crate::restrictions::*;
 pub use crate::revealed_hand::*;

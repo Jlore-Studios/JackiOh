@@ -283,6 +283,8 @@ pub fn play_made_radiant(state: &GameState, player: PlayerId, card: &CardInstanc
         || crate::subsystems::feng_shui::rewards(state, player, card)
         || radiant_next_play(state, player)
         || crate::mana::garden_dearer_premium(state, card).is_some()
+        // R7771005: VG #212's memory.
+        || crate::ranks::memory_makes_radiant(state, player, card)
 }
 
 /// R831005: a live `radiantNextPlay` modifier makes the next play Radiant.

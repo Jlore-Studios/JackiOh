@@ -94,6 +94,7 @@ pub mod vg_notes;
 pub mod vg_once_per_game;
 pub mod vg_pack;
 pub mod vg_pools;
+pub mod vg_ranks;
 pub mod vg_shop;
 pub mod vg_stamp;
 pub mod vg_time;

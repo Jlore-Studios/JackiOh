@@ -1339,6 +1339,8 @@ pub fn reset_instance(instance: &mut CardInstance) {
     instance.tracked_plays = None;
     // R5865401, R5865403: Mighty progress and the options kept.
     instance.heroic = None;
+    // R7771004: its rank shifts are the stay's; its natural rank stays (R7771000).
+    instance.rank_shift = None;
 }
 
 /// R766: a card reaching a graveyard or exile costs its printed cost again (R65), a fused card its fused

@@ -731,6 +731,12 @@ fn compute_layers_on(
     for modifier in &auras {
         listed.extend(modifier.keywords.iter().flatten().cloned());
     }
+    // R7771003: a rank's bonus keywords, an aura's (VG #210), so not on an Immutable or Dormant card.
+    if !immutable
+        && !((!as_it_died && is_dormant(state, instance)) || crate::slumber::is_slumbering(instance))
+    {
+        listed.extend(crate::ranks::bonus_keywords(state, instance));
+    }
     // R4508000: every Immune to Spells is above (no lend gives it).
     let immune = has_keyword(&listed, KeywordKind::ImmuneToSpells);
     // R4586006: the player's Attack lend, a layer-5 aura; R4594002: a Spell's skips the immune.

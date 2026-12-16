@@ -1332,6 +1332,10 @@ pub struct Script {
     pub hand_aura: Option<HandAuraHook>,
     /// R3558007: casts this card from its owner's library when it holds at a settled state check.
     pub cast_from_deck_when: Option<HasHook>,
+    // Vainglorious's ranks (#7771, E29)
+    /// R7771000: a ranked Field Spell's rank text ("Cards are affected by Vainglorious Rank system"), read while
+    /// it stands (`ranks.rs`).
+    pub ranks: Option<crate::ranks::RankText>,
 }
 
 /// R1850002: one exile aura: the field cards it reaches (`scope`, read as an enemy's harm, so Stealth and

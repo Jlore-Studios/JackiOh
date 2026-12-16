@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::wire::{
     CardElement, CardType, CraftHatKind, CraftHatPrice, CraftItemKind, CraftItemRow, CraftKeywordPrice,
-    CraftVerb, CraftVerbPrice, DuosTeamRules, GlitchOutcome, KeywordKind, PrintedRarity, Rarity,
+    CraftVerb, CraftVerbPrice, DuosTeamRules, GlitchOutcome, Keyword, KeywordKind, PrintedRarity, Rarity,
     ResourcePrice, SetName, StarscapeReward, Tag, string_union,
 };
 
@@ -653,6 +653,111 @@ pub const DURABILITY_SPENT_OUT: i32 = 0;
 pub const CRIT_SURE_AT: i32 = 100;
 /// R5865000: a crit's multiplier.
 pub const CRIT_MULTIPLIER: i32 = 2;
+
+// The Vainglorious rank system (issue #7771, E29; `ranks.rs`)
+
+/// R7771000: the lowest rank a card may have ("Unranked rk0 {min}").
+pub const RANK_MIN: i32 = 0;
+/// R7771000: a card's natural rank is drawn from `NATURAL_RANK_MIN` to `NATURAL_RANK_MAX`, both included.
+pub const NATURAL_RANK_MIN: i32 = 1;
+/// R7771000: the highest natural rank ("A naturally assigned rank is 1-10").
+pub const NATURAL_RANK_MAX: i32 = 10;
+/// R7771001: "Your units are BOOSTED N ranks": one rank on a ranked Field Spell's base face, three on its
+/// Radiant face (VG #209 to #213).
+pub const RANK_BOOST: ByFace = ByFace { base: 1, radiant: 3 };
+/// R7771004: VG #211's rank shift, down on the highest-ranked Unit and up on each other.
+pub const RANK_SHIFT_STEP: i32 = 1;
+/// R7771003: "Rock Solid rk3": Armor 3.
+pub const RANK_BONUS_ARMOR: i32 = 3;
+/// R7771003: "Worthy Foe rk4": "Can only take (1) damage at a time", a cap on each hit (§4.4 step 3).
+pub const RANK_BONUS_HIT_CAP: i32 = 1;
+/// R7771003: "Vainglorious rk10": the top bonus, "All Previous Bonus Effects"; every rank past it keeps it.
+pub const RANK_BONUS_TOP: i32 = 10;
+/// R7771003: rank 10's "all previous" are the bonuses from this rank on (Unranked's is no rank's bonus).
+pub const RANK_BONUS_TOP_FROM: i32 = 1;
+
+/// R7771003: one rank's bonus effect, while a bonus aura stands (VG #210 Unit Mastery, #213 Ranked Lobby).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RankBonus {
+    /// The keywords the Unit has.
+    pub keywords: &'static [Keyword],
+    /// "End of turn: Destroy this": at its controller's end of turn.
+    pub destroyed_at_end_of_turn: bool,
+    /// "Can only take (N) damage at a time".
+    pub hit_cap: Option<i32>,
+    /// "After damaging an enemy they are allured".
+    pub allures_damaged: bool,
+    /// "Always Radiant".
+    pub always_radiant: bool,
+}
+
+const NO_RANK_BONUS: RankBonus = RankBonus {
+    keywords: &[],
+    destroyed_at_end_of_turn: false,
+    hit_cap: None,
+    allures_damaged: false,
+    always_radiant: false,
+};
+
+/// R7771003: the designer's table, rank 0 to rank 9 by index; rank 10 and past are `RANK_BONUS_TOP`'s, every
+/// bonus from `RANK_BONUS_TOP_FROM` on (`ranks::bonus_at`).
+pub const RANK_BONUSES: [RankBonus; 10] = [
+    // Unranked rk0.
+    RankBonus {
+        destroyed_at_end_of_turn: true,
+        ..NO_RANK_BONUS
+    },
+    // Just Beginning rk1.
+    RankBonus {
+        keywords: &[Keyword::Fragile],
+        ..NO_RANK_BONUS
+    },
+    // Getting There rk2.
+    RankBonus {
+        keywords: &[Keyword::Rush],
+        ..NO_RANK_BONUS
+    },
+    // Rock Solid rk3.
+    RankBonus {
+        keywords: &[Keyword::Armor { n: RANK_BONUS_ARMOR }],
+        ..NO_RANK_BONUS
+    },
+    // Worthy Foe rk4.
+    RankBonus {
+        hit_cap: Some(RANK_BONUS_HIT_CAP),
+        ..NO_RANK_BONUS
+    },
+    // Got Swagger rk5.
+    RankBonus {
+        keywords: &[Keyword::Frenzy, Keyword::FirstStrike],
+        ..NO_RANK_BONUS
+    },
+    // Credible Threat rk6.
+    RankBonus {
+        keywords: &[Keyword::Poisonous, Keyword::Ranged],
+        ..NO_RANK_BONUS
+    },
+    // The Hotness rk7.
+    RankBonus {
+        allures_damaged: true,
+        ..NO_RANK_BONUS
+    },
+    // Simply Amazing rk8.
+    RankBonus {
+        keywords: &[
+            Keyword::Ranged,
+            Keyword::Lifesteal,
+            Keyword::Pierce,
+            Keyword::Windfury,
+        ],
+        ..NO_RANK_BONUS
+    },
+    // Pinnacle of Awesomeness rk9.
+    RankBonus {
+        always_radiant: true,
+        ..NO_RANK_BONUS
+    },
+];
 /// R1160 (Meditative #84, ME-TUNEMULT): no multiplier, each row moves once.
 pub const TUNE_MULTIPLIER_NONE: i32 = 1;
 /// R1160: Volatility's base face doubles Buffs and Nerfs on it.

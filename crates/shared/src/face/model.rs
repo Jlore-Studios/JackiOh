@@ -606,6 +606,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         brittle,
         temporary,
         element: in_play.and_then(|play| play.element),
+        rank: in_play.and_then(|play| play.rank),
         tuning,
         tuning_chips,
         enchantments,

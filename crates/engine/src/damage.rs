@@ -264,6 +264,8 @@ pub fn unit_damage_cap(state: &GameState, unit: &CardInstance) -> Option<i32> {
     // R5865200: and its side's percent of its max health.
     own.into_iter()
         .chain(crate::items::unit_hit_cap(state, unit))
+        // R7771003: "Worthy Foe rk4".
+        .chain(crate::ranks::bonus_hit_cap(state, unit))
         .min()
 }
 
@@ -905,6 +907,11 @@ fn land(
             .is_some_and(|card| crate::zones::acts_on_field(sink.state, card))
     {
         crate::freeze::freeze_unit(sink, &live.id);
+    }
+
+    // R7771003: "The Hotness rk7": a Unit dealing an enemy Unit 1 or more Allures it.
+    if let (Some(live), Some(source_card)) = (&unit, source) {
+        crate::ranks::allure_on_damage(sink, source_card, live, dealt);
     }
 
     // R3540002: "Damage also Burns N" (or Toxic) adds N to a survivor after Poisonous and exile; R4783001:

@@ -683,6 +683,8 @@ fn end_turn_now(sink: &mut EngineSink) {
     let player = sink.state.active;
     sink.state.phase = Phase::End;
 
+    // R7771003: "Unranked rk0"'s "End of turn: Destroy this", collected with the end-of-turn hooks' settle.
+    crate::ranks::destroy_unranked_at_end_of_turn(sink, player);
     // R68: hand and graveyard holders too (§5.1's return spells).
     let _ = crate::triggers::queue_hooks_in_trigger_order(sink, HookName::EndOfTurn, Some(player));
     // R7770001: then the other side's "End of EITHER player's turn".

@@ -97,6 +97,10 @@ pub struct LiveCard {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub element: Option<CardElement>,
+    /// R7771000: a card's or a Unit's rank; a backrow card's view carries none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub rank: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub params: Option<IndexMap<String, i32>>,
@@ -173,6 +177,7 @@ impl From<&CardView> for LiveCard {
             tags: card.tags.clone(),
             brittle: card.brittle,
             element: card.element,
+            rank: card.rank,
             params: card.params.clone(),
             tuning: card.tuning.clone(),
             enchantments: card.enchantments.clone(),
@@ -207,6 +212,7 @@ impl From<&UnitView> for LiveCard {
             tags: unit.tags.clone(),
             brittle: unit.brittle,
             element: unit.element,
+            rank: unit.rank,
             params: unit.params.clone(),
             tuning: unit.tuning.clone(),
             enchantments: unit.enchantments.clone(),
@@ -253,6 +259,7 @@ impl LiveCard {
             tags: card.tags.clone(),
             brittle: card.brittle,
             element: card.element,
+            rank: None,
             params: card.params.clone(),
             tuning: card.tuning.clone(),
             enchantments: card.enchantments.clone(),
@@ -336,6 +343,8 @@ pub fn live_source(
         in_play.in_hand = Some(true);
     }
     in_play.element = card.element;
+    // R7771000: the rank badge.
+    in_play.rank = card.rank;
     in_play.enchantments = card.enchantments.clone().filter(|list| !list.is_empty());
     in_play.marks = card.marks.clone().filter(|list| !list.is_empty());
     in_play.animated = card
@@ -681,10 +690,11 @@ mod tests {
             "fixedX": 2,
             "label": "FO",
             "playReason": "no mana",
+            "rank": 4,
         })));
         let keys = [
             &SHARED_KEYS[..],
-            &["embiggenCost", "fixedX", "label", "playReason"][..],
+            &["embiggenCost", "fixedX", "label", "playReason", "rank"][..],
         ]
         .concat();
         carries(&card, &LiveCard::from(&card), &keys);
@@ -712,8 +722,10 @@ mod tests {
             "attackReason": "why",
             "switchReason": "why not",
             "tallies": [{ "defId": "trainingground-031", "value": 1, "goal": 3 }],
+            "rank": 7,
         })));
         let unit_keys = [
+            "rank",
             "maxHealth",
             "vanilla",
             "animated",

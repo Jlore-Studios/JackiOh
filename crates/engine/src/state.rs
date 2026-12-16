@@ -597,6 +597,17 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub given_luck_cancelled: Option<IndexMap<String, i32>>,
+    /// R7771000 (VG #209 to #213): the natural rank, drawn from `NATURAL_RANK_MIN` to `NATURAL_RANK_MAX` at the
+    /// first state check that finds it in a hand, a graveyard or on the field while a ranked Field Spell stands
+    /// (`ranks::settle_ranks`); kept through every zone and R78's and R766's resets (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub rank: Option<i32>,
+    /// R7771004: what rank shifts (`effects::shift_rank`, VG #211) moved its rank this stay; R78's reset clears
+    /// it (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub rank_shift: Option<i32>,
 }
 
 /// R783004, R1040, R1044: what a face-down set Trap carries until revealed: `cloaked`, set turn, Echo (none
@@ -1644,6 +1655,11 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub game_log: Option<GameLog>,
+    /// R7771005 (VG #212 Boosting Session): the rank of the last card this player played while the rank system
+    /// stood (`ranks::remember_played`), absent before (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub last_played_rank: Option<i32>,
     /// R4589000: this player's face-up plays and Units that died under them, for Recursion
     /// (`recursion_log.rs`); only with an Infinite Assault (or, R5237013, Plagiarized) card in the game
     /// (D14).
@@ -2566,6 +2582,7 @@ pub fn create_player_state() -> PlayerState {
         backrow_piles: None,
         carried: None,
         game_log: None,
+        last_played_rank: None,
         recursion: None,
         draws: None,
         hand_cap: None,
@@ -3166,6 +3183,8 @@ pub fn new_instance(state: &mut impl NextId, def_id: &str, owner: PlayerId, zone
         contained: None,
         heroic: None,
         given_luck_cancelled: None,
+        rank: None,
+        rank_shift: None,
     };
     *next_id += 1;
     // R3548002: a minted Warhero Token's worth starts at 0; R3538002: past versions ride along.
