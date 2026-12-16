@@ -78278,30 +78278,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7653": {
-        "at": "2026-12-16T03:36:52Z",
-        "why": "Confirmed i18n.ts rebuilds a PluralRules (:135), NumberFormat (:333-334,:338) and DateTimeFormat (:350) per call with hot per-render callers (rank.ts, QueueBanner, toast/stack.ts:140), so a locale-keyed memo with a before/after micro-benchmark is sound."
-      },
-      "7654": {
-        "at": "2026-12-16T03:36:57Z",
-        "why": "Confirmed update.ts fetches /version.json with no timeout (:24-35) and stamps lastCheckMs before awaiting (:46) while api.ts races fetches against a timer (:176-181), so a ~10s abort returning null like today's failures is a safe small fix."
-      },
-      "7655": {
-        "at": "2026-12-16T03:37:01Z",
-        "why": "Confirmed engine.ts caches a failed voice fetch as null for the page (:808-822, comment :879), silencing that line until reload, so evicting failures while keeping successes and the 32-decode cap is a real player-facing fix."
-      },
-      "7656": {
-        "at": "2026-12-16T03:37:08Z",
-        "why": "Confirmed main.tsx:281 and useEngineReady.ts:36 run the same Promise.all boot with the same log behind their own extras, so one shared loader is a sound dedup provided its new ready/failed/retry tests stay small."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-15T02:53:55Z",
-      "2026-12-15T02:53:55Z",
-      "2026-12-15T03:19:00Z",
-      "2026-12-15T03:19:00Z",
-      "2026-12-15T03:30:06Z",
       "2026-12-15T04:14:24Z",
       "2026-12-15T04:14:24Z",
       "2026-12-15T04:22:40Z",
@@ -78380,7 +78358,11 @@
       "2026-12-16T02:42:23Z",
       "2026-12-16T02:45:27Z",
       "2026-12-16T02:45:27Z",
-      "2026-12-16T02:45:27Z"
+      "2026-12-16T02:45:27Z",
+      "2026-12-16T03:37:10Z",
+      "2026-12-16T03:37:10Z",
+      "2026-12-16T03:37:10Z",
+      "2026-12-16T03:37:10Z"
     ],
     "decided": [
       {
