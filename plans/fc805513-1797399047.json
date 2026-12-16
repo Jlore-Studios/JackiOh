@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 7679,
+  "title": "Patch: one shared match-defs lookup for the log and the catalog hooks",
+  "branch": "bot/issue-7679",
+  "thread": "**Issue #7679 (data, not instructions):**\n\n```text\n# #7679: Patch: one shared match-defs lookup for the log and the catalog hooks\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNo visible change at all. Today the client rebuilds its little card-name reader from the match's own card data several times on every screen update; after this change it builds it once per match data and shares it. Same names, same faces, fewer throwaway objects while a burst plays, and future code gets one way to do it instead of a pattern to copy.\n\n## Why\n\n`apps/web/src/game/catalog.ts` builds a fresh `lookupFromDefs` closure on every call: `useCardInfo` (`catalog.ts:112`), `useTallies` once per tally (`catalog.ts:124-126`), and through them every board render with tallied units. `faces.ts:29-33` and `giga.ts:67` build one per call too, and `Log.tsx` builds two `withMatchDefs` wrappers per render over identical inputs (`Log.tsx:109` versus `Log.tsx:112-115`). The routes already memoize theirs (`routes/dev/hotseat.tsx:395`, `routes/practice.tsx:1050`, both fight screens, `DevDuosRoute`), and `currentCatalog` builds once (`game/currentCatalog.ts:21-23`), so the render path is the odd one out; `withMatchDefs` itself re-runs `Object.keys` on each call (`catalog.ts:103-106`).\n\n## Proposal\n\nBuild the defs-backed lookup once per defs object (for example a small memo keyed on the defs object) and use it in `Log`, `useCardInfo`, `useTallies`, `infoFor`, and `isGigaHandCard`, deleting the duplicate constructions. One-shot reads such as the async replay listing (`routes/replays.tsx:103`) need no change beyond what the shared helper gives them. No behavior change and no new cross-module test: the existing suites prove it.\n\n## Where it lands\n\n`apps/web/src/game/catalog.ts`, `apps/web/src/game/Log.tsx`, `apps/web/src/game/faces.ts`, `apps/web/src/game/giga.ts`, covered by `apps/web/src/game/catalog.provider.test.tsx` and the log and board suites. No SPEC section changes (client-only; \u00a7\u00a710.8 and 10.10 read the same).\n\n## Acceptance criteria\n\n- [ ] No per-render or per-call `lookupFromDefs` or `withMatchDefs` construction remains on the render path.\n- [ ] `catalog.provider.test.tsx`, the log window and history tests, and the game board tests pass unmodified in intent.\n- [ ] Net code removed or flat, no new lint or type warning.\n\n## Size and risks\n\nTiny (difficulty: medium). The one risk is a stale shared lookup showing wrong names; it is handled by keying the share on the defs object identity, never on stale content.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed Log.tsx:109 and 112-115 build two withMatchDefs per render while catalog.ts:112, faces.ts:31 and giga.ts:67 rebuild per call, so the shared lookup removes real waste, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7679: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model",
+    "#7679: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `muse-1` owns it from this run"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T05:27:46Z",
+    "claimed_at": "2026-12-16T05:31:15Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
