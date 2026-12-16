@@ -1113,6 +1113,18 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-215-7",
         "unjudged: its Activates came in #7781 (2026-12-16), after its last sweep (2026-12-15), so no sweep flag lists it yet",
     ),
+    (
+        "vainglorious-180",
+        "unjudged: its Activate came in #7776 (2026-12-16), after its last sweep (#5865's of 2026-12-15), so no sweep flag lists it yet",
+    ),
+    (
+        "vainglorious-183",
+        "unjudged: its Activate came in #7776 (2026-12-16), after its last sweep (#5865's of 2026-12-15), so no sweep flag lists it yet",
+    ),
+    (
+        "vainglorious-191",
+        "unjudged: its Activate came in #7776 (2026-12-16), after its last sweep (#5865's of 2026-12-15), so no sweep flag lists it yet",
+    ),
 ];
 
 /// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer
@@ -2141,6 +2153,10 @@ const CLEAR_NO_REMOVAL: &str =
 const CLEAR_UNLISTED: &str = "a clear R5858000 leaves unlisted: its keep is Dark Skies' alone, on that card's \
      sweep and scene evidence";
 
+/// #7776: a token Spell only VG #191 Vain Crystal casts, no sweep having dealt it.
+const CLEAR_UNJUDGED_VG_N: &str = "unjudged: a token Spell that only VG #191 Vain Crystal's Activate casts (#7776, \
+     2026-12-16); no sweep deals it, so no sweep flag can list it";
+
 /// R5865662: a sure clear, scored as it lands.
 const VG_B_CLEAR: &str = "a sure clear, its board scored one step in: vainglorious_b.rs's scenes cast and hold it \
      unlisted (R5865662)";
@@ -2278,8 +2294,8 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-168", CLEAR_NO_REMOVAL),
     ("vainglorious-169", CLEAR_NO_REMOVAL),
     ("vainglorious-176", CLEAR_UNLISTED),
-    ("vainglorious-191-1", VG_STUB_UNJUDGED),
-    ("vainglorious-191-2", VG_STUB_UNJUDGED),
+    ("vainglorious-191-1", CLEAR_UNJUDGED_VG_N),
+    ("vainglorious-191-2", CLEAR_UNJUDGED_VG_N),
     ("vainglorious-193", VG_STUB_UNJUDGED),
     ("vainglorious-215-3", CLEAR_NO_REMOVAL),
 ];

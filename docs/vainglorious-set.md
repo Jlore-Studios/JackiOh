@@ -349,7 +349,7 @@ the card sets):
 | 188 | `vainglorious-188` | Ghostwing | Unit | 2 | Epic | — |  |
 | 189 | `vainglorious-189` | Blackclaw | Unit | 4 | Epic | — |  |
 | 190 | `vainglorious-190` | Deal with the Devil | Spell | 0 | Mythic | Quickdraw |  |
-| 191 | `vainglorious-191` | Vain Crystal | Unit | 4 | Legendary | — |  |
+| 191 | `vainglorious-191` | Vain Crystal | Unit | 4 | Legendary | Losecon |  |
 | 191.1 | `vainglorious-191-1` | Rupture Cascade | Spell | 2 | Legendary | — | yes |
 | 191.2 | `vainglorious-191-2` | Halcyon Missiles | Spell | 2 | Legendary | — | yes |
 | 192 | `vainglorious-192` | Call to Chaos (Vain Edition) | Spell | 4 | Legendary | — |  |
@@ -681,13 +681,13 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 179 | Miho Main. Disciple of #38 Miho. Summons a #19 Minion's Foot. Mighty branch: a random Unit summoned Dormant (`dormant_target`) instead, and Miho gets an alternate skin, a look only (the look-and-sound part). |
 | 180 | Minion Miner. Aura: its controller's Minions have +3/+3 (Radiant +6/+6). Activate (Radiant: Activate 2): a random Minion (VG2's odds); Radiant's "Lucky 1" rolls that draw with Lucky 1 toward the rarer Minions. |
 | 180.1 to 180.4 | Minions. Death: their controller gains the Credits. Captain's aura: its controller's other Minions +1/+1. |
-| 181 to 184 | Minion Trickle, Wave, Cave, Tower. Wave's 33% is one roll. Tower: one Minion summoned, then two more Stacked on it (E25). |
-| 185, 186 | Armory: a **Unit** (VG1). Aura: its controller's other Units have Armor +2 (Radiant +4), and each is Immune to damage while a friendly Unit stands in the same lane as this Armory (E30); while its controller has 3 or more Armories, their hero is Immune to damage. Death: a random Minion. |
+| 181 to 184 | Minion Trickle, Wave, Cave, Tower. Wave's 33% is one roll. Tower: one layered summon of three Minions (`summon_pile`, R1842000, R7776005), which needs no E25. |
+| 185, 186 | Armory: a **Unit** (VG1). Aura: its controller's Units, itself included, have Armor +2 (Radiant +4, R7776006), and each is Immune to damage while a friendly Unit stands in the same lane as this Armory (E30); while its controller has 3 or more Armories, their hero is Immune to damage. Death: a random Minion. |
 | 187, 219 | Halcyon Fold, Sovereigns Rise. Cost (1) less for each turn of the game so far (`Script.cost`, the game's turn count). Their summons go where each fits (E24: Blackclaw in lane 3, Ghostwing in 2 or 4, the rest left to right); one with no legal zone is skipped. "Radiant summons": every summon Radiant. |
 | 188 | Ghostwing. Played only into lane 2 or 4 (E24). Death: the Unit credited with destroying it (`kill_credit`) becomes Radiant. |
 | 189 | Blackclaw. Tribute 3; played only into lane 3 (E24). "Damage dealt also burns": each hit it deals Burns its target by that amount too (E30). Attacks down its lane at each end of turn (E23). |
 | 190 | Deal with the Devil. A **Spell** (VG1) with Cast on Discard (E2) and "End of turn: Discard this" (a hand trigger, E14). Its four options: one at random ("{Random outcome}"). Metal Flesh: its controller's hero Health is set to 1 and gains Armor 15 (Radiant 30). Midas's Touch: its controller's Units become Radiant and gain Fragile (Radiant: every card of theirs becomes Radiant). Crowdsourced Help: S #147.2 Wardrum Blob summoned, whose each helpful act after the first has a 20% chance (Radiant 10%) more each time to be a harmful one. Payday Loan: max mana set to 8 (Radiant 10), then one less at the end of each of their turns (E15). |
-| 191 | Vain Crystal. Its Losecon tag comes with its win animation (R7053000), slice VG-N's. Can't attack. Cry: its controller chooses an Infusion: none, 40%, 80% or all of their hero's current Health lost (rounded down; "all" is Losecon: it loses them the game), and the Crystal takes that level's stats, Armor and keywords. Activate: casts #191.1 or #191.2 (the none level), both (40% and 80%), or both with Activate 2 (all). |
+| 191 | Vain Crystal. Losecon, with its win piece (R7053000). Can't attack. Cry: its controller chooses an Infusion: none, 40%, 80% or all of their hero's current Health lost (rounded down; "all" is Losecon: it loses them the game), and the Crystal takes that level's stats, Armor and keywords. Activate: casts #191.1 or #191.2 (the none level), both (40% and 80%), or both with Activate 2 (all). |
 | 191.1, 191.2 | Rupture Cascade and Halcyon Missiles, **ours** until the designer writes them (VG4): 2 damage to every enemy Unit (Radiant 4); 1 damage to a random enemy 3 times (Radiant 6). |
 | 192 | Call to Chaos (Vain Edition). Its Call to Chaos tag comes with its table (R5698000: every tagged card names a Call to Chaos table in the engine), which slice VG-V writes; the foundation leaves it off. One of its ten at random (Radiant: three different ones). 1: #191 summoned at the 40% level with no Cry and no health lost. 4: the hand size 15 (`set_hand_cap`), then #45 to #48. 6: #149 or #189 into lane 3, the card there exiled first. 7: Traces whose cards always cost (0). 8: #192.1 or #192.2. 9: grants Disenchant, and each later Disenchant of its caster's casts a random Call to Chaos 25% of the time. 10: a random Call to Chaos card of any set, cast. |
 | 192.1, 192.2 | Vain Golem: after each attack, its Death summons one Minion more and it gains Lucky +1. Glory Golem: whenever it attacks, a random backrow Item summoned (Radiant: Radiant). |
@@ -916,7 +916,7 @@ rule the spec does not decide a ruling note in its owner's issue block with a pr
 | --- | --- | --- |
 | E23 | **Attack down this lane** at the end of each player's turn: one hit on the enemy Unit across, else the backrow card in the lane, else the hero, ignoring Taunt, Can't attack and Can't Defend | #149, #189, #192 |
 | E24 | **Lane-bound plays** ("can only be played in lane 3", "in lane 2 or 4"; `legal_zones_for`) and "where each fits best" for a many-card summon | #187, #188, #189, #219 |
-| E25 | **Stacking, more**: a Field Spell or a token a Unit may be Stacked on (`stack_onto` onto a non-Unit), damage taken as it is Stacked, a Stacked Unit's "is attacked" watcher, and a summon Stacked onto a summoned Unit | #151.1, #153.1, #184, #196 |
+| E25 | **Stacking, more**: a Field Spell or a token a Unit may be Stacked on (`stack_onto` onto a non-Unit), damage taken as it is Stacked, a Stacked Unit's "is attacked" watcher, and a summon Stacked onto a summoned Unit | #151.1, #153.1, #196 |
 | E26 | **Tripwires**: a mark across a side's unit row or backrow that Locks a zone after the opponent plays a card into it (`lock_played_zone`) | #127 |
 | E27 | **A linked pair**: two Units each destroyed when the other dies (`remember_onto` and a death watcher, as a public effect) | #169 |
 | E28 | **Lyra's lanes**: a move to any open zone of either side's unit row; a lane sigil for N turns (damage to enemies, heal to allies, at each end of turn); a bulwark that Vanillas the cards in the zones around a card for N turns, ended when it does | #106 |
@@ -983,7 +983,8 @@ Carried from #7316 (v5's questions) where the complete list did not settle them,
 the build's reading until the designer answers; an answer that changes one is a change to its card (and its ruling).
 
 1. **Text the list names but never writes**: **Book of Healing** (#56 Healing Flask): still no card; read as Classic #3
-   **Book of Heal**. **Rupture Cascade** and **Halcyon Missiles** (#191 Vain Crystal): ours, #191.1 and #191.2 (VG1).
+   **Book of Heal**. **Rupture Cascade** and **Halcyon Missiles** (#191 Vain Crystal): ours, #191.1 and #191.2 (VG1): 2 damage to every
+   enemy Unit (Radiant 4), and 1 damage to a random enemy 3 times (Radiant 6) (R7776004).
    **Echoes of the Forgotten** (#220 The Forgotten) is read as Core #40, the card of that name. **Scout Cam** (#216, #116): read as #114 **Scout
    Trap**. **Sheeple** (#123): Core's **Sheep Token**. **#171 Swear Roll** has only a note: read as S #163's shape (VG2).
 2. **The owner's call on ICE** (#98): its "You keep them if you win the game" grants collection cards and its Radiant
@@ -992,8 +993,8 @@ the build's reading until the designer answers; an answer that changes one is a 
    owner confirms the grant, or the build drops it to the game alone.
 3. **Types the type line contradicts** (VG1): #131 Brazen Billy, #185 Armory and #215.6 Hrimthurr Units; #190 Deal with the
    Devil a Spell; #192.1 and #192.2 tokens.
-4. **Tags the rules refuse**: #150 Munion Seed's Fruit (no Field Spell is a Fruit, R1837000) and #151.1 Goo Puddle's Flexible (a Unit's keyword, R3828000) are left off. #192's and #193's Call to Chaos tag waits for their tables (VG2), and #191's Losecon for its win animation
-   (R7053000: a Losecon card has a win piece in `apps/web/src/fx/wins/`), which slice VG-N adds with the tag.
+4. **Tags the rules refuse**: #150 Munion Seed's Fruit (no Field Spell is a Fruit, R1837000) and #151.1 Goo Puddle's Flexible (a Unit's keyword, R3828000) are left off. #192's and #193's Call to Chaos tag waits for their tables (VG2), and #191's Losecon came
+   with its win piece (R7053000, `apps/web/src/fx/wins/`), added by slice VG-N.
 5. **Numbers the list leaves out or repeats**: #150 Munion Seed's stats (1/1, Radiant 2/2) and its Radiant face (the same
    text as its base); #107 Professor's Pet's rarity (Epic) and its Radiant text; #105 High Rolling Initiate's Radiant
    "spell damage +3" (read Lucky +3); #147 Treant Summoning's Radiant "for your opponent" (read for its caster); #174 Two
@@ -1013,6 +1014,9 @@ the build's reading until the designer answers; an answer that changes one is a 
    Freeze lands or is counted (#215.4, #215.6; R7781001); #215.6's random Freeze among the Units it would change
    (R7781003); #199's "you" as each crit roll of its controller's cards, its misses counted on it (R7781011); #96's
    Disciples taken from wherever (R7781007).
+   Slice VG-N's (#7776): every Minion roll luck-based, at its card's Lucky and its controller's Luck (R7776000);
+   #182's 33% one luck-based roll (R7776002); #191's Health lost rounded down, and a Crystal summoned without its Cry
+   at None (R7776003); #185's Armor aura on its own Units, itself included (R7776006).
 7. **v5's confirmations still open** (#7316), part 2's to settle where the list now does: #44 Catherine's Radiant 4/24, #46
    Midnight Drake's Radiant 2/8, #49 Drake Breeder's Radiant 8/8, #19's Radiant Activate ♾️, #18 Celeste's target zones,
    #25's Radiant aura, #13's Radiant stats, #9's Radiant cap, #50's four Drakes, #71 Mr. Wide's Radiant 15/33.
@@ -1062,7 +1066,7 @@ the build's reading until the designer answers; an answer that changes one is a 
 | VG-K | Plain Spells, Infusions and Units | #92 Weapon Infusion, #93 Crystal Infusion, #94 Phinn, #100 Street Magician, #102 Jamazon Jrime, #103 Crystal Hoarder, #110 Baron's Power Play, #128 Ultimate Bravery, #131 Brazen Billy, #138 Big Haul, #139 Consumable Subscription, #203 Snom Bunny Water, #204 Fireball, #205 Pyro Blast, #206 Crackle, #207 Lightning Bolt (16) | nothing new |
 | VG-L | Utility-Items, scouts and boots | #108 War Treads, #114 Scout Trap, #115 Scout Mine, #116 Contraption, #117 Aftershock, #118 Eve of Harvest, #134 Travel Boots, #135 Journey Boots, #136 Shoe Seller, #137 Small Shopper, #140 Scrappy Inventor, #152 Lorelai, #216 Superscout 2000 (13) | nothing new |
 | VG-M | Treants, Credits and the miners | #109 Super Evil GIGAcorp, #120 Rivershop, #121 Cull, #141 Gold Treant, #142 Healing Treant, #143 Crystal Treant, #144 Weapon Treant, #145 Book of Treants, #146 Living Forest, #147 Treant Summoning, #148 Gold Miner, #149 The Kraken, #172 Crystal Miner, #194 Diamond Hands (14) | E10, E20, E23, E30 |
-| VG-N | Minions, Armories and the Vain Crystal | #180 Minion Miner, #180.1 Stabby Minion, #180.2 Shooty Minion, #180.3 Big Minion, #180.4 Minion Captain, #181 Minion Trickle, #182 Minion Wave, #183 Minion Cave, #184 Minion Tower, #185 Armory, #186 Armory Buildout, #191 Vain Crystal, #191.1 Rupture Cascade, #191.2 Halcyon Missiles (14) | E25, E30 |
+| VG-N | Minions, Armories and the Vain Crystal | #180 Minion Miner, #180.1 Stabby Minion, #180.2 Shooty Minion, #180.3 Big Minion, #180.4 Minion Captain, #181 Minion Trickle, #182 Minion Wave, #183 Minion Cave, #184 Minion Tower, #185 Armory, #186 Armory Buildout, #191 Vain Crystal, #191.1 Rupture Cascade, #191.2 Halcyon Missiles (14) | E30 (merged from engine I; #184 built on `summon_pile`, R7776005) |
 | VG-O | The arena's lanes | #126 Entrench, #127 Silvernail, #132 Turret, #151 Skaarf, #151.1 Goo Puddle, #153 Rona, #153.1 Ruptured Ground, #162 Joule, #187 Halcyon Fold, #188 Ghostwing, #189 Blackclaw, #195 Black Hands, #196 Certified Throwcon, #208 Rolling Fireball, #219 Sovereigns Rise (15) | E23, E24, E25, E26, E30, E31, E32 |
 | VG-P | Traces and the hand | #113 Pound Packer, #150 Munion Seed, #154 Petal, #155 Common Trace, #156 Rare Trace, #157 Epic Trace, #158 Legendary Trace, #159 Mythic Trace, #160 Pair of Traces, #161 Ocean Tracenami, #197 Tempo Discard, #198 Stinky Coder, #218 Weighted Trace, #220 The Forgotten (14) | E7 (#220), E12, E13, E14 |
 | VG-Q | Roll Locks | #125 Blackfeather, #163 Roll Lock: Top, #164 Roll Lock: Jungle, #165 Roll Lock: Mid, #166 Roll Lock: Support, #167 Roll Lock: Bot, #168 Roll Queue Enabled, #169 Meta Plays, #171 Swear Roll, #173 One Trick, #174 Two Trick, #176 Release a Beast (12) | E27 |

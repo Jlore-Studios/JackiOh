@@ -11508,6 +11508,87 @@
   width: 1.6vmin;
 }
 
+/* VG #191 Vain Crystal: the board darkens, motes of life rise from the losing hero up a siphon into a crystal
+   over the board, and the crystal flares. */
+.fx-setPiece-siphon {
+  position: absolute;
+  left: calc(var(--fx-x) - 1.5vmin);
+  top: var(--fx-y);
+  width: 3vmin;
+  height: 50%;
+  transform-origin: 50% 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--fx-tint-core) 80%, var(--pal-white)), transparent);
+  animation: fx-win-siphon var(--fx-ms) var(--ease-out) both;
+}
+
+.fx-setPiece[data-side="you"] .fx-setPiece-siphon {
+  top: auto;
+  bottom: calc(100% - var(--fx-y));
+  transform-origin: 50% 100%;
+  background: linear-gradient(0deg, color-mix(in srgb, var(--fx-tint-core) 80%, var(--pal-white)), transparent);
+}
+
+@keyframes fx-win-siphon {
+  0% {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  20% {
+    transform: scaleY(1);
+    opacity: 0.7;
+  }
+  80% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.fx-setPiece-crystal {
+  position: absolute;
+  left: var(--fx-x);
+  top: var(--fx-y);
+  width: 16vmin;
+  aspect-ratio: 2 / 3;
+  translate: -50% -50%;
+  clip-path: polygon(50% 0, 100% 35%, 50% 100%, 0 35%);
+  background: linear-gradient(160deg, var(--pal-white), color-mix(in srgb, var(--fx-tint-core) 85%, transparent) 55%, color-mix(in srgb, var(--fx-tint-glow) 70%, transparent));
+  animation: fx-win-crystal var(--fx-ms) var(--ease-out) both;
+}
+
+@keyframes fx-win-crystal {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  25% {
+    transform: scale(0.6);
+    opacity: 0.8;
+  }
+  70% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  85% {
+    transform: scale(1.4);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+/* Each mote, the `--fx-beat-index`-th of `--fx-beats`, a step higher up the siphon. */
+.fx-setPiece[data-shape="infusion"] .fx-setPiece-beat {
+  left: var(--fx-x);
+  top: calc(var(--fx-y) + (var(--fx-beats, 1) - var(--fx-beat-index, 0)) * 4vmin);
+  width: 2.4vmin;
+  border-radius: var(--radius-round);
+  background: color-mix(in srgb, var(--fx-tint-core) 70%, var(--pal-white));
+}
+
 /* R3338000: the still frame Reduce Motion draws: each part at rest, holding nothing. */
 .fx-setPiece[data-still="true"],
 .fx-setPiece[data-still="true"] * {

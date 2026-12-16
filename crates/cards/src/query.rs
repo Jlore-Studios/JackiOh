@@ -4,6 +4,8 @@
 //! index order so a seeded draw replays (§9.3, R58, R60), registered cards only. `spec/CARDS.md` shows
 //! [`POOLS`] (#3804).
 
+use jackioh_engine::config::MINION_ODDS;
+use jackioh_engine::rng::Rng;
 use jackioh_engine::{
     CardDef, CardType, CatalogQueryArgs, KeywordKind, OneOrMany, PrintedRarity, Rarity, SetName, Tag,
 };
@@ -705,7 +707,28 @@ pub const POOLS: &[NamedPool] = &[
         call: "vainglorious_units",
         parts: || whole(vainglorious_units()),
     },
+    NamedPool {
+        name: "minions",
+        rule: "The Minions (R7776000): Vainglorious #180.1 to #180.4, each \"random Minion\" one weighted roll of `MINION_ODDS`, 40%, 40%, 15% and 5% from Stabby to Captain, net luck keeping the rarer.",
+        call: "roll_minion",
+        parts: || {
+            let catalog = jackioh_engine::catalog::registered_catalog();
+            vec![(
+                "",
+                MINION_ODDS
+                    .iter()
+                    .filter_map(|odds| catalog.get(odds.def_id))
+                    .collect(),
+            )]
+        },
+    },
 ];
+
+/// R7776000: one random Minion's id, a weighted roll of `MINION_ODDS` at net luck `lucky` (worst to best, so
+/// luck above 0 keeps the rarer; R960, R987).
+pub fn roll_minion(rng: &mut Rng, lucky: i32) -> String {
+    jackioh_engine::catalog::roll_weighted(rng, MINION_ODDS, lucky)
+}
 
 /// Both trap types, for a pool or filter saying "Trap" (SPEC §8 #51, #85/R61, R35): the engine's list.
 pub use jackioh_engine::catalog::TRAP_TYPES;

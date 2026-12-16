@@ -59,6 +59,8 @@ const AURA_FLAGS: &[&str] = &[
     "chainsEnemies",
     "chainsAllies",
     "firstAttackRider",
+    // R7772001: VG #185 Armory's lane ward.
+    "laneWard",
 ];
 
 const KEYWORD: &str = "a keyword or play-time rule, printed as one (§6)";
@@ -191,9 +193,6 @@ const PRINTED_UNSCRIPTED: &[(&str, &str)] = &[
     ("vainglorious-134", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-148", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-162", "R7758000: a STUB (#7758) until its slice builds its aura"),
-    ("vainglorious-180", "R7758000: a STUB (#7758) until its slice builds its aura"),
-    ("vainglorious-180-4", "R7758000: a STUB (#7758) until its slice builds its aura"),
-    ("vainglorious-185", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-195", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-196", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-199", "R7758000: a STUB (#7758) until its slice builds its aura"),

@@ -15073,8 +15073,8 @@ vainglorious-180: # Minion Miner
     death: Mine's empty.
   zh:
     name: "小兵矿工"
-    base: "灵活，无法攻击\n光环：你的小兵拥有+3/+3。\n激活：召唤一个随机小兵。"
-    radiant: "灵活，无法攻击\n光环：你的小兵拥有+6/+6。\n激活2：召唤一个拥有幸运1的随机小兵。"
+    base: "灵活，无法攻击\n光环：你的小兵拥有+{buff}/+{buff}。\n激活：召唤一个随机小兵。"
+    radiant: "灵活，无法攻击\n光环：你的小兵拥有+{buff}/+{buff}。\n激活2：召唤一个拥有幸运1的随机小兵。"
 vainglorious-180-1: # Stabby Minion
   flavour: Short sword, short life, decent bounty.
   voice:
@@ -15083,8 +15083,8 @@ vainglorious-180-1: # Stabby Minion
     death: Bounty paid.
   zh:
     name: "近战小兵"
-    base: "灵活\n亡语：获得7信用点。"
-    radiant: "灵活\n亡语：获得14信用点。"
+    base: "灵活\n亡语：获得{credits}信用点。"
+    radiant: "灵活\n亡语：获得{credits}信用点。"
 vainglorious-180-2: # Shooty Minion
   flavour: It shoots first and is shot shortly after.
   voice:
@@ -15093,8 +15093,8 @@ vainglorious-180-2: # Shooty Minion
     death: Last hit taken.
   zh:
     name: "远程小兵"
-    base: "灵活，远程\n亡语：获得7信用点。"
-    radiant: "灵活，远程\n亡语：获得14信用点。"
+    base: "灵活，远程\n亡语：获得{credits}信用点。"
+    radiant: "灵活，远程\n亡语：获得{credits}信用点。"
 vainglorious-180-3: # Big Minion
   flavour: The cannon everyone fights over for the last hit.
   voice:
@@ -15103,8 +15103,8 @@ vainglorious-180-3: # Big Minion
     death: Big bounty!
   zh:
     name: "重型小兵"
-    base: "灵活，远程，穿透\n亡语：获得10信用点。"
-    radiant: "灵活，远程，穿透\n亡语：获得20信用点。"
+    base: "灵活，远程，穿透\n亡语：获得{credits}信用点。"
+    radiant: "灵活，远程，穿透\n亡语：获得{credits}信用点。"
 vainglorious-180-4: # Minion Captain
   flavour: It leads the wave from the back, as captains do.
   voice:
@@ -15113,8 +15113,8 @@ vainglorious-180-4: # Minion Captain
     death: Captain down!
   zh:
     name: "小兵队长"
-    base: "灵活\n光环：你的其他小兵拥有+1/+1。\n亡语：获得30信用点。"
-    radiant: "灵活\n光环：你的其他小兵拥有+1/+1。\n亡语：获得60信用点。"
+    base: "灵活\n光环：你的其他小兵拥有+{buff}/+{buff}。\n亡语：获得{credits}信用点。"
+    radiant: "灵活\n光环：你的其他小兵拥有+{buff}/+{buff}。\n亡语：获得{credits}信用点。"
 vainglorious-181: # Minion Trickle
   flavour: A few at a time, so nobody notices the trickle.
   voice:
@@ -15155,8 +15155,8 @@ vainglorious-185: # Armory
     death: The weapon racks topple.
   zh:
     name: "军械库"
-    base: "灵活，无法守备\n光环：你的单位拥有护甲+2，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。\n光环：当你拥有3个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机小兵。"
-    radiant: "灵活，无法守备\n光环：你的单位拥有护甲+4，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。\n光环：当你拥有3个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机光辉小兵。"
+    base: "灵活，无法守备\n光环：你的单位拥有护甲+{armor}，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。\n光环：当你拥有3个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机小兵。"
+    radiant: "灵活，无法守备\n光环：你的单位拥有护甲+{armor}，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。\n光环：当你拥有3个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机光辉小兵。"
 vainglorious-186: # Armory Buildout
   flavour: Zoning permits pending, walls already up, nobody asking questions.
   voice:
@@ -15209,8 +15209,8 @@ vainglorious-191: # Vain Crystal
     death: The vain shard shatters.
   zh:
     name: "虚荣水晶"
-    base: "无法攻击。\n战吼：将你的生命注入此单位：不失去，或失去你英雄生命值的40%、80%或全部。\n无：护甲3；其激活施放破裂瀑流或宁静飞弹。\n40%：4/10，护甲4；其激活施放两者。\n80%：6/14，法术免疫，护甲6；其激活施放两者。\n全部：8/20，法术免疫，护甲8；其激活施放两者，每回合两次。\n激活：施放其注入等级所指定的法术。"
-    radiant: "无法攻击。\n战吼：将你的生命注入此单位：不失去，或失去你英雄生命值的40%、80%或全部。\n无：护甲6；其激活施放一个光辉破裂瀑流或一个光辉宁静飞弹。\n40%：8/20，护甲8；其激活施放两者，均为光辉。\n80%：12/28，法术免疫，护甲12；其激活施放两者，均为光辉。\n全部：16/40，法术免疫，护甲16；其激活施放两者，均为光辉，每回合两次。\n激活：施放其注入等级所指定的法术。"
+    base: "无法攻击\n战吼：将你的生命注入此单位：不失去，或失去你英雄生命值的40%、80%或全部。\n无：护甲3；其激活施放破裂瀑流或宁静飞弹。\n40%：4/10，护甲4；其激活施放两者。\n80%：6/14，法术免疫，护甲6；其激活施放两者。\n全部：8/20，法术免疫，护甲8；其激活施放两者，每回合两次。\n激活：施放其注入等级所指定的法术。"
+    radiant: "无法攻击\n战吼：将你的生命注入此单位：不失去，或失去你英雄生命值的40%、80%或全部。\n无：护甲6；其激活施放一个光辉破裂瀑流或一个光辉宁静飞弹。\n40%：8/20，护甲8；其激活施放两者，均为光辉。\n80%：12/28，法术免疫，护甲12；其激活施放两者，均为光辉。\n全部：16/40，法术免疫，护甲16；其激活施放两者，均为光辉，每回合两次。\n激活：施放其注入等级所指定的法术。"
 vainglorious-191-1: # Rupture Cascade
   flavour: The crystal cracks once, and the whole enemy line feels the aftershock.
   voice:

@@ -1131,6 +1131,28 @@ pub const ICE_MINER_ODDS: &[RollOdds] = &[
     },
 ];
 
+/// R7776000 (Vainglorious #180.1 to #180.4, the Minions): the Minion every "random Minion" summons, the designer's
+/// odds, worst to best (Stabby, Shooty, Big, Captain), so a positive net luck keeps the rarer; config, not
+/// params, adding to 100.
+pub const MINION_ODDS: &[RollOdds] = &[
+    RollOdds {
+        def_id: "vainglorious-180-1",
+        percent: 40,
+    },
+    RollOdds {
+        def_id: "vainglorious-180-2",
+        percent: 40,
+    },
+    RollOdds {
+        def_id: "vainglorious-180-3",
+        percent: 15,
+    },
+    RollOdds {
+        def_id: "vainglorious-180-4",
+        percent: 5,
+    },
+];
+
 /// R1180003 (Meditative+ #7 Radiant): each "healing is twice as effective" on a side multiplies its heals by
 /// this.
 pub const HEAL_MULTIPLIER: i32 = 2;
