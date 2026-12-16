@@ -51416,10 +51416,13 @@
         ],
         "building": [],
         "ends": "2026-12-16T05:00:52Z",
+        "lifted": true,
+        "lifted_at": "2026-12-16T03:47:25Z",
         "paths": [
           "crates/tools/tests/acceptance.rs"
         ],
-        "since": "2026-12-16T03:00:52Z"
+        "since": "2026-12-16T03:00:52Z",
+        "why": "it is not queued to build any more, so it waits behind nothing"
       },
       "forced": false,
       "handoff": {
