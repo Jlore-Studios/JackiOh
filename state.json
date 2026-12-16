@@ -57150,6 +57150,7 @@
       "queued_at": "2026-12-16T13:28:52Z",
       "run_id": "49808263503",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1080,
       "started_at": "2026-12-16T13:30:25Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -85076,9 +85077,33 @@
         "title": "Patch: every hand-written Trap pair reads the shared TRAP_TYPES",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "f3d3d9816d05d30725607d5cdb68cc6d58cbf929",
+        "issue": 7750,
+        "merged_at": "2026-12-16T16:02:54Z",
+        "n": 1080,
+        "pr": 7790,
+        "queued_at": "2026-12-16T16:02:54Z",
+        "sha": "90e537b4fcb50e300020c77a053e9a4f47eed082",
+        "status": "queued",
+        "title": "Patch: the e2e WEIGHTS ride the super runs' measured times, like COMPONENT_WEIGHTS does",
+        "tries": 0
       }
     ],
-    "count": 1079
+    "count": 1080
   },
   "statistics": {
     "at": "2026-12-16T15:59:13Z"
