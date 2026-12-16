@@ -60265,22 +60265,15 @@
     "what": "suggestions (rules) on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-16T17:32:04Z",
+    "at": "2026-12-16T17:58:03Z",
     "notes": [
-      "delivered plan #7845 on claude-3 (run 49858375471): planned",
-      "delivered revise #7810 on muse-1 (run 49857578073): approved",
-      "delivered build #7836 on claude-7 (run 49853959065): built",
-      "delivered review #7799 on claude-6 (run 49848828349): approved",
-      "delivered build #7826 on muse-4 (run 49844804803): built",
-      "started review #7848 on claude-7 (run 49862665991)",
-      "started review #7849 on muse-4 (run 49862891263)",
-      "started review #7819 on claude-4 (run 49863114817)",
-      "started revise #7829 on muse-1 (run 49863364581)",
-      "started build #7827 on claude-6 (run 49863615662)",
-      "started build #7845 on claude-8 (run 49863863325)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7839 behind #7838 (being built now) (`apps/web/src/test/touchTitles.registry.ts`), until 13:32 at most; #7840 behind #7838 (being built now) (`apps/web/src/test/touchTitles.registry.ts`), until 13:33 at most; #7841 behind #7838 (being built now) (`apps/web/src/test/touchTitles.registry.ts`), until 13:33 at most; #7842 behind #7693 (`crates/tools/src/fuzz.rs`), until 13:33 at most",
-      "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 0 of 18 waiting run(s); 18 wait for room (89 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #7849 on muse-4 (run 49862891263): approved",
+      "delivered review #7848 on claude-7 (run 49862665991): approved",
+      "delivered build #7843 on claude-3 (run 49860894342): built",
+      "started review #7852 on claude-3 (run 49867005686)",
+      "started suggest on muse-4 (run 49867289985)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7839 behind #7850 (`apps/web/src/test/touchTitles.registry.ts`), until 13:32 at most; #7840 behind #7850 (`apps/web/src/test/touchTitles.registry.ts`), until 13:33 at most; #7841 behind #7850 (`apps/web/src/test/touchTitles.registry.ts`), until 13:33 at most; #7842 behind #7693 (`crates/tools/src/fuzz.rs`), until 13:33 at most",
+      "runner gate: started 0 of 19 waiting run(s); 19 wait for room (79 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -60984,7 +60977,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-16T17:32:04Z",
+  "loop_tick": "2026-12-16T17:58:03Z",
   "machine_disk": {
     "issue": null,
     "reading": {
