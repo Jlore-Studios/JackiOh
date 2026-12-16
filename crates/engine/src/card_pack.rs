@@ -177,6 +177,10 @@ pub fn open_card_pack(args: OpenCardPackArgs) -> Effect {
             args.pity_bump.unwrap_or(0).max(0),
         );
         for def_id in cards {
+            // R7769023: a cast Spell that ended the game lands nothing after it.
+            if ctx.sink.state.result.is_some() {
+                return;
+            }
             land_pack_card(ctx, player, &def_id);
         }
     })
