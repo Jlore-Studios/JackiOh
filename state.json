@@ -52296,7 +52296,7 @@
       "verdict_rounds": 1
     },
     "7663": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-16T04:11:10Z",
@@ -52330,10 +52330,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7663/crates/cards/src/query.rs\", \"limit\": 200}\n- Grep: {\"pattern\": \"fn pool_ids|pool_ids\\\\(&.*miners\\\\(\\\\)\\\\)|miners\\\\(\\\\)\", \"path\": \"/home/runner/work/_temp/work/item-7663/crates\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cd crates/cards/src/scripts; grep -n \\\"pool_ids\\\" meditative/c046_conjure_intellect.rs core/c054_straaza.rs core/c057_conjure_ky.rs core/c083_transmogulate.rs stinkyscape/c109_xxfreshjac\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7663/.bot-plan.md\", \"content\": \"## Goal\\n\\nOne correction to the issue's scope: its third acceptance item (\\\"no test-local function named `pool_ids` r\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule 3 does not hold: the change is call-site edits and one private helper in a single crate (crates/cards), with no engine, AI, migration or cross-crate change and about 15 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-16T04:05:06Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -52346,9 +52345,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-16T04:04:03Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49715307324",
+      "run_id": "pending:3fb6fc73-1797401766",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T04:05:06Z",
+      "started_at": "2026-12-16T06:16:41Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -53830,9 +53829,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T06:15:52Z",
+    "at": "2026-12-16T06:16:41Z",
     "url": "",
-    "what": "review #7688 on muse-4"
+    "what": "build #7663 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-16T06:09:33Z",
