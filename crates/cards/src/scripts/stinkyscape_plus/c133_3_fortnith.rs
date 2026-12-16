@@ -1,9 +1,10 @@
 //! SPEC §8.12 S+ #133.3 Fortnith (R386, R1420, R3535000, R3540002, R3565003, R5382004, R101, R767000,
 //! R4292000). The fusion of Fortress and Zenith (S+ #112, #117), with art and a name of its own (R3565003):
 //! their keywords and Armor are catalog data, and their Cry is `crate::automa`'s Overload, both cards' 1s
-//! summed to 2 as its stats are (R7368000), which a card added with no Overload does not pay (R5382004); the Burns are the rider (R3540002), `burns` per face
-//! (R386), Fortress's and Zenith's summed (R7368000). `script_before_5382` replays Tribute 1 (R101) and no
-//! Overload, `script_before_7368` Burns 3 (6) (R767000).
+//! summed to 2 as its stats are (R7368000), which a card added with no Overload does not pay (R5382004); the
+//! Burns are the rider (R3540002), `burns` per face (R386), Fortress's and Zenith's summed (R7368000).
+//! `script_before_5382` replays Tribute 1 (R101) and no Overload, `script_before_7368` Burns 3 (6),
+//! 11/6 and Overload 1 (R767000).
 
 use jackioh_engine::prelude::*;
 
