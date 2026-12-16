@@ -53282,13 +53282,6 @@
     "7683": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49727604797",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-16T05:45:15Z",
-        "until": "2026-12-16T06:15:15Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T05:45:06Z",
         "difficulty": "medium",
@@ -53297,6 +53290,18 @@
         "why": "Rule lines 1-5 don't hold: the only change is new tests in crates/tools/tests/acceptance.rs for an existing shell guard, with no engine, AI, migration or cross-crate contract and about one file."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7684,
+          7633
+        ],
+        "building": [],
+        "ends": "2026-12-16T07:46:12Z",
+        "paths": [
+          "crates/tools/tests/acceptance.rs"
+        ],
+        "since": "2026-12-16T05:46:12Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T05:36:51Z",
