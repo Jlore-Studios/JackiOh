@@ -79636,16 +79636,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7678": {
-        "at": "2026-12-16T05:27:27Z",
-        "why": "Confirmed CardArt defaults to lazy (CardArt.tsx:244) and six in-match faces mount without eagerArt (MarketPrompt.tsx:63, TheirHand.tsx:82), so the pop-in fix is real."
-      },
-      "7679": {
-        "at": "2026-12-16T05:27:31Z",
-        "why": "Confirmed Log.tsx:109 and 112-115 build two withMatchDefs per render while catalog.ts:112, faces.ts:31 and giga.ts:67 rebuild per call, so the shared lookup removes real waste."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-15T06:41:42Z",
       "2026-12-15T06:47:31Z",
@@ -79731,7 +79722,9 @@
       "2026-12-16T04:03:54Z",
       "2026-12-16T04:50:57Z",
       "2026-12-16T04:50:57Z",
-      "2026-12-16T05:10:02Z"
+      "2026-12-16T05:10:02Z",
+      "2026-12-16T05:27:34Z",
+      "2026-12-16T05:27:34Z"
     ],
     "decided": [
       {
