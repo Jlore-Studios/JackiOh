@@ -306,7 +306,6 @@ export const VAINGLORIOUS_SCENE_CARDS: readonly (readonly [string, VgTemplate, V
   ["vainglorious-218", "spell", "plain", { prop: "portal" }], // Weighted Trace
   ["vainglorious-219", "spell", "plain", { prop: "portal" }], // Sovereigns Rise
   ["vainglorious-220", "hero", "plain", { prop: "beast" }], // The Forgotten
-  ["vainglorious-220-1", "hero", "plain", { prop: "beast" }], // Echoes of the Forgotten
 
 ];
 

@@ -1037,7 +1037,7 @@ fn check_catalog_against(catalog: &Object, sets: Vec<SetExpectation>) -> Catalog
     let expected_non_token: usize = sets
         .iter()
         .filter(|set| set.ships())
-        .map(|set| set.cards + set.shared_cards.len())
+        .map(|set| set.cards - set.unused.len() + set.shared_cards.len())
         .sum();
     let expected_token: usize = sets
         .iter()
@@ -1877,7 +1877,7 @@ fn run_check() -> anyhow::Result<()> {
         println!(
             "  {}{shipped}: {} cards + {tokens} tokens; rarities {}",
             expectation.set,
-            expectation.cards + expectation.shared_cards.len(),
+            expectation.cards - expectation.unused.len() + expectation.shared_cards.len(),
             rarities.join(", ")
         );
     }

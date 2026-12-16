@@ -902,7 +902,9 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
                 // VG #80.4's granted end of turn (R5237006).
                 "vainglorious-080-4 base",
                 "vainglorious-080-4 radiant",
-                // VG #200's reward Activate (R7783006).
+                // R7758000: VG #178 Manor Attendant's granted Death and #200's granted Activate.
+                "vainglorious-178 base",
+                "vainglorious-178 radiant",
                 "vainglorious-200 base",
                 "vainglorious-200 radiant",
             ])

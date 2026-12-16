@@ -56,11 +56,16 @@ mod tests {
     const DANDY_LAD: &str = "stinkyscape-113";
     const ARCTIC_CITADEL: &str = "stinkyscape-114";
     const GOLEM: &str = "stinkyscape-150-1";
-    const QUEST_FIELD_SPELLS: [&str; 4] = [
+    const QUEST_FIELD_SPELLS: [&str; 9] = [
         "classic-090",
         "stinkyscape-007",
         "stinkyscape-112",
         "stinkyscape-148",
+        "vainglorious-096",
+        "vainglorious-121",
+        "vainglorious-199",
+        "vainglorious-200",
+        "vainglorious-215",
     ];
     /// S #87 Siva 1, an Acclaimed Unit.
     const SIVA: &str = "stinkyscape-087";

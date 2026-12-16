@@ -3786,7 +3786,7 @@ const VAINGLORIOUS: &[SpecRow] = &[
     row("147", "Treant Summoning", c(3), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
     row("148", "Gold Miner", c(4), T::Unit, &[], R::Epic, st(5, 5), st(10, 10)),
     row("149", "The Kraken", c(4), T::Unit, &[], R::Epic, st(6, 28), st(12, 56)),
-    row("150", "Munion Seed", c(1), T::FieldSpell, &[G::Fruit], R::Common, st(1, 1), st(2, 2)),
+    row("150", "Munion Seed", c(1), T::FieldSpell, &[], R::Common, st(1, 1), st(2, 2)),
     row("151", "Skaarf", c(2), T::Unit, &[], R::Rare, st(6, 3), st(12, 6)),
     row("151.1", "Goo Puddle", c(1), T::FieldSpell, &[G::Token], R::Token, NO_STATS, NO_STATS),
     row("152", "Lorelai", c(3), T::Unit, &[], R::Rare, st(2, 6), st(4, 12)),
@@ -3841,31 +3841,13 @@ const VAINGLORIOUS: &[SpecRow] = &[
     row("188", "Ghostwing", c(2), T::Unit, &[], R::Epic, st(5, 4), st(10, 8)),
     row("189", "Blackclaw", c(4), T::Unit, &[], R::Epic, st(4, 16), st(8, 32)),
     row("190", "Deal with the Devil", c(0), T::Spell, &[G::Quickdraw], R::Mythic, NO_STATS, NO_STATS),
-    row("191", "Vain Crystal", c(4), T::Unit, &[G::Losecon], R::Legendary, st(4, 8), st(8, 16)),
+    row("191", "Vain Crystal", c(4), T::Unit, &[], R::Legendary, st(4, 8), st(8, 16)),
     row("191.1", "Rupture Cascade", c(2), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
     row("191.2", "Halcyon Missiles", c(2), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
-    row(
-        "192",
-        "Call to Chaos (Vain Edition)",
-        c(4),
-        T::Spell,
-        &[G::CallToChaos],
-        R::Legendary,
-        NO_STATS,
-        NO_STATS,
-    ),
+    row("192", "Call to Chaos (Vain Edition)", c(4), T::Spell, &[], R::Legendary, NO_STATS, NO_STATS),
     row("192.1", "Vain Golem", c(4), T::Unit, &[G::Golem, G::Token], R::Token, st(8, 8), st(16, 16)),
     row("192.2", "Glory Golem", c(4), T::Unit, &[G::Golem, G::Token], R::Token, st(8, 8), st(16, 16)),
-    row(
-        "193",
-        "Call to Chaos (Glorious Edition)",
-        c(4),
-        T::Spell,
-        &[G::CallToChaos],
-        R::Legendary,
-        NO_STATS,
-        NO_STATS,
-    ),
+    row("193", "Call to Chaos (Glorious Edition)", c(4), T::Spell, &[], R::Legendary, NO_STATS, NO_STATS),
     row("194", "Diamond Hands", c(3), T::FieldSpell, &[], R::Rare, NO_STATS, NO_STATS),
     row("195", "Black Hands", c(2), T::FieldTrap, &[], R::Rare, NO_STATS, NO_STATS),
     row("196", "Certified Throwcon", c(4), T::FieldSpell, &[], R::Legendary, NO_STATS, NO_STATS),
@@ -3927,7 +3909,6 @@ const VAINGLORIOUS: &[SpecRow] = &[
     row("218", "Weighted Trace", c(2), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
     row("219", "Sovereigns Rise", c(16), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
     row("220", "The Forgotten", c(3), T::Unit, &[], R::Epic, st(7, 5), st(14, 10)),
-    row("220.1", "Echoes of the Forgotten", c(2), T::Unit, &[G::Token], R::Token, st(3, 3), st(6, 6)),
 ];
 
 const FIXTURES: &[(SetName, &[SpecRow])] = &[
@@ -5589,7 +5570,9 @@ mod the_catalyst_prime_and_acclaimed_tags_spec_5_7_8_6_8_7_patch_v0_2_y {
                     "vainglorious-080",
                     "vainglorious-080-1",
                     "vainglorious-080-2"
-                ])
+                ]),
+                // VG's #179 Miho Main, as the complete list prints it (R7758000).
+                landed(&["vainglorious-179"]),
             ]
             .concat()
         );
@@ -5645,12 +5628,26 @@ mod the_tags_issue_1837_moves_r1837000 {
                     "stinkyscapeplus-t-the-enigmata",
                 ]),
                 landed(&["stinkyscapeplusplus-039"]),
+                // VG's #96.2 Heir of the Last Light, a Terminus token (R7758000).
+                landed(&["vainglorious-096-2"]),
             ]
             .concat()
         );
         assert_eq!(
             tagged(Tag::Quest),
-            [strings(&["classic-090"]), landed(&["stinkyscape-007", "stinkyscape-112"])].concat()
+            [
+                strings(&["classic-090"]),
+                landed(&["stinkyscape-007", "stinkyscape-112"]),
+                // VG's #96, #121, #199, #200 and #215 (R7758000).
+                landed(&[
+                    "vainglorious-096",
+                    "vainglorious-121",
+                    "vainglorious-199",
+                    "vainglorious-200",
+                    "vainglorious-215",
+                ]),
+            ]
+            .concat()
         );
         assert_eq!(
             tagged(Tag::Otherworldly),
@@ -5713,20 +5710,21 @@ mod the_tags_issue_1837_moves_r1837000 {
                 landed(&["stinkyscapeplus-069"]),
                 landed(&["stinkyscapeplusplus-025"]),
                 landed(&["traininggrounds-027", "traininggrounds-050"]),
-                landed(&["vainglorious-014"]),
+                landed(&["vainglorious-014", "vainglorious-112"]),
             ]
             .concat()
         );
         // A Jelly Bean is a card named one; each Other-Origins card is a token an Otherworldly card adds, its
         // maker named: Otherworldly Removal's three and each of S #10 to #12's three (maker: the card whose
-        // number the token's carries). S++ #25, Jelly Bean Crumb, and VG #14, Teleport Beans (R5865100), carry
-        // the tag under another name.
+        // number the token's carries). S++ #25, Jelly Bean Crumb, and VG #14, Teleport Beans (R5865100), and VG #112,
+        // Level Juice (R7758000), carry the tag under another name.
         let mut beans: Vec<String> = entries()
             .into_iter()
             .filter(|entry| {
                 entry.name.ends_with("Jelly Bean")
                     || entry.id == "stinkyscapeplusplus-025"
                     || entry.id == "vainglorious-014"
+                    || entry.id == "vainglorious-112"
             })
             .map(|entry| entry.id.clone())
             .collect();

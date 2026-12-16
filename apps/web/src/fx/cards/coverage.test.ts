@@ -22,9 +22,10 @@ const CARDS = Object.keys(CATALOG).filter((id) => CATALOG[id]?.token !== true);
  * then 1040 before the foundation (#4602) added its 216, and 1040 before the held Felinors vs Humans set
  * (tracker #5220) added its 197, each with its table entry too (R5264500), and 1237 before the held
  * Stinkyscape++ set (tracker #5676) added its 43, each with its table entry too (#5689), and 1280 before the held
- * Vainglorious set (tracker #5865) added its 91, each with its table entry too (R5865100).
+ * Vainglorious set (tracker #5865) added its 91, each with its table entry too (R5865100), and 1371 before the
+ * complete list's foundation (#7758) added its 128, each with its table entry too (R7758000).
  */
-const NON_TOKEN_CARDS = 1371;
+const NON_TOKEN_CARDS = 1499;
 
 /** A Spell part's own moments are the Starship's, not the card's: its entry stays `none` (R2801000). */
 const STARSHIP_PART_NONE = "none: Starship part";

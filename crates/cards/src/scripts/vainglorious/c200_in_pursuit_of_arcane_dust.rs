@@ -13,11 +13,6 @@ pub const ID: &str = "vainglorious-200";
 
 const RUSH_TOKEN: &str = "core-t-rush";
 const COIN: &str = "core-t-coin";
-/// The Trap line's discards.
-const DISCARDS: i32 = 1;
-const RADIANT_DISCARDS: i32 = 2;
-/// The Radiant Field Trap line's Buffs.
-const BUFFS: i32 = 3;
 /// "Quest: Disenchant 12 cards" (Radiant 8), printed: a quest goal reads no tuning.
 const DISENCHANTS: i32 = 12;
 const RADIANT_DISENCHANTS: i32 = 8;
@@ -45,7 +40,7 @@ fn line(ctx: &mut EffectContext<'_>, card_type: CardType, radiant: bool) -> Vec<
         })))],
         CardType::Unit => vec![summon(json_as(json!({ "defId": RUSH_TOKEN, "radiant": radiant })))],
         CardType::Trap => vec![discard_random(json_as(json!({
-            "count": if radiant { RADIANT_DISCARDS } else { DISCARDS },
+            "count": param(&*ctx, "discards"),
             "player": "enemy",
         })))],
         CardType::FieldSpell => vec![add_to_hand(AddToHandArgs {
@@ -67,7 +62,7 @@ fn line(ctx: &mut EffectContext<'_>, card_type: CardType, radiant: bool) -> Vec<
             if radiant {
                 effects.push(upgrade(TuneArgs {
                     instance_id: Some(picked),
-                    times: Some(BUFFS),
+                    times: Some(param(&*ctx, "buffs")),
                     ..TuneArgs::default()
                 }));
             }

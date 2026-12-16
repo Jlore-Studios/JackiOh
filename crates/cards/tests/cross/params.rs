@@ -549,8 +549,8 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
     /// An Immutable card's number (R386).
     const IMMUTABLE: &str = "an Immutable card's number, which nothing tunes";
     const CARD_NAME: &str = "a digit in a card name the text names";
-    /// R7783006: a quest's goal, which no tuning reaches, and VG #200's Radiant lines beside it.
-    const QUEST_GOAL: &str = "a quest's goal or a number its script holds beside it";
+    /// R7783006: a quest's goal, which no tuning reaches.
+    const QUEST_GOAL: &str = "a quest's goal, which no tuning reaches";
 
     const FIXED: &[(&str, &str)] = &[
         ("core-023", KEYWORD),
@@ -804,15 +804,50 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("vainglorious-081-3", PRICE),
         ("vainglorious-082", KEYWORD),
         ("vainglorious-082", STRUCTURE),
-        // R7783001 to R7783008: slice VG-U's. Soulfire's "twice that" and the printed Lucky, Unlucky and Spell
-        // Damage counts; #200's quest goal.
+        // R7758000: the Vainglorious complete list's fixed numbers.
+        ("vainglorious-092", KEYWORD),
+        ("vainglorious-093", KEYWORD),
+        ("vainglorious-097-2", KEYWORD),
+        ("vainglorious-097-2", PRICE),
+        ("vainglorious-097-2", STRUCTURE),
+        ("vainglorious-102", PRICE),
+        ("vainglorious-108", KEYWORD),
+        ("vainglorious-116", KEYWORD),
+        ("vainglorious-118", KEYWORD),
         ("vainglorious-119", STRUCTURE),
+        ("vainglorious-128", PRICE),
         ("vainglorious-129", KEYWORD),
         ("vainglorious-130", KEYWORD),
+        ("vainglorious-134", KEYWORD),
+        ("vainglorious-135", KEYWORD),
+        ("vainglorious-138", KEYWORD),
+        ("vainglorious-139", PRICE),
+        ("vainglorious-168", ENGINE),
         ("vainglorious-170", KEYWORD),
+        ("vainglorious-173", PRICE),
+        ("vainglorious-174", PRICE),
+        ("vainglorious-187", FORMULA),
+        ("vainglorious-190", EITHER_WAY),
+        ("vainglorious-192", KEYWORD),
+        ("vainglorious-192", PRICE),
+        ("vainglorious-192", STRUCTURE),
+        ("vainglorious-193", KEYWORD),
+        ("vainglorious-193", PRICE),
+        ("vainglorious-193", STRUCTURE),
+        ("vainglorious-196", KEYWORD),
+        ("vainglorious-197", KEYWORD),
+        ("vainglorious-199", FORMULA),
+        // R7783006: #200's quest goal.
         ("vainglorious-200", QUEST_GOAL),
         ("vainglorious-201", KEYWORD),
         ("vainglorious-202", KEYWORD),
+        ("vainglorious-206", KEYWORD),
+        ("vainglorious-211", STRUCTURE),
+        ("vainglorious-213", CARD_NAME),
+        ("vainglorious-216", KEYWORD),
+        ("vainglorious-217", STRUCTURE),
+        ("vainglorious-218", PRICE),
+        ("vainglorious-219", FORMULA),
         // R7239000: counts spelled as words that stay fixed. Each names what its text is built on,
         // a "twice the ..." term or a declared target count.
         ("core-065", STRUCTURE),
