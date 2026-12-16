@@ -56954,7 +56954,7 @@
       "question": "Will you run node scripts/refresh-weights.mjs (no --write) from e2e/ against the plan's exact 10 runs and paste the stdout WEIGHTS and COMPONENT_WEIGHTS tables, the stderr keeps-its-weight list, and the run-range line?",
       "queued_at": "2026-12-16T12:58:54Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:cd2e4533-1797426394",
+      "run_id": "49803817424",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-16T13:07:17Z",
       "stop_requested": false,
