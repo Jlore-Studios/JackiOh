@@ -56875,6 +56875,13 @@
     "7745": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T12:18:02Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "A one-line change in apps/web/src/duos/socket.ts plus one test case in one web file, which touches none of the five hard lines (engine, AI, cross-crate design, migration, 40+ files)."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
