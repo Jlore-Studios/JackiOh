@@ -1,5 +1,7 @@
 // #3608, R3608000: a loop that never ends sets none of PAINT_PROPS, so the compositor runs it: a paint property in a
-// keyframe repaints the element every frame, forever. Every stylesheet under src/ is read as text.
+// keyframe repaints the element every frame, forever. #7722 extends the same guard to LAYOUT_PROPS: a layout
+// property in a loop lays the page out every frame, so the loop must move by translate/transform/opacity instead.
+// Every stylesheet under src/ is read as text.
 //
 // What it cannot see: an `animation-iteration-count` set in another rule than its `animation-name`, and an animation
 // set from a style attribute.
@@ -31,6 +33,40 @@ const PAINT_PROPS: readonly string[] = [
 
 /** A loop that must keep a paint property, with its reason. Empty: every loop has a compositor form. */
 const ALLOWED_PAINT_LOOPS: Record<string, string> = {};
+
+const LAYOUT_PROPS: readonly string[] = [
+  "left",
+  "top",
+  "right",
+  "bottom",
+  "width",
+  "height",
+  "margin",
+  "margin-top",
+  "margin-right",
+  "margin-bottom",
+  "margin-left",
+  "margin-inline",
+  "margin-inline-start",
+  "margin-inline-end",
+  "margin-block",
+  "margin-block-start",
+  "margin-block-end",
+  "padding",
+  "padding-top",
+  "padding-right",
+  "padding-bottom",
+  "padding-left",
+  "padding-inline",
+  "padding-inline-start",
+  "padding-inline-end",
+  "padding-block",
+  "padding-block-start",
+  "padding-block-end",
+];
+
+/** A loop that must keep a layout property, with its reason. Empty: every loop has a compositor form. */
+const ALLOWED_LAYOUT_LOOPS: Record<string, string> = {};
 
 function layers(value: string): string[] {
   const out: string[] = [];
@@ -147,6 +183,18 @@ function paintLoops(css: string, allowed: Record<string, string> = ALLOWED_PAINT
   return [...found].sort();
 }
 
+/** `"<keyframes>: <property>"` for every loop in `css` that sets a layout property, `allowed` aside. */
+function layoutLoops(css: string, allowed: Record<string, string> = ALLOWED_LAYOUT_LOOPS): string[] {
+  const code = css.replace(/\/\*[\s\S]*?\*\//g, " ");
+  const loops = new Set(infiniteLoops(code));
+  const found = new Set<string>();
+  for (const frames of keyframesOf(code)) {
+    if (!loops.has(frames.name) || Object.hasOwn(allowed, frames.name)) continue;
+    for (const prop of propsOf(frames.body)) if (LAYOUT_PROPS.includes(prop)) found.add(`${frames.name}: ${prop}`);
+  }
+  return [...found].sort();
+}
+
 /** Every stylesheet's code in one text: a keyframes' name is global. */
 const ALL_CSS = SHEETS.map(codeOf).join("\n");
 
@@ -230,6 +278,56 @@ describe("R3608000 an infinite animation moves only what the compositor moves", 
     for (const [name, reason] of Object.entries(ALLOWED_PAINT_LOOPS)) {
       expect(reason.trim().length, name).toBeGreaterThan(0);
       expect(standing, `${name} no longer loops a paint property: take it off the allow-list`).toContain(name);
+    }
+  });
+
+  it("R3608000 the guard catches an infinite shorthand loop over each layout property", () => {
+    for (const prop of LAYOUT_PROPS) {
+      const css = `@keyframes spin { from { ${prop}: 0; } to { ${prop}: 1px; } } .x { animation: spin 1s linear infinite alternate; }`;
+      expect(layoutLoops(css, {}), prop).toEqual([`spin: ${prop}`]);
+    }
+  });
+
+  it("R3608000 the guard catches a longhand layout loop, and a loop whose name comes after the count", () => {
+    const frames = "@keyframes slide { 50% { width: 4px; } }";
+    expect(layoutLoops(`${frames} .x { animation-name: slide; animation-duration: 1s; animation-iteration-count: infinite; }`, {})).toEqual([
+      "slide: width",
+    ]);
+    expect(layoutLoops(`${frames} .x { animation: 1s infinite var(--ease-in-out) slide; }`, {})).toEqual(["slide: width"]);
+    expect(layoutLoops(`${frames} .x { animation-iteration-count: infinite; animation-name: other, slide; }`, {})).toEqual(["slide: width"]);
+  });
+
+  it("R3608000 the guard lets pass what is not a layout loop", () => {
+    const layout = "@keyframes a { to { left: 0; top: 0; width: 1px; margin-top: 1px; padding-left: 1px; } }";
+    expect(layoutLoops(`${layout} .x { animation: a 1s linear 3; }`, {})).toEqual([]);
+    expect(layoutLoops(`${layout} .x { animation: a 1s linear both; }`, {})).toEqual([]);
+    expect(layoutLoops(`${layout} .x { animation-name: a; animation-iteration-count: 2; }`, {})).toEqual([]);
+    expect(layoutLoops(`${layout} .x { animation-name: a; }`, {})).toEqual([]);
+    expect(layoutLoops(`${layout} .x { transition: left 1s; }`, {})).toEqual([]);
+    const composed =
+      "@keyframes c { from { transform: translateX(0); opacity: 0; scale: 1; translate: 0 0; rotate: 0deg; --pad: 1px; } to { transform: translateX(9px); opacity: 1; scale: 2; translate: 1px 0; rotate: 9deg; --pad: 2px; } } .x { animation: c 1s infinite; }";
+    expect(infiniteLoops(composed)).toEqual(["c"]);
+    expect(layoutLoops(composed, {})).toEqual([]);
+    expect(layoutLoops(`/* @keyframes q { to { left: 0; } } .y { animation: q 1s infinite; } */ ${composed}`, {})).toEqual([]);
+  });
+
+  it("R3608000 a layout loop on the allow-list is skipped, and only that one", () => {
+    const css =
+      "@keyframes a { to { left: 0; } } @keyframes b { to { width: 9px; } } .x { animation: a 1s infinite; } .y { animation: b 1s infinite; }";
+    expect(layoutLoops(css, {})).toEqual(["a: left", "b: width"]);
+    expect(layoutLoops(css, { a: "one path, no compositor form" })).toEqual(["b: width"]);
+    expect(layoutLoops(css, { a: "x", b: "y" })).toEqual([]);
+  });
+
+  it("R3608000 no stylesheet loops a layout property outside the allow-list", () => {
+    expect(layoutLoops(ALL_CSS), "move translate and opacity instead, or name the loop in ALLOWED_LAYOUT_LOOPS with its reason").toEqual([]);
+  });
+
+  it("R3608000 every allowed loop has its reason and still loops a layout property", () => {
+    const standing = layoutLoops(ALL_CSS, {}).map((found) => found.split(":")[0]);
+    for (const [name, reason] of Object.entries(ALLOWED_LAYOUT_LOOPS)) {
+      expect(reason.trim().length, name).toBeGreaterThan(0);
+      expect(standing, `${name} no longer loops a layout property: take it off the allow-list`).toContain(name);
     }
   });
 });
