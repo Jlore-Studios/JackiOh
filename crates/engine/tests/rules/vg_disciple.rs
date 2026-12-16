@@ -89,7 +89,7 @@ fn board(p1: Value) -> Scenario {
     }))
 }
 
-fn ids_of(cards: &[CardInstance], def: &str) -> Vec<String> {
+fn ids_with_def(cards: &[CardInstance], def: &str) -> Vec<String> {
     cards
         .iter()
         .filter(|card| card.def_id == def)
@@ -103,7 +103,7 @@ fn mark(s: &mut Scenario, id: &str, memory: HeroicMemory) {
 }
 
 fn play_disciple(s: &mut Scenario) {
-    let id = ids_of(&s.hand(P1), DISCIPLE).remove(0);
+    let id = ids_with_def(&s.hand(P1), DISCIPLE).remove(0);
     s.play(&id, json!({}));
 }
 
@@ -111,7 +111,7 @@ fn play_disciple(s: &mut Scenario) {
 #[test]
 fn r7760010_a_heroic_card_is_mighty_in_hand_by_its_terms() {
     let mut s = board(json!({ "hand": [HERO] }));
-    let hero = ids_of(&s.hand(P1), HERO).remove(0);
+    let hero = ids_with_def(&s.hand(P1), HERO).remove(0);
     assert!(!heroic_mighty(s.state(), P1, HERO), "its terms are unmet");
     mark(
         &mut s,
@@ -141,7 +141,7 @@ fn r7760010_a_heroic_card_is_mighty_in_hand_by_its_terms() {
 #[test]
 fn r7760010_on_the_field_when_it_resolved_mighty_and_nowhere_else() {
     let mut s = board(json!({ "field": [HERO], "graveyard": [HERO], "library": [HERO, PLAIN] }));
-    let on_field = ids_of(
+    let on_field = ids_with_def(
         &s.state().players[P1]
             .units
             .iter()
@@ -156,8 +156,8 @@ fn r7760010_on_the_field_when_it_resolved_mighty_and_nowhere_else() {
         !heroic_mighty(s.state(), P1, HERO),
         "it resolved at its normal price"
     );
-    let dead = ids_of(&s.pile(P1, "graveyard"), HERO).remove(0);
-    let decked = ids_of(&s.pile(P1, "library"), HERO).remove(0);
+    let dead = ids_with_def(&s.pile(P1, "graveyard"), HERO).remove(0);
+    let decked = ids_with_def(&s.pile(P1, "library"), HERO).remove(0);
     for id in [&dead, &decked] {
         mark(
             &mut s,
@@ -172,7 +172,7 @@ fn r7760010_on_the_field_when_it_resolved_mighty_and_nowhere_else() {
         !heroic_mighty(s.state(), P1, HERO),
         "a graveyard or deck does not count"
     );
-    for id in ids_of(&s.hand(P2), HERO) {
+    for id in ids_with_def(&s.hand(P2), HERO) {
         mark(
             &mut s,
             &id,
@@ -203,12 +203,16 @@ fn r7760011_add_takes_the_topmost_copy_from_the_deck_first() {
         "library": [PLAIN, HERO, HERO],
         "graveyard": [HERO],
     }));
-    let top = ids_of(&s.pile(P1, "library"), HERO).remove(0);
+    let top = ids_with_def(&s.pile(P1, "library"), HERO).remove(0);
     play_disciple(&mut s);
-    assert_eq!(ids_of(&s.hand(P1), HERO), vec![top], "the deck's topmost copy");
-    assert_eq!(ids_of(&s.pile(P1, "library"), HERO).len(), 1);
     assert_eq!(
-        ids_of(&s.pile(P1, "graveyard"), HERO).len(),
+        ids_with_def(&s.hand(P1), HERO),
+        vec![top],
+        "the deck's topmost copy"
+    );
+    assert_eq!(ids_with_def(&s.pile(P1, "library"), HERO).len(), 1);
+    assert_eq!(
+        ids_with_def(&s.pile(P1, "graveyard"), HERO).len(),
         1,
         "the graveyard's stays"
     );
@@ -218,12 +222,12 @@ fn r7760011_add_takes_the_topmost_copy_from_the_deck_first() {
 #[test]
 fn r7760011_then_the_newest_copy_in_the_graveyard() {
     let mut s = board(json!({ "hand": [DISCIPLE], "graveyard": [HERO, PLAIN, HERO] }));
-    let newest = ids_of(&s.pile(P1, "graveyard"), HERO)
+    let newest = ids_with_def(&s.pile(P1, "graveyard"), HERO)
         .pop()
         .expect("two in the graveyard");
     play_disciple(&mut s);
-    assert_eq!(ids_of(&s.hand(P1), HERO), vec![newest]);
-    assert_eq!(ids_of(&s.pile(P1, "graveyard"), HERO).len(), 1);
+    assert_eq!(ids_with_def(&s.hand(P1), HERO), vec![newest]);
+    assert_eq!(ids_with_def(&s.pile(P1, "graveyard"), HERO).len(), 1);
 }
 
 /// R7760011: in neither, one is made; the Radiant Disciple's is Radiant, as is a copy it takes.
@@ -248,5 +252,5 @@ fn r7760011_else_one_is_made_and_radiant_when_asked() {
         .collect();
     assert_eq!(taken.len(), 1);
     assert!(taken[0].radiant, "the copy taken from the deck turns Radiant");
-    assert!(ids_of(&s.pile(P1, "library"), HERO).is_empty());
+    assert!(ids_with_def(&s.pile(P1, "library"), HERO).is_empty());
 }
