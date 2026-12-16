@@ -1,7 +1,7 @@
 //! SPEC §8.12 S+ #61.1 Shawarma Law (R1420, R3535000; R3566006, R62, R78, R386, R4154302, R5347003, R638,
-//! R384, R403, R767000, R385, R5691005, R1352). At its controller's end of turn (R62) every non-Dormant Unit
-//! of both sides eats a Shawarma. The count lives in the Unit's `memory` (`shawarmasEaten`, `remember_onto`),
-//! shared by every Law; R78 clears it when the Unit leaves. Counts are read before the first effect. Radiant:
+//! R384, R403, R767000, R385, R5691005, R1352, R7778000). At its controller's end of turn (R62) every
+//! non-Dormant Unit of both sides eats a Shawarma. The count lives in the Unit's `memory` (`shawarmasEaten`,
+//! `remember_onto`), shared by every Law and VG #113 (`eat_next`); R78 clears it when the Unit leaves. Counts are read before the first effect. Radiant:
 //! the controller's Units that ate one eat no more. R4154302: a Unit that ate three eats no more;
 //! `script_v0_6_6h` (R767000) froze it on every one after. R5347003: both faces print Brittle 4 (R638,
 //! catalog); the Radiant "Activate: Tribute this." (R384, no cost) sacrifices it from its zone (R403);
@@ -37,12 +37,18 @@ fn eaters(ctx: &EffectContext<'_>) -> Vec<Eater> {
         .collect()
 }
 
+/// The Law's two numbers a Shawarma serves: the first's Health and the third's Brittle.
+struct Menu {
+    health: i32,
+    brittle2: i32,
+}
+
 /// The `n`th Shawarma's effect; past the third, which only the v0.6.6h face serves, Freeze.
-fn serving(ctx: &EffectContext<'_>, id: &str, n: i64) -> Vec<Effect> {
+fn serving(menu: &Menu, id: &str, n: i64) -> Vec<Effect> {
     let at = json!({ "of": "instance", "instanceId": id });
     match n {
         FIRST => vec![buff(json_as(
-            json!({ "target": at, "health": param(ctx, "health") }),
+            json!({ "target": at, "health": menu.health }),
         ))],
         SECOND => vec![grant_keyword(json_as(
             json!({ "target": at, "keyword": { "kind": "Can't attack" } }),
@@ -51,10 +57,46 @@ fn serving(ctx: &EffectContext<'_>, id: &str, n: i64) -> Vec<Effect> {
             grant_keyword(json_as(
                 json!({ "target": at, "keyword": { "kind": "Can't Defend" } }),
             )),
-            give_brittle(json_as(json!({ "instanceId": id, "n": param(ctx, "brittle2") }))),
+            give_brittle(json_as(json!({ "instanceId": id, "n": menu.brittle2 }))),
         ],
         _ => vec![freeze(json_as(json!({ "target": at })))],
     }
+}
+
+/// The count's step and the `n`th Shawarma, served to one Unit.
+fn eat(menu: &Menu, id: &str, n: i64) -> Vec<Effect> {
+    let mut effects = vec![remember_onto(json_as(json!({
+        "target": { "of": "instance", "instanceId": id },
+        "key": EATEN,
+        "value": n,
+    })))];
+    effects.extend(serving(menu, id, n));
+    effects
+}
+
+/// R7778000 (VG #113 Pound Packer): the next Shawarma `unit` eats outside a Law, on the count every Law shares
+/// and by the Law's printed numbers (its base face); R4154302: none past the third.
+pub fn eat_next(state: &GameState, unit: &CardInstance) -> Vec<Effect> {
+    let eaten = unit.memory.get(EATEN).and_then(Value::as_i64).unwrap_or(0);
+    if eaten >= THIRD {
+        return Vec::new();
+    }
+    let printed = |key: &str| {
+        param_value(
+            state,
+            None,
+            key,
+            ParamValueOptions {
+                def_id: Some(ID.to_string()),
+                radiant: Some(false),
+            },
+        )
+    };
+    let menu = Menu {
+        health: printed("health"),
+        brittle2: printed("brittle2"),
+    };
+    eat(&menu, &unit.id, eaten + 1)
 }
 
 const TRIBUTE: &str = "tribute";
@@ -83,6 +125,10 @@ fn law(radiant: bool, through_v0_6_6h: bool, tributes: bool) -> Script {
             Vec::new()
         },
         end_of_turn: Some(hook(move |ctx| {
+            let menu = Menu {
+                health: param(ctx, "health"),
+                brittle2: param(ctx, "brittle2"),
+            };
             let mut effects = Vec::new();
             for unit in eaters(ctx) {
                 if radiant && unit.controller == ctx.controller && unit.eaten >= FIRST {
@@ -91,13 +137,7 @@ fn law(radiant: bool, through_v0_6_6h: bool, tributes: bool) -> Script {
                 if !through_v0_6_6h && unit.eaten >= THIRD {
                     continue;
                 }
-                let n = unit.eaten + 1;
-                effects.push(remember_onto(json_as(json!({
-                    "target": { "of": "instance", "instanceId": unit.id },
-                    "key": EATEN,
-                    "value": n,
-                }))));
-                effects.extend(serving(ctx, &unit.id, n));
+                effects.extend(eat(&menu, &unit.id, unit.eaten + 1));
             }
             effects
         })),

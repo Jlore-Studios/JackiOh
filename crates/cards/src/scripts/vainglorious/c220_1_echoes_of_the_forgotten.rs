@@ -1,25 +1,57 @@
-//! SPEC §8.16 VG #220.1 Echoes of the Forgotten (R5865100, R7758000).
-//! STUB (#7758): runs no hook until slice VG-P (docs/vainglorious-set.md VG5) replaces it with its script and tests.
+//! SPEC §8.16 VG #220.1 Echoes of the Forgotten (R7778003, R16).
+//! Ours until the designer writes it (VG4 item 1): the Cry discards at random from the opponent's hand.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-220-1";
 
+/// "Your opponent discards a random card" (Radiant: 2).
+const DISCARDS: i32 = 1;
+const RADIANT_DISCARDS: i32 = 2;
+
+fn echoes(count: i32) -> Script {
+    Script {
+        cry: Some(hook(move |_ctx| {
+            vec![discard_random(json_as(json!({ "player": "enemy", "count": count })))]
+        })),
+        ..Script::default()
+    }
+}
+
 pub fn script() -> CardScripts {
-    let base = Script::default();
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    CardScripts {
+        base: echoes(DISCARDS),
+        radiant: echoes(RADIANT_DISCARDS),
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, script};
+    use super::ID;
+    use crate::testing::*;
 
-    /// R7758000: the foundation's stub holds its catalog entry and runs no hook until its slice builds it.
+    fn played(radiant: bool) -> Scenario {
+        let mut s = scenario(json!({
+            "p1": { "hand": [card_spec(ID, radiant)], "library": filler(4), "mana": 10 },
+            "p2": { "hand": [FILLER, FILLER, FILLER], "library": filler(4) },
+        }));
+        s.play(ID, json!({ "zone": 1 }));
+        s
+    }
+
+    /// R7778003: the opponent discards one random card; Radiant two.
     #[test]
-    fn r7758000_the_stub_holds_its_entry_and_runs_no_cry() {
-        let scripts = script();
-        assert!(scripts.base.cry.is_none() && scripts.radiant.cry.is_none());
-        assert_eq!(crate::card_def(ID).id, ID);
+    fn r7778003_its_cry_makes_the_opponent_discard_one_at_random() {
+        let s = played(false);
+        assert_eq!(s.hand(P2).len(), 2);
+        assert_eq!(s.pile(P2, "graveyard").len(), 1);
+        assert!(s.pile(P1, "graveyard").is_empty());
+    }
+
+    #[test]
+    fn r7778003_the_radiant_cry_makes_them_discard_two() {
+        let s = played(true);
+        assert_eq!(s.hand(P2).len(), 1);
+        assert_eq!(s.pile(P2, "graveyard").len(), 2);
     }
 }

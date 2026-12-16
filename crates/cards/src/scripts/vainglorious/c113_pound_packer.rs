@@ -1,25 +1,156 @@
-//! SPEC §8.16 VG #113 Pound Packer (R5865100, R7758000).
-//! STUB (#7758): runs no hook until slice VG-P (docs/vainglorious-set.md VG5) replaces it with its script and tests.
+//! SPEC §8.16 VG #113 Pound Packer (R7778000, R4154302, R3566006).
+//! S+ #61.1 Shawarma Law's next stage, served to this Unit alone on the count every Law shares (`eat_next`):
+//! at its controller's turn start, or (Radiant) by an Activate, once a turn.
 
 use jackioh_engine::prelude::*;
 
+use crate::scripts::stinkyscape_plus::c061_1_shawarma_law::eat_next;
+
 pub const ID: &str = "vainglorious-113";
 
+const EAT: &str = "eat";
+
+fn eat_self(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+    ctx.live_self()
+        .map(|me| eat_next(ctx.state, me))
+        .unwrap_or_default()
+}
+
+/// R7778000: the Radiant face's "Activate: This eats its next Shawarma of Shawarma Law.", once a turn.
+fn eat_now() -> ActivationDecl {
+    ActivationDecl {
+        id: EAT.to_string(),
+        label: "Eat the next Shawarma".to_string(),
+        uses: ActivationUses::Count(1),
+        cost: None,
+        targets: vec![],
+        modes: vec![],
+        can_activate: None,
+        has: None,
+        run: hook(eat_self),
+    }
+}
+
 pub fn script() -> CardScripts {
-    let base = Script::default();
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    CardScripts {
+        base: Script {
+            start_of_turn: Some(hook(eat_self)),
+            ..Script::default()
+        },
+        radiant: Script {
+            activations: vec![eat_now()],
+            ..Script::default()
+        },
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, script};
+    use jackioh_engine::subsystems::activate::activate_actions_for;
 
-    /// R7758000: the foundation's stub holds its catalog entry and runs no hook until its slice builds it.
-    #[test]
-    fn r7758000_the_stub_holds_its_entry_and_runs_no_cry() {
-        let scripts = script();
-        assert!(scripts.base.cry.is_none() && scripts.radiant.cry.is_none());
-        assert_eq!(crate::card_def(ID).id, ID);
+    use super::{EAT, ID};
+    use crate::testing::*;
+
+    const LAW: &str = "stinkyscapeplus-061-1"; // Shawarma Law
+
+    fn packer(radiant: bool, law: bool) -> Scenario {
+        let backrow = if law { json!([LAW]) } else { json!([]) };
+        scenario(json!({
+            "p1": { "hand": [FILLER], "field": [card_spec(ID, radiant)], "backrow": backrow, "library": filler(12) },
+            "p2": { "hand": [FILLER], "library": filler(12) },
+        }))
+    }
+
+    fn eaten(s: &Scenario, unit: &CardInstance) -> i64 {
+        s.card(unit)
+            .memory
+            .get("shawarmasEaten")
+            .and_then(Value::as_i64)
+            .unwrap_or(0)
+    }
+
+    fn has(s: &Scenario, unit: &CardInstance, kind: KeywordKind) -> bool {
+        has_keyword(&s.stats(unit).keywords, kind)
+    }
+
+    /// p1's next turn start.
+    fn round(s: &mut Scenario) {
+        s.end_turn().end_turn();
+    }
+
+    mod base {
+        use super::*;
+
+        /// R7778000, R3566006: its turn start serves the next Shawarma: +3 Health, then Can't attack, then
+        /// Can't Defend and Brittle 2, with no Shawarma Law on the board.
+        #[test]
+        fn r7778000_each_of_its_turn_starts_serves_its_next_shawarma() {
+            let mut s = packer(false, false);
+            let me = s.unit_at(P1, 1);
+            round(&mut s);
+            assert_eq!(eaten(&s, &me), 1);
+            s.expect_stats(&me, json!({ "attack": 7, "health": 10 }));
+            assert!(!has(&s, &me, KeywordKind::CantAttack));
+            round(&mut s);
+            assert!(has(&s, &me, KeywordKind::CantAttack), "the second: Can't attack");
+            round(&mut s);
+            assert!(has(&s, &me, KeywordKind::CantDefend), "the third: Can't Defend");
+            assert_eq!(active_brittle_count(s.card(&me)), Some(2), "and Brittle 2");
+        }
+
+        /// R7778000, R4154302: it eats at most three, and the opponent's turn start serves nothing.
+        #[test]
+        fn r7778000_it_stops_at_three_and_eats_only_at_its_own_turn_start() {
+            let mut s = packer(false, false);
+            let me = s.unit_at(P1, 1);
+            s.end_turn();
+            assert_eq!(eaten(&s, &me), 0, "p2's turn start served nothing");
+            s.end_turn();
+            assert_eq!(eaten(&s, &me), 1);
+            for _ in 0..3 {
+                round(&mut s);
+            }
+            assert_eq!(eaten(&s, &me), 3, "never a fourth");
+            assert!(s.card(&me).frozen.is_none());
+        }
+
+        /// R7778000: the count is the one every Shawarma Law keeps, so a Law's end of turn and its own turn
+        /// start each serve the next.
+        #[test]
+        fn r7778000_a_shawarma_law_and_its_turn_start_share_the_count() {
+            let mut s = packer(false, true);
+            let me = s.unit_at(P1, 1);
+            s.end_turn();
+            assert_eq!(eaten(&s, &me), 1, "the Law's end of turn: the first");
+            s.end_turn();
+            assert_eq!(eaten(&s, &me), 2, "its turn start: the second");
+            assert!(has(&s, &me, KeywordKind::CantAttack));
+        }
+
+        #[test]
+        fn r7778000_the_base_face_has_no_activate() {
+            let s = packer(false, false);
+            let me = s.unit_at(P1, 1);
+            assert!(activate_actions_for(s.state(), P1, s.card(&me)).is_empty());
+        }
+    }
+
+    mod radiant {
+        use super::*;
+
+        /// R7778000: its Activate serves the next Shawarma now, once a turn; its turn start serves nothing.
+        #[test]
+        fn r7778000_its_activate_serves_the_next_shawarma_once_a_turn() {
+            let mut s = packer(true, false);
+            let me = s.unit_at(P1, 1);
+            s.activate(me.id.as_str(), json!({ "ability": EAT }));
+            assert_eq!(eaten(&s, &me), 1);
+            s.expect_stats(&me, json!({ "attack": 14, "health": 17 }));
+            assert!(activate_actions_for(s.state(), P1, s.card(&me)).is_empty(), "once a turn");
+            round(&mut s);
+            assert_eq!(eaten(&s, &me), 1, "no turn-start Shawarma");
+            s.activate(me.id.as_str(), json!({ "ability": EAT }));
+            assert!(has(&s, &me, KeywordKind::CantAttack), "the second: Can't attack");
+        }
     }
 }
