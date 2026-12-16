@@ -108,7 +108,7 @@ mod tests {
             .collect();
         for unit in &team {
             let card = s.card(unit.as_str());
-            let has_cry = has_triggerable_cry(s.state(), &card);
+            let has_cry = has_triggerable_cry(s.state(), card);
             assert_eq!(cried.contains(unit), has_cry, "{} cried: {has_cry}", card.def_id);
         }
         assert!(s.state().pending.is_none(), "every choice of p1's was drawn at random");
