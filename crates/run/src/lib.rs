@@ -1178,6 +1178,11 @@ fn route_fights(rows: &[Vec<Spot>]) -> (i32, i32) {
     (fewest, most)
 }
 
+/// A list length as a capped whole number: `i32::MAX` past its range.
+fn saturating_len(len: usize) -> i32 {
+    i32::try_from(len).unwrap_or(i32::MAX)
+}
+
 /// R3583001: which nodes are fights, so every route to the final boss holds `RUN_ROUTE_FIGHTS_MIN` to
 /// `RUN_ROUTE_FIGHTS_MAX` fights and `RUN_ROUTE_TILES_MIN` tiles (every route holds every row once, so
 /// tiles are rows less fights). Bosses and the first row are fights; every other node is one at the
@@ -1186,13 +1191,13 @@ fn route_fights(rows: &[Vec<Spot>]) -> (i32, i32) {
 /// fits the bounds (moves every route by one, never overshoots), else a row of both kinds. It ends on
 /// the run's own `Rng`, with no deal again.
 fn place_fights(rows: &mut [Vec<Spot>], rng: &mut Rng) {
-    let len = i32::try_from(rows.len()).unwrap_or(i32::MAX);
+    let len = saturating_len(rows.len());
     let most_allowed = RUN_ROUTE_FIGHTS_MAX.min(len - RUN_ROUTE_TILES_MIN);
     for spot in rows.iter_mut().take(1).flatten() {
         spot.fight = true;
     }
     let free: Vec<usize> = (1..rows.len()).filter(|r| !is_boss_row(*r)).collect();
-    let free_len = i32::try_from(free.len()).unwrap_or(i32::MAX);
+    let free_len = saturating_len(free.len());
     let middle = (RUN_ROUTE_FIGHTS_MIN + most_allowed) / 2 - (len - free_len);
     for &r in &free {
         for spot in &mut rows[r] {

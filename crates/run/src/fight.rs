@@ -76,7 +76,7 @@ pub fn run_catalog_content(catalog: &CardDefs) -> RunContent {
 }
 
 fn deck_size(deck: &[String]) -> i32 {
-    i32::try_from(deck.len()).unwrap_or(i32::MAX)
+    crate::saturating_len(deck.len())
 }
 
 /// R2922001: one fight effect, `times` over, on the two handicaps; a negative amount counts as none, so
