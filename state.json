@@ -82498,14 +82498,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7730": {
-        "at": "2026-12-16T10:31:19Z",
-        "why": "Confirmed: check-fixtures.mjs:118 quotes only decks on disk via shard-specs.mjs:159, so a spec naming a missing deck passes the pre-flight and fails at cy.fixture runtime (commands.ts:401); after #6702 (:173) and #7670 (:182), this is that bug class's remaining direction."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-15T09:43:40Z",
       "2026-12-15T10:39:16Z",
       "2026-12-15T10:42:44Z",
       "2026-12-15T10:42:44Z",
@@ -82600,7 +82594,8 @@
       "2026-12-16T08:51:59Z",
       "2026-12-16T09:10:53Z",
       "2026-12-16T09:16:41Z",
-      "2026-12-16T09:16:41Z"
+      "2026-12-16T09:16:41Z",
+      "2026-12-16T10:31:27Z"
     ],
     "decided": [
       {
