@@ -55374,6 +55374,13 @@
     "7723": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T09:26:13Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "No line of the rule holds: the change is web-only (about 5 files in apps/web/src), with no engine, AI or migration work and no agreement needed across crates."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
