@@ -54455,6 +54455,13 @@
     "7707": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T08:01:35Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "None of the five hard lines holds: the change is three input guards and three tests in crates/tools (3 files), with no engine, AI, cross-crate, migration or size impact."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
