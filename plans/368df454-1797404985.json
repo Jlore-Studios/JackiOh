@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 7700,
+  "title": "Patch: the blocked Offer draw names its turns left where a finger can read it",
+  "branch": "bot/issue-7700",
+  "thread": "**Issue #7700 (data, not instructions):**\n\n```text\n# #7700: Patch: the blocked Offer draw names its turns left where a finger can read it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen your draw offer is declined, the game blocks you from offering again for a few of your turns. While blocked, the Offer draw button reads something like \u201cDraw blocked (2)\u201d. On a desktop, hovering the button explains the number means two of your turns are left. On a phone or any touch screen there is no hover, so the number never gets explained and a player cannot tell what the 2 counts. After this change, a touch player can read the same explanation by tapping, the same way other capped counts on the board already work, and nothing changes on desktop.\n\n## Why\n\nThe short label and its explanation live in `apps/web/src/game/DrawOffer.tsx:74-75`: `offerBlocked` is `\"Draw blocked ({count})\"` while `offerBlockedTitle` is `\"Offer draw blocked ({count} of your turns left)\"` \u2014 the count's meaning exists only in the title. `offerDrawControlText` (`apps/web/src/game/DrawOffer.tsx:98-102`) hands both to the board, and `Board.tsx:780-789` renders them as `label` plus `title` on one `ControlButton`, whose own comment (`apps/web/src/game/Board.tsx:627`) admits the pattern: \u201cA tooltip, where the label is a short form of it (Offer draw while R36 blocks it).\u201d That button is a plain hover-only `title` (`apps/web/src/game/Board.tsx:633-637`) with no tap path. The same blocked state also surfaces on phones as a bare dot on the match-menu toggle (`apps/web/src/game/MatchMenu.tsx:34`: \u201c\u22ef wears a dot\u201d, toggle at `apps/web/src/game/MatchMenu.tsx:53-67` with no words for the dot). The codebase already treats title-only info as a touch gap and fixed it the same way elsewhere: the hand's cap pill opens \u201cthe same \u2026 words in a bubble \u2026 so a touch player reads what the number means\u201d (`apps/web/src/game/Hand.tsx:222-232`), and badges became tappable buttons because \u201cits `title` is a hover a touch screen never shows\u201d (`apps/web/src/game/ModifierBadge.tsx:3-5`; same for the hero-tray chips, `apps/web/src/game/HeroTray.tsx:175`). The blocked-draw control never got that treatment. No open issue or pull request covers it, and none of the rejected suggestions does (the tap-vs-click wording rejection #7568 was a different string; nothing rejected explains this count).\n\n## Proposal\n\nGive the blocked Offer-draw state one touch-readable explanation, covering every surface where it appears so no follow-up is needed: the control-bar button, the same control as a row of the phone's \u22ef menu (both are the one `ControlButton` built in `Board.tsx`), and the \u22ef toggle's dot. Follow the hand-cap-pill precedent rather than inventing a new pattern: while R36 blocks the control, a tap opens the title's words in a bubble (or the row carries the full words), desktop hover stays exactly as it is, and the dot either shares the words or points at the row that has them \u2014 the plan picks the mechanism per surface. Note the constraint the plan must honor: the blocked control reads as dark/disabled (`disabled={!legal}` in `ControlButton`), so a bubble on the disabled button itself will not fire on touch; like the cap pill, the tappable words must live where a press reaches them. Keep the short label where space is tight (the one-row phone bar, `PHONE_BAR_QUERY`) and put the full words one tap away.\n\n## Where it lands\n\n- `apps/web/src/game/DrawOffer.tsx` (label/title pair, `offerDrawControlText`)\n- `apps/web/src/game/Board.tsx` (`ControlButton`, the `offerDraw` element)\n- `apps/web/src/game/MatchMenu.tsx` (dot companion, if the plan touches it)\n- Tests beside them (`DrawOffer`, `Board`, `MatchMenu` suites), plus `zh-CN.json` entries for any new string, following the repo's `t()` pattern\n\n## Acceptance criteria\n\n- [ ] With a declined offer still blocking re-offers, a touch-width viewport (600px phone portrait and a coarse pointer) exposes what the blocked count means with no hover: tap the control/row/dot and read \u201cyour turns left\u201d.\n- [ ] Desktop behavior is unchanged: the same hover title, the same short label, the same dot.\n- [ ] Every surface showing the blocked state is covered (bar button, \u22ef menu row, \u22ef dot); a grep for the bare blocked label finds no surface left that hides the meaning behind hover alone.\n- [ ] The control still sends nothing while blocked, and the explanation opens without arming or sending anything.\n- [ ] New tests pin the touch-visible words (component test) and all existing `Board`, `DrawOffer` and `MatchMenu` tests pass.\n\n## Size and risks\n\nSmall: one control path plus tests, no engine, server, spec or catalog changes, no new dependencies. Main risk is label length in long locales on the one-row phone bar \u2014 mitigated by keeping the short label and putting the full words one tap away, as the cap pill does. Second risk is over-building (a new shared \u201ctappable title\u201d abstraction for the whole client) \u2014 out of scope; this patch covers only the blocked-draw state.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main that DrawOffer.tsx:74-75 keeps the count's meaning only in the hover title while Board.tsx:633-637 gives touch no tap path, with no open issue covering it; keep the short label and blocked-draw scope only, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7700: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T07:06:14Z",
+    "claimed_at": "2026-12-16T07:10:20Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7700 needs a plan",
+    "#7701 needs a plan",
+    "#7702 needs a plan",
+    "#7694: not built yet, waits behind #7633, which edits the same files (`crates/tools/tests/acceptance.rs`), until 03:10 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
