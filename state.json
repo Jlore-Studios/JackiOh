@@ -51366,7 +51366,7 @@
       "taken_asks": []
     },
     "7643": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-16T02:59:40Z",
@@ -51388,11 +51388,14 @@
           7635
         ],
         "ends": "2026-12-16T05:00:46Z",
+        "lifted": true,
+        "lifted_at": "2026-12-16T05:00:49Z",
         "paths": [
           "crates/tools/README.md",
           "crates/tools/tests/acceptance.rs"
         ],
-        "since": "2026-12-16T03:00:46Z"
+        "since": "2026-12-16T03:00:46Z",
+        "why": "a run builds it"
       },
       "forced": false,
       "handoff": {
@@ -51404,25 +51407,24 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"readme_the_fuzz_row_names_every_invariant\", \"path\": \"crates/tools/tests/acceptance.rs\", \"output_mode\": \"content\", \"-n\": true}\n- Grep: {\"pattern\": \"_PROBE|DUOS_GROWTH_[A-Z_]*BOUND|fn wrapper_refused_bodies|B(9|10|11|37|38)\\\\b\", \"path\": \"crates/tools/src\", \"output_mode\": \"content\", \"-n\": true, \"glob\": \"{duos_fuzz,fuzz}.rs\"}\n- Grep: {\"pattern\": \"^\\\\| `fuzz`\", \"path\": \"crates/tools/README.md\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7643/crates/tools/tests/acceptance.rs\", \"offset\": 7730, \"limit\": 90}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7643/crates/tools/src/duos_fuzz.rs\", \"offset\": 636, \"limit\": 40}\n- Bash: {\"command\": \"grep -n \\\"fuzz\\\" crates/tools/README.md | head -20\"}\n- Bash: {\"command\": \"grep -rn \\\"enum ActionBody\\\" -B4 crates/engine/src | head; grep -n \\\"serde(rename\\\\|OfferDraw\\\\|AnswerDraw\\\\|SetAutoEndTurn\\\\|DisconnectExpired\\\" crates/engine/src/wire/*.rs | head -20; \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7643/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Scope the check to the Duos paragraph, not the whole row.** The `fuzz` row (`crates/tools/README.m\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only a tools-crate acceptance test and a README paragraph change; none of the five hard lines holds (no engine, AI, cross-crate design, migration, or ~40 files).\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-6",
-      "owner_since": "2026-12-16T02:50:12Z",
-      "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-4",
+      "owner_since": "2026-12-16T05:00:49Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-16T02:59:45Z",
       "planned_by": "`claude-6` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-6",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-6",
+      "provider": "claude-4",
       "queued_at": "2026-12-16T02:45:31Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49704916532",
+      "run_id": "pending:fdf2b6dc-1797397218",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T02:50:12Z",
+      "started_at": "2026-12-16T05:00:49Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -53091,9 +53093,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T05:00:05Z",
+    "at": "2026-12-16T05:00:49Z",
     "url": "",
-    "what": "plan #7672 on claude-1"
+    "what": "build #7643 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-16T04:47:55Z",
