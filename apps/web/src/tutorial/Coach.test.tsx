@@ -2,6 +2,9 @@
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import type { ActionBody, GameEvent, PlayerView } from "@jackioh/shared";
 
@@ -281,7 +284,9 @@ describe("the coach bubble", () => {
     const ring = screen.getByTestId(tutorialTestid.coachRing);
     expect(ring).toHaveAttribute("aria-hidden", "true");
     // The anchor's box, padded by COACH_RING_PAD_PX all round.
-    expect(ring.style.left).toBe("94px");
+    expect(ring.style.left).toBe("0px");
+    expect(ring.style.top).toBe("0px");
+    expect(ring.style.translate).toBe("94px 494px");
     expect(ring.style.width).toBe("112px");
     unmount();
     tracker?.dispose();
@@ -618,7 +623,50 @@ describe("the coach on a phone: a panel between the HUD and the board", () => {
     expect(el).toHaveTextContent("1 / 3");
     expect(buttonsInBubble()).toEqual(["Got it"]);
     expect(screen.getByTestId(tutorialTestid.coachAck)).toHaveFocus();
-    expect(screen.getByTestId(tutorialTestid.coachRing).style.left).toBe("94px");
+    const phoneRing = screen.getByTestId(tutorialTestid.coachRing);
+    expect(phoneRing.style.left).toBe("0px");
+    expect(phoneRing.style.top).toBe("0px");
+    expect(phoneRing.style.translate).toBe("94px 494px");
+  });
+
+  it("#7701 the ring sits at the origin and rides translate, never left/top", () => {
+    const source = fakeSource();
+    source.push(snap(myTurn(1)));
+    mount(source, boardWith(["hand-you"]));
+    const ring = screen.getByTestId(tutorialTestid.coachRing);
+    expect(ring.style.left).toBe("0px");
+    expect(ring.style.top).toBe("0px");
+    expect(ring.style.translate).toBe("94px 494px");
+    expect(ring.style.width).toBe("112px");
+  });
+
+  it("#7701 the float bubble sits at the origin and rides translate", () => {
+    phoneLayout(false);
+    const source = fakeSource();
+    source.push(snap(myTurn(1)));
+    mount(source, boardWith(["hand-you"]));
+    const el = bubble();
+    expect(el.style.left).toBe("0px");
+    expect(el.style.top).toBe("0px");
+    expect(el.style.translate).toMatch(/^-?\d+(\.\d+)?px -?\d+(\.\d+)?px$/);
+  });
+
+  it("#7701 the coach stylesheet transitions translate from the origin, never left/top", () => {
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "tutorial.css"), "utf8");
+    const ring = /\n\.coach-ring \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(ring).toMatch(/left:\s*0;/);
+    expect(ring).toMatch(/top:\s*0;/);
+    expect(ring).toMatch(/transition:\s*translate /);
+    expect(ring).toMatch(/will-change:\s*translate;/);
+    expect(ring).not.toMatch(/transition:[^;]*(left|top)/);
+    expect(ring).not.toMatch(/will-change:[^;]*(left|top)/);
+    const float = /\n\.coach \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(float).toMatch(/left:\s*0;/);
+    expect(float).toMatch(/top:\s*0;/);
+    expect(float).toMatch(/transition:\s*translate /);
+    expect(float).toMatch(/will-change:\s*translate;/);
+    expect(float).not.toMatch(/transition:[^;]*(left|top)/);
+    expect(float).not.toMatch(/will-change:[^;]*(left|top)/);
   });
 
   it("switches live as the phone turns or the window is resized, and keeps the step and the focus", () => {
