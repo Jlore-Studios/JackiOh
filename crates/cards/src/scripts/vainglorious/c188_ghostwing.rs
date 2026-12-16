@@ -35,7 +35,7 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const KILLER: &str = "stand-in (1) 9/20 R18/40";
+    const KILLER: &str = "stand-in (1) 9/20 Flying";
 
     /// p1's Ghostwing (`radiant` its face) in lane 2, p2's `theirs` in lane 1.
     fn board(radiant: bool, theirs: Value) -> Scenario {
@@ -78,7 +78,10 @@ mod tests {
         let mut s = board(false, json!([{ "def": KILLER, "lane": 1 }]));
         let killer = s.unit_at(P2, 1).id;
         let wing = s.card(ID).id.clone();
-        s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": wing }] }));
+        s.play(
+            HIT_JOB,
+            json!({ "targets": [{ "pick": "instance", "instanceId": wing }] }),
+        );
         s.expect_in_zone(wing.as_str(), "graveyard");
         assert!(!s.card(killer.as_str()).radiant);
     }

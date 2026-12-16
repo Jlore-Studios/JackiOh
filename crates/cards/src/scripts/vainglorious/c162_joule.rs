@@ -1,10 +1,10 @@
-//! SPEC §8.16 VG #162 Joule (R5865100, R5865990, R7777002).
+//! SPEC §8.16 VG #162 Joule (R5865100, R5865990, R7772002, R7777002).
 //! Stack is catalog data. Two Activates, each once a turn. Jump: Joule moves to the open zone of its unit row
 //! its controller declared (`move_to_lane`); on the base face it is then switched to Attack Position, and a
 //! Joule that was in Defense Position is switched back at the end of that turn (R7777002). Blast: `blast`
 //! damage with Pierce (`ignoreArmor`) to every Unit in its lane, both sides, itself included, read before
-//! the first hit. Its Armor against attackers from its own and the adjacent lanes waits on engine I's E30
-//! (#7772).
+//! the first hit. Aura: `near_armor` more Armor against a Unit's attack from its own lane or a lane beside it
+//! (engine I's `nearAttackArmor`, E30, R7772002).
 
 use jackioh_engine::prelude::*;
 
@@ -20,6 +20,9 @@ const UNIT_ZONE: &str = "unitZone";
 /// Blast's damage, base and Radiant.
 const BLAST_DAMAGE: i32 = 4;
 const RADIANT_BLAST_DAMAGE: i32 = 8;
+/// Its Armor against near attackers, base and Radiant.
+const NEAR_ARMOR: i32 = 5;
+const RADIANT_NEAR_ARMOR: i32 = 10;
 
 fn instance(id: &str) -> Value {
     json!({ "of": "instance", "instanceId": id })
@@ -30,7 +33,11 @@ fn jump(ctx: &mut EffectContext<'_>, to_attack: bool) -> Vec<Effect> {
         return vec![];
     };
     let Some(lane) = ctx.targets.iter().find_map(|selection| match selection {
-        Selection::Zone { row: Row::Units, lane, .. } => Some(*lane),
+        Selection::Zone {
+            row: Row::Units,
+            lane,
+            ..
+        } => Some(*lane),
         _ => None,
     }) else {
         return vec![];
@@ -80,12 +87,25 @@ fn blast(ctx: &mut EffectContext<'_>, amount: i32) -> Vec<Effect> {
     let active = ctx.state.active;
     [active, opponent_of(active)]
         .into_iter()
-        .filter_map(|player| card_at(ctx.state, ZoneSlot { player, row: Row::Units, lane }))
+        .filter_map(|player| {
+            card_at(
+                ctx.state,
+                ZoneSlot {
+                    player,
+                    row: Row::Units,
+                    lane,
+                },
+            )
+        })
         .filter(|card| card_type_of(ctx.state, card) == CardType::Unit)
         .map(|card| card.id.clone())
         .collect::<Vec<String>>()
         .into_iter()
-        .map(|id| damage(json_as(json!({ "to": instance(&id), "amount": amount, "ignoreArmor": true }))))
+        .map(|id| {
+            damage(json_as(
+                json!({ "to": instance(&id), "amount": amount, "ignoreArmor": true }),
+            ))
+        })
         .collect()
 }
 
@@ -104,13 +124,19 @@ fn activation(id: &str, label: &str, targets: Vec<TargetDecl>, run: Hook) -> Act
 }
 
 fn joule(radiant: bool) -> Script {
-    let amount = if radiant { RADIANT_BLAST_DAMAGE } else { BLAST_DAMAGE };
+    let amount = if radiant {
+        RADIANT_BLAST_DAMAGE
+    } else {
+        BLAST_DAMAGE
+    };
+    let near_armor = if radiant { RADIANT_NEAR_ARMOR } else { NEAR_ARMOR };
     let jump_label = if radiant {
         "Jump to another lane"
     } else {
         "Jump to another lane and switch to Attack Position for the rest of your turn"
     };
     Script {
+        static_flags: Some(json_as(json!({ "nearAttackArmor": near_armor }))),
         activations: vec![
             activation(
                 JUMP,
@@ -147,7 +173,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::{BLAST_DAMAGE, ID, RADIANT_BLAST_DAMAGE};
+    use super::{BLAST_DAMAGE, ID, NEAR_ARMOR, RADIANT_BLAST_DAMAGE, RADIANT_NEAR_ARMOR};
     use crate::testing::*;
 
     const ARMORED: &str = "stand-in (1) 1/30 Armor 9";
@@ -258,8 +284,41 @@ mod tests {
     fn each_activate_runs_once_a_turn() {
         let mut s = board(false, "DEF");
         s.activate(ID, json!({ "ability": "blast" }));
-        s.expect_refused(|s| {
-            s.activate(ID, json!({ "ability": "blast" }))
-        });
+        s.expect_refused(|s| s.activate(ID, json!({ "ability": "blast" })));
+    }
+
+    const STRIKER: &str = "stand-in (1) 10/40";
+    const STRIKE: i32 = 10;
+
+    /// What p2's striker in `lane` deals Joule (lane 2) attacking it.
+    fn struck_from(radiant: bool, lane: i32) -> i32 {
+        let mut s = crate::scenario(json!({
+            "seed": "joule-armor",
+            "p1": {
+                "field": [{ "def": ID, "radiant": radiant, "lane": 2 }],
+                "hand": [FILLER],
+                "library": crate::filler(4),
+            },
+            "p2": { "field": [{ "def": STRIKER, "lane": lane }], "hand": [FILLER], "library": crate::filler(4) },
+        }));
+        s.end_turn();
+        let me = s.card(ID).id.clone();
+        let health = s.stats(&me).health;
+        let striker = s.unit_at(P2, lane).id;
+        s.attack(striker.as_str(), me.as_str());
+        health - s.stats(&me).health
+    }
+
+    #[test]
+    fn r7772002_base_has_armor_5_against_attackers_from_its_own_and_adjacent_lanes() {
+        assert_eq!(struck_from(false, 2), STRIKE - NEAR_ARMOR);
+        assert_eq!(struck_from(false, 3), STRIKE - NEAR_ARMOR);
+        assert_eq!(struck_from(false, 5), STRIKE);
+    }
+
+    #[test]
+    fn r7772002_radiant_has_armor_10_against_attackers_from_its_own_and_adjacent_lanes() {
+        assert_eq!(struck_from(true, 1), STRIKE - RADIANT_NEAR_ARMOR);
+        assert_eq!(struck_from(true, 4), STRIKE);
     }
 }

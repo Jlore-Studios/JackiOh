@@ -1,10 +1,10 @@
-//! SPEC §8.16 VG #153 Rona (R5865100, R42, R7777000).
+//! SPEC §8.16 VG #153 Rona (R5865100, R42, R121, R7777000).
 //! "After this destroys a Unit": a `destroyed` whose R42 killer is Rona, a field trigger as TG #9 Ravager's.
-//! The `destroyed` event names no zone, so an `attackDeclared` trigger notes the foe's lane as each fight
-//! with Rona is declared, either way round (R7777000); a kill there summons a #153.1 Ruptured Ground into
-//! that lane of the side the foe died on, Radiant on the Radiant face. A kill with no fight noted, or one
-//! whose zone was taken since, summons none.
-
+//! The `destroyed` event names no zone, so its `whenAttacks` and `allyAttacked` hooks note the foe's lane
+//! before each fight with Rona, off the action's `attackDeclared` (R7777000); a kill there summons a #153.1
+//! Ruptured Ground into that lane of the side the foe died on, Radiant on the Radiant face. A kill with no
+//! fight noted (a forced attack on Rona runs no `allyAttacked`, R121), or one whose zone was taken since,
+//! summons none.
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-153";
@@ -14,33 +14,35 @@ pub const RUPTURED_GROUND: &str = "vainglorious-153-1";
 const FOE_KEY: &str = "ronaFoe";
 const FOE_LANE_KEY: &str = "ronaFoeLane";
 
-/// R7777000: the other Unit of a fight declared with `me` on either side, with its lane.
-fn foe_of(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<(String, i32)> {
-    let GameEvent::AttackDeclared {
-        attacker_id, target_id, ..
-    } = event
-    else {
-        return None;
-    };
+/// R7777000: the other Unit of the latest fight declared with Rona on either side, with its lane, read before
+/// combat from the action's `attackDeclared`.
+fn foe_of(ctx: &EffectContext<'_>) -> Option<(String, i32)> {
     let me = ctx.self_.as_ref()?;
-    let foe = if *attacker_id == me.id {
-        target_id
-    } else if *target_id == me.id {
-        attacker_id
-    } else {
-        return None;
-    };
-    let card = find_instance(ctx.state, foe)?;
+    let foe = ctx.events.iter().rev().find_map(|event| match event {
+        GameEvent::AttackDeclared {
+            attacker_id,
+            target_id,
+            ..
+        } if *attacker_id == me.id => Some(target_id.clone()),
+        GameEvent::AttackDeclared {
+            attacker_id,
+            target_id,
+            ..
+        } if *target_id == me.id => Some(attacker_id.clone()),
+        _ => None,
+    })?;
+    let card = find_instance(ctx.state, &foe)?;
     if card_type_of(ctx.state, card) != CardType::Unit {
         return None;
     }
     let slot = slot_of(ctx.state, card)?;
-    Some((foe.clone(), slot.lane))
+    Some((foe, slot.lane))
 }
 
-fn note_foe() -> TriggerDef {
-    TriggerDef::new("rona-foe", &[GameEventType::AttackDeclared], |ctx, event| {
-        let Some((foe, lane)) = foe_of(ctx, event) else {
+/// `whenAttacks` (Rona attacking) and `allyAttacked` (Rona attacked) both run before the fight's damage.
+fn note_foe() -> Hook {
+    hook(|ctx| {
+        let Some((foe, lane)) = foe_of(ctx) else {
             return vec![];
         };
         vec![
@@ -70,7 +72,11 @@ fn on_kill(radiant: bool) -> TriggerDef {
         let Some(lane) = me.memory.get(FOE_LANE_KEY).and_then(Value::as_i64) else {
             return vec![];
         };
-        let side = if *controller == ctx.controller { "self" } else { "enemy" };
+        let side = if *controller == ctx.controller {
+            "self"
+        } else {
+            "enemy"
+        };
         vec![summon(json_as(json!({
             "defId": RUPTURED_GROUND,
             "player": side,
@@ -82,7 +88,9 @@ fn on_kill(radiant: bool) -> TriggerDef {
 
 fn rona(radiant: bool) -> Script {
     Script {
-        triggers: vec![note_foe(), on_kill(radiant)],
+        when_attacks: Some(note_foe()),
+        ally_attacked: Some(note_foe()),
+        triggers: vec![on_kill(radiant)],
         ..Script::default()
     }
 }

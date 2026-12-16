@@ -53,7 +53,11 @@ fn cry(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
         })
         .map(i64::from)
         .collect();
-    effects.extend(open.iter().map(|lane| lock(LockArgs { zone: own_lane(Row::Units, *lane) })));
+    effects.extend(open.iter().map(|lane| {
+        lock(LockArgs {
+            zone: own_lane(Row::Units, *lane),
+        })
+    }));
     effects.push(remember(json_as(json!({ "key": LOCKED_KEY, "value": open }))));
     effects
 }
@@ -70,7 +74,11 @@ fn death() -> Hook {
             .unwrap_or_default();
         lanes
             .into_iter()
-            .map(|lane| unlock(UnlockArgs { zone: own_lane(Row::Units, lane) }))
+            .map(|lane| {
+                unlock(UnlockArgs {
+                    zone: own_lane(Row::Units, lane),
+                })
+            })
             .collect()
     })
 }
@@ -122,7 +130,9 @@ fn tribute_step(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let Some(card) = ctx.data.get(CARD_KEY).and_then(Value::as_str).map(str::to_string) else {
         return vec![];
     };
-    vec![sacrifice(json_as(json!({ "target": { "of": "instance", "instanceId": card } })))]
+    vec![sacrifice(json_as(
+        json!({ "target": { "of": "instance", "instanceId": card } }),
+    ))]
 }
 
 fn entrench(radiant: bool) -> Script {
@@ -169,12 +179,23 @@ mod tests {
 
     fn unit_row_locked(s: &Scenario, player: PlayerId) -> Vec<bool> {
         (1..=UNIT_ZONES)
-            .map(|lane| is_locked(s.state(), ZoneSlot { player, row: Row::Units, lane }))
+            .map(|lane| {
+                is_locked(
+                    s.state(),
+                    ZoneSlot {
+                        player,
+                        row: Row::Units,
+                        lane,
+                    },
+                )
+            })
             .collect()
     }
 
     fn entrench_of(s: &Scenario) -> Option<CardInstance> {
-        (1..=UNIT_ZONES).filter_map(|lane| s.backrow(P1, lane)).find(|card| card.def_id == ID)
+        (1..=UNIT_ZONES)
+            .filter_map(|lane| s.backrow(P1, lane))
+            .find(|card| card.def_id == ID)
     }
 
     fn defense_items(s: &Scenario) -> Vec<CardInstance> {
@@ -216,10 +237,16 @@ mod tests {
         s.play(ID, json!({ "zone": 1 }));
         let me = entrench_of(&s).expect("Entrench stands").id;
         s.activate(me.as_str(), json!({ "ability": "tribute" }));
-        assert!(entrench_of(&s).is_some(), "it stays until the start of the next turn");
+        assert!(
+            entrench_of(&s).is_some(),
+            "it stays until the start of the next turn"
+        );
         assert_eq!(unit_row_locked(&s, P1), vec![true; 5]);
         s.end_turn();
-        assert!(entrench_of(&s).is_some(), "the opponent's turn is not the next one");
+        assert!(
+            entrench_of(&s).is_some(),
+            "the opponent's turn is not the next one"
+        );
         s.end_turn();
         s.expect_in_zone(me.as_str(), "graveyard");
         assert_eq!(unit_row_locked(&s, P1), vec![false; 5]);
@@ -241,7 +268,14 @@ mod tests {
     #[test]
     fn r7777001_it_unlocks_only_the_zones_it_locked() {
         let mut s = board(true);
-        jackioh_engine::zones::lock_zone(s.state_mut(), ZoneSlot { player: P1, row: Row::Units, lane: 4 });
+        jackioh_engine::zones::lock_zone(
+            s.state_mut(),
+            ZoneSlot {
+                player: P1,
+                row: Row::Units,
+                lane: 4,
+            },
+        );
         s.play(ID, json!({ "zone": 1 }));
         let me = entrench_of(&s).expect("Entrench stands").id;
         s.activate(me.as_str(), json!({ "ability": "tribute" }));

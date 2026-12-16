@@ -19,14 +19,24 @@ fn skaarf(radiant: bool) -> Script {
         )],
         target_checks: IndexMap::from([(
             BACKROW_ZONE,
-            target_check(|args| matches!(args.selection, Selection::Zone { row: Row::Backrow, .. })),
+            target_check(|args| {
+                matches!(
+                    args.selection,
+                    Selection::Zone {
+                        row: Row::Backrow,
+                        ..
+                    }
+                )
+            }),
         )]),
         cry: Some(hook(move |ctx| {
             ctx.targets
                 .iter()
                 .filter_map(|selection| match selection {
                     Selection::Zone {
-                        row: Row::Backrow, lane, ..
+                        row: Row::Backrow,
+                        lane,
+                        ..
                     } => Some(summon(json_as(json!({
                         "defId": GOO_PUDDLE,
                         "player": "enemy",
@@ -78,7 +88,10 @@ mod tests {
         let mut s = board(radiant, json!([{ "def": TRAP, "lane": 1 }]));
         let zones = offered(&s);
         assert!(zones.iter().all(|(row, _)| *row == Row::Backrow));
-        assert!(!zones.contains(&(Row::Backrow, 1)), "an occupied zone is not offered");
+        assert!(
+            !zones.contains(&(Row::Backrow, 1)),
+            "an occupied zone is not offered"
+        );
         s.play(
             ID,
             json!({ "zone": 1, "targets": [{ "pick": "zone", "player": "p2", "row": "backrow", "lane": 3 }] }),
