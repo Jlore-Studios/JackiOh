@@ -77751,15 +77751,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7640": {
-        "at": "2026-12-16T02:30:42Z",
-        "why": "Confirmed bare Loading slow with no skeleton at match.tsx:410 and DuosRoute.tsx:411 while LobbyScreen.tsx:197-198 claims a panel like every other wait."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-15T02:15:20Z",
-      "2026-12-15T02:15:20Z",
       "2026-12-15T02:53:55Z",
       "2026-12-15T02:53:55Z",
       "2026-12-15T03:19:00Z",
@@ -77837,7 +77830,8 @@
       "2026-12-16T00:47:40Z",
       "2026-12-16T01:28:02Z",
       "2026-12-16T01:43:51Z",
-      "2026-12-16T02:05:08Z"
+      "2026-12-16T02:05:08Z",
+      "2026-12-16T02:30:44Z"
     ],
     "decided": [
       {
