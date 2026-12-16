@@ -52018,15 +52018,8 @@
       "taken_asks": []
     },
     "7658": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49714443000",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-3",
-        "since": "2026-12-16T04:07:08Z",
-        "until": "2026-12-16T04:37:08Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T04:06:59Z",
         "difficulty": "medium",
@@ -52045,10 +52038,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No hard line holds: not engine rules, AI, cross-crate design, a migration, or ~40 files \u2014 it is three web screens' button wording plus a hook field and tests.\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7658 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7658/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-3",
       "owner_since": "2026-12-16T03:55:58Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
@@ -52061,9 +52053,9 @@
       "provider": "muse-3",
       "queued_at": "2026-12-16T03:56:15Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49714443000",
+      "run_id": "pending:8f11727b-1797394063",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T03:58:54Z",
+      "started_at": "2026-12-16T04:08:15Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -52196,9 +52188,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T04:05:06Z",
+    "at": "2026-12-16T04:08:15Z",
     "url": "",
-    "what": "plan #7663 on claude-6"
+    "what": "build #7658 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-16T04:00:50Z",
