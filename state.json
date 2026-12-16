@@ -57626,24 +57626,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "muse",
-        "built_by": "muse-4",
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-4",
-            "run": "49812392353",
-            "tier": "medium"
-          }
-        ],
-        "sha": "1c22d69a04821397b512e0287c91983549ac20c7",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "e44bffa75cd31581a50a68f50529e1f7eb686ac3",
+        "tiers": {}
       }
     },
     "7800": {
