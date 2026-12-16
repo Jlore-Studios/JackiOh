@@ -991,6 +991,10 @@ the build's reading until the designer answers; an answer that changes one is a 
 6. **v5's confirmations still open** (#7316), part 2's to settle where the list now does: #44 Catherine's Radiant 4/24, #46
    Midnight Drake's Radiant 2/8, #49 Drake Breeder's Radiant 8/8, #19's Radiant Activate ♾️, #18 Celeste's target zones,
    #25's Radiant aura, #13's Radiant stats, #9's Radiant cap, #50's four Drakes, #71 Mr. Wide's Radiant 15/33.
+7. **Slice VG-O's readings** (#7777): #126 Entrench's aura Lock, its Cry Locking its controller's open unit zones and its
+   Death opening them (R7777001); #153 Rona's "where it stood", the foe's lane as its fight was declared (R7777000);
+   #162 Joule's "for the rest of your turn", back to Defense at its end only if it was in Defense (R7777002); #187's and
+   #219's "per turn the game has gone on", the game's player turns, the current one included (R7777003).
 
 ## VG5. The parts and the card slices
 
