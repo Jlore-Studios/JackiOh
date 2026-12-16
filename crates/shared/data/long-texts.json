@@ -1600,10 +1600,10 @@
     },
     "felinorsvshumans-016-1": {
       "base": {
-        "en": "When you play this, and when it is discarded in any way, Temporary's discard included: gain {mana} extra mana at the start of your next turn, gain {credits} Credits and summon a Living Travertine. With no open unit zone, no Living Travertine is summoned."
+        "en": "When you play this, and when it is discarded in any way, Temporary's discard included, which casts it from your graveyard for free: gain {mana} extra mana at the start of your next turn, gain {credits} Credits and summon a Living Travertine. With no open unit zone, no Living Travertine is summoned."
       },
       "radiant": {
-        "en": "When you play this, and when it is discarded in any way, Temporary's discard included: gain {mana} extra mana at the start of your next turn, gain {credits} Credits and summon a Radiant Living Travertine. With no open unit zone, no Living Travertine is summoned."
+        "en": "When you play this, and when it is discarded in any way, Temporary's discard included, which casts it from your graveyard for free: gain {mana} extra mana at the start of your next turn, gain {credits} Credits and summon a Radiant Living Travertine. With no open unit zone, no Living Travertine is summoned."
       }
     },
     "felinorsvshumans-016-2": {

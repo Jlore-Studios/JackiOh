@@ -1,0 +1,23 @@
+{
+  "title": "Vainglorious mechanics on shipped cards",
+  "sources": "#7760",
+  "notes": "Temporal Rift prints Once Per Game on its extra turn (R7760000), its play unchanged; Travertine Stack gains Cast on Discard, so a discard casts it from the graveyard (R7760001).",
+  "player": {
+    "title": "Once Per Game and Disenchant arrive",
+    "new": [
+      "Disenchant: drag a card with Disenchant from your hand to your graveyard for its effect, free, in your turn."
+    ],
+    "balance": [
+      "Travertine Stack gains Cast on Discard: a discarded Stack is cast from your graveyard, paying out as before."
+    ],
+    "changes": [],
+    "text": [
+      "Temporal Rift's once-a-game extra turn now reads Once Per Game."
+    ],
+    "fixes": []
+  },
+  "cards": [
+    "meditative-019-1",
+    "felinorsvshumans-016-1"
+  ]
+}
