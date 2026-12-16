@@ -60116,6 +60116,13 @@
     "7854": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T18:35:11Z",
+        "difficulty": "hard",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Engine rules (crates/engine/src/): the change edits scorer.rs draw_value and catalog.rs inside crates/engine/src/, so rule 1 fires."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
