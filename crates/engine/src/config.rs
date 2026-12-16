@@ -2340,6 +2340,13 @@ pub const ACTIVATE_BASE_COOLDOWN: i32 = 1;
 /// R1841001: "half damage to heroes": a hero hit's divisor, rounded down, before Armor (§4.4 step 2).
 pub const HALF_DAMAGE_TO_HEROES_DIVISOR: i32 = 2;
 
+/// R7772000 (VG #194): a half-Health hold leaves its Unit at its max Health over this, rounded down.
+pub const HALF_HOLD_DIVISOR: i32 = 2;
+
+/// R7772002 (VG #162): how many lanes from its own an attacker may stand for near-attack Armor (1: its own and
+/// the lanes beside it).
+pub const NEAR_ATTACK_LANES: i32 = 1;
+
 /// R1841003: what each owner's Float takes off the card's Tribute X (`float::float_lowers_tribute`).
 pub const FLOAT_TRIBUTE_REDUCTION: i32 = 1;
 

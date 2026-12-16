@@ -1286,7 +1286,7 @@ fn forecast_attack(
     let mut dealt = if falls {
         0
     } else {
-        hit_on_unit(state, attacker, defender, hit)
+        strike_on_unit(state, attacker, defender, hit)
     };
     // §4.4 step 5: a Trample hit deals no more than its target's health; the rest goes on to the hero.
     if has_keyword(&mine.keywords, KeywordKind::Trample) {
@@ -1617,6 +1617,14 @@ fn is_shielded(state: &GameState, source: &CardInstance, unit: &CardInstance) ->
 /// §4.4 steps 1 to 4 on a unit, as `damage::project_hit` reads them (R4032000): a Divine Shield negates,
 /// Armor takes its part unless pierced (R346), then the unit's cap (R2179005), a conversion deals nothing
 /// (R3540003), the side's pool soaks (R3550004), and Indestructible takes nothing.
+/// R7772002.
+fn strike_on_unit(state: &GameState, attacker: &CardInstance, unit: &CardInstance, amount: i32) -> i32 {
+    let target = DamageTarget::Unit {
+        instance: unit.clone(),
+    };
+    crate::damage::project_strike(state, attacker, &target, amount, &mut ProjectedPools::default())
+}
+
 fn hit_on_unit(state: &GameState, source: &CardInstance, unit: &CardInstance, amount: i32) -> i32 {
     let target = DamageTarget::Unit {
         instance: unit.clone(),
