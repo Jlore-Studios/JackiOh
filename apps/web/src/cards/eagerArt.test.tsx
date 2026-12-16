@@ -8,15 +8,25 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
 
+import type { MarketplaceView } from "@jackioh/shared";
+
+import type { Interaction } from "../game/actions.ts";
 import { lookupFromDefs } from "../game/catalog.ts";
 import { testid } from "../game/contract.ts";
+import Marketplace from "../game/Marketplace.tsx";
+import { BurnNotice, PileNotice } from "../game/OverflowNotices.tsx";
 import Prompt from "../game/Prompt.tsx";
+import TakeoverStill from "../game/TakeoverStill.tsx";
+import { TheirHand, theirHandEntries } from "../game/TheirHand.tsx";
 import { renderBoard, withCatalog } from "../test/board.tsx";
 import { def } from "../test/catalog.ts";
-import { baseView, card, emptySide, fullBoardView, pendingFor, unit, waitingPending } from "../test/fixtures.ts";
+import { baseView, card, emptySide, faceUpBackrow, fullBoardView, pendingFor, unit, waitingPending } from "../test/fixtures.ts";
 import { CardFace } from "./CardFace.tsx";
 import { MinionFace } from "./MinionFace.tsx";
 import { ART_MANIFEST, artUrl } from "./art/manifest.ts";
+import { CardListSheet } from "./inspect/CardList.tsx";
+import { HoverPreview } from "./inspect/HoverPreview.tsx";
+import { InspectSheet } from "./inspect/InspectSheet.tsx";
 import { faceModel } from "./model.ts";
 
 vi.mock("./art/manifest.ts", async (importOriginal) => {
@@ -140,5 +150,152 @@ describe("#7458 in-play art loads eagerly", () => {
       expect(img.getAttribute("loading"), instanceId).toBe("eager");
       expect(img.getAttribute("fetchpriority"), instanceId).toBeNull();
     }
+  });
+});
+
+describe("#7678 in-match faces load eagerly", () => {
+  it("market lot renders delivered art eager", () => {
+    const view = baseView({
+      pending: pendingFor(
+        "market",
+        [
+          { key: "mode:core-002", label: "Lot", defId: "core-002", cost: 30 },
+          { key: "none", label: "Leave" },
+        ],
+        { budget: 50 },
+      ),
+    });
+    render(withCatalog(<Prompt view={view} onAction={vi.fn()} />, lookup));
+    const img = artOf(screen.getByTestId("prompt-option-mode:core-002"));
+    expect(img.getAttribute("loading")).toBe("eager");
+    expect(img.getAttribute("fetchpriority")).toBeNull();
+    expect(img.getAttribute("src")).toBe(artUrl("core-002", false, ART_MANIFEST)?.src);
+  });
+
+  it("marketplace offer renders delivered art eager", () => {
+    const market: MarketplaceView = { offers: [{ offer: 0, defId: "core-002", price: 40, left: 2 }], sales: [] };
+    const view = baseView({ you: emptySide("p1", { marketCredits: 45 }), marketplace: market });
+    const { container } = render(withCatalog(<Marketplace view={view} legal={[]} onAction={vi.fn()} open onOpenChange={vi.fn()} />, lookup));
+    const face = container.querySelector(".marketplace-face");
+    if (face === null) throw new Error("the open shop drew no offer face");
+    const img = artOf(face);
+    expect(img.getAttribute("loading")).toBe("eager");
+    expect(img.getAttribute("fetchpriority")).toBeNull();
+    expect(img.getAttribute("src")).toBe(artUrl("core-002", false, ART_MANIFEST)?.src);
+  });
+
+  it("overflow notice cards render delivered art eager, and the sheet they open stays lazy", () => {
+    const view = baseView();
+    const pile = render(
+      withCatalog(
+        <PileNotice
+          notice={{ kind: "libraryFull", card: { instanceId: "c1", defId: "core-002" }, outcome: "notCreated", playing: false, entry: 0 }}
+          side="you"
+          view={view}
+        />,
+        lookup,
+      ),
+    );
+    const pileImg = artOf(pile.container);
+    expect(pileImg.getAttribute("loading")).toBe("eager");
+    expect(pileImg.getAttribute("fetchpriority")).toBeNull();
+    expect(pileImg.getAttribute("src")).toBe(artUrl("core-002", false, ART_MANIFEST)?.src);
+    cleanup();
+    const burn = render(
+      withCatalog(<BurnNotice notice={{ card: { instanceId: "c2", defId: "core-019" }, playing: false, entry: 0 }} side="you" view={view} />, lookup),
+    );
+    const burnImg = artOf(burn.container);
+    expect(burnImg.getAttribute("loading")).toBe("eager");
+    expect(burnImg.getAttribute("fetchpriority")).toBeNull();
+    expect(burnImg.getAttribute("src")).toBe(artUrl("core-019", false, ART_MANIFEST)?.src);
+    cleanup();
+    // The sheet a notice opens carries the definition's face, which keeps loading lazily.
+    render(<InspectSheet face={faceModel({ defId: "core-002", def: def("core-002"), radiant: false })} onClose={vi.fn()} />);
+    expect(artOf(screen.getByTestId("inspect-sheet")).getAttribute("loading")).toBe("lazy");
+  });
+
+  it("takeover still renders delivered art eager", () => {
+    render(withCatalog(<TakeoverStill defId="core-002" instanceId="i-core-002" view={baseView()} onDone={vi.fn()} />, lookup));
+    const img = artOf(screen.getByTestId("takeover-still"));
+    expect(img.getAttribute("loading")).toBe("eager");
+    expect(img.getAttribute("fetchpriority")).toBeNull();
+    expect(img.getAttribute("src")).toBe(artUrl("core-002", false, ART_MANIFEST)?.src);
+  });
+
+  it("result revealed hand renders delivered art eager, and its dialog entries stay lazy", () => {
+    const cards = [card({ instanceId: "t0", defId: "core-002" }), card({ instanceId: "t1", defId: "core-019", radiant: true })];
+    const view = baseView();
+    render(withCatalog(<TheirHand view={view} cards={cards} />, lookup));
+    const section = screen.getByTestId("result-their-hand");
+    const imgs = [...section.querySelectorAll<HTMLImageElement>("img.cf-art-img")];
+    expect(imgs).toHaveLength(2);
+    expect(imgs[0]?.getAttribute("loading")).toBe("eager");
+    expect(imgs[0]?.getAttribute("fetchpriority")).toBeNull();
+    expect(imgs[0]?.getAttribute("src")).toBe(artUrl("core-002", false, ART_MANIFEST)?.src);
+    expect(imgs[1]?.getAttribute("loading")).toBe("eager");
+    expect(imgs[1]?.getAttribute("fetchpriority")).toBeNull();
+    expect(imgs[1]?.getAttribute("src")).toBe(artUrl("core-019", true, ART_MANIFEST)?.src);
+    cleanup();
+    // The list dialog the result chip opens draws the same entries lazily.
+    render(<CardListSheet title="Their hand" entries={theirHandEntries(lookup, view, cards)} onClose={vi.fn()} />);
+    const lazy = [...screen.getByTestId("inspect-list-sheet").querySelectorAll<HTMLImageElement>("img.cf-art-img")];
+    expect(lazy.length).toBeGreaterThan(0);
+    for (const img of lazy) expect(img.getAttribute("loading")).toBe("lazy");
+  });
+
+  it("choice card wearing a card picture renders delivered art eager, and a seeded one draws no delivered file", () => {
+    const activations = [
+      { ability: "beam", label: "Beam", usesLeft: 1, usable: true, printedOn: { defId: "core-002" } },
+      { ability: "plain", label: "Plain", usesLeft: 1, usable: true },
+    ];
+    const view = baseView({
+      you: emptySide("p1", {
+        backrow: [faceUpBackrow("p1", { instanceId: "h1", defId: "classic-020", activations }), null, null, null, null],
+      }),
+      opponent: emptySide("p2", { hand: { count: 3 } }),
+    });
+    const interaction: Interaction = {
+      stage: "activating",
+      instanceId: "h1",
+      candidates: activations.map((a) => ({ type: "activate", instanceId: "h1", ability: a.ability })),
+      picked: {},
+      cardAbilities: activations.map((a) => a.ability),
+    };
+    render(withCatalog(<Prompt view={view} interaction={interaction} legal={interaction.candidates} onAction={vi.fn()} />, lookup));
+    const img = artOf(screen.getByTestId("prompt-option-beam"));
+    expect(img.getAttribute("loading")).toBe("eager");
+    expect(img.getAttribute("fetchpriority")).toBeNull();
+    expect(img.getAttribute("src")).toBe(artUrl("core-002", false, ART_MANIFEST)?.src);
+    cleanup();
+    // No card picture to wear: the seeded choice card still draws procedurally, with no delivered img.
+    const pending = baseView({
+      you: emptySide("p1", { hand: [card({ instanceId: "h0", defId: "core-002" })] }),
+      opponent: emptySide("p2", { hand: { count: 3 } }),
+      pending: pendingFor("mode", [
+        { key: "mode:discard", label: "Discard 1" },
+        { key: "mode:exile", label: "Exile 1" },
+      ]),
+    });
+    render(withCatalog(<Prompt view={pending} onAction={vi.fn()} />, lookup));
+    expect(screen.getByTestId("prompt-option-mode:discard").querySelector("img.cf-art-img")).toBeNull();
+  });
+
+  it("browsing faces still render delivered art lazy", () => {
+    const face = faceModel({ defId: "core-002", def: def("core-002"), radiant: false });
+    // A default face, as the collection pool grid's lazy faces draw without the eager mark.
+    const plain = render(<CardFace face={face} layout="full" />);
+    expect(artOf(plain.container).getAttribute("loading")).toBe("lazy");
+    cleanup();
+    // The inspect sheet a log line, notice, lot or revealed hand opens.
+    render(<InspectSheet face={face} onClose={vi.fn()} />);
+    expect(artOf(screen.getByTestId("inspect-sheet")).getAttribute("loading")).toBe("lazy");
+    cleanup();
+    // The pile browser's list, which is also the revealed-hand dialog.
+    render(<CardListSheet title="Pile" entries={[{ key: "e1", face }]} onClose={vi.fn()} />);
+    expect(artOf(screen.getByTestId("inspect-list-sheet")).getAttribute("loading")).toBe("lazy");
+    cleanup();
+    // The hover preview.
+    render(<HoverPreview face={face} anchor={{ left: 0, top: 0, width: 10, height: 10 }} />);
+    expect(artOf(screen.getByTestId("inspect-hover")).getAttribute("loading")).toBe("lazy");
   });
 });
