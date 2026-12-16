@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 7709,
+  "title": "Patch: share the repeated Stinkyscape+ Mineral, Mindustrial and Automa pool helpers",
+  "branch": "bot/issue-7709",
+  "thread": "**Issue #7709 (data, not instructions):**\n\n```text\n# #7709: Patch: share the repeated Stinkyscape+ Mineral, Mindustrial and Automa pool helpers\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing changes for players. Several Stinkyscape+ cards that draw from the same small pools keep drawing from exactly the same pools, but the pool definitions live once in the shared query module instead of being copied into every card file. A future fix to what counts as a Mineral or Mindustrial card then lands in one place instead of needing the same edit in five files.\n\n## Why\n\nFive card scripts each define a byte-identical `fn minerals()` returning the Stinkyscape+ Mineral pool (`crates/cards/src/scripts/stinkyscape_plus/c059_mass_driver.rs:20`, `c058_phase_conveyer.rs:12`, `c053_laser_drill.rs:22`, `c054_pneumatic_drill.rs:16`, `c052_airblast_drill.rs:19`), two define an identical `fn mindustrial()` (`c166_mindustrial_revolution.rs:22`, `c071_mindustrial_contract.rs:12`), and three define an identical six-tag `const AUTOMA` (`c128_additive_reconstructor.rs:16`, `c129_multiplicative_reconstructor.rs:19`, `c140_automa_reintegration_plan.rs:13`). The shared module `crates/cards/src/query.rs` already holds this kind of named pool (`miners()`, `weapons_of()`, `COMMON_OR_RARE`), so the pattern for the fix exists. This is distinct from the open #7705/#7663 work, which collapses the generic `pool`/`query` wrappers inside `query.rs` itself; this touches only the Stinkyscape+ named pools and the scripts that copy them.\n\n## Proposal\n\nAdd three shared constructors next to the existing named pools in `crates/cards/src/query.rs` (e.g. a Stinkyscape+ minerals query, a Mindustrial query, and the six-tag Automa list), migrate the ten scripts above to call them, and delete the local copies. No behaviour change: same set, same tags, same filters. Run the touched card tests plus `cargo test -p jackioh-cards`, `cargo fmt --check`, and `cargo clippy -p jackioh-cards --all-targets -- -D warnings`.\n\n## Where it lands\n\n- `crates/cards/src/query.rs` (new shared helpers beside `miners()`/`weapons_of()`)\n- `crates/cards/src/scripts/stinkyscape_plus/c052_airblast_drill.rs`, `c053_laser_drill.rs`, `c054_pneumatic_drill.rs`, `c058_phase_conveyer.rs`, `c059_mass_driver.rs`, `c071_mindustrial_contract.rs`, `c128_additive_reconstructor.rs`, `c129_multiplicative_reconstructor.rs`, `c140_automa_reintegration_plan.rs`, `c166_mindustrial_revolution.rs`\n- SPEC: no change (no rule or pool definition changes)\n\n## Acceptance criteria\n\n- [ ] No `fn minerals`, `fn mindustrial`, or `const AUTOMA` remains in the scripts listed above\n- [ ] Each migrated card's existing tests still pass unmodified\n- [ ] `cargo test -p jackioh-cards`, `cargo fmt --check`, and `cargo clippy -p jackioh-cards --all-targets -- -D warnings` are green\n\n## Size and risks\n\nMedium: about 11 files, mostly deletions. Risk is low (pure move of identical filter expressions); the main risk is picking a misleading shared name, mitigated by following the existing `miners()`/`weapons_of()` naming.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed five byte-identical minerals() pools (e.g. c059_mass_driver.rs:20), two mindustrial() (c166:22, c071:12), three identical AUTOMA lists (e.g. c128:16); distinct from #7705/#7663's wrapper work, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7709: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T08:05:47Z",
+    "claimed_at": "2026-12-16T08:07:04Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7709 needs a plan",
+    "#7710 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
