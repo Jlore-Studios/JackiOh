@@ -48577,7 +48577,7 @@
       "taken_asks": []
     },
     "7585": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-15T22:20:43Z",
@@ -48613,10 +48613,9 @@
         "reason": "planned on opus",
         "trail": "ome/runner/work/_temp/work/item-7585/crates/ai/src/decide.rs\", \"offset\": 600, \"limit\": 180}\n- Bash: {\"command\": \"grep -n \\\"fn note_sim_panic\\\\|fn note_sim_error\\\\|fn sim_panics\\\\|fn first_sim_panic\\\\|fn create_sub_counter\\\\|fn create_beam_counter\\\\|fn create_node_counter\\\\|trait NodeCounter\\\" -A 25\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7585/crates/ai/src/decide.rs\", \"offset\": 1160, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7585/crates/ai/src/decide.rs\", \"offset\": 1390, \"limit\": 110}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7585/crates/ai/src/decide.rs\", \"offset\": 1720, \"limit\": 41}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7585/crates/ai/src/duos.rs\", \"offset\": 1, \"limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7585/crates/ai/src/duos.rs\", \"offset\": 180, \"limit\": 420}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7585/crates/ai/src/duos.rs\", \"offset\": 80, \"limit\": 100}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7585/crates/ai/src/duos.rs\", \"offset\": 600, \"limit\": 90}\n- Bash: {\"command\": \"grep -n \\\"pass_panic\\\\|first_pass_panic\\\\|passes_checked\\\\|caught_passes\\\\|rank_now\\\\|best_step\\\\|pass_score\\\\|own_use_gain\\\\|mate_baseline\\\\|fn pass_gain\\\" crates/ai/src/*.rs crates/ai/\u2026\n- Bash: {\"command\": \"grep -rln \\\"r1127000\\\\|R1127000\\\" crates/ai/tests crates/ai/src | head; echo ---; grep -rn \\\"fn r1127000\\\\|fn r1723000\\\\|fn r2827000\\\\|fn r4932000\\\" crates/ai | head -20; echo ---; ls cr\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7585/crates/ai/tests/ai/duos.rs\", \"offset\": 1000, \"limit\": 130}\n- Bash: {\"command\": \"sed -n '120,160p' crates/ai/tests/ai/support.rs; echo ----; grep -n \\\"fn \\\\|TRIAL\\\\|PANIC\\\\|register_scripts\\\" crates/ai/tests/ai/sim_panics.rs | head -60\", \"description\": \"Read panickin\u2026\n- said: I've settled the shape of the Duos change. Next I'm checking the spec and ruling text for wording the new behaviour contradicts: a pass panic that still names passes, in cost order.\n- Bash: {\"command\": \"cat spec/rulings/R1127000.md | head -40; echo ----; grep -rn \\\"pass count\\\\|passes none\\\\|names none\\\\|named none\\\\|pass_panic\\\\|passPanic\\\" spec/*.md spec/rulings/R1429*.md 2>/dev/null \u2026\n- Bash: {\"command\": \"grep -n \\\"^#\\\" spec/README.md | head -40; echo ----; grep -n \\\"panic\\\" spec/09-ai.md 2>/dev/null | head -20 || ls spec | head -40\", \"description\": \"Spec README headings and \\u00a79 panic\u2026\n- Bash: {\"command\": \"ls spec | head -50; sed -n '7,30p;75,110p' spec/README.md\", \"description\": \"List spec files and read README map and ruling sections\"}\n- Bash: {\"command\": \"ls spec/09-architecture/ | grep \\\"9.9\\\"; grep -n -o \\\".\\\\{200\\\\}panic.\\\\{250\\\\}\\\" spec/09-architecture/9.9-*.md | head -8; echo ----; grep -n \\\"R4595001\\\" -o spec/09-architecture/9.9-*.m\u2026\n- Bash: {\"command\": \"grep -n \\\"R4595001\\\\|R1127000\\\" crates/tools/ruling-notes-unrewritten.txt; wc -c spec/rulings/R4595001.md spec/rulings/R1127000.md; grep -n \\\"fn register_scripts\\\" -A 12 crates/engine/sr\u2026\n- Bash: {\"command\": \"grep -n -i \\\"comments check\\\" -A 6 crates/tools/README.md | head -30; sed -n '1225,1260p' crates/ai/src/duos.rs; sed -n '870,885p' crates/ai/src/duos.rs\", \"description\": \"Read comments-c\u2026\n- said: Trap to check: `comments check` is a comment-density ratchet that compares exactly. New doc lines in `duos.rs`/`decide.rs` could fail it, so I'm looking at the ceilings.\n- Bash: {\"command\": \"grep -n \\\"crates/ai/src/duos.rs\\\\|crates/ai/src/decide.rs\\\\|\\\\\\\"crates/ai\\\\\\\"\\\" crates/tools/comment-density.json | head; head -c 600 crates/tools/comment-density.json; echo; grep -n \\\"^\u2026\n- Bash: {\"command\": \"cargo run --release -q -p jackioh-tools -- comments report --paths 'crates/ai/**' 2>&1 | tail -5\", \"description\": \"Measure the AI crate's current comment density\", \"timeout\": 600000}\n- Bash: {\"command\": \"sed -n '60,120p' crates/ai/tests/ai/duos_gate.rs; grep -n \\\"#\\\\[ignore\\\\|#\\\\[test\\\\]\\\" crates/ai/tests/ai/duos_gate.rs | head -30\", \"description\": \"Check Duos gate tests and their ignore\u2026\n- Bash: {\"command\": \"ls crates/ai/tests/; grep -n \\\"testkit\\\\|\\\\[\\\\[test\\\\]\\\\]\\\\|name =\\\" crates/ai/Cargo.toml | head; grep -n \\\"^use\\\\|^ \\\\|^};\\\" crates/ai/tests/ai/duos.rs | sed -n '1,40p'\", \"description\":\u2026\n- Bash: {\"command\": \"grep -n \\\"pub fn register_cards\\\" -A 8 crates/ai/tests/ai/support.rs; grep -n \\\"^const STAB\\\\|^const BIG\\\\|fn round_one\\\" -A 3 crates/ai/tests/ai/duos.rs | head -20; sed -n '20,48p' crat\u2026\n- Bash: {\"command\": \"grep -n \\\"fn board\\\\b\\\\|fn board(\\\" -A 25 crates/ai/src/decide.rs | head -40\", \"description\": \"Read the decide.rs test board fixture\"}\n- Bash: {\"command\": \"grep -n \\\"mutants\\\" .github/workflows/ci.yml | head -5; ls spec/rulings | grep -c \\\"^R1429\\\"; grep -rn \\\"first_pass_panic\\\\b\\\" crates/ai/src/duos.rs | sed -n '1,3p'; grep -n \\\"fn caught_\u2026\n- Bash: {\"command\": \"grep -n \\\"pub fn hand_card_value\\\" -A 30 crates/ai/src/evaluate.rs | grep -n \\\"script\\\\|hook\\\\|effective_cost\\\\|query\\\\|reduce\\\" | head\", \"description\": \"Check whether hand_card_value ru\u2026\n- said: Remaining check: whether an AI-only \"Patch:\" change needs a patch-notes fragment for the `patches`/classify checks. After that I'll write the plan.\n- Bash: {\"command\": \"grep -n -i \\\"fragment\\\" docs/issues-and-patches.md | head -12\", \"description\": \"Check when a patch fragment is required\"}\n- Bash: {\"command\": \"sed -n '120,132p;176,184p' docs/issues-and-patches.md\", \"description\": \"Read patch kind and fragment rules\"}\n- said: I have what I need, so I'm writing the plan to `.bot-plan.md`.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7585/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The count only, never the pick (\\u00a79.9, R4595001, R1127000).** Every catch keeps its current be\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2, The AI: it threads panic recording through the AI's search fallback (best_single_step in crates/ai/src/decide.rs) and its Duos pass ranking (best_step and rank_now in crates/ai/src/duos.rs)\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-15T22:05:41Z",
       "owner_why": "handed off from `muse-3`: its owner `muse-3` has no strong seat, which it needs",
@@ -48629,9 +48628,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-15T21:48:53Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49659132145",
+      "run_id": "pending:ead44901-1797379235",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T22:05:41Z",
+      "started_at": "2026-12-16T00:01:01Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -49860,9 +49859,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T00:00:22Z",
+    "at": "2026-12-16T00:01:01Z",
     "url": "",
-    "what": "revise #7604 on claude-3"
+    "what": "build #7585 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-15T23:50:33Z",
