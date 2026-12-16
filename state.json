@@ -77765,12 +77765,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7641": {
-        "at": "2026-12-16T02:31:25Z",
-        "why": "Confirmed both unbounded caches on main (i18n.ts:80,166-169 cleared only on locale change; clientErrors.ts:31,96-97 cleared only by test reset), and the bounded eviction is behavior-preserving, keeping the two new tests focused."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-15T02:53:55Z",
       "2026-12-15T02:53:55Z",
@@ -77850,7 +77845,8 @@
       "2026-12-16T01:28:02Z",
       "2026-12-16T01:43:51Z",
       "2026-12-16T02:05:08Z",
-      "2026-12-16T02:30:44Z"
+      "2026-12-16T02:30:44Z",
+      "2026-12-16T02:31:26Z"
     ],
     "decided": [
       {
