@@ -1121,6 +1121,13 @@ pub enum GameEvent {
     Traded {
         player: PlayerId,
     },
+    /// R7760020: `player` Disenchanted the card from hand into their graveyard. Public: the graveyard shows
+    /// it. No discard, play or cast (R7760021).
+    Disenchanted {
+        player: PlayerId,
+        instance_id: String,
+        def_id: String,
+    },
     // Stinkyscape's Credits and Marketplace: a Resource is a hand card (R2250000), so its events are a
     // hand's.
     /// R1840005: `player`'s Credits are now `value`. Public.
@@ -1424,6 +1431,7 @@ string_union! {
         Awakened = "awakened",
         Evolved = "evolved",
         Traded = "traded",
+        Disenchanted = "disenchanted",
         MarketCreditsChanged = "marketCreditsChanged",
         MarketBought = "marketBought",
         MarketSold = "marketSold",
@@ -1757,6 +1765,7 @@ impl GameEvent {
             GameEvent::Awakened { .. } => GameEventType::Awakened,
             GameEvent::Evolved { .. } => GameEventType::Evolved,
             GameEvent::Traded { .. } => GameEventType::Traded,
+            GameEvent::Disenchanted { .. } => GameEventType::Disenchanted,
             GameEvent::MarketCreditsChanged { .. } => GameEventType::MarketCreditsChanged,
             GameEvent::MarketBought { .. } => GameEventType::MarketBought,
             GameEvent::MarketSold { .. } => GameEventType::MarketSold,

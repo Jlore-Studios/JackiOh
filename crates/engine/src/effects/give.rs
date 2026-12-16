@@ -46,6 +46,18 @@ fn take_with(ctx: &mut EffectContext<'_>, card: &CardInstance, taker: PlayerId, 
     }
 }
 
+/// R7760011: `card` (in a deck or graveyard) to `taker`'s hand as theirs, Radiant when `radiant`, for
+/// `disciple::add_wherever`.
+pub fn take_wherever(card: CardInstance, taker: PlayerId, radiant: bool) -> Effect {
+    Effect::new("takeWherever", move |ctx| {
+        let riders = TakenRiders {
+            radiant: radiant.then_some(true),
+            ..TakenRiders::default()
+        };
+        take_with(ctx, &card, taker, &riders);
+    })
+}
+
 /// Picked instance ids (`ctx.targets`), in offered order.
 fn chosen_ids(ctx: &EffectContext<'_>) -> Vec<String> {
     ctx.targets
