@@ -1,6 +1,5 @@
 //! SPEC §8.16 VG #215.3 The Third Winter (R7767007, R1174000, R7781001).
-//! E11's `freeze_hero` on its caster: the rest of this turn and their next are passed (R7767007). The Radiant
-//! face then freezes every enemy Unit, the permanents a Freeze reaches (R7781001).
+//! E11's `freeze_hero`; the Radiant face adds a `freeze_all` of the enemy.
 
 use jackioh_engine::prelude::*;
 

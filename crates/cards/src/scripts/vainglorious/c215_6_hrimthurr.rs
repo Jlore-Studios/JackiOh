@@ -1,14 +1,10 @@
-//! SPEC §8.16 VG #215.6 Hrimthurr (R7781000, R7781001, R7781003, R1174000).
-//! "Can't be Frozen" is `cantBeFrozen` (R7781000). Its Armor is a conditional Armor {armor} for each Frozen
-//! Unit on the board, both sides, read in the layers (§10.4). At its controller's end of turn a Freeze lands
-//! on one Unit drawn from those a Freeze would reach (either side; the Radiant face's the enemy's), none
-//! Frozen already or unable to be (R7781003): with none, nothing (R129).
+//! SPEC §8.16 VG #215.6 Hrimthurr (R7781000, R7781001, R7781003, R1174000, R129).
+//! `cantBeFrozen`; its Armor is `conditional_keywords`, a pure read of the Frozen Units.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-215-6";
 
-/// R7781003: the Units a Freeze would change, on `sides`.
 fn freezable_units<'a>(state: &'a GameState, sides: &[PlayerId]) -> Vec<&'a CardInstance> {
     sides
         .iter()
@@ -17,7 +13,6 @@ fn freezable_units<'a>(state: &'a GameState, sides: &[PlayerId]) -> Vec<&'a Card
         .collect()
 }
 
-/// R7781001: every Frozen Unit on the board; a PURE READ (no `unit_view`, §10.4).
 fn frozen_count(state: &GameState) -> i32 {
     [PlayerId::P1, PlayerId::P2]
         .iter()

@@ -1,9 +1,5 @@
 //! SPEC §8.16 VG #215.7 Fimbulwinter (R384, R64, R129, R7767008, R7781014).
-//! Two Activates, each once a turn (R384). The first summons VG #59 Frostburn into its controller's backrow
-//! and {giants} VG #215.6 Hrimthurrs into their unit row, each into R64's zone, none with no zone (R129); the
-//! Radiant face's Frostburn is Radiant. The second transforms {cards} cards drawn at random from the
-//! opponent's hand into VG #215.5 Permafrost, then casts VG #215.4 Coldsnap for the opponent, theirs with its
-//! choices (E10, R7767008), Radiant on the Radiant face (R7781014).
+//! The second Activate's Coldsnap is `cast_new` with `CastHow.caster` the enemy.
 
 use jackioh_engine::prelude::*;
 
@@ -44,7 +40,6 @@ fn summon_winter(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     effects
 }
 
-/// R7781014: the cards drawn first, then the Coldsnap cast for the opponent.
 fn long_winter(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     let hand: Vec<String> = ctx.state.players[opponent_of(ctx.controller)]
         .hand

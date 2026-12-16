@@ -14300,7 +14300,7 @@ vainglorious-096-2: # Heir of the Last Light
   zh:
     name: "末光继承者"
     base: "不可摧毁，不可变\n无法被放逐。\n最后的英雄的门徒：将最后的英雄置入你的手牌并放逐你的牌库。如果最后的英雄已经是强力，改为获得“你免疫疲劳伤害。”"
-    radiant: "不可摧毁，不可变\n无法被放逐。\n最后的英雄的门徒：将一张光辉最后的英雄置入你的手牌并放逐你的牌库。如果最后的英雄已经是强力，改为获得“你免疫疲劳伤害，并且你的英雄拥有护甲5。”"
+    radiant: "不可摧毁，不可变\n无法被放逐。\n最后的英雄的门徒：将一张光辉最后的英雄置入你的手牌并放逐你的牌库。如果最后的英雄已经是强力，改为获得“你免疫疲劳伤害，并且你的英雄拥有护甲{armor}。”"
 vainglorious-097: # Deathstalker Dario
   flavour: He hunts for sport, and the sport is mostly squeaking.
   voice:
@@ -15479,8 +15479,8 @@ vainglorious-215-5: # Permafrost
     cast: Locked in permafrost.
   zh:
     name: "永冻"
-    base: "在你手牌中时，回合结束时：此牌的法力值消耗减少({step})点。\n永久冻结一个永久牌。"
-    radiant: "在你手牌中时，回合结束时：此牌的法力值消耗减少({step})点。\n永久冻结一个永久牌。"
+    base: "回合结束时：此牌的法力值消耗减少({step})点。\n永久冻结一个永久牌。"
+    radiant: "回合结束时：此牌的法力值消耗减少({step})点。\n永久冻结一个永久牌。"
 vainglorious-215-6: # Hrimthurr
   flavour: A giant of rime who grows sturdier as the world goes still.
   voice:
@@ -15489,8 +15489,8 @@ vainglorious-215-6: # Hrimthurr
     death: Thawing at last.
   zh:
     name: "霜巨人"
-    base: "无法被冻结。\n光环：每有一个被冻结的永久牌，拥有护甲+2。\n回合结束时：冻结一个随机永久牌。"
-    radiant: "无法被冻结。\n光环：每有一个被冻结的永久牌，拥有护甲+4。\n回合结束时：冻结一个随机敌方永久牌。"
+    base: "无法被冻结。\n光环：每有一个被冻结的永久牌，拥有护甲+{armor}。\n回合结束时：冻结一个随机永久牌。"
+    radiant: "无法被冻结。\n光环：每有一个被冻结的永久牌，拥有护甲+{armor}。\n回合结束时：冻结一个随机敌方永久牌。"
 vainglorious-215-7: # Fimbulwinter
   flavour: The last winter. No spring has been scheduled after it.
   voice:

@@ -1,7 +1,5 @@
-//! SPEC §8.16 VG #215.5 Permafrost (R7781002, R1848000, R1174000).
-//! A hand trigger on its holder's `turnEnded` adds minus {step} to its `costMod` for good (as Float's
-//! discount, R1563000); its play is S #2 Absolute Zero's `freeze` with `forever` on a chosen Unit, the one
-//! permanent a Freeze reaches (R1174000, R7781001).
+//! SPEC §8.16 VG #215.5 Permafrost (R7781002, R1848000, R1174000, R7781001).
+//! A hand `turnEnded` trigger lowers its `costMod`; its play is `freeze` with `forever` on a chosen Unit.
 
 use jackioh_engine::prelude::*;
 

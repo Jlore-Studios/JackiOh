@@ -1,10 +1,5 @@
 //! SPEC §8.16 VG #215 Frozen Through Time (R1854000, R1854001, R7781005).
-//! A staged quest (S #112's `stages`): each stage's one `byEffect` goal is met once a copy of that stage's
-//! Winter its controller played or cast has resolved ("survived": a `cardResolved` of theirs, R70), any copy
-//! from anywhere (R7781005); so The First Winter's hand transform is done before the next Winter arrives.
-//! Its `questCompleted` adds the next Winter (Radiant on the Radiant face) and opens the next stage; the
-//! third Tributes it (`sacrifice`, past Indestructible) and summons VG #215.7 Fimbulwinter into the backrow
-//! zone it held (Radiant on the Radiant face).
+//! `stages`, each a `byEffect` goal met by its Winter's `cardResolved`, so The First Winter's transform lands first.
 
 use jackioh_engine::effects::{complete_this_quest, next_stage};
 use jackioh_engine::prelude::*;
@@ -16,7 +11,6 @@ const SECOND_WINTER: &str = "vainglorious-215-2";
 const THIRD_WINTER: &str = "vainglorious-215-3";
 const FIMBULWINTER: &str = "vainglorious-215-7";
 
-/// Each stage's goal id and the Winter whose play meets it, in stage order.
 const WINTERS: [(&str, &str); 3] = [
     ("first-winter", FIRST_WINTER),
     ("second-winter", SECOND_WINTER),
@@ -47,7 +41,6 @@ fn stages() -> Vec<QuestStage> {
     ]))
 }
 
-/// The Winter whose play meets the open goal, if a goal is open and unmet.
 fn awaited(me: &CardInstance) -> Option<&'static str> {
     let line = subsystems::quest_memory_of(me)?;
     WINTERS
@@ -56,7 +49,6 @@ fn awaited(me: &CardInstance) -> Option<&'static str> {
         .map(|(_, winter)| *winter)
 }
 
-/// R7781005: its controller's play or cast of the awaited Winter, resolved.
 fn survives(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let GameEvent::CardResolved { player, def_id, .. } = event else {
         return false;

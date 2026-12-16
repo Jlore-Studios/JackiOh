@@ -1,6 +1,5 @@
 //! SPEC §8.16 VG #215.1 The First Winter (R7781004).
-//! Each card in its caster's hand as it resolves is `transform`ed into VG #215.5 Permafrost, in hand order;
-//! the Radiant face's are Radiant. It has left the hand by then (§10.5), so it is never one of them.
+//! One `transform` per hand card.
 
 use jackioh_engine::prelude::*;
 

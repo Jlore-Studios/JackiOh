@@ -1,6 +1,5 @@
 //! SPEC §8.16 VG #215.4 Coldsnap (R7781001, R1174000, R385).
-//! A `freeze_all` of its caster's side, then Brittle {brittle} set on every card of their field (B3.3 rule 4,
-//! R385). Only a Unit takes a Freeze (R1174000), so "your permanents" freezes their Units (R7781001).
+//! `freeze_all` of its caster's side, then `give_brittle` over their field.
 
 use jackioh_engine::prelude::*;
 

@@ -145,6 +145,9 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("affectedBySpellDamage", OWN),
     // R5865400, R5865401: a Heroic face's Mighty terms, a play-time rule.
     ("mighty", KEYWORD),
+    // R7781000, R7781010: a card's own "Can't be Frozen" and "Can't be Exiled".
+    ("cantBeFrozen", OWN),
+    ("cantBeExiled", OWN),
 ];
 
 /// Cards whose script sets a standing hook while no line starts "Aura:".
@@ -192,7 +195,6 @@ const PRINTED_UNSCRIPTED: &[(&str, &str)] = &[
     ("vainglorious-185", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-195", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-196", "R7758000: a STUB (#7758) until its slice builds its aura"),
-    ("vainglorious-199", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-200", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-201", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-202", "R7758000: a STUB (#7758) until its slice builds its aura"),
