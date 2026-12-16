@@ -195,6 +195,10 @@ pub fn open_card_pack(args: OpenCardPackArgs) -> Effect {
             args.pity_bump.unwrap_or(0).max(0),
         );
         for def_id in cards {
+            // §2.5, R216: a card the pack cast may end the game; nothing lands after.
+            if ctx.sink.state.result.is_some() {
+                return;
+            }
             land_pack_card(ctx, player, &def_id);
         }
     })

@@ -9,7 +9,8 @@ pub const ID: &str = "vainglorious-099";
 fn face(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            let group = ctx.self_.as_ref().map_or_else(|| ID.to_string(), |me| me.id.clone());
+            // No instance id, which a hidden card may come to hold (§9.1): the next id's number, unique per cast.
+            let group = format!("{ID}@{}", ctx.state.next_id);
             vec![add_random_from_catalog(json_as(json!({
                 "query": { "tags": ["Item"] },
                 "count": param(&*ctx, "items"),
