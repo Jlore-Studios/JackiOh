@@ -1,10 +1,4 @@
 // @vitest-environment node
-// #7796: the dashboard Worker's upstream timeout matches the site Worker's alert
-// timeout (`ALERT_TIMEOUT_MS` in crates/server/src/config.rs), so a slow answer
-// and a refusal fail the same way. `headers.ts` owns the value; this test reads
-// the server constant as text (cf. `apps/edge/src/config.test.ts` R6005000) and
-// fails when one side is edited without the other.
-
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
