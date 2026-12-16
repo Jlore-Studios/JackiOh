@@ -57427,12 +57427,9 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7805,
-          7599
+          7805
         ],
-        "building": [
-          7599
-        ],
+        "building": [],
         "ends": "2026-12-16T16:17:18Z",
         "paths": [
           "crates/ai/README.md"
