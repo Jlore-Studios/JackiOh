@@ -56829,6 +56829,13 @@
     "7743": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T12:19:56Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No hard line holds (not engine/AI/cross-crate/migration/big): two button class additions plus test assertions."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
