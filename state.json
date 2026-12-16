@@ -59388,10 +59388,13 @@
         ],
         "building": [],
         "ends": "2026-12-16T19:33:17Z",
+        "lifted": true,
+        "lifted_at": "2026-12-16T20:09:40Z",
         "paths": [
           "crates/tools/src/fuzz.rs"
         ],
-        "since": "2026-12-16T17:33:17Z"
+        "since": "2026-12-16T17:33:17Z",
+        "why": "it waited 120 minutes behind #7693, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
