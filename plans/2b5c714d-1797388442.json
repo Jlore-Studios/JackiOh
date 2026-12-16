@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 7641,
+  "title": "Patch: cap the client's unbounded translation-match and error-dedup caches",
+  "branch": "bot/issue-7641",
+  "thread": "**Issue #7641 (data, not instructions):**\n\n```text\n# #7641: Patch: cap the client's unbounded translation-match and error-dedup caches\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTwo small lookup tables the web client keeps for the whole life of a page grow with everything a player sees and never shrink. Over a long session (many games, long logs, many distinct errors) they hold on to every unique sentence and every unique error signature until the tab closes or the language changes. After this patch they keep only the most recent few hundred entries and drop the oldest, which changes nothing a player can see: a dropped entry is just recomputed or re-reported next time.\n\n## Why\n\n- `apps/web/src/i18n/i18n.ts:80,84,166-169`: `t()` memoizes every English sentence it pattern-matches in `state.seen` (a `Map` created in `stateFor` and written on every miss). It is cleared only when the locale changes. Every game-log line, server message, and engine sentence with card names or numbers adds one entry for as long as the page lives.\n- `apps/web/src/net/clientErrors.ts:30-31,93-98`: `reportClientError` dedupes repeat reports in a module-level `seen` set. The per-screen `sent` budget resets on navigation, but `seen` only ever grows (it is cleared solely by the test reset at line 133-134), so a long session visiting many screens accumulates one signature per distinct error, bounded only by three sends per screen, never by total size.\n- Neither cache has a reader that needs the full history: the translation cache is a pure memo (a miss recomputes the identical string) and the error dedup only needs recent signatures to suppress a render-loop flood (the per-screen budget of 3 in `CLIENT_ERROR_REPORTS_PER_PAGE` already does the real flood control).\n- No open issue or pull request covers either cache (checked the full list in the survey prompt: the closest client-error work, #7573, only restarts the per-screen budget).\n\n## Proposal\n\n- Add a small bound (e.g. 500 translation entries, 200 error signatures) with oldest-first eviction to both caches, in one patch since the fix shape is identical.\n- Keep the existing behavior otherwise: translation hits still return the memoized string, error repeats within a screen are still sent at most once, and the per-screen budget is untouched.\n- Add one unit test per cache: translating (or reporting) more than the bound keeps the tables at the bound, still returns correct translations, and still suppresses an immediate repeat.\n\n## Where it lands\n\n- `apps/web/src/i18n/i18n.ts` (the `seen` map in `stateFor`/`t()`)\n- `apps/web/src/net/clientErrors.ts` (the `seen` set in `reportClientError`)\n- Their unit tests: `apps/web/src/i18n/i18n.test.ts`, `apps/web/src/net/clientErrors.test.ts`\n- SPEC: none (presentation-only client memory management; CLAUDE.md rule 7, no spec section touched)\n\n## Acceptance criteria\n\n- [ ] `t()` returns the same strings as before for repeated and pattern-matched sentences after the cache fills and evicts.\n- [ ] `reportClientError` still sends a first occurrence and still suppresses an immediate identical repeat once the error cache has evicted.\n- [ ] Both caches stay at or under their bounds no matter how many distinct inputs arrive (asserted by the new tests).\n- [ ] `pnpm --dir apps/web test` passes for the touched test files; `cargo jackioh spec check` is unaffected (no ruling cited).\n\n## Size and risks\n\nSmall: two small edits plus two focused unit tests, no API or wire changes. Risk is negligible: eviction only recomputes a memoized string or re-sends a previously seen error signature, both idempotent. The rejected alternative was clearing the caches on navigation, which would re-send already-reported errors and recompute hot translations for no benefit; capping keeps the hot entries and drops only the cold tail.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed both unbounded caches on main (i18n.ts:80,166-169 cleared only on locale change; clientErrors.ts:31,96-97 cleared only by test reset), and the bounded eviction is behavior-preserving, keeping the two new tests focused, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7641: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T02:31:31Z",
+    "claimed_at": "2026-12-16T02:34:28Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
