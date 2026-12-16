@@ -57256,6 +57256,13 @@
     "7792": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T13:46:09Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "The change sits in crates/tools (arena.rs tally) plus one doc line; it touches no engine rules (line 1), no AI decisions (line 2), no cross-crate contract (line 3), no migration (line 4), and about 3 files (line 5)."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
