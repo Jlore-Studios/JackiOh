@@ -1646,7 +1646,7 @@ fn is_shielded(state: &GameState, source: &CardInstance, unit: &CardInstance) ->
 /// §4.4 steps 1 to 4 on a unit, as `damage::project_hit` reads them (R4032000): a Divine Shield negates,
 /// Armor takes its part unless pierced (R346), then the unit's cap (R2179005), a conversion deals nothing
 /// (R3540003), the side's pool soaks (R3550004), and Indestructible takes nothing.
-/// `hit_on_unit` for the attacker's own strike, which meets near-attack Armor (R7772002).
+/// R7772002.
 fn strike_on_unit(state: &GameState, attacker: &CardInstance, unit: &CardInstance, amount: i32) -> i32 {
     let target = DamageTarget::Unit {
         instance: unit.clone(),

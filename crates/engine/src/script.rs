@@ -870,22 +870,16 @@ pub struct StaticFlags {
     /// this way (`market_auras::market_shape_for`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub market_shape: Option<crate::market_auras::MarketShape>,
-    // Vainglorious engine I (#7772, `damage_rules.rs`).
-    /// R7772000 (VG #194): the first hit that would take each of its controller's Units below half its max
-    /// Health is cut to leave it at half (§4.4 step 3), once a Unit; the controller gains this many Credits
-    /// each time (declared `credits`, R386; 0 for none).
+    /// R7772000: Credits per hold (declared `credits`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub holds_at_half: Option<i32>,
-    /// R7772001 (VG #185): while a Unit of its controller's other than it stands in its lane, its controller's
-    /// other Units are Immune to damage.
+    /// R7772001.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lane_ward: Option<bool>,
-    /// R7772002 (VG #162): this much more Armor against a Unit's attack from its lane or a lane beside it
-    /// (§4.4 step 2; declared `nearArmor`, R386).
+    /// R7772002 (declared `nearArmor`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub near_attack_armor: Option<i32>,
-    /// R7772005 (VG #196): each play of a listed type its controller makes is replaced at §10.5 step 3 by a new
-    /// card given keywords, resolving as that play (R449's path).
+    /// R7772005.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub replaces_plays: Option<crate::play_rules::PlayReplacement>,
 }

@@ -93,7 +93,7 @@ fn chain_flags(flags: Option<&DamageFlags>) -> DamageFlags {
 pub enum TrampleOnto {
     Adjacent,
     AdjacentAndHero,
-    /// R7772003 (VG #208): onto the Unit to the right, its own excess rolling on; never the hero.
+    /// R7772003.
     Right,
 }
 
@@ -249,8 +249,7 @@ pub fn hero_damage_cap(state: &GameState, player: PlayerId) -> Option<i32> {
     caps.into_iter().min()
 }
 
-/// R2179005: the smallest cap a Unit's own guards set (`HeroGuard.guards_self`, C+ #11), at §4.4 step 3, and
-/// (R7772000) its side's half-Health hold.
+/// R2179005: the smallest cap a Unit's own guards set (`HeroGuard.guards_self`, C+ #11), at §4.4 step 3; R7772000.
 pub fn unit_damage_cap(state: &GameState, unit: &CardInstance) -> Option<i32> {
     own_damage_cap(state, unit)
         .into_iter()
@@ -258,7 +257,7 @@ pub fn unit_damage_cap(state: &GameState, unit: &CardInstance) -> Option<i32> {
         .min()
 }
 
-/// `unit_damage_cap` but the hold, which `land` reads apart to know whether it cut the hit (R7772000).
+/// `unit_damage_cap` but the hold (R7772000).
 fn own_damage_cap(state: &GameState, unit: &CardInstance) -> Option<i32> {
     let script = crate::scripts::script_of(state, unit);
     let own = script.hero_guard.as_ref().and_then(|guard| {
@@ -699,7 +698,6 @@ fn land(
     let mut amount = amount_in;
     let mut absorbed = 0;
     let mut pierced = false;
-    // R7772000: the Unit a hold cut this hit on, spent as the pool is (R4022000).
     let mut held_at_half: Option<String> = None;
     match (target, &unit) {
         (DamageTarget::Hero { player }, _) => {
@@ -715,7 +713,7 @@ fn land(
             amount = hero_hit_amount(sink.state, *player, struck, pierce);
         }
         (DamageTarget::Unit { .. }, Some(live)) => {
-            // R7772002: and the Armor it has against a near attacker.
+            // R7772002.
             let armor = armor_of(&crate::layers::unit_view(sink.state, live).keywords)
                 + crate::damage_rules::near_attack_armor(
                     sink.state,
@@ -733,7 +731,7 @@ fn land(
             if let Some(cap) = own_damage_cap(sink.state, live) {
                 amount = amount.min(cap);
             }
-            // R7772000: then its side's half-Health hold, unless the hit converts (step 3a).
+            // R7772000, unless it converts.
             if !source.is_some_and(|source| crate::afflictions::converts_to(sink.state, source).is_some())
                 && let Some(hold) = crate::damage_rules::half_hold_cap(sink.state, live)
                 && amount > hold
@@ -788,7 +786,7 @@ fn land(
     // The zero rule (R63): a hit reduced to 0 stops before step 4 (§4.4). R1361: one Armor took whole is
     // `damageAbsorbed`, answered by nothing.
     if amount <= 0 {
-        // R4022000: a pool that took the hit whole has been hit; R7772000: and a hold that cut it to nothing.
+        // R4022000: a pool that took the hit whole has been hit; R7772000.
         spend_pool(sink, args, &soaked);
         if let Some(id) = &held_at_half {
             crate::damage_rules::spend_half_hold(sink, id);
@@ -834,7 +832,7 @@ fn land(
         None => {}
     }
 
-    // R4022000: past step 4a, its pool is spent; a moved hit soaks at its new target. R7772000: so is a hold.
+    // R4022000: past step 4a, its pool is spent; a moved hit soaks at its new target. R7772000.
     spend_pool(sink, args, &soaked);
     if let Some(id) = &held_at_half {
         crate::damage_rules::spend_half_hold(sink, id);
@@ -1165,8 +1163,7 @@ fn trample_onto_adjacent(
     }
 }
 
-/// R7772003 (VG #208): an excess onto the Unit to the right of `struck` (`damage_rules::unit_on_right`), a new
-/// instance unraised that keeps `TrampleOnto::Right`, so its own excess rolls on; with none there it is lost.
+/// R7772003: an excess onto the Unit to the right, unraised, rolling on.
 fn trample_right(
     sink: &mut DamageSink<'_>,
     args: &DamageArgs,
@@ -1312,7 +1309,7 @@ pub fn project_hit(
     project_hit_as(state, source, target, amount, pools, false)
 }
 
-/// `project_hit` for an attacker's own strike (R1750000), which meets near-attack Armor (R7772002).
+/// `project_hit` for an attacker's strike (R7772002).
 pub fn project_strike(
     state: &GameState,
     attacker: &CardInstance,
