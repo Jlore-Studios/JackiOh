@@ -81227,7 +81227,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7713": {
+        "at": "2026-12-16T08:34:58Z",
+        "why": "Confirmed AI_CRIT_LETHAL_RESEEDS=4 is Unscreened at crates/ai/src/config.rs:122-125 with no open screen covering it, so the improve-dev fork screen with its forkEdgeLow and decided floor is sound."
+      }
+    },
     "auto_approved": [
       "2026-12-15T08:21:48Z",
       "2026-12-15T08:21:48Z",
