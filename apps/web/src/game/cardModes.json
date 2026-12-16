@@ -627,5 +627,13 @@
         "Mimicked Bloodreaver"
       ]
     ]
+  },
+  "vainglorious-127": {
+    "base": [
+      [
+        "unit zones",
+        "backrow zones"
+      ]
+    ]
   }
 }
