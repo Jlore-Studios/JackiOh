@@ -50244,6 +50244,8 @@
       }
     },
     "7624": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-15T23:39:46Z",
@@ -50257,8 +50259,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: auras as sparse particles with pulses and occasional bursts, not a tint over everything\"} -->\n- ## What changed\n- Auras no longer wash the board. The layer paints no fill (`aura.css` lost its `::before` tint layer; `AuraLayer` sets no `--aura-tint`), and the edge rests at the new `AURA_EDGE_REST_OPACITY` hairline, flaring to the look's own only while a pulse fires (`data-aura-pulse`, written by the frame loop \u2026\n- ## How I tested\n- - `pnpm --dir apps/web exec vitest run --project web src/fx src/perf` \u2014 128 files, 1790 tests pass (includes new R7602000 spacing/area/unevenness/pulse/determinism tests, the all-67-looks no-fill test, and tile rest/pulse tests; R3342000 ripple/flicker/dim/lit/fade-out untouched and green).\n- - `src/game/Zone.test.tsx src/game/Game.test.tsx` \u2014 69 pass. `tsc`, `eslint` on all touched files, `cargo fmt --check` \u2014 clean.\n- - `cargo jackioh spec check` \u2014 `3380 rulings, 7932 proofs, 92488 citations: ok`.\n- - `cypress run --component` in real Chrome: `aura-layer.cy.tsx` 2/2, `tile-aura.cy.tsx` 4/4 (includes the new rest/pulse/no-loop assertions).\n- - Walkthrough in `/dev/fx`: Suppressive Aura board aura live at edge 0.08 with no tint var and lit mote pixels, pulse observed firing; Silly Silas mirrorball tile stands with no fill. Screenshots live under `.cache/browse` (gitignored); I have no credential to attach them to the PR.\n- ## Decisions the issue didn't settle\n- - `tint` stays on `AuraLookSpec` as a retired, unread field rather than being deleted from ~70 literals; the audit now caps `alpha`/`edge` only.\n- - Pulse and burst timers share the `AURA_PULSE_MIN/MAX_MS` range (independent draws) instead of separate burst constants; a full box still flurries by regathering motes rather than exceeding its target.\n- - Layer pulse state is written onto divs by the frame loop (no React re-render per pulse); the loop now stays busy while an aura stands so trickle/burst/pulse timers advance even if every mote dies at once.\n- - `TILE_PULSE_MS` deleted outright (not restated) since nothing uses a loop period anymore.\n- - The old \"keeps exactly its budget\" drift test now asserts \"at most its budget\" \u2014 the ebb is the requested uneven spawning, proven by the new busiest-vs-quietest test.\n- Reviewer, look twice at: `drift.ts` RNG draw order (grid shuffle consumes draws before mote fields \u2014 deterministic, proven by the seed test), and the `AuraLayer` pulse DOM writes racing re-renders (writes are idempotent per frame; still mode never starts the loop).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7602 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7602/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7602,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T01:00:35Z",
         "from_run": "49675951728",
         "gates": [
           {
@@ -50382,7 +50387,14 @@
         "source": "build",
         "until": "2026-12-16T01:29:35Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-16T00:59:35Z",
+      "run_id": "pending:70abc866-1797382808",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-16T01:00:35Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -50396,9 +50408,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T00:57:38Z",
+    "at": "2026-12-16T01:00:35Z",
     "url": "",
-    "what": "build #7620 on muse-4"
+    "what": "review #7624 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-16T00:52:32Z",
