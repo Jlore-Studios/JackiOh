@@ -86280,7 +86280,8 @@
     ],
     "runs": [
       "2026-12-16T12:58:33Z,49800737779,claude-4,sonnet+opus,review,7762,medium,approved,,5.9,14,2621,207294,0.2952,1,2,,,1.2,,none,,1,,,",
-      "2026-12-16T12:56:02Z,49799945537,muse-4,muse-spark-1.3-contributor,review,7761,medium,approved,,6.3,0,0,0,,3,3,19,19,1.2,,none,,1,,,"
+      "2026-12-16T12:56:02Z,49799945537,muse-4,muse-spark-1.3-contributor,review,7761,medium,approved,,6.3,0,0,0,,3,3,19,19,1.2,,none,,1,,,",
+      "2026-12-16T12:57:57Z,49797185478,claude-8,opus,review,7749,hard,approved,,24.9,62,14886,2496462,1.4913,13,17,,,1.4,,none,,1,,,"
     ]
   },
   "version": 1
