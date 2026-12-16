@@ -125,6 +125,9 @@ const RULES_ONLY_ROWS: Readonly<Record<TableSection, readonly string[]>> = {
     "Hand aura",
     "When they meet",
     "Cast from the deck",
+    // R7770001: Vainglorious's timing, which its cards print in their own words ("End of EITHER player's turn")
+    // and the glossary names once the set ships.
+    "End of either player's turn",
   ],
   "§6.3": [
     "Summon",
@@ -173,6 +176,9 @@ const RULES_ONLY_ROWS: Readonly<Record<TableSection, readonly string[]>> = {
     "Make Dormant",
     "De-Radiant",
     "Grant tag",
+    // R7770000, R7770007: Vainglorious's verbs, printed in plain words by cards of a set that has not shipped.
+    "Attack down this lane",
+    "Linked pair",
     "Grant an ability",
     "Do N at random",
     "Immune to damage",

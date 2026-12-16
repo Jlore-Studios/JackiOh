@@ -51,6 +51,7 @@ export const TITLES: readonly TitleEntry[] = [
   { file: "game/HeroTray.tsx", expr: "t(\"{count} more effects\", {count: formatNumber(hidden)})", path: "bubble", why: "the +n chip is a button whose tap opens the hidden effects in a list opened with useBubble" },
   { file: "game/Marketplace.tsx", expr: "listed === undefined && offer.reason !== undefined ? t(offer.reason) : undefined", path: "press", why: "a greyed Buy still receives its press: it opens the offer's reason in a status line under the row" },
   { file: "game/Marketplace.tsx", expr: "t(\"Marketplace\")", path: "desktop-only", why: "a control named by its icon; the title says what the tap opens, and the tap opens it" },
+  { file: "game/Zone.tsx", expr: "t(\"Tripwire: a card played here Locks this zone\")", path: "desktop-only", why: "R7770008: the tripwire's dashed line is drawn across every zone of its row, and the Lock it makes draws its own icon; the title only names the line, which a finger reads from the line itself" },
   { file: "game/MatchMenu.tsx", expr: "t(\"Match menu\")", path: "desktop-only", why: "a control named by its icon; the title says what the tap opens, and the tap opens it" },
   { file: "game/ModifierBadge.tsx", expr: "label", path: "bubble", why: "the badge is a button whose tap opens its whole label in a bubble (useBubble)" },
   { file: "game/ModifierList.tsx", expr: "t(\"Active modifiers\")", path: "desktop-only", why: "the chip prints a count beside its icon and its tap opens the panel of every active modifier" },
