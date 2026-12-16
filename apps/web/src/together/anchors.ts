@@ -1,4 +1,4 @@
-// Where on the Friends page another screen links to (#936 B59, R3732002): the page is five tabs by
+// Where on the Friends page another screen links to (#936 B59, R3732002): the page is six tabs by
 // `?section=`, and `/replays`' "Shared with me" opens the last of them. Apart from `TogetherRoute.tsx`, so a
 // link does not load the page's code.
 
@@ -10,8 +10,11 @@ export const SHARED_ANCHOR = "shared";
 /** The query that opens the shared replay of one match on Play together (R3729002); the inbox's Watch sends it. */
 export const REPLAY_PARAM = "replay";
 
-/** The page's tabs, in order: the friends, the requests in and out, who the player lately played, the blocked, the shared replays. */
-export const FRIENDS_SECTIONS = ["friends", "requests", "recent", "blocked", "shared"] as const;
+/**
+ * The page's tabs, in order: the friends, the requests in and out, who the player lately played, the blocked, the
+ * shared replays and, R6063305, the friends' dungeon runs.
+ */
+export const FRIENDS_SECTIONS = ["friends", "requests", "recent", "blocked", "shared", "runs"] as const;
 export type FriendsSection = (typeof FRIENDS_SECTIONS)[number];
 
 /**

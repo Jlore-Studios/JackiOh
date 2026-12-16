@@ -97,6 +97,35 @@ describe("B14 the modes", () => {
   });
 });
 
+describe("R6063507 the Vainglorious Sovereigns are a run's switch", () => {
+  // R6063507
+  it("R6063507 ?sovereigns=1 says so and starts the run with the switch on; without it the setup has no switch", () => {
+    window.history.replaceState(null, "", "/dungeon?sovereigns=1");
+    try {
+      const { dungeon } = show();
+      expect(byId(dungeonTestid.sovereigns)).toHaveTextContent("This run meets the Vainglorious Sovereigns.");
+      pick();
+      fireEvent.click(byId(dungeonTestid.startRun));
+      expect(dungeon.start).toHaveBeenLastCalledWith({
+        seed: seedFrom(`daily:${TODAY}:1`),
+        starter: STARTERS,
+        artifacts: [],
+        curses: [],
+        sovereigns: true,
+      });
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+    cleanup();
+
+    const { dungeon } = show();
+    expect(screen.queryByTestId(dungeonTestid.sovereigns)).toBeNull();
+    pick();
+    fireEvent.click(byId(dungeonTestid.startRun));
+    expect(dungeon.start).toHaveBeenLastCalledWith(expect.not.objectContaining({ sovereigns: expect.anything() as unknown }));
+  });
+});
+
 describe("R3223000 the start screen's title", () => {
   it("R3223000 the screen has one visible h1, the PageTitle", () => {
     show();

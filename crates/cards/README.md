@@ -88,10 +88,13 @@ differ from the card's name on purpose (`core/c097_zephyrs.rs` for Zephrys).
 | C #43 Plague Nuke (`classic-043`) | `src/scripts/classic/c043_plague_nuke.rs` |
 | C+ #12.1 Devour (`classicplus-012-1`) | `src/scripts/classic_plus/c012_1_devour.rs` |
 | T-AI-1 Helpful Assistant (`classicplus-t-ai-01`) | `src/scripts/classic_plus/t_ai_01_helpful_assistant.rs` |
+| VS #A1.1 Ooo Feeding Time?, an Artifact (`vainglorioussovereigns-a1-1`) | `src/scripts/vainglorious_sovereigns/a1_1_ooo_feeding_time.rs` |
 
 A card's id is its set and its index (`core-043`, `classic-043`, `classicplus-043`); a token a card
-defines adds its number (`core-051-1`), a shared token is named (`core-t-rush`). An index is unique
-only within its set, so look a card up by id, or by `(set, index)` with `card_def_by_index`.
+defines adds its number (`core-051-1`), a shared token is named (`core-t-rush`). An Artifact's index
+starts with a letter (`O1`, `A1.1`), and its id and file write it as it stands, lower-cased, with no `c`
+and no padding (R6063400). An index is unique only within its set, so look a card up by id, or by
+`(set, index)` with `card_def_by_index`.
 
 The file names its id and builds both faces:
 

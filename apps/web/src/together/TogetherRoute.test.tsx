@@ -1,4 +1,4 @@
-// #936 S8: `/together`, the Friends page (B54–B56, B59; R3732002: five tabs). The page renders what the social
+// #936 S8: `/together`, the Friends page (B54–B56, B59; R3732002: six tabs with R6063305's Runs). The page renders what the social
 // routes answer and sends intent (CLAUDE.md rule 7). The server is a stubbed `fetch`
 // (`test/stubServer.ts`); the signed-in session is put where `net/session.ts` reads it. R5659000: an accepted
 // answer to a request tells the toast's listeners which one was answered.
@@ -302,11 +302,11 @@ const IN_MATCH = /in[\s_-]?(a\s)?(match|game)|playing/i;
 
 // R3732002: the page's tabs, R3732000: Recently played
 
-describe("R3732002 /together is Friends with five tabs", () => {
-  it("R3732002 the page has the five tabs, the friends first, and a press on one moves ?section= in place", async () => {
+describe("R3732002 /together is Friends with six tabs", () => {
+  it("R3732002 R6063305 the page has the six tabs, the friends first, and a press on one moves ?section= in place", async () => {
     await renderPage();
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["Friends", "Requests", "Recently played", "Blocked", "Shared with me"]);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Friends", "Requests", "Recently played", "Blocked", "Shared with me", "Runs"]);
     expect(screen.getByRole("tab", { name: "Friends" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByTestId(togetherTestid.root)).toHaveAttribute("data-section", "friends");
 

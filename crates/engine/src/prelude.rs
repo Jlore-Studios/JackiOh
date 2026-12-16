@@ -5,6 +5,8 @@
 //! these helpers and write through effects, never `GameState` fields (CLAUDE.md rule 5).
 
 pub use crate::animated::*;
+// R6063201, R6063205: an artifact's zone and state, read.
+pub use crate::artifacts::{artifacts_of, is_artifact, is_disabled, live_artifacts_of};
 pub use crate::book_swap::*;
 pub use crate::cast_on_draw_now::*;
 // `catalog` but `register_catalog`: the testkit exports its twin, and a card's tests glob both.

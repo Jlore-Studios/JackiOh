@@ -15,6 +15,13 @@ import {
   writeCardSettings,
   type CardSettings,
 } from "../cards/settings.ts";
+import {
+  RUN_SHARING_GROUP,
+  parseRunSharing,
+  readRunSharing,
+  subscribeRunSharing,
+  writeRunSharing,
+} from "../dungeon/sharing.ts";
 import { getChosenFxSettings, setFxSettings, subscribeFxSettings, type FxSettings } from "../fx/settings.ts";
 import type { PlayerSettingValue } from "../net/api.ts";
 import { readSettings, subscribeSettings, writeSettings, type Settings } from "./store.ts";
@@ -100,5 +107,14 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
       writeCosmetics(values);
     },
     subscribe: subscribeCosmetics,
+  },
+  {
+    // R6063303: "Friends can see my dungeon runs"; the server deletes the kept runs when a write leaves it off.
+    id: RUN_SHARING_GROUP,
+    read: () => flat(readRunSharing()),
+    apply: (values) => {
+      writeRunSharing(parseRunSharing(values));
+    },
+    subscribe: subscribeRunSharing,
   },
 ];

@@ -181,6 +181,7 @@ fn deal_from(sink: &mut EngineSink, seat: usize) {
     for (at, &player) in PLAYER_IDS.iter().enumerate().skip(seat) {
         let size = opening_hand_size(sink.state, player);
         let shuffled = sink.rng.shuffle(&sink.state.players[player].library);
+        let shuffled = ordered(sink.state, player, shuffled);
         let (quickdraw, set_aside, drawable) = {
             let state: &GameState = &*sink.state;
             let quickdraw: Vec<CardInstance> = shuffled
@@ -239,6 +240,20 @@ fn deal_from(sink: &mut EngineSink, seat: usize) {
     }
 
     open_mulligans(sink);
+}
+
+/// R6063501: the seat's top cards first, in order, and its bottom cards last.
+fn ordered(state: &GameState, player: PlayerId, mut shuffled: Vec<CardInstance>) -> Vec<CardInstance> {
+    let Some(order) = &state.players[player].deck_order else {
+        return shuffled;
+    };
+    let mut take = |id: &String| {
+        let at = shuffled.iter().position(|card| &card.def_id == id)?;
+        Some(shuffled.remove(at))
+    };
+    let top: Vec<CardInstance> = order.top.iter().filter_map(&mut take).collect();
+    let bottom: Vec<CardInstance> = order.bottom.iter().filter_map(&mut take).collect();
+    top.into_iter().chain(shuffled).chain(bottom).collect()
 }
 
 /// R225, R640: the Quickdraw cards at the library's bottom, read off it so the owed step (R113) names none in
@@ -600,9 +615,9 @@ fn sealed_in(raw: Option<&Value>) -> Vec<SealedMulligan> {
         .collect()
 }
 
-/// §2.1 step 3's close, R244: `OPENING_COINS` each, after the mulligans so a Coin is never returned, redrawn
-/// or shuffled in (R9), whatever the handicap (R182). An add to hand (§6.3), not a draw (§2.4, R4, R55), with
-/// no rng draw, so the fold is exact (§9.3, R187). None without The Coin in the catalog.
+/// §2.1 step 3's close, R244: `opening_coins_of` each, after the mulligans so a Coin is never returned,
+/// redrawn or shuffled in (R9). An add to hand (§6.3), not a draw (§2.4, R4, R55), with no rng draw, so the
+/// fold is exact (§9.3, R187). None without The Coin in the catalog.
 pub fn deal_coins(sink: &mut EngineSink) {
     if sink.state.result.is_some() {
         return;
@@ -610,13 +625,20 @@ pub fn deal_coins(sink: &mut EngineSink) {
     if find_def(Some(&*sink.state), COIN_DEF_ID).is_none() {
         return;
     }
-    for (seat, player) in PLAYER_IDS.into_iter().enumerate() {
-        let count = OPENING_COINS.get(seat).copied().unwrap_or(0);
+    for player in PLAYER_IDS {
+        let count = opening_coins_of(sink.state, player);
         for _dealt in 0..count {
             let mut coin = new_instance(&mut *sink.state, COIN_DEF_ID, player, Zone::Hand { player });
             add_to_hand(sink, &mut coin);
         }
     }
+}
+
+/// R244, R6063002: the handicap's `openingCoins`, else the seat's OPENING_COINS entry.
+pub fn opening_coins_of(state: &GameState, player: PlayerId) -> i32 {
+    handicap_of(&state.players[player])
+        .opening_coins
+        .unwrap_or_else(|| OPENING_COINS.get(seat_of(player)).copied().unwrap_or(0))
 }
 
 /// R635: cast-on-draw cards go back one by one at uniform random places, unreported, lest the count leak
@@ -663,21 +685,31 @@ fn sink_bottom_starters(sink: &mut EngineSink) {
     }
 }
 
-/// R635's shuffle-in, R244's Coin, start-of-game effects, R748's casts, then turn 1 (§2.1, R10).
+/// R635's shuffle-in, R244's Coin, start-of-game effects, R748's casts, then turn 1 (§2.1, R10). R6063204:
+/// both seats' artifacts' start-of-game clauses run first, Player 1's then Player 2's, each in zone order.
 pub fn finish_setup(sink: &mut EngineSink) {
     shuffle_in_set_aside(sink);
     sink_bottom_starters(sink);
     deal_coins(sink);
-    let cards: Vec<String> = PLAYER_IDS
+    let artifacts: Vec<String> = PLAYER_IDS
         .into_iter()
         .flat_map(|player| {
+            crate::artifacts::artifacts_of(sink.state, player)
+                .iter()
+                .map(|card| card.id.clone())
+                .collect::<Vec<String>>()
+        })
+        .collect();
+    let cards: Vec<String> = artifacts
+        .into_iter()
+        .chain(PLAYER_IDS.into_iter().flat_map(|player| {
             let side = &sink.state.players[player];
             side.hand
                 .iter()
                 .chain(side.library.iter())
                 .map(|card| card.id.clone())
                 .collect::<Vec<String>>()
-        })
+        }))
         .collect();
     start_of_game_from(sink, &cards);
 }
@@ -689,6 +721,10 @@ fn start_of_game_from(sink: &mut EngineSink, ids: &[String]) {
         let Some(card) = find_instance(sink.state, &ids[at]).cloned() else {
             continue;
         };
+        // R6063205: an artifact an earlier clause disabled runs nothing.
+        if crate::artifacts::is_disabled(&card) {
+            continue;
+        }
         let player = match card.zone {
             Zone::Hand { player } | Zone::Library { player } => player,
             _ => card.owner,

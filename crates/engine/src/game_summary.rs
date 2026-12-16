@@ -1003,6 +1003,9 @@ pub fn recorded_start(input: &FoldArgs) -> GameState {
         win_rates: input.win_rates.clone(),
         // R4595000: the state keeps them.
         deck_sets: input.deck_sets.clone(),
+        // R6063202: and its Artifacts.
+        artifacts: input.artifacts.clone(),
+        deck_order: input.deck_order.clone(),
         ..Default::default()
     })
 }

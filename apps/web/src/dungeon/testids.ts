@@ -9,6 +9,8 @@ export const dungeonTestid = {
   /** B14: the mode choices; the Sandbox is chosen, the Campaign disabled. */
   modeSandbox: "dungeon-mode-sandbox",
   modeCampaign: "dungeon-mode-campaign",
+  /** R6063507: the line saying `?sovereigns=1` deals this run the Vainglorious Sovereigns. */
+  sovereigns: "dungeon-sovereigns",
   /** B14: why the Campaign is off. */
   campaignNote: "dungeon-campaign-note",
   /** B15: the seed's three ways, the typed seed's input and the seed the run will use. */

@@ -124,7 +124,8 @@ fn replace_off_field(
         ZoneName::Library => OffFieldZone::Library,
         ZoneName::Graveyard => OffFieldZone::Graveyard,
         ZoneName::Exile => OffFieldZone::Exile,
-        ZoneName::Field | ZoneName::Resolving | ZoneName::Gone => return None,
+        // R6063208: an artifact is never transformed.
+        ZoneName::Field | ZoneName::Resolving | ZoneName::Gone | ZoneName::Artifacts => return None,
     };
     // R11: a unit token would cease there, so it is refused rather than thinning the pile.
     if matches!(at, OffFieldZone::Graveyard | OffFieldZone::Exile) && def.token && def.type_ == CardType::Unit

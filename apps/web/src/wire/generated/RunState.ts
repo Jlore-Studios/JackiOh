@@ -23,4 +23,8 @@ maxHpBonus: number, deck: Array<RunCard>, artifacts: Array<RunArtifact>, blessin
 /**
  * What this run extracted, for the caller to add to the unlocks.
  */
-extractedCards: Array<string>, extractedArtifacts: Array<string>, phase: RunPhase, stats: RunStats, };
+extractedCards: Array<string>, extractedArtifacts: Array<string>, phase: RunPhase, stats: RunStats, 
+/**
+ * R6063506: a campfire's Prepare, its cards and turn-one mana for the next fight, spent by it.
+ */
+prepare?: number, };

@@ -69,6 +69,7 @@ import { STINKYSCAPE_RECIPES } from "./stinkyscapeRecipes.ts";
 import { STINKY_PLUS_RECIPES } from "./stinkyscapePlusRecipes.ts";
 import { STINKYSCAPE_PLUS_PLUS_RECIPES } from "./stinkyscapePlusPlusRecipes.ts";
 import { TRAINING_GROUNDS_ALT_RECIPES } from "./trainingGroundsAltRecipes.ts";
+import { VAINGLORIOUS_SOVEREIGNS_RECIPES } from "./vaingloriousSovereignsRecipes.ts";
 
 /** Corpse Plantation (Classic #74, Epic): a moonlit graveyard farm under its bone scarecrow. */
 const CORPSE_PLANTATION: SceneRecipe = {
@@ -181,7 +182,7 @@ export const STINKYSCAPE_ALT_RECIPES: Readonly<Record<string, SceneRecipe>> = {
   ...STINKYSCAPE_ALT_RECIPES_3,
 };
 
-/** R3331000: the cards that draw from a scene, by id: the proof cards left here, R3390000 every Classic+ entry, R3391000 every Stinkyscape entry of its pass (cards 1 to 90), R3392000 every Core entry, R3393000 every Meditative+ and Training Grounds entry, R3401000 every Meditative entry, R3403000 #3403's Stinkyscape entries, R3572001 the Stinkyscape+ Legendaries and Mythics (stinkyscapePlusRecipes.ts), R3352000 every Classic entry, R4577009 every entry of the held Infinite Assault set (infiniteAssaultRecipes.ts), R5264000 every entry of the held Felinors vs Humans set (felinorsVsHumansRecipes.ts) and #5689's every entry of the held Stinkyscape++ set (stinkyscapePlusPlusRecipes.ts). */
+/** R3331000: the cards that draw from a scene, by id: the proof cards left here, R3390000 every Classic+ entry, R3391000 every Stinkyscape entry of its pass (cards 1 to 90), R3392000 every Core entry, R3393000 every Meditative+ and Training Grounds entry, R3401000 every Meditative entry, R3403000 #3403's Stinkyscape entries, R3572001 the Stinkyscape+ Legendaries and Mythics (stinkyscapePlusRecipes.ts), R3352000 every Classic entry, R4577009 every entry of the held Infinite Assault set (infiniteAssaultRecipes.ts), R5264000 every entry of the held Felinors vs Humans set (felinorsVsHumansRecipes.ts), #5689's every entry of the held Stinkyscape++ set (stinkyscapePlusPlusRecipes.ts) and #6063's every entry of the held Vainglorious Sovereigns set (vaingloriousSovereignsRecipes.ts). */
 export const SCENE_RECIPES: Readonly<Record<string, SceneRecipe>> = {
   "classic-074": CORPSE_PLANTATION,
   "core-100": CEASELESS_VOID,
@@ -200,6 +201,7 @@ export const SCENE_RECIPES: Readonly<Record<string, SceneRecipe>> = {
   ...INFINITE_ASSAULT_RECIPES,
   ...FELINORS_VS_HUMANS_RECIPES,
   ...STINKYSCAPE_PLUS_PLUS_RECIPES,
+  ...VAINGLORIOUS_SOVEREIGNS_RECIPES,
   ...MEDITATIVE_RECIPES_1,
   ...MEDITATIVE_RECIPES_2,
   ...MEDITATIVE_RECIPES_3,

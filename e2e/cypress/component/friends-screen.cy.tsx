@@ -228,7 +228,7 @@ describe("R3732002 the friends drawer and the Friends page at every menu size", 
       });
       cy.mount(<TogetherRoute />);
       cy.get(ts(togetherTestid.root)).should("have.attr", "data-section", "friends");
-      for (const section of ["friends", "requests", "recent", "blocked", "shared"]) {
+      for (const section of ["friends", "requests", "recent", "blocked", "shared", "runs"]) {
         cy.get(ts(togetherTabId(section))).should("exist");
       }
       cy.get(ts(togetherTestid.friendRow), { timeout: 10_000 }).should("exist");
@@ -241,7 +241,7 @@ describe("R3732002 the friends drawer and the Friends page at every menu size", 
       atSize(size);
       openPage();
       cy.window({ log: false }).should((win) => {
-        for (const section of ["friends", "requests", "recent", "blocked", "shared"]) {
+        for (const section of ["friends", "requests", "recent", "blocked", "shared", "runs"]) {
           const tab = win.document.querySelector(ts(togetherTabId(section)));
           expect(tab, `the ${section} tab is drawn`).not.to.eq(null);
           if (tab === null) continue;

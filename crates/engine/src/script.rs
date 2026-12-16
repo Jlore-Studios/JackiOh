@@ -773,6 +773,11 @@ pub struct StaticFlags {
     /// R5482005 (FvH #112): "X can be 0": its least X is `LEAST_X_CAN_BE_ZERO`, not `MIN_CHOSEN_X` (R348).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub x_can_be_zero: Option<bool>,
+    // Vainglorious Sovereigns (#6063)
+    /// R6063102 (VS #71): its text reads "the card you Tributed": a play of it keeps each unit its Tribute paid
+    /// with as that unit last stood, for its Cry to read (`subsystems::play_tributed`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keeps_tributed: Option<bool>,
 }
 
 string_union! {

@@ -70,6 +70,28 @@ describe("R169 the modifier list", () => {
   });
 });
 
+describe("R6063207 the artifacts in the modifier list", () => {
+  it("R6063207 lists each side's artifacts as text, Radiant and disabled marked, and counts them", () => {
+    const base = baseView();
+    const view = baseView({
+      you: { ...base.you, artifacts: [{ instanceId: "c90", defId: "core-001", radiant: true }] },
+      opponent: { ...base.opponent, artifacts: [{ instanceId: "c91", defId: "core-002", radiant: false, disabled: true }] },
+    });
+    render(<ModifierList view={view} opponentLabel="AI" />);
+    const chip = screen.getByTestId(modifierListTestid.chip);
+    expect(chip).toHaveAttribute("data-count", "2");
+
+    fireEvent.click(chip);
+    const panel = screen.getByTestId(modifierListTestid.panel);
+    const mine = panel.querySelector('[data-side="you"] [data-artifact-id="c90"]');
+    const theirs = panel.querySelector('[data-side="opponent"] [data-artifact-id="c91"]');
+    expect(mine?.textContent).toBe("core-001 (Radiant)");
+    expect(mine).toHaveAttribute("data-disabled", "false");
+    expect(theirs?.textContent).toBe("core-002 (Disabled)");
+    expect(theirs).toHaveAttribute("data-disabled", "true");
+  });
+});
+
 describe("R2127000 Back closes the modifier list", () => {
   it("R2127000 Back closes the open modifier list and nothing else; a second Back leaves", async () => {
     at("/play");

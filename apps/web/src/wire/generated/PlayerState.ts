@@ -2,6 +2,7 @@
 import type { AnswerChain } from "./AnswerChain";
 import type { Autopilot } from "./Autopilot";
 import type { CardInstance } from "./CardInstance";
+import type { DeckOrder } from "./DeckOrder";
 import type { DrawCount } from "./DrawCount";
 import type { DrawOfferState } from "./DrawOfferState";
 import type { DuosLife } from "./DuosLife";
@@ -129,6 +130,10 @@ stolenManaCrystals?: number,
  */
 manaCapBonus?: number, 
 /**
+ * R6063005: a regenerating library's starting cards as dealt, each `id` naming its copy in the library now.
+ */
+regenerating?: Array<CardInstance>, 
+/**
  * R5237002 (FvH #16.2): mana unspent at this player's last turn end (last Float, R1563000), set at
  * cleanup (`query::float_last_turn`); only with a Felinors vs Humans card in the game
  * (`recursion_log::fvh_kept`) (D14).
@@ -211,4 +216,12 @@ tipsy?: WoozyCounter,
  * R3560000: the once-a-game firsts this player has used, by key (S+ #120, #121); absent until the first,
  * so a game without one hashes as before.
  */
-onceAGame?: Array<string>, };
+onceAGame?: Array<string>, 
+/**
+ * R6063201: this seat's artifact zone (§3), in the order setup laid them; absent with none.
+ */
+artifacts?: Array<CardInstance>, 
+/**
+ * R6063501: the order its setup gave its deck.
+ */
+deckOrder?: DeckOrder, };

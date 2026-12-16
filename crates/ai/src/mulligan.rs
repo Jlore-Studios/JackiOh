@@ -7,10 +7,9 @@
 //! A card's cost here is its `mulligan_cost`, which counts a Tribute card's units (R3936000); the greedy
 //! baseline's `mulligan_keep` reads mana alone.
 
-use jackioh_engine::config::OPENING_COINS;
 use jackioh_engine::{
-    CardDef, CardInstance, GameState, PlayerId, find_def, handicap_of, mana_cap_of, query_cost,
-    tribute_cost_of,
+    CardDef, CardInstance, GameState, PlayerId, find_def, handicap_of, opening_coins_of, query_cost,
+    tribute_cost_of, turn_mana_at,
 };
 
 use crate::config::{AI_EVAL, AI_MULLIGAN_TRIBUTE_ALLOWANCE, AiMulliganCurve};
@@ -42,13 +41,10 @@ fn kept_by(
 /// of a seat with no mana bonus (a human's turn-3 play); the seat's `mana_bonus` (R181) gives it that
 /// many more crystals every turn, so the bound moves up by it, never past the seat's mana cap (no turn's
 /// mana passes it; the engine's `mana_cap_of`, so a cap raised for the rest of the game counts, R5223000)
-/// and never below 0. It reads the seat's handicap, never its tier.
+/// and never below 0. R6063000: a mana curve's seat reads its curve at that turn instead
+/// (`turn_mana_at`). It reads the seat's handicap, never its tier.
 pub fn mulligan_keep_bound(state: &GameState, seat: PlayerId, keep_max_cost: i32) -> i32 {
-    let side = &state.players[seat];
-    keep_max_cost
-        .saturating_add(handicap_of(side).mana_bonus)
-        .min(mana_cap_of(side))
-        .max(0)
+    turn_mana_at(&state.players[seat], keep_max_cost).max(0)
 }
 
 /// R3936000: what a hand card costs the AI's mulligan: its mana cost, or, while it asks for X units to
@@ -119,11 +115,14 @@ pub fn mulligan_keep_curved(
         held.push((id, cost));
     }
 
-    let coins = OPENING_COINS.get(seat.seat()).copied().unwrap_or(0);
-    let early_max_cost = curve
-        .early_turn
-        .saturating_add(handicap_of(side).mana_bonus)
-        .saturating_add(coins);
+    // R6063002: the seat's own Coins; R6063000: a mana curve's seat reads its curve at the early turn.
+    let coins = opening_coins_of(state, seat);
+    let early_mana = if handicap_of(side).mana_curve.is_some() {
+        turn_mana_at(side, curve.early_turn)
+    } else {
+        curve.early_turn.saturating_add(handicap_of(side).mana_bonus)
+    };
+    let early_max_cost = early_mana.saturating_add(coins);
     if !held.iter().any(|&(_, cost)| cost <= early_max_cost) {
         held.sort_by_key(|&(_, cost)| cost);
         held.truncate(curve.keep_without_early);

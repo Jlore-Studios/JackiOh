@@ -240,4 +240,8 @@ attackThisTurn?: TurnAttack,
 /**
  * R4591001: contained until its caster's next turn (`effects::firewall::is_contained`).
  */
-contained?: ContainedUntil, };
+contained?: ContainedUntil, 
+/**
+ * R6063205: an artifact disabled for the rest of the game; never `false`.
+ */
+disabled?: boolean, };

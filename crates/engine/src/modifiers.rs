@@ -95,8 +95,11 @@ pub fn end_orphaned_modifiers(sink: &mut EngineSink<'_>) {
             let Some(source_id) = source_id_of(modifier) else {
                 continue;
             };
-            let on_field =
-                find_instance(sink.state, source_id).is_some_and(|source| source.zone.z() == ZoneName::Field);
+            // R6063203, R6063205: a live artifact's lasting effect stays as a permanent's does.
+            let on_field = find_instance(sink.state, source_id).is_some_and(|source| {
+                source.zone.z() == ZoneName::Field
+                    || (crate::artifacts::is_artifact(source) && !crate::artifacts::is_disabled(source))
+            });
             if on_field {
                 continue;
             }
@@ -113,7 +116,7 @@ pub fn install_lasting_modifiers(sink: &mut EngineSink<'_>) {
     for player in PLAYER_IDS {
         // R446, R1824000: carried Units too. Copied: the walk adds riders.
         let cards: Vec<CardInstance> =
-            crate::zones::acting_on(sink.state, player, crate::zones::StandingAt::ItsLane)
+            crate::artifacts::hook_sources(sink.state, player, crate::zones::StandingAt::ItsLane)
                 .into_iter()
                 .cloned()
                 .collect();

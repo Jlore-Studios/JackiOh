@@ -23,6 +23,8 @@
 // friend request or daily challenge its sender took back, goes to `onNotificationGonePush`'s listeners: the
 // toast drops it.
 // R5659000: `notificationAnswered` reaches the same listeners when the player answers one in this tab, and sends nothing.
+// R6063304: `socialLive` and `onSocialLive` tell a send that must never wake the server (a dungeon run's upload)
+// whether the socket is live now and when it turns live.
 
 import { useEffect, useSyncExternalStore } from "react";
 
@@ -98,6 +100,8 @@ const lobbyInviteListeners = new Set<(invite: LobbyInvite) => void>();
 const lobbyInviteGoneListeners = new Set<(code: string) => void>();
 const notificationListeners = new Set<(notification: FeedNotification) => void>();
 const notificationGoneListeners = new Set<(kind: NotificationGoneKind, subject: string) => void>();
+/** R6063304: called each time the socket turns live, for a send that waits for an awake server. */
+const liveListeners = new Set<() => void>();
 
 /** R3730005: a friend's invite into their private lobby, as the `lobbyInvite` frame carries it. */
 export type LobbyInvite = { code: string; format: LobbyFormat; from: PlayerRef };
@@ -184,6 +188,7 @@ function keepPolling(): boolean {
  */
 function onLive(live: boolean): void {
   publish({ ...reads, live });
+  if (live) for (const listener of [...liveListeners]) listener();
   if (!live && ((document.visibilityState !== "hidden" && !tabIdle()) || keepPolling())) tick();
 }
 
@@ -285,6 +290,22 @@ export function useSocialPoll(): SocialReads {
     };
   }, []);
   return useSocialReads();
+}
+
+/**
+ * R6063304: the tab's social socket is live now, so the server is awake: a send that must never wake it
+ * (a dungeon run's upload) goes only while this holds.
+ */
+export function socialLive(): boolean {
+  return reads.live;
+}
+
+/** R6063304: calls `listener` each time the tab's social socket turns live; returns its unsubscribe. */
+export function onSocialLive(listener: () => void): () => void {
+  liveListeners.add(listener);
+  return () => {
+    liveListeners.delete(listener);
+  };
 }
 
 /** One of the player's own changes (a challenge answered, a chat read): the reads again at once, while polling. */

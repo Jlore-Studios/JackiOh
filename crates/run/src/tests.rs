@@ -14,6 +14,7 @@ fn setup(content: &RunContent) -> RunSetup {
         starter: content.starter_access[..RUN_STARTER_SIZE].to_vec(),
         artifacts: vec!["temp-greedy".into()],
         curses: Vec::new(),
+        sovereigns: false,
     }
 }
 
@@ -56,6 +57,7 @@ fn autoplay(state: &RunState) -> RunAction {
         RunPhase::ExtractArtifact => RunAction::Extract { index: None },
         RunPhase::Shop { .. } => RunAction::Leave,
         RunPhase::Campfire => RunAction::GainMaxHp,
+        RunPhase::TieredCampfire { .. } => RunAction::Prepare,
         RunPhase::Event { .. } => RunAction::Choose { index: 2 },
         RunPhase::Shrine { .. } => RunAction::Bless { index: Some(0) },
         RunPhase::Won | RunPhase::Dead => unreachable!("the run is over"),
@@ -330,6 +332,7 @@ fn the_final_boss_drop_cannot_be_extracted() {
     state.artifacts.push(RunArtifact {
         id: "temp-final-relic".into(),
         level: 1,
+        radiant: false,
     });
     state.phase = RunPhase::ExtractArtifact;
     let relic = state.artifacts.len() - 1;
@@ -465,6 +468,7 @@ fn hold(state: &mut RunState, id: &str) {
     state.artifacts.push(RunArtifact {
         id: id.into(),
         level: 1,
+        radiant: false,
     });
 }
 
@@ -846,14 +850,17 @@ fn the_shop_prices_are_what_each_service_spends_with_a_discount_held_and_none_fo
         RunArtifact {
             id: "temp-coupon".into(),
             level: 2,
+            radiant: false,
         },
         RunArtifact {
             id: "temp-greedy".into(),
             level: 1,
+            radiant: false,
         },
         RunArtifact {
             id: "temp-big-heart".into(),
             level: RUN_ARTIFACT_LEVEL_MAX,
+            radiant: false,
         },
     ];
     state.coins = 1_000;
@@ -952,7 +959,8 @@ fn r2922001_every_placeholder_curse_and_combat_artifact_has_a_fight_effect_its_t
         | RunFightEffect::EnemyOpeningCards { n }
         | RunFightEffect::EnemyMana { n }
         | RunFightEffect::OwnOpeningCards { n }
-        | RunFightEffect::OwnArmor { n } => n,
+        | RunFightEffect::OwnArmor { n }
+        | RunFightEffect::EnemyStep { n } => n,
     };
     let combat = content
         .passives
@@ -1167,7 +1175,11 @@ fn a_max_hp_relic_adds_its_hp_once_per_level() {
         _ => None,
     });
     let level = 2;
-    state.artifacts = vec![RunArtifact { id, level }];
+    state.artifacts = vec![RunArtifact {
+        id,
+        level,
+        radiant: false,
+    }];
     assert_eq!(run_max_hp(&state, &content), RUN_MAX_HP + n * level);
 }
 
@@ -1593,7 +1605,11 @@ fn a_pack_keeps_exactly_its_count_of_its_own_cards_or_none_for_a_skip_relics_coi
         RunEffect::Skip { coins } => Some(coins),
         _ => None,
     });
-    state.artifacts.push(RunArtifact { id: picky, level: 1 });
+    state.artifacts.push(RunArtifact {
+        id: picky,
+        level: 1,
+        radiant: false,
+    });
     let skipped = act(&state, &content, none);
     assert_eq!(
         (skipped.coins, skipped.stats.packs_skipped),
@@ -1639,10 +1655,12 @@ fn a_won_fight_pays_by_its_kind_and_relics_and_counts_its_report() {
             RunArtifact {
                 id: coin_relic.clone(),
                 level: 1,
+                radiant: false,
             },
             RunArtifact {
                 id: ticket_relic.clone(),
                 level: 1,
+                radiant: false,
             },
         ];
         let mut node = state.map[0][0].clone();
@@ -1799,7 +1817,11 @@ fn a_pack_shows_its_size_plus_the_relics_and_only_cards_of_its_kind() {
         RunEffect::PackSize { n } => Some(n),
         _ => None,
     });
-    state.artifacts = vec![RunArtifact { id: wide, level: 1 }];
+    state.artifacts = vec![RunArtifact {
+        id: wide,
+        level: 1,
+        radiant: false,
+    }];
     assert_eq!(
         open_pack(&state, &content, &RunPackKind::Random, &mut rng).len(),
         RUN_PACK_SIZE + usize::try_from(more).unwrap()

@@ -38,7 +38,8 @@ impl Multiplied {
 /// R820: the highest extra runs a card acting on `player`'s side gives (`zones::acting_on`: backrow Units,
 /// R1081000, R1824000; not face-down, R1487000), else `TRIGGER_EXTRA_NONE`.
 pub fn extra_runs(state: &GameState, player: PlayerId, kind: Multiplied) -> i32 {
-    let cards = crate::zones::acting_on(state, player, crate::zones::StandingAt::AmongUnits);
+    // R6063203: an artifact's too.
+    let cards = crate::artifacts::hook_sources(state, player, crate::zones::StandingAt::AmongUnits);
     let mut highest = TRIGGER_EXTRA_NONE;
     for card in cards {
         if crate::preview::lasting_text_off(state, card) {

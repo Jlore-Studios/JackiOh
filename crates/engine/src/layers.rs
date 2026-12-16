@@ -329,7 +329,8 @@ fn lent_to_cards(state: &GameState, instance: &CardInstance, immune: bool) -> Ve
         .collect()
 }
 
-/// Permanents whose aura is in play, lane order per side (§10.4 layer 5); face-down ones sleep (R1487000).
+/// Permanents whose aura is in play, lane order per side, then the side's live artifacts (§10.4 layer 5,
+/// R6063203); face-down ones sleep (R1487000).
 pub(crate) fn aura_sources(state: &GameState) -> Vec<&CardInstance> {
     // Every unit read walks this, hence plain loops (#188), in `zones::active_units_of`'s order, carriers too
     // (R446).
@@ -363,6 +364,8 @@ pub(crate) fn aura_sources(state: &GameState) -> Vec<&CardInstance> {
                 sources.push(card);
             }
         }
+        // R6063203: then the side's live artifacts, in zone order.
+        sources.extend(crate::artifacts::live_artifacts_of(state, player));
     }
     sources
 }
@@ -773,9 +776,12 @@ pub fn immutable_by(state: &GameState, instance: &CardInstance, keywords: &[Keyw
             && crate::faces::card_type_of_face(state, &instance.def_id, instance.radiant) == CardType::Unit)
 }
 
-/// R4353000: whether `instance`, layered where it is (§10.4), is Immutable.
+/// R4353000: whether `instance`, layered where it is (§10.4), is Immutable, as is a
+/// regenerating starting card (R6063006).
 pub fn is_immutable(state: &GameState, instance: &CardInstance) -> bool {
-    immutable_by(state, instance, &unit_view(state, instance).keywords)
+    (matches!(instance.zone, Zone::Library { .. })
+        && crate::regenerating::is_regenerating_copy(state, &instance.id))
+        || immutable_by(state, instance, &unit_view(state, instance).keywords)
 }
 
 /// R3543000: whether a keyword lets its Unit enter the backrow: Flexible, and Flying innately.

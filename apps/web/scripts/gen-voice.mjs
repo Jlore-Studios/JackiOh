@@ -103,7 +103,8 @@ const JOBS = 2;
 const SAPI_BATCH = 60;
 /** SPEC §10.11: the lines every card of a kind has. */
 const LINES_BY_KIND = { unit: ["play", "attack", "death"], spell: ["cast"], trap: ["cast"] };
-const KIND_OF_TYPE = { Unit: "unit", Spell: "spell", "Field Spell": "spell", Trap: "trap", "Field Trap": "trap" };
+// R6063200: an Artifact speaks as a Spell, as soundTables.ts reads it.
+const KIND_OF_TYPE = { Unit: "unit", Spell: "spell", "Field Spell": "spell", Trap: "trap", "Field Trap": "trap", Artifact: "spell" };
 // R644's hero-portrait emotes (issue §3): the `emotes` section of card-audio.json5, one entry per
 // portrait id, each with the five voice lines below. Files are keyed `emote-<portrait>-<line>`.
 const EMOTE_PORTRAITS = ["vanilla", "gary", "timmy", "dfender", "felinors", "shredder"];

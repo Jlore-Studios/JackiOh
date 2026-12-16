@@ -14,7 +14,7 @@ export function opponentOf(player: PlayerId): PlayerId {
 }
 
 /** §5.1 */
-export type CardType = "Unit" | "Spell" | "Field Spell" | "Trap" | "Field Trap";
+export type CardType = "Unit" | "Spell" | "Field Spell" | "Trap" | "Field Trap" | "Artifact";
 
 /**
  * §5: tribes and tags. "Jlockeed" is Core #13 and #14's and the Classic+ Jlockeed cards' (R278);

@@ -21,9 +21,10 @@ const CARDS = Object.keys(CATALOG).filter((id) => CATALOG[id]?.token !== true);
  * Assault's first part (#4577) added its 24, held but each with its table entry, as every catalog card has,
  * then 1040 before the foundation (#4602) added its 216, and 1040 before the held Felinors vs Humans set
  * (tracker #5220) added its 197, each with its table entry too (R5264500), and 1237 before the held
- * Stinkyscape++ set (tracker #5676) added its 43, each with its table entry too (#5689).
+ * Stinkyscape++ set (tracker #5676) added its 43, each with its table entry too (#5689). Then 1280 before the
+ * held Vainglorious Sovereigns set (#6063) added its 15 and its 22 Artifacts.
  */
-const NON_TOKEN_CARDS = 1280;
+const NON_TOKEN_CARDS = 1317;
 
 /** A Spell part's own moments are the Starship's, not the card's: its entry stays `none` (R2801000). */
 const STARSHIP_PART_NONE = "none: Starship part";

@@ -386,6 +386,13 @@ export function runContentAt(version: string): RunContent | null {
   return call("runContentAt", () => parsed<RunContent | null>(normal.run_content_at(json(version))));
 }
 
+/** R6063507: the Vainglorious Sovereigns' `RunContent` for a catalog version, or null. */
+export function runSovereignsContentAt(version: string): RunContent | null {
+  return call("runSovereignsContentAt", () =>
+    parsed<RunContent | null>(normal.run_sovereigns_content_at(json(version))),
+  );
+}
+
 /** Whether the setup may start a run: null, or the reason. */
 export function runCheckSetup(setup: RunSetup, unlocks: RunUnlocks, content: RunContent): string | null {
   return call("runCheckSetup", () =>

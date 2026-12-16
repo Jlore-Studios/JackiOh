@@ -12,10 +12,13 @@ pub struct SetCensus {
     pub set: &'static str,
     /// B2.2: its id segment (`classicplus` holds no hyphen).
     pub segment: &'static str,
-    /// Non-token cards, indexed 1..=cards.
+    /// The index of its first numbered card: 1, but the Vainglorious Sovereigns' 65, their #1 to #64 being
+    /// encounters, not cards (R6063100).
+    pub numbered_from: usize,
+    /// Non-token cards, indexed `numbered_from` on, `cards` of them.
     pub cards: usize,
     /// Non-token cards outside the set's numbers, indexed T-name (R1857001: Stinkyscape's Dormant
-    /// Starship); each counts as a card.
+    /// Starship) or N.k under an encounter's number (R6063100); each counts as a card.
     pub shared_cards: &'static [&'static str],
     /// Tokens a card defines, indexed N.k after card N.
     pub card_defined_tokens: &'static [&'static str],
@@ -50,6 +53,7 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Core",
         segment: "core",
+        numbered_from: 1,
         cards: 100,
         shared_cards: &[],
         card_defined_tokens: &["51.1", "65.1", "90.1", "93.1", "95.1"],
@@ -67,6 +71,7 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Classic",
         segment: "classic",
+        numbered_from: 1,
         cards: 90,
         shared_cards: &[],
         card_defined_tokens: &[],
@@ -83,6 +88,7 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Classic+",
         segment: "classicplus",
+        numbered_from: 1,
         cards: 78,
         shared_cards: &[],
         card_defined_tokens: &[
@@ -106,6 +112,7 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Meditative",
         segment: "meditative",
+        numbered_from: 1,
         cards: 102,
         shared_cards: &[],
         card_defined_tokens: &[
@@ -126,6 +133,7 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Meditative+",
         segment: "meditativeplus",
+        numbered_from: 1,
         cards: 26,
         shared_cards: &[],
         card_defined_tokens: &["1.1", "1.2", "1.3", "1.4", "1.5", "16.1", "20.1"],
@@ -143,6 +151,7 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Stinkyscape",
         segment: "stinkyscape",
+        numbered_from: 1,
         cards: 177,
         shared_cards: &["T-dormant-starship"],
         card_defined_tokens: &[
@@ -186,6 +195,7 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Training Grounds",
         segment: "traininggrounds",
+        numbered_from: 1,
         cards: 60,
         shared_cards: &[],
         card_defined_tokens: &["39.1"],
@@ -203,6 +213,7 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Stinkyscape+",
         segment: "stinkyscapeplus",
+        numbered_from: 1,
         cards: 166,
         shared_cards: &[],
         card_defined_tokens: &[
@@ -247,6 +258,7 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Felinors vs Humans",
         segment: "felinorsvshumans",
+        numbered_from: 1,
         cards: 197,
         shared_cards: &[],
         card_defined_tokens: &[
@@ -269,6 +281,7 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Stinkyscape++",
         segment: "stinkyscapeplusplus",
+        numbered_from: 1,
         cards: 43,
         shared_cards: &[],
         card_defined_tokens: &[],
@@ -285,6 +298,7 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Infinite Assault",
         segment: "infiniteassault",
+        numbered_from: 1,
         cards: 240,
         shared_cards: &[],
         card_defined_tokens: &[
@@ -300,7 +314,63 @@ pub const CENSUS: &[SetCensus] = &[
             ("Mythic", 14),
         ],
     },
+    // R6063100: the Vainglorious Sovereigns (docs/vainglorious-sovereigns-set.md VS1, §8.16), held single-player:
+    // the seven generic cards #65 to #71, the encounters' eight cards on their numbers and two tokens; in no
+    // total or tag count.
+    SetCensus {
+        set: "Vainglorious Sovereigns",
+        segment: "vainglorioussovereigns",
+        numbered_from: 65,
+        cards: 7,
+        shared_cards: &["6.1", "8.2", "8.3", "8.4", "8.5", "8.6", "13.1", "17.1"],
+        card_defined_tokens: &["1.1", "8.1"],
+        shared_tokens: &[],
+        rarities: &[("Common", 4), ("Rare", 5), ("Epic", 3), ("Legendary", 3)],
+    },
 ];
+
+/// R6063200: a set's Artifacts, counted apart from its cards and tokens: an Artifact is in no deck, so no card,
+/// token or rarity count holds it.
+pub struct ArtifactCensus {
+    /// The set's name, as `SetName::as_str` writes it.
+    pub set: &'static str,
+    /// Its Artifacts' indices, as the set's brief numbers them.
+    pub indices: &'static [&'static str],
+    /// R6063400: those of `indices` no player can win or hold (the brief's Unobtainable ones): an enemy's alone.
+    /// There is no Unobtainable rarity, so the census says it and the entry prints Common.
+    pub unobtainable: &'static [&'static str],
+}
+
+/// Every set's Artifacts; a set it does not name holds none.
+pub const ARTIFACT_CENSUS: &[ArtifactCensus] = &[
+    // R6063400: the Vainglorious Sovereigns' (docs/vainglorious-sovereigns-set.md VS1, VS10, §8.16): the Boss
+    // Auras #O1 to #O6 and the Regenerating Deck #O7, then the encounters' own under their numbers.
+    ArtifactCensus {
+        set: "Vainglorious Sovereigns",
+        indices: &[
+            "O1", "O2", "O3", "O4", "O5", "O6", "O7", "A1.1", "A1.2", "A6.1", "A6.2", "A8.1", "A11.1",
+            "A12.1", "A12.2", "A13.1", "A13.2", "A14.1", "A17.1", "A17.2", "A18.1", "A18.2",
+        ],
+        unobtainable: &["O1", "O2", "O3", "O4", "O5", "O6", "O7", "A18.2"],
+    },
+];
+
+/// R6063200: the indices of `set`'s Artifacts.
+pub fn artifact_indices(set: &str) -> &'static [&'static str] {
+    ARTIFACT_CENSUS
+        .iter()
+        .find(|census| census.set == set)
+        .map_or(&[], |census| census.indices)
+}
+
+/// R6063400: whether the Artifact at `index` of `set` is Unobtainable, an enemy's alone; any other index, and every
+/// index of a set the census does not name, is Obtainable.
+pub fn is_unobtainable(set: &str, index: &str) -> bool {
+    ARTIFACT_CENSUS
+        .iter()
+        .find(|census| census.set == set)
+        .is_some_and(|census| census.unobtainable.contains(&index))
+}
 
 /// §5, §7, §8, B2.4: how many catalog entries carry each tag, tokens included (R278: Jlockeed is
 /// Core #13 and #14's and the three Classic+ Jlockeed cards'), counted once its set ships (R1420,

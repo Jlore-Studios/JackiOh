@@ -4,6 +4,7 @@ import type { RunEnemyDef } from "./RunEnemyDef";
 import type { RunEventDef } from "./RunEventDef";
 import type { RunPassiveDef } from "./RunPassiveDef";
 import type { RunPoolCard } from "./RunPoolCard";
+import type { RunSovereigns } from "./RunSovereigns";
 
 /**
  * What a run deals from: the designer's lists, or `run_placeholder_content` until they land.
@@ -21,4 +22,9 @@ starterAccess: Array<string>, enemies: Array<RunEnemyDef>,
 /**
  * Artifacts, enemy artifacts and blessings.
  */
-passives: Array<RunPassiveDef>, events: Array<RunEventDef>, curses: Array<RunCurseDef>, };
+passives: Array<RunPassiveDef>, events: Array<RunEventDef>, curses: Array<RunCurseDef>, 
+/**
+ * R6063502: the Vainglorious Sovereigns' auras and encounters (`run_sovereigns_content`); absent on
+ * the content a run deals as shipped.
+ */
+sovereigns?: RunSovereigns, };

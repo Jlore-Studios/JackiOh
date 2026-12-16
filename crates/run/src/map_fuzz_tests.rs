@@ -61,6 +61,7 @@ fn illegal_action(state: &RunState, content: &RunContent, rng: &mut Rng) -> RunA
             },
         },
         RunPhase::Campfire => RunAction::RemoveCards { indices: vec![0] },
+        RunPhase::TieredCampfire { .. } => RunAction::GainMaxHp,
         RunPhase::Event { id } => {
             let len = content
                 .events

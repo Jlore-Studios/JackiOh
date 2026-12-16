@@ -174,3 +174,21 @@ export const shareTestid = {
   retry: "share-friend-retry",
 } as const;
 
+/** R6063305: the Runs tab, a friend's run opened from it, and its "Play this seed" (R6063306). */
+export const runsTestid = {
+  /** One per kept run: `data-run-id`, `data-owner`. */
+  row: "runs-row",
+  open: "runs-open",
+  none: "runs-none",
+  retry: "runs-retry",
+  view: "runs-view",
+  back: "runs-back",
+  playSeed: "runs-play-seed",
+  /** The run's file does not fold on this build (an earlier patch, or a log it refuses). */
+  unavailable: "runs-unavailable",
+  /** The fights' results, one `fight` row each with `data-won`. */
+  fights: "runs-fights",
+  fight: "runs-fight",
+  score: "runs-score",
+} as const;
+

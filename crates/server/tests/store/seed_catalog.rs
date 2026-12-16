@@ -7,7 +7,7 @@ use indexmap::{IndexMap, IndexSet};
 use serde_json::{Value, json};
 
 use jackioh_engine::{SHIPPED_SETS, SetName, Tag, set_ships};
-use jackioh_server::cli::seed_catalog::{CatalogEntry, check_tags, read_catalog};
+use jackioh_server::cli::seed_catalog::{CatalogEntry, check_tags, parse_catalog, read_catalog};
 
 const REAL_CATALOG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../cards/catalog.json");
 
@@ -161,7 +161,8 @@ mod r278_the_catalog_s_tags_and_the_seed_s_tag_check {
             .collect();
         assert_eq!(every.len(), raw.len());
         check_tags(&every).expect("every tag of every set's entries is one the engine names");
-        for entry in &every {
+        // R6063007: an Artifact is never seeded.
+        for entry in every.iter().filter(|entry| entry.type_ != "Artifact") {
             assert!(
                 ["Unit", "Spell", "Field Spell", "Trap", "Field Trap"].contains(&entry.type_.as_str()),
                 "{}",
@@ -173,6 +174,16 @@ mod r278_the_catalog_s_tags_and_the_seed_s_tag_check {
                 entry.id
             );
         }
+    }
+
+    /// R6063007: the seed writes no row for an Artifact, of a shipped set or not.
+    #[test]
+    fn r6063007_the_seed_skips_an_artifact() {
+        let mut artifact = card("core-901");
+        artifact["type"] = json!("Artifact");
+        let text = json!({ "core-001": card("core-001"), "core-901": artifact }).to_string();
+        let seeded = parse_catalog(&text, "fixture").expect("the fixture parses");
+        assert_eq!(seeded.iter().map(|entry| entry.id.as_str()).collect::<Vec<_>>(), ["core-001"]);
     }
 
     /// R3535002 (CLAUDE.md rule 3).

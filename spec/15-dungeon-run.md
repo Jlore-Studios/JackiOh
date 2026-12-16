@@ -70,10 +70,20 @@ Every value is a constant of `crates/run/src/config.rs`. One the plan marks a st
 | `RUN_SCORE_FINAL_BOSS_PERCENT` | Beating the final boss multiplies the score by this percent | [[§15.10]] |
 | `RUN_SCORE_CURSE_POINT_PERCENT` | Each curse point adds this percent to the score; a strawman | [[§15.9]], [[§15.10]] |
 | `RUN_SCORE_PER_EMBER` | The score one Ember is worth; a strawman | [[§15.10]] |
+| `RUN_ENCOUNTER_WEIGHTS` | An encounter's weight in a Sovereigns map's deal, by its rarity | [[§15.15]] |
+| `RUN_ENCOUNTER_STEP_MAX` | The highest difficulty step an encounter is dealt at | [[§15.15]] |
+| `RUN_ARTIFACT_RARITY_TIERS` | An artifact card's run tier by its rarity, for its points, prices and the campfire | [[§15.15]] |
+| `RUN_CAMPFIRE_TIERS` | Each act's campfire tier in a Sovereigns run, from the first act | [[§15.15]] |
+| `RUN_MEDITATE_REMOVE` | Meditate's most cards removed, by campfire tier | [[§15.15]] |
+| `RUN_REST_COSTS` | The printed costs of a card Rest makes Radiant, by campfire tier; none for any | [[§15.15]] |
+| `RUN_SMITH_TIERS` | The tiers of a held artifact card Smith makes Radiant, by campfire tier; none for any | [[§15.15]] |
+| `RUN_FORAGE_TIERS` | The tiers of the artifacts Forage offers, by campfire tier; none for any | [[§15.15]] |
+| `RUN_FORAGE_OFFERS` | The artifacts Forage offers to take one of | [[§15.15]] |
+| `RUN_PREPARE` | Prepare's extra opening cards and turn-one mana in the next fight, by campfire tier | [[§15.15]] |
 
 ### 15.1 Sandbox and Campaign
 
-**Sandbox:** offline, no account. It plays in the browser's practice worker and never touches the server. It earns nothing on an account: unlocks, Embers, levels, history, stats and leaderboards stay on the device.
+**Sandbox:** offline, no account. It plays in the browser's practice worker, and the server never folds, pays or records it. It earns nothing on an account: unlocks, Embers, levels, history, stats and leaderboards stay on the device. A signed-in player's runs are also sent to the server, only so their friends can see them ([[§15.14]], [[R6063300]]); a signed-out player's never leave the device.
 
 **Campaign:** signed in. The account holds the unlocks, Embers and levels. The server folds a finished run's file ([[§15.2]]) before it pays, as with practice claims ([[§14.8]], [[R1303000]]). Stats feed the leaderboards. The server acts at a run's start, at its end and for ghosts, never during.
 
@@ -183,7 +193,7 @@ Between fights the top bar shows HP, Coins, Tickets, the deck's size, the relics
 
 The game seed is the run's seed, row and column. A fight left unfinished waits where it stood: when the run, still on its fight, starts it again, the kept fight is resumed on its turn ([[R3476000]]). Leaving still asks first ([[R2706000]], [[R2972000]]). The fight's controls carry Menu, which leaves to the Play menu after asking ([[R3932000]], [[R2972000]]). Its result panel's Continue is followed by Main menu, which does what Menu does once the fight is over ([[R4742000]]). The fight's rail lists every live modifier in full, under You and the enemy's name, as every other table's does ([[R3912000]], [[R169]]).
 
-Enemy decks are random for now: the enemy's own cards, then the open pool up to `RUN_ENEMY_DECK_SIZE`.
+Enemy decks are random for now: the enemy's own cards, then the open pool up to `RUN_ENEMY_DECK_SIZE`. A Sovereigns run's encounters play their own whole decks and auras instead ([[§15.15]]).
 
 Boss cards are the single-player sets' cards ([[R1846001]]). Only a boss's deck and its pack deal them.
 
@@ -236,6 +246,8 @@ Discounts cut Coin prices only, and a price the run cannot pay is refused.
 - buff a card;
 - or remove `RUN_CAMPFIRE_REMOVE` different cards, leaving at least one.
 
+A Sovereigns run's campfire offers five choices by its act instead ([[§15.15]]).
+
 **Event** (placeholder stories): an option may change max HP ([[R3584001]]), Coins and Tickets, add a random open-pool card the deck lacks (none to a full deck, [[R2701000]]), or give an artifact. It is refused if max HP would fall below 1 or it costs more than the run holds. HP follows the max.
 
 **Chest,** on entry: `RUN_CHEST_COINS`, `RUN_CHEST_TICKETS`, and an artifact at `RUN_CHEST_ARTIFACT_PERCENT`.
@@ -250,7 +262,7 @@ Curses are tiers chosen at the start, like Ascension. Each is worth its points, 
 
 Each point adds `RUN_SCORE_CURSE_POINT_PERCENT` to the score.
 
-Each also makes every fight's enemy stronger ([[§15.6]], [[R2922001]]).
+Each also makes every fight's enemy stronger ([[§15.6]], [[R2922001]]). The Sovereigns' Vainglory raises every encounter's difficulty step instead ([[§15.15]]).
 
 ### 15.10 Score, Embers and leaderboards
 
@@ -291,9 +303,11 @@ Today, beating the final boss ends the run, won.
 
 **The first stage, the Sandbox:** `crates/run`'s core; fights that read the run (HP, the enemy's tier, Radiant and buffed cards); the Sandbox screens and device store; Economic artifacts and blessings; Combat artifacts and curses inside fights; real cards, with placeholder enemies, artifacts, blessings, events and curses.
 
+**Friends' runs** ([[§15.14]]): the upload, the "Friends can see my dungeon runs" setting, the server's store and Play together's Runs tab; not their fights' replays.
+
 **The second stage:** the Campaign, ghosts from real players, the extended campaign.
 
-The designer's content replaces the placeholders.
+The designer's content replaces the placeholders: the Vainglorious Sovereigns' written encounters, behind the run's switch ([[§15.15]]).
 
 **Measuring it:** `cargo jackioh run-sim` plays seeded whole runs with the AI in the player's seat at [[R747000]]'s skill, from level 1 with no artifact or curse unless `--level`, `--artifacts` and `--curses` set them (each refused when the content lacks it), and prints each kind of fight's, each act's and each tier's win rate, HP cost and turns, the elites apart ([[R3586001]]), the max HP at each boss, the rows reached, the fights on each run's route, the score by term (rows, wins, damage, healing, cards drawn, and what the boss percents and the curse percent add), the Embers (#3065, #3481) and the economy (the Coins and Tickets earned, the shops entered, what is held entering one, the cheapest shop card and the Remove, Radiant and buff prices charged): a guide to tuning the strawmen, not a target. A per-pull-request test holds the strawmen to wide win-rate bands at the tiny budget: tier 1's first fights stay clearly winnable, the final boss clearly hard and an elite harder than the normal fight at its tier ([[R3586000]], [[R3586001]]); a deliberate retune of the tiers moves the bands in the same patch. A second test holds the economy to wide bands in the same way: Coins and Tickets earned by a won run, the cheapest shop card affordable by a run's first shop, Remove, Radiant and buff payable over a run, and the score and Embers a run pays stay within a factor of two of the measured figures; a deliberate retune of the prices, the drops or the score row moves the bands in the same patch.
 
@@ -308,3 +322,35 @@ These are the plan's DR13 open questions, not decided here:
 - ghost snapshots;
 - the enemy tiers, `RUN_TIERS` and `RUN_ELITE_TIERS`, strawmen to tune against run-sim's table by tier ([[R3586000]], [[R3586001]]);
 - tuning the strawmen, against [[§15.12]]'s `cargo jackioh run-sim`.
+
+### 15.14 Friends' runs
+
+A signed-in player's friends can follow the player's dungeon runs on Play together's Runs tab ([[§9.5]]). The server keeps what the player's client sent and folds nothing; each friend's browser folds a run itself.
+
+**Sending.** While the player is signed in and "Friends can see my dungeon runs" is on, the client sends each run it plays: the run file ([[§15.2]]), the catalog version the run started on, when it started, whether it is over, and a summary of its own fold's numbers (the row reached, HP, the score, the curse points, the phase and the enemy faced). It sends at the run's start, after each fight and when the run ends, the whole run each time, and only while the tab's social socket is open, so a send never wakes the server ([[R6063304]]). A run past the server's cap stays on the device ([[R6063301]]).
+
+**Keeping.** The server keeps each player's newest unfinished run and newest `RUN_SHARE_KEPT` finished ones, each for `RUN_SHARE_RETENTION_DAYS` after its last upload ([[R6063300]]). A friend, and only a friend while neither has blocked the other, lists them and reads one ([[R6063302]]).
+
+**The setting.** "Friends can see my dungeon runs" is an account setting on the account page's Privacy & data, on until the player turns it off. Turning it off stops the sends and deletes every run the server kept ([[R6063303]]).
+
+**The Runs tab.** Each friend's run in progress and recent runs, newest upload first, each saying where it stands or how it ended in its owner's numbers. Opening one folds its file in the browser on the content of the catalog version it started on, as a run kept on the device is folded ([[R3496000]]), and shows the map with the route taken, the deck, relics, blessings and curses, each fight's result and the score, all as the fold says. A file this build cannot fold shows as unavailable ([[R6063305]]). "Play this seed" opens the start screen with the run's seed typed in ([[R6063306]]).
+
+**Not built.**
+
+- A fight's replay. The server keeps and serves a fight's replay input beside its run (`PUT /api/runs/:runId/fights/:fight`), but the client sends none: a run's fight is never kept as a replay ([[R2706000]]), and the replay viewer opens a practice game kept on the device or an online match, not a replay input a friend sent. Until both are built, a friend sees each fight's result, not the fight.
+- The daily run side by side with a friend's run on the same seed.
+- The Campaign's runs, which are not built ([[§15.12]]); when they are, they are shared the same way.
+
+### 15.15 The Vainglorious Sovereigns
+
+The designer's encounters (`docs/vainglorious-sovereigns-set.md`, the held set of [[§8.16]]) play in a run whose setup asks for them (`RunSetup.sovereigns`, `?sovereigns=1` on the run's page); every other run is dealt, played and folded as before ([[R6063507]]). Their data is `crates/run/src/sovereigns.json`: the six Boss Auras, the Regenerating Deck, the Vainglory curse and the encounters, each with its number, kind, rarity, tiers, health and step on each tier, aura, deck by catalog id, opening rules and steps. An encounter with no deck is not written yet, and a loot room is no fight: neither is dealt ([[R6063502]]).
+
+**The content.** The catalog's run content, plus the held set's cards in the pool as boss cards, its Obtainable Artifacts as relics that are cards, of the tier their rarity maps to (`RUN_ARTIFACT_RARITY_TIERS`), and the encounters ([[R6063502]]).
+
+**The deal.** Each fight node draws an encounter of its kind standing on its tier, by `RUN_ENCOUNTER_WEIGHTS`, none twice while another is left, else a placeholder enemy ([[R6063503]]). It plays its tier's difficulty step, one higher for each Vainglory, up to its last and `RUN_ENCOUNTER_STEP_MAX` ([[R6063504]]). Fading One's starting Prison and Verity's three set Traps are not built, so their step 3 plays as their step 2.
+
+**The fight.** Its aura is the enemy's handicap (mana curve, opening hand, draws, hand size, Coin), with the encounter's health and whole deck, its written deck's Tokens and held cards ([[R6063500]]), its artifacts in its zone, its step's Radiant cards and its opening rules as a deck order ([[R6063501]]). The human's relics that are cards are laid in its zone, Radiant once Smithed, and a Prepare is spent ([[R6063505]]).
+
+**The campfire.** Comfy, Cozy or Cozy-comfy by act (`RUN_CAMPFIRE_TIERS`), with one free choice of Meditate, Rest, Smith, Forage and Prepare, each by `RUN_MEDITATE_REMOVE`, `RUN_REST_COSTS`, `RUN_SMITH_TIERS`, `RUN_FORAGE_TIERS` and `RUN_FORAGE_OFFERS`, and `RUN_PREPARE` ([[R6063506]]).
+
+**Playing one headless.** `run_encounter_enemy` deals an encounter at a tier and step; a run state standing on a node that holds it gives `run_fight_setup`, and `run_fight_options` the game.

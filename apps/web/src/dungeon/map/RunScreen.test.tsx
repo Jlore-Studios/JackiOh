@@ -47,10 +47,10 @@ vi.mock("../../wasm/index.ts", async (importOriginal) => {
 
 const CONTENT: RunContent = {
   pool: [
-    { id: "core-001", name: "Big D-fender", rarity: "Common", set: "Core", cardType: "Unit", tags: [] },
-    { id: "core-002", name: "Speciesist", rarity: "Common", set: "Core", cardType: "Unit", tags: [] },
-    { id: "core-003", name: "Right-house defender", rarity: "Common", set: "Core", cardType: "Unit", tags: [] },
-    { id: "core-004", name: "Gary the Gambler", rarity: "Common", set: "Core", cardType: "Unit", tags: [] },
+    { id: "core-001", name: "Big D-fender", rarity: "Common", set: "Core", cardType: "Unit", tags: [], cost: 2 },
+    { id: "core-002", name: "Speciesist", rarity: "Common", set: "Core", cardType: "Unit", tags: [], cost: 2 },
+    { id: "core-003", name: "Right-house defender", rarity: "Common", set: "Core", cardType: "Unit", tags: [], cost: 2 },
+    { id: "core-004", name: "Gary the Gambler", rarity: "Common", set: "Core", cardType: "Unit", tags: [], cost: 2 },
   ],
   starterAccess: ["core-001", "core-002", "core-003", "core-004"],
   enemies: [],
@@ -1277,5 +1277,91 @@ describe("#3501 the run's panel", () => {
     expect(sheet).toContain("overflow-x: hidden");
     expect(sheet).toContain("repeat(auto-fill, minmax(96px, 1fr))");
     expect(sheet).not.toContain("max-height");
+  });
+});
+
+describe("R6063506 a Sovereigns run's campfire offers its tier's five choices", () => {
+  // R6063506
+  it("R6063506 each tier titles its campfire, words its limits from runConstants and sends each choice", () => {
+    const titles = { comfy: "Comfy campfire", cozy: "Cozy campfire", cozyComfy: "Cozy-comfy campfire" };
+    for (const row of runConstants().campfireTiers) {
+      const phase: RunPhase = { phase: "tieredCampfire", tier: row.tier, forage: ["test-relic-skip"] };
+      const { dungeon, act } = fakeDungeon(runWith(phase));
+      const { unmount } = render(<RunScreen dungeon={dungeon} />);
+      const campfire = screen.getByTestId(dungeonMapTestid.tieredCampfire);
+      expect(within(campfire).getByRole("heading", { name: titles[row.tier] })).toBeInTheDocument();
+      expect(campfire).toHaveTextContent(`Meditate: remove up to ${String(row.meditate)} cards`);
+      expect(campfire).toHaveTextContent(
+        row.restCosts === null
+          ? "Rest: make any card Radiant"
+          : `Rest: make a card costing ${String(row.restCosts[0])} to ${String(row.restCosts[1])} Radiant`,
+      );
+      expect(campfire).toHaveTextContent(
+        row.smith === null ? "Smith: make any relic that is a card Radiant" : "relic that is a card Radiant",
+      );
+      expect(campfire).toHaveTextContent(`Prepare: ${String(row.prepare)} more cards and ${String(row.prepare)} more mana`);
+
+      // Meditate takes up to the tier's count of the deck's cards, and a further pick is ignored.
+      const meditate = screen.getByTestId(dungeonMapTestid.meditate);
+      expect(meditate).toBeDisabled();
+      DECK.forEach((_card, index) => {
+        fireEvent.click(screen.getByTestId(dungeonMapTestid.meditateCard(index)));
+      });
+      fireEvent.click(meditate);
+      const taken = DECK.map((_card, index) => index).slice(0, row.meditate);
+      expect(act).toHaveBeenCalledWith({ type: "removeCards", indices: taken });
+
+      fireEvent.click(screen.getByTestId(dungeonMapTestid.rest(1)));
+      expect(act).toHaveBeenCalledWith({ type: "makeRadiant", index: 1 });
+      fireEvent.click(screen.getByTestId(dungeonMapTestid.smith(0)));
+      expect(act).toHaveBeenCalledWith({ type: "smith", index: 0 });
+      fireEvent.click(screen.getByTestId(dungeonMapTestid.forage(0)));
+      expect(act).toHaveBeenCalledWith({ type: "forage", index: 0 });
+      fireEvent.click(screen.getByTestId(dungeonMapTestid.forageNone));
+      expect(act).toHaveBeenCalledWith({ type: "forage", index: null });
+      fireEvent.click(screen.getByTestId(dungeonMapTestid.prepare));
+      expect(act).toHaveBeenCalledWith({ type: "prepare" });
+      unmount();
+    }
+  });
+});
+
+describe("R6063503 a Sovereigns encounter's node names its aura, step and relics", () => {
+  // R6063503
+  it("R6063503 the node's label and tip name the encounter's aura card, its step and its own relics", () => {
+    const encounter = {
+      number: 1,
+      step: 2,
+      aura: "weak",
+      health: 10,
+      artifacts: [
+        { id: "vainglorioussovereigns-o1", radiant: false },
+        { id: "vainglorioussovereigns-a1-1", radiant: false },
+        { id: "vainglorioussovereigns-a1-2", radiant: true },
+      ],
+      radiant: [],
+      order: { top: [], bottom: [] },
+    };
+    const dino = node("fight", {
+      enemy: { id: "big-happy-dino", name: "Big Happy Dino", tier: 1, deck: ["core-001"], artifacts: [], encounter },
+      column: 2,
+      next: [0, 1, 2],
+    });
+    const map = MAP.map((nodes, row) => (row === 0 ? [dino, ...nodes.slice(1)] : nodes));
+    const content: RunContent = {
+      ...CONTENT,
+      sovereigns: {
+        auras: [{ id: "weak", card: "vainglorioussovereigns-o1", curve: [1, 1, 2], openingHand: 3, draws: 1, handCap: 10, coin: false }],
+        regeneratingDeck: "vainglorioussovereigns-o7",
+        encounters: [],
+      },
+    };
+    const dungeon = { ...fakeDungeon(runWith({ phase: "map" }, { map, row: null })).dungeon, content } as Dungeon;
+    render(<RunScreen dungeon={dungeon} />);
+    const line = "Weak Aura, step 2: Ooo Feeding Time?, Mana Ceiling: Fruit";
+    expect(screen.getByTestId(dungeonMapTestid.mapNode(0, 0))).toHaveAttribute("aria-label", `Fight 1: Big Happy Dino · ${line}`);
+    expect(screen.getByTestId(dungeonMapTestid.mapTip(0, 0))).toHaveTextContent(line);
+    // A node with no encounter keeps its plain label.
+    expect(screen.getByTestId(dungeonMapTestid.mapNode(0, 1))).toHaveAttribute("aria-label", "Elite 2: Elite Guard");
   });
 });

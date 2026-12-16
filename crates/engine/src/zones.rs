@@ -1175,10 +1175,18 @@ fn pile_for(side: &mut PlayerState, zone: OffFieldZone) -> &mut Vec<CardInstance
 }
 
 /// Take a card out of its zone, updating `instance` as it left (a graveyard's loses its end-of-turn return).
+/// R6063005: a regenerating library refills behind it.
 pub fn remove_from_any_zone(state: &mut GameState, instance: &mut CardInstance) {
+    if let Some(player) = lift_from_any_zone(state, instance) {
+        crate::regenerating::regenerate(state, player);
+    }
+}
+
+/// `remove_from_any_zone` without the refill (R6063005); the library's owner when it left one.
+fn lift_from_any_zone(state: &mut GameState, instance: &mut CardInstance) -> Option<PlayerId> {
     *instance = live_or(state, instance);
     if remove_from_field(state, instance, RemoveFromFieldOptions::default()) {
-        return;
+        return None;
     }
     for player in PLAYER_IDS {
         for zone in OffFieldZone::ALL.iter().copied() {
@@ -1200,16 +1208,17 @@ pub fn remove_from_any_zone(state: &mut GameState, instance: &mut CardInstance) 
                 // R429, R766: and the return's noted price.
                 crate::resolve::forget_return_price(instance);
             }
-            return;
+            return (zone == OffFieldZone::Library).then_some(player);
         }
         // §10.5 step 4 parks a card here mid-play; unsearched, a Spell sent to a graveyard is in both piles.
         let resolving = &mut state.players[player].resolving;
         if let Some(at) = resolving.iter().position(|card| card.id == instance.id) {
             resolving.remove(at);
             note_moved(state, &instance.id);
-            return;
+            return None;
         }
     }
+    None
 }
 
 /// R78: leaving the field resets an instance, as R215 does a hand, library or resolved card reaching a
@@ -1487,8 +1496,34 @@ fn graveyard_keeper(instance: &CardInstance, zone: OffFieldZone) -> Option<Playe
 /// Move a card to one of its owner's off-field zones; a unit token ceases to exist instead (R11); one
 /// graveyard-bound from the field or resolving zone is its keeper's first (R2618000). R151's arrival hook is
 /// in the `draw` funnels, which hold the sink: its roll needs the match rng, which a rebuild here would
-/// repeat.
+/// repeat. R6063005: a regenerating library it left refills once it has landed.
 pub fn move_to_zone(
+    state: &mut GameState,
+    instance: &mut CardInstance,
+    zone: OffFieldZone,
+    options: MoveToZoneOptions,
+) -> MoveResult {
+    let left = library_holding(state, &instance.id);
+    let moved = land_in_zone(state, instance, zone, options);
+    if let Some(player) = left {
+        crate::regenerating::regenerate(state, player);
+    }
+    moved
+}
+
+/// R6063005: the regenerating library holding `instance_id`.
+fn library_holding(state: &GameState, instance_id: &str) -> Option<PlayerId> {
+    PLAYER_IDS.into_iter().find(|&player| {
+        crate::regenerating::regenerates(state, player)
+            && state.players[player]
+                .library
+                .iter()
+                .any(|card| card.id == instance_id)
+    })
+}
+
+/// `move_to_zone` before the refill.
+fn land_in_zone(
     state: &mut GameState,
     instance: &mut CardInstance,
     zone: OffFieldZone,
@@ -1499,7 +1534,7 @@ pub fn move_to_zone(
     let was_on_field = from == ZoneName::Field;
     let token = is_unit_token(state, instance);
     let keeper = graveyard_keeper(instance, zone);
-    remove_from_any_zone(state, instance);
+    lift_from_any_zone(state, instance);
     // R174: leaving the field ends the stay.
     if was_on_field {
         left_the_field(state, &instance.id);

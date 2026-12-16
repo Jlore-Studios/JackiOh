@@ -205,9 +205,9 @@ use jackioh_engine::{
     CreateGameOptions, DECK_SIZE, DeckMark, Difficulty, DuosActionBody, DuosDecks, DuosEvent, DuosSeat,
     DuosState, EARLIER_DECK_SIZE, FoldArgs, GameEvent, GameState, HUMAN_HANDICAP, Handicap, KeywordKind,
     LastBoardEntry, LastBoardInput, PLAYER_IDS, PerPlayerOpt, Phase, PlayerId, ReduceResult, Rng, SetName,
-    SetupKind, TURN_CAP_PLAYER_TURNS, UNIT_ZONES, begin_game, create_game, create_recorded_game,
-    find_instance, fold, has_standing_draw_offer, hash_state, legal_actions, made_by_a_rule, mulligan_owed,
-    opponent_of, reduce, seat_to_act, subsystems, validate_setup,
+    SetupKind, TURN_CAP_PLAYER_TURNS, UNIT_ZONES, begin_game, create_game, create_recorded_game, deck_legal,
+    find_instance, fold, has_standing_draw_offer, hash_state, legal_actions, mulligan_owed, opponent_of,
+    reduce, seat_to_act, subsystems, validate_setup,
 };
 use jackioh_run::config::{RUN_ARTIFACT_LEVEL_MAX, RUN_DECK_MAX, RUN_STARTER_SIZE, RUN_TIERS};
 use rayon::prelude::*;
@@ -553,12 +553,12 @@ pub const POOL_EXCLUSIONS: &[PoolExclusion] = &[];
 static EXCLUDED_IDS: LazyLock<IndexSet<&'static str>> =
     LazyLock::new(|| POOL_EXCLUSIONS.iter().map(|entry| entry.id).collect());
 
-/// Every deck-legal card: catalog minus tokens (§2.6 L3) and rule-made cards (R1857001),
-/// minus `POOL_EXCLUSIONS`, previewing every set (R1420), sorted by catalog id.
+/// Every deck-legal card: catalog minus tokens (§2.6 L3), rule-made cards (R1857001) and Artifacts
+/// (R6063200), minus `POOL_EXCLUSIONS`, previewing every set (R1420), sorted by catalog id.
 pub static FUZZ_POOL: LazyLock<Vec<String>> = LazyLock::new(|| {
     let mut pool: Vec<String> = CATALOG
         .iter()
-        .filter(|(_, def)| !def.is_token() && !made_by_a_rule(def))
+        .filter(|(_, def)| deck_legal(def))
         .map(|(id, _)| id.clone())
         .filter(|id| !EXCLUDED_IDS.contains(id.as_str()))
         .collect();
@@ -992,7 +992,8 @@ const BOARD_FUSED_HEAD: &str = "t-1:";
 static BOARD_POOL: LazyLock<Vec<String>> = LazyLock::new(|| {
     let mut pool: Vec<String> = CATALOG
         .iter()
-        .filter(|(_, def)| def.type_ != CardType::Spell)
+        // R6063200: nor an Artifact, which sits in no zone of the board.
+        .filter(|(_, def)| !matches!(def.type_, CardType::Spell | CardType::Artifact))
         .map(|(id, _)| id.clone())
         .collect();
     pool.sort();
@@ -4362,11 +4363,11 @@ fn run_regress() -> anyhow::Result<()> {
 // The handicapped wave
 
 /// Every deck-legal card, sorted, as the gate's FUZZ_POOL (its exclusion list is empty): every set,
-/// shipped or not (R1420), and no card only a rule makes (R1857001).
+/// shipped or not (R1420), and no card only a rule makes (R1857001) nor Artifact (R6063200).
 static HANDICAP_POOL: LazyLock<Vec<String>> = LazyLock::new(|| {
     let mut pool: Vec<String> = CATALOG
         .iter()
-        .filter(|(_, def)| !def.is_token() && !made_by_a_rule(def))
+        .filter(|(_, def)| deck_legal(def))
         .map(|(id, _)| id.clone())
         .collect();
     pool.sort();
@@ -4471,6 +4472,17 @@ pub(crate) mod tests {
             assert_ne!(decks_for_seed(1), decks_for_seed(2));
         }
 
+        /// No deck holds an Artifact, so neither pool deals one, the held Vainglorious Sovereigns' among
+        /// them (#6063).
+        #[test]
+        fn r6063200_neither_fuzz_pool_deals_an_artifact() {
+            register_all();
+            let artifact = |id: &String| CATALOG[id.as_str()].type_ == CardType::Artifact;
+            assert!(CATALOG.keys().any(artifact), "setup: the catalog holds one");
+            assert!(!FUZZ_POOL.iter().any(artifact));
+            assert!(!HANDICAP_POOL.iter().any(artifact));
+        }
+
         /// BUILD M12 gate (R1857000, R1420): held sets are previewed and fuzzed (#2204, R1846001).
         #[test]
         fn r1857000_the_fuzz_tool_previews_every_held_set() {
@@ -4479,10 +4491,7 @@ pub(crate) mod tests {
             let legal_held: Vec<&String> = CATALOG
                 .iter()
                 .filter(|(id, def)| {
-                    !set_ships(def.set)
-                        && !def.is_token()
-                        && !made_by_a_rule(def)
-                        && !EXCLUDED_IDS.contains(id.as_str())
+                    !set_ships(def.set) && deck_legal(def) && !EXCLUDED_IDS.contains(id.as_str())
                 })
                 .map(|(id, _)| id)
                 .collect();

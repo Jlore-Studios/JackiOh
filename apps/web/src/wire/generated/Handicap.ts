@@ -63,4 +63,28 @@ fewerOpeningCards?: number,
  * R3582000: start-of-turn draws (R183) only when `turnsStarted` is a multiple of this, for early dungeon
  * enemies (#3581); absent or DRAW_EVERY_TURN, hashes as before.
  */
-drawEvery?: number, };
+drawEvery?: number, 
+/**
+ * R6063000: the seat's max mana by its own turn, in place of §2.3's; absent, hashes as before.
+ */
+manaCurve?: Array<number>, 
+/**
+ * R6063002: the Coins dealt after the mulligans, in place of OPENING_COINS'.
+ */
+openingCoins?: number, 
+/**
+ * R6063003: the seat's hand size in place of HAND_CAP.
+ */
+handCap?: number, 
+/**
+ * R6063004: crystals added at the seat's first turn only (Prepare).
+ */
+turnOneMana?: number, 
+/**
+ * R6063005, R6063006: the Regenerating Deck.
+ */
+regeneratingDeck?: boolean, 
+/**
+ * R6063500: a deck a mode wrote (a dungeon encounter's): Tokens and held single-player cards allowed.
+ */
+writtenDeck?: boolean, };

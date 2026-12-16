@@ -25,7 +25,7 @@ import {
   type OpenedPackLook,
 } from "./RewardScreens.tsx";
 import { dungeonMapTestid } from "./testids.ts";
-import { CampfireScreen, EventScreen, ShopScreen, ShrineScreen } from "./TileScreens.tsx";
+import { CampfireScreen, EventScreen, ShopScreen, ShrineScreen, TieredCampfireScreen } from "./TileScreens.tsx";
 import { RunOverScreen } from "./RunOverScreen.tsx";
 import { RunPanel } from "./RunPanel.tsx";
 import { passiveName, type SendRunAction } from "./RunDisplay.tsx";
@@ -164,6 +164,8 @@ function PhaseBody({ dungeon, run, content, send, opened }: PhaseBodyProps): Rea
       return <ShopScreen run={run} content={content} phase={phase} send={send} />;
     case "campfire":
       return <CampfireScreen run={run} content={content} send={send} />;
+    case "tieredCampfire":
+      return <TieredCampfireScreen run={run} content={content} phase={phase} send={send} />;
     case "event":
       return <EventScreen run={run} content={content} phase={phase} send={send} />;
     case "shrine":

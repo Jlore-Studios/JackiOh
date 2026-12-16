@@ -128,7 +128,8 @@ describe("R277 the word diff", () => {
     // another Taunt Unit,"). The held Felinors vs Humans (§8.14) adds seven of the designer's: #37 Old Grum's (less
     // Untributable), #85 and #86's Living potions (less the Tribute), #112.1 Recursion Module's (less its no-Cry line)
     // and the reprints #143, #161 and #186 (less the copy's Brittle, as their originals); #115 Chaos Vending
-    // Machine's was one (less "Pay (2) to") until issue #5700's "Radiant" marked it.
+    // Machine's was one (less "Pay (2) to") until issue #5700's "Radiant" marked it. The held Vainglorious
+    // Sovereigns (§8.16) adds the designer's #A13.1 Your Idol's (less "other").
     expect(silent).toEqual([
       "core-055",
       "core-079",
@@ -160,6 +161,7 @@ describe("R277 the word diff", () => {
       "infiniteassault-094",
       "infiniteassault-166",
       "infiniteassault-189",
+      "vainglorioussovereigns-a13-1",
     ]);
   });
 });

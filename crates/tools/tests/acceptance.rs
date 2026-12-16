@@ -55,6 +55,9 @@
 //!    that its random picks repeat while its code calls a draw R3563000 makes unique.
 //!  - Core comments (#5880): a Core script cites the note of §8 that holds the card it names, and no card
 //!    script names a token's only maker (§7's row lists them).
+//!  - Regenerating libraries (R6063005): no pure crate's non-test code takes a card out of a library with a
+//!    `Vec` call but `regenerating::take_from_library` and the setup reshuffle in `LIBRARY_FUNNELS`, so every
+//!    removal refills a regenerating library.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -443,6 +446,99 @@ fn r3563000_the_scan_finds_a_stale_header_and_passes_a_true_one() {
     assert!(says_repeats_but_draws_unique(
         "//! #54 (R60).\n//! R60: the two picks are draws with replacement.\nfn f() { add_random_from_catalog(x) }\n"
     ));
+}
+
+/// R6063005: the `Vec` calls that take a card out of a library, its name and the call written with nothing
+/// between them once whitespace is gone (a chain split over lines included).
+const LIBRARY_REMOVALS: &[&str] = &[
+    "library.remove(",
+    "library.swap_remove(",
+    "library.pop(",
+    "library.drain(",
+    "library.truncate(",
+    "library.split_off(",
+    "library.clear(",
+    "library.retain(",
+    "library.retain_mut(",
+    "library.extract_if(",
+];
+
+/// R6063005: the pure crates' sources, each scanned up to its first `#[cfg(test)]` item.
+const LIBRARY_SCANNED: &[&str] = &[
+    "crates/engine/src",
+    "crates/cards/src",
+    "crates/ai/src",
+    "crates/run/src",
+    "crates/shared/src",
+];
+
+/// R6063005: the removals allowed, by file: `regenerating::take_from_library`, the funnel itself, and R635's
+/// setup reshuffle, which takes the set-aside cards out and puts each back in the same library.
+const LIBRARY_FUNNELS: &[(&str, &str)] = &[
+    ("crates/engine/src/regenerating.rs", "library.remove("),
+    ("crates/engine/src/setup.rs", "library.retain("),
+];
+
+/// R6063005: each library removal in `text` (its non-test code, whitespace dropped), as the call's text.
+fn library_removals(text: &str) -> Vec<&'static str> {
+    let code = without_line_comments(text.split("\n#[cfg(test)]").next().unwrap_or(text));
+    let code: String = code.chars().filter(|c| !c.is_whitespace()).collect();
+    LIBRARY_REMOVALS
+        .iter()
+        .filter(|call| code.contains(*call))
+        .copied()
+        .collect()
+}
+
+#[test]
+fn r6063005_no_pure_crate_takes_a_card_out_of_a_library_but_through_regeneratings_funnels() {
+    let root = repo();
+    let mut files = Vec::new();
+    for dir in LIBRARY_SCANNED {
+        rust_sources(&root.join(dir), &mut files);
+    }
+    assert!(files.len() > 500, "only {} sources found", files.len());
+    let mut bypasses = Vec::new();
+    let mut used: BTreeSet<(String, &str)> = BTreeSet::new();
+    for file in &files {
+        let path = file.strip_prefix(&root).unwrap_or(file).display().to_string();
+        let text = fs::read_to_string(file).unwrap_or_default();
+        for call in library_removals(&text) {
+            if LIBRARY_FUNNELS.contains(&(path.as_str(), call)) {
+                used.insert((path.clone(), call));
+            } else {
+                bypasses.push(format!("{path}: {call}"));
+            }
+        }
+    }
+    assert!(
+        bypasses.is_empty(),
+        "R6063005: these take a card out of a library without regenerating's funnels; a regenerating library would lose a starting card for good. Move it through `regenerating::take_from_library` or `zones::move_to_zone` / `remove_from_any_zone`: {bypasses:?}"
+    );
+    for (path, call) in LIBRARY_FUNNELS {
+        assert!(
+            used.contains(&(path.to_string(), *call)),
+            "R6063005: {path} no longer calls {call}: take it off LIBRARY_FUNNELS"
+        );
+    }
+}
+
+#[test]
+fn r6063005_the_library_scan_finds_each_removal_outside_tests_and_comments() {
+    assert_eq!(
+        library_removals("fn f(s: &mut S) { s.library\n        .remove(0); }\n"),
+        vec!["library.remove("]
+    );
+    assert_eq!(
+        library_removals("fn f(s: &mut S) { s.library.drain(..); s.library.clear(); }\n"),
+        vec!["library.drain(", "library.clear("]
+    );
+    assert!(library_removals("fn f(s: &S) { s.library.iter().position(|c| c.id == x); }\n").is_empty());
+    assert!(library_removals("// side.library.remove(0)\nfn f() {}\n").is_empty());
+    assert!(
+        library_removals("fn f() {}\n#[cfg(test)]\nmod tests { fn g(s: &mut S) { s.library.pop(); } }\n")
+            .is_empty()
+    );
 }
 
 #[test]

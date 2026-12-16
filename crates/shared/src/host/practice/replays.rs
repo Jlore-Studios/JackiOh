@@ -79,6 +79,8 @@ fn fold_options(replay: &PracticeReplay) -> Result<CreateGameOptions, String> {
         last_boards: setup.last_boards.clone(),
         deck_marks: setup.deck_marks.clone(),
         deck_sets: setup.deck_sets.clone(),
+        artifacts: setup.artifacts.clone(),
+        deck_order: setup.deck_order.clone(),
         sandbox: replay.config.is_sandbox().then_some(true),
         ..CreateGameOptions::default()
     })

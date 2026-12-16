@@ -107,7 +107,8 @@ pub(crate) fn face_down_options(
         CardType::Unit => SetKind::Unit,
         CardType::Spell => SetKind::Spell,
         CardType::FieldSpell => SetKind::FieldSpell,
-        CardType::Trap | CardType::FieldTrap => return Vec::new(),
+        // R6063200: an Artifact is never in a hand to set.
+        CardType::Trap | CardType::FieldTrap | CardType::Artifact => return Vec::new(),
     };
     vec![(kind, RevealAt::Cloaked)]
 }
@@ -135,7 +136,8 @@ pub fn cloak_hand_aura(type_: CardType) -> AuraHook {
 /// (R446, R1824000).
 pub fn reveal_echo_bonus(state: &GameState, player: PlayerId) -> i32 {
     let mut out = 0;
-    for source in crate::zones::acting_on(state, player, crate::zones::StandingAt::ItsLane) {
+    // R6063203: an artifact's too.
+    for source in crate::artifacts::hook_sources(state, player, crate::zones::StandingAt::ItsLane) {
         // R1487000: a face-down card's text sleeps until revealed or face-up.
         if source.controller != player || crate::preview::lasting_text_off(state, source) {
             continue;
@@ -239,7 +241,7 @@ pub fn spell_text_can_resolve(state: &GameState, player: PlayerId, card: &CardIn
 /// (§10.5 step 5).
 pub fn resolves_as_set(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {
     crate::faces::card_type_of_face(state, &card.def_id, card.radiant) == CardType::Spell
-        && crate::zones::acting_on(state, player, crate::zones::StandingAt::ItsLane)
+        && crate::artifacts::hook_sources(state, player, crate::zones::StandingAt::ItsLane)
             .into_iter()
             .any(|source| {
                 // R1487000: a face-down card's text sleeps until it is revealed or face-up.

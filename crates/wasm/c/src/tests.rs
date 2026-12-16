@@ -617,6 +617,10 @@ fn run_exports_answer_what_the_core_bodies_answer() {
         call!(run_content_at; version;),
         expect(wasm_core::run_content_at(&version))
     );
+    // R6063507: and the Sovereigns' content, which holds their encounters.
+    let sovereigns = call!(run_sovereigns_content_at; version;);
+    assert_eq!(sovereigns, expect(wasm_core::run_sovereigns_content_at(&version)));
+    assert!(ok(sovereigns).contains("\"encounters\""));
     let fight = call!(run_fight_setup; after, content;);
     assert_eq!(fight, expect(wasm_core::run_fight_setup(&after, &content)));
     assert_ne!(ok(fight), "null", "the first move meets a fight");

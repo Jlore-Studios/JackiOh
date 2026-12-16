@@ -61,6 +61,7 @@ const TYPE_FRAME: Readonly<Record<CardType, string>> = {
   "Field Spell": "#3f7d5c",
   Trap: "#8e3a4c",
   "Field Trap": "#6e3a8e",
+  Artifact: "#8a6d1f",
 };
 const RARITY_EDGE: Readonly<Record<Rarity, string>> = {
   Common: "#d9dde6",

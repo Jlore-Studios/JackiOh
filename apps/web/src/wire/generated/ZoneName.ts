@@ -3,4 +3,4 @@
 /**
  * `Zone["z"]`: a zone's name, without side, row or lane.
  */
-export type ZoneName = "hand" | "library" | "graveyard" | "exile" | "field" | "resolving" | "gone";
+export type ZoneName = "hand" | "library" | "graveyard" | "exile" | "field" | "resolving" | "gone" | "artifacts";

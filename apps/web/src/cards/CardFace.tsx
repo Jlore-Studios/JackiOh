@@ -228,6 +228,8 @@ const ART_SHAPE: Readonly<Record<CardType, ArtShape>> = {
   "Field Spell": "arch",
   Trap: "notched",
   "Field Trap": "notched",
+  // R6063200: an Artifact sits in no zone of the board; its face is a Field Spell's.
+  Artifact: "arch",
 };
 
 /** R3344000: the planes `.cf-planes` stacks over the base window's far one, nearest last. */

@@ -188,6 +188,18 @@ pub extern "C" fn run_content_at(version_json_ptr: *const u8, version_json_len: 
     })
 }
 
+/// R6063507: the Sovereigns' `RunContent` for a catalog version, or `null`.
+#[unsafe(no_mangle)]
+pub extern "C" fn run_sovereigns_content_at(version_json_ptr: *const u8, version_json_len: usize) -> i32 {
+    boundary(|| {
+        wasm_core::run_sovereigns_content_at(arg(
+            "runSovereignsContentAt: the version",
+            version_json_ptr,
+            version_json_len,
+        )?)
+    })
+}
+
 /// `null` when the setup may start a run, else the reason.
 #[unsafe(no_mangle)]
 pub extern "C" fn run_check_setup(

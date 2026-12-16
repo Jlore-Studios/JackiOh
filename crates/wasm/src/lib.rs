@@ -69,6 +69,12 @@ pub fn run_content_at(version_json: &str) -> Result<String, JsError> {
     js(wasm_core::run_content_at(version_json))
 }
 
+/// R6063507: the Sovereigns' `RunContent` for a catalog version, or `null`.
+#[wasm_bindgen]
+pub fn run_sovereigns_content_at(version_json: &str) -> Result<String, JsError> {
+    js(wasm_core::run_sovereigns_content_at(version_json))
+}
+
 /// `null` when the setup may start a run, else the reason.
 #[wasm_bindgen]
 pub fn run_check_setup(setup_json: &str, unlocks_json: &str, content_json: &str) -> Result<String, JsError> {

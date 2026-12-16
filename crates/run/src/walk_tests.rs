@@ -13,6 +13,7 @@ use crate::config::{
 };
 use crate::fight_tests::{catalog_content, engine_takes, fight_options};
 use crate::invariants::check_run_invariants;
+use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::reduce::begin_game;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::state::create_recorded_game;
@@ -54,6 +55,7 @@ pub(crate) fn walk_setup(
         starter,
         artifacts,
         curses,
+        sovereigns: content.sovereigns.is_some(),
     };
     (setup, RunUnlocks::default())
 }
@@ -86,6 +88,7 @@ pub(crate) fn free_action(state: &RunState, content: &RunContent) -> RunAction {
         RunPhase::ExtractCard | RunPhase::ExtractArtifact => RunAction::Extract { index: None },
         RunPhase::Shop { .. } => RunAction::Leave,
         RunPhase::Campfire => RunAction::GainMaxHp,
+        RunPhase::TieredCampfire { .. } => RunAction::Prepare,
         RunPhase::Event { id } => {
             let options = &content
                 .events
@@ -198,6 +201,21 @@ pub(crate) fn random_action(state: &RunState, content: &RunContent, rng: &mut Rn
                 }
             }
         },
+        RunPhase::TieredCampfire { forage, .. } => match rng.int(5) {
+            0 => RunAction::RemoveCards {
+                indices: vec![deck_index(rng, state.deck.len())],
+            },
+            1 => RunAction::MakeRadiant {
+                index: deck_index(rng, state.deck.len()),
+            },
+            2 => RunAction::Smith {
+                index: rng.int(state.artifacts.len().max(1) as i32) as usize,
+            },
+            3 => RunAction::Forage {
+                index: rng.coin().then(|| rng.int(forage.len().max(1) as i32) as usize),
+            },
+            _ => RunAction::Prepare,
+        },
         RunPhase::Event { id } => {
             let len = content
                 .events
@@ -259,6 +277,7 @@ fn phase_name(phase: &RunPhase) -> &'static str {
         RunPhase::ExtractArtifact => "ExtractArtifact",
         RunPhase::Shop { .. } => "Shop",
         RunPhase::Campfire => "Campfire",
+        RunPhase::TieredCampfire { .. } => "TieredCampfire",
         RunPhase::Event { .. } => "Event",
         RunPhase::Shrine { .. } => "Shrine",
         RunPhase::Won => "Won",
@@ -328,11 +347,17 @@ fn walk(
 
 #[test]
 fn walks_play_whole_runs_in_bounds_start_every_fight_and_replay() {
-    for (tag, engine) in [("placeholder", false), ("catalog", true)] {
-        let content = if tag == "placeholder" {
-            run_placeholder_content()
+    // R6063506: a Sovereigns run walks its encounters and tiered campfires too.
+    for (tag, engine) in [("placeholder", false), ("catalog", true), ("sovereigns", true)] {
+        let content = match tag {
+            "placeholder" => run_placeholder_content(),
+            "catalog" => catalog_content(),
+            _ => run_sovereigns_content(registered_catalog()),
+        };
+        let campfire = if tag == "sovereigns" {
+            "TieredCampfire"
         } else {
-            catalog_content()
+            "Campfire"
         };
         let mut seen: Vec<&'static str> = Vec::new();
         for n in 0..WALK_SEEDS {
@@ -353,7 +378,7 @@ fn walks_play_whole_runs_in_bounds_start_every_fight_and_replay() {
             "ExtractCard",
             "ExtractArtifact",
             "Shop",
-            "Campfire",
+            campfire,
             "Event",
             "Shrine",
         ] {
@@ -370,6 +395,7 @@ fn started() -> (RunState, RunContent) {
         starter: content.starter_access[..RUN_STARTER_SIZE].to_vec(),
         artifacts: vec!["temp-greedy".into()],
         curses: Vec::new(),
+        sovereigns: false,
     };
     let state = run_create(&setup, &RunUnlocks::default(), &content).unwrap();
     (state, content)

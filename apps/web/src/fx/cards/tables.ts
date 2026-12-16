@@ -50,6 +50,7 @@ import rawStinkyscape2 from "./stinkyscape-2.json5?raw";
 import rawStinkyscapePlus from "./stinkyscapeplus.json5?raw";
 import rawStinkyscapePlusPlus from "./stinkyscapeplusplus.json5?raw";
 import rawTrainingGrounds from "./traininggrounds.json5?raw";
+import rawVaingloriousSovereigns from "./vainglorioussovereigns.json5?raw";
 
 /** One table file: its name in `fx/cards/`, the set it holds and its text. */
 export type FxCardFile = { file: string; set: SetName; source: string };
@@ -70,6 +71,8 @@ export const FX_CARD_FILES: readonly FxCardFile[] = [
   // #5689: the held Stinkyscape++ set's.
   { file: "stinkyscapeplusplus.json5", set: "Stinkyscape++", source: rawStinkyscapePlusPlus },
   { file: "infiniteassault.json5", set: "Infinite Assault", source: rawInfiniteAssault },
+  // #6063: the held Vainglorious Sovereigns set's, after the single-player set's, where the catalog puts it.
+  { file: "vainglorioussovereigns.json5", set: "Vainglorious Sovereigns", source: rawVaingloriousSovereigns },
 ];
 
 /** The first card of Stinkyscape's second file. */

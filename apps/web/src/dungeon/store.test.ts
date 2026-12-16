@@ -15,6 +15,7 @@ import { __resetDungeonForTests, dailyRunNumber, readRunHistory, useDungeon, typ
 import {
   CONTENT,
   CONTENT_B,
+  CONTENT_SOVEREIGNS,
   EXTRACTABLE,
   ZERO_STATS,
   resetBindings,
@@ -154,6 +155,23 @@ describe("the store's start", () => {
 
     expect(dungeon.current.run).toBeNull();
     expect(window.localStorage.getItem(DUNGEON_RUN_KEY)).toBeNull();
+  });
+
+  // R6063507
+  it("R6063507 a run with the switch on is dealt, kept and folded on the Sovereigns' content", () => {
+    const dungeon = mount();
+    const setup = setupOf({ sovereigns: true });
+    expect(press(() => dungeon.current.start(setup))).toBeNull();
+    expect(wasmBindings.runSovereignsContentAt).toHaveBeenCalledWith("test-catalog");
+    expect(wasmBindings.runCreate).toHaveBeenCalledWith(setup, unlocks(), CONTENT_SOVEREIGNS);
+    expect(dungeon.current.content).toBe(CONTENT_SOVEREIGNS);
+    expect((stored(DUNGEON_RUN_KEY) as { file: RunFile }).file.setup).toEqual(setup);
+
+    window.dispatchEvent(new Event("pagehide"));
+    wasmBindings.runFold.mockClear();
+    const again = reload();
+    expect(wasmBindings.runFold).toHaveBeenCalledWith({ setup, unlocks: unlocks(), log: [] }, CONTENT_SOVEREIGNS);
+    expect(again.current.content).toBe(CONTENT_SOVEREIGNS);
   });
 
   it("starts no second run while one is in progress", () => {

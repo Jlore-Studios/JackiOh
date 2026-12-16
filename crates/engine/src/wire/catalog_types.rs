@@ -159,13 +159,15 @@ pub struct DeckMark {
 }
 
 string_union! {
-    /// §5.1
+    /// §5.1. R6063200: an Artifact is a card of the dungeon run's that sits in its seat's artifact zone for the
+    /// whole game, never in a deck, a hand or a pool that does not name it.
     pub enum CardType {
         Unit = "Unit",
         Spell = "Spell",
         FieldSpell = "Field Spell",
         Trap = "Trap",
         FieldTrap = "Field Trap",
+        Artifact = "Artifact",
     }
 }
 
@@ -331,7 +333,8 @@ macro_rules! set_table {
             /// §5: Core, Classic, Classic+ (R380), Meditative (R1420), Meditative+ (R1178000), Stinkyscape
             /// (R1857000), Training Grounds (R2194000), Stinkyscape+ (R3535000), Felinors vs Humans
             /// (R5235000, R5222000), Stinkyscape++ (R5680000, R5677000), Boss and
-            /// Boss-X (reserved) and the Infinite Assault (R4577000, single-player).
+            /// Boss-X (reserved), the Infinite Assault (R4577000, single-player) and the Vainglorious Sovereigns
+            /// (R6063100, single-player, held).
             pub enum SetName { $( $variant = $name ),+ }
         }
 
@@ -454,6 +457,7 @@ set_table![
     InfiniteAssault = "Infinite Assault" { stage: SinglePlayer, segment: "infiniteassault", abbreviation: Some("IA"), shadow_ban_share: None },
     FelinorsVsHumans = "Felinors vs Humans" { stage: Shipped, segment: "felinorsvshumans", abbreviation: Some("FvH"), shadow_ban_share: Some((1, 5)) },
     StinkyscapePlusPlus = "Stinkyscape++" { stage: Shipped, segment: "stinkyscapeplusplus", abbreviation: Some("S++"), shadow_ban_share: Some((1, 5)) },
+    VaingloriousSovereigns = "Vainglorious Sovereigns" { stage: HeldSinglePlayer, segment: "vainglorioussovereigns", abbreviation: Some("VS"), shadow_ban_share: None },
 ];
 
 /// R924000: what "More cards from" picks for a Random deck (R1372, R1373): the newest shipped set, resolved
@@ -1526,6 +1530,8 @@ string_union! {
         Field = "field",
         Resolving = "resolving",
         Gone = "gone",
+        /// R6063201: a seat's artifact zone (§3), public, out of every other rule's reach.
+        Artifacts = "artifacts",
     }
 }
 
@@ -1562,6 +1568,10 @@ pub enum Zone {
     Gone {
         player: PlayerId,
     },
+    /// R6063201: an Artifact in its seat's artifact zone, there for the whole game.
+    Artifacts {
+        player: PlayerId,
+    },
 }
 
 impl Zone {
@@ -1575,6 +1585,7 @@ impl Zone {
             Zone::Field { .. } => ZoneName::Field,
             Zone::Resolving { .. } => ZoneName::Resolving,
             Zone::Gone { .. } => ZoneName::Gone,
+            Zone::Artifacts { .. } => ZoneName::Artifacts,
         }
     }
 
@@ -1587,7 +1598,8 @@ impl Zone {
             | Zone::Exile { player }
             | Zone::Field { player, .. }
             | Zone::Resolving { player }
-            | Zone::Gone { player } => player,
+            | Zone::Gone { player }
+            | Zone::Artifacts { player } => player,
         }
     }
 
@@ -1600,6 +1612,7 @@ impl Zone {
             ZoneName::Exile => Some(Zone::Exile { player }),
             ZoneName::Resolving => Some(Zone::Resolving { player }),
             ZoneName::Gone => Some(Zone::Gone { player }),
+            ZoneName::Artifacts => Some(Zone::Artifacts { player }),
             ZoneName::Field => None,
         }
     }
@@ -2086,7 +2099,8 @@ mod tests {
             SetName::InfiniteAssault as usize,
             SetName::StinkyscapePlus as usize + 1
         );
-        assert!(HELD_SINGLE_PLAYER_SETS.is_empty());
+        // R6063100: the Vainglorious Sovereigns are the held single-player set now.
+        assert!(!HELD_SINGLE_PLAYER_SETS.contains(&SetName::InfiniteAssault));
         assert!(!CATALOG_SETS.contains(&SetName::InfiniteAssault));
         assert!(!SHIPPED_SETS.contains(&SetName::InfiniteAssault));
         assert!(SINGLE_PLAYER_SETS.contains(&SetName::InfiniteAssault));

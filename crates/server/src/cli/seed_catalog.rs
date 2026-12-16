@@ -156,6 +156,10 @@ pub fn parse_catalog(text: &str, path: &str) -> Result<Vec<CatalogEntry>> {
         if !ships(row) {
             continue;
         }
+        // R6063007: no collection or deck holds an Artifact, so no row is written for one.
+        if row.get("type").and_then(Value::as_str) == Some("Artifact") {
+            continue;
+        }
         entries.push(entry_of(row));
     }
     Ok(entries)

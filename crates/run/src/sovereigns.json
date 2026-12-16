@@ -1,0 +1,440 @@
+{
+  "auras": [
+    { "id": "weak", "card": "vainglorioussovereigns-o1", "curve": [1, 1, 2], "openingHand": 4, "draws": 1, "handCap": 10, "coin": false },
+    { "id": "normal", "card": "vainglorioussovereigns-o2", "curve": [1, 2, 3, 4], "openingHand": 4, "draws": 1, "handCap": 10, "coin": true },
+    { "id": "strong", "card": "vainglorioussovereigns-o3", "curve": [2, 3, 4, 5], "openingHand": 5, "draws": 1, "handCap": 10, "coin": true },
+    { "id": "oppressive", "card": "vainglorioussovereigns-o4", "curve": [2, 3, 4, 5, 6, 7], "openingHand": 5, "draws": 2, "handCap": 10, "coin": true },
+    { "id": "overpowering", "card": "vainglorioussovereigns-o5", "curve": [2, 4, 6, 8], "openingHand": 6, "draws": 2, "handCap": 12, "coin": true },
+    { "id": "absolute", "card": "vainglorioussovereigns-o6", "curve": [3, 5, 7, 9, 11], "openingHand": 7, "draws": 3, "handCap": 12, "coin": true }
+  ],
+  "regeneratingDeck": "vainglorioussovereigns-o7",
+  "unobtainable": [
+    "vainglorioussovereigns-o1",
+    "vainglorioussovereigns-o2",
+    "vainglorioussovereigns-o3",
+    "vainglorioussovereigns-o4",
+    "vainglorioussovereigns-o5",
+    "vainglorioussovereigns-o6",
+    "vainglorioussovereigns-o7",
+    "vainglorioussovereigns-a18-2"
+  ],
+  "curses": [
+    {
+      "id": "vainglory",
+      "name": "Vainglory",
+      "text": "Every Sovereign you meet is one difficulty step higher, up to its last.",
+      "points": 2,
+      "fightEffect": { "type": "enemyStep", "n": 1 }
+    }
+  ],
+  "encounters": [
+    {
+      "number": 1,
+      "id": "big-happy-dino",
+      "name": "Big Happy Dino",
+      "kind": "fight",
+      "rarity": "Common",
+      "tiers": [{ "tier": 1, "health": 10, "step": 1 }],
+      "aura": "weak",
+      "size": 20,
+      "deck": [
+        { "card": "classicplus-058", "count": 3 },
+        { "card": "classicplus-065-4", "count": 2 },
+        { "card": "classicplus-059", "count": 5 },
+        { "card": "classicplus-065", "count": 5 },
+        { "card": "classicplus-067", "count": 3 },
+        { "card": "classicplus-064", "count": 2 }
+      ],
+      "steps": [
+        {
+          "artifacts": [{ "id": "vainglorioussovereigns-a1-1" }, { "id": "vainglorioussovereigns-a1-2" }],
+          "note": "The designer wrote no difficulty changes (N/A): a curse leaves it at step 1."
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "id": "the-father-pancake",
+      "name": "The Father Pancake",
+      "kind": "fight",
+      "rarity": "Epic",
+      "tiers": [{ "tier": 1 }, { "tier": 6 }, { "tier": 11 }]
+    },
+    {
+      "number": 3,
+      "id": "bone-blob",
+      "name": "Bone Blob",
+      "kind": "fight",
+      "rarity": "Common",
+      "tiers": [{ "tier": 2 }, { "tier": 3 }]
+    },
+    {
+      "number": 4,
+      "id": "mr-mrow",
+      "name": "Mr. Mrow",
+      "kind": "fight",
+      "rarity": "Legendary",
+      "tiers": [{ "tier": 1 }, { "tier": 2 }, { "tier": 3 }, { "tier": 4 }]
+    },
+    {
+      "number": 5,
+      "id": "mana-hoarder",
+      "name": "Mana Hoarder",
+      "kind": "fight",
+      "rarity": "Epic",
+      "tiers": [{ "tier": 2 }, { "tier": 3 }, { "tier": 4 }]
+    },
+    {
+      "number": 6,
+      "id": "the-true-well",
+      "name": "The True Well",
+      "kind": "fight",
+      "rarity": "Rare",
+      "tiers": [{ "tier": 2, "health": 20, "step": 1 }, { "tier": 3, "health": 30, "step": 2 }],
+      "aura": "normal",
+      "size": 20,
+      "deck": [
+        { "card": "meditative-097-2", "count": 4 },
+        { "card": "core-023", "count": 2 },
+        { "card": "meditative-036", "count": 4 },
+        { "card": "vainglorioussovereigns-006-1", "count": 2 },
+        { "card": "core-t-coin", "count": 6 },
+        { "card": "stinkyscape-153", "count": 2 }
+      ],
+      "opening": { "top": ["meditative-097-2", "meditative-097-2", "meditative-097-2", "meditative-097-2"] },
+      "steps": [
+        { "artifacts": [{ "id": "vainglorioussovereigns-a6-1" }, { "id": "vainglorioussovereigns-a6-2" }] },
+        { "artifacts": [{ "id": "vainglorioussovereigns-a6-1" }, { "id": "vainglorioussovereigns-a6-2" }] },
+        { "artifacts": [{ "id": "vainglorioussovereigns-a6-1", "radiant": true }, { "id": "vainglorioussovereigns-a6-2" }] }
+      ]
+    },
+    {
+      "number": 7,
+      "id": "gary-the-gambler",
+      "name": "Gary the Gambler",
+      "kind": "fight",
+      "rarity": "Common",
+      "tiers": [{ "tier": 2 }, { "tier": 3 }, { "tier": 4 }]
+    },
+    {
+      "number": 8,
+      "id": "a-giant-rat",
+      "name": "A Giant Rat",
+      "kind": "fight",
+      "rarity": "Common",
+      "tiers": [{ "tier": 1, "health": 10, "step": 1 }],
+      "aura": "normal",
+      "size": 20,
+      "deck": [
+        { "card": "vainglorioussovereigns-008-2", "count": 2 },
+        { "card": "classicplus-020", "count": 2 },
+        { "card": "vainglorioussovereigns-067", "count": 2 },
+        { "card": "vainglorioussovereigns-008-6", "count": 2 },
+        { "card": "vainglorioussovereigns-008-5", "count": 2 },
+        { "card": "classic-053", "count": 2 },
+        { "card": "classic-027", "count": 2 },
+        { "card": "classic-076", "count": 1 },
+        { "card": "meditative-064", "count": 1 },
+        { "card": "meditative-015", "count": 1 },
+        { "card": "vainglorioussovereigns-008-3", "count": 1 },
+        { "card": "vainglorioussovereigns-008-4", "count": 1 },
+        { "card": "core-090", "count": 1 }
+      ],
+      "opening": { "bottom": ["core-090"] },
+      "steps": [
+        { "artifacts": [{ "id": "vainglorioussovereigns-a8-1" }] },
+        { "artifacts": [{ "id": "vainglorioussovereigns-a8-1" }] },
+        { "artifacts": [{ "id": "vainglorioussovereigns-a8-1", "radiant": true }] }
+      ]
+    },
+    {
+      "number": 9,
+      "id": "a-wee-whelp",
+      "name": "A Wee Whelp",
+      "kind": "fight",
+      "rarity": "Common",
+      "tiers": [{ "tier": 1 }]
+    },
+    {
+      "number": 10,
+      "id": "the-true-4-mana-7-7",
+      "name": "The True 4 Mana 7/7",
+      "kind": "fight",
+      "rarity": "Common",
+      "tiers": [{ "tier": 4 }]
+    },
+    {
+      "number": 11,
+      "id": "juldan",
+      "name": "Jul’dan",
+      "kind": "fight",
+      "rarity": "Common",
+      "tiers": [{ "tier": 3, "health": 30, "step": 1 }, { "tier": 4, "health": 40, "step": 2 }],
+      "aura": "normal",
+      "size": 30,
+      "deck": [
+        { "card": "meditative-074", "count": 5 },
+        { "card": "vainglorioussovereigns-066", "count": 2 },
+        { "card": "vainglorioussovereigns-065", "count": 2 },
+        { "card": "core-005", "count": 2 },
+        { "card": "core-088", "count": 1 },
+        { "card": "meditative-079", "count": 1 },
+        { "card": "core-075", "count": 2 },
+        { "card": "core-019", "count": 2 },
+        { "card": "core-053", "count": 1 },
+        { "card": "stinkyscape-015", "count": 2 },
+        { "card": "core-068", "count": 2 },
+        { "card": "traininggrounds-012", "count": 2 },
+        { "card": "meditative-092", "count": 2 },
+        { "card": "classic-075", "count": 1 },
+        { "card": "classic-045", "count": 1 },
+        { "card": "classicplus-049", "count": 2 }
+      ],
+      "opening": { "top": ["meditative-074"] },
+      "steps": [
+        { "artifacts": [{ "id": "vainglorioussovereigns-a11-1" }] },
+        { "artifacts": [{ "id": "vainglorioussovereigns-a11-1", "radiant": true }] },
+        {
+          "artifacts": [{ "id": "vainglorioussovereigns-a11-1", "radiant": true }],
+          "radiant": ["meditative-074", "vainglorioussovereigns-066"]
+        }
+      ]
+    },
+    {
+      "number": 12,
+      "id": "fading-one",
+      "name": "Fading One",
+      "kind": "fight",
+      "rarity": "Rare",
+      "tiers": [{ "tier": 8, "health": 80, "step": 1 }, { "tier": 9, "health": 90, "step": 2 }],
+      "aura": "strong",
+      "regenerating": true,
+      "size": 20,
+      "deck": [
+        { "card": "meditative-097-2", "count": 4 },
+        { "card": "core-023", "count": 2 },
+        { "card": "meditative-036", "count": 4 },
+        { "card": "vainglorioussovereigns-006-1", "count": 2 },
+        { "card": "core-t-coin", "count": 6 },
+        { "card": "stinkyscape-153", "count": 2 }
+      ],
+      "opening": { "top": ["meditative-097-2", "meditative-097-2", "meditative-097-2", "meditative-097-2"] },
+      "steps": [
+        { "artifacts": [{ "id": "vainglorioussovereigns-a12-1" }, { "id": "vainglorioussovereigns-a12-2" }] },
+        { "artifacts": [{ "id": "vainglorioussovereigns-a12-1" }, { "id": "vainglorioussovereigns-a12-2" }] },
+        {
+          "artifacts": [{ "id": "vainglorioussovereigns-a12-1" }, { "id": "vainglorioussovereigns-a12-2" }],
+          "note": "The designer's step 3 starts it with a Prison on its side, which is not built yet (R6063504)."
+        }
+      ]
+    },
+    {
+      "number": 13,
+      "id": "jungjook",
+      "name": "Jungjook",
+      "kind": "fight",
+      "rarity": "Common",
+      "tiers": [{ "tier": 7, "health": 70, "step": 1 }, { "tier": 8, "health": 80, "step": 2 }],
+      "aura": "strong",
+      "size": 30,
+      "deck": [
+        { "card": "vainglorioussovereigns-013-1", "count": 3 },
+        { "card": "core-050", "count": 3 },
+        { "card": "vainglorioussovereigns-068", "count": 2 },
+        { "card": "meditative-007", "count": 2 },
+        { "card": "traininggrounds-010", "count": 2 },
+        { "card": "stinkyscapeplus-025", "count": 2 },
+        { "card": "core-005", "count": 2 },
+        { "card": "meditative-083", "count": 2 },
+        { "card": "classic-032", "count": 2 },
+        { "card": "meditative-035", "count": 1 },
+        { "card": "meditative-082", "count": 1 },
+        { "card": "traininggrounds-002", "count": 1 },
+        { "card": "meditative-076", "count": 1 },
+        { "card": "traininggrounds-052", "count": 1 },
+        { "card": "classic-046", "count": 1 },
+        { "card": "stinkyscape-110", "count": 1 },
+        { "card": "classic-040", "count": 1 },
+        { "card": "stinkyscape-087", "count": 1 },
+        { "card": "stinkyscape-037", "count": 1 }
+      ],
+      "steps": [
+        { "artifacts": [{ "id": "vainglorioussovereigns-a13-1" }] },
+        { "artifacts": [{ "id": "vainglorioussovereigns-a13-1" }, { "id": "vainglorioussovereigns-a13-2" }] },
+        {
+          "artifacts": [
+            { "id": "vainglorioussovereigns-a13-1", "radiant": true },
+            { "id": "vainglorioussovereigns-a13-2", "radiant": true }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 14,
+      "id": "verity",
+      "name": "Verity",
+      "kind": "fight",
+      "rarity": "Epic",
+      "tiers": [{ "tier": 6, "health": 60, "step": 1 }, { "tier": 7, "health": 70, "step": 2 }],
+      "aura": "strong",
+      "size": 25,
+      "deck": [
+        { "card": "core-067", "count": 2 },
+        { "card": "stinkyscape-012", "count": 2 },
+        { "card": "classic-012", "count": 2 },
+        { "card": "meditative-028", "count": 2 },
+        { "card": "meditative-057", "count": 2 },
+        { "card": "meditative-101", "count": 2 },
+        { "card": "stinkyscape-147-1", "count": 2 },
+        { "card": "stinkyscapeplus-076", "count": 2 },
+        { "card": "classicplus-t-ai-03", "count": 2 },
+        { "card": "stinkyscape-035", "count": 2 },
+        { "card": "stinkyscape-109", "count": 2 },
+        { "card": "core-096", "count": 1 },
+        { "card": "classic-052", "count": 1 },
+        { "card": "stinkyscape-004-4", "count": 1 }
+      ],
+      "steps": [
+        { "artifacts": [{ "id": "vainglorioussovereigns-a14-1" }] },
+        { "artifacts": [{ "id": "vainglorioussovereigns-a14-1", "radiant": true }] },
+        {
+          "artifacts": [{ "id": "vainglorioussovereigns-a14-1", "radiant": true }],
+          "note": "The designer's step 3 starts it with 3 random (4)-Cost Traps set, which is not built yet (R6063504)."
+        }
+      ]
+    },
+    {
+      "number": 15,
+      "id": "treasure-room",
+      "name": "Treasure Room",
+      "kind": "fight",
+      "rarity": "Legendary",
+      "loot": true,
+      "tiers": [{ "tier": 3 }, { "tier": 8 }, { "tier": 13 }]
+    },
+    {
+      "number": 16,
+      "id": "underground-forges",
+      "name": "Underground Forges",
+      "kind": "fight",
+      "rarity": "Legendary",
+      "loot": true,
+      "tiers": [{ "tier": 6 }, { "tier": 7 }, { "tier": 11 }]
+    },
+    {
+      "number": 17,
+      "id": "astral-projection",
+      "name": "Astral Projection",
+      "kind": "fight",
+      "rarity": "Common",
+      "tiers": [{ "tier": 6, "health": 60, "step": 1 }, { "tier": 7, "health": 70, "step": 2 }],
+      "aura": "strong",
+      "size": 25,
+      "deck": [
+        { "card": "stinkyscapeplus-106", "count": 2 },
+        { "card": "classic-089", "count": 2 },
+        { "card": "meditativeplus-005", "count": 2 },
+        { "card": "traininggrounds-007", "count": 2 },
+        { "card": "traininggrounds-016", "count": 2 },
+        { "card": "stinkyscape-019", "count": 2 },
+        { "card": "meditative-090", "count": 2 },
+        { "card": "classicplus-025", "count": 2 },
+        { "card": "classicplus-t-ai-03", "count": 2 },
+        { "card": "vainglorioussovereigns-017-1", "count": 2 },
+        { "card": "stinkyscape-155", "count": 2 },
+        { "card": "stinkyscape-023", "count": 1 },
+        { "card": "stinkyscapeplus-104", "count": 1 },
+        { "card": "stinkyscapeplus-t-alnilam", "count": 1 }
+      ],
+      "opening": { "top": ["vainglorioussovereigns-017-1"], "bottom": ["stinkyscapeplus-t-alnilam"] },
+      "steps": [
+        { "artifacts": [{ "id": "vainglorioussovereigns-a17-1" }], "radiant": ["stinkyscapeplus-t-alnilam"] },
+        {
+          "artifacts": [{ "id": "vainglorioussovereigns-a17-1" }, { "id": "vainglorioussovereigns-a17-2" }],
+          "radiant": ["stinkyscapeplus-t-alnilam"]
+        },
+        {
+          "artifacts": [
+            { "id": "vainglorioussovereigns-a17-1", "radiant": true },
+            { "id": "vainglorioussovereigns-a17-2", "radiant": true }
+          ],
+          "radiant": ["stinkyscapeplus-t-alnilam"]
+        }
+      ]
+    },
+    {
+      "number": 18,
+      "id": "goat-truther",
+      "name": "Goat Truther",
+      "kind": "fight",
+      "rarity": "Common",
+      "tiers": [{ "tier": 11, "health": 110, "step": 1 }, { "tier": 12, "health": 120, "step": 2 }],
+      "aura": "overpowering",
+      "regenerating": true,
+      "size": 21,
+      "deck": [
+        { "card": "vainglorioussovereigns-070", "count": 4 },
+        { "card": "meditative-025", "count": 2 },
+        { "card": "meditative-088", "count": 2 },
+        { "card": "meditative-097", "count": 2 },
+        { "card": "classic-082", "count": 2 },
+        { "card": "vainglorioussovereigns-071", "count": 1 },
+        { "card": "meditative-023", "count": 1 },
+        { "card": "traininggrounds-060", "count": 1 },
+        { "card": "core-055", "count": 1 },
+        { "card": "traininggrounds-025", "count": 1 },
+        { "card": "stinkyscape-085", "count": 1 },
+        { "card": "stinkyscapeplus-072", "count": 1 },
+        { "card": "stinkyscapeplus-119", "count": 1 },
+        { "card": "classic-045", "count": 1 }
+      ],
+      "opening": { "top": ["vainglorioussovereigns-070", "meditative-025"] },
+      "steps": [
+        { "artifacts": [{ "id": "vainglorioussovereigns-a18-1" }] },
+        { "artifacts": [{ "id": "vainglorioussovereigns-a18-1", "radiant": true }] },
+        { "artifacts": [{ "id": "vainglorioussovereigns-a18-2" }] }
+      ]
+    },
+    {
+      "number": 40,
+      "id": "void-crevasse",
+      "name": "Void Crevasse",
+      "kind": "elite",
+      "rarity": "Mythic",
+      "loot": true,
+      "tiers": [{ "tier": 8 }, { "tier": 13 }]
+    },
+    {
+      "number": 49,
+      "id": "dr-seven",
+      "name": "Dr. Seven",
+      "kind": "miniBoss",
+      "rarity": "Rare",
+      "tiers": [{ "tier": 5 }]
+    },
+    {
+      "number": 53,
+      "id": "shmen-shrode",
+      "name": "Shmen Shrode",
+      "kind": "miniBoss",
+      "rarity": "Legendary",
+      "tiers": [{ "tier": 5 }, { "tier": 10 }]
+    },
+    {
+      "number": 62,
+      "id": "ky-knowledges-end",
+      "name": "KY, Knowledge’s End",
+      "kind": "boss",
+      "rarity": "Legendary",
+      "tiers": [{ "tier": 15 }]
+    },
+    {
+      "number": 63,
+      "id": "the-shadow-board",
+      "name": "The Shadow Board",
+      "kind": "boss",
+      "rarity": "Legendary",
+      "tiers": [{ "tier": 15 }]
+    }
+  ]
+}

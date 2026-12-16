@@ -11,7 +11,7 @@ use jackioh_engine::config::{
 };
 use jackioh_engine::reduce::{begin_game, legal_actions, reduce, seat_to_act};
 use jackioh_engine::replay::{ReplayInput, fold};
-use jackioh_engine::state::{CreateGameOptions, SetupKind, create_recorded_game, validate_setup};
+use jackioh_engine::state::{CreateGameOptions, DeckOrder, SetupKind, create_recorded_game, validate_setup};
 use jackioh_engine::wire::{
     Action, ActionBody, DeckMark, GameOverReason, PerPlayerOpt, PlayerId, Rarity, SHIPPED_SETS, SandboxOp,
     Selection, SpawnZone, Winner,
@@ -34,6 +34,7 @@ fn catalog_run(content: &RunContent) -> RunState {
             .collect(),
         artifacts: Vec::new(),
         curses: Vec::new(),
+        sovereigns: false,
     };
     run_create(&setup, &RunUnlocks::default(), content).unwrap()
 }
@@ -627,6 +628,7 @@ fn b11_a_level_costs_its_embers_until_the_ladders_top_and_the_constants_are_the_
             campfire_max_hp: RUN_CAMPFIRE_MAX_HP,
             campfire_remove: RUN_CAMPFIRE_REMOVE,
             presets: run_preset_decks(),
+            campfire_tiers: crate::sovereigns::campfire_tier_rows(),
         }
     );
     let json = serde_json::to_value(&constants).unwrap();
@@ -694,6 +696,7 @@ fn b12_preset_decks_are_ten_unlocked_starters_that_fit_level_one() {
             starter: preset.cards.clone(),
             artifacts: Vec::new(),
             curses: Vec::new(),
+            sovereigns: false,
         };
         assert_eq!(
             run_check_setup(&setup, &RunUnlocks::default(), &content),
@@ -706,19 +709,7 @@ fn b12_preset_decks_are_ten_unlocked_starters_that_fit_level_one() {
 
 /// A fight's setup as the `createGame` options the caller builds from it.
 pub(crate) fn fight_options(setup: &RunFightSetup) -> CreateGameOptions {
-    CreateGameOptions {
-        seed: setup.seed.clone(),
-        decks: (setup.human_deck.clone(), setup.enemy_deck.clone()),
-        handicaps: Some(PerPlayerOpt {
-            p1: Some(setup.human_handicap),
-            p2: Some(setup.enemy_handicap),
-        }),
-        deck_marks: Some(PerPlayerOpt {
-            p1: Some(setup.human_marks.clone()),
-            p2: None,
-        }),
-        ..Default::default()
-    }
+    run_fight_options(setup, PlayerId::P1)
 }
 
 /// The engine's verdict on a fight's setup, as `createGame` would take it.
@@ -834,6 +825,7 @@ fn known_fight(content: &RunContent, artifacts: &[&str]) -> RunState {
         tier: 1,
         deck: content.pool[..7].iter().map(|c| c.id.clone()).collect(),
         artifacts: artifacts.iter().map(|id| (*id).to_string()).collect(),
+        encounter: None,
     });
     state
 }
@@ -856,6 +848,7 @@ fn holding(state: &RunState, artifacts: &[(&str, i32)]) -> RunState {
             .map(|(id, level)| RunArtifact {
                 id: (*id).to_string(),
                 level: *level,
+                radiant: false,
             })
             .collect(),
         ..state.clone()
@@ -900,6 +893,10 @@ fn r2922001_a_run_with_no_curse_and_no_combat_artifact_gets_the_setup_it_got_bef
         enemy_deck: enemy.deck.clone(),
         enemy_handicap: known_enemy(),
         enemy,
+        human_artifacts: Vec::new(),
+        enemy_artifacts: Vec::new(),
+        enemy_marks: Vec::new(),
+        enemy_order: DeckOrder::default(),
     };
     assert_eq!(run_fight_setup(&state, &content), Some(before.clone()));
 

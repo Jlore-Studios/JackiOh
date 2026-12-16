@@ -71,6 +71,73 @@ function PassiveList({ title, empty, testid, children }: PassiveListProps): Reac
 }
 
 /**
+ * The panel's contents: the seed first, so a long deck cannot push it out of view on a phone, then the
+ * deck, the relics, the blessings and the curses. R6063305: a friend's run shows the same, inline.
+ */
+export function RunPanelBody({ run, content }: { run: RunState; content: RunContent }): ReactElement {
+  return (
+    <>
+      <SeedRow seed={run.seed} />
+      <section className="dungeon-run-panel__section">
+        <h3 className="dungeon-run-panel__heading">
+          {t("Deck")}: {run.deck.length}
+        </h3>
+        {run.deck.length === 0 ? (
+          <p className="dungeon-run-note">{t("No cards yet.")}</p>
+        ) : (
+          <ul className="dungeon-run-panel__deck" data-testid={dungeonMapTestid.panelDeck}>
+            {run.deck.map((card, index) => (
+              <li key={`${String(index)}-${card.id}`}>
+                <RunCardFace
+                  id={card.id}
+                  radiant={card.radiant}
+                  buffs={card.buffs}
+                  content={content}
+                  testid={dungeonMapTestid.panelCard(index)}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <PassiveList title={t("Relics")} empty={t("No relics")} testid={dungeonMapTestid.panelArtifacts}>
+        {run.artifacts.map((artifact, index) => (
+          <li
+            className="dungeon-run-passive-row"
+            data-testid={dungeonMapTestid.panelArtifact(index)}
+            key={`${String(index)}-${artifact.id}`}
+          >
+            <PassiveChoice id={artifact.id} level={artifact.level} content={content} />
+          </li>
+        ))}
+      </PassiveList>
+      <PassiveList title={t("Blessings")} empty={t("No blessings")} testid={dungeonMapTestid.panelBlessings}>
+        {run.blessings.map((id, index) => (
+          <li
+            className="dungeon-run-passive-row"
+            data-testid={dungeonMapTestid.panelBlessing(index)}
+            key={`${String(index)}-${id}`}
+          >
+            <PassiveChoice id={id} content={content} />
+          </li>
+        ))}
+      </PassiveList>
+      <PassiveList title={t("Curses")} empty={t("No curses")} testid={dungeonMapTestid.panelCurses}>
+        {run.curses.map((id, index) => (
+          <li
+            className="dungeon-run-passive-row"
+            data-testid={dungeonMapTestid.panelCurse(index)}
+            key={`${String(index)}-${id}`}
+          >
+            <CurseChoice id={id} content={content} />
+          </li>
+        ))}
+      </PassiveList>
+    </>
+  );
+}
+
+/**
  * The HUD's Your run button, and the panel it opens: the seed first, so a long deck cannot push it out of
  * view on a phone, then the deck, the relics, the blessings and the curses.
  */
@@ -107,62 +174,7 @@ export function RunPanel({ run, content }: { run: RunState; content: RunContent 
           onClose={close}
           actions={[]}
         >
-          <SeedRow seed={run.seed} />
-          <section className="dungeon-run-panel__section">
-            <h3 className="dungeon-run-panel__heading">
-              {t("Deck")}: {run.deck.length}
-            </h3>
-            {run.deck.length === 0 ? (
-              <p className="dungeon-run-note">{t("No cards yet.")}</p>
-            ) : (
-              <ul className="dungeon-run-panel__deck" data-testid={dungeonMapTestid.panelDeck}>
-                {run.deck.map((card, index) => (
-                  <li key={`${String(index)}-${card.id}`}>
-                    <RunCardFace
-                      id={card.id}
-                      radiant={card.radiant}
-                      buffs={card.buffs}
-                      content={content}
-                      testid={dungeonMapTestid.panelCard(index)}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-          <PassiveList title={t("Relics")} empty={t("No relics")} testid={dungeonMapTestid.panelArtifacts}>
-            {run.artifacts.map((artifact, index) => (
-              <li
-                className="dungeon-run-passive-row"
-                data-testid={dungeonMapTestid.panelArtifact(index)}
-                key={`${String(index)}-${artifact.id}`}
-              >
-                <PassiveChoice id={artifact.id} level={artifact.level} content={content} />
-              </li>
-            ))}
-          </PassiveList>
-          <PassiveList title={t("Blessings")} empty={t("No blessings")} testid={dungeonMapTestid.panelBlessings}>
-            {run.blessings.map((id, index) => (
-              <li
-                className="dungeon-run-passive-row"
-                data-testid={dungeonMapTestid.panelBlessing(index)}
-                key={`${String(index)}-${id}`}
-              >
-                <PassiveChoice id={id} content={content} />
-              </li>
-            ))}
-          </PassiveList>
-          <PassiveList title={t("Curses")} empty={t("No curses")} testid={dungeonMapTestid.panelCurses}>
-            {run.curses.map((id, index) => (
-              <li
-                className="dungeon-run-passive-row"
-                data-testid={dungeonMapTestid.panelCurse(index)}
-                key={`${String(index)}-${id}`}
-              >
-                <CurseChoice id={id} content={content} />
-              </li>
-            ))}
-          </PassiveList>
+          <RunPanelBody run={run} content={content} />
         </Dialog>
       ) : null}
     </>
