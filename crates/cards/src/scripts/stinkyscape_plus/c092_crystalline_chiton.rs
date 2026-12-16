@@ -2,6 +2,7 @@
 //! Its own `damage` trigger on itself: the hit landed and left it standing, so a lethal or Poisonous hit
 //! gains nothing. The first time a stay (`first_time`, R7619000): `add_jade` of the declared `jade` onto its
 //! controller's Jade Counter (ME-JADE, MD-C2), whose crossings of 5 and 10 run inside the add (MD-C3).
+//! Row: R767000, R3536001, R3536000.
 
 use jackioh_engine::prelude::*;
 

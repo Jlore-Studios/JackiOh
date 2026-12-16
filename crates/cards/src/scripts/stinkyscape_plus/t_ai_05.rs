@@ -2,6 +2,7 @@
 //! "The first time your turn starts" is a `start_of_turn` hook running on its controller's turn alone
 //! ("owner's" as Burn reads it, R3540001), behind the first-time mark (`first_time`, R7619000). Declares no
 //! numbers (R482).
+//! Row: R767000, R3536001, R3536000.
 
 use jackioh_engine::effects::buff;
 use jackioh_engine::prelude::*;

@@ -6,6 +6,7 @@
 //! as a Unit, with 3 Attack and 3 Health per counter (a self aura, §10.4 layer 5; the 3 is a formula term,
 //! `tests/cross/params.rs`). With no open unit zone it stays a Field Spell. Once animated it stays a Unit;
 //! losing every counter leaves a 0/0 that dies.
+//! Row: R767000, R3536001, R3536000.
 
 use jackioh_engine::prelude::*;
 

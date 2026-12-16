@@ -4,6 +4,7 @@
 //! it (`zones::beneath_at`). Then `add_to_hand` of a fresh copy on this one's face, Radiant for a Radiant one
 //! (R3541001), carrying none of this card's buffs or damage; a full hand adds none. The copy in hand answers
 //! only when it is Stacked in its turn.
+//! Row: R767000, R3536001, R3536000.
 
 use jackioh_engine::prelude::*;
 

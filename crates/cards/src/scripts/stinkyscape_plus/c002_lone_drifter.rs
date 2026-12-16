@@ -4,6 +4,7 @@
 //! zone, R1839000; a zone a GIGA covers or the slash voided is full, R3546000, R3554002). It gives nothing
 //! once a zone opens again. `buff` on the base face, `buff2` on the Radiant (the faces print different
 //! numbers).
+//! Row: R767000, R3536001, R3536000.
 
 use jackioh_engine::prelude::*;
 

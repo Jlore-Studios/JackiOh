@@ -9,6 +9,7 @@
 //! that Unit died Radiant and always on the Radiant face. The preview names that Unit on the field to both
 //! seats: the death was public (R2476000). `script_before_7619` keeps the Evolve, and `script_v0_6_9i` its
 //! reading of the definition's type, for v0.6.9l and before (R767000).
+//! Row: R3536001, R3536003.
 
 use jackioh_engine::effects::{remember, summon};
 use jackioh_engine::prelude::*;

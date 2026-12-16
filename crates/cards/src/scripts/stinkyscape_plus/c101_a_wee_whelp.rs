@@ -6,6 +6,7 @@
 //! declared `buff` on the base face and `buff2` on the Radiant (R1748003); buffs it had stay and damage
 //! taken stays taken. R78's reset takes the buff off as it leaves the field. `script_before_7619` keeps
 //! the Evolve and `script_v0_6_13h` the older one, which set stats to 10/10 (Radiant 20/20) (R767000).
+//! Row: R3536001, R3536000.
 
 use jackioh_engine::prelude::*;
 

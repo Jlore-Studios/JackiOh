@@ -5,6 +5,7 @@
 //! Plague Counter on each (`place_plague_each`, R471), then steals the face's points from each (R3541000):
 //! Attack while it has any, then Health, never the Health it needs to live; Astrophage gains what was
 //! taken, stat for stat, in one buff after the thefts. A Unit with nothing to give still gets its Counter.
+//! Row: R767000, R3536001, R3536000.
 
 use jackioh_engine::prelude::*;
 

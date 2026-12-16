@@ -4,6 +4,7 @@
 //! (`Script.hand_buff_extra`, R7619002) lands each stat gain on a card in its controller's hand 1 more time
 //! (doubled) or 2 more (tripled, Radiant) while this acts on the field: the highest holds, never the sum,
 //! and its own Cry lands under its Aura. `script_before_7619` keeps the Evolve (R767000).
+//! Row: R820, R3536000, R3536003, R3536004.
 
 use jackioh_engine::prelude::*;
 

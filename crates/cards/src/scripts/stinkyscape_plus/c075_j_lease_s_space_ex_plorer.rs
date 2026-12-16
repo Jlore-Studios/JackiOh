@@ -2,6 +2,7 @@
 //! Its own trigger on `starshipLaunched` when the launcher is its controller, the first time a stay
 //! (`first_time`, R7619000): one fresh Pack on top of the library (`shuffle_into` at the top, so the next
 //! draw is the Pack, which casts on draw); the Radiant face's is Radiant. Cloaked is catalog data (R783004).
+//! Row: R767000, R3536001, R3536000, R3536003.
 
 use jackioh_engine::prelude::*;
 

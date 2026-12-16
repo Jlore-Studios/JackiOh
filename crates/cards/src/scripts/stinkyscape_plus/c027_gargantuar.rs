@@ -5,6 +5,7 @@
 //! that kills it leaves a dead card that summons nothing. The first time a stay (`first_time`, R7619000): a
 //! `summon` of S+ #27.1 Imp, Radiant on the Radiant face, into the leftmost open unit zone (R64), no Cry
 //! (R1); a full unit row summons nothing and its first time is spent all the same.
+//! Row: R767000, R3536001, R3536000.
 
 use jackioh_engine::prelude::*;
 

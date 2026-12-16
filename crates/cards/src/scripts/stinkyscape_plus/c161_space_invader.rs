@@ -3,6 +3,7 @@
 //! R7619000), so a copy answers at its own next one. The text is `summon_copy` (R57): a new instance, its
 //! first time unspent, in the leftmost open unit zone (R64, no Cry, R1), Radiant if this is; a full unit row
 //! summons none and spends the first time all the same. Starship Piece is catalog data (R1852000).
+//! Row: R767000, R3536000.
 
 use jackioh_engine::prelude::*;
 

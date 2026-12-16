@@ -5,6 +5,7 @@
 //! (`give_stat_line`: a buff never makes one, R2280000) and the buff on it. Another discard (a hand attack,
 //! a Discard effect) gives nothing. R7619005: it marks the gains `PILE_GAINS_KEY` first, so the pile keeps
 //! them for its Flashback and a hand or library it reaches gets the printed card (R3920000).
+//! Row: R767000.
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::zones::PILE_GAINS_KEY;

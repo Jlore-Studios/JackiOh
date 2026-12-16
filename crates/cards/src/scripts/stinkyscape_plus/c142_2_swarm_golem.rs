@@ -4,6 +4,7 @@
 //! The copy has Rush (catalog data), so it may attack a Unit that turn and copy again; one that died
 //! attacking copies nothing (R2285001); a full row summons none. `script_before_7619` keeps the summon of
 //! an Evolved Swarm card (R3570001, R3570006).
+//! Row: R129, R3536002.
 
 use jackioh_engine::prelude::*;
 

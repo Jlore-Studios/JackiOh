@@ -4,6 +4,7 @@
 //! never below 0, a cast or a health-priced play counting nothing. `reads_play_discounts` starts the log
 //! once it is anywhere (R7619003), its own play's discount included. It gives nothing at 0.
 //! `script_before_7619` keeps the count of evolutions (R767000).
+//! Row: R3536004, R3536000, R3536003.
 
 use jackioh_engine::prelude::*;
 

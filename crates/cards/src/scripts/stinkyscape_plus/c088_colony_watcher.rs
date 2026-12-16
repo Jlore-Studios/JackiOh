@@ -3,6 +3,7 @@
 //! card and the Attack Position, so a move into Defense or another Unit's move does nothing. `recruit`
 //! (§6.3): the library's first summonable Unit from the top down (R4238000), into the leftmost open zone
 //! (R64, no Cry, R1), then the next for each more; one that finds none recruits nothing.
+//! Row: R767000, R3536001, R3536000.
 
 use jackioh_engine::prelude::*;
 
