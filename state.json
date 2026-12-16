@@ -80607,6 +80607,10 @@
       "7697": {
         "at": "2026-12-16T07:01:45Z",
         "why": "Confirmed the four admin Worker fetches pass no abort signal (pipeline.ts:154,170; traffic.ts:458; access.ts:118) while the site Worker bounds the same stall with AbortSignal.timeout (alerts.ts:189,276)."
+      },
+      "7699": {
+        "at": "2026-12-16T07:01:57Z",
+        "why": "Confirmed both list builders repeat the same opponent-id, batch-read, and map-to-rows steps (replays.rs:518-529; admin.rs:896-906) with the shared home already imported (admin.rs:38)."
       }
     },
     "auto_approved": [
