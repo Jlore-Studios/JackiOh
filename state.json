@@ -50500,9 +50500,11 @@
         "by": "`muse` (medium)",
         "sha": "f779352c114a1c5edd2303ba0ef4d99b7e282e8d"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T00:57:38Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T01:32:15Z",
         "family": "muse",
@@ -50512,6 +50514,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Implementation is done and the focused test run is underway; I'll report once its result arrives.\n- Verification is nearly complete \u2014 typecheck, eslint, and all route tests pass. I'm waiting on the spec check result to confirm the ruling citations, then I'll finish.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7620 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7620/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
       },
+      "interruptions": 0,
       "issue": 7620,
       "kind": "review",
       "live": "reviewing",
