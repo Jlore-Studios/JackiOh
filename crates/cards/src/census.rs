@@ -604,6 +604,7 @@ pub fn tag_count(tag: Tag) -> usize {
             shipped_count(SetName::Stinkyscape, 1)
                 + shipped_count(SetName::StinkyscapePlus, 1)
                 + shipped_count(SetName::FelinorsVsHumans, 1)
+                + shipped_count(SetName::Vainglorious, 1)
         }
         // R5680001: S #62 to #66; S++ #13 to #18.
         Tag::Miner => shipped_count(SetName::Stinkyscape, 5) + shipped_count(SetName::StinkyscapePlusPlus, 6),

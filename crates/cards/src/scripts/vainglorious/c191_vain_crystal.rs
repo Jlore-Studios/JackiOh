@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #191 Vain Crystal (R7776003, R7776004, R81, R384, R452, R78, R5865100).
+//! SPEC §8.16 VG #191 Vain Crystal (R7776003, R7776004, R7053001, R81, R384, R452, R78, R5865100).
 //! The Infusion is a Choose one declared with the play (R81; a cast's at random, R452): its Cry remembers the
 //! level (`INFUSION`) and `lose_health` of that share of its hero's Health, rounded down. The level's stats are a
 //! layer-2 `set_stat` over the printed ones, its Armor and Immune to Spells `conditional_keywords`, and its Activate
@@ -7,13 +7,12 @@
 use jackioh_engine::effects::{CastHow, CastNewArgs, CastNewDef, LoseHealthArgs, lose_health};
 use jackioh_engine::prelude::*;
 
-use crate::infusion::INFUSION;
+use crate::infusion::{ALL, INFUSION};
 
 pub const ID: &str = "vainglorious-191";
 
 const RUPTURE_CASCADE: &str = "vainglorious-191-1";
 const HALCYON_MISSILES: &str = "vainglorious-191-2";
-
 
 /// One Infusion level, as the base face prints it; the Radiant face's numbers are `RADIANT_MULTIPLE` times.
 struct Infusion {
@@ -30,10 +29,46 @@ struct Infusion {
 }
 
 const INFUSIONS: [Infusion; 4] = [
-    Infusion { mode: "None", percent: 0, attack: 4, health: 8, armor: 3, immune_to_spells: false, both: false, uses: 1 },
-    Infusion { mode: "40%", percent: 40, attack: 4, health: 10, armor: 4, immune_to_spells: false, both: true, uses: 1 },
-    Infusion { mode: "80%", percent: 80, attack: 6, health: 14, armor: 6, immune_to_spells: true, both: true, uses: 1 },
-    Infusion { mode: "All", percent: 100, attack: 8, health: 20, armor: 8, immune_to_spells: true, both: true, uses: 2 },
+    Infusion {
+        mode: "None",
+        percent: 0,
+        attack: 4,
+        health: 8,
+        armor: 3,
+        immune_to_spells: false,
+        both: false,
+        uses: 1,
+    },
+    Infusion {
+        mode: "40%",
+        percent: 40,
+        attack: 4,
+        health: 10,
+        armor: 4,
+        immune_to_spells: false,
+        both: true,
+        uses: 1,
+    },
+    Infusion {
+        mode: "80%",
+        percent: 80,
+        attack: 6,
+        health: 14,
+        armor: 6,
+        immune_to_spells: true,
+        both: true,
+        uses: 1,
+    },
+    Infusion {
+        mode: "All",
+        percent: 100,
+        attack: 8,
+        health: 20,
+        armor: 8,
+        immune_to_spells: true,
+        both: true,
+        uses: 2,
+    },
 ];
 
 /// The Radiant face's stats and Armor against the base face's.
@@ -57,15 +92,24 @@ fn multiple(radiant: bool) -> i32 {
 
 /// R7776003: the chosen level remembered, then that share of its hero's current Health lost (rounded down).
 fn infuse(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
-    let Some(level) = ctx.modes.first().and_then(|chosen| INFUSIONS.iter().position(|level| level.mode == chosen)) else {
+    let Some(level) = ctx
+        .modes
+        .first()
+        .and_then(|chosen| INFUSIONS.iter().position(|level| level.mode == chosen))
+    else {
         return vec![];
     };
-    let health = hero_of(&*ctx.state, ctx.controller).health.max(0);
-    let lost = health * INFUSIONS[level].percent / PERCENT;
     let mut effects = vec![remember(RememberArgs {
         key: INFUSION.to_string(),
         value: json!(level),
     })];
+    // R7776003, R7053001: all of it is the Losecon, its controller's loss named for the Crystal.
+    if level == ALL {
+        effects.push(win_game(json_as(json!({ "player": "enemy" }))));
+        return effects;
+    }
+    let health = hero_of(&*ctx.state, ctx.controller).health.max(0);
+    let lost = health * INFUSIONS[level].percent / PERCENT;
     if lost > 0 {
         effects.push(lose_health(LoseHealthArgs {
             player: PlayerSpec::SelfSide,
@@ -91,7 +135,14 @@ fn activate(level: usize, radiant: bool) -> ActivationDecl {
         ("both", "Cast Rupture Cascade and Halcyon Missiles", Vec::new())
     } else {
         let options = vec!["Rupture Cascade".to_string(), "Halcyon Missiles".to_string()];
-        ("either", "Cast Rupture Cascade or Halcyon Missiles", vec![ModeDecl { kind: PromptKind::Mode, options }])
+        (
+            "either",
+            "Cast Rupture Cascade or Halcyon Missiles",
+            vec![ModeDecl {
+                kind: PromptKind::Mode,
+                options,
+            }],
+        )
     };
     let both = infusion.both;
     ActivationDecl {
@@ -108,7 +159,11 @@ fn activate(level: usize, radiant: bool) -> ActivationDecl {
                 return spells.iter().map(|spell| cast_spell(spell, radiant)).collect();
             }
             let chosen = ctx.modes.first().cloned().unwrap_or_default();
-            let spell = if chosen == "Halcyon Missiles" { HALCYON_MISSILES } else { RUPTURE_CASCADE };
+            let spell = if chosen == "Halcyon Missiles" {
+                HALCYON_MISSILES
+            } else {
+                RUPTURE_CASCADE
+            };
             vec![cast_spell(spell, radiant)]
         }),
     }
@@ -131,13 +186,17 @@ fn face(radiant: bool) -> Script {
         })),
         conditional_keywords: Some(read_hook(move |args: HookArgs<'_>| {
             let level = &INFUSIONS[level_of(args.self_)];
-            let mut keywords = vec![Keyword::Armor { n: level.armor * times }];
+            let mut keywords = vec![Keyword::Armor {
+                n: level.armor * times,
+            }];
             if level.immune_to_spells {
                 keywords.push(Keyword::ImmuneToSpells);
             }
             keywords
         })),
-        activations: (0..INFUSIONS.len()).map(|level| activate(level, radiant)).collect(),
+        activations: (0..INFUSIONS.len())
+            .map(|level| activate(level, radiant))
+            .collect(),
         ..Script::default()
     }
 }
@@ -195,10 +254,19 @@ mod tests {
     }
 
     #[test]
-    fn r7776003_all_loses_every_point_and_the_game() {
+    fn r7776003_r7053001_all_loses_its_controller_the_game_named_for_it() {
         let s = infused(false, "All", 30);
-        assert!(hero_of(s.state(), P1).health <= 0);
-        assert!(s.state().result.is_some(), "Losecon: its controller loses");
+        let result = must(s.state().result, "the game is over");
+        assert_eq!(result.winner, Winner::P2, "Losecon: its controller loses");
+        let won_by = s.events().iter().rev().find_map(|event| match event {
+            GameEvent::GameOver { won_by, .. } => Some(won_by.clone()),
+            _ => None,
+        });
+        assert_eq!(
+            won_by.flatten().as_deref(),
+            Some(ID),
+            "R7053001: its win piece's card"
+        );
     }
 
     #[test]
@@ -206,9 +274,17 @@ mod tests {
         for (level, infusion) in INFUSIONS.iter().enumerate().take(3) {
             let s = infused(false, infusion.mode, 30);
             let view = s.stats(ID);
-            assert_eq!((view.attack, view.max_health), (infusion.attack, infusion.health), "{}", infusion.mode);
+            assert_eq!(
+                (view.attack, view.max_health),
+                (infusion.attack, infusion.health),
+                "{}",
+                infusion.mode
+            );
             assert_eq!(armor_of(&view), infusion.armor, "{}", infusion.mode);
-            assert_eq!(view.keywords.contains(&Keyword::ImmuneToSpells), infusion.immune_to_spells);
+            assert_eq!(
+                view.keywords.contains(&Keyword::ImmuneToSpells),
+                infusion.immune_to_spells
+            );
             assert!(view.keywords.contains(&Keyword::CantAttack));
             assert_eq!(s.card(ID).memory.get(INFUSION), Some(&json!(level)));
         }
@@ -219,7 +295,12 @@ mod tests {
         for infusion in INFUSIONS.iter().take(3) {
             let s = infused(true, infusion.mode, 30);
             let view = s.stats(ID);
-            assert_eq!((view.attack, view.max_health), (infusion.attack * 2, infusion.health * 2), "{}", infusion.mode);
+            assert_eq!(
+                (view.attack, view.max_health),
+                (infusion.attack * 2, infusion.health * 2),
+                "{}",
+                infusion.mode
+            );
             assert_eq!(armor_of(&view), infusion.armor * 2, "{}", infusion.mode);
         }
     }

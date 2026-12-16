@@ -31,6 +31,7 @@ export const WIN_HOLD_MS = {
   photocopyHorizon: 2_600,
   finalChord: 2_800,
   eventCollapse: 3_000,
+  vainInfusion: 2_600,
 } as const;
 
 /** R7053000: how hard each piece's landing shakes the board, at intensity "normal". */
@@ -46,6 +47,7 @@ export const WIN_TRAUMA = {
   photocopyHorizon: 0.6,
   finalChord: 0.6,
   eventCollapse: 1,
+  vainInfusion: 0.7,
 } as const;
 
 /**
@@ -86,6 +88,10 @@ export const WIN_TUNING = {
   horizonPullMax: 10,
   horizonFlash: { count: 36, power: 1.6 },
   horizonDust: { count: 6, power: 0.6 },
+  motes: 6,
+  moteSpark: { count: 6, power: 0.5 },
+  crystalAt: 0.8,
+  crystalFlare: { count: 30, power: 1.3 },
 } as const;
 
 /** Where on the board (shares of its box) the pieces' parts land (rule 9). */

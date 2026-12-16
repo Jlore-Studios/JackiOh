@@ -17,7 +17,7 @@ import type { FxCue } from "../types.ts";
 import { WIN_CARDS, WIN_HOLD_MS, WIN_KEYS, WIN_PIECES, WIN_PLANNERS, isWinKey, planWin, winClaim, winKeyOf, winShapeOf, type WinKey } from "./index.ts";
 import WIN_CARDS_JSON from "./winCards.json";
 
-/** The issue's 11 cards (#7053), each with the ending its `gameOver` gives (Edge of the Universe both of its faces'). */
+/** The issue's 11 cards (#7053) and VG #191 Vain Crystal (#7776), each with the ending its `gameOver` gives (Edge of the Universe both of its faces'). */
 const WINNERS: readonly (readonly [string, GameEvent & { type: "gameOver" }])[] = [
   ["meditative-008", { type: "gameOver", winner: "p1", reason: "won-by-effect" }],
   ["meditative-020", { type: "gameOver", winner: "p1", reason: "alt-win" }],
@@ -31,6 +31,7 @@ const WINNERS: readonly (readonly [string, GameEvent & { type: "gameOver" }])[] 
   ["felinorsvshumans-196", { type: "gameOver", winner: "p1", reason: "won-by-effect" }],
   ["stinkyscapeplusplus-039", { type: "gameOver", winner: "p1", reason: "won-by-effect" }],
   ["infiniteassault-216-1", { type: "gameOver", winner: "p1", reason: "won-by-effect" }],
+  ["vainglorious-191", { type: "gameOver", winner: "p2", reason: "won-by-effect" }],
 ];
 const IDS = [...new Set(WINNERS.map(([id]) => id))];
 
@@ -43,11 +44,11 @@ function heldEntry(id: string, event: GameEvent & { type: "gameOver" }, view: Pl
 }
 
 describe("R7053000 the win pieces' registry", () => {
-  it("R7053000 the 11 win cards have distinct keys and planners", () => {
-    expect(IDS).toHaveLength(11);
+  it("R7053000 the 12 win cards have distinct keys and planners", () => {
+    expect(IDS).toHaveLength(12);
     expect([...WIN_CARDS.keys()].sort()).toEqual([...IDS].sort());
     const keys = IDS.map((id) => winKeyOf(id));
-    expect(new Set(keys).size).toBe(11);
+    expect(new Set(keys).size).toBe(12);
     expect([...new Set(keys)].sort()).toEqual([...WIN_KEYS].sort());
     expect(new Set(WIN_KEYS.map((key) => WIN_PIECES[key].shape)).size).toBe(WIN_KEYS.length);
     expect(new Set(WIN_KEYS.map((key) => WIN_PLANNERS[key])).size).toBe(WIN_KEYS.length);
