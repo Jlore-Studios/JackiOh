@@ -78419,7 +78419,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7658": {
+        "at": "2026-12-16T03:56:00Z",
+        "why": "Confirmed AccountError.tsx:1 sets Try-again-after-failed-read (#1691) while dungeon FightScreen.tsx:252, assault FightScreen.tsx:281 and CardBrowser.tsx:96 still read Retry, and ChatPanel.tsx:422 is a failed send so correctly excluded."
+      }
+    },
     "auto_approved": [
       "2026-12-15T04:14:24Z",
       "2026-12-15T04:14:24Z",
