@@ -50078,13 +50078,6 @@
     "7618": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49685965620",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-16T00:51:55Z",
-        "until": "2026-12-16T01:21:55Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T00:51:47Z",
         "difficulty": "medium",
@@ -50093,6 +50086,23 @@
         "why": "the planner gave no rating line"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7615,
+          7617
+        ],
+        "building": [
+          7615,
+          7617
+        ],
+        "ends": "2026-12-16T02:55:15Z",
+        "paths": [
+          "crates/server/src/actor/rooms.rs",
+          "crates/server/src/duos/rooms.rs",
+          "crates/server/README.md"
+        ],
+        "since": "2026-12-16T00:55:15Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T00:49:34Z",
