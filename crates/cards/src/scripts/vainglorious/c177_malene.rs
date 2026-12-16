@@ -1,5 +1,5 @@
-//! SPEC §8.16 VG #177 Malene (R5865100, R5865020, R5865403, R7758000, R7782010; §6.3, R1174000).
-//! Heroic (E3); her Mighty term, played by Flashback, is E9's (part 3) and not yet read. Options, by key:
+//! SPEC §8.16 VG #177 Malene (R5865100, R5865020, R5865403, R7758000, R7760030, R7782010; §6.3, R1174000).
+//! Heroic (E3), Mighty when played by Flashback (E9's `flashback` term, R7760030). Options, by key:
 //! Light Ribbons and Shadow Tendrils hit 4 different random enemy Units, on the field (`damage`, then a
 //! Freeze or Fragile that a dead one passes) or in the opponent's hand (`hit_hand_unit`, R7782010); Royal
 //! Amnesty buffs her; Wicked Escapade grants Reborn and a Choose one of the other three, remembered and run
@@ -114,6 +114,7 @@ fn death(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
 fn face() -> Script {
     Script {
         modes: vec![heroic_modes(&OPTIONS)],
+        static_flags: Some(json_as(json!({ "mighty": { "flashback": true } }))),
         cry: Some(hook(cry)),
         death: Some(hook(death)),
         resume: IndexMap::from([(
@@ -216,6 +217,29 @@ mod tests {
         #[test]
         fn r7782010_radiant_light_ribbons_hits_field_and_hand() {
             ribbons_hit_four_and_freeze_survivors(true);
+        }
+
+        /// R7760030: played by Flashback she is Mighty: every option runs.
+        #[test]
+        fn r7760030_her_flashback_play_is_mighty_and_runs_every_option() {
+            let _preview = preview_sets(&[SetName::Vainglorious]);
+            let mut s = scenario(json!({
+                "p1": { "graveyard": [{ "def": ID, "radiant": true }], "mana": 10, "library": filler(4) },
+                "p2": { "field": [BIG, BIG], "hand": [BIG, SMALL], "library": filler(4) },
+            }));
+            let malene = s.pile(P1, "graveyard").into_iter().find(|card| card.def_id == ID).expect("Malene");
+            let mighty = legal_actions(s.state(), P1)
+                .into_iter()
+                .find(|action| {
+                    matches!(action, ActionBody::Play { instance_id, embiggen: Some(true), .. } if *instance_id == malene.id)
+                })
+                .expect("her Mighty Flashback play is offered");
+            s.act(mighty, P1, "Malene's Mighty Flashback play");
+            s.answer(pick::mode(AMNESTY));
+            let on_field = s.unit_at(P1, 1);
+            assert!(on_field.granted_keywords.contains(&Keyword::Reborn), "Wicked Escapade ran");
+            assert_eq!(on_field.buffs.health, 4, "Royal Amnesty ran");
+            assert!(s.unit_at(P2, 1).damage > 0, "the hits ran");
         }
 
         /// R7760020: the Radiant face prints Disenchant.
