@@ -1,9 +1,10 @@
 // `auth/Username.tsx`: every screen draws a player's name through it (R1436), isolated so a name
 // written right to left never reorders the text around it, nor its own `#n`.
 
-import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { BADGE_BUBBLE_TESTID } from "../game/badgeBubble.tsx";
 import Username, { splitUsername } from "./Username.tsx";
 
 afterEach(() => {
@@ -17,7 +18,7 @@ describe("R1436 a username on screen", () => {
         Max is taken, so you'd be <Username name="محمد#2" />
       </p>,
     );
-    const outer = container.querySelector("p > bdi");
+    const outer = container.querySelector("p bdi.username");
     expect(outer).not.toBeNull();
     expect(outer).toHaveAttribute("dir", "ltr");
     expect(outer).toHaveAttribute("title", "محمد#2");
@@ -66,5 +67,55 @@ describe("R1436 a username on screen", () => {
     expect(splitUsername("#3")).toEqual({ base: "#3", tag: null });
     expect(splitUsername("Max#")).toEqual({ base: "Max#", tag: null });
     expect(splitUsername("Max#x1")).toEqual({ base: "Max#x1", tag: null });
+  });
+
+  it("R1436 the visible name still truncates with ellipsis and keeps title", () => {
+    const name = "ANameFarTooLongToFitInNineteenEm#7";
+    const { container } = render(<Username name={name} />);
+    const outer = container.querySelector("bdi.username");
+    expect(outer).not.toBeNull();
+    // The ellipsis CSS keys off these classes, so they stay as they were.
+    expect(outer).toHaveAttribute("title", name);
+    expect(outer?.querySelector(":scope > bdi")).toHaveClass("username__base");
+    expect(outer?.querySelector(":scope > .username__tag")?.textContent).toBe("#7");
+    expect(outer?.textContent).toBe(name);
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+  });
+
+  it("R1436 a tap on a cut name opens a bubble holding the full name, and the tap reaches the host", () => {
+    const name = "ANameFarTooLongToFitInNineteenEm#7";
+    const onHostClick = vi.fn();
+    render(
+      <div onClick={onHostClick}>
+        <Username name={name} />
+      </div>,
+    );
+    const shown = screen.getByTitle(name);
+    expect(shown.closest("[data-tap-note]")).not.toHaveAttribute("tabindex");
+    fireEvent.click(shown);
+    const bubble = screen.getByTestId(BADGE_BUBBLE_TESTID);
+    expect(bubble.textContent).toBe(shown.getAttribute("title"));
+    expect(bubble).toHaveTextContent(name);
+    expect(bubble.parentElement).toBe(document.body);
+    // The tap explains and then goes on to the row, link or panel the name sits in.
+    expect(onHostClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("R1436 a tap elsewhere, a resize or a scroll closes the username bubble", () => {
+    const name = "ANameFarTooLongToFitInNineteenEm#7";
+    render(<Username name={name} />);
+    const shown = screen.getByTitle(name);
+    fireEvent.click(shown);
+    expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toBeInTheDocument();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+
+    fireEvent.click(shown);
+    fireEvent(window, new Event("resize"));
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+
+    fireEvent.click(shown);
+    fireEvent.scroll(document.body);
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
   });
 });
