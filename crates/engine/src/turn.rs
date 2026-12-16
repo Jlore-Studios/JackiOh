@@ -752,6 +752,8 @@ fn end_of_turn_after_window(sink: &mut EngineSink, player: PlayerId, due_before:
         return;
     }
 
+    // R7767006: then their max mana upkeep (VG #190's Payday Loan).
+    crate::mana::pay_max_mana_upkeep(sink, player);
     // R4154000, R7203000: then the active player's Burn ticks once and goes, then the delayed settle.
     crate::afflictions::tick_burn_at_turn_end(sink, player);
     // R4440050: then an end-of-turn Black Hole pulls, as one does at the start (R3554001).

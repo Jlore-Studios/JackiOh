@@ -690,6 +690,8 @@ pub enum StateBadgeKind {
     CastOnDraw,
     TargetEnemies,
     SwapsBook,
+    Trace,
+    CastOnDiscard,
     Animated,
     Berserk,
     Frozen,

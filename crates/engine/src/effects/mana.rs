@@ -63,6 +63,57 @@ pub fn lose_max_mana(args: LoseMaxManaArgs) -> Effect {
     })
 }
 
+/// `setMaxMana`'s arguments.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct SetMaxManaArgs {
+    pub amount: i32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player: Option<PlayerSpec>,
+}
+
+/// R7767005 (VG #190's Payday Loan): "Set your max mana to N": the persistent max modifier moves by what takes
+/// max to `amount` (§2.3, held to 0..=`MANA_CEILING`), so later crystals still come on top. Crystals gained
+/// arrive empty; a fall takes current down to the new max, empty crystals first, as `loseMaxMana`.
+pub fn set_max_mana(args: SetMaxManaArgs) -> Effect {
+    Effect::new("setMaxMana", move |ctx| {
+        let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
+        let side = &mut ctx.sink.state.players[player];
+        let before = (side.mana.max, side.mana.current);
+        let wanted = crate::mana::held_mana(args.amount);
+        side.mana.perm_mod += wanted - crate::mana::max_mana_for(side);
+        side.mana.max = crate::mana::max_mana_for(side);
+        side.mana.current = side.mana.current.min(side.mana.max).max(0);
+        if (side.mana.max, side.mana.current) != before {
+            let event = mana_event(player, side);
+            ctx.sink.events.push(event);
+        }
+    })
+}
+
+/// R7767006 (VG #190's Payday Loan): "at the end of your turn reduce your max mana by N", for the rest of the
+/// game: a `maxManaUpkeep` modifier (a badge, expiry `never`) that `turn` pays at each of the player's turn
+/// ends, from the next one when made during a turn's end (an end-of-turn effect made then waits a turn).
+pub fn lose_max_mana_each_turn(args: LoseMaxManaArgs) -> Effect {
+    Effect::new("loseMaxManaEachTurn", move |ctx| {
+        if args.amount <= 0 {
+            return;
+        }
+        let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
+        let from_turn = (ctx.sink.state.phase == crate::wire::Phase::End).then_some(ctx.sink.state.turn);
+        crate::modifiers::add_modifier(
+            &mut ctx.sink,
+            player,
+            crate::state::ModifierExpiry::Never,
+            crate::state::ModifierKind::MaxManaUpkeep {
+                amount: args.amount,
+                from_turn,
+            },
+        );
+    })
+}
+
 /// `refreshMana`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]

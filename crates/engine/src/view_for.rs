@@ -1243,6 +1243,14 @@ fn modifier_label(state: &GameState, player: PlayerId, modifier: &PlayerModifier
             ModifierExpiry::Never => format!("Your hero has {amount} Armor that cannot be lowered"),
             _ => format!("Your hero has {amount} Armor until your next turn"),
         },
+        // R7767007: VG #215.3's frozen hero.
+        ModifierKind::HeroFrozen { .. } => {
+            "Your hero is frozen: you take no action until the end of your next turn".to_string()
+        }
+        // R7767006: VG #190's Payday Loan.
+        ModifierKind::MaxManaUpkeep { amount, .. } => {
+            format!("At the end of your turn, lose {amount} max mana")
+        }
         // MD-C21: Tranquility's immunity badge.
         // R5865305: VG #82's lasts more turns.
         ModifierKind::HeroImmune => match modifier.expiry {
