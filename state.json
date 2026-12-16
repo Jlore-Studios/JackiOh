@@ -61533,7 +61533,8 @@
     "7892": {
       "owner": "muse-1",
       "owner_since": "2026-12-16T22:23:09Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7893": {
       "owner": "muse-1",
@@ -88026,13 +88027,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-25T14:17:43Z",
-        "number": 1901,
-        "title": "Patch: the in-memory store refuses the deletes postgres refuses",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-25T13:04:16Z",
         "number": 1897,
         "title": "Patch: an under-age answer retries the owed account deletion",
@@ -89422,6 +89416,13 @@
         "at": "2026-12-16T22:22:21Z",
         "number": 7891,
         "title": "Patch: fetchAudioBytes keeps one timeout for an audio download instead of two",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T22:23:25Z",
+        "number": 7892,
+        "title": "Patch: the daily \u201cyour move\u201d push never arrives twice",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
