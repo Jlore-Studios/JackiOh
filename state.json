@@ -61505,7 +61505,8 @@
     "7890": {
       "owner": "muse-2",
       "owner_since": "2026-12-16T22:21:50Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7891": {
       "owner": "muse-2",
@@ -87996,13 +87997,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T01:25:28Z",
-        "number": 6143,
-        "title": "Patch: a forced-card comparison measures what pricing team auras would gain Big D-fender and Ace Hunter Jay, and records it",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T00:03:06Z",
         "number": 6139,
         "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
@@ -89392,6 +89386,13 @@
         "at": "2026-12-16T22:05:39Z",
         "number": 7886,
         "title": "Patch: the 1v1 gate takes --games, so its analysis fixture regenerates with one command",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T22:22:10Z",
+        "number": 7890,
+        "title": "Patch: the Assault day picker retries a failed saved-decks read, as the practice picker does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
