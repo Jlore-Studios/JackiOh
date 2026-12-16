@@ -53833,6 +53833,8 @@
       }
     },
     "7690": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T06:09:06Z",
@@ -53846,8 +53848,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz slice judge fails a seed it cannot compare instead of calling it main's\"} -->\n- ## What changed\n- `scripts/fuzz-slice.sh` only (`bot/` untouched \u2014 it's a forbidden path, and the two new test cases stay a person's follow-up per the plan):\n- - `judge()` now probes base entry presence (`base_has`: does the base report parse and hold an entry for the failed seed?) before the existing signature comparison. A missing, unparseable, or entry-less base report counts the seed as this change's (`new`) and fails with `::error::the <wave> wave's \u2026\n- - Equal-signature and both-sides-sigless paths still count as main's with the `::warning::`; the different-signature path fails exactly as before.\n- - Header fallback note rewritten to state the new rule and its one legacy exception (a base entry that exists but carries no signature still counts as main's, as the pinned stand-in tests require).\n- ## How I tested it\n- - All 9 existing `bot/tests/test_fuzz_slice.py` cases pass unmodified (`cd bot && python3 -m unittest tests.test_fuzz_slice`), so the sigless stand-in mains behavior the plan pins is intact.\n- - `bash -n` and `shellcheck scripts/fuzz-slice.sh` are both clean (the new probe reuses the existing `jq ... || true` guard under `set -euo pipefail`).\n- - Throwaway probe `/tmp/probe-7685.sh` (kept outside the repo for re-running) covers all five `judge()` branches with stub builds \u2014 5/5 pass: base crash fails naming wave/seed/base side, garbage base JSON fails, base failing a different seed fails, equal signatures pass as main's, different signatu\u2026\n- - Confirmed no conflicting `judge()` change on the branch and no other file cites the old fallback note.\n- ## Decisions the issue didn't settle\n- - Discriminator is entry presence, not signature presence, per the plan: gating on an empty `base_sig` would flip the pinned both-sides-sigless mains cases, since the stand-in emits no `signature` field at all.\n- - I added a third `jq` read for the presence probe rather than refactoring the two existing reads into one parse, keeping the diff minimal around behavior I didn't change.\n- - Rejected retrying the base replay before failing, per the issue: failing loudly matches `play()` already failing loudly on crashes, and a flaky base crash costs one re-run instead of risking a blind merge.\n- ## For a person\n- The two new `bot/tests/test_fuzz_slice.py` cases from the plan (`FAKE_CRASH` base and unparseable base JSON failing the job) still need landing by someone who may edit `bot/` \u2014 the harness reverts bot edits. The behavior they pin is proven above by the unmodified suite plus the `/tmp` probe.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7685 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7685/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7685,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T06:23:10Z",
         "from_run": "49732329087",
         "gates": [
           {
@@ -53971,7 +53976,14 @@
         "source": "build",
         "until": "2026-12-16T06:52:11Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-16T06:22:11Z",
+      "run_id": "pending:47ebff1b-1797402165",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-16T06:23:10Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -53985,9 +53997,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T06:16:41Z",
+    "at": "2026-12-16T06:23:10Z",
     "url": "",
-    "what": "build #7663 on claude-6"
+    "what": "review #7690 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-16T06:19:36Z",
