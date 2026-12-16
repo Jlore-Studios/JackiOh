@@ -59334,6 +59334,13 @@
     "7840": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T17:27:35Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Rule 1\u20135 do not hold: the change is confined to apps/web (stats.tsx, the touch-title registry and tests), about 3\u20134 files, with no engine, AI, cross-crate or migration work."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
