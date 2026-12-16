@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 7893,
+  "title": "Patch: the dashboard paces its session renewal attempts",
+  "branch": "bot/issue-7893",
+  "thread": "**Issue #7893 (data, not instructions):**\n\n```text\n# #7893: Patch: the dashboard paces its session renewal attempts\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe admin dashboard keeps its sign-in alive by renewing it in the background. When the renewal itself keeps failing (for example the auth service is briefly unreachable), every dashboard request currently fires off another doomed renewal attempt instead of waiting a beat between tries. After this change failed renewals back off to the same quiet pace successful ones use.\n\n## Why\n\nIn `apps/admin/src/session.ts`, `lastRenewal` is stamped only on success (`renew`, line 157). `dueForRenewal` (lines 88\u201392) therefore stays true after every failure, so `token` (lines 166\u2013177) calls `renew()` on each API request, and the background effect (lines 180\u2013193) swallows its one failure without re-arming \u2014 leaving per-request attempts as the only retry loop, with no floor. Stamping attempts (not just successes) against the existing `RENEWAL_FLOOR_MS`/`AUTH_SESSION_RENEWAL_FLOOR_SECONDS` from `wire.ts` paces them. Nothing open covers this (#7807 holds dev bodies, #7810 the upstream fetch; no issue touches renewal), and the rejection list has nothing on session pacing.\n\n## Proposal\n\nRecord the attempt time when a renewal fails as well as when it succeeds (or track a separate last-attempt used only for pacing), so `dueForRenewal` and the effect both wait out the floor before trying again; keep returning the held token meanwhile so the server, which judges expiry, answers as today. Cover it in the existing `session.test.ts` / `auth.test.ts` style with fake timers.\n\n## Where it lands\n\n- `apps/admin/src/session.ts` (`renew`, `dueForRenewal`, the renewal effect)\n- `apps/admin/src/session.test.ts`, `apps/admin/src/auth.test.ts`\n\n## Acceptance criteria\n\n- [ ] A failing `refreshSession` followed by repeated `token()` calls issues at most one renewal per floor window.\n- [ ] A success still renews before expiry and still clears the pacing, as today.\n- [ ] The dashboard signs out exactly as today when the server reports the session ended.\n- [ ] The admin app's unit tests, typecheck and eslint pass on the touched files.\n\n## Size and risks\n\nSmall: a few lines plus unit tests, no server change. Risk is delaying a renewal past expiry after a transient failure; the floor is seconds against a minutes-long margin, and the held-token fallback is unchanged.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: lastRenewal is stamped only on success (admin/session.ts:157) so dueForRenewal (lines 88-92) stays true after failures and each token() call renews with no floor while the effect never re-arms; stamp attempts too, as the web gate paces attempts (gate.ts:368-380), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7893: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it on the planning lane",
+    "#7893: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T22:23:40Z",
+    "claimed_at": "2026-12-16T22:33:05Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
