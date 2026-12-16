@@ -755,11 +755,12 @@ describe("e2e-smoke-selection", () => {
 
   it("#7814 --smoke fails when the binary exists but errors under JACKIOH_SMOKE_DIFF, and stays SMOKE without a binary", () => {
     const failStub = makeStub(`#!/bin/sh\nexit 1\n`);
-    const { JACKIOH_CHANGED_PATHS: _paths, ...rest } = process.env;
+    const rest = process.env;
+    // An empty path list keeps the real checkout's diff (CI's merge ref) out of the selection.
     const run = (bin: string) =>
       spawnSync(process.execPath, [SCRIPT, "--smoke", "1", "4"], {
         cwd: E2E,
-        env: { ...rest, JACKIOH_SMOKE_DIFF: "1", JACKIOH_BIN: bin },
+        env: { ...rest, JACKIOH_SMOKE_DIFF: "1", JACKIOH_BIN: bin, JACKIOH_CHANGED_PATHS: "" },
         encoding: "utf8",
       });
     const failed = run(failStub);

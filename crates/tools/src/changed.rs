@@ -117,7 +117,8 @@ pub struct Args {
     json: bool,
 }
 
-/// The cards a pull request changes: none unless `HEAD` is its merge commit and its base reads (#5099).
+/// The cards a pull request changes: none unless `HEAD` is its merge commit (#5099); when its base does not
+/// read, the pending patches' claimed cards beside the warning (#7814).
 pub(crate) fn pull_request_cards(root: &Path) -> Changed {
     if merge_base(root).is_none() {
         return Changed {
