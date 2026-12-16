@@ -213,7 +213,9 @@ export type Keyword =
   /** R5236020: N less Lucky on each luck roll; below 0 the worst roll is kept. */
   | { kind: "Unlucky"; n: number }
   /** R5865000: an N% chance a hit crits, twice the damage with Pierce; Bad Luck Protection raises it (R5865001). */
-  | { kind: "Crit"; n: number };
+  | { kind: "Crit"; n: number }
+  /** R7760020: may be Disenchanted from its owner's hand: dragged to their Graveyard for an effect, at no mana. Not a discard (R7760021). */
+  | { kind: "Disenchant" };
 
 export type KeywordKind = Keyword["kind"];
 
@@ -264,6 +266,7 @@ export const KEYWORD_KINDS = [
   "Fragile",
   "Unlucky",
   "Crit",
+  "Disenchant",
 ] as const;
 
 /**

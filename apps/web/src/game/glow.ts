@@ -8,7 +8,7 @@
 // paints them. A third mark, `data-counted="true"`, rings the cards a hand card's preview names
 // (#991, R583), read off the view like the yellow.
 
-import type { CardView, PlayerView } from "@jackioh/shared";
+import type { CardView, PlayerView, UnitView } from "@jackioh/shared";
 
 import { testid, type Highlight } from "./contract.ts";
 
@@ -21,6 +21,18 @@ export function glowAttr(highlight: Highlight | undefined, testId: string | unde
 
 export function conditionAttr(card: Pick<CardView, "conditionActive"> | null | undefined): "true" | undefined {
   return card?.conditionActive === true ? "true" : undefined;
+}
+
+/**
+ * R7760040: `data-mighty`, the Mighty look: the engine's `heroic` view says the card resolved Mighty
+ * (`mighty`) or its terms open its Mighty play in hand (`unlocked`, R7760010). `highlights.css` frames it yellow.
+ */
+export function mightyAttr(
+  card: Pick<CardView, "heroic"> | null | undefined,
+  unit?: Pick<UnitView, "heroic"> | null,
+): "true" | undefined {
+  const mighty = (view: CardView["heroic"]): boolean => view?.mighty === true || view?.unlocked === true;
+  return mighty(card?.heroic) || mighty(unit?.heroic) ? "true" : undefined;
 }
 
 /**
