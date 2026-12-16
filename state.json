@@ -51635,7 +51635,8 @@
     "7644": {
       "owner": "muse-2",
       "owner_since": "2026-12-16T02:45:12Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7645": {
       "owner": "muse-2",
@@ -78160,13 +78161,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T01:24:37Z",
-        "number": 4538,
-        "title": "Patch: the fuzz monitor fails a game that offers a Spell or Field Spell an Evasive target, and a test offers every Spell and Field Spell at one",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T01:24:44Z",
         "number": 4537,
         "title": "Patch: changing an audit filter cannot mix in an older page from the previous filter",
@@ -79557,6 +79551,13 @@
         "at": "2026-12-16T02:45:29Z",
         "number": 7643,
         "title": "Patch: the fuzz README's Duos paragraph is held to the Duos gate's checks",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T02:45:35Z",
+        "number": 7644,
+        "title": "Patch: the fuzz slice refuses an empty SEEDS count like it refuses an empty DUOS_SEEDS",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
