@@ -280,13 +280,15 @@ fn hard_seat_on_seven_crystals_yields_either_miner_to_a_stronger_play_and_plays_
         let cheap = json!({ "def": SEVEN, "costMod": -1 });
         let s = hard_scene(miner, radiant, crystals, &[cheap], FULL_FILLER - 1);
         // R7203011: base Strip's uses may repeat a Resource, and on two cursors the line that plays both
-        // keeps its uses for a later turn.
+        // keeps its uses for a later turn. On the other two it mines out and buys off the shelf its first use
+        // opens, rolled from the Marketplace's lots (R7580000) and Buffs (R7580002), so the pools are held.
+        let plays = with_pool_shift(0, || ai_plays(&s, miner));
         let expected = if (miner, radiant) == (STRIP, false) {
-            "P0 P0 P2 P2".to_string()
+            "P2 P0 P0 P2".to_string()
         } else {
             every_cursor(uses)
         };
-        assert_eq!(ai_plays(&s, miner), expected, "{miner} radiant {radiant}");
+        assert_eq!(plays, expected, "{miner} radiant {radiant}");
     }
 }
 
