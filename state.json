@@ -52515,6 +52515,8 @@
       }
     },
     "7667": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T03:51:45Z",
@@ -52528,8 +52530,11 @@
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7654/apps/web/src/net/update.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7654/apps/web/src/net/update.test.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7654/spec/rulings/R4605000.md\"}\n- Bash: {\"command\": \"cat .bot-notes.md | head -30\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7654/apps/web/src/net/update.ts\", \"old_string\": \"/** Never throws. */\\nexport async function readDeployedEntry(): Promise<string\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7654/apps/web/src/net/update.test.ts\", \"old_string\": \"describe(\\\"R4605000 a reloaded entry is remembered for the tab\\\", () => {\"\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7654/apps/web/src/net/update.test.ts\", \"old_string\": \" UPDATE_CHECK_MIN_MS,\\n UPDATE_RELOAD_KEY,\", \"new_string\": \" UPDATE_CHECK_\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7654/spec/rulings/R4605000.md\", \"old_string\": \"inside the window changes nothing and sends no request.\", \"new_string\": \"inside t\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web test src/net/update.test.ts src/net/navigate.test.ts 2>&1 | tail -30; pnpm exec eslint apps/web/src/net 2>&1 | tail -15\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -5; cargo jackioh patches check 2>&1 | tail -5; pnpm --dir apps/web typecheck 2>&1 | tail -5; git status --short\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the deployed-build check gives up after a few seconds instead of hanging\"} --> `readDeployedEntry` now gives up on `/version.json` after 10 seconds and returns null, which `checkForUpdate` already treats as no answer. A hanging fetch no longer blocks up\u2026"
       },
       "issue": 7654,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T04:31:02Z",
         "from_run": "49713500616",
         "gates": [
           {
@@ -52653,7 +52658,11 @@
         "source": "build",
         "until": "2026-12-16T04:59:53Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-16T04:29:53Z",
+      "run_id": "pending:0a354a2b-1797395434",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16963085252,
@@ -52671,6 +52680,9 @@
         "provider": "claude-3",
         "run": "49713500616"
       },
+      "started_at": "2026-12-16T04:31:02Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -52684,9 +52696,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T04:27:30Z",
+    "at": "2026-12-16T04:31:02Z",
     "url": "",
-    "what": "build #7657 on claude-6"
+    "what": "review #7667 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-16T04:24:50Z",
