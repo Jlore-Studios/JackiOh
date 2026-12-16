@@ -79785,7 +79785,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7685": {
+        "at": "2026-12-16T06:00:30Z",
+        "why": "Confirmed scripts/fuzz-slice.sh:30 counts an unreadable base report as main's and judge at 128-135 waves it through with a warning, while crates/tools/tests/fuzz_json.rs:42-44 holds every failure to a non-empty signature so an unreadable base is a crash the queue cannot compare and merges blind"
+      }
+    },
     "auto_approved": [
       "2026-12-15T06:41:42Z",
       "2026-12-15T06:47:31Z",
