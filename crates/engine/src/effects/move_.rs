@@ -455,13 +455,15 @@ pub fn exile_matching(args: ExileMatchingArgs) -> Effect {
 #[serde(rename_all = "camelCase")]
 pub struct BounceArgs {
     pub target: TargetSpec,
-    /// R4589008 (IA #103): added to the bounced card's `costMod` in hand (R174); not for a ceased token (R11)
-    /// or burned card (§2.4, R4).
+    /// R4589008 (IA #103): added to the bounced card's `costMod` in hand (R174), not a ceased or burned one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost_mod: Option<i32>,
     /// R5681002: the price `cost_mod` raises to at most (R1704003's cap).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost_mod_up_to: Option<i32>,
+    /// R5865654 (VG #14): made Radiant once in the hand, as `cost_mod` lands.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radiant: Option<bool>,
 }
 
 /// §6.3 Bounce to the controller's hand (R747).
@@ -471,6 +473,12 @@ pub fn bounce(args: BounceArgs) -> Effect {
             return;
         };
         bounce_card(ctx, &card);
+        let held = find_instance(ctx.state, &card.id)
+            .filter(|live| live.zone.z() == ZoneName::Hand)
+            .cloned();
+        if let (Some(true), Some(held)) = (args.radiant, held) {
+            crate::effects::radiant::make_radiant(ctx, &held);
+        }
         if let Some(amount) = args.cost_mod {
             let amount = match (args.cost_mod_up_to, find_instance(ctx.state, &card.id)) {
                 (Some(cap), Some(live)) => {

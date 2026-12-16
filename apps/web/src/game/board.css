@@ -1974,6 +1974,16 @@ button.modifier-badge[data-open="true"] {
   font-size: calc(var(--type-2xl-em) * var(--impact-number-scale));
 }
 
+/* R5865550: a critical strike's number (its "!" after it) is a third larger than its tier's. */
+.damage-pop[data-crit="true"] {
+  --crit-number-scale: 1.3;
+  font-size: calc(var(--type-2xl-em) * var(--crit-number-scale));
+}
+
+.game[data-impact-tier] .damage-pop[data-crit="true"] {
+  font-size: calc(var(--type-2xl-em) * var(--impact-number-scale) * var(--crit-number-scale));
+}
+
 .game[data-impact-tier="giga"] .damage-pop {
   animation-duration: var(--impact-number-linger);
 }

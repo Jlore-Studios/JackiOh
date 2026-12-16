@@ -108,12 +108,15 @@ function heroTargetId(view: PlayerView, testId: string): PlayerId | null {
   return null;
 }
 
+/** The amount a pop prints, and (R5865550) whether it was a critical strike's hit. */
+type PopAmount = { amount: number; crit: boolean };
+
 function amountFor(
   view: PlayerView,
   events: readonly GameEvent[],
   testId: string,
   type: GameEventType,
-): number | undefined {
+): PopAmount | undefined {
   const player = heroTargetId(view, testId);
   const instanceId = testId.startsWith("card-") ? testId.slice("card-".length) : null;
   // The last matching event wins: the runner animates them in order.
@@ -121,12 +124,13 @@ function amountFor(
     const event = events[index];
     if (event === undefined || event.type !== type) continue;
     if (event.type === "healthLost") {
-      if (player !== null && event.player === player) return event.amount;
+      if (player !== null && event.player === player) return { amount: event.amount, crit: false };
       continue;
     }
     if (event.type === "damage" || event.type === "healed") {
-      if (instanceId !== null && event.targetId === instanceId) return event.amount;
-      if (player !== null && event.targetId === `hero-${player}`) return event.amount;
+      const crit = event.type === "damage" && event.crit === true;
+      if (instanceId !== null && event.targetId === instanceId) return { amount: event.amount, crit };
+      if (player !== null && event.targetId === `hero-${player}`) return { amount: event.amount, crit };
     }
   }
   return undefined;
@@ -147,13 +151,14 @@ export function popsFrom(
   for (const source of sources) {
     for (const [testId, type] of source.frames) {
       if (!POP_EVENTS.includes(type)) continue;
-      const amount = amountFor(view, source.events, testId, type);
-      if (amount === undefined) continue;
+      const found = amountFor(view, source.events, testId, type);
+      if (found === undefined) continue;
+      const { amount, crit } = found;
       const current = pops.get(testId) ?? {};
       pops.set(
         testId,
         type === "damage"
-          ? { ...current, damage: amount }
+          ? { ...current, damage: amount, ...(crit ? { crit: true as const } : {}) }
           : type === "healed"
             ? { ...current, heal: amount }
             : { ...current, loss: amount },

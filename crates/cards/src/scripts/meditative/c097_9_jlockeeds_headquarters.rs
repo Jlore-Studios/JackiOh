@@ -1,5 +1,5 @@
 //! M #97.9 Jlockeed's Headquarters (SPEC §8.8 row 97.9, §5.1; R1, R46, R60, R64, R278, R347, R380, R384,
-//! R387, R1136000, R1261).
+//! R387, R1136000, R1261, R129).
 //! C+ #2 Groom Shroom's fill: each empty, unreserved unit zone, a Locked one included, left to right
 //! (R64, R1136000), gets a random `crate::query::jlockeed_units` (R278, R380; this token is out, §5.1,
 //! R387), no repeat until the pool runs out (R3563000), summoned, so with no Cry (R1); the Radiant face's second activation
@@ -135,7 +135,7 @@ mod tests {
     }
 
     #[test]
-    fn r380_the_jlockeed_units_of_the_sets_that_ship_are_the_nine_the_tests_name() {
+    fn r380_the_jlockeed_units_are_those_of_the_sets_that_ship() {
         crate::register_all();
         let pool: Vec<String> = crate::CATALOG
             .values()

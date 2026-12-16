@@ -1,4 +1,4 @@
-//! Meditative #71.1, The Cane (docs/meditative-set.md M6): the token Pareto Optimality summons.
+//! Meditative #71.1, The Cane (SPEC §8.8 row 71.1): the token Pareto Optimality summons.
 //! Both faces are `Script::default()`, the card being catalog data (M10). Its attack is
 //! `subsystems::pareto`'s `cane_strike`/`cane_return` (MD-D30, R1126, R53): from its backrow zone it animates
 //! and makes one forced attack on a random enemy, then returns home after that combat's state check

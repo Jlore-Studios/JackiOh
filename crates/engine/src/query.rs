@@ -126,6 +126,43 @@ pub fn room_in(state: &GameState, player: PlayerId, pile: OffFieldZone) -> i32 {
     (cap - zone_count(state, player, pile)).max(0)
 }
 
+/// R5865303, R5865304: a number printed on the card as it was made (`CardInstance.stamped`).
+pub fn stamped_number(card: &CardInstance, key: &str) -> Option<i32> {
+    card.stamped
+        .as_ref()
+        .and_then(|stamped| stamped.get(key).copied())
+}
+
+/// R5865308 (VG #59, #60, #65): a number "Improved by Spell Damage" that is not damage (a cost step, a cost
+/// limit, a count): `base` plus its player's Spell Damage (§4.4 step 0's sum), never below 0.
+pub fn improved_by_spell_damage(state: &GameState, player: PlayerId, base: i32) -> i32 {
+    base.saturating_add(crate::damage::spell_damage_of(state, player))
+        .max(0)
+}
+
+/// R5865307 (VG #87.1 Reforger): the random pool of cards sharing a tag with `card` (any of its tags as it
+/// stands, given ones included), never its own definition; `None` for a card with no tag, which draws nothing.
+pub fn shares_a_tag_query(
+    state: &GameState,
+    card: &CardInstance,
+) -> Option<crate::catalog::CatalogQueryArgs> {
+    let tags = tags_of(state, card);
+    if tags.is_empty() {
+        return None;
+    }
+    Some(crate::catalog::CatalogQueryArgs {
+        any_tags: Some(tags),
+        exclude_def_id: Some(crate::wire::OneOrMany::One(card.def_id.clone())),
+        ..Default::default()
+    })
+}
+
+/// R5865302 (VG #47, #48, #51): "per missing card in your hand": the hand size less the cards held, never
+/// below 0 (`room_in`'s hand).
+pub fn missing_cards_in_hand(state: &GameState, player: PlayerId) -> i32 {
+    room_in(state, player, OffFieldZone::Hand)
+}
+
 /// R2250000: whether this player's hand holds a card of one of these definitions.
 pub fn hand_holds_any(state: &GameState, player: PlayerId, def_ids: &[&str]) -> bool {
     state.players[player]
@@ -453,10 +490,22 @@ pub fn tags_of(state: &GameState, card: &CardInstance) -> Vec<Tag> {
 /// §6.1, R1438: a card's Lucky X: its face's print (B3.4) plus every Lucky given (B5 E38). R5236020: less
 /// every Unlucky, so below 0 rolls as the worst of the extra rolls. R6554000: the two cancel.
 pub fn lucky_on(state: &GameState, card: &CardInstance) -> i32 {
+    // R5865312: infinite luck outweighs every Unlucky.
+    if has_infinite_luck(state, card.controller) {
+        return crate::config::INFINITE_LUCK_ROLLS;
+    }
     let keywords = crate::layers::card_keywords(state, card);
     let lucky = crate::tuning::numbered_sum(&keywords, KeywordKind::Lucky).unwrap_or(0);
     let unlucky = crate::tuning::numbered_sum(&keywords, KeywordKind::Unlucky).unwrap_or(0);
     lucky - unlucky
+}
+
+/// R5865312 (VG #80.5): whether the player has infinite luck for the game.
+pub fn has_infinite_luck(state: &GameState, player: PlayerId) -> bool {
+    state.players[player]
+        .mods
+        .iter()
+        .any(|modifier| matches!(modifier.kind, crate::state::ModifierKind::InfiniteLuck))
 }
 
 /// §6.1, R1438: only the Lucky a card was given (B5 E38), added to a fixed roll that tuning never reaches
@@ -818,6 +867,10 @@ pub fn lethal_attackers_of(state: &GameState, player: PlayerId) -> Vec<CardInsta
 
 /// R987: the player's Luck from "Luck X" auras on their side (§3.2, R386); 0 with none, as before (D14).
 pub fn luck_of(state: &GameState, player: PlayerId) -> i32 {
+    // R5865312: infinite luck.
+    if has_infinite_luck(state, player) {
+        return crate::config::INFINITE_LUCK_ROLLS;
+    }
     let mut sum = 0;
     for card in crate::damage::acting_texts_of(state, player) {
         for text in crate::scripts::texts_of(state, &card) {
@@ -1192,8 +1245,9 @@ fn forecast_attack(
     attacker: &CardInstance,
     target: &AttackTarget,
 ) -> (AttackForecast, AttackDeaths) {
-    let mine = unit_view(state, attacker);
+    let mut mine = unit_view(state, attacker);
     let attacker_size = mine.attack + mine.health;
+    mine.attack += crate::items::next_ramp_bonus(state, attacker);
     let DamageTarget::Unit { instance: defender } = target else {
         // A hero never strikes back: R44's projection of the blow is the whole of it.
         let kills = is_lethal(state, attacker, target);
@@ -1220,9 +1274,11 @@ fn forecast_attack(
     let theirs = unit_view(state, defender);
     let bonus = crate::combat::attack_mod_for(state, attacker, defender);
     let hit = (mine.attack + bonus.attack) * crate::combat::lane_multiplier_for(state, attacker, defender);
+    let hit = hit + crate::damage::strike_raise(state, attacker, hit);
     // R4156000: a strike back takes lane strike's multiplier alone, never a sweep's weight.
     let back_multiplier = crate::combat::strike_back_multiplier_for(state, defender, attacker);
     let back = theirs.attack * back_multiplier;
+    let back = back + crate::damage::strike_raise(state, defender, back);
     let strikes_back = crate::combat::takes_strike_back(state, attacker, defender);
     // §4.3 step 1: a First Strike defender that destroys or exiles first takes no blow (R1124, R4111000,
     // R4823000).
@@ -1382,7 +1438,7 @@ fn hero_sweep(state: &GameState, attacker: &CardInstance, target: &AttackTarget)
     if crate::scripts::flags_of(state, attacker).sweep_lane.is_none() {
         return Vec::new();
     }
-    let attack = unit_view(state, attacker).attack;
+    let attack = unit_view(state, attacker).attack + crate::items::next_ramp_bonus(state, attacker);
     let pools = &mut ProjectedPools::default();
     crate::damage::project_hit(state, Some(attacker), target, attack, pools);
     let poisons = unit_has(state, attacker, KeywordKind::Poisonous);

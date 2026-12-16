@@ -115,6 +115,20 @@ describe("a pile that holds cards can be looked through", () => {
     expect(names(preview)[0]).toBe(nameOf(`core-0${String(10 + LIST_PREVIEW_MAX + 2)}`));
   });
 
+  it("R5815000 a window resize closes a pile's hover preview, and a click still opens the dialog", () => {
+    renderBoard(fullBoardView());
+    const pile = screen.getByTestId("graveyard-you");
+    fireEvent.pointerEnter(pile, { pointerType: "mouse" });
+    act(() => {
+      vi.advanceTimersByTime(HOVER_DELAY_MS);
+    });
+    expect(screen.getByTestId(INSPECT_LIST_HOVER)).toBeInTheDocument();
+    fireEvent(window, new Event("resize"));
+    expect(screen.queryByTestId(INSPECT_LIST_HOVER)).toBeNull();
+    fireEvent.click(pile);
+    expect(screen.getByTestId(INSPECT_LIST_SHEET)).toHaveAttribute("role", "dialog");
+  });
+
   it("a click opens every card newest first in a dialog; a face opens large, and Back and Escape step out", () => {
     renderBoard(fullBoardView());
     const pile = screen.getByTestId("graveyard-you");
