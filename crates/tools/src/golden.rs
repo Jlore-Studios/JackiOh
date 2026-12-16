@@ -51,8 +51,8 @@ use jackioh_engine::{
 };
 
 use crate::fuzz::{
-    GameSetup, SHIPPED_FUZZ_POOL, SHIPPED_HANDICAP_POOL, SeedHandicap, StartKind, actor_of, deal_deck,
-    decks_for_seed_from, handicap_decks_for_seed_from, handicap_for_seed,
+    BoardPools, GameSetup, SHIPPED_FUZZ_POOL, SHIPPED_HANDICAP_POOL, SeedHandicap, StartKind, actor_of,
+    core_board_pools, deal_deck, decks_for_seed_from, handicap_decks_for_seed_from, handicap_for_seed,
 };
 use crate::steer::steered_action;
 
@@ -112,10 +112,10 @@ const START_FIXTURE_SEED: u32 = 1;
 pub(crate) const DEALT_HASH: &str = "a6ed2258";
 
 /// The state hash `LAST_BOARDS_FIXTURE` ends on.
-pub(crate) const LAST_BOARDS_HASH: &str = "586ccf91";
+pub(crate) const LAST_BOARDS_HASH: &str = "63a497f0";
 
 /// The state hash `GLITCH_BOARDS_FIXTURE` ends on.
-pub(crate) const GLITCH_BOARDS_HASH: &str = "8025ed72";
+pub(crate) const GLITCH_BOARDS_HASH: &str = "f06a77f3";
 
 /// The state hash `CLASSIC_FIXTURE` ends on.
 pub(crate) const CLASSIC_HASH: &str = "bbc33b0e";
@@ -440,7 +440,7 @@ struct RecordArgs {
     /// Pin the forced cards Radiant in every recorded game (R4850000).
     #[arg(long)]
     radiant: bool,
-    /// Deal the decks from Core cards alone.
+    /// Deal the decks, and a manufactured board, from Core cards alone.
     #[arg(long)]
     core: bool,
     /// Start every game as the gate's `START` does, not plain: run (a dungeon fight's marks and handicaps),
@@ -789,6 +789,18 @@ fn spec_for_start_from(
     fuzz_pool: &[String],
     handicap_pool: &[String],
 ) -> Result<GameSpec> {
+    spec_for_start_with(k, start, forced, (fuzz_pool, handicap_pool), None)
+}
+
+/// `spec_for_start_from`, boards dealt from `boards` when given.
+fn spec_for_start_with(
+    k: u32,
+    start: Start,
+    forced: usize,
+    pools: (&[String], &[String]),
+    boards: Option<BoardPools>,
+) -> Result<GameSpec> {
+    let (fuzz_pool, handicap_pool) = pools;
     let plain = spec_for_seed_from(k, fuzz_pool, handicap_pool)?;
     if start.is_plain() {
         return Ok(plain);
@@ -802,7 +814,10 @@ fn spec_for_start_from(
             plain.seed
         );
     }
-    let options = setup.create_options(decks);
+    let options = match boards {
+        Some(boards) => setup.create_options_from(decks, boards),
+        None => setup.create_options(decks),
+    };
     Ok(GameSpec {
         seed: options.seed,
         decks: options.decks,
@@ -1091,16 +1106,21 @@ fn core_only(pool: &[String]) -> Vec<String> {
         .collect()
 }
 
+/// `--core`'s deck pools, then board pools.
+type CorePools = ((Vec<String>, Vec<String>), (Vec<String>, Vec<String>));
+
 fn record_forced(
     k: u32,
     forced: &[String],
     steer: &[String],
     radiant: bool,
     start: Start,
-    pools: Option<&(Vec<String>, Vec<String>)>,
+    pools: Option<&CorePools>,
 ) -> Result<GameLine> {
     let mut spec = match pools {
-        Some((fuzz, handicap)) => spec_for_start_from(k, start, forced.len(), fuzz, handicap)?,
+        Some(((fuzz, handicap), (board, fusable))) => {
+            spec_for_start_with(k, start, forced.len(), (fuzz, handicap), Some((board, fusable)))?
+        }
         None => spec_for_start_from(k, start, forced.len(), &SHIPPED_FUZZ_POOL, &SHIPPED_HANDICAP_POOL)?,
     };
     for deck in [&mut spec.decks.0, &mut spec.decks.1] {
@@ -1152,7 +1172,12 @@ pub(crate) fn record_seeds_with(
         bail!("--radiant pins marks a --start game draws for itself; use one of them (R4850000)");
     }
     let forced = resolve_force(force)?;
-    let pools = core.then(|| (core_only(&SHIPPED_FUZZ_POOL), core_only(&SHIPPED_HANDICAP_POOL)));
+    let pools: Option<CorePools> = core.then(|| {
+        (
+            (core_only(&SHIPPED_FUZZ_POOL), core_only(&SHIPPED_HANDICAP_POOL)),
+            core_board_pools(),
+        )
+    });
     let games: Vec<GameLine> = seeds
         .par_iter()
         .map(|&k| record_forced(k, &forced, steer, radiant, start, pools.as_ref()))
@@ -1499,6 +1524,21 @@ mod tests {
             for id in decks.iter().flat_map(|deck| deck.as_array().expect("a deck")) {
                 let id = id.as_str().expect("an id");
                 assert_eq!(CATALOG[id].set, SetName::Core, "{label}: {id}");
+            }
+            // Boards are Core too (#7646); a fused card is `t-1:<unit>+<unit>` (R179).
+            let boards = if key == "lastBoards" || key == "glitchBoards" {
+                game["args"][key].as_array().cloned().unwrap_or_default()
+            } else {
+                Vec::new()
+            };
+            for entry in boards.iter().flat_map(|board| board.as_array().expect("a board")) {
+                let id = entry["defId"].as_str().expect("a def id");
+                let parts = id
+                    .strip_prefix("t-1:")
+                    .map_or(vec![id], |fused| fused.split('+').collect());
+                for part in parts {
+                    assert_eq!(CATALOG[part].set, SetName::Core, "{label}: board card {part}");
+                }
             }
             assert!(game["end"]["reason"].is_string(), "{label}: the game ends");
             assert!(game["steps"].as_array().expect("steps").len() <= 300, "{label}");

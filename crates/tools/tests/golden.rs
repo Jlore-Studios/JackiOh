@@ -337,13 +337,13 @@ const START_FIXTURES: [StartFixture; 4] = [
     StartFixture {
         label: "last-boards",
         file: "lastboards-golden.json",
-        hash: "586ccf91",
+        hash: "63a497f0",
         flags: &["--start", "last-boards", "--core"],
     },
     StartFixture {
         label: "glitch-boards",
         file: "glitchboards-golden.json",
-        hash: "8025ed72",
+        hash: "f06a77f3",
         flags: &["--start", "glitch-boards", "--core"],
     },
     StartFixture {

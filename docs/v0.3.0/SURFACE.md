@@ -1211,7 +1211,7 @@ mpsc channel. Time: `tokio::time::pause()` and `advance()` replace the TS manual
 ## 13. Golden traces
 
 > **Historical (#2578).** The 240 games below, the oracle of the TypeScript → Rust port, are retired, and `golden bless` with them. The
-> format lives on: `golden record --seeds A..B [--force ids] [--core] [--start run|dealt|last-boards|glitch-boards] [--format id] --out <path>` (`--core` deals the decks from Core cards alone; `--start` and `--format` set every game up as §10.7's gate does, from its own seed streams, #7332) writes §13.3's lines from the build it runs on, and
+> format lives on: `golden record --seeds A..B [--force ids] [--core] [--start run|dealt|last-boards|glitch-boards] [--format id] --out <path>` (`--core` deals the decks, and a `--start last-boards` or `glitch-boards` game's boards, from Core cards alone; `--start` and `--format` set every game up as §10.7's gate does, from its own seed streams, #7332) writes §13.3's lines from the build it runs on, and
 > `golden check --file <path>` replays them with §13.2's hashes on any build; `golden check` alone folds the hotseat fixture to
 > `HOTSEAT_HASH` (now `ceea0935`), one pinned co-op record to `DUOS_HASH`, one pinned handicapped record
 > (`tests/fixtures/handicap-golden.json`, §13.1's seed 224 dealt with `--core`) to `HANDICAP_HASH` and one pinned dungeon-fight record
