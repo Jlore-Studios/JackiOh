@@ -53496,6 +53496,8 @@
       "taken_asks": []
     },
     "7687": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T05:01:35Z",
@@ -53509,8 +53511,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7646; head -c 3000 .bot-notes.md; wc -l crates/tools/src/golden.rs crates/tools/tests/golden.rs; ls crates/tools/tests/fixtures\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7646; grep -n -i \\\"run_start\\\\|RUN_START\\\\|handicap\\\" crates/tools/src/golden.rs | head -120\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7646; sed -n 1,12p crates/tools/src/golden.rs; sed -n 56,90p crates/tools/src/golden.rs; sed -n 196,300p crates/tools/src/golden.rs; sed -n 440,470p \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7646; sed -n 1255,1380p crates/tools/src/golden.rs; sed -n 300,430p crates/tools/tests/golden.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7646; sed -n 1,60p crates/tools/tests/golden.rs; sed -n 150,300p crates/tools/tests/golden.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7646; cat crates/tools/tests/fixtures/hashes.rs; grep -rn \\\"hashes.rs\\\\|hashes\\\\b\\\" crates/tools/src crates/tools/tests/*.rs | grep -v \\\"^crates/tool\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7646; mkdir -p /tmp/cand; (cargo build -p jackioh-tools 2>&1 | tail -3); B=target/debug/jackioh; ls $B && \\n$B golden record --seeds 1..40 --start de\u2026\n- tool error: Exit code 1 \u001b[1m\u001b[92m Compiling\u001b[0m jackioh-wasm-core v0.5.0 (/home/runner/work/_temp/work/item-7646/crates/wasm/core) \u001b[1m\u001b[92m Compiling\u001b[0m jackioh-tools v0.5.0 (/home/runner/work/_temp/work/item-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7646; B=$(ls target/debug/jackioh* 2>/dev/null | head -1); echo $B; grep -n '\\\\[\\\\[bin\\\\]\\\\]' -A3 crates/tools/Cargo.toml; ls target/debug | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7646; cargo metadata --format-version 1 --no-deps 2>/dev/null | python3 -c \\\"import json,sys;print(json.load(sys.stdin)['target_directory'])\\\"; echo \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7646; B=/home/runner/work/JackiOh/JackiOh/target/debug/jackioh; ls $B && \\n$B golden record --seeds 1..40 --start dealt --core --out /tmp/cand/dealt.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7646; cat >> crates/tools/src/golden.rs <<'EOF'\\n\\n#[cfg(test)]\\nmod throwaway_probe {\\n use super::*;\\n #[test]\\n fn probe() {\\n use jackioh_engine:\u2026\n- Bash: {\"command\": \"cd /tmp/cand; for f in dealt lastboards glitchboards classic; do for n in 1 37; do sed -n ${n}p $f.jsonl | python3 -c \\\"\\nimport json,sys;g=json.loads(sys.stdin.read());print('$f',g['see\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7646; python3 - <<'EOF'\\np='crates/tools/src/golden.rs'\\ns=open(p).read()\\ni=s.index('\\\\n#[cfg(test)]\\\\nmod throwaway_probe')\\nopen(p,'w').write(s[:i\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7646; python3 - <<'EOF'\\np='crates/tools/src/golden.rs'\\ns=open(p).read()\\n\\n# header\\ns=s.replace(\\\"\\\"\\\"//! (`tests/fixtures/runstart-golden.json`),\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7646; python3 - <<'EOF'\\np='crates/tools/src/golden.rs'\\ns=open(p).read()\\ntests='''\\n /// The four start and format fixtures: label, text, pinned ha\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7646; python3 - <<'EOF'\\np='crates/tools/tests/golden.rs'\\ns=open(p).read()\\ns=s.replace(\\\"//! folds the hotseat, co-op, handicapped and run-start fi\u2026\n- said: Now docs, and a look for other places that list the fixtures.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7646; grep -rn \\\"runstart-golden\\\\|run-start fixture\\\\|all four fixtures\\\\|handicapped and run-start\\\" --include=*.md --include=*.rs --include=*.sh -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7646; sed -n 1208,1230p docs/v0.3.0/SURFACE.md\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7646; python3 - <<'EOF'\\np='docs/v0.3.0/SURFACE.md'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"to `RUN_START_HASH`, the state hash its last step ends on\\n>\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7646; cargo jackioh patches check 2>&1 | tail -3; git status --short; ls /home/runner/work/_temp/work/jackioh-wt 2>/dev/null\", \"timeout\": 600000}\n- tool error: Exit code 2 \u001b[1m\u001b[92m Finished\u001b[0m `release` profile [optimized] target(s) in 0.09s \u001b[1m\u001b[92m Running\u001b[0m `/home/runner/work/JackiOh/JackiOh/target/release/jackioh patches check` patches check: every\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: pinned golden fixtures for the remaining starts and a format, folded pool-rotated\"} --> The dealt, last-boards, Glitch-boards and `classic` format games now each have a pinned golden record. They fold under `golden check` and under the pool-rotated fold\u2026"
       },
       "issue": 7646,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T06:12:52Z",
         "from_run": "49722963638",
         "gates": [
           {
@@ -53631,7 +53636,11 @@
         "source": "build",
         "until": "2026-12-16T06:41:45Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-16T06:11:45Z",
+      "run_id": "pending:3f5dc64c-1797401539",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16969265676,
@@ -53649,6 +53658,9 @@
         "provider": "claude-3",
         "run": "49722963638"
       },
+      "started_at": "2026-12-16T06:12:52Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -53662,9 +53674,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T06:10:25Z",
+    "at": "2026-12-16T06:12:52Z",
     "url": "",
-    "what": "spot-check #7677 on claude-4"
+    "what": "review #7687 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-16T05:59:36Z",
