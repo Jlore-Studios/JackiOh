@@ -53247,7 +53247,8 @@
     "7681": {
       "owner": "muse-3",
       "owner_since": "2026-12-16T05:28:25Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7682": {
       "owner": "muse-3",
@@ -79761,13 +79762,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-28T12:38:44Z",
-        "number": 2209,
-        "title": "Patch: Conquest with three dealt decks, so a player who owns fewer than 75 cards can play it",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-27T12:51:16Z",
         "number": 2046,
         "title": "Patch: the launch collection grant skips banned cards, as the rules and the fake store already read it",
@@ -81159,6 +81153,13 @@
         "at": "2026-12-16T05:28:38Z",
         "number": 7680,
         "title": "Patch: stalled downloads stop hanging the client",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T05:28:47Z",
+        "number": 7681,
+        "title": "Patch: the language switch answers while its dictionary loads",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
