@@ -204,6 +204,23 @@ const VAINGLORIOUS_REDRAWS: Readonly<Record<string, number>> = {
   "vainglorious-072": 1,
   "vainglorious-085": 2,
   "vainglorious-090": 2,
+  "vainglorious-094": 1,
+  "vainglorious-107": 1,
+  "vainglorious-112": 1,
+  "vainglorious-118": 1,
+  "vainglorious-132": 1,
+  "vainglorious-141": 1,
+  "vainglorious-151": 1,
+  "vainglorious-153": 1,
+  "vainglorious-158": 2,
+  "vainglorious-180": 2,
+  "vainglorious-180-1": 2,
+  "vainglorious-183": 1,
+  "vainglorious-187": 1,
+  "vainglorious-194": 1,
+  "vainglorious-202": 1,
+  "vainglorious-215-6": 3,
+  "vainglorious-218": 2,
 };
 /** What a redraw adds to the salt, per draw it moves. */
 const REDRAW_STEP = 0x9e3779b1;
