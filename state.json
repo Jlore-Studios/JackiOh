@@ -61248,6 +61248,13 @@
     "7886": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T22:14:22Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "Rule 3 does not apply: the change is one flag plumbed through the 1v1 loop in crates/tools/src/gate.rs, plus a README recipe and a regenerated fixture. It touches no engine rules, no AI decisions, no migration, and far fewer than 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
