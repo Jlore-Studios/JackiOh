@@ -77785,7 +77785,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7635": {
+        "at": "2026-12-16T02:05:06Z",
+        "why": "I22 on main bars only Dormant/Evasive/Immune with no halves check (invariants.rs:2335), while reaches enforces R3554003 (geometry.rs:166), so the live #7605 cross-half targets slip the oracle."
+      }
+    },
     "auto_approved": [
       "2026-12-15T01:49:49Z",
       "2026-12-15T01:49:49Z",
