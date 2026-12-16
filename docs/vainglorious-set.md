@@ -511,6 +511,8 @@ of backrow cards.
   (`once_per_game.rs`), one mark per player per catalog id; `CardView.oncePerGameSpent`.
 - **Disciple** (R7760010, R7760011): `Tag::Disciple`; `heroic_mighty(state, player, id)` and
   `add_wherever(AddWhereverArgs { def_id, radiant })` (`disciple.rs`). A Disciple's script names its Heroic id.
+- **More Mighty terms** (E9, R7760030): `MightyTerms` gains `books`, `flashback`, `emptyDeck` and `always`, each
+  opening the Mighty play at the normal price (`heroic::mighty_open`).
 - Shipped cards (fragment `vainglorious-mechanics-on-shipped-cards`): Temporal Rift prints Once Per Game,
   Travertine Stack has Cast on Discard (R7760001).
 

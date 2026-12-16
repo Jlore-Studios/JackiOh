@@ -13,10 +13,8 @@ pub fn is_mighty(state: &GameState, card: &CardInstance) -> bool {
     match card.zone {
         Zone::Hand { .. } => {
             marked
-                || crate::heroic::mighty_terms(state, card).is_some_and(|terms| {
-                    (terms.unlucky.is_some() || terms.letters.is_some())
-                        && crate::heroic::mighty_open(state, card)
-                })
+                || crate::heroic::mighty_terms(state, card)
+                    .is_some_and(|terms| terms.open_in_hand() && crate::heroic::mighty_open(state, card))
         }
         Zone::Field { .. } => marked,
         _ => false,
