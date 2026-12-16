@@ -815,6 +815,14 @@
         "en": "Disciple of Lyra: Add a Radiant Lyra; shuffle in 6 helpful Books with Cast on draw. If Mighty, instead cast Radiant Appropriations as Culture for (4)."
       }
     },
+    "vainglorious-109": {
+      "base": {
+        "en": "GIGA\nWhile this is in your hand: When you gain a non-mana resource, it costs (1) less.\nActivate: Summon 3 random Vainglorious Units."
+      },
+      "radiant": {
+        "en": "GIGA\nWhile this is in your hand: When you gain a non-mana resource, it costs (1) less.\nActivate: Summon 3 random Radiant Vainglorious Units."
+      }
+    },
     "vainglorious-115": {
       "radiant": {
         "en": "You see your opponent's Pareto Optimal card in hand.\nReveals when they play it, if a backrow card: Their backrow cards gain Brittle 1."
@@ -841,7 +849,7 @@
         "en": "Indestructible, Immutable, Immune to Spells\nAura: Marketplaces sell Items, Vainglorious cards.\nAura: Players gain {credits} Credits a turn, {killCredits} a kill."
       },
       "radiant": {
-        "en": "Indestructible, Immutable, Immune to Spells\nAura: Your Marketplace sells Items, Vainglorious cards. All gain {credits} Credits a turn, {killCredits} a kill; you {bonus}% more."
+        "en": "Indestructible, Immutable, Immune to Spells\nAura: Your Marketplace sells Items, Vainglorious cards. All gain {credits} Credits a turn, {killCredits} a kill; you {creditBonus}% more."
       }
     },
     "vainglorious-121": {
@@ -1012,10 +1020,10 @@
     },
     "vainglorious-200": {
       "base": {
-        "en": "Aura: Your leftmost card in hand can be Disenchanted for an effect by its type.\nQuest: Disenchant {disenchants|card|cards}.\nReward: Activate: Disenchant their leftmost card."
+        "en": "Aura: Your leftmost card in hand can be Disenchanted for an effect by its type.\nQuest: Disenchant 12 cards.\nReward: Activate: Disenchant their leftmost card."
       },
       "radiant": {
-        "en": "Aura: Your leftmost card in hand can be Disenchanted for an effect by type, Radiant.\nQuest: Disenchant {disenchants|card|cards}.\nReward: Activate: Disenchant their leftmost card."
+        "en": "Aura: Your leftmost card in hand can be Disenchanted for an effect by type, Radiant.\nQuest: Disenchant 8 cards.\nReward: Activate: Disenchant their leftmost card."
       }
     },
     "vainglorious-209": {

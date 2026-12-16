@@ -19,7 +19,6 @@ mod tests {
     use crate::testing::*;
 
     fn seated(radiant_face: bool, jade: Option<i32>) -> Scenario {
-        crate::register_all();
         let mut s = scenario(json!({
             "p1": { "field": [{ "def": ID, "radiant": radiant_face }], "hand": [FILLER], "library": filler(4) },
             "p2": { "hand": [FILLER], "library": filler(4) },

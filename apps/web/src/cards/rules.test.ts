@@ -95,6 +95,8 @@ const RULES_ONLY_ROWS: Readonly<Record<TableSection, readonly string[]>> = {
     // R5721000: Evasive replaced it, so no card prints it; the §6.1 row stays as engine vocabulary.
     "Can't be attacked",
     "Gauntlet lanes",
+    // R7771000: Vainglorious's rank system; its Field Spells print "Vainglorious Rank system", no card the term yet.
+    "Rank",
   ],
   "§6.2": [
     "Cry and Death",
@@ -862,6 +864,8 @@ describe("B11: GLOSSARY and KEYWORD_MARK", () => {
       "Combat keyword": ["combat keywords", "combat keyword"],
       // R910000: the lower-case and inflected spellings the cards print mid-sentence.
       Tribute: ["Tributes"],
+      // R7782000: VG #193 prints the plural.
+      Disciple: ["Disciples"],
       Fuse: ["fuse", "fused", "fuses"],
       Transform: ["transform", "transforms"],
       Lock: ["Locked", "lock"],

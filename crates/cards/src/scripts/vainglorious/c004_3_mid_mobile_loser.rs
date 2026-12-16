@@ -38,7 +38,6 @@ mod tests {
     const DECK: [&str; 4] = [FILLER, FILLER, FILLER, FILLER];
 
     fn seated(radiant_face: bool, seed: &str) -> Scenario {
-        crate::register_all();
         scenario(json!({
             "seed": seed,
             "p1": { "hand": [{ "def": ID, "radiant": radiant_face }, FILLER], "library": DECK },

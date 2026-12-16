@@ -301,7 +301,7 @@ function MinionFace({ face, unit, className, worn = false, keywordsOffFace = fal
 
         {/* R7771000: the card's rank while a ranked Field Spell stands, a badge under the element chip's place. */}
         {face.rank != null && (
-          <span className="cf-rank" data-testid="card-rank" title={t("Rank {rank}", { rank: formatNumber(face.rank) })}>
+          <span className="cf-element cf-rank" data-testid="card-rank" title={t("Rank {rank}", { rank: formatNumber(face.rank) })}>
             {formatNumber(face.rank)}
           </span>
         )}

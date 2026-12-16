@@ -2,6 +2,8 @@
 //! The second Activate's Coldsnap is `cast_new` with `CastHow.caster` the enemy.
 
 use jackioh_engine::prelude::*;
+use jackioh_engine::query::zone_cards;
+use jackioh_engine::zones::OffFieldZone;
 
 pub const ID: &str = "vainglorious-215-7";
 
@@ -41,8 +43,7 @@ fn summon_winter(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
 }
 
 fn long_winter(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
-    let hand: Vec<String> = ctx.state.players[opponent_of(ctx.controller)]
-        .hand
+    let hand: Vec<String> = zone_cards(ctx.state, opponent_of(ctx.controller), OffFieldZone::Hand)
         .iter()
         .map(|card| card.id.clone())
         .collect();

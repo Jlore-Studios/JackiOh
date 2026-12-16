@@ -4,6 +4,8 @@
 //! or on the Radiant face. An empty hand discards nothing, and its Death adds nothing.
 
 use jackioh_engine::prelude::*;
+use jackioh_engine::query::zone_cards;
+use jackioh_engine::zones::OffFieldZone;
 
 pub const ID: &str = "vainglorious-198";
 
@@ -15,8 +17,9 @@ const COPIES: usize = 3;
 
 /// R7778001: the leftmost of the hand cards whose cost now (R396) is highest.
 fn highest(ctx: &EffectContext<'_>) -> Option<CardInstance> {
+    let hand = zone_cards(ctx.state, ctx.controller, OffFieldZone::Hand);
     let mut best: Option<(i32, &CardInstance)> = None;
-    for card in &ctx.state.players[ctx.controller].hand {
+    for card in &hand {
         let cost = cost_now(ctx.state, card);
         if best.is_none_or(|(top, _)| cost > top) {
             best = Some((cost, card));

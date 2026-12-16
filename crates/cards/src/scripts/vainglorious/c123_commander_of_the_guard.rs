@@ -5,6 +5,8 @@
 //! friendly Catherine deals to the enemy Unit attacking her: this makes a forced attack on it (R53).
 
 use jackioh_engine::prelude::*;
+use jackioh_engine::query::zone_cards;
+use jackioh_engine::zones::OffFieldZone;
 
 pub const ID: &str = "vainglorious-123";
 
@@ -25,8 +27,7 @@ fn cry(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     if radiant {
         let opponent = opponent_of(ctx.controller);
         effects.extend(
-            ctx.state.players[opponent]
-                .hand
+            zone_cards(ctx.state, opponent, OffFieldZone::Hand)
                 .iter()
                 .filter(|card| jackioh_engine::faces::card_type_of(ctx.state, card) == CardType::Unit)
                 .map(|card| vanilla(json_as(json!({ "instanceId": card.id })))),

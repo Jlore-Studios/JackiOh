@@ -8,6 +8,8 @@ use jackioh_engine::effects::{
     summon, upgrade,
 };
 use jackioh_engine::prelude::*;
+use jackioh_engine::query::zone_cards;
+use jackioh_engine::zones::OffFieldZone;
 
 pub const ID: &str = "vainglorious-200";
 
@@ -49,8 +51,7 @@ fn line(ctx: &mut EffectContext<'_>, card_type: CardType, radiant: bool) -> Vec<
             ..AddToHandArgs::default()
         })],
         CardType::FieldTrap => {
-            let plain: Vec<String> = ctx.state.players[ctx.controller]
-                .hand
+            let plain: Vec<String> = zone_cards(ctx.state, ctx.controller, OffFieldZone::Hand)
                 .iter()
                 .filter(|card| !card.radiant)
                 .map(|card| card.id.clone())
@@ -99,7 +100,7 @@ fn reward() -> TriggerDef {
 fn leftmost_aura() -> AuraHook {
     aura_hook(|args| {
         let controller = args.self_.controller;
-        let Some(leftmost) = args.state.players[controller].hand.first().map(|card| card.id.clone()) else {
+        let Some(leftmost) = zone_cards(args.state, controller, OffFieldZone::Hand).first().map(|card| card.id.clone()) else {
             return Vec::new();
         };
         vec![AuraEntry {

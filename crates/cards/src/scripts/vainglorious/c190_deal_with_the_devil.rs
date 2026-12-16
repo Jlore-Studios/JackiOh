@@ -3,6 +3,8 @@
 //! (R7784010). Crowdsourced Help's Wardrum Blob holds its off step in memory (S #147.2, R7784009).
 
 use jackioh_engine::prelude::*;
+use jackioh_engine::query::zone_cards;
+use jackioh_engine::zones::OffFieldZone;
 
 use crate::scripts::stinkyscape::c147_2_wardrum_blob::ID as WARDRUM_BLOB;
 
@@ -38,15 +40,11 @@ fn midas(ctx: &EffectContext<'_>, radiant: bool) -> Vec<Effect> {
         .into_iter()
         .map(|card| card.id.clone())
         .collect();
-    let side = &ctx.state.players[player];
     let mut made: Vec<String> = units.clone();
     if radiant {
-        made.extend(
-            side.hand
-                .iter()
-                .chain(side.library.iter())
-                .map(|card| card.id.clone()),
-        );
+        for zone in [OffFieldZone::Hand, OffFieldZone::Library] {
+            made.extend(zone_cards(ctx.state, player, zone).iter().map(|card| card.id.clone()));
+        }
     }
     let mut effects: Vec<Effect> = made
         .iter()

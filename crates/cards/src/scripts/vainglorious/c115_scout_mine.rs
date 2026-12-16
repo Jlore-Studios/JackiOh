@@ -6,6 +6,7 @@
 
 use jackioh_engine::effects::give_brittle;
 use jackioh_engine::prelude::*;
+use jackioh_engine::zones::{card_at, slots_of};
 
 use crate::query::BACKROW_TYPES;
 use crate::scripts::vainglorious::c114_scout_trap::scouted_play;
@@ -24,10 +25,9 @@ fn scout_mine(every: bool) -> Script {
             return Vec::new();
         };
         if every {
-            ctx.state.players[*player]
-                .backrow
-                .iter()
-                .flatten()
+            slots_of(*player, Row::Backrow)
+                .into_iter()
+                .filter_map(|slot| card_at(ctx.state, slot))
                 .map(|card| brittle(&card.id))
                 .collect()
         } else {

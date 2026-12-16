@@ -552,7 +552,9 @@
       "label": "Disciple",
       "rule": "Helps its Heroic card become Mighty, or helps it further if it is already Mighty in your hand or on your field. \"Add X to your hand\" takes X from your deck or graveyard first",
       "section": "§6.3",
-      "aliases": []
+      "aliases": [
+        "Disciples"
+      ]
     },
     {
       "id": "Once Per Game",

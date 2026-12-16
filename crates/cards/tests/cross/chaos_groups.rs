@@ -5,7 +5,7 @@ use jackioh_engine::subsystems::{ChaosGroup, chaos_table_of};
 use jackioh_engine::wire::catalog_types::Tag;
 
 /// Golem's place, More's place, Unique count; Other is place 9.
-const EDITIONS: [(&str, Option<usize>, Option<usize>, usize); 9] = [
+const EDITIONS: [(&str, Option<usize>, Option<usize>, usize); 10] = [
     ("core-095", Some(7), None, 8),
     ("classicplus-073", Some(7), Some(8), 7),
     ("meditative-095", Some(7), Some(8), 7),

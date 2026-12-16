@@ -10,10 +10,10 @@ use jackioh_engine::catalog::{deckable, past_card_of, past_ids_of, registered_ca
 use jackioh_engine::config::FREQUENTLY_CHANGED_MIN;
 use jackioh_engine::effects::{add_to_hand, discover_from_catalog, discovered_card};
 use jackioh_engine::prelude::*;
-use jackioh_engine::testkit::{Scenario, preview_sets, register_scripts, scenario};
-use jackioh_engine::{PlayerId, Selection, Zone, new_instance, scripts};
+use jackioh_engine::testkit::{preview_sets, register_scripts, scenario};
+use jackioh_engine::{PlayerId, Zone, new_instance, scripts};
 
-fn ids(args: &CatalogQueryArgs) -> Vec<String> {
+fn members(args: &CatalogQueryArgs) -> Vec<String> {
     query(args).into_iter().map(|def| def.id.clone()).collect()
 }
 
@@ -32,7 +32,7 @@ fn holds_exactly(pool: &[String], keep: fn(&jackioh_engine::CardDef) -> bool) {
 #[test]
 fn r7768000_the_spell_damage_pool_is_the_damaging_spells_and_the_cards_that_name_spell_damage() {
     register_all();
-    let pool = ids(&benefit_from_spell_damage());
+    let pool = members(&benefit_from_spell_damage());
     holds_exactly(&pool, benefits_from_spell_damage);
     assert!(pool.contains(&"core-044".to_string()), "True Strike, a damaging Spell");
     // A card that names Spell Damage: its keyword (C+ #38 Solarius), its text (C #23 Devil's Pact).
@@ -43,7 +43,7 @@ fn r7768000_the_spell_damage_pool_is_the_damaging_spells_and_the_cards_that_name
     assert!(!pool.contains(&"vainglorious-053".to_string()), "Crystal Bit is held");
     let _open = preview_sets(&[SetName::Vainglorious]);
     assert!(
-        ids(&benefit_from_spell_damage()).contains(&"vainglorious-053".to_string()),
+        members(&benefit_from_spell_damage()).contains(&"vainglorious-053".to_string()),
         "Crystal Bit prints Spell Damage +1"
     );
 }
@@ -51,24 +51,24 @@ fn r7768000_the_spell_damage_pool_is_the_damaging_spells_and_the_cards_that_name
 #[test]
 fn r7768001_the_luck_pool_is_the_cards_a_roll_of_which_reads_luck() {
     register_all();
-    let pool = ids(&benefit_from_luck());
+    let pool = members(&benefit_from_luck());
     holds_exactly(&pool, benefits_from_luck);
     // R1444's: a coin flip.
     assert!(pool.contains(&"core-004".to_string()), "a coin flip");
     // R1444's pool is inside it.
-    for id in ids(&luck_based()) {
+    for id in members(&luck_based()) {
         assert!(pool.contains(&id), "{id}: R1444's luck-based card benefits from luck");
     }
     assert!(LUCK_ROLLERS.contains(&"stinkyscape-053"), "Flak mk3's script rolls with luck");
     assert!(pool.contains(&"stinkyscape-053".to_string()), "so it is in the pool");
-    assert!(!ids(&luck_based()).contains(&"stinkyscape-053".to_string()), "and not in R1444's");
+    assert!(!members(&luck_based()).contains(&"stinkyscape-053".to_string()), "and not in R1444's");
     // A die (S #154 Dice of Doom), and not a plain Unit (Core #8).
     assert!(pool.contains(&"stinkyscape-154".to_string()), "a die");
     assert!(!pool.contains(&"core-008".to_string()), "a vanilla Unit");
     // A crit roll is luck-based (R5865003): VG #33 Glaive prints Crit, held until the set opens.
     assert!(!pool.contains(&"vainglorious-033".to_string()), "Glaive is held");
     let _open = preview_sets(&[SetName::Vainglorious]);
-    assert!(ids(&benefit_from_luck()).contains(&"vainglorious-033".to_string()), "Glaive prints Crit");
+    assert!(members(&benefit_from_luck()).contains(&"vainglorious-033".to_string()), "Glaive prints Crit");
 }
 
 #[test]
@@ -124,7 +124,7 @@ fn r7768003_a_version_counts_once_for_each_card_whose_text_or_numbers_its_lines_
 #[test]
 fn r7768003_the_pool_is_the_cards_changed_three_times_or_more_that_have_a_past_to_offer() {
     register_all();
-    let pool = ids(&frequently_changed());
+    let pool = members(&frequently_changed());
     assert!(!pool.is_empty(), "the shipped history has such cards");
     holds_exactly(&pool, changed_frequently);
     for id in &pool {
@@ -139,7 +139,7 @@ fn r7768003_the_pool_is_the_cards_changed_three_times_or_more_that_have_a_past_t
     assert!(!pool.contains(&rare.id), "{}", rare.id);
     // Each member's second step offers its past versions alone.
     let card = &pool[0];
-    let mut past = ids(&past_versions_of(card));
+    let mut past = members(&past_versions_of(card));
     past.sort();
     let mut expected = past_ids_of(card);
     expected.sort();
@@ -186,18 +186,6 @@ fn archive(radiant: bool) -> Script {
     }
 }
 
-fn offered(s: &Scenario) -> Vec<String> {
-    let pending = s.state().pending.clone().expect("a Discover is open");
-    pending
-        .options
-        .iter()
-        .filter_map(|option| match &option.selection {
-            Selection::Mode { option } => Some(option.clone()),
-            _ => None,
-        })
-        .collect()
-}
-
 #[test]
 fn r7768003_the_archive_discovers_a_frequently_changed_card_then_one_of_its_past_versions() {
     register_all();
@@ -219,16 +207,16 @@ fn r7768003_the_archive_discovers_a_frequently_changed_card_then_one_of_its_past
     state.players[PlayerId::P1].hand.push(card.clone());
     s.play(card.id.as_str(), json!({}));
 
-    let cards = offered(&s);
+    let cards = s.prompt_modes();
     assert_eq!(cards.len(), 3, "three cards");
-    let pool = ids(&frequently_changed());
+    let pool = members(&frequently_changed());
     for id in &cards {
         assert!(pool.contains(id), "{id}: changed frequently");
     }
     let chosen = cards[0].clone();
     s.answer(json!([chosen]));
 
-    let versions = offered(&s);
+    let versions = s.prompt_modes();
     assert!(!versions.is_empty() && versions.len() <= 3, "up to three past versions");
     for id in &versions {
         assert!(split_past_id(id).is_some(), "{id}: a past version");
