@@ -68,6 +68,15 @@ mod tests {
         s.play(&jolt, json!({ "targets": pick::hero(P2) }));
     }
 
+    #[test]
+    fn r5865904_it_costs_its_units_cost() {
+        for radiant in [false, true] {
+            let s = jolted(radiant);
+            let jolt = s.hand(P1).into_iter().find(|card| card.def_id == ID).expect("in hand");
+            assert_eq!(cost_now(s.state(), &jolt), 2);
+        }
+    }
+
     mod base {
         use super::*;
 
@@ -77,13 +86,6 @@ mod tests {
             cast_at_hero(&mut s);
             s.expect_health(P2, HERO - ATTACK - 1);
             s.expect_health(P1, HERO - WOUND + HEALTH);
-        }
-
-        #[test]
-        fn r5865904_it_costs_its_units_cost() {
-            let s = jolted(false);
-            let jolt = s.hand(P1).into_iter().find(|card| card.def_id == ID).expect("in hand");
-            assert_eq!(cost_now(s.state(), &jolt), 2);
         }
     }
 

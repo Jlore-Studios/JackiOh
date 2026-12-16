@@ -35,6 +35,7 @@ mod tests {
             json!({ "field": [TOUGH] }),
         );
         let target = s.unit_at(P2, 1);
+        assert!(has_keyword(&s.stats(ID).keywords, KeywordKind::StarshipPiece));
         s.activate(ID, pick::targets(pick::instance(&target)));
         let lost = first_hit(&s, &target);
         (s, lost)

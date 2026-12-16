@@ -361,6 +361,13 @@ pub fn summon_or_cast_one_random(asked: CatalogQueryArgs) -> Effect {
     })
 }
 
+/// R7769023: `def_id` cast for the controller at random (R452), as a random pick is (`cast_generated`).
+pub(crate) fn cast_generated_at_random(ctx: &mut EffectContext<'_>, def_id: &str) {
+    let chaos = crate::catalog::find_def(Some(&*ctx.sink.state), def_id)
+        .is_some_and(|def| def.tags.contains(&CHAOS_TAG));
+    cast_generated(ctx, def_id, chaos, false, &CastHow::default());
+}
+
 /// A random pick cast for the controller (R452), a real generated card (R60) §10.5 graveyards.
 fn cast_generated(ctx: &mut EffectContext<'_>, def_id: &str, chaos: bool, radiant: bool, how: &CastHow) {
     let controller = ctx.controller;

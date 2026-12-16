@@ -1867,6 +1867,7 @@ fn prompt_view(state: &GameState, viewer: PlayerId, pending: &PendingChoice) -> 
         craft_mode: pending.craft_mode,
         craft_offer: pending.craft_offer.clone(),
         streak: pending.streak,
+        money: pending.money,
         source_def_id: source.as_ref().map(|(def_id, _)| def_id.clone()),
         source_radiant: source.map(|(_, radiant)| radiant),
     })
@@ -2587,6 +2588,8 @@ fn redact_event(
         | GameEventType::Traded
         // R1840005: Credits are a player and a number.
         | GameEventType::MarketCreditsChanged
+        // R7769005: a gain of a resource other than mana is a player, a kind and a number.
+        | GameEventType::ResourceGained
         // R1853003, R1861000: a sold card ceased where both saw it go, as a burned one (R317).
         | GameEventType::MarketSold => event.clone(),
         // R1843002: a flight names a player and what it leaves the other.

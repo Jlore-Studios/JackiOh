@@ -193,6 +193,8 @@ pub use turn_hooks::*;
 pub use turns::*;
 pub use units_this_turn::*;
 pub use win::*;
+// R7769020 to R7769023 (VG #98 ICE): a card pack opened in game.
+pub use crate::card_pack::{OpenCardPackArgs, open_card_pack};
 
 // §6.3's Discover count, C+ #29's cost: `crate::config` (CLAUDE.md rule 9, SURFACE §6.4).
 pub use crate::config::{DISCOVER_OPTIONS, LAST_BOARD_CARD_COST};

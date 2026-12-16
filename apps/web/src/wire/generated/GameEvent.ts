@@ -7,6 +7,7 @@ import type { CounteredTo } from "./CounteredTo";
 import type { EmoteId } from "./EmoteId";
 import type { FengShuiOutcome } from "./FengShuiOutcome";
 import type { FleeOpponent } from "./FleeOpponent";
+import type { GainedResource } from "./GainedResource";
 import type { GameOverReason } from "./GameOverReason";
 import type { GlitchOutcome } from "./GlitchOutcome";
 import type { HandPlace } from "./HandPlace";
@@ -247,4 +248,4 @@ hit?: RollHit, } | { "type": "hookResolving", sourceId: string, defId: string, c
  * R2783000, R177: the seats that could not read the card where it stood as the hook began; never
  * forwarded.
  */
-hiddenFrom?: Array<PlayerId>, } | { "type": "heroicOption", player: PlayerId, instanceId: string, defId: string, option: string, mighty?: true, } | { "type": "unlucky", player: PlayerId, instanceId: string, defId: string, count: number, } | { "type": "unitMoved", instanceId: string, player: PlayerId, row: Row, fromLane: number, toLane: number, };
+hiddenFrom?: Array<PlayerId>, } | { "type": "heroicOption", player: PlayerId, instanceId: string, defId: string, option: string, mighty?: true, } | { "type": "unlucky", player: PlayerId, instanceId: string, defId: string, count: number, } | { "type": "unitMoved", instanceId: string, player: PlayerId, row: Row, fromLane: number, toLane: number, } | { "type": "resourceGained", player: PlayerId, resource: GainedResource, amount: number, };

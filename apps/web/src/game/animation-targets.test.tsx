@@ -161,6 +161,7 @@ function samplesFor(view: PlayerView): { [K in GameEventType]: Extract<GameEvent
     heroicOption: { type: "heroicOption", player: "p1", instanceId: unit, defId: "core-004", option: "one" },
     unlucky: { type: "unlucky", player: "p1", instanceId: unit, defId: "core-004", count: 1 },
     unitMoved: { type: "unitMoved", instanceId: unit, player: "p1", row: "units", fromLane: 0, toLane: 1 },
+    resourceGained: { type: "resourceGained", player: "p1", resource: "credits", amount: 7 },
   };
 }
 

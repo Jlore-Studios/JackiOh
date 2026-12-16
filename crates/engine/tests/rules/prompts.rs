@@ -581,6 +581,7 @@ mod prompts_s10_6_m3_t3 {
             craft_mode: None,
             craft_offer: None,
             streak: None,
+            money: None,
             resume: inert_resume(),
         };
         assert_eq!(
@@ -1396,6 +1397,7 @@ mod board_places_r5718000 {
             craft_mode: None,
             craft_offer: None,
             streak: None,
+            money: None,
             resume: inert_resume(),
         });
         state
