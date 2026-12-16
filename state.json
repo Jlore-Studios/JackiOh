@@ -61275,7 +61275,8 @@
     "7882": {
       "owner": "muse-2",
       "owner_since": "2026-12-16T21:27:40Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7883": {
       "owner": "muse-2",
@@ -87788,13 +87789,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-26T04:59:03Z",
-        "number": 4998,
-        "title": "Patch: every field arrival restarts what any arrival starts, held by one catalog-wide entry test",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-26T00:48:01Z",
         "number": 4980,
         "title": "Patch: a paired Duos screen measures a Duos AI change against a control build",
@@ -89185,6 +89179,13 @@
         "at": "2026-12-16T21:27:57Z",
         "number": 7880,
         "title": "Patch: the board's fallback turn clock reads through formatClock",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T21:28:07Z",
+        "number": 7882,
+        "title": "Patch: the match clock ticks once a second until its last 30 seconds",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
