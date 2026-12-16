@@ -51008,24 +51008,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-3",
+        "built_by": "claude-7",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-3",
-            "run": "49730576896",
-            "tier": "strong"
-          }
-        ],
-        "sha": "18ecc4bacca7cc9b6591936f3fbb4306d72a1f0e",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "2d99606d0d1b65a8f35b690c95f7c4c748df6e26",
+        "tiers": {}
       }
     },
     "7638": {
