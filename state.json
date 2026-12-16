@@ -58711,6 +58711,8 @@
       "taken_asks": []
     },
     "7829": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T15:16:25Z",
@@ -58724,8 +58726,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the run's three saturating length conversions share one helper\"} -->\n- ## What changed\n- Added one private helper in [crates/run/src/lib.rs](/home/runner/work/_temp/work/item-7812/crates/run/src/lib.rs) (`fn saturating_len(len: usize) -> i32`, body exactly `i32::try_from(len).unwrap_or(i32::MAX)`) and pointed all three saturating length conversions at it: `deck_size` in [crates/run/src\u2026\n- ## How I tested it\n- - `grep -rn 'i32::MAX' crates/run/src/` shows only the helper's own body and its doc comment, so no hand-written conversion remains.\n- - `cargo test -p jackioh-run`: 295 passed, 0 failed (1 ignored, pre-existing daily marker).\n- - `cargo fmt --check`: clean.\n- - `cargo clippy -p jackioh-run --all-targets -- -D warnings`: clean.\n- ## Decisions the issue didn't settle\n- - Helper lives in `lib.rs` rather than beside `deck_size` in `fight.rs`, because two of the three sites are in `lib.rs` and `fight.rs` already reaches crate-root items via `crate::`, so no visibility widening was needed. The reverse placement would have forced `mod fight`'s contents `pub(crate)` ju\u2026\n- - Signature takes `usize` and returns `i32` rather than a generic slice/iterator form, because the three sites only share the length value, and a generic form could invite misuse at the `unwrap_or(0)` sites.\n- - No new test: the change is behaviour-neutral and private to the crate, so the existing suite (deck lengths via `fight_tests`, map dealing via `map_tests`/`map_fuzz_tests`) is the proof.\n- ## For the reviewer\n- The diff is 8 insertions and 3 deletions across two files. Worth a glance: `deck_size` keeps its `&[String] -> i32` shape, so its callers are untouched.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7812 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7812/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7812,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T16:16:55Z",
         "from_run": "49828768709",
         "gates": [
           {
@@ -58849,7 +58854,14 @@
         "source": "build",
         "until": "2026-12-16T16:40:33Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-16T16:10:33Z",
+      "run_id": "pending:e3406d2f-1797437767",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-16T16:16:55Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -59367,9 +59379,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T16:08:31Z",
+    "at": "2026-12-16T16:16:55Z",
     "url": "",
-    "what": "build #7814 on claude-3"
+    "what": "review #7829 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-16T15:58:05Z",
