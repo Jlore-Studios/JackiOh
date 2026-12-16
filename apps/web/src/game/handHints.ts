@@ -58,11 +58,7 @@ export const TRIBUTE_HINT: HandHint = {
   applies: (card) => (card.tribute === undefined ? null : { n: card.tribute, label: t("Tribute") }),
 };
 
-/**
- * R7760000: a dimmed pip on a hand card whose Once Per Game effect the viewer has spent, read from the engine's
- * `CardView.oncePerGameSpent` (only ever on the viewer's own hand) and never worked out here (CLAUDE.md rule 7).
- * The card still plays and does the rest of its text, so the pip only says the marked effect will not happen.
- */
+/** R7760000: a dimmed pip on a viewer's hand card whose Once Per Game effect is spent (`oncePerGameSpent`, rule 7). */
 export const ONCE_PER_GAME_SPENT_HINT: HandHint = {
   id: "oncePerGameSpent",
   icon: "once",
