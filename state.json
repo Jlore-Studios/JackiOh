@@ -80700,7 +80700,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7701": {
+        "at": "2026-12-16T07:06:51Z",
+        "why": "Confirmed tutorial.css:466-470 and :525-528 transition left/top driven by Coach.tsx:291-320, the only such animated transitions left in apps/web, matching the #7675 translate pattern."
+      }
+    },
     "auto_approved": [
       "2026-12-15T07:23:53Z",
       "2026-12-15T07:24:42Z",
