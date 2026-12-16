@@ -51381,9 +51381,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T02:27:40Z",
+    "at": "2026-12-16T02:28:22Z",
     "url": "",
-    "what": "plan #7639 on claude-7"
+    "what": "suggestions (tests) on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-16T02:22:55Z",
@@ -77839,251 +77839,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-06T14:47:00Z",
-        "number": 3281,
-        "title": "Patch: practice games pay at most a day's cap of XP, so a forged practice log cannot farm set-track rewards",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-04T22:59:56Z",
-        "number": 3066,
-        "title": "Patch: Embers buy a starting level for an unlocked dungeon artifact",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-04T01:57:28Z",
-        "number": 2971,
-        "title": "Patch: a rematch offer can't seat two players once one has blocked the other",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-03T03:45:49Z",
-        "number": 2880,
-        "title": "Patch: the fuzz deals leaned All Random decks the way the server does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-31T20:05:00Z",
-        "number": 2613,
-        "title": "Patch: with Drag to play off, a co-op hand card dropped on the portal or the teammate's board passes nothing",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
-        "at": "2026-10-31T20:02:33Z",
-        "number": 2608,
-        "title": "Patch: the fuzz monitor checks that no hand grows past its cap and no library past 60",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
-        "at": "2026-10-31T19:58:15Z",
-        "number": 2606,
-        "title": "Patch: a stolen card on your side says it is the opponent's",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
-        "at": "2026-10-30T13:09:54Z",
-        "number": 2483,
-        "title": "Patch: the tab title says when a Conquest series is waiting for your deck pick",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-30T01:54:25Z",
-        "number": 2423,
-        "title": "Patch: the deck builder counts the deck's Units, Spells and Traps",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-28T18:09:23Z",
-        "number": 2256,
-        "title": "Patch: the balance watch reads each card over its own window, as the stats page does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
-        "at": "2026-10-28T17:26:46Z",
-        "number": 2254,
-        "title": "Patch: the hand shows its card limit and says when it is full",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-28T12:38:44Z",
-        "number": 2209,
-        "title": "Patch: Conquest with three dealt decks, so a player who owns fewer than 75 cards can play it",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-27T12:51:16Z",
-        "number": 2046,
-        "title": "Patch: the launch collection grant skips banned cards, as the rules and the fake store already read it",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-26T22:51:52Z",
-        "number": 2019,
-        "title": "Patch: a watched game and a friend's shared replay speak of the friend by name, not as you, and a board you can only look at drops Offer draw and Concede",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
-        "at": "2026-10-26T13:05:54Z",
-        "number": 1998,
-        "title": "Patch: practice puzzles, hand-built boards to win in one turn",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-26T13:07:31Z",
-        "number": 1993,
-        "title": "Patch: a card script's effect or target literal with a key its type never reads fails that card's tests",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-26T13:03:15Z",
-        "number": 1992,
-        "title": "Patch: the result screen names your card of the game, with what it did",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-26T12:58:36Z",
-        "number": 1990,
-        "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-16T01:28:05Z",
-        "number": 7629,
-        "title": "Patch: the deck history panel's failed versions read offers Try again",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-16T01:43:53Z",
-        "number": 7631,
-        "title": "Patch: e2e's README names every end-to-end spec, held by a test",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-11-18T13:55:40Z",
-        "number": 4186,
-        "title": "Patch: strict servers need the two-step code for the dev tools too",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-18T05:22:17Z",
-        "number": 4163,
-        "title": "Patch: run-sim holds each dungeon curse and the starting Combat artifact to tier-1 win-rate bands",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-18T02:16:41Z",
-        "number": 4146,
-        "title": "Patch: each pull request plays a few dozen games in the browser's build of the engine and holds every step to the native build's replay",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-18T02:18:58Z",
-        "number": 4142,
-        "title": "Patch: the AI quality gate reports and ceilings the learned evaluation's unknown share",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-18T00:02:19Z",
-        "number": 4139,
-        "title": "Patch: the phone hand fan keeps a finger-wide strip per card past seven cards",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-17T19:01:28Z",
-        "number": 4107,
-        "title": "Patch: the dev dashboard's admin routes answer only through the dashboard's own Worker, behind Cloudflare Access, and no longer on the player site",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-16T22:19:53Z",
-        "number": 4063,
-        "title": "Patch: spoken battle lines show as text bubbles",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-13T05:50:20Z",
-        "number": 3825,
-        "title": "Patch: a Mass Driver played into a unit zone arrives as a Unit for every card that answers one",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-13T05:48:06Z",
-        "number": 3823,
-        "title": "Patch: the AI's search ranks the answers to its own prompt before cutting them to its width",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-12T21:07:30Z",
-        "number": 3795,
-        "title": "Patch: SPEC \u00a78's Gachaholic and Tmack Trav rows say what the cards do, and a test holds each row's Radiant stats to its stats column",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-12T21:33:09Z",
-        "number": 3794,
-        "title": "Patch: a board row never grows a sixth zone: placing a card past the row is refused, and the fuzz monitor checks every row's size",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-12T13:57:24Z",
-        "number": 3774,
-        "title": "Patch: the fuzz's dungeon starts deal the run's own enemy rows: mana caps under 4, smaller opening hands and slow draws",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-12T13:54:10Z",
-        "number": 3769,
-        "title": "Patch: dungeon enemies are dealt decks they can cast at their tier's mana",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-09T13:47:46Z",
-        "number": 3482,
-        "title": "Patch: the cost and stats a card test's comment gives a helper card are held to the catalog",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-09T13:49:59Z",
-        "number": 3480,
-        "title": "Patch: ladder-bot calibration says why each unfinished game stopped, and counts the moves it had to replace",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-06T14:50:41Z",
         "number": 3284,
         "title": "Patch: a choice from a hand says what the choice does, as an answer prompt already does",
@@ -79237,219 +78992,254 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
-      }
-    ],
-    "declined": [
+      },
+      {
+        "at": "2026-12-15T20:27:54Z",
+        "number": 7568,
+        "title": "Patch: the pile preview says tap, not click, to see them all",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T13:28:27Z",
+        "number": 7508,
+        "title": "Patch: the fixture pre-flight check learns the handicap fields the engine accepts",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T11:12:21Z",
+        "number": 7218,
+        "title": "Patch: the greedy baseline determinizes with the shown-cost match",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T11:12:15Z",
+        "number": 7217,
+        "title": "Patch: the sweep flags a card the AI plays but never Activates",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T01:49:55Z",
+        "number": 7148,
+        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T01:36:13Z",
+        "number": 7145,
+        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T01:30:59Z",
+        "number": 7143,
+        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T00:17:00Z",
+        "number": 7129,
+        "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-13T23:26:59Z",
+        "number": 7120,
+        "title": "Patch: player statistics the device refused to keep say so, with Try again",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-13T19:11:35Z",
+        "number": 7081,
+        "title": "Patch: the Duos gate's and the sweep's JSON lines are held to the analysis loader's columns",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-13T17:15:52Z",
+        "number": 7056,
+        "title": "Patch: concurrent queue-population polls share one count",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-13T16:32:35Z",
+        "number": 7048,
+        "title": "Patch: the showcase badge and the replay readout read in the reader's digits",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-13T13:21:30Z",
+        "number": 7017,
+        "title": "Patch: the gate merge help points at the failure triage, not a missing module",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-13T11:10:16Z",
+        "number": 6993,
+        "title": "Patch: the practice AI's mark-holds watch the board root, not the whole page",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
       {
         "at": "2026-12-12T19:01:31Z",
         "number": 6834,
         "title": "Patch: the Duos analysis holds its per-decision sums to uncut games",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-12-12T13:12:44Z",
         "number": 6776,
         "title": "Patch: the sleep tests share the Worker SLEEP_AFTER deadline",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-12-12T04:14:36Z",
         "number": 6692,
         "title": "Patch: a players page exactly full no longer answers a cursor to an empty page",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-11-06T14:47:00Z",
         "number": 3281,
         "title": "Patch: practice games pay at most a day's cap of XP, so a forged practice log cannot farm set-track rewards",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-11-04T22:59:56Z",
         "number": 3066,
         "title": "Patch: Embers buy a starting level for an unlocked dungeon artifact",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-11-04T01:57:28Z",
         "number": 2971,
         "title": "Patch: a rematch offer can't seat two players once one has blocked the other",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-11-03T03:45:49Z",
         "number": 2880,
         "title": "Patch: the fuzz deals leaned All Random decks the way the server does",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-10-31T20:05:00Z",
         "number": 2613,
         "title": "Patch: with Drag to play off, a co-op hand card dropped on the portal or the teammate's board passes nothing",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
       },
       {
         "at": "2026-10-31T20:02:33Z",
         "number": 2608,
         "title": "Patch: the fuzz monitor checks that no hand grows past its cap and no library past 60",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
       },
       {
         "at": "2026-10-31T19:58:15Z",
         "number": 2606,
         "title": "Patch: a stolen card on your side says it is the opponent's",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
       },
       {
         "at": "2026-10-30T13:09:54Z",
         "number": 2483,
         "title": "Patch: the tab title says when a Conquest series is waiting for your deck pick",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-10-30T01:54:25Z",
         "number": 2423,
         "title": "Patch: the deck builder counts the deck's Units, Spells and Traps",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-10-28T18:09:23Z",
         "number": 2256,
         "title": "Patch: the balance watch reads each card over its own window, as the stats page does",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
       },
       {
         "at": "2026-10-28T17:26:46Z",
         "number": 2254,
         "title": "Patch: the hand shows its card limit and says when it is full",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-10-28T12:38:44Z",
         "number": 2209,
         "title": "Patch: Conquest with three dealt decks, so a player who owns fewer than 75 cards can play it",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-10-27T12:51:16Z",
         "number": 2046,
         "title": "Patch: the launch collection grant skips banned cards, as the rules and the fake store already read it",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-10-26T22:51:52Z",
         "number": 2019,
         "title": "Patch: a watched game and a friend's shared replay speak of the friend by name, not as you, and a board you can only look at drops Offer draw and Concede",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
       },
       {
         "at": "2026-10-26T13:05:54Z",
         "number": 1998,
         "title": "Patch: practice puzzles, hand-built boards to win in one turn",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-10-26T13:07:31Z",
         "number": 1993,
         "title": "Patch: a card script's effect or target literal with a key its type never reads fails that card's tests",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-10-26T13:03:15Z",
         "number": 1992,
         "title": "Patch: the result screen names your card of the game, with what it did",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-10-26T12:58:36Z",
         "number": 1990,
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-18T13:55:40Z",
-        "number": 4186,
-        "title": "Patch: strict servers need the two-step code for the dev tools too",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-18T05:22:17Z",
-        "number": 4163,
-        "title": "Patch: run-sim holds each dungeon curse and the starting Combat artifact to tier-1 win-rate bands",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-18T02:16:41Z",
-        "number": 4146,
-        "title": "Patch: each pull request plays a few dozen games in the browser's build of the engine and holds every step to the native build's replay",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-18T02:18:58Z",
-        "number": 4142,
-        "title": "Patch: the AI quality gate reports and ceilings the learned evaluation's unknown share",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-18T00:02:19Z",
-        "number": 4139,
-        "title": "Patch: the phone hand fan keeps a finger-wide strip per card past seven cards",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-17T19:01:28Z",
-        "number": 4107,
-        "title": "Patch: the dev dashboard's admin routes answer only through the dashboard's own Worker, behind Cloudflare Access, and no longer on the player site",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-16T22:19:53Z",
-        "number": 4063,
-        "title": "Patch: spoken battle lines show as text bubbles",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-13T05:50:20Z",
-        "number": 3825,
-        "title": "Patch: a Mass Driver played into a unit zone arrives as a Unit for every card that answers one",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-13T05:48:06Z",
-        "number": 3823,
-        "title": "Patch: the AI's search ranks the answers to its own prompt before cutting them to its width",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-12T21:07:30Z",
-        "number": 3795,
-        "title": "Patch: SPEC \u00a78's Gachaholic and Tmack Trav rows say what the cards do, and a test holds each row's Radiant stats to its stats column",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-12T21:33:09Z",
-        "number": 3794,
-        "title": "Patch: a board row never grows a sixth zone: placing a card past the row is refused, and the fuzz monitor checks every row's size",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-12T13:57:24Z",
-        "number": 3774,
-        "title": "Patch: the fuzz's dungeon starts deal the run's own enemy rows: mana caps under 4, smaller opening hands and slow draws",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-12T13:54:10Z",
-        "number": 3769,
-        "title": "Patch: dungeon enemies are dealt decks they can cast at their tier's mana",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-09T13:47:46Z",
-        "number": 3482,
-        "title": "Patch: the cost and stats a card test's comment gives a helper card are held to the catalog",
-        "why": "closed unbuilt by a person (not planned)"
-      },
+      }
+    ],
+    "declined": [
       {
         "at": "2026-11-09T13:49:59Z",
         "number": 3480,
@@ -80439,11 +80229,221 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-15T20:27:54Z",
+        "number": 7568,
+        "title": "Patch: the pile preview says tap, not click, to see them all",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-15T13:28:27Z",
+        "number": 7508,
+        "title": "Patch: the fixture pre-flight check learns the handicap fields the engine accepts",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T11:12:21Z",
+        "number": 7218,
+        "title": "Patch: the greedy baseline determinizes with the shown-cost match",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T11:12:15Z",
+        "number": 7217,
+        "title": "Patch: the sweep flags a card the AI plays but never Activates",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T01:49:55Z",
+        "number": 7148,
+        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T01:36:13Z",
+        "number": 7145,
+        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T01:30:59Z",
+        "number": 7143,
+        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T00:17:00Z",
+        "number": 7129,
+        "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-13T23:26:59Z",
+        "number": 7120,
+        "title": "Patch: player statistics the device refused to keep say so, with Try again",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-13T19:11:35Z",
+        "number": 7081,
+        "title": "Patch: the Duos gate's and the sweep's JSON lines are held to the analysis loader's columns",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-13T17:15:52Z",
+        "number": 7056,
+        "title": "Patch: concurrent queue-population polls share one count",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-13T16:32:35Z",
+        "number": 7048,
+        "title": "Patch: the showcase badge and the replay readout read in the reader's digits",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-13T13:21:30Z",
+        "number": 7017,
+        "title": "Patch: the gate merge help points at the failure triage, not a missing module",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-13T11:10:16Z",
+        "number": 6993,
+        "title": "Patch: the practice AI's mark-holds watch the board root, not the whole page",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-12T19:01:31Z",
+        "number": 6834,
+        "title": "Patch: the Duos analysis holds its per-decision sums to uncut games",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-12T13:12:44Z",
+        "number": 6776,
+        "title": "Patch: the sleep tests share the Worker SLEEP_AFTER deadline",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-12T04:14:36Z",
+        "number": 6692,
+        "title": "Patch: a players page exactly full no longer answers a cursor to an empty page",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-06T14:47:00Z",
+        "number": 3281,
+        "title": "Patch: practice games pay at most a day's cap of XP, so a forged practice log cannot farm set-track rewards",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-04T22:59:56Z",
+        "number": 3066,
+        "title": "Patch: Embers buy a starting level for an unlocked dungeon artifact",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-04T01:57:28Z",
+        "number": 2971,
+        "title": "Patch: a rematch offer can't seat two players once one has blocked the other",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-03T03:45:49Z",
+        "number": 2880,
+        "title": "Patch: the fuzz deals leaned All Random decks the way the server does",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-10-31T20:05:00Z",
+        "number": 2613,
+        "title": "Patch: with Drag to play off, a co-op hand card dropped on the portal or the teammate's board passes nothing",
+        "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-10-31T20:02:33Z",
+        "number": 2608,
+        "title": "Patch: the fuzz monitor checks that no hand grows past its cap and no library past 60",
+        "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-10-31T19:58:15Z",
+        "number": 2606,
+        "title": "Patch: a stolen card on your side says it is the opponent's",
+        "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-10-30T13:09:54Z",
+        "number": 2483,
+        "title": "Patch: the tab title says when a Conquest series is waiting for your deck pick",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-10-30T01:54:25Z",
+        "number": 2423,
+        "title": "Patch: the deck builder counts the deck's Units, Spells and Traps",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-10-28T18:09:23Z",
+        "number": 2256,
+        "title": "Patch: the balance watch reads each card over its own window, as the stats page does",
+        "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-10-28T17:26:46Z",
+        "number": 2254,
+        "title": "Patch: the hand shows its card limit and says when it is full",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-10-28T12:38:44Z",
+        "number": 2209,
+        "title": "Patch: Conquest with three dealt decks, so a player who owns fewer than 75 cards can play it",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-10-27T12:51:16Z",
+        "number": 2046,
+        "title": "Patch: the launch collection grant skips banned cards, as the rules and the fake store already read it",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-10-26T22:51:52Z",
+        "number": 2019,
+        "title": "Patch: a watched game and a friend's shared replay speak of the friend by name, not as you, and a board you can only look at drops Offer draw and Concede",
+        "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-10-26T13:05:54Z",
+        "number": 1998,
+        "title": "Patch: practice puzzles, hand-built boards to win in one turn",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-10-26T13:07:31Z",
+        "number": 1993,
+        "title": "Patch: a card script's effect or target literal with a key its type never reads fails that card's tests",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-10-26T13:03:15Z",
+        "number": 1992,
+        "title": "Patch: the result screen names your card of the game, with what it did",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-10-26T12:58:36Z",
+        "number": 1990,
+        "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-16T02:16:09Z",
-    "last_area": "ui",
-    "last_run": "2026-12-16T02:16:09Z",
+    "idle_since": "2026-12-16T02:28:22Z",
+    "last_area": "tests",
+    "last_run": "2026-12-16T02:28:22Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -80474,9 +80474,18 @@
         "rejudge": [],
         "run_id": "49700000397",
         "taken_asks": []
+      },
+      "4": {
+        "area": "tests",
+        "count": 4,
+        "last_run": "2026-12-16T02:28:22Z",
+        "provider": "muse-2",
+        "rejudge": [],
+        "run_id": "pending:7848a5af-1797388073",
+        "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-16T02:16:09Z",
+    "survey_on_at": "2026-12-16T02:28:22Z",
     "taken_asks": []
   },
   "usage": null,
