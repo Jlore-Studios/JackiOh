@@ -83374,6 +83374,10 @@
       "7750": {
         "at": "2026-12-16T12:33:34Z",
         "why": "WEIGHTS still holds estimates at e2e/scripts/shard-specs.mjs:59-63 with no super-run provenance while COMPONENT_WEIGHTS below was re-measured from 10 super runs, and the header records smoke shards past 8 minutes."
+      },
+      "7751": {
+        "at": "2026-12-16T12:33:40Z",
+        "why": "format_table at crates/engine/src/wire/catalog_types.rs:563 lists four formats while crates/tools/src/golden.rs:100-103 pins only Classic plus seven other fixtures, leaving Meditative and Stinkyscape to the daily FORMAT_SHARE sample."
       }
     },
     "auto_approved": [
