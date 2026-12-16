@@ -478,10 +478,7 @@ mod r1844002_the_helpful_cast {
         assert_eq!(ranked[0].def.id, CHARGER.id);
         run(
             s.state_mut(),
-            vec![helpful_cast(HelpfulCastArgs {
-                radiant: Some(true),
-                ..HelpfulCastArgs::default()
-            })],
+            vec![helpful_cast(HelpfulCastArgs { radiant: Some(true) })],
         );
         let cast = chargers(&s);
         assert_eq!(cast.len(), 1);

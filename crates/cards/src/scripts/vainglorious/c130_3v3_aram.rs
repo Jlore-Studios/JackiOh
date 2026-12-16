@@ -1,23 +1,78 @@
-//! SPEC §8.16 VG #130 3v3 ARAM (R7758000): STUB (#7758), slice VG-U.
+//! SPEC §8.16 VG #130 3v3 ARAM (R5865100, R7758000, R7783002, R5236020, R1438, R64, R129).
+//! #129 5v5 ARAM's summon (`summon_team`) of `units` (R386) luck-rolled Vainglorious Units, with no Float:
+//! the base face's printed Unlucky 2 (R5236020) keeps the cheapest of three picks, the Radiant face rolls
+//! once (R7783002).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-130";
 
+fn face() -> Script {
+    Script {
+        cry: Some(hook(|ctx| {
+            let count = param(&*ctx, "units");
+            super::c129_5v5_aram::summon_team(ctx, count)
+        })),
+        ..Script::default()
+    }
+}
+
 pub fn script() -> CardScripts {
-    let base = Script::default();
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    CardScripts {
+        base: face(),
+        radiant: face(),
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, script};
+    use super::ID;
+    use crate::testing::*;
+
+    const PRICE: i32 = 4;
+    const UNITS: usize = 3;
+
+    fn summoned(radiant: bool) -> Vec<CardInstance> {
+        let mut s = scenario(json!({
+            "seed": "vg-130",
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(4), "mana": PRICE },
+            "p2": idle(),
+        }));
+        s.play(ID, json!({}));
+        active_units_of(s.state(), P1).into_iter().cloned().collect()
+    }
+
+    fn assert_vainglorious_units(units: &[CardInstance]) {
+        assert_eq!(units.len(), UNITS);
+        for unit in units {
+            let def = card_def(&unit.def_id);
+            assert_eq!(def.set, SetName::Vainglorious, "{}", def.id);
+            assert_eq!(def.type_, CardType::Unit, "{}", def.id);
+            assert!(!def.token, "{}", def.id);
+        }
+    }
 
     #[test]
-    fn r7758000_the_stub_holds_its_entry_and_runs_no_cry() {
-        let scripts = script();
-        assert!(scripts.base.cry.is_none() && scripts.radiant.cry.is_none());
-        assert_eq!(crate::card_def(ID).id, ID);
+    fn r7783002_no_float_trigger() {
+        let scripts = super::script();
+        assert!(scripts.base.hand_triggers.is_empty() && scripts.radiant.hand_triggers.is_empty());
+    }
+
+    mod base {
+        use super::*;
+
+        #[test]
+        fn r7783002_summons_three_random_vainglorious_units() {
+            assert_vainglorious_units(&summoned(false));
+        }
+    }
+
+    mod radiant {
+        use super::*;
+
+        #[test]
+        fn r7783002_summons_three_random_vainglorious_units() {
+            assert_vainglorious_units(&summoned(true));
+        }
     }
 }

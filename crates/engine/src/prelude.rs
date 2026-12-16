@@ -85,6 +85,8 @@ pub use crate::times_played::*;
 pub use crate::trade::{tradable_hand_aura, traded_card_of};
 // R7760020: Disenchant's hand aura, the card a `disenchanted` names, and whether a card may be Disenchanted.
 pub use crate::disenchant::{disenchant_hand_aura, disenchanted_card, is_disenchantable};
+// R7783005, R7783006.
+pub use crate::disenchant::{disenchanted_leftmost, send_leftmost_hand_card_to_graveyard};
 // R7760010, R7760011: Disciple's reads of a Heroic card's Mighty and its "add X to your hand" from wherever.
 pub use crate::disciple::{AddWhereverArgs, add_wherever, heroic_mighty, is_mighty, wherever_card};
 // R7760000: Once Per Game's gate and read.

@@ -857,6 +857,23 @@ Prime (`shuffle_card_into`); #81, #81.1 to #81.3, #81.5 `summon`, `refresh_abili
 `lose_keyword`, `grant_keyword`; #85, #86 an opponent's-Spell watcher, GIGA; #88, #90 a tag pool, `summon`
 of backrow cards.
 
+### E5. Disenchant, Once Per Game and Disciple (#7760) — R7760000 to R7760022
+
+- **Disenchant** (R7760020, R7760021, R7760022): `Keyword::Disenchant` (`{ "kind": "Disenchant" }`), read through
+  the layers as Tradable; `disenchant_hand_aura()` for "Your cards have Disenchant". The action
+  `{ type: "disenchant", instanceId }` (`disenchant.rs`, `why_disenchant_refused`) and the public `disenchanted`
+  event; "When Disenchanted" is a graveyard trigger on `GameEventType::Disenchanted` matching itself
+  (`disenchanted_card`), "When you Disenchant" any trigger on it. `CardView.disenchantable` and
+  `disenchantReason`; the AI's candidates after its Trades.
+- **Once Per Game** (R7760000): `once_per_game(ctx, effects)` and `once_per_game_spent(state, player, id)`
+  (`once_per_game.rs`), one mark per player per catalog id; `CardView.oncePerGameSpent`.
+- **Disciple** (R7760010, R7760011): `Tag::Disciple`; `heroic_mighty(state, player, id)` and
+  `add_wherever(AddWhereverArgs { def_id, radiant })` (`disciple.rs`). A Disciple's script names its Heroic id.
+- **More Mighty terms** (E9, R7760030): `MightyTerms` gains `books`, `flashback`, `emptyDeck` and `always`, each
+  opening the Mighty play at the normal price (`heroic::mighty_open`).
+- Shipped cards (fragment `vainglorious-mechanics-on-shipped-cards`): Temporal Rift prints Once Per Game,
+  Travertine Stack has Cast on Discard (R7760001).
+
 ### E5 to E32. What the complete list's cards need, by owner
 
 Checked against the engine on `main` on 2026-12-16. Each piece is one the engine lacks; a card that needs none is built
@@ -988,12 +1005,28 @@ the build's reading until the designer answers; an answer that changes one is a 
    #159's "X" cost; #170's "sometimes" (half the time); #190's random option (its "{choose one}" note read as the
    random outcome its header names); #194's "falls below half"; #200's "anything else"; #209's tie; #211's highest-rank
    tie; the rank system's natural rank (VG2).
+   Slice VG-U's (#7783): #105's and #202's Lucky for the game, a player modifier its cards roll with (R7783000);
+   #119's double from the graveyard, before Spell Damage (R7783001); #129's and #130's Unlucky 2, each random Unit
+   a luck-rolled pick keeping the costlier (R7783002); #133's lines lasting the rest of the game (R7783003); #200's
+   effect for a Disenchant from the leftmost slot, by any grant, and its reward's Disenchant with no effect
+   (R7783005, R7783006); #201's "destroy with spells" as a Spell's damage kill, its Spell Damage kept for good
+   (R7783007); #202's "you destroy" as the opponent's Units dying, by any cause (R7783008).
 7. **v5's confirmations still open** (#7316), part 2's to settle where the list now does: #44 Catherine's Radiant 4/24, #46
    Midnight Drake's Radiant 2/8, #49 Drake Breeder's Radiant 8/8, #19's Radiant Activate ♾️, #18 Celeste's target zones,
    #25's Radiant aura, #13's Radiant stats, #9's Radiant cap, #50's four Drakes, #71 Mr. Wide's Radiant 15/33.
+   From part 2's review (#7759): #69 Yates's letters read in a card's name and text together, as Profe Yates reads
+   them (R7759000); #80.3 to #80.5 named "mk1" to "mk3", not the list's "v1" to "v3" (R7759002); #24 Breaking Point's
+   Radiant "when your units attack" gains after the combat, not before it, until the engine answers an attack
+   declaration on the attacker's side (R5865602); #44 Catherine's Captain of the Guard counts her own text's Freezes
+   and Vanillas, not every one of her controller's (R5865451); #74 and #75's Lifesteal rider a 1-damage hit of its
+   own (R5865700); #80.3 and #80.4's "a unit" one of the caster's (R5865963).
+8. **Readings #7760 took** (rulings to confirm): only Temporal Rift among the shipped cards prints Once Per Game (the
+   "first time this" cards are a copy's own stay, R7619000); a Once Per Game card still plays once spent; a Disenchant
+   is no discard (VG #198 prints both), costs nothing and has no limit a turn, and a unit token cannot be
+   Disenchanted; "Add X to your hand" takes X from the deck before the graveyard.
 
-8. **Readings slice VG-V took** (#7784, rulings to confirm): #190's harmful Wardrum Blob act is its helpful cast made
-   for the opponent (R7784009), and Radiant Midas's Touch reaches the hand, field and deck (R7784010); #192's "max hand
+9. **Readings slice VG-V took** (#7784, rulings to confirm): #190's harmful Wardrum Blob act casts its pool's least
+   helpful card (R7784009), and Radiant Midas's Touch reaches the hand, field and deck (R7784010); #192's "max hand
    size to 15" lands on the game's largest, 14 (R1143), its Disenchant watchers stack to 3 (R7784005), its 40% Crystal
    runs no Cry (R7784008); #192.1 Vain Golem's attack it dies in adds no Minion (R7784001); #213 Ranked Lobby holds
    the four's texts as its own face prints them, with its own BOOST alone (R7784006).

@@ -283,10 +283,6 @@ pub fn cast_new_times(args: CastNewArgs, times: i32) -> Vec<Effect> {
 pub struct HelpfulCastArgs {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
-    /// R7784009 (VG #190's Crowdsourced Help): the player it helps, ranked and cast for (R7767008); absent,
-    /// the controller.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub caster: Option<PlayerSpec>,
 }
 
 /// R1844002 (Stinkyscape #147.2): `castNew` of the perfect pool's top card for the caster
@@ -300,10 +296,9 @@ pub fn helpful_cast(args: HelpfulCastArgs) -> Effect {
                 .live_self()
                 .map(|card| card.def_id.clone())
                 .or_else(|| ctx.def_id.clone());
-            let helped = args.caster.map_or(ctx.controller, |spec| player_of(ctx, spec));
             let ranked = rank_perfect_hand(
                 ctx.sink.state,
-                helped,
+                ctx.controller,
                 RankPerfectHandOptions {
                     radiant: Some(radiant),
                     self_def_id,
@@ -315,10 +310,7 @@ pub fn helpful_cast(args: HelpfulCastArgs) -> Effect {
             })
         })),
         radiant: Some(radiant),
-        how: CastHow {
-            caster: args.caster,
-            ..CastHow::default()
-        },
+        how: CastHow::default(),
     })
 }
 

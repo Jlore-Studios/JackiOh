@@ -27,6 +27,32 @@ pub fn disenchant_hand_aura() -> AuraHook {
     })
 }
 
+/// R7783005.
+pub fn disenchanted_leftmost(event: &GameEvent) -> bool {
+    matches!(
+        event,
+        GameEvent::Disenchanted {
+            leftmost: Some(true),
+            ..
+        }
+    )
+}
+
+/// R7783006: a hand's leftmost card to its owner's graveyard by a plain move, nothing answering.
+pub fn send_leftmost_hand_card_to_graveyard(player: crate::effects::PlayerSpec) -> crate::script::Effect {
+    crate::script::Effect::new("sendLeftmostHandCardToGraveyard", move |ctx| {
+        let whose = crate::effects::player_of(ctx, player);
+        let Some(mut card) = ctx.state.players[whose].hand.first().cloned() else {
+            return;
+        };
+        let moved = move_to_zone(ctx.state, &mut card, OffFieldZone::Graveyard, Default::default());
+        let landed = crate::state::find_instance(ctx.state, &card.id)
+            .cloned()
+            .unwrap_or(card);
+        report_graveyard_landing(ctx, &landed, moved);
+    })
+}
+
 /// R7760020: the card a `disenchanted` event names, for a trigger on it.
 pub fn disenchanted_card(event: &GameEvent) -> Option<(PlayerId, &str)> {
     match event {
@@ -79,11 +105,17 @@ pub fn apply_disenchant(
     else {
         return Err(EngineError::new(format!("no card {instance_id} in your hand")));
     };
+    let leftmost = sink.state.players[player]
+        .hand
+        .first()
+        .is_some_and(|first| first.id == instance_id)
+        .then_some(true);
     let moved = move_to_zone(sink.state, &mut card, OffFieldZone::Graveyard, Default::default());
     sink.events.push(GameEvent::Disenchanted {
         player,
         instance_id: card.id.clone(),
         def_id: card.def_id.clone(),
+        leftmost,
     });
     report_graveyard_landing(sink, &card, moved);
     Ok(())

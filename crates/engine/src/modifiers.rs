@@ -434,7 +434,7 @@ pub fn add_launch_watch(
     )
 }
 
-/// R7784005: Call to Chaos (Vain Edition)'s (VG #192, entry 9) `never` watcher: `player`'s Disenchants.
+/// R7783003.
 pub fn add_disenchant_watch(
     sink: &mut EngineSink<'_>,
     player: PlayerId,

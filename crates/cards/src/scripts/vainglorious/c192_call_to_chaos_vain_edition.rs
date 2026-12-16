@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #192 Call to Chaos (Vain Edition) (R28, R64, R87, R423, R436, R1080, R1143, R7784002, R7784003,
-//! R7784004, R7784005, R7784007, R7784008). Core #95's
+//! R7784004, R7784005, R7784007, R7784008, R7783003). Core #95's
 //! subsystem (`subsystems::call_to_chaos`) with this edition's table (`CHAOS_VAIN_EFFECTS`,
 //! `subsystems/call_to_chaos_vain.rs`): the roll, the announcement both players read (R436), the chain cap
 //! counting casts of every edition (R28) and the Radiant's three in list order (R423) are shared by every
@@ -9,8 +9,22 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-192";
 
+/// R7784005: after each of its caster's Disenchants (R7783003's watch), a random Call to Chaos
+/// `CHAOS_VAIN_DISENCHANT_CAST_PERCENT` of the time, a new chain (R28).
+fn disenchant_step() -> Hook {
+    hook(|ctx| {
+        if !ctx.sink.rng.chance(f64::from(CHAOS_VAIN_DISENCHANT_CAST_PERCENT) / f64::from(PERCENT)) {
+            return vec![];
+        }
+        vec![subsystems::cast_random_call_to_chaos()]
+    })
+}
+
 fn face(radiant: bool) -> Script {
+    let mut resume: IndexMap<&'static str, Hook> = IndexMap::new();
+    resume.insert(subsystems::CHAOS_VAIN_DISENCHANT_STEP, disenchant_step());
     Script {
+        resume,
         cry: Some(hook(move |_ctx| {
             vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
                 radiant: Some(radiant),

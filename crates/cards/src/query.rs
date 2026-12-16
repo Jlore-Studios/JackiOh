@@ -96,6 +96,16 @@ pub fn jlockeed_units() -> CardQuery {
     }
 }
 
+/// R7783002 (VG #129, #130): "random Vainglorious Units", the set's non-token Units; naming the set reaches
+/// them whether or not it ships (R1420).
+pub fn vainglorious_units() -> CardQuery {
+    CardQuery {
+        set: Some(OneOrMany::One(SetName::Vainglorious)),
+        type_: Some(OneOrMany::One(CardType::Unit)),
+        ..CardQuery::default()
+    }
+}
+
 /// R1862002: Stinkyscape's Weapon-tagged cards of `rarity`; naming the set reaches them whether or not
 /// it ships (R1420).
 pub fn weapons_of(rarity: Rarity) -> CardQuery {
@@ -333,6 +343,12 @@ pub const POOLS: &[NamedPool] = &[
         rule: "The cards that benefit from luck (R7768001): every non-token card either face of which prints Lucky or Crit, flips a coin or rolls a die, or whose script rolls with its card's luck, from the sets that ship (R380, R1420).",
         call: "benefit_from_luck",
         parts: || whole(benefit_from_luck()),
+    },
+    NamedPool {
+        name: "vainglorious-units",
+        rule: "The Vainglorious Units (R7783002): every non-token Unit of the Vainglorious set, whether or not it ships (R1420).",
+        call: "vainglorious_units",
+        parts: || whole(vainglorious_units()),
     },
     NamedPool {
         name: "frequently-changed",

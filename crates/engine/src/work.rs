@@ -558,10 +558,6 @@ pub fn script_step_for(script: &Script, resume: &Resume) -> Option<Hook> {
     if resume.hook == crate::subsystems::CHAOS_MS_LAUNCH_WATCH_HOOK {
         return Some(crate::subsystems::launch_watch_step());
     }
-    // R7784005: VG #192's Disenchant watcher, likewise.
-    if resume.hook == crate::subsystems::CHAOS_VAIN_DISENCHANT_WATCH_HOOK {
-        return Some(crate::subsystems::disenchant_watch_step());
-    }
     // R1845002: a trade offer's steps, likewise.
     if resume.hook == crate::effects::trade::TRADE_OFFER_HOOK {
         return crate::effects::trade::trade_offer_step(&resume.step);

@@ -634,6 +634,10 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
 const VG_B_ACTIVATE: &str = "a one-step Activate (a Freeze, a keyword, a cast or a Discover) the walk reaches \
      unlisted: vainglorious_b.rs's Boots, Flask and Battery scenes (R5865662); the sweep is the release's";
 
+/// R7783004 to R7783008: wave 1 slice VG-U's (#7783) Field Spells, whose Activates came after #5865's sweep.
+const VG_U_ACTIVATE: &str = "unjudged: a one-step Activate (a card added to hand, or #200's reward moving a card) \
+     that came after #5865's sweep of 2026-12-15; the sweep is the release's";
+
 /// Test-pinned: sorted by id, each reason given, no listed card, an Activate on each face; and every
 /// catalog card with an Activate on each face is listed or here.
 pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
@@ -1089,6 +1093,10 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-089",
         "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 9 times in 5 plays and 12 playable turns (Radiant 1 in 1 and 3)",
     ),
+    ("vainglorious-170", VG_U_ACTIVATE),
+    ("vainglorious-200", VG_U_ACTIVATE),
+    ("vainglorious-201", VG_U_ACTIVATE),
+    ("vainglorious-202", VG_U_ACTIVATE),
 ];
 
 /// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer
@@ -2087,7 +2095,8 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-102", VG_STUB_UNJUDGED),
     ("vainglorious-124", VG_STUB_UNJUDGED),
     ("vainglorious-128", VG_STUB_UNJUDGED),
-    ("vainglorious-129", VG_STUB_UNJUDGED),
+    // R7783002: its Float discount lands at a turn's end.
+    ("vainglorious-129", DISCOUNT_OFF_PLAY),
     ("vainglorious-136", VG_STUB_UNJUDGED),
     ("vainglorious-139", VG_STUB_UNJUDGED),
     ("vainglorious-145", VG_STUB_UNJUDGED),
@@ -2240,8 +2249,9 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-078-2", CLEAR_UNLISTED),
     ("vainglorious-091", CLEAR_NO_REMOVAL),
     ("vainglorious-110", VG_STUB_UNJUDGED),
-    ("vainglorious-129", VG_STUB_UNJUDGED),
-    ("vainglorious-130", VG_STUB_UNJUDGED),
+    // R7783002: the ARAMs' "random Vainglorious Units" are summoned, not taken off the board.
+    ("vainglorious-129", CLEAR_NO_REMOVAL),
+    ("vainglorious-130", CLEAR_NO_REMOVAL),
     ("vainglorious-155", VG_STUB_UNJUDGED),
     ("vainglorious-156", VG_STUB_UNJUDGED),
     ("vainglorious-157", VG_STUB_UNJUDGED),

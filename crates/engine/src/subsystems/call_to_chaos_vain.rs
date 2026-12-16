@@ -5,14 +5,12 @@ use serde_json::json;
 
 use crate::catalog::{def_id_by_index, roll_weighted};
 use crate::config::{
-    CHAOS_VAIN_CRIT, CHAOS_VAIN_DISENCHANT_CAST_PERCENT, CHAOS_VAIN_DISENCHANT_WATCH_CAP,
-    CHAOS_VAIN_HAND_CAP, CHAOS_VAIN_INFUSION_KEY, CHAOS_VAIN_INFUSION_LEVEL, CHAOS_VAIN_LUCKY,
-    CHAOS_VAIN_TRACE_COST, MINION_ODDS, UNIT_ZONES,
+    CHAOS_VAIN_CRIT, CHAOS_VAIN_DISENCHANT_WATCH_CAP, CHAOS_VAIN_HAND_CAP, CHAOS_VAIN_INFUSION_KEY,
+    CHAOS_VAIN_INFUSION_LEVEL, CHAOS_VAIN_LUCKY, CHAOS_VAIN_TRACE_COST, MINION_ODDS, UNIT_ZONES,
 };
-use crate::effects::delay::delayed_resume;
 use crate::effects::summon::{SummonPlacement, summon_fresh};
 use crate::prelude::json_as;
-use crate::script::{Effect, EffectContext, EffectPart, Hook, hook};
+use crate::script::{Effect, EffectContext, EffectPart};
 use crate::state::{GameState, ModifierKind};
 use crate::subsystems::call_to_chaos::{ChaosEffectDef, ChaosGroup, cast_random_call_to_chaos};
 use crate::wire::{PlayerId, SetName, Tag};
@@ -27,9 +25,8 @@ const GOLEM_INDICES: [&str; 2] = ["192.1", "192.2"];
 const RUSH_TOKEN_SET: SetName = SetName::Core;
 const RUSH_TOKEN_INDEX: &str = "T-rush";
 
-/// R7784005: entry 9's hook.
-pub const CHAOS_VAIN_DISENCHANT_WATCH_HOOK: &str = "@chaosVainDisenchantWatch";
-const CHAOS_VAIN_DISENCHANT_WATCH_STEP: &str = "chaosVainDisenchantWatch";
+/// R7784005: entry 9's step, which VG #192's script answers (`watch_disenchants`, R7783003).
+pub const CHAOS_VAIN_DISENCHANT_STEP: &str = "chaosVainDisenchantWatch";
 /// R169: entry 9's badge.
 pub const CHAOS_VAIN_DISENCHANT_WATCH_LABEL: &str =
     "For the rest of the game, when you Disenchant, cast a random Call to Chaos 25% of the time";
@@ -211,24 +208,10 @@ pub fn disenchant_watches_held(state: &GameState, player: PlayerId) -> i32 {
         .filter(|held| {
             matches!(
                 &held.kind,
-                ModifierKind::DisenchantWatch { resume, .. } if resume.hook == CHAOS_VAIN_DISENCHANT_WATCH_HOOK
+                ModifierKind::DisenchantWatch { resume, .. } if resume.step == CHAOS_VAIN_DISENCHANT_STEP
             )
         })
         .count() as i32
-}
-
-/// R7784005: a new chain (R28).
-pub fn disenchant_watch_step() -> Hook {
-    hook(|ctx| {
-        if !ctx
-            .sink
-            .rng
-            .chance(f64::from(CHAOS_VAIN_DISENCHANT_CAST_PERCENT) / 100.0)
-        {
-            return vec![];
-        }
-        vec![cast_random_call_to_chaos()]
-    })
 }
 
 /// 9. R7784005.
@@ -241,17 +224,13 @@ fn build_disenchant() -> Effect {
         if disenchant_watches_held(ctx.state, ctx.controller) >= CHAOS_VAIN_DISENCHANT_WATCH_CAP {
             return effects;
         }
-        effects.push(Effect::new("callToChaosVain:watchDisenchants", |ctx| {
-            let mut resume = delayed_resume(
-                ctx,
-                CHAOS_VAIN_DISENCHANT_WATCH_STEP,
-                Default::default(),
-                CHAOS_VAIN_DISENCHANT_WATCH_HOOK,
-            );
-            resume.instance_id = None;
-            let player = ctx.controller;
-            crate::modifiers::add_disenchant_watch(ctx, player, resume, CHAOS_VAIN_DISENCHANT_WATCH_LABEL);
-        }));
+        effects.push(crate::effects::delay::watch_disenchants(
+            crate::effects::delay::WatchDisenchantsArgs {
+                step: CHAOS_VAIN_DISENCHANT_STEP.to_string(),
+                label: CHAOS_VAIN_DISENCHANT_WATCH_LABEL.to_string(),
+                data: None,
+            },
+        ));
         effects
     })
 }

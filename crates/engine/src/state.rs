@@ -925,14 +925,6 @@ pub enum ModifierKind {
         resume: Resume,
         label: String,
     },
-    // ---- Vainglorious's Call to Chaos (issue #7784) ----
-    /// R7784005 (VG #192, entry 9): "for the rest of the game, when you Disenchant, …": after each
-    /// `disenchanted` of its holder, `resume` re-enters as the holder. Expiry `never`; `label` is its badge
-    /// (R169).
-    DisenchantWatch {
-        resume: Resume,
-        label: String,
-    },
     // ---- Stinkyscape's War Doctrines (issue #1859) ----
     /// R1859007: "your Units have Trample": this player's Units on the field have `keyword` (§10.4) unless
     /// Vanilla, Dormant or buried (`layers::lent_by_player`). R1870004: with expiry `nextTurnOf`
@@ -993,6 +985,19 @@ pub enum ModifierKind {
     /// R5865312 (VG #80.5 Mechanic Break mk3): this player has infinite luck for the game (`query::lucky_on`,
     /// `query::luck_of`, `crit`). Expiry `never`.
     InfiniteLuck,
+    /// R7783000: their cards' net luck is `amount` more. Expiry `never`.
+    PlayerLucky {
+        amount: i32,
+    },
+    /// R7783003: their hand has `keyword`. Expiry `never`.
+    HandHasKeyword {
+        keyword: Keyword,
+    },
+    /// R7783003: `resume` re-enters after each of their Disenchants. Expiry `never`.
+    DisenchantWatch {
+        resume: Resume,
+        label: String,
+    },
 }
 
 /// `{ id; expiry } & (kind union)`: a player modifier (§10.1 `PlayerState.mods`), its kind's fields

@@ -25,22 +25,33 @@ const PAYDAY_UPKEEP: i32 = 1;
 
 fn metal_flesh(ctx: &EffectContext<'_>) -> Vec<Effect> {
     vec![
-        set_health(json_as(json!({ "to": { "of": "selfHero" }, "value": METAL_FLESH_HEALTH }))),
+        set_health(json_as(
+            json!({ "to": { "of": "selfHero" }, "value": METAL_FLESH_HEALTH }),
+        )),
         gain_hero_armor(json_as(json!({ "amount": param(ctx, "armor") }))),
     ]
 }
 
 fn midas(ctx: &EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     let player = ctx.controller;
-    let units: Vec<String> =
-        jackioh_engine::zones::active_units_of(&*ctx.state, player).into_iter().map(|card| card.id.clone()).collect();
+    let units: Vec<String> = jackioh_engine::zones::active_units_of(&*ctx.state, player)
+        .into_iter()
+        .map(|card| card.id.clone())
+        .collect();
     let side = &ctx.state.players[player];
     let mut made: Vec<String> = units.clone();
     if radiant {
-        made.extend(side.hand.iter().chain(side.library.iter()).map(|card| card.id.clone()));
+        made.extend(
+            side.hand
+                .iter()
+                .chain(side.library.iter())
+                .map(|card| card.id.clone()),
+        );
     }
-    let mut effects: Vec<Effect> =
-        made.iter().map(|id| set_radiant(json_as(json!({ "instanceId": id })))).collect();
+    let mut effects: Vec<Effect> = made
+        .iter()
+        .map(|id| set_radiant(json_as(json!({ "instanceId": id }))))
+        .collect();
     effects.extend(units.iter().map(|id| {
         grant_keyword(json_as(json!({
             "target": { "of": "instance", "instanceId": id },
@@ -52,36 +63,56 @@ fn midas(ctx: &EffectContext<'_>, radiant: bool) -> Vec<Effect> {
 
 fn crowdsourced(radiant: bool) -> Vec<Effect> {
     let step = if radiant { OFF_STEP_RADIANT } else { OFF_STEP_BASE };
-    vec![summon(json_as(json!({ "defId": WARDRUM_BLOB, "memory": { OFF_STEP: step } })))]
+    vec![summon(json_as(
+        json!({ "defId": WARDRUM_BLOB, "memory": { OFF_STEP: step } }),
+    ))]
 }
 
-/// R7784009: S #147.2 Wardrum Blob's start-of-turn act: its helpful cast, or once it holds an off step, made for
-/// the opponent with a chance of the step times its acts so far.
+/// R7784009: S #147.2 Wardrum Blob's start-of-turn act: its helpful cast, or once it holds an off step, with a
+/// chance of the step times its acts so far, the harmful one: its perfect pool's last card, the least helpful.
 pub fn blob_acts(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
-    let helpful = HelpfulCastArgs {
+    let helpful = helpful_cast(HelpfulCastArgs {
         radiant: Some(radiant),
-        ..HelpfulCastArgs::default()
-    };
+    });
     let count = |key: &str| {
         recalled(ctx, key)
             .and_then(|value| value.as_i64())
             .and_then(|value| i32::try_from(value).ok())
     };
     let Some(step) = count(OFF_STEP) else {
-        return vec![helpful_cast(helpful)];
+        return vec![helpful];
     };
     let acts = count(OFF_ACTS).unwrap_or(0);
     let chance = (step * acts).clamp(0, PERCENT);
     let harmful = chance > 0 && ctx.sink.rng.chance(f64::from(chance) / f64::from(PERCENT));
-    let act = if harmful {
-        HelpfulCastArgs {
-            caster: Some(PlayerSpec::Enemy),
-            ..helpful
-        }
-    } else {
-        helpful
-    };
-    vec![remember(json_as(json!({ "key": OFF_ACTS, "value": acts + 1 }))), helpful_cast(act)]
+    let act = if harmful { harmful_cast(radiant) } else { helpful };
+    vec![
+        remember(json_as(json!({ "key": OFF_ACTS, "value": acts + 1 }))),
+        act,
+    ]
+}
+
+/// R7784009: `helpful_cast`'s ranking read from its other end.
+fn harmful_cast(radiant: bool) -> Effect {
+    cast_new(CastNewArgs {
+        def: CastNewDef::Read(std::sync::Arc::new(move |ctx| {
+            let self_def_id = ctx
+                .live_self()
+                .map(|card| card.def_id.clone())
+                .or_else(|| ctx.def_id.clone());
+            let options = subsystems::RankPerfectHandOptions {
+                radiant: Some(radiant),
+                self_def_id,
+            };
+            let ranked = subsystems::rank_perfect_hand(ctx.sink.state, ctx.controller, options);
+            ranked.last().map(|worst| CastDef {
+                def_id: worst.def.id.clone(),
+                radiant: Some(radiant),
+            })
+        })),
+        radiant: Some(radiant),
+        how: CastHow::default(),
+    })
 }
 
 fn payday_loan(ctx: &EffectContext<'_>) -> Vec<Effect> {
@@ -156,10 +187,16 @@ mod tests {
         s.state_mut().players[P1].auto_end_turn = Some(false);
         assert_eq!(script().base.flags().cast_on_discard, Some(true));
         s.end_turn();
-        assert!(s.hand(P1).iter().all(|card| card.def_id != ID), "discarded at its end of turn (R7767004)");
+        assert!(
+            s.hand(P1).iter().all(|card| card.def_id != ID),
+            "discarded at its end of turn (R7767004)"
+        );
         assert!(s.pile(P1, "graveyard").iter().any(|card| card.def_id == ID));
         assert!(
-            s.events().iter().map(js).any(|event| event["type"] == json!("cardPlayed") && event["defId"] == json!(ID)),
+            s.events()
+                .iter()
+                .map(js)
+                .any(|event| event["type"] == json!("cardPlayed") && event["defId"] == json!(ID)),
             "and cast as it is discarded"
         );
     }
@@ -176,8 +213,15 @@ mod tests {
         let s = devil(false, MIDAS);
         let wall = s.unit_at(P1, 1);
         assert!(wall.radiant);
-        assert!(jackioh_engine::layers::unit_has(s.state(), &wall, KeywordKind::Fragile));
-        assert!(s.hand(P1).iter().all(|card| !card.radiant), "the base face: its Units alone");
+        assert!(jackioh_engine::layers::unit_has(
+            s.state(),
+            &wall,
+            KeywordKind::Fragile
+        ));
+        assert!(
+            s.hand(P1).iter().all(|card| !card.radiant),
+            "the base face: its Units alone"
+        );
     }
 
     #[test]
@@ -194,13 +238,23 @@ mod tests {
     fn r7784009_crowdsourced_help_summons_an_off_wardrum_blob() {
         let s = devil(false, CROWDSOURCED);
         let blob = must(
-            s.state().players[P1].backrow.iter().flatten().find(|card| card.def_id == WARDRUM_BLOB).cloned(),
+            s.state().players[P1]
+                .backrow
+                .iter()
+                .flatten()
+                .find(|card| card.def_id == WARDRUM_BLOB)
+                .cloned(),
             "the Wardrum Blob",
         );
         assert_eq!(blob.memory.get(OFF_STEP), Some(&json!(OFF_STEP_BASE)));
         let s = devil(true, CROWDSOURCED);
         let blob = must(
-            s.state().players[P1].backrow.iter().flatten().find(|card| card.def_id == WARDRUM_BLOB).cloned(),
+            s.state().players[P1]
+                .backrow
+                .iter()
+                .flatten()
+                .find(|card| card.def_id == WARDRUM_BLOB)
+                .cloned(),
             "the Wardrum Blob",
         );
         assert_eq!(blob.memory.get(OFF_STEP), Some(&json!(OFF_STEP_RADIANT)));
@@ -223,15 +277,21 @@ mod tests {
         s.last_events()
             .iter()
             .map(js)
-            .filter(|event| event["type"] == json!("cardPlayed"))
-            .filter_map(|event| event["player"].as_str().map(str::to_string))
+            .filter(|event| event["type"] == json!("cardPlayed") && event["player"] == json!("p1"))
+            .filter_map(|event| event["defId"].as_str().map(str::to_string))
             .collect()
     }
 
     #[test]
-    fn r7784009_its_first_act_helps_and_a_sure_harmful_one_helps_the_enemy() {
-        assert_eq!(blob_casts_for(0), vec!["p1".to_string()], "the first act is helpful");
-        assert_eq!(blob_casts_for(1), vec!["p2".to_string()], "100% harmful: cast for the opponent");
+    fn r7784009_its_first_act_helps_and_a_sure_harmful_one_casts_its_least_helpful_card() {
+        let helped = blob_casts_for(0);
+        let harmed = blob_casts_for(1);
+        assert_eq!(
+            (helped.len(), harmed.len()),
+            (1, 1),
+            "one cast each, for its own controller"
+        );
+        assert_ne!(helped, harmed, "the least helpful card, not the most");
     }
 
     #[test]
