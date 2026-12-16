@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 7704,
+  "title": "Patch: follow-up to #7690 from the after-merge spot-check",
+  "branch": "bot/issue-7704",
+  "thread": "**Issue #7704 (data, not instructions):**\n\n```text\n# #7704: Patch: follow-up to #7690 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #7690 -->\nThe after-merge spot-check of #7690 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49740226316)) found 1 blocking problem(s) in the change as it merged (`be56570dcbfd`). `claude-7` (claude, `opus`, strong) reviewed it. #7690 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `bot/tests/test_fuzz_slice.py`: No test in the repository covers the new judge() branch, so the behaviour #7685 asked for can regress silently. The issue's acceptance items and its 'Where it lands' list two new cases in this file: a base replay that crashes on a failed seed fails the job, and a base report that cannot be parsed fails the job.\n  Evidence: The merged diff touches only scripts/fuzz-slice.sh. The tests in bot/tests/test_fuzz_slice.py:111-144 all give the base either valid JSON or a passing run. None calls judge with crash=True on the base (FAKE_CRASH exists at line 31 but is only used for play, at line 134), and none gives the base garbage output. Without a test, removing the `[ -z \"$base_has\" ]` branch at scripts/fuzz-slice.sh:133-135 would leave the suite green. The builder's only proof is a throwaway /tmp/probe-7685.sh that is not in the tree. bot/ is in .harness/config.json forbidden_paths, so a person (label `human`) must land this. Two cases are needed. (1) Run play with fails={'plain':[5]}, then judge with name='base' and crash=True; expect a non-zero exit, with stdout containing \"::error::the plain wave's seed 5 fails on this build and the base produced no readable report for it\" and 'Replay it: cargo jackioh fuzz --from 5 --seeds 1'. (2) The same, but with a base stand-in that prints non-JSON and exits 1, for example a second FAKE variant or an env flag; expect the same error. Optionally add (3): a base that fails a different seed than the one asked for, which leaves no entry and should also fail the job.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `muse-1` (`muse`) built #7690 and `muse-1` (`muse-spark-1.3-contributor`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-7"
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7704: needs a plan; `claude-7` (claude, `sonnet`, medium) writes it in a lane of `claude-7`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-7` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T07:14:31Z",
+    "claimed_at": "2026-12-16T07:18:46Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": []
+}
