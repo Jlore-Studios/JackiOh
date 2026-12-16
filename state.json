@@ -58560,6 +58560,13 @@
         "sha": "74e38dfd47f359f5c99062e607796cd3a0778f1f",
         "tiers": {}
       }
+    },
+    "7823": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-16T14:42:18Z",
+      "issue": 7751,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
