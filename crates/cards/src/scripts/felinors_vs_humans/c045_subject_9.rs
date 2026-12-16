@@ -7,6 +7,7 @@
 //! drawn with it (`for_each_card`, R113), so a pause in between resumes over the same list. `traps` is read
 //! by its Cry (R1748000).
 
+use crate::query::TRAP_TYPES;
 use jackioh_engine::effects::{add_random_from_catalog, draw_from_library, recruit, summon_random};
 use jackioh_engine::prelude::*;
 
@@ -17,7 +18,7 @@ const SHORTFALL: &str = "shortfall";
 const RECRUIT: &str = "recruit";
 
 fn is_trap(kind: CardType) -> bool {
-    matches!(kind, CardType::Trap | CardType::FieldTrap)
+    TRAP_TYPES.contains(&kind)
 }
 
 fn deck_traps(ctx: &EffectContext<'_>) -> Vec<String> {
@@ -31,7 +32,7 @@ fn deck_traps(ctx: &EffectContext<'_>) -> Vec<String> {
 
 /// Every shipped Trap and Field Trap, no token (§5.1).
 fn trap_pool() -> Value {
-    json!({ "type": ["Trap", "Field Trap"] })
+    json!({ "type": TRAP_TYPES })
 }
 
 /// `wanted` keys: the `taken` ones, then `SHORTFALL` for each the deck lacked.
