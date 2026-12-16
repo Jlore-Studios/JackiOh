@@ -53744,9 +53744,11 @@
         "by": "`muse` (medium)",
         "sha": "cbef294b51a19cbe935f6605fe01c5d1b0da2825"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T06:09:06Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T06:21:05Z",
         "family": "muse",
@@ -53756,6 +53758,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz slice judge fails a seed it cannot compare instead of calling it main's\"} -->\n- ## What changed\n- `scripts/fuzz-slice.sh` only (`bot/` untouched \u2014 it's a forbidden path, and the two new test cases stay a person's follow-up per the plan):\n- - `judge()` now probes base entry presence (`base_has`: does the base report parse and hold an entry for the failed seed?) before the existing signature comparison. A missing, unparseable, or entry-less base report counts the seed as this change's (`new`) and fails with `::error::the <wave> wave's \u2026\n- - Equal-signature and both-sides-sigless paths still count as main's with the `::warning::`; the different-signature path fails exactly as before.\n- - Header fallback note rewritten to state the new rule and its one legacy exception (a base entry that exists but carries no signature still counts as main's, as the pinned stand-in tests require).\n- ## How I tested it\n- - All 9 existing `bot/tests/test_fuzz_slice.py` cases pass unmodified (`cd bot && python3 -m unittest tests.test_fuzz_slice`), so the sigless stand-in mains behavior the plan pins is intact.\n- - `bash -n` and `shellcheck scripts/fuzz-slice.sh` are both clean (the new probe reuses the existing `jq ... || true` guard under `set -euo pipefail`).\n- - Throwaway probe `/tmp/probe-7685.sh` (kept outside the repo for re-running) covers all five `judge()` branches with stub builds \u2014 5/5 pass: base crash fails naming wave/seed/base side, garbage base JSON fails, base failing a different seed fails, equal signatures pass as main's, different signatu\u2026\n- - Confirmed no conflicting `judge()` change on the branch and no other file cites the old fallback note.\n- ## Decisions the issue didn't settle\n- - Discriminator is entry presence, not signature presence, per the plan: gating on an empty `base_sig` would flip the pinned both-sides-sigless mains cases, since the stand-in emits no `signature` field at all.\n- - I added a third `jq` read for the presence probe rather than refactoring the two existing reads into one parse, keeping the diff minimal around behavior I didn't change.\n- - Rejected retrying the base replay before failing, per the issue: failing loudly matches `play()` already failing loudly on crashes, and a flaky base crash costs one re-run instead of risking a blind merge.\n- ## For a person\n- The two new `bot/tests/test_fuzz_slice.py` cases from the plan (`FAKE_CRASH` base and unparseable base JSON failing the job) still need landing by someone who may edit `bot/` \u2014 the harness reverts bot edits. The behavior they pin is proven above by the unmodified suite plus the `/tmp` probe.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7685 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7685/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7685,
       "kind": "review",
       "live": "reviewing",
