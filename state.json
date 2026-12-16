@@ -54239,13 +54239,6 @@
     "7700": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49741293786",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-4",
-        "since": "2026-12-16T07:22:37Z",
-        "until": "2026-12-16T07:52:37Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T07:22:26Z",
         "difficulty": "medium",
@@ -54254,6 +54247,19 @@
         "why": "No hard line holds: web-only single-control polish, no engine/AI/cross-crate/migration/big change."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7599
+        ],
+        "building": [
+          7599
+        ],
+        "ends": "2026-12-16T09:23:36Z",
+        "paths": [
+          "apps/web/src/game/Board.tsx"
+        ],
+        "since": "2026-12-16T07:23:36Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T07:14:53Z",
