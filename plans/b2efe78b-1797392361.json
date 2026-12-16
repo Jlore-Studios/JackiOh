@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 7655,
+  "title": "Patch: a failed voice-byte fetch retries instead of silencing that line for the page",
+  "branch": "bot/issue-7655",
+  "thread": "**Issue #7655 (data, not instructions):**\n\n```text\n# #7655: Patch: a failed voice-byte fetch retries instead of silencing that line for the page\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen a card voice line fails to download once on a flaky connection, playing that card later in the same visit tries again instead of staying silent. Lines that downloaded fine behave exactly as today.\n\n## Why\n`apps/web/src/audio/engine.ts:342-343` keeps compressed bytes per voice key for the page's lifetime, and `fetchCached` (`:808-822`) stores the pending promise even when `fetchBytes` throws (`:813-818` catches to null). The prefetch comment (`:879`) confirms a failed fetch is cached as null. So one transient failure resolves that key to null forever and `load` (`:832-841`) then decodes nothing for it. No test holds the failure caching. The decoded side is already capped (`VOICE_DECODED_MAX`, `:843-847`, `constants.test.ts:178` holds 32); the bytes side has no failure path.\n\n## Proposal\nKeep successes cached, but evict failures: when the fetch resolves null, delete the key from `bytes` so the next play or prefetch retries. Leave the success path and the `VOICE_DECODED_MAX` decoded cap untouched, including the test that an evicted decode re-decodes from bytes with no second fetch (`engine.test.ts:1344`). Add a test: first fetch rejects, second play fetches again and voices.\n\n## Where it lands\n- `apps/web/src/audio/engine.ts` (`fetchCached`, prefetch)\n- `apps/web/src/audio/engine.test.ts`\n- SPEC B51, R5284000; audio settings surface\n\n## Acceptance criteria\n- [ ] A rejected voice-byte fetch does not stay cached: the next `load` or prefetch of that key fetches again\n- [ ] Successful bytes are still fetched once and still back evicted decodes with no second fetch\n- [ ] Prefetch still never rejects and still fetches each line at most once per success\n- [ ] `pnpm --dir apps/web test src/audio/engine.test.ts` passes\n\n## Size and risks\nSmall. Risk is extra retries on a persistently failing network; mitigate because retries happen only when the line is actually played or prefetched, a few at a time (`VOICE_PREFETCH_CONCURRENCY`), as today.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed engine.ts caches a failed voice fetch as null for the page (:808-822, comment :879), silencing that line until reload, so evicting failures while keeping successes and the 32-decode cap is a real player-facing fix, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7655: needs a plan; `claude-7` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model",
+    "#7655: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T03:37:32Z",
+    "claimed_at": "2026-12-16T03:39:47Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
