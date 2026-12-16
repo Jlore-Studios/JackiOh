@@ -53981,6 +53981,8 @@
       }
     },
     "7897": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T22:56:24Z",
@@ -53994,8 +53996,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 70,200p apps/admin/src/session.ts\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/admin/src/session.ts'\\ns=open(p).read()\\ns=s.replace(\\\"not just renewed. */\\\",\\\"not just tried: a failed renewal waits out the floor too. */\\\")\\ns=s.replace(\\\"\\\"\u2026\n- Bash: {\"command\": \"sed -n 186,290p apps/admin/src/session.test.ts; grep -n \\\"export function fakeFetch\\\" -A40 apps/admin/src/test/fakes.ts | head -70\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/admin/src/session.test.ts'\\ns=open(p).read()\\nnew='''\\n it(\\\"retries a failing renewal at most once per floor window, holding the token meanwhile\\\", async () => \u2026\n- Bash: {\"command\": \"cp apps/admin/src/session.ts /tmp/s.ts && git checkout apps/admin/src/session.ts && pnpm exec vitest run --project admin apps/admin/src/session.test.ts 2>&1 | grep -E \\\"FAIL|Tests \\\"; cp\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dashboard paces its session renewal attempts\"} --> ## What changed In `apps/admin/src/session.ts`, `renew` now stamps `lastRenewal` in its `catch` as well as on success. `dueForRenewal` and the renewal effect already read that one ref, so a failed a\u2026"
       },
       "issue": 7893,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T23:13:34Z",
         "from_run": "49925504162",
         "gates": [
           {
@@ -54119,7 +54124,11 @@
         "source": "build",
         "until": "2026-12-16T23:43:02Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-16T23:13:02Z",
+      "run_id": "pending:389ea2c1-1797462754",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17058941738,
@@ -54137,6 +54146,9 @@
         "provider": "claude-4",
         "run": "49925504162"
       },
+      "started_at": "2026-12-16T23:13:34Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -54150,9 +54162,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T23:12:20Z",
+    "at": "2026-12-16T23:13:34Z",
     "url": "",
-    "what": "spot-check #7850 on claude-1"
+    "what": "review #7897 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-16T22:43:40Z",
