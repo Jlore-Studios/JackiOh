@@ -58642,7 +58642,16 @@
       "failures": 0,
       "feedback_since": "2026-12-16T15:16:25Z",
       "issue": 7812,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "7ef75e8c92e9334734b6e29171bf5ff30ba272b2",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
