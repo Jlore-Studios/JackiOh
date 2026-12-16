@@ -53532,7 +53532,8 @@
         "reviews": [],
         "sha": "3fbb9ca5c0497e324deaf16c77de7fc878113e58",
         "tiers": {}
-      }
+      },
+      "waiting_comment": 7789690504
     },
     "7895": {
       "action": "review",
