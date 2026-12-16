@@ -77206,41 +77206,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-25T13:33:20Z",
-        "every": 5,
-        "findings": 0,
-        "head": "db73a8df869b03d7a23ae3c1db743e9a13027e74",
-        "issue": 4802,
-        "merged_at": "2026-11-25T13:22:04Z",
-        "n": 550,
-        "pr": 4916,
-        "queued_at": "2026-11-25T13:22:04Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/45623183069",
-        "sha": "cff29cdb4536c64f3712e93e926923c108a1ac77",
-        "started_at": "2026-11-25T13:23:59Z",
-        "status": "done",
-        "title": "Patch: the lethal solver keeps to the allowance its caller gave on a board that is not wide, where a floor meant for wide boards now raises it to 60 nodes",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-4",
           "tier": "strong"
         },
@@ -80716,7 +80681,10 @@
           "provider": "muse-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-16T07:14:30Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 7704,
         "head": "cbef294b51a19cbe935f6605fe01c5d1b0da2825",
         "issue": 7685,
         "merged_at": "2026-12-16T07:02:48Z",
@@ -80729,12 +80697,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:04e55ac5-1797404566",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49740226316",
         "sha": "be56570dcbfd889545171a86e9add119c8be67a9",
         "started_at": "2026-12-16T07:03:17Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the fuzz slice judge fails a seed it cannot compare instead of calling it main's",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1050
