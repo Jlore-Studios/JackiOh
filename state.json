@@ -51654,7 +51654,8 @@
     "7646": {
       "owner": "muse-2",
       "owner_since": "2026-12-16T02:45:24Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -78169,13 +78170,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T01:24:44Z",
-        "number": 4537,
-        "title": "Patch: changing an audit filter cannot mix in an older page from the previous filter",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T01:24:50Z",
         "number": 4536,
         "title": "Patch: Recently played reads its opponents in one query",
@@ -79566,6 +79560,13 @@
         "at": "2026-12-16T02:45:35Z",
         "number": 7644,
         "title": "Patch: the fuzz slice refuses an empty SEEDS count like it refuses an empty DUOS_SEEDS",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T02:45:42Z",
+        "number": 7646,
+        "title": "Patch: pinned golden fixtures for the remaining starts and a format, folded pool-rotated",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
