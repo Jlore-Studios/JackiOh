@@ -3,13 +3,15 @@
 //! (`query::traces`) as the hand held as the Cry began; the Radiant face's are Radiant.
 
 use jackioh_engine::prelude::*;
+use jackioh_engine::query::zone_count;
+use jackioh_engine::zones::OffFieldZone;
 
 pub const ID: &str = "vainglorious-161";
 
 fn tracenami(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            let held = ctx.state.players[ctx.controller].hand.len() as i32;
+            let held = zone_count(ctx.state, ctx.controller, OffFieldZone::Hand);
             if held == 0 {
                 return Vec::new();
             }
