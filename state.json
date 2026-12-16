@@ -56708,7 +56708,8 @@
     "7744": {
       "owner": "muse-1",
       "owner_since": "2026-12-16T12:05:18Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7745": {
       "owner": "muse-1",
@@ -83204,13 +83205,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-18T05:22:17Z",
-        "number": 4163,
-        "title": "Patch: run-sim holds each dungeon curse and the starting Combat artifact to tier-1 win-rate bands",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-18T02:16:41Z",
         "number": 4146,
         "title": "Patch: each pull request plays a few dozen games in the browser's build of the engine and holds every step to the native build's replay",
@@ -84600,6 +84594,13 @@
         "at": "2026-12-16T12:04:20Z",
         "number": 7743,
         "title": "Patch: the run-abandon and series-forfeit confirms wear the danger role",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T12:05:32Z",
+        "number": 7744,
+        "title": "Patch: the API client removes its settled abort listener, as its siblings do",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
