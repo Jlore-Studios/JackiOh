@@ -60093,6 +60093,13 @@
     "7853": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T18:35:53Z",
+        "difficulty": "hard",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "The AI (crates/ai/src/): it wraps the AI-team decider call and duos_reduce in duos.rs and adds thrown handling, so it changes the AI crate's decision path"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
