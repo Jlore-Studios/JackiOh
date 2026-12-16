@@ -80483,10 +80483,6 @@
       "refused_until": "2026-12-14T05:08:02Z",
       "spent": [
         {
-          "at": "2026-12-13T05:17:44Z",
-          "minutes": 11.4
-        },
-        {
           "at": "2026-12-13T05:38:30Z",
           "minutes": 10.0
         },
@@ -81281,17 +81277,21 @@
         {
           "at": "2026-12-16T13:49:29Z",
           "minutes": 12.5
+        },
+        {
+          "at": "2026-12-16T14:37:57Z",
+          "minutes": 23.6
         }
       ],
       "usage": {
         "five_hour": {
-          "resets_at": "2026-12-16T13:53:00Z",
-          "utilization": 0.04
+          "resets_at": "2026-12-16T18:53:00Z",
+          "utilization": 0.0
         },
-        "observed_at": "2026-12-16T13:49:29Z",
+        "observed_at": "2026-12-16T14:37:57Z",
         "seven_day": {
           "resets_at": "2026-12-21T00:00:00Z",
-          "utilization": 0.19
+          "utilization": 0.2
         },
         "status": "allowed"
       }
@@ -87613,7 +87613,10 @@
       "2026-12-16T14:04:20Z,claude-6,stream,call,49813026937,16,2026-12-16T15:20:00Z,,,allowed,70,,",
       "2026-12-16T14:11:51Z,claude-6,stream,call,49813026937,17,2026-12-16T15:20:00Z,,,allowed,70,,",
       "2026-12-16T14:29:21Z,claude-6,stream,call,49813026937,18,2026-12-16T15:20:00Z,,,allowed,100,,",
-      "2026-12-16T14:31:36Z,claude-6,stream,call,49813026937,19,2026-12-16T15:20:00Z,,,allowed,100,,"
+      "2026-12-16T14:31:36Z,claude-6,stream,call,49813026937,19,2026-12-16T15:20:00Z,,,allowed,100,,",
+      "2026-12-16T13:53:03Z,muse-4,usage-command,before,49812392353,4,2026-12-17T13:53:00Z,19,2026-12-21T00:00:00Z,allowed,100,100,",
+      "2026-12-16T13:59:19Z,muse-4,usage-command,after,49812392353,0,2026-12-16T18:53:00Z,19,2026-12-21T00:00:00Z,allowed,100,100,",
+      "2026-12-16T14:18:18Z,muse-4,usage-command,after,49812392353,0,2026-12-16T18:53:00Z,20,2026-12-21T00:00:00Z,allowed,100,100,"
     ],
     "runs": [
       "2026-12-16T13:59:41Z,49813611889,claude-1,opus,plan,7798,medium,interrupted,5-hour cap,0,0,0,0,,42,42,,,8.9,,none,other,0,,,",
