@@ -161,7 +161,7 @@ fn face_down_to(state: &GameState, card: &CardInstance, viewer: PlayerId) -> boo
         return false;
     }
     let type_ = crate::faces::card_type_of(state, card);
-    type_ == CardType::Trap || type_ == CardType::FieldTrap
+    crate::catalog::TRAP_TYPES.contains(&type_)
 }
 
 /// R448: a card the other seat is setting face-down waits in `resolving` for its announce window.
@@ -2306,10 +2306,8 @@ struct PickBars {
 
 /// I22 (R1487000, R4353002): an unflipped, unrevealed Trap or Field Trap, set ones too; its keywords sleep.
 fn face_down_now(state: &GameState, card: &CardInstance) -> bool {
-    matches!(
-        crate::faces::card_type_of(state, card),
-        CardType::Trap | CardType::FieldTrap
-    ) && card.face_up != Some(true)
+    crate::catalog::TRAP_TYPES.contains(&crate::faces::card_type_of(state, card))
+        && card.face_up != Some(true)
         && card.revealed != Some(true)
 }
 

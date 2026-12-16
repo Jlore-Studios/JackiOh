@@ -265,7 +265,7 @@ pub fn progress_of(goal: &QuestGoal, won: Option<bool>, tally: &GameTally) -> i6
         QuestGoal::PlaySpells => {
             count(&|card| matches!(card.card_type, CardType::Spell | CardType::FieldSpell))
         }
-        QuestGoal::PlayTraps => count(&|card| matches!(card.card_type, CardType::Trap | CardType::FieldTrap)),
+        QuestGoal::PlayTraps => count(&|card| jackioh_engine::catalog::TRAP_TYPES.contains(&card.card_type)),
         QuestGoal::FireTraps => tally.traps_fired,
         QuestGoal::PlayRadiant => count(&|card| card.radiant),
         QuestGoal::AttackWithUnits => tally.attacks,

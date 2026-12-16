@@ -79,6 +79,7 @@
 //!    the fit-aware path, the scorer's one-zone read the named exception.
 //!  - Gate parity (#7183): every field of the 1v1 gate's game and matchup lines pairs with the Duos
 //!    gate's, or is named one-sided with its reason, and both gates reach each shared emitter.
+//!  - Trap types (#7584): no pure crate's code spells out the two kinds `TRAP_TYPES` lists but its home.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -6067,6 +6068,211 @@ fn statics_the_scan_skips_test_items_and_keeps_the_lines() {
             (15, "GATED".to_string())
         ]
     );
+}
+
+/// Each `CardType::` path (under any prefix) or `"Trap"`/`"Field Trap"` literal in `code`: (start, end, kind).
+fn trap_pair_items(code: &str) -> Vec<(usize, usize, String)> {
+    let mut items: Vec<(usize, usize, String)> = code
+        .match_indices("CardType::")
+        .filter(|(at, _)| !code[..*at].chars().next_back().is_some_and(is_identifier))
+        .map(|(at, found)| {
+            let start = code[..at]
+                .trim_end_matches(|c: char| is_identifier(c) || c == ':')
+                .len();
+            let variant: String = code[at + found.len()..]
+                .chars()
+                .take_while(|&c| is_identifier(c))
+                .collect();
+            let end = at + found.len() + variant.len();
+            (start, end, variant)
+        })
+        .collect();
+    for (literal, kind) in [("\"Trap\"", "Trap"), ("\"Field Trap\"", "FieldTrap")] {
+        items.extend(
+            code.match_indices(literal)
+                .map(|(at, _)| (at, at + literal.len(), kind.to_string())),
+        );
+    }
+    items.sort();
+    items
+}
+
+fn collapsed(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// The separator between two items of one run: `|`, `,`, `|| <operand> ==` or `&& <operand> !=`.
+fn trap_pair_separator(between: &str) -> Option<String> {
+    let between = collapsed(between);
+    let chained = |join: &str, compare: &str| {
+        between
+            .strip_prefix(join)
+            .and_then(|rest| rest.strip_suffix(compare))
+            .is_some_and(|operand| !operand.is_empty())
+    };
+    (between == "|" || between == "," || chained("|| ", " ==") || chained("&& ", " !=")).then_some(between)
+}
+
+/// Whether the run's neighbors close it: no further item of its own separator before or after it.
+fn trap_pair_closed(before: &str, separator: &str, after: &str) -> bool {
+    let tail: String = before
+        .chars()
+        .rev()
+        .take(200)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .collect();
+    let before = collapsed(&tail);
+    let after = collapsed(&after.chars().take(200).collect::<String>());
+    match separator {
+        "|" => {
+            !(before.ends_with('|') && !before.ends_with("||"))
+                && !(after.starts_with('|') && !after.starts_with("||"))
+        }
+        "," => {
+            !before.ends_with(',')
+                && after
+                    .strip_prefix(',')
+                    .is_none_or(|rest| rest.trim_start().starts_with([']', ')', '}']))
+        }
+        _ => {
+            let operand = &separator[3..];
+            let start = before.len().saturating_sub(operand.len());
+            before.ends_with(operand)
+                && !before[..start]
+                    .chars()
+                    .next_back()
+                    .is_some_and(|c| is_identifier(c) || c == '.' || c == ':')
+                && !after.starts_with(separator)
+        }
+    }
+}
+
+/// The 1-based lines of `text` outside comments and `#[cfg(test)]` items that spell out exactly the two
+/// kinds `TRAP_TYPES` lists, less each one a `// Not TRAP_TYPES: <reason>` waives on its line or above.
+fn trap_pair_lines(text: &str) -> Vec<usize> {
+    let code = without_test_items(&without_line_comments(text));
+    let items = trap_pair_items(&code);
+    let raw: Vec<&str> = text.lines().collect();
+    let waived = |line: usize| {
+        raw[line.saturating_sub(2)..line.min(raw.len())].iter().any(|at| {
+            at.split_once("// Not TRAP_TYPES:")
+                .is_some_and(|(_, reason)| !reason.trim().is_empty())
+        })
+    };
+    let mut lines = Vec::new();
+    let mut first = 0;
+    while first + 1 < items.len() {
+        let Some(separator) = trap_pair_separator(&code[items[first].1..items[first + 1].0]) else {
+            first += 1;
+            continue;
+        };
+        let mut last = first + 1;
+        while last + 1 < items.len()
+            && trap_pair_separator(&code[items[last].1..items[last + 1].0]).as_ref() == Some(&separator)
+        {
+            last += 1;
+        }
+        let kinds: BTreeSet<&str> = items[first..=last].iter().map(|item| item.2.as_str()).collect();
+        if kinds == BTreeSet::from(["Trap", "FieldTrap"])
+            && trap_pair_closed(&code[..items[first].0], &separator, &code[items[last].1..])
+        {
+            let line = code[..items[first].0].matches('\n').count() + 1;
+            if !waived(line) {
+                lines.push(line);
+            }
+        }
+        first = last;
+    }
+    lines
+}
+
+#[test]
+fn trap_types_no_pure_crate_spells_out_the_trap_pair() {
+    const HOME: &str = "crates/engine/src/catalog.rs";
+    let root = repo();
+    let mut read = 0;
+    let mut hits = Vec::new();
+    for crate_dir in ["engine", "cards", "ai", "run", "shared"] {
+        let mut files = Vec::new();
+        rust_sources(&root.join("crates").join(crate_dir).join("src"), &mut files);
+        files.sort();
+        for file in files {
+            let stem = file.file_stem().and_then(|stem| stem.to_str()).unwrap_or("");
+            if stem == "tests" || stem.ends_with("_tests") {
+                continue;
+            }
+            read += 1;
+            let relative = file
+                .strip_prefix(&root)
+                .unwrap_or(&file)
+                .to_string_lossy()
+                .replace('\\', "/");
+            let text = fs::read_to_string(&file).unwrap_or_default();
+            let home: Vec<usize> = text
+                .lines()
+                .enumerate()
+                .filter(|(_, line)| line.starts_with("pub const TRAP_TYPES"))
+                .map(|(at, _)| at + 1)
+                .collect();
+            if relative == HOME {
+                assert_eq!(home.len(), 1, "{HOME} declares `TRAP_TYPES` once");
+            }
+            hits.extend(
+                trap_pair_lines(&text)
+                    .into_iter()
+                    .filter(|line| relative != HOME || !home.contains(line))
+                    .map(|line| format!("{relative}:{line}")),
+            );
+        }
+    }
+    assert!(read > 1500, "only {read} files read under the pure crates' src");
+    assert!(
+        hits.is_empty(),
+        "a pure crate spells out the two trap kinds by hand (#7584): read `TRAP_TYPES` ({HOME}), or put `// Not TRAP_TYPES: <reason>` on the line or above it: {hits:#?}"
+    );
+}
+
+#[test]
+fn trap_types_the_scan_finds_each_hand_written_pair_and_passes_supersets() {
+    let text = [
+        "matches!(t, CardType::Trap | CardType::FieldTrap)",
+        "matches!(",
+        "    t,",
+        "    CardType::Trap",
+        "        | CardType::FieldTrap",
+        ")",
+        "x.card_type_of(id) == Some(CardType::Trap | CardType::FieldTrap)",
+        "matches!(t, CardType::FieldTrap | CardType::Trap)",
+        "vec![CardType::Trap, CardType::FieldTrap]",
+        "t == CardType::Trap || t == CardType::FieldTrap",
+        "t != crate::wire::CardType::Trap && t != crate::wire::CardType::FieldTrap",
+        r#"json!({ "type": ["Trap", "Field Trap"] })"#,
+        "    Kind::A => CardType::Spell,",
+        "    CardType::Trap | CardType::FieldTrap => 2,",
+        "// Not TRAP_TYPES:",
+        "matches!(t, CardType::Trap | CardType::FieldTrap)",
+        "matches!(t, CardType::Spell | CardType::Trap | CardType::FieldTrap)",
+        "[CardType::Unit, CardType::Spell, CardType::Trap, CardType::FieldTrap]",
+        "const FOUR: &[CardType] = &[",
+        "    CardType::Unit,",
+        "    CardType::Spell,",
+        "    CardType::Trap,",
+        "    CardType::FieldTrap,",
+        "];",
+        r#"["Unit", "Field Spell", "Trap", "Field Trap"]"#,
+        "x == CardType::FieldTrap || face_up != Some(true)",
+        "// matches!(t, CardType::Trap | CardType::FieldTrap)",
+        "// Not TRAP_TYPES: an exhaustive match fails to compile on a new kind",
+        "    CardType::Trap | CardType::FieldTrap => 3,",
+        "#[cfg(test)]",
+        "mod tests {",
+        "    const PAIR: [CardType; 2] = [CardType::Trap, CardType::FieldTrap];",
+        "}",
+    ]
+    .join("\n");
+    assert_eq!(trap_pair_lines(&text), [1, 4, 7, 8, 9, 10, 11, 12, 14, 16]);
 }
 
 #[test]

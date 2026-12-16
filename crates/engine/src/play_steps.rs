@@ -1289,7 +1289,7 @@ fn announce_play(sink: &mut EngineSink<'_>, run: &PlayRun) -> bool {
     }
 
     let type_ = card_type_of(sink.state, &card);
-    let face_down = type_ == CardType::Trap || type_ == CardType::FieldTrap;
+    let face_down = crate::catalog::TRAP_TYPES.contains(&type_);
     begin_announce(
         sink.state,
         AnnounceRecord {

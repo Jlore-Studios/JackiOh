@@ -290,7 +290,7 @@ fn unreadable_by(ctx: &EffectContext<'_>, card: &CardInstance) -> Vec<PlayerId> 
             row: Row::Backrow, ..
         } if card.face_up != Some(true) => {
             let type_ = card_type_of(ctx.state, card);
-            if type_ == CardType::Trap || type_ == CardType::FieldTrap {
+            if crate::catalog::TRAP_TYPES.contains(&type_) {
                 vec![opponent_of(card.controller)]
             } else {
                 Vec::new()
