@@ -11,7 +11,6 @@ const KRAKEN: &str = "vainglorious-149";
 
 /// "Past turn 10": the game's turn count it transforms after.
 pub(crate) const PAST_TURN: i32 = 10;
-/// Its memory key: the Credits it has mined.
 const MINED: &str = "minedCredits";
 
 fn mined(ctx: &EffectContext<'_>) -> i32 {
@@ -21,7 +20,6 @@ fn mined(ctx: &EffectContext<'_>) -> i32 {
         .unwrap_or(0)
 }
 
-/// R7775003: past turn 10 it becomes The Kraken: as a turn starts, or as any card lands while it stands.
 fn becomes_the_kraken() -> TriggerDef {
     TriggerDef::new(
         "gold-miner-kraken",

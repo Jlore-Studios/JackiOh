@@ -9,7 +9,6 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-121";
 
-/// Its memory key: the Units its controller has destroyed while it stood (R78).
 const KILLS: &str = "cullKills";
 
 fn stages() -> Vec<QuestStage> {
@@ -27,7 +26,6 @@ fn kills(ctx: &EffectContext<'_>) -> i32 {
         .unwrap_or(0)
 }
 
-/// R7775006: a Unit its controller destroys.
 fn on_kill() -> TriggerDef {
     TriggerDef::new("cull-kill", &[GameEventType::Destroyed], |ctx, _event| {
         let count = kills(ctx) + 1;
@@ -83,7 +81,6 @@ mod tests {
     const BIG: &str = "stand-in (1) 9/9";
     const HEALTH: i32 = 20;
 
-    /// p1's Cull stands, p1's 9/9 is ready and p2 holds a 4/4; p1 has destroyed `already` Units.
     fn cull(radiant: bool, already: i32) -> Scenario {
         let mut s = scenario(json!({
             "seed": "cull",

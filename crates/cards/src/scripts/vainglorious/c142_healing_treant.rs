@@ -36,7 +36,6 @@ mod tests {
 
     const HURT: i32 = 20;
 
-    /// Each hero's Health and Armor once the Treant, played on `side`, dies, both heroes hurt to `HURT`.
     fn healed(radiant: bool, side: PlayerId) -> [(i32, i32); 2] {
         let mut s = treant_board(ID, radiant);
         for seat in [P1, P2] {

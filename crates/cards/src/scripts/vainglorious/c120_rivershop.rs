@@ -10,13 +10,9 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-120";
 
-/// The Item offers each roll guarantees.
 const ITEM_OFFERS: i32 = 1;
-/// "25% cheaper": an Item's price in percent of its quote.
 const ITEM_PRICE_PERCENT: i32 = 75;
-/// The Radiant face's Credits bonus, its declared `creditBonus` (R386).
 const CREDIT_BONUS_PERCENT: i32 = 40;
-/// The declared numbers' defaults (R386): the turn start's Credits and a kill's.
 const TURN_CREDITS: i32 = 10;
 const KILL_CREDITS: i32 = 7;
 
@@ -88,7 +84,6 @@ mod tests {
         })
     }
 
-    /// Each player's Credits after p1's Unit kills p2's in combat and two turn starts (p2's, then p1's).
     fn credits(radiant: bool) -> [i32; 2] {
         let mut s = shop(radiant);
         let big = s.unit_at(P1, 1).id;
@@ -99,7 +94,6 @@ mod tests {
         [P1, P2].map(|seat| market_credits_of(s.state(), seat))
     }
 
-    /// Whether each player's first rolled offer is an Item once Rivershop lands on an open Marketplace.
     fn item_first(radiant: bool) -> [bool; 2] {
         let _preview = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
@@ -141,13 +135,11 @@ mod tests {
 
     #[test]
     fn r7769001_base_each_player_gains_10_credits_at_their_turn_start_and_7_for_a_kill() {
-        // p1: 7 for the kill, 10 at its next turn start; p2: 10 at its turn start.
         assert_eq!(credits(false), [17, 10]);
     }
 
     #[test]
     fn r7769000_radiant_you_gain_40_percent_more_credits() {
-        // p1's 7 and 10 each raised by 40%, rounded down: 9 and 14.
         assert_eq!(credits(true), [23, 10]);
     }
 }

@@ -8,8 +8,6 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-141";
 
-/// R7775000: a Treant's face: its Death gives `reward` to its controller's opponent (base) or to its
-/// controller (Radiant), and the base face can be played on either side.
 pub(crate) fn treant(radiant: bool, reward: fn(&mut EffectContext<'_>, PlayerSpec) -> Vec<Effect>) -> Script {
     let to = if radiant { PlayerSpec::SelfSide } else { PlayerSpec::Enemy };
     Script {
@@ -41,7 +39,6 @@ pub(crate) mod tests {
     use super::ID;
     use crate::testing::*;
 
-    /// A Treant played into lane 1 of `side`'s unit row, then destroyed by p1's Hit Job; its instance id.
     pub(crate) fn played_and_killed(s: &mut Scenario, id: &str, side: PlayerId) -> String {
         s.play(id, json!({ "zone": 1, "player": side }));
         let treant = s.card(id).id.clone();
@@ -51,7 +48,6 @@ pub(crate) mod tests {
         treant
     }
 
-    /// p1 holds the Treant (`radiant`), a Hit Job and a filler, with mana to spare.
     pub(crate) fn treant_board(id: &str, radiant: bool) -> Scenario {
         scenario(json!({
             "seed": "treant",
@@ -60,7 +56,6 @@ pub(crate) mod tests {
         }))
     }
 
-    /// R7775000: the sides whose unit zones its plays are offered on.
     pub(crate) fn sides_of(s: &Scenario, id: &str) -> Vec<PlayerId> {
         let offered: Vec<PlayerId> = s
             .plays_of(id)

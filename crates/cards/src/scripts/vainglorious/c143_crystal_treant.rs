@@ -9,7 +9,6 @@ use super::c141_gold_treant::treant;
 pub const ID: &str = "vainglorious-143";
 const INFUSION: &str = "vainglorious-093";
 
-/// R7775000: an Infusion summoned for `to`.
 pub(crate) fn infusion(def_id: &'static str) -> impl Fn(PlayerSpec) -> Effect {
     move |to| {
         summon(SummonArgs {
@@ -37,7 +36,6 @@ mod tests {
     use crate::scripts::vainglorious::c141_gold_treant::tests::{played_and_killed, treant_board};
     use crate::testing::*;
 
-    /// Who holds a Crystal Infusion in their backrow once the Treant, played on `side`, dies.
     fn infused(radiant: bool, side: PlayerId) -> Vec<PlayerId> {
         let mut s = treant_board(ID, radiant);
         played_and_killed(&mut s, ID, side);

@@ -27,7 +27,6 @@ mod tests {
     use crate::scripts::vainglorious::c141_gold_treant::tests::{played_and_killed, treant_board};
     use crate::testing::*;
 
-    /// Who holds a Weapon Infusion in their backrow once the Treant, played on `side`, dies.
     fn infused(radiant: bool, side: PlayerId) -> Vec<PlayerId> {
         let mut s = treant_board(ID, radiant);
         played_and_killed(&mut s, ID, side);

@@ -9,7 +9,6 @@ use crate::query::treant_ids;
 
 pub const ID: &str = "vainglorious-146";
 
-/// R7775001: one summon of each Treant for `to`, Radiant if `radiant`, each arriving with `keywords`.
 pub(crate) fn each_treant(to: PlayerSpec, radiant: bool, keywords: &[Keyword]) -> Vec<Effect> {
     treant_ids()
         .into_iter()
@@ -44,7 +43,6 @@ pub(crate) mod tests {
     use crate::query::TREANTS;
     use crate::testing::*;
 
-    /// The Treants on `seat`'s unit row, lane by lane.
     pub(crate) fn treants_on(s: &Scenario, seat: PlayerId) -> Vec<CardInstance> {
         (1..=jackioh_engine::config::UNIT_ZONES)
             .filter_map(|lane| s.unit(seat, lane))

@@ -12,12 +12,9 @@ use crate::query::vainglorious_units;
 
 pub const ID: &str = "vainglorious-109";
 
-/// "Summon 3".
 const SUMMONS: usize = 3;
-/// "This costs (1) less", each time.
 const DISCOUNT: i32 = 1;
 
-/// R7775007: a gain of a resource other than mana, its holder's, lowers its cost.
 fn cheapens() -> TriggerDef {
     TriggerDef::new("gigacorp-cheapens", RESOURCE_GAINED_ON, |_ctx, _event| {
         vec![set_cost_mod(SetCostModArgs {
@@ -90,7 +87,6 @@ mod tests {
             }));
             let gigacorp = s.card(ID).id.clone();
             s.activate(ID, json!({}));
-            // GIGA (R3546000): it fills lanes 1 and 2, and a GIGA Unit drawn fills two of the three left.
             let mut summoned: Vec<CardInstance> = (1..=jackioh_engine::config::UNIT_ZONES)
                 .filter_map(|lane| s.unit(P1, lane))
                 .filter(|unit| unit.id != gigacorp)
