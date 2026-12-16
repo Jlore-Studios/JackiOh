@@ -84927,7 +84927,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7812": {
+        "at": "2026-12-16T15:06:54Z",
+        "why": "Confirmed the three saturating conversions exist exactly as described in crates/run/src/fight.rs:79 and crates/run/src/lib.rs:1189 and 1195, with the nearby unwrap_or(0) sites meaning something different, so one private helper is behavior-neutral."
+      }
+    },
     "auto_approved": [
       "2026-12-15T14:50:22Z",
       "2026-12-15T14:50:26Z",
