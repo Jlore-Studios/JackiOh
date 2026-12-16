@@ -1283,13 +1283,19 @@ writes TS's side next to it (it stays runnable until part 37). `crates/engine/te
 
 ```
 → {"op":"info"}
-← {"generation":7,"lane":"improve","shadowBan":["core-042", …]}
+← {"generation":7,"lane":"improve","shadowBan":["core-042", …],"skillMiss":true}
 → {"op":"decide","state":<redact(state, seat) JSON>,"seat":"p1","rngSeed":"…","rngCursor":0}
 ← {"action":<ActionBody JSON>,"rngCursor":3}
+→ {"op":"miss","state":<redact(state, seat) JSON>,"seat":"p1","rngSeed":"…","rngCursor":2}
+← {"action":<ActionBody JSON>,"rngCursor":4}
 → {"op":"quit"}
 ```
 
-The referee holds the true state and sends each agent only `redact(state, seat)` (R185). Both binaries
+The referee holds the true state and sends each agent only `redact(state, seat)` (R185). `miss`
+(R7673000) is the build's skill miss, asked when the referee's skill roll for the seat misses; `info`'s
+`skillMiss` says the build answers it, and an arena refuses a `bin:` build without it below full skill; a
+miss whose one-ply probes panicked adds `"stats":{"simPanics":n}` and `"firstSimPanic"`, which the referee
+counts on the seat (R7672000). Both binaries
 must share an engine version: an `ai/*` branch differs from `main` only under `crates/ai/` and
 `training/history/` (CI enforces it, part 30).
 
