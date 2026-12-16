@@ -52142,6 +52142,13 @@
     "7662": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T04:11:54Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No hard line holds: e2e pre-flight script plus one fixture field, not engine rules, AI, cross-crate design, a migration, or a 40-file change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
