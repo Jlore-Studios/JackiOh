@@ -49966,6 +49966,13 @@
     "7616": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T00:44:18Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Rule 3 (design across crates) does not hold: the change stays inside apps/admin (two method guards, one routing table, about 5 files). No engine, AI, migration or large-file-count rule applies."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
