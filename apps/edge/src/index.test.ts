@@ -1830,6 +1830,30 @@ describe("R4691000 the hourly sweep wakes a sleeping server only once one is due
     await (await pending).body?.cancel();
   });
 
+  it("#7765 a person arriving during the next-due keep stays up: kept, no stop", async () => {
+    const now = Date.now();
+    const container = { running: false };
+    const storage = keeping();
+    library.startAndWaitForPorts.mockImplementation(() => {
+      container.running = true;
+      return Promise.resolve();
+    });
+    library.fetch.mockResolvedValue(new Response("swept", { status: 200 }));
+    const server = serverWithCtx({ container, storage }, SETTINGS);
+    // The keep is a container round-trip: a person begins mid-keep, before it answers.
+    library.containerFetch.mockImplementation(() => {
+      (server as unknown as { activity: { begin: (cause: "api") => number } }).activity.begin("api");
+      return Promise.resolve(Response.json({ nextDueAt: now + HOUR_MS }));
+    });
+
+    expect(await server.sweepDaily()).toBe(200);
+    await settled();
+
+    expect(storage.entries.get(DAILY_NEXT_DUE_KEY)).toEqual({ at: now + HOUR_MS });
+    expect(library.stop).not.toHaveBeenCalled();
+    expect(container.running).toBe(true);
+  });
+
   it("#7765 a running server is swept as before: no stop and the kept time is left alone", async () => {
     const due = Date.now() + HOUR_MS;
     const storage = keeping(due);

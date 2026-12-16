@@ -288,10 +288,14 @@ export class Server extends Container<Env> {
       // An explicit stop bypasses the expiry that keeps the next due time, so keep it first; the sweep's
       // own status is the answer whatever the keep or the stop does.
       await this.rememberNextDue();
-      try {
-        await this.stop();
-      } catch (error) {
-        console.warn("server.daily_sweep_stop_failed", error);
+      // #7765: the keep is a container round-trip, so a person may have arrived during it; check again
+      // immediately before stopping, or a request in between would still be stopped.
+      if (this.ctx.container?.running === true && !this.activity.personSince(since)) {
+        try {
+          await this.stop();
+        } catch (error) {
+          console.warn("server.daily_sweep_stop_failed", error);
+        }
       }
     }
     return status;
