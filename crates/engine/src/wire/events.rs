@@ -1896,8 +1896,8 @@ mod tests {
         // Added since the 66: R1301, R800, R1127, R983, R961, R860, R864, R1102, R1109, R831003, R1183002,
         // R1839002, R1838001, R1840005, R1852000, R1852003, R1843000, R1843002, R1847001, R1850003, R1853003,
         // R1855000, R2652001, R2783000, R3536005, R3554005, R3857000, R3925000, R5045000, R5183000, R5865402,
-        // R5865403 and R5865990's events; the Resource tray's three went (R2250000).
-        assert_eq!(GAME_EVENT_TYPES.len(), 102);
+        // R5865403, R5865990 and R7769005's events; the Resource tray's three went (R2250000).
+        assert_eq!(GAME_EVENT_TYPES.len(), 103);
     }
 
     #[test]
@@ -2058,7 +2058,7 @@ mod tests {
         );
         assert_eq!(serde_json::from_str::<GameEvent>(&json).unwrap(), event);
         assert_eq!(event.event_type().as_str(), "hookResolving");
-        assert_eq!(GAME_EVENT_TYPES.last(), Some(&GameEventType::HookResolving));
+        assert!(GAME_EVENT_TYPES.contains(&GameEventType::HookResolving));
         let hidden = GameEvent::HookResolving {
             source_id: "c1".into(),
             def_id: "core-001".into(),
@@ -2273,5 +2273,24 @@ mod tests {
         assert_eq!(serde_json::from_str::<GameEvent>(&json).unwrap(), play);
         let read = serde_json::to_string(&play.as_rules_read()).unwrap();
         assert!(!read.contains("runs"), "{read}");
+    }
+
+    /// R7769005: `resourceGained` is on the wire, the newest type, as a player, a resource and an amount.
+    #[test]
+    fn r7769005_resource_gained_serializes_and_is_the_newest_type() {
+        let gained = GameEvent::ResourceGained {
+            player: PlayerId::P1,
+            resource: GainedResource::Credits,
+            amount: 7,
+        };
+        let json = serde_json::to_string(&gained).unwrap();
+        assert_eq!(
+            json,
+            r#"{"type":"resourceGained","player":"p1","resource":"credits","amount":7}"#
+        );
+        assert_eq!(serde_json::from_str::<GameEvent>(&json).unwrap(), gained);
+        assert_eq!(gained.event_type().as_str(), "resourceGained");
+        assert!(GAME_EVENT_TYPES.contains(&GameEventType::ResourceGained));
+        assert_eq!(GAME_EVENT_TYPES.last(), Some(&GameEventType::ResourceGained));
     }
 }
