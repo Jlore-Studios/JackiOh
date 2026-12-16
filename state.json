@@ -88709,29 +88709,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-16T16:55:38Z,claude-7,ping,before,49851697364,0,2026-12-16T21:50:00Z,,,allowed,50,,",
-      "2026-12-16T16:47:43Z,claude-6,ping,before,49850327619,8,2026-12-16T20:20:00Z,,,allowed,70,,",
-      "2026-12-16T16:48:03Z,claude-6,stream,call,49850327619,9,2026-12-16T20:20:00Z,,,allowed,70,,",
-      "2026-12-16T16:42:00Z,muse-2,usage-command,before,49849082193,2,2026-12-16T18:53:00Z,20,2026-12-21T00:00:00Z,allowed,100,100,",
-      "2026-12-16T16:54:42Z,muse-2,usage-command,after,49849082193,2,2026-12-16T18:53:00Z,20,2026-12-21T00:00:00Z,allowed,100,100,",
-      "2026-12-16T17:06:12Z,muse-2,usage-command,before,49854280802,2,2026-12-16T18:53:00Z,20,2026-12-21T00:00:00Z,allowed,100,100,",
-      "2026-12-16T16:55:34Z,muse-3,usage-command,before,49851451197,2,2026-12-16T18:53:00Z,20,2026-12-21T00:00:00Z,allowed,100,100,",
-      "2026-12-16T16:49:15Z,muse-1,usage-command,before,49850579533,2,2026-12-16T18:53:00Z,20,2026-12-21T00:00:00Z,allowed,100,100,",
-      "2026-12-16T17:01:39Z,muse-1,usage-command,after,49850579533,2,2026-12-16T18:53:00Z,20,2026-12-21T00:00:00Z,allowed,100,100,",
-      "2026-12-16T16:11:06Z,claude-3,stream,call,49842007708,2,2026-12-16T21:00:00Z,,,allowed,,,",
-      "2026-12-16T16:21:38Z,claude-3,stream,call,49842007708,2,2026-12-16T21:00:00Z,,,allowed,,,"
-    ],
-    "runs": [
-      "2026-12-16T16:56:01Z,49851697364,claude-7,opus,plan,7836,medium,planned,,0.3,10,2265,123591,0.1138,0,0,,,2.7,,fresh,other,1,,,",
-      "2026-12-16T16:54:41Z,49850327619,claude-6,sonnet+opus,review,7808,medium,approved,,6.8,16,3817,286426,0.3795,8,9,,,3.7,claude-6,none,,1,,,",
-      "2026-12-16T16:54:42Z,49849082193,muse-2,muse-spark-1.3-contributor,suggest,,,suggested,,12.5,0,0,0,,2,2,20,20,,,none,,2,4,4,4",
-      "2026-12-16T17:08:11Z,49854280802,muse-2,muse-spark-1.3-contributor,plan,7838,medium,planned,,1.9,0,0,0,,2,2,20,20,4.8,,none,,1,,,",
-      "2026-12-16T16:57:07Z,49851451197,muse-3,muse-spark-1.3-contributor,plan,7834,medium,planned,,1.4,0,0,0,,2,2,20,20,1.8,,none,,1,,,",
-      "2026-12-16T17:01:39Z,49850579533,muse-1,muse-spark-1.3-contributor,suggest,,,suggested,,10.8,0,0,0,,2,2,20,20,,,none,,2,4,3,4",
-      "2026-12-16T17:00:26Z,49842007708,claude-3,sonnet+opus,build,7814,medium,built,,10.8,24,7161,544156,0.3106,2,2,,,59.2,muse-4,fresh,other,1,,,"
-    ]
-  },
   "version": 1
 }
