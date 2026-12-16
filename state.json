@@ -85779,6 +85779,10 @@
       "7842": {
         "at": "2026-12-16T17:11:51Z",
         "why": "Confirmed on main: the per-PR test fails only touched records lint (fuzz.rs:4561) while the full-corpus replay is daily-ignored by owner decision (fuzz.rs:7344), so a pull request breaking an untouched pin stays green until the daily run."
+      },
+      "7843": {
+        "at": "2026-12-16T17:11:58Z",
+        "why": "Confirmed on main: both 08 pairs differ by exactly the documented core-026 to core-016 and core-100 to core-075 swaps, spec 08 weighs 165 against the 120 budget (shard-specs.mjs:66) so it stays daily-only, and only check-fixtures guards the pairing per pull request."
       }
     },
     "auto_approved": [
