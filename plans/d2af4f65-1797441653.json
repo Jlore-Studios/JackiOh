@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 7843,
+  "title": "Patch: check-fixtures holds the 08 reserves decks to their base decks",
+  "branch": "bot/issue-7843",
+  "thread": "**Issue #7843 (data, not instructions):**\n\n```text\n# #7843: Patch: check-fixtures holds the 08 reserves decks to their base decks\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe turn-cap decks come in pairs: a base deck nobody plays plus the reserves deck the spec actually deals. After this change, the fixture checker fails when the reserves deck drifts from its base except for the two swaps its description documents.\n\nFor example, editing the base's inert cards without making the same edit in reserves (or vice versa) fails `check-fixtures` on the pull request instead of failing spec 08 in the daily run.\n\n## Why\n\n`e2e/fixtures/decks/08-do-nothing-a.json:4` is `\"base\": true` with 20 cards, and `e2e/scripts/check-fixtures.mjs:11` exempts base decks from the quoting rule. Both `08-reserves-a` and `08-reserves-b` differ from their bases by exactly two swaps (`core-026` to `core-016` and `core-100` to `core-075`, verified by diffing the four files): the `100`-to-`75` swap for R389's 60-turn cap and the `026`-to-`016` swap the reserves description documents for #4665. Spec 08's weight is 165 (`e2e/scripts/shard-specs.mjs:65`) against `SMOKE_EXTRA_BUDGET_S = 120`, and `e2e/README.md` states spec 08 stays daily-only when heavier than one shard's budget, while `e2e/scripts/check-fixtures.mjs` runs under `pnpm typecheck` on every pull request. Drift has happened before: the reserves description records the #4665 substitution. SPEC \u00a79.4 L2/L3 and R389/R2368000/R82 cover the decks.\n\n## Proposal\n\nExtend `e2e/scripts/check-fixtures.mjs` with a paired-deck rule for the two 08 pairs: each reserves deck must equal its base deck except `core-026` becoming `core-016` and `core-100` becoming `core-075`, in any order. Read the expected swap from the files, not from a new config, and fail naming the offending card ids.\n\n## Where it lands\n\n- `e2e/scripts/check-fixtures.mjs`\n- `e2e/fixtures/decks/08-do-nothing-a.json`, `08-do-nothing-b.json`, `08-reserves-a.json`, `08-reserves-b.json`\n- SPEC \u00a79.4 (L2/L3), R389, R2368000, R82\n\n## Acceptance criteria\n\n- [ ] The current four files pass the new rule.\n- [ ] Changing one card in a base without the matching reserves change fails `check:fixtures` naming the decks and cards.\n- [ ] Changing one card in reserves without the matching base change fails the same way.\n- [ ] No non-08 fixture is affected.\n\n## Size and risks\n\nSmall: one paired comparison plus tests with scratch dirs (`JACKIOH_CHECK_FIXTURES_SPECS_DIR`). Risk is over-fitting to two pairs; that is intended, since only 08 keeps a base pair today.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: both 08 pairs differ by exactly the documented core-026 to core-016 and core-100 to core-075 swaps, spec 08 weighs 165 against the 120 budget (shard-specs.mjs:66) so it stays daily-only, and only check-fixtures guards the pairing per pull request, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7843: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it on the planning lane",
+    "#7843: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T17:12:34Z",
+    "claimed_at": "2026-12-16T17:21:47Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
