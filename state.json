@@ -54915,11 +54915,9 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7673
+          7724
         ],
-        "building": [
-          7673
-        ],
+        "building": [],
         "ends": "2026-12-16T11:09:01Z",
         "paths": [
           "crates/ai/src/config.rs"
