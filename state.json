@@ -49969,7 +49969,8 @@
     "7616": {
       "owner": "muse-3",
       "owner_since": "2026-12-16T00:38:59Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7617": {
       "owner": "muse-3",
@@ -76453,13 +76454,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T10:36:36Z",
-        "number": 6197,
-        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T09:15:27Z",
         "number": 6193,
         "title": "Patch: Cast on Discard shares the GIGA-aware room check",
@@ -77849,6 +77843,13 @@
         "at": "2026-12-16T00:39:16Z",
         "number": 7615,
         "title": "Patch: 1v1 and co-op room creates refuse each other's codes",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T00:39:24Z",
+        "number": 7616,
+        "title": "Patch: the admin Worker answers non-GET traffic and awake reads as 405",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
