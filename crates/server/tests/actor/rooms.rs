@@ -1197,6 +1197,21 @@ mod r1075000_a_host_cancels_and_finds_their_room {
         assert_eq!((status, unknown), (200, json!({ "cancelled": false })));
     }
 
+    #[tokio::test(start_paused = true)]
+    async fn r1075000_a_cancel_of_an_expired_unjoined_room_reads_as_missing() {
+        let (_turn, h) = locked(false).await;
+        let lapsed = host_room(&h).await;
+        tokio::time::advance(Duration::from_secs(ROOM_CODE_TTL_SECONDS as u64 + 1)).await;
+        let open = host_room(&h).await;
+
+        let (status, answer) = cancel(&h.app, &h.host, &lapsed).await;
+        assert_eq!((status, answer), (200, json!({ "cancelled": false })));
+        let (status, answer) = cancel(&h.app, &h.host, &open).await;
+        assert_eq!((status, answer), (200, json!({ "cancelled": true })));
+        let (status, unknown) = cancel(&h.app, &h.host, "ZZZ999").await;
+        assert_eq!((status, unknown), (200, json!({ "cancelled": false })));
+    }
+
     /// R5160000: a code spelled with a NUL names no route: the router's 404, and no room is read.
     #[tokio::test]
     async fn r5160000_a_cancel_of_a_code_holding_a_nul_is_a_404_that_reads_no_room() {

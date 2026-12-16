@@ -505,6 +505,24 @@ mod b34_expiry_and_delete {
         assert!(live(&t.app, &t.guest).await.is_null());
     }
 
+    #[tokio::test(start_paused = true)]
+    async fn b34_deleting_an_expired_unjoined_room_is_not_open() {
+        let t = three().await;
+        let lapsed = room(&t.app, &t.host).await;
+        advance(millis(DUOS_ROOM_TTL_MS) + 1).await;
+        let open = room(&t.app, &t.host).await;
+
+        let delete = |code: String| {
+            let t = &t;
+            async move {
+                api(&t.app, "DELETE", &format!("/api/duos/rooms/{code}"), &t.host.token, Value::Null).await.0
+            }
+        };
+        assert_eq!(delete(lapsed).await, 404);
+        assert_eq!(delete(open).await, 204);
+        assert_eq!(delete("ZZZ999".to_string()).await, 404);
+    }
+
     #[tokio::test]
     async fn b34_only_the_host_frees_a_room() {
         let t = three().await;
