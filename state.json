@@ -57424,10 +57424,13 @@
         ],
         "building": [],
         "ends": "2026-12-16T15:54:28Z",
+        "lifted": true,
+        "lifted_at": "2026-12-16T14:49:01Z",
         "paths": [
           "training/README.md"
         ],
-        "since": "2026-12-16T13:54:28Z"
+        "since": "2026-12-16T13:54:28Z",
+        "why": "#7802, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
