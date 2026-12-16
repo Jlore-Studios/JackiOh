@@ -54037,7 +54037,8 @@
     "7902": {
       "owner": "muse-3",
       "owner_since": "2026-12-16T23:26:24Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7903": {
       "owner": "muse-3",
@@ -80542,13 +80543,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-12T21:07:30Z",
-        "number": 3795,
-        "title": "Patch: SPEC \u00a78's Gachaholic and Tmack Trav rows say what the cards do, and a test holds each row's Radiant stats to its stats column",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-12T21:33:09Z",
         "number": 3794,
         "title": "Patch: a board row never grows a sixth zone: placing a card past the row is refused, and the fuzz monitor checks every row's size",
@@ -81938,6 +81932,13 @@
         "at": "2026-12-16T23:26:38Z",
         "number": 7901,
         "title": "Patch: the turn plate, the sunk End-turn label and the banner share one turn-words helper",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T23:26:47Z",
+        "number": 7902,
+        "title": "Patch: the prompt's two pick-count ranges share one range helper",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
