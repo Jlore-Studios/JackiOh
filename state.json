@@ -55202,6 +55202,7 @@
       },
       "interruptions": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "muse-1",
       "owner_since": "2026-12-16T09:10:47Z",
@@ -55212,15 +55213,19 @@
       "planned_by_id": "muse-1",
       "planned_model": "muse-spark-1.3-contributor",
       "planned_tier": "medium",
+      "pr": 7725,
       "provider": "muse-1",
+      "question": "",
       "queued_at": "2026-12-16T09:11:00Z",
       "requested_by": "jgoetzmann-bot",
+      "round_tier": "medium",
       "run_id": "49763235883",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-16T09:23:08Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "7722": {
       "action": "build",
