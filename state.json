@@ -58227,11 +58227,14 @@
         ],
         "building": [],
         "ends": "2026-12-16T17:33:21Z",
+        "lifted": true,
+        "lifted_at": "2026-12-16T16:06:00Z",
         "paths": [
           "e2e/scripts/shard-specs.mjs",
           "apps/web/src/net/e2e-smoke-selection.test.ts"
         ],
-        "since": "2026-12-16T15:33:21Z"
+        "since": "2026-12-16T15:33:21Z",
+        "why": "#7790, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
