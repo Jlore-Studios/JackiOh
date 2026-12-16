@@ -1,9 +1,9 @@
 {
- "at": "2026-12-16T04:37:38Z",
+ "at": "2026-12-16T19:42:04Z",
  "waiting": [
   {
    "assignees": [],
-   "days": 13,
+   "days": 14,
    "number": 5672,
    "title": "Cloudflare: this billing period's usage spend is on course for over $15",
    "url": "https://github.com/Jlore-Studios/JackiOh/issues/5672"
@@ -20,7 +20,7 @@
     "MaxGoetzmann",
     "jgoetzmann"
    ],
-   "days": 1,
+   "days": 2,
    "number": 7173,
    "title": "Production: commits on main are not live yet",
    "url": "https://github.com/Jlore-Studios/JackiOh/issues/7173"
