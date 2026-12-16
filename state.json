@@ -49123,7 +49123,7 @@
       "question": "",
       "queued_at": "2026-12-16T03:57:51Z",
       "round_tier": "strong",
-      "run_id": "49705725866",
+      "run_id": "pending:6b42c583-1797393461",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -49143,7 +49143,7 @@
         "run": "49705725866"
       },
       "source": "conflict",
-      "started_at": "2026-12-16T02:56:06Z",
+      "started_at": "2026-12-16T03:58:15Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -52048,9 +52048,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T03:56:09Z",
-    "url": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49713684672",
-    "what": "suggestions (rules) on muse-2"
+    "at": "2026-12-16T03:58:15Z",
+    "url": "",
+    "what": "revise #7594 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-16T03:42:46Z",
