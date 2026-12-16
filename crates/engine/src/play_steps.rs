@@ -1759,6 +1759,10 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
     }
     // R783010: a Crater Unit Locks its zone before its Cry.
     crate::crater::lock_on_arrival(sink, &card.id);
+    // R7770008: a tripwire across its row Locks the zone it was played into.
+    if placed && run.cast != Some(true) {
+        crate::effects::lanes::trip_on_play(sink, run.player, &card.id);
+    }
     if placed
         && let Some(times) = landing_buffs
         && times > 0
