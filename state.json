@@ -56119,7 +56119,8 @@
     "7733": {
       "owner": "muse-4",
       "owner_since": "2026-12-16T10:36:04Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -82605,13 +82606,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-17T19:01:28Z",
-        "number": 4107,
-        "title": "Patch: the dev dashboard's admin routes answer only through the dashboard's own Worker, behind Cloudflare Access, and no longer on the player site",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-16T22:19:53Z",
         "number": 4063,
         "title": "Patch: spoken battle lines show as text bubbles",
@@ -84002,6 +83996,13 @@
         "at": "2026-12-16T10:31:29Z",
         "number": 7730,
         "title": "Patch: check-fixtures refuses a deck a spec quotes that has no file",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T10:36:12Z",
+        "number": 7733,
+        "title": "Patch: card audit wave holds Felinors vs Humans and Stinkyscape++ rows, headers and tests to SPEC \u00a78",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
