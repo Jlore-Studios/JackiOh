@@ -15,20 +15,14 @@ use crate::{
     under_kept, under_kept_as, upgrade_number, weapon_board,
 };
 
-/// The Taunt wall every weapon family shoots through.
-pub(crate) const MENACE: &str = "core-019";
-pub(crate) const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-pub(crate) const FLOOD: &str = "core-017";
+pub(crate) use crate::testing::{COLLATERAL, FILLER, FLOOD, MENACE, NETHER, ROCK, VANILLA};
+
 /// A Common Resource, for the Miners' full-hand burn.
 pub(crate) const REKNITE: &str = "stinkyscape-t-reknite";
 /// First Strike, destroyed by one Flak round.
 pub(crate) const POINTMASTER: &str =
     "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
-pub(crate) const FILLER: &str = "core-005";
 pub(crate) const BODY: &str = "core-019";
-pub(crate) const ROCK: &str = "core-066";
-pub(crate) const NETHER: &str = "core-088";
-pub(crate) const COLLATERAL: &str = "core-034"; // Collateral Damage: exiles a permanent
 
 pub(crate) fn beam_at(target: &str) -> Value {
     json!({ "ability": "beam", "targets": pick::id(target) })
