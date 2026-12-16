@@ -54051,7 +54051,8 @@
     "7903": {
       "owner": "muse-3",
       "owner_since": "2026-12-16T23:26:29Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -80551,13 +80552,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-12T21:33:09Z",
-        "number": 3794,
-        "title": "Patch: a board row never grows a sixth zone: placing a card past the row is refused, and the fuzz monitor checks every row's size",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-12T13:57:24Z",
         "number": 3774,
         "title": "Patch: the fuzz's dungeon starts deal the run's own enemy rows: mana caps under 4, smaller opening hands and slow draws",
@@ -81947,6 +81941,13 @@
         "at": "2026-12-16T23:26:47Z",
         "number": 7902,
         "title": "Patch: the prompt's two pick-count ranges share one range helper",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T23:26:55Z",
+        "number": 7903,
+        "title": "Patch: the two cardsWord count helpers share one module",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
