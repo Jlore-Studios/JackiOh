@@ -86448,16 +86448,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7853": {
-        "at": "2026-12-16T18:25:13Z",
-        "why": "Confirmed on main: the Duos gate loop (crates/ai/src/duos.rs:1046,1107) has no catch_unwind while match_.rs:412,522 records thrown, so a decider panic aborts the run untriaged."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-15T17:45:57Z",
-      "2026-12-15T17:53:19Z",
-      "2026-12-15T18:23:45Z",
       "2026-12-15T18:54:24Z",
       "2026-12-15T18:54:24Z",
       "2026-12-15T18:55:35Z",
@@ -86557,7 +86549,8 @@
       "2026-12-16T16:59:24Z",
       "2026-12-16T17:12:18Z",
       "2026-12-16T17:12:18Z",
-      "2026-12-16T17:12:18Z"
+      "2026-12-16T17:12:18Z",
+      "2026-12-16T18:25:16Z"
     ],
     "decided": [
       {
