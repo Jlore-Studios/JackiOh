@@ -59433,7 +59433,8 @@
     "7845": {
       "owner": "muse-1",
       "owner_since": "2026-12-16T17:12:11Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -85924,13 +85925,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-21T04:24:04Z",
-        "number": 4370,
-        "title": "Patch: a Duos hotseat spec folds its log through the replay check",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-21T04:22:12Z",
         "number": 4365,
         "title": "Patch: on touch screens the first tap on an attack target shows the forecast, and only the second tap sends the attack",
@@ -87322,6 +87316,13 @@
         "at": "2026-12-16T17:12:30Z",
         "number": 7843,
         "title": "Patch: check-fixtures holds the 08 reserves decks to their base decks",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T17:12:40Z",
+        "number": 7845,
+        "title": "Patch: shard-specs holds WEIGHTS and COMPONENT_WEIGHTS provenances to the same refresh",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
