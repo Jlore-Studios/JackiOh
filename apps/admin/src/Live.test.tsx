@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { adminApi } from "./api.ts";
 import { AuthLossProvider } from "./authLoss.ts";
-import { ASLEEP_TEXT, LIVE_POLL_MS, Live, NOBODY_TEXT, nobodyElse } from "./Live.tsx";
+import { ASLEEP_TEXT, DUOS_SCOPE_TEXT, LIVE_POLL_MS, Live, NOBODY_TEXT, nobodyElse } from "./Live.tsx";
 import { GAME_POLL_MS } from "./Game.tsx";
 import { ASLEEP, AWAKE, BUSY, LIVE_GAME, QUIET, REPLAY_PAGE } from "./test/canned.ts";
 import { fakeFetch, type Route } from "./test/fakes.ts";
@@ -257,10 +257,19 @@ describe("Live", () => {
     expect(screen.getByTestId(testids.replayId)).toBeInTheDocument();
   });
 
-  it("R6024000 a co-op row has no Open button", async () => {
+  it("R6024000 a Duos row names the 1v1-only scope where Open would be", async () => {
     await open({ [`GET ${AWAKE_URL}`]: { body: AWAKE }, [`GET ${LIVE_URL}`]: { body: BUSY } });
     const rows = screen.getAllByTestId(testids.liveMatch);
     expect(rows.map((row) => within(row).queryByTestId(testids.liveOpen) !== null)).toEqual([true, false, true]);
+    const [, second] = rows;
+    if (second === undefined) throw new Error("a Duos row");
+    expect(second).toHaveTextContent("Duos");
+    expect(second).toHaveTextContent(DUOS_SCOPE_TEXT);
+  });
+
+  it("R6024000 the replay-id form names the 1v1-only scope", async () => {
+    await open({ [`GET ${AWAKE_URL}`]: { body: ASLEEP } });
+    expect(screen.getByLabelText(/1v1/u)).toHaveAttribute("data-testid", testids.replayId);
   });
 });
 
