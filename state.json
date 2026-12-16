@@ -78987,41 +78987,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-3"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-25T18:27:02Z",
-        "every": 5,
-        "findings": 0,
-        "head": "8f3c804b848c7bfe8e82e20e875929f641d578dd",
-        "issue": 4804,
-        "merged_at": "2026-11-25T18:03:34Z",
-        "n": 560,
-        "pr": 4940,
-        "queued_at": "2026-11-25T18:03:34Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/45673669796",
-        "sha": "324379057abaa7af130fd5546cb9ce2c3fae573e",
-        "started_at": "2026-11-25T18:17:42Z",
-        "status": "done",
-        "title": "Patch: the AI's redaction hides the tags of the opponent's face-down Trap in the play counts, and the hidden card an interrupted trap firing remembers",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-7",
           "tier": "strong"
         },
@@ -82497,7 +82462,10 @@
           "provider": "muse-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-16T10:35:22Z",
         "every": 5,
+        "findings": 2,
+        "follow_up": 7732,
         "head": "71705f652714c16694f7a616568f4608d866748e",
         "issue": 7720,
         "merged_at": "2026-12-16T10:26:40Z",
@@ -82510,12 +82478,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:300d5478-1797416881",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49775256077",
         "sha": "281b1745e20adbe5360936b5de87f6eaf3e6775a",
         "started_at": "2026-12-16T10:28:34Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: deck edits during a rate-limit wait ride the wait instead of firing a refused pass",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1060
