@@ -60565,9 +60565,11 @@
         "by": "`claude` (strong)",
         "sha": "1d148e2b3214f9ff1c040beef942c9ae5f7d192b"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T20:20:14Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T20:41:29Z",
         "family": "claude",
@@ -60577,6 +60579,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -40; grep -n \\\"tier\\\\|Tier\\\\|adjusted\\\\|decisiveness\\\" apps/web/src/routes/stats.tsx | sed -n 1,5p; sed -n 2390,2450p apps/web/src/routes/stats.tsx\"}\n- Bash: {\"command\": \"cd apps/web/src; sed -n 130,145p test/touchTitles.registry.ts; grep -n \\\"</TableScroll>\\\\|statsTestid\\\\b\\\" routes/stats.tsx | head -20; grep -rn \\\"export.*statsTestid\\\" . | head; grep -n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7840/apps/web/src; grep -n \\\"TableScroll\\\" routes/stats.tsx | head; grep -n \\\"decisivenessText\\\" routes/stats.tsx | head -3; sed -n 1,12p stats/testi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7840/apps/web/src; sed -n 2584,2600p routes/stats.tsx; sed -n 1,3p stats/testids.ts >/dev/null; grep -n \\\"cardsTable\\\\|cardsRow\\\" stats/testids.ts; s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7840/apps/web/src; sed -n 2350,2362p routes/stats.tsx; sed -n 84,92p stats/testids.ts; grep -n \\\"tiers\\\\b\\\" routes/stats.tsx | head -5\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7840/apps/web/src; python3 - <<'EOF'\\np='routes/stats.tsx'\\ns=open(p).read()\\ntier='t(\\\"S needs a nerf and F a buff: S is above the band and sure of \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7840/apps/web/src; sed -n 2296,2324p routes/stats.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7840/apps/web/src; python3 - <<'EOF'\\np='routes/stats.tsx'\\ns=open(p).read()\\ns=s.replace(''' {view === \\\"table\\\" && (\\n <ul className=\\\"stats-sample\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7840/apps/web/src; sed -n 860,884p routes/stats.test.tsx; sed -n 930,975p routes/stats.test.tsx\"}\n- bash: {\"command\": \"true\"}\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7840/apps/web/src/routes/stats.test.tsx\", \"old_string\": \" it(\\\"R654 grid view and toggle\\\", async () => {\", \"new_string\": \" it(\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7840; (pnpm --dir apps/web test src/routes/stats.test.tsx src/game/touchTitles.test.ts src/i18n/i18n.test.ts 2>&1 | tail -40)\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7840; sed -n 1215,1245p apps/web/src/routes/stats.test.tsx; cat spec/rulings/R4552003.md | head -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7840; python3 - <<'EOF'\\np='apps/web/src/routes/stats.test.tsx'\\ns=open(p).read()\\nold=''' await screen.findByTestId(statsTestid.cardsTable, undefine\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7840; printf '## State\\\\nBuilt: stats.tsx meaning fns + legend, testids, css, registry rows 137-139 printed, tests added; R4552003 swing test scoped \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the /stats table headers explain themselves on touch\"} --> The Cards table on `/stats` now prints the Tier, Adjusted and Decisiveness meanings in a short legend under the table. The headers' hover titles use the same sentences, so touch and desktop read\u2026"
       },
+      "interruptions": 0,
       "issue": 7840,
       "kind": "review",
       "live": "reviewing",
