@@ -80817,13 +80817,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-31T19:58:15Z",
-        "number": 2606,
-        "title": "Patch: a stolen card on your side says it is the opponent's",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
         "at": "2026-10-30T13:09:54Z",
         "number": 2483,
         "title": "Patch: the tab title says when a Conquest series is waiting for your deck pick",
@@ -82216,15 +82209,17 @@
         "title": "Patch: the blocked Offer draw names its turns left where a finger can read it",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T07:07:03Z",
+        "number": 7703,
+        "reason": "Its core claim is wrong: t(\"Retry\") still labels the lesson retry in TutorialResult.tsx:164, so it does not cover every case and must not drop the Retry dictionary entry",
+        "title": "Patch: the failed chat send offers Try again, not Retry",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-06T14:47:00Z",
-        "number": 3281,
-        "title": "Patch: practice games pay at most a day's cap of XP, so a forged practice log cannot farm set-track rewards",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-04T22:59:56Z",
         "number": 3066,
@@ -83418,6 +83413,14 @@
         "number": 7698,
         "reason": "A guard against nothing that happened: PLAYER_STATS_CACHE_TTL_SECONDS never drifted (config.rs:971) and it extends the R6005000 hold to one more list",
         "title": "Patch: the edge's players-cache tests are held to the server's minute",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-16T07:07:03Z",
+        "number": 7703,
+        "reason": "Its core claim is wrong: t(\"Retry\") still labels the lesson retry in TutorialResult.tsx:164, so it does not cover every case and must not drop the Retry dictionary entry",
+        "salvage": "Rename ChatPanel.tsx:422 to t(\"Try again\") with its test while keeping the Retry entry for TutorialResult.tsx:164, or rename both together.",
+        "title": "Patch: the failed chat send offers Try again, not Retry",
         "why": "rejected by the judge"
       }
     ],
