@@ -61565,6 +61565,8 @@
       "suggestion": true
     },
     "7894": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-16T20:36:32Z",
@@ -61578,8 +61580,11 @@
         "trail": "8; timeout 1100 cargo test -p jackioh-shared --features ts 2>&1 | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | grep -E \\\"FAILED|panicked|test result\\\" | head; gi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7858; cat apps/web/src/wire/generated/BotApiMe.ts apps/web/src/wire/generated/BotScope.ts; timeout 900 cargo test -p jackioh-server --test export_rou\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7858; grep -n \\\"username\\\" crates/shared/src/bot_api.rs; sed -i 's/ pub username: Option<String>,/ pub username: String,/' crates/shared/src/bot_api.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7858; timeout 1100 cargo test -p jackioh-shared --features ts export_bindings_botapime 2>&1 | grep \\\"test result\\\" | tail -1; cat apps/web/src/wire/g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7858; timeout 1100 cargo test -p jackioh-shared --features ts -- --list 2>&1 | grep -i \\\"botapime\\\\|bot_api\\\" | head; ls -la apps/web/src/wire/genera\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7858/crates/shared; grep -rn \\\"export_all\\\\|::export(\\\\|export_to_string\\\\|fn export\\\" tests/*.rs src/lib.rs | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7858; timeout 1100 cargo test -p jackioh-shared --features ts --lib -- --list 2>/dev/null | grep -i export | head -3; timeout 1100 cargo test -p jack\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7858; timeout 1100 cargo test -p jackioh-shared --features ts --lib bot_api 2>&1 | grep \\\"test result\\\"; tail -1 apps/web/src/wire/generated/BotApiMe\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7858; ls apps/web/src/wire/generated | grep -v \\\"\\\\.ts$\\\" | head; ls apps/web/src/wire/generated | grep -i index; grep -rln \\\"BotDeck\\\\b\\\" apps/web/s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7858; cargo fmt 2>&1 | tail -3; git status --short | grep -v \\\"^??\\\" \"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7858; timeout 1200 cargo jackioh spec check 2>&1 | tail -15\", \"timeout\": 1220000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7858; timeout 600 cargo jackioh comments check 2>&1 | tail -8\", \"timeout\": 620000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7858; echo \\\"- run2: spec check ok, comments ok, fmt ok; running clippy\\\" >> .bot-notes.md; timeout 1500 cargo clippy -p jackioh-server -p jackioh-sh\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7858; timeout 1500 cargo clippy -p jackioh-server -p jackioh-shared --all-targets -- -D warnings 2>&1 | tail -3\", \"timeout\": 1520000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7858; (timeout 3000 cargo test -p jackioh-server --features jackioh-engine/testkit > /tmp/servertest.log 2>&1; echo \\\"EXIT $?\\\" >> /tmp/servertest.lo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7858; git diff crates/server/src/api/http.rs | head -200\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7858; grep -rln \\\"patch_dev_only\\\\|idempotency_key_reused\\\" apps/ e2e/ crates/ --include=*.ts --include=*.tsx --include=*.rs | grep -v \\\"src/api/http\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7858; grep -n \\\"idempotency_key_reused\\\\|patch_dev_only\\\" apps/web/src/net/api.test.ts crates/server/tests/api/codes.rs | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7858; grep -n \\\"^## \\\" crates/shared/README.md\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7858; sed -n 792,801p crates/shared/README.md; python3 - <<'EOF'\\np='crates/shared/README.md'; s=open(p).read()\\nold=\\\"\\\\n## Tests\\\\n\\\"\\nnew=\\\"\\\"\\\"\\n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7858; python3 - <<'EOF'\\np='.bot-notes.md'; s=open(p).read()\\na=s.index(\\\"- LEFT:\\\"); b=s.index(\\\"\\\\n\\\\n\\\",a)\\ns=s[:a]+\\\"\\\"\\\"- ALSO DONE: cors R78580\u2026\n- Bash: {\"command\": \"sleep 100; tail -3 /tmp/servertest.log | cut -c1-200\"}\n- Bash: {\"command\": \"sleep 110; grep -c \\\"\\\\.\\\\.\\\\. ok\\\" /tmp/servertest.log; grep \\\"FAILED\\\\|panicked\\\" /tmp/servertest.log | head; tail -2 /tmp/servertest.log | cut -c1-200\"}\n- Bash: {\"command\": \"sleep 115; grep \\\"FAILED\\\\|panicked\\\\|test result\\\" /tmp/servertest.log | head; tail -1 /tmp/servertest.log | cut -c1-200\"}\n- Bash: {\"command\": \"sleep 118; grep \\\"FAILED\\\\|panicked\\\" /tmp/servertest.log | head; grep -c \\\"test result\\\" /tmp/servertest.log; tail -1 /tmp/servertest.log | cut -c1-150\"}\n- Bash: {\"command\": \"sleep 118; grep \\\"FAILED\\\\|panicked\\\" /tmp/servertest.log | grep -v \\\"panicked_server\\\\|engine_panics\\\" | head; grep -c \\\"test result\\\" /tmp/servertest.log; tail -1 /tmp/servertest.log |\u2026\n- Bash: {\"command\": \"grep \\\"test result\\\" /tmp/servertest.log\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7858; git status --short apps/ | grep -v BotApi; echo \\\"- run2: cargo test -p jackioh-server all green (2281+898+...)\\\" >> .bot-notes.md; timeout 150\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7858; timeout 2400 cargo clippy --workspace --all-targets -- -D warnings 2>&1 | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | grep -E \\\"^(error|warning)\\\" -A10 | hea\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7858; timeout 2400 cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tail -2; cargo fmt --check && echo fmt-ok; timeout 600 cargo jackioh \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7858; timeout 600 cargo jackioh classify --base origin/main --claims 2>&1 | tail -6\", \"timeout\": 620000}\n- Bash: {\"command\": \"/usr/lib/postgresql/18/bin/pg_ctl -D /tmp/pglocal/data stop >/dev/null 2>&1; cd /home/runner/work/_temp/work/item-7858; git status --short | wc -l; python3 - <<'EOF'\\np='.bot-notes.md'; \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch (part 1 of 8): bot tokens, scopes and the /api/bot/v1 facade's account and deck routes\"} --> ## Bot API, part 1: bot tokens, scopes, and the facade's account and deck routes This adds bot tokens and the first `/api/bot/v1` routes. Everything sits behind \u2026"
       },
       "issue": 7858,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T22:26:42Z",
         "from_run": "49898947156",
         "gates": [
           {
@@ -61703,7 +61708,11 @@
         "source": "build",
         "until": "2026-12-16T22:54:47Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-16T22:24:47Z",
+      "run_id": "pending:3e0a95d0-1797459941",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17054683551,
@@ -61721,6 +61730,9 @@
         "provider": "claude-6",
         "run": "49898947156"
       },
+      "started_at": "2026-12-16T22:26:42Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -61734,9 +61746,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T22:19:49Z",
+    "at": "2026-12-16T22:26:42Z",
     "url": "",
-    "what": "plan #7885 on claude-3"
+    "what": "review #7894 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-16T21:55:39Z",
