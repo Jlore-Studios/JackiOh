@@ -2489,6 +2489,63 @@ mod r1869002_i2_a_kill_credit {
         assert!(!found.iter().any(|message| message.starts_with("I4 entry mismatch")), "{found:?}");
     }
 
+    /// R7721500 (fuzz seed 19828): a forced kill frees Windfury's two; a second forced attack spends one.
+    fn frenzied_forced_kill_then_forced_attack(spent_after: Option<i32>) -> Vec<String> {
+        let mut g = scenario(json!({
+            "p1": { "field": [{ "def": VANILLA, "lane": 1 }] },
+            "p2": { "field": [{ "def": VANILLA, "lane": 1 }, { "def": VANILLA, "lane": 2 }] },
+        }));
+        let unit = g.unit_at(PlayerId::P1, 1);
+        let prey = g.unit_at(PlayerId::P2, 1);
+        let survivor = g.unit_at(PlayerId::P2, 2);
+        find_instance_mut(g.state_mut(), &unit.id).expect("the Vanilla").granted_keywords = vec![
+            json_as::<Keyword>(json!({ "kind": "Windfury" })),
+            json_as::<Keyword>(json!({ "kind": "Frenzy" })),
+        ];
+        let mut monitor = create_invariant_monitor(g.state());
+        monitor.before(g.state(), PlayerId::P1, &ActionBody::EndTurn);
+        let attack = |target: &str, forced: bool| {
+            event(
+                json!({ "type": "attackDeclared", "attackerId": unit.id, "targetId": target, "forced": forced }),
+            )
+        };
+        let killed = event(json!({
+            "type": "destroyed", "instanceId": prey.id, "defId": prey.def_id, "owner": "p2",
+            "controller": "p2", "attack": 1, "maxHealth": 1, "killerId": unit.id,
+        }));
+        let exertion = &mut find_instance_mut(g.state_mut(), &unit.id).expect("the Vanilla").exertion;
+        exertion.attacked = true;
+        exertion.attacks = spent_after;
+        let events = [attack(&prey.id, true), killed, attack(&survivor.id, true)];
+        assert_eq!(monitor.after(&events, g.state()), no_violations());
+        let mut found = monitor.after(&[attack("hero-p2", false)], g.state());
+        found.extend(monitor.after(&[attack("hero-p2", false)], g.state()));
+        found
+    }
+
+    #[test]
+    fn r7721500_a_forced_attack_after_a_frenzy_kill_in_the_same_action_keeps_the_kill_s_credit() {
+        // Refreshed: the third attack is the fresh exertion's second.
+        let found = frenzied_forced_kill_then_forced_attack(None);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].contains("I2 extra attack: ") && found[0].contains("attack number 4"),
+            "{}",
+            found[0]
+        );
+    }
+
+    #[test]
+    fn r7721500_a_kill_whose_exertion_shows_both_attacks_spent_still_loses_its_credit() {
+        let found = frenzied_forced_kill_then_forced_attack(Some(2));
+        assert!(!found.is_empty(), "{found:?}");
+        assert!(
+            found[0].contains("I2 extra attack: ") && found[0].contains("attack number 3"),
+            "{}",
+            found[0]
+        );
+    }
+
     #[test]
     fn r1869002_a_kill_that_left_its_attack_spent_readied_nothing_and_its_credit_is_taken_back() {
         let mut g = scenario(json!({

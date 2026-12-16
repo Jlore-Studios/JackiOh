@@ -5008,8 +5008,9 @@ impl InvariantMonitor {
         self.unsettled_credits.insert(id.to_string());
     }
 
-    /// R1869002: a credited attacker still on the field with each exertion half spent was readied by nothing:
-    /// its credit goes (only a reset proves `mayAttackAgain` ran, a forced attack's kill too, R7167000). Settled
+    /// R1869002: a credited attacker still on the field with each exertion half spent, past what the action's
+    /// later attacks spent (R7721500), was readied by nothing: its credit goes (only a reset proves
+    /// `mayAttackAgain` ran, a forced attack's kill too, R7167000). Settled
     /// once nothing is owed, as a paused `afterAttack` runs later (R113).
     fn settle_kill_credits(&mut self, state: &GameState) {
         if state.pending.is_some() || !state.work.is_empty() {
@@ -5024,9 +5025,16 @@ impl InvariantMonitor {
                 .last_switch
                 .get(&id)
                 .is_some_and(|mark| mark.turn == credit.turn && mark.stint == credit.stint);
+            // R7721500: the action's attacks after the kill spend the fresh exertion, so it shows no more spent.
+            let after_kill = self
+                .last_attack
+                .get(&id)
+                .filter(|mark| mark.turn == credit.turn && mark.stint == credit.stint)
+                .map_or(0, |mark| mark.count - credit.at.unwrap_or(0));
             let refreshed = find_instance(state, &id).is_some_and(|card| {
+                let spent = card.exertion.attacks.unwrap_or(i32::from(card.exertion.attacked));
                 card.zone.z() == ZoneName::Field
-                    && ((attack_was_spent && !card.exertion.attacked)
+                    && ((attack_was_spent && spent <= after_kill)
                         || (switch_was_spent && !card.exertion.switched))
             });
             if refreshed {
