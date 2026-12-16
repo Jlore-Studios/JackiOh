@@ -55555,12 +55555,13 @@
       "merge_owner": "muse-1",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-1",
+      "provider": "claude-7",
       "queued_at": "2026-12-16T09:45:32Z",
-      "run_id": "49767557499",
+      "run_id": "pending:300d5478-1797416881",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1060,
-      "started_at": "2026-12-16T09:46:43Z",
+      "started_at": "2026-12-16T10:28:34Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -56056,9 +56057,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T10:27:46Z",
+    "at": "2026-12-16T10:28:34Z",
     "url": "",
-    "what": "review #7729 on muse-2"
+    "what": "spot-check #7725 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-16T10:15:46Z",
@@ -82438,7 +82439,15 @@
         "n": 1060,
         "pr": 7725,
         "queued_at": "2026-12-16T10:26:40Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:300d5478-1797416881",
         "sha": "281b1745e20adbe5360936b5de87f6eaf3e6775a",
+        "started_at": "2026-12-16T10:28:34Z",
         "status": "queued",
         "title": "Patch: deck edits during a rate-limit wait ride the wait instead of firing a refused pass",
         "tries": 0
