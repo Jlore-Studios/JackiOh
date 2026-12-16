@@ -85793,17 +85793,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "client",
-        "count": 4,
-        "last_run": "2026-12-16T11:44:24Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "49788802931",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-16T11:47:14Z",
     "taken_asks": []
   },
