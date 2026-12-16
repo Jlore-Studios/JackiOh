@@ -52880,11 +52880,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-16T05:03:55Z",
+        "at": "2026-12-16T05:24:09Z",
         "difficulty": "hard",
-        "provider": "muse-3",
-        "tier": "medium",
-        "why": "Rule 2 (The AI: its decisions or its search (crates/ai/src/)) decides it: the change touches skill.rs, greedy baseline, and GREEDY_EVAL weights in crates/ai/src/."
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "Rule 2 (The AI): the recorded screen changes AI_SKILL_MISS_TEMPERATURE in crates/ai/src/ when it keeps, and the screen needs a new arena/agent protocol op the AI's measurement depends on"
       },
       "failures": 0,
       "forced": false,
