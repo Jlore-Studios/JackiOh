@@ -59414,7 +59414,8 @@
     "7843": {
       "owner": "muse-1",
       "owner_since": "2026-12-16T17:11:56Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7844": {
       "owner": "muse-1",
@@ -85915,13 +85916,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-21T04:25:04Z",
-        "number": 4377,
-        "title": "Patch: card controls announce the card's full rules text to screen readers",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-21T04:24:04Z",
         "number": 4370,
         "title": "Patch: a Duos hotseat spec folds its log through the replay check",
@@ -87313,6 +87307,13 @@
         "at": "2026-12-16T17:12:20Z",
         "number": 7842,
         "title": "Patch: the fuzz-corpus pull-request test lints every record, and replays only the ones the pull request touched",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T17:12:30Z",
+        "number": 7843,
+        "title": "Patch: check-fixtures holds the 08 reserves decks to their base decks",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
