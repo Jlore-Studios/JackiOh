@@ -50168,17 +50168,18 @@
       "merge_owner": "claude-7",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-4",
       "question": "",
       "queued_at": "2026-12-16T01:59:34Z",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "49698083498",
+      "run_id": "pending:4d665cf1-1797388970",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1030,
-      "started_at": "2026-12-16T02:03:13Z",
+      "started_at": "2026-12-16T02:43:16Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -51611,9 +51612,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T02:42:36Z",
+    "at": "2026-12-16T02:43:16Z",
     "url": "",
-    "what": "build #7641 on muse-3"
+    "what": "spot-check #7622 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-16T02:29:44Z",
@@ -78006,7 +78007,15 @@
         "n": 1030,
         "pr": 7622,
         "queued_at": "2026-12-16T02:40:31Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:4d665cf1-1797388970",
         "sha": "8291337c1dfc31cbe380d2fa5a16ce901d548771",
+        "started_at": "2026-12-16T02:43:16Z",
         "status": "queued",
         "title": "Patch: the AI's fallback candidate rankers count the panics they skip",
         "tries": 0
