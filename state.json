@@ -78222,7 +78222,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7653": {
+        "at": "2026-12-16T03:36:52Z",
+        "why": "Confirmed i18n.ts rebuilds a PluralRules (:135), NumberFormat (:333-334,:338) and DateTimeFormat (:350) per call with hot per-render callers (rank.ts, QueueBanner, toast/stack.ts:140), so a locale-keyed memo with a before/after micro-benchmark is sound."
+      }
+    },
     "auto_approved": [
       "2026-12-15T02:53:55Z",
       "2026-12-15T02:53:55Z",
