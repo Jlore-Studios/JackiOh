@@ -985,6 +985,14 @@ export const ANIMATIONS: { [K in GameEventType]: AnimationRow<K> } = {
     testid: "card-<instanceId>",
     target: (e, view) => locateInstance(view, e.instanceId),
   },
+  // R7769005: a resource other than mana was gained: a marker for a watcher, resolved at once as
+  // `hookResolving` is; the count's own event (Credits, Jade, a card to hand, the shop) animates.
+  resourceGained: {
+    animation: "jk-loss-pop",
+    durationMs: 0,
+    testid: "hero-<side>",
+    target: (e, view) => testid.hero(sideOf(view, e.player)),
+  },
 };
 
 /**

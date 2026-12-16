@@ -12,7 +12,8 @@ import "./market.css";
 /** ME-MARKET (Meditative #42 CN Flea Market, R1000–R1002): the night market's stall. The engine
  * offers the deals (CLAUDE.md rule 7): each lot the yuan covers (`cost` its price), on the Radiant
  * face a barter per hand card (`cost` its yuan, written negative), and Leave. A click sends one deal;
- * the market reopens with the engine's next prompt. Nothing here prices, filters or refuses. */
+ * the market reopens with the engine's next prompt. Nothing here prices, filters or refuses.
+ * R7769010 (VG #101 VG Item Shop): the same stall in gold when the prompt's `money` says so. */
 type MarketProps = {
   view: PlayerView;
   pending: Extract<PendingView, { forYou: true }>;
@@ -29,8 +30,15 @@ function isLot(option: PendingOption): boolean {
   return option.instanceId === undefined && option.key !== LEAVE;
 }
 
-function yuan(amount: number): string {
-  return `¥${formatNumber(amount)}`;
+/** R7769010: the prompt's money, yuan unless it names gold. */
+type Money = "yuan" | "gold";
+
+function moneyOf(pending: { money?: Money | undefined }): Money {
+  return pending.money ?? "yuan";
+}
+
+function priced(amount: number, money: Money): string {
+  return money === "gold" ? t("{amount} gold", { amount: formatNumber(amount) }) : `¥${formatNumber(amount)}`;
 }
 
 /**
@@ -38,7 +46,7 @@ function yuan(amount: number): string {
  * long-press sheet, so a lot can be read before it is bought: the click a long-press ends with is
  * swallowed (`useInspectTrigger`), and only a tap buys (#552).
  */
-function Lot(props: { option: PendingOption; onPick: () => void }) {
+function Lot(props: { option: PendingOption; money: Money; onPick: () => void }) {
   useLocale();
   const defId = props.option.defId ?? "";
   // R831002: every lot is also sold on its Radiant face, at its Radiant price.
@@ -56,20 +64,24 @@ function Lot(props: { option: PendingOption; onPick: () => void }) {
         type="button"
         className="market-deal"
         data-testid={testId}
-        aria-label={t("{name}, {price} yuan", { name: drawnInChinese(false) ? caption : props.option.label, price: formatNumber(price) })}
+        aria-label={
+          props.money === "gold"
+            ? t("{name}, {price} gold", { name: drawnInChinese(false) ? caption : props.option.label, price: formatNumber(price) })
+            : t("{name}, {price} yuan", { name: drawnInChinese(false) ? caption : props.option.label, price: formatNumber(price) })
+        }
         onClick={props.onPick}
         {...inspect.handlers}
       >
         <CardFace face={face} layout="full" eagerArt />
         <span className="market-caption">{caption}</span>
-        <span className="market-price">{yuan(price)}</span>
+        <span className="market-price">{priced(price, props.money)}</span>
       </button>
       {inspect.overlay}
     </li>
   );
 }
 
-function Barter(props: { option: PendingOption; onPick: () => void }) {
+function Barter(props: { option: PendingOption; money: Money; onPick: () => void }) {
   useLocale();
   const defId = props.option.defId ?? "";
   const info = useCardInfo(defId, props.option.radiant === true);
@@ -82,11 +94,15 @@ function Barter(props: { option: PendingOption; onPick: () => void }) {
         type="button"
         className="market-deal"
         data-testid={`prompt-option-${props.option.key}`}
-        aria-label={t("Barter {name} for {gain} yuan", { name, gain: formatNumber(gain) })}
+        aria-label={
+          props.money === "gold"
+            ? t("Barter {name} for {gain} gold", { name, gain: formatNumber(gain) })
+            : t("Barter {name} for {gain} yuan", { name, gain: formatNumber(gain) })
+        }
         onClick={props.onPick}
       >
         <span className="market-caption">{name}</span>
-        <span className="market-price">+{yuan(gain)}</span>
+        <span className="market-price">+{priced(gain, props.money)}</span>
       </button>
     </li>
   );
@@ -98,6 +114,8 @@ export default function MarketPrompt(props: MarketProps) {
   const lots = props.pending.options.filter(isLot);
   const barters = props.pending.options.filter((option) => option.instanceId !== undefined);
   const leave = props.pending.options.find((option) => option.key === LEAVE);
+  const money = moneyOf(props.pending);
+  const title = money === "gold" ? t("Item shop") : t("Night market");
 
   const pick = (key: string): void => {
     props.onAction(answerAction(props.pending, [key], props.view, props.legal));
@@ -130,7 +148,7 @@ export default function MarketPrompt(props: MarketProps) {
         data-animating={props.animating}
         role="dialog"
         aria-modal="true"
-        aria-label={t("Night market")}
+        aria-label={title}
         onKeyDown={onKeyDown}
       >
         <header className="market-header">
@@ -139,9 +157,9 @@ export default function MarketPrompt(props: MarketProps) {
               <span key={at} className="market-lantern" />
             ))}
           </div>
-          <h2 className="market-title">{t("Night market")}</h2>
-          <p className="market-purse" data-testid="market-purse" role="status">
-            {yuan(props.pending.budget ?? 0)}
+          <h2 className="market-title">{title}</h2>
+          <p className="market-purse" data-testid="market-purse" data-money={money} role="status">
+            {priced(props.pending.budget ?? 0, money)}
           </p>
         </header>
         {lots.length === 0 ? (
@@ -151,7 +169,7 @@ export default function MarketPrompt(props: MarketProps) {
         ) : (
           <ul className="market-stall" aria-label={t("The stall")}>
             {lots.map((option) => (
-              <Lot key={option.key} option={option} onPick={() => pick(option.key)} />
+              <Lot key={option.key} option={option} money={money} onPick={() => pick(option.key)} />
             ))}
           </ul>
         )}
@@ -160,7 +178,7 @@ export default function MarketPrompt(props: MarketProps) {
             <h3>{t("Barter from your hand")}</h3>
             <ul className="market-barter-list">
               {barters.map((option) => (
-                <Barter key={option.key} option={option} onPick={() => pick(option.key)} />
+                <Barter key={option.key} option={option} money={money} onPick={() => pick(option.key)} />
               ))}
             </ul>
           </section>

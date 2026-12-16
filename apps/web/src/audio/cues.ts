@@ -814,6 +814,8 @@ export const SOUND_CUES: { readonly [K in GameEventType]: CueRow<K> } = {
   unlucky: silent("a marker: the roll that missed already sounded"),
   // R5865990: a moved pile whooshes.
   unitMoved: { sfx: "whoosh", cues: () => [sfx("whoosh")] },
+  // R7769005: a marker; the count's own event already sounds.
+  resourceGained: silent("a marker: the count's own event sounds"),
 };
 
 /** A row's `cues` widened to any event, so the lookup can take a type this build does not know. */
