@@ -50177,15 +50177,11 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-6",
-        "rejections": [
-          "claude"
-        ],
+        "built_by": "claude-7",
+        "rejections": [],
         "reviews": [],
-        "sha": "3dbf5bfc4a7dfd20978becabfd5079c726f8c5b5",
-        "tiers": {
-          "claude": "strong"
-        }
+        "sha": "0bd69d5357f1c82382d647481919bf061d218097",
+        "tiers": {}
       },
       "waiting_comment": 7755334860
     },
