@@ -51615,6 +51615,8 @@
       "taken_asks": []
     },
     "7647": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T02:41:55Z",
@@ -51628,8 +51630,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the joining-match waits draw a skeleton panel like every other full-screen wait\"} -->\n- Both joining waits now draw the same skeleton panel as every other full-screen wait.\n- **What changed**\n- - [match.tsx](apps/web/src/routes/match.tsx) and [DuosRoute.tsx](apps/web/src/duos/DuosRoute.tsx): added `skeleton=\"panel\"` to the joining `<Loading>`. Children (`ConnectionLine` reconnect row) render untouched underneath, exactly as today.\n- - [match.test.tsx](apps/web/src/routes/match.test.tsx) and [DuosRoute.test.tsx](apps/web/src/duos/DuosRoute.test.tsx): new `R2108000 \u2026 draws a skeleton panel past the delay and keeps the reconnect row` tests mirroring the lobby test \u2014 panel `data-shown=\"false\"` with the words present before `SKELET\u2026\n- **How I tested it**\n- - `pnpm --dir apps/web test src/routes/match.test.tsx` \u2014 96/96 passed.\n- - `pnpm --dir apps/web test src/duos/DuosRoute.test.tsx` \u2014 48/48 passed.\n- - `cargo fmt --check` clean, `cargo jackioh spec check` ok (3528 rulings), `eslint` on all four files clean, `pnpm --dir apps/web typecheck` clean. No Rust code touched, so no crate tests applied.\n- **Decisions the issue left open**\n- - The gamedev skill loaded first per its mandatory trigger, but this is a two-prop polish change in an existing repo, not building a game, so I skipped its direction-wave and critic process as inapplicable and followed the issue's plan instead.\n- - Timer cleanup follows each file's own convention (`vi.useFakeTimers()` + `onTestFinished(() => { vi.useRealTimers(); })`), and the new tests cite the existing `R2108000` with no ruling or spec change, since the ruling already describes this behaviour and the layer is presentation-only.\n- - No other `Loading` uses changed: `practice.tsx`'s branded shuffle and the instant sentences in `main.tsx` stay as the issue scoped them.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7640 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7640/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7640,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T03:05:11Z",
         "from_run": "49703766730",
         "gates": [
           {
@@ -51753,7 +51758,14 @@
         "source": "build",
         "until": "2026-12-16T03:34:13Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-16T03:04:13Z",
+      "run_id": "pending:9c671686-1797390286",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-16T03:05:11Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -51767,9 +51779,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T03:01:48Z",
+    "at": "2026-12-16T03:05:11Z",
     "url": "",
-    "what": "build #7600 on claude-8"
+    "what": "review #7647 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-16T02:58:47Z",
