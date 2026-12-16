@@ -51490,6 +51490,17 @@
         "why": "the planner gave no rating line"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7633
+        ],
+        "building": [],
+        "ends": "2026-12-16T05:00:52Z",
+        "paths": [
+          "crates/tools/tests/acceptance.rs"
+        ],
+        "since": "2026-12-16T03:00:52Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T02:52:29Z",
