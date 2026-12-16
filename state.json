@@ -48590,6 +48590,7 @@
     "7585": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-15T22:20:43Z",
         "difficulty": "hard",
