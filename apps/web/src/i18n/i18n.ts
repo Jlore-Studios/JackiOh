@@ -133,9 +133,63 @@ function fill(text: string, params: Params): string {
   return text.replace(TOKEN, (token, name: string) => (Object.hasOwn(params, name) ? String(params[name]) : token));
 }
 
+/**
+ * One `Intl` object per locale (and options shape), kept for the life of the page (#7653): building one
+ * is the slow part of formatting, and a stats page prints thousands of values through a handful of shapes.
+ * The few shapes the client passes bound the key space, so nothing is evicted. A host that swaps the
+ * `Intl` constructor (a test's recording subclass) gets a fresh cache, as `mediaQuery.ts` does for `matchMedia`.
+ */
+class FormatterCache<T extends object> {
+  private readonly kept = new Map<string, T>();
+  private keptFrom: unknown = null;
+
+  private readonly host: () => unknown;
+
+  constructor(host: () => unknown) {
+    this.host = host;
+  }
+
+  /** The object kept under `key`, else the one `build` makes; a null `key` (an options value of no plain shape) builds fresh each time. */
+  get(key: string | null, build: () => T): T {
+    if (key === null) return build();
+    const host = this.host();
+    if (this.keptFrom !== host) {
+      this.kept.clear();
+      this.keptFrom = host;
+    }
+    const known = this.kept.get(key);
+    if (known !== undefined) return known;
+    const made = build();
+    this.kept.set(key, made);
+    return made;
+  }
+}
+
+const pluralRules = new FormatterCache<Intl.PluralRules>(() => Intl.PluralRules);
+const numberFormats = new FormatterCache<Intl.NumberFormat>(() => Intl.NumberFormat);
+const dayFormats = new FormatterCache<Intl.DateTimeFormat>(() => Intl.DateTimeFormat);
+
+/** The locale and options as one key, entries sorted so `{a, b}` and `{b, a}` share an object; null when a value is not a plain string, number, boolean or null. */
+function formatKey(locale: string | undefined, options: object | undefined): string | null {
+  const entries: [string, unknown][] = [];
+  for (const [name, value] of Object.entries(options ?? {})) {
+    if (value === undefined) continue;
+    if (value !== null && typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") return null;
+    entries.push([name, value]);
+  }
+  entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return JSON.stringify([locale ?? null, entries]);
+}
+
+function numberFormat(options: Intl.NumberFormatOptions | undefined): Intl.NumberFormat {
+  const tag = formatTag();
+  return numberFormats.get(formatKey(tag, options), () => new Intl.NumberFormat(tag, options));
+}
+
 export function words(entry: Entry, locale: Locale, params: Params | undefined): string {
   if (typeof entry === "string") return entry;
-  return entry[new Intl.PluralRules(locale).select(Number(params?.["count"]))] ?? entry.other;
+  const rules = pluralRules.get(locale, () => new Intl.PluralRules(locale));
+  return entry[rules.select(Number(params?.["count"]))] ?? entry.other;
 }
 
 /** When a `{name}` key matches a complete English sentence, each value is looked up in turn, as the engine nests its sentences; a value is shorter than its sentence, so the lookup ends. */
@@ -280,13 +334,62 @@ export function retryLocalePersist(): boolean {
   return !localeUnsaved;
 }
 
-async function apply(locale: Locale, remember: boolean): Promise<Locale> {
+/** R7681000: how long a language switch waits for its dictionary before it answers that the switch did not happen. */
+export const LOCALE_LOAD_TIMEOUT_MS = 8000;
+
+/** R7681000: the switch in flight and the last one that did not happen, as target languages; the sentences are worded when drawn. */
+export type LocaleSwitch = Readonly<{ switching: Locale | null; failed: Locale | null }>;
+
+const IDLE_SWITCH: LocaleSwitch = { switching: null, failed: null };
+
+let localeSwitch: LocaleSwitch = IDLE_SWITCH;
+
+function setSwitch(next: LocaleSwitch): void {
+  if (localeSwitch.switching === next.switching && localeSwitch.failed === next.failed) return;
+  localeSwitch = next;
+  notify();
+}
+
+/** R7681000: the language switch's busy and failed state, read synchronously. */
+export function getLocaleSwitch(): LocaleSwitch {
+  return localeSwitch;
+}
+
+export function useLocaleSwitch(): LocaleSwitch {
+  return useSyncExternalStore(subscribeLocale, getLocaleSwitch, getLocaleSwitch);
+}
+
+class LocaleLoadTimeout extends Error {}
+
+/** The dictionary of `locale`, or a rejection once `LOCALE_LOAD_TIMEOUT_MS` passes; a chunk landing after that is dropped. */
+function loadWithin(locale: Locale): Promise<Dictionary> {
+  return new Promise<Dictionary>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new LocaleLoadTimeout());
+    }, LOCALE_LOAD_TIMEOUT_MS);
+    LOCALES[locale]
+      .load()
+      .then(resolve, reject)
+      .finally(() => {
+        clearTimeout(timer);
+      });
+  });
+}
+
+/**
+ * Loads `locale` and makes it the language. A `deadline` (the language switch, R7681000) marks the switch busy
+ * and gives up at `LOCALE_LOAD_TIMEOUT_MS`; boot and reset wait as long as the load takes, as they have no
+ * language to keep.
+ */
+async function apply(locale: Locale, remember: boolean, deadline: boolean): Promise<Locale> {
   const mine = ++latest;
+  setSwitch(deadline ? { switching: locale, failed: null } : IDLE_SWITCH);
   let dictionary: Dictionary;
   try {
-    dictionary = await LOCALES[locale].load();
+    dictionary = await (deadline ? loadWithin(locale) : LOCALES[locale].load());
   } catch {
-    // The dictionary's chunk did not arrive (offline): the language stays as it was.
+    // The dictionary's chunk did not arrive (offline, or too late): the language stays as it was, and says so.
+    if (deadline && mine === latest) setSwitch({ switching: null, failed: locale });
     return state.locale;
   }
   // A later choice made while this one loaded has the last word.
@@ -301,12 +404,14 @@ async function apply(locale: Locale, remember: boolean): Promise<Locale> {
   } catch {
     // No document (a worker): nothing to set.
   }
+  localeSwitch = IDLE_SWITCH;
   notify();
   return locale;
 }
 
+/** Resolves to the language now in force: `locale` when the switch happened, else the one kept (R7681000). */
 export function setLocale(locale: Locale): Promise<Locale> {
-  return apply(locale, true);
+  return apply(locale, true, true);
 }
 
 /** Before the first render: the device's choice, else the best match of `navigator.languages`, else English; resolves once the dictionary is in. */
@@ -317,7 +422,7 @@ export function initLocale(): Promise<Locale> {
   } catch {
     // No navigator: English.
   }
-  return apply(readStored() ?? bestLocale(languages), false);
+  return apply(readStored() ?? bestLocale(languages), false, false);
 }
 
 /** Forgets this device's choice, back to what a first visit picks, and starts the count again (R1916000): the settings panel's reset. */
@@ -339,11 +444,13 @@ function formatTag(): string | undefined {
 }
 
 export function formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
-  return new Intl.NumberFormat(formatTag(), options).format(value);
+  return numberFormat(options).format(value);
 }
 
+const SECONDS_OPTIONS: Intl.NumberFormatOptions = { style: "unit", unit: "second", unitDisplay: "narrow", useGrouping: false };
+
 export function formatSeconds(seconds: number): string {
-  return new Intl.NumberFormat(formatTag(), { style: "unit", unit: "second", unitDisplay: "narrow", useGrouping: false }).format(seconds);
+  return numberFormat(SECONDS_OPTIONS).format(seconds);
 }
 
 /** A moment (epoch ms, or a Date) as the reader's date and time. */
@@ -355,7 +462,9 @@ export function formatDay(iso: string): string {
   const spec: LocaleSpec = LOCALES[state.locale];
   const at = new Date(`${iso}T00:00:00Z`);
   if (spec.day === undefined || Number.isNaN(at.getTime())) return iso;
-  return new Intl.DateTimeFormat(state.locale, { ...spec.day, timeZone: "UTC" }).format(at);
+  const options: Intl.DateTimeFormatOptions = { ...spec.day, timeZone: "UTC" };
+  const { locale } = state;
+  return dayFormats.get(formatKey(locale, options), () => new Intl.DateTimeFormat(locale, options)).format(at);
 }
 
 /** Test-only: how many entries the translation memo currently holds (#7641). */
@@ -365,6 +474,7 @@ export function seenTranslationCountForTests(): number {
 
 export function resetLocaleForTests(): void {
   latest++;
+  localeSwitch = IDLE_SWITCH;
   state = stateFor(DEFAULT_LOCALE, {});
   listeners.clear();
   localeUnsaved = false;

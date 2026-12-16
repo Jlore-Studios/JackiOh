@@ -26,11 +26,12 @@ pub fn query_whole(args: &CardQuery) -> Vec<&'static CardDef> {
 
 /// R6369000: `pool` over every set, as `query_whole`.
 pub fn pool_whole(own_id: &str, args: &CardQuery) -> Vec<&'static CardDef> {
-    query_whole(&jackioh_engine::catalog::excluding_def_id(
-        None,
-        args,
-        Some(own_id),
-    ))
+    pool_with(own_id, args, true)
+}
+
+fn pool_with(own_id: &str, args: &CardQuery, whole: bool) -> Vec<&'static CardDef> {
+    let args = jackioh_engine::catalog::excluding_def_id(None, args, Some(own_id));
+    if whole { query_whole(&args) } else { query(&args) }
 }
 
 /// `query` with `own_id` added to `excludeDefId`, not replacing what the caller passed (R387).
@@ -41,11 +42,7 @@ pub fn pool_whole(own_id: &str, args: &CardQuery) -> Vec<&'static CardDef> {
 /// pool("core-067", { type: TRAP_TYPES })     // #67 Zoomerbin Oomen -> Core #18, #41, #60, #71, #85, #96
 /// ```
 pub fn pool(own_id: &str, args: &CardQuery) -> Vec<&'static CardDef> {
-    query(&jackioh_engine::catalog::excluding_def_id(
-        None,
-        args,
-        Some(own_id),
-    ))
+    pool_with(own_id, args, false)
 }
 
 /// For a card that acts on every member of a pool, one of each (S #4.6, S #154).
@@ -150,6 +147,11 @@ pub fn miners() -> CardQuery {
         tags: Some(vec![Tag::Miner]),
         ..CardQuery::default()
     }
+}
+
+/// R5680001: [`miners`]' ids, in §5 index order.
+pub fn miner_ids() -> Vec<String> {
+    pool_ids(&miners())
 }
 
 /// R1881000: "Common or Rare".

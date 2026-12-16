@@ -60,7 +60,7 @@ mod tests {
     #[test]
     fn r3869002_r5677000_the_miner_pool_is_the_eleven_tagged_miners_in_catalog_order() {
         crate::register_all();
-        let pool = with_pool_shift(0, || crate::query::pool_ids(&crate::query::miners()));
+        let pool = with_pool_shift(0, crate::query::miner_ids);
         assert_eq!(pool, MINERS.map(str::to_string).to_vec());
     }
 

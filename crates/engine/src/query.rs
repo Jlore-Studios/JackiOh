@@ -1317,6 +1317,8 @@ fn forecast_attack(
         (Vec::new(), Vec::new(), None)
     } else {
         let attack = mine.attack + bonus.attack;
+        // R7619006: its Cleave and sweep hits are raised as its strike is (R5865945), as the lethal sum reads.
+        let attack = attack + crate::damage::strike_raise(state, attacker, attack);
         let (splash, besides) = splash_of(state, attacker, defender, attack, poisons);
         (splash, besides, overflow_of(state, attacker, target))
     };

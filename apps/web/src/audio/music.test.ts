@@ -2,9 +2,10 @@
 // the turn mix, resume, a stopped context, ducks. R1350, R1351: a card's intro, its duck, what cuts it.
 // R3332002: a card's sting, its intro's opening on the effects bus.
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  AUDIO_FETCH_TIMEOUT_MS,
   MUSIC_BAR_WAIT_MAX_S,
   MUSIC_DUCK_GAIN,
   MUSIC_FADE_S,
@@ -57,7 +58,7 @@ type Rig = { engine: AudioEngine; audio: FakeAudio; player: MusicPlayer; fetch: 
 
 const live: { engine: AudioEngine; player: MusicPlayer }[] = [];
 
-async function rig(options: { unlock?: boolean; saveData?: () => boolean; manifest?: MusicManifest } = {}): Promise<Rig> {
+async function rig(options: { unlock?: boolean; saveData?: () => boolean; manifest?: MusicManifest; defaultFetch?: boolean } = {}): Promise<Rig> {
   const factory = fakeContextFactory({ decodedSeconds: 30 });
   const page = { visibility: "visible" as DocumentVisibilityState };
   const engine = createAudioEngine({ createContext: factory.create, speech: null, visibility: () => page.visibility });
@@ -76,7 +77,15 @@ async function rig(options: { unlock?: boolean; saveData?: () => boolean; manife
       return () => listeners.delete(l);
     },
   };
-  const player = createMusicPlayer({ engine: () => engine, manifest: options.manifest ?? MANIFEST, fetchBytes: fetch.fetchBytes, focus: port, saveData: options.saveData });
+  const player = createMusicPlayer({
+    engine: () => engine,
+    manifest: options.manifest ?? MANIFEST,
+    // #7680: by default the player fetches through fetchAudioBytes (with its timeout); the injected
+    // fake bypasses it, so the stall test asks for the default.
+    ...(options.defaultFetch === true ? {} : { fetchBytes: fetch.fetchBytes }),
+    focus: port,
+    saveData: options.saveData,
+  });
   live.push({ engine, player });
   if (options.unlock !== false) {
     engine.unlock();
@@ -451,6 +460,30 @@ describe("R631 the turn mix, focus and audibility", () => {
     await settle();
     expect(started(r)).toEqual(["tavern-1"]);
     expect(r.fetch.urls()).toEqual([url("tavern-1"), url("tavern-1")]);
+  });
+
+  it("#7680 a stalled track fetch aborts at the timeout and is fetched again on the next want", async () => {
+    const r = await rig({ defaultFetch: true });
+    const fetch = vi.fn((_input: string | URL) => new Promise<Response>(() => {}));
+    vi.stubGlobal("fetch", fetch);
+    try {
+      vi.useFakeTimers();
+      r.player.request({ track: "tavern-1" });
+      await settle();
+      expect(fetch).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(AUDIO_FETCH_TIMEOUT_MS);
+      await settle();
+      expect(started(r)).toEqual([]);
+      expect(fetch).toHaveBeenCalledTimes(1);
+
+      // A failed track waits for the next request that names it anew: the turn boundary retries it.
+      r.player.request({ track: "tavern-1", opponentTurn: true });
+      await settle();
+      expect(fetch).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
   });
 
   it("R631 a sting that cannot be fetched is skipped, and the track it leads into still plays", async () => {

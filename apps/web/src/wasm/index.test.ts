@@ -12,6 +12,7 @@ import { DECK_SIZE } from "../wire/engineConfig.ts";
 import type { GameState } from "../wire/generated/GameState.ts";
 import {
   BOOT_MODULE_FETCH_PRIORITY,
+  ENGINE_DOWNLOAD_TIMEOUT_MS,
   buildAiDeck,
   catalogVersion,
   createGame,
@@ -221,7 +222,7 @@ describe("loading", () => {
     expect(BOOT_MODULE_FETCH_PRIORITY).toBe("low");
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(String(fetch.mock.calls[0]?.[0])).toContain("/jackioh_wasm_bg.wasm.br");
-    expect(fetch.mock.calls[0]?.[1]).toEqual({ priority: BOOT_MODULE_FETCH_PRIORITY });
+    expect(fetch.mock.calls[0]?.[1]).toEqual({ priority: BOOT_MODULE_FETCH_PRIORITY, signal: expect.any(AbortSignal) });
     expect(init).toHaveBeenCalledTimes(1);
     expect(wasm.wasmLoaded()).toBe(true);
   });
@@ -241,7 +242,10 @@ describe("loading", () => {
     status = 200;
     await wasm.loadWasm();
     expect(wasm.wasmLoaded()).toBe(true);
-    expect(fetch.mock.calls.map((call) => call[1])).toEqual([{ priority: BOOT_MODULE_FETCH_PRIORITY }, { priority: "auto" }]);
+    expect(fetch.mock.calls.map((call) => call[1])).toEqual([
+      { priority: BOOT_MODULE_FETCH_PRIORITY, signal: expect.any(AbortSignal) },
+      { priority: "auto", signal: expect.any(AbortSignal) },
+    ]);
   });
 
   it("#4714 main.tsx starts the boot's download through startWasmLoad, never a bare loadWasm()", () => {
@@ -297,6 +301,50 @@ describe("loading", () => {
     const wasm = await fresh({ default: initFrom() });
     const error = await failure(wasm.loadWasm());
     expect(error.message).toBe(`failed to fetch the engine: 404 Not Found fetching '${String(fetch.mock.calls[0]?.[0])}'`);
+  });
+
+  it("#7680 a download that never answers rejects at the timeout, aborts its signal, and fetches again on retry", async () => {
+    vi.useFakeTimers();
+    try {
+      const signals: AbortSignal[] = [];
+      const fetch = vi.fn((_input: URL, init?: RequestInit) => {
+        if (init?.signal != null) signals.push(init.signal);
+        return new Promise<Response>(() => {});
+      });
+      vi.stubGlobal("fetch", fetch);
+      const wasm = await fresh({ default: initFrom() });
+
+      const first = failure(wasm.loadWasm());
+      await vi.advanceTimersByTimeAsync(ENGINE_DOWNLOAD_TIMEOUT_MS);
+      const error = await first;
+      expect(error.message).toContain("timed out");
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(signals).toHaveLength(1);
+      expect(signals[0]?.aborted).toBe(true);
+      expect(wasm.wasmLoaded()).toBe(false);
+
+      const second = failure(wasm.loadWasm());
+      await vi.advanceTimersByTimeAsync(ENGINE_DOWNLOAD_TIMEOUT_MS);
+      await second;
+      expect(fetch).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("#7680 a fast download compiles exactly as before, with one fetch and no timer left", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetch = stubFetch(() => new Response(new Uint8Array([0, 97, 115, 109]), { headers: { "Content-Type": "application/wasm" } }));
+      const wasm = await fresh({ default: initFrom() });
+
+      await wasm.loadWasm();
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(wasm.wasmLoaded()).toBe(true);
+      expect(vi.getTimerCount(), "the timeout is cleared").toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("refuses an answer with no body, whatever its type", async () => {

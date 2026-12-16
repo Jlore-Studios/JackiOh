@@ -27,8 +27,10 @@
 # run, so a failure here replays with `cargo jackioh fuzz [--handicap|--duos] --from <seed> --seeds 1`.
 # A seed that fails on both builds with the same signature counts as main's; one that fails
 # on both with a different signature fails the job, since the change broke the seed in a new way.
-# When either side's report carries no readable signature, the seed counts as main's as before;
-# the daily run still plays it.
+# When the base's report is missing, unparseable, or holds no entry for the failed seed, the
+# judge fails the job instead: an unreadable base is a crash it cannot compare, not proof the
+# seed is main's. A base entry that exists but carries no readable signature still counts as
+# main's, as the pinned stand-in cases require; the daily run still plays it.
 # bot/tests/test_fuzz_slice.py tests this script against a stand-in for jackioh.
 set -euo pipefail
 
@@ -54,6 +56,18 @@ wave_args() {
 play() {
   : "${SEEDS:?SEEDS, the seeds of the plain and handicapped waves (ci.yml)}"
   : "${DUOS_SEEDS:?DUOS_SEEDS, the seeds of the Duos wave (ci.yml)}"
+  case $SEEDS in
+    ''|*[!0-9]*|0*)
+      echo "::error::fuzz-slice: SEEDS must be a positive integer, got '$SEEDS'" >&2
+      exit 2
+      ;;
+  esac
+  case $DUOS_SEEDS in
+    ''|*[!0-9]*|0*)
+      echo "::error::fuzz-slice: DUOS_SEEDS must be a positive integer, got '$DUOS_SEEDS'" >&2
+      exit 2
+      ;;
+  esac
   local k=$1 total=$2 wave n from to count status seeds seed
   if ! [ "$k" -ge 1 ] 2>/dev/null || ! [ "$k" -le "$total" ] 2>/dev/null; then
     echo "::error::fuzz-slice: shard $k of $total: k runs from 1 to its total" >&2
@@ -98,7 +112,7 @@ play() {
 }
 
 judge() {
-  local base=$1 wave seed new=0 old=0 head_sig base_sig
+  local base=$1 wave seed new=0 old=0 head_sig base_sig base_has
   if ! [ -x "$base" ]; then
     echo "::error::fuzz-slice: no base build at $base to tell this change's failures from main's" >&2
     exit 1
@@ -115,7 +129,11 @@ judge() {
     else
       head_sig=$(jq -r --argjson seed "$seed" '.failures[] | select(.seed == $seed) | .signature // empty' "$OUT/$wave.json" 2>/dev/null || true)
       base_sig=$(jq -r --argjson seed "$seed" '.failures[] | select(.seed == $seed) | .signature // empty' "$OUT/base-$wave-$seed.json" 2>/dev/null || true)
-      if [ -n "$head_sig" ] && [ -n "$base_sig" ] && [ "$head_sig" != "$base_sig" ]; then
+      base_has=$(jq -r --argjson seed "$seed" '.failures[] | select(.seed == $seed) | "yes"' "$OUT/base-$wave-$seed.json" 2>/dev/null || true)
+      if [ -z "$base_has" ]; then
+        new=$((new + 1))
+        echo "::error::the $wave wave's seed $seed fails on this build and the base produced no readable report for it, so it cannot be counted as main's. Replay it: cargo jackioh fuzz ${args[*]:+${args[*]} }--from $seed --seeds 1"
+      elif [ -n "$head_sig" ] && [ -n "$base_sig" ] && [ "$head_sig" != "$base_sig" ]; then
         new=$((new + 1))
         echo "::error::the $wave wave's seed $seed fails on this build and on its base with a different signature (this build: $head_sig, base: $base_sig). Replay it: cargo jackioh fuzz ${args[*]:+${args[*]} }--from $seed --seeds 1"
       else

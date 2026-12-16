@@ -97,7 +97,7 @@ const UNTOKENED_MOTION: Record<string, number> = {
   "routes/stats.css": 4,
   "settings/settings.css": 12,
   "skeleton/skeleton.css": 2,
-  "tutorial/tutorial.css": 20,
+  "tutorial/tutorial.css": 16,
 };
 
 function layers(value: string): string[] {

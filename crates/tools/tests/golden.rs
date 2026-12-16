@@ -1,7 +1,7 @@
 //! `golden record` then `golden check` on the built `jackioh` (#1641, #2578): five recorded games replay
 //! clean, and a state hash doctored in the first is named by seed, step, hash and action, with exit 1;
 //! `--force` puts the cards named in both decks of every game recorded (#559); `golden check` with no file
-//! folds the hotseat, co-op, handicapped and run-start fixtures alone; `--start` and `--format` record a dungeon
+//! folds the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards and classic fixtures alone; `--start` and `--format` record a dungeon
 //! fight, dealt seats, last boards, Glitch boards or a format game that replays clean and names a doctored hash
 //! (#7332); and `golden bless`, retired, fails pointing to `golden record`.
 
@@ -243,7 +243,7 @@ fn golden_check_names_a_record_outside_the_golden_seed_range_and_exits_1() {
 }
 
 #[test]
-fn golden_check_with_no_file_folds_the_hotseat_duos_handicap_and_run_start_fixtures_alone_and_exits_0() {
+fn golden_check_with_no_file_folds_the_eight_pinned_fixtures_alone_and_exits_0() {
     let output = jackioh(&["golden", "check"]);
     let out = stdout(&output);
     assert!(output.status.success(), "{out}{}", stderr(&output));
@@ -263,6 +263,12 @@ fn golden_check_with_no_file_folds_the_hotseat_duos_handicap_and_run_start_fixtu
         out.contains(&format!("run-start fixture: folds to {RUN_START_HASH}")),
         "{out}"
     );
+    for fixture in &START_FIXTURES {
+        assert!(
+            out.contains(&format!("{} fixture: folds to {}", fixture.label, fixture.hash)),
+            "{out}"
+        );
+    }
     assert!(!out.contains("games replayed"), "{out}");
 }
 
@@ -307,6 +313,102 @@ fn golden_record_run_start_core_regenerates_the_run_start_fixture_byte_for_byte(
         "regenerate with: cargo jackioh golden record --seeds {range} --start run --core --out crates/tools/tests/fixtures/runstart-golden.json"
     );
     let _ = fs::remove_dir_all(&dir);
+}
+
+/// A pinned start or format record: golden.rs's `START_FIXTURE_SEED` and the `*_HASH` of each, which a test
+/// outside the bin cannot read, the file, and the flags of the `golden record` that regenerates it (#7646).
+struct StartFixture {
+    label: &'static str,
+    file: &'static str,
+    hash: &'static str,
+    flags: &'static [&'static str],
+}
+
+/// The seed every start fixture records (golden.rs's `START_FIXTURE_SEED`).
+const START_FIXTURE_SEED: &str = "1";
+
+const START_FIXTURES: [StartFixture; 4] = [
+    StartFixture {
+        label: "dealt",
+        file: "dealt-golden.json",
+        hash: "a6ed2258",
+        flags: &["--start", "dealt", "--core"],
+    },
+    StartFixture {
+        label: "last-boards",
+        file: "lastboards-golden.json",
+        hash: "63a497f0",
+        flags: &["--start", "last-boards", "--core"],
+    },
+    StartFixture {
+        label: "glitch-boards",
+        file: "glitchboards-golden.json",
+        hash: "f06a77f3",
+        flags: &["--start", "glitch-boards", "--core"],
+    },
+    StartFixture {
+        label: "classic",
+        file: "classic-golden.json",
+        hash: "bbc33b0e",
+        flags: &["--format", "classic", "--core"],
+    },
+];
+
+fn start_fixture_path(fixture: &StartFixture) -> String {
+    format!("{}/tests/fixtures/{}", env!("CARGO_MANIFEST_DIR"), fixture.file)
+}
+
+#[test]
+fn golden_check_file_replays_each_start_fixture_identically() {
+    for fixture in &START_FIXTURES {
+        let output = jackioh(&["golden", "check", "--file", &start_fixture_path(fixture)]);
+        let out = stdout(&output);
+        assert!(
+            output.status.success(),
+            "{}: {out}{}",
+            fixture.label,
+            stderr(&output)
+        );
+        assert!(
+            out.contains("1 of 1 games replayed identically"),
+            "{}: {out}",
+            fixture.label
+        );
+        assert!(
+            out.contains(&format!("{} fixture: folds to {}", fixture.label, fixture.hash)),
+            "{}: {out}",
+            fixture.label
+        );
+    }
+}
+
+#[test]
+fn golden_record_each_start_core_regenerates_its_fixture_byte_for_byte() {
+    for fixture in &START_FIXTURES {
+        let dir = scratch(&format!("start-fixture-{}", fixture.label));
+        let file = dir.join(fixture.file);
+        let range = format!("{START_FIXTURE_SEED}..{START_FIXTURE_SEED}");
+        let mut args = vec!["golden", "record", "--seeds", &range];
+        args.extend(fixture.flags);
+        args.extend(["--out", file.to_str().unwrap()]);
+        let output = jackioh(&args);
+        assert!(
+            output.status.success(),
+            "{}: {}{}",
+            fixture.label,
+            stdout(&output),
+            stderr(&output)
+        );
+        let recorded = fs::read_to_string(&file).unwrap();
+        assert_eq!(
+            recorded,
+            fs::read_to_string(start_fixture_path(fixture)).unwrap(),
+            "regenerate with: cargo jackioh golden record --seeds {range} {} --out crates/tools/tests/fixtures/{}",
+            fixture.flags.join(" "),
+            fixture.file
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
 }
 
 /// The `args` keys a start or a format adds to a record, which a plain game's line holds none of.

@@ -547,8 +547,8 @@ pub struct Args {
     /// same day draws the same pairs.
     #[arg(long)]
     pub day: Option<u64>,
-    /// How many pairs the sample holds: `daily_pair_count`, a 28th of the pairs, by default. A number
-    /// past the pairs there are plays every one.
+    /// How many pairs the sample holds, at least 1: `daily_pair_count`, a 28th of the pairs, by default.
+    /// A number past the pairs there are plays every one. A zero is refused, with `--pair` too.
     #[arg(long)]
     pub pairs: Option<usize>,
 }
@@ -556,6 +556,9 @@ pub struct Args {
 /// Plays the day's sample, or with `--pair` one pair; prints how many it played, the known-open
 /// pairs and, when a pair failed, its report, and fails (exit 1).
 pub fn run(args: Args) -> anyhow::Result<()> {
+    if let Some(pairs) = args.pairs.filter(|&n| n < 1) {
+        bail!("fused-pairs: --pairs must be at least 1, not {pairs}");
+    }
     register_all();
     let sample = match &args.pair {
         Some(pair) => {
@@ -1022,6 +1025,22 @@ mod tests {
             "the daily sample is {today} of {}",
             all_pairs().len()
         );
+    }
+
+    #[test]
+    fn a_zero_pair_count_is_refused() {
+        for pair in [None, Some("traininggrounds-030+stinkyscape-112".to_string())] {
+            let zero = Args {
+                pair,
+                day: None,
+                pairs: Some(0),
+            };
+            let err = run(zero).expect_err("a --pairs 0 was taken").to_string();
+            assert!(
+                err.contains("--pairs"),
+                "the refusal does not name the flag: {err}"
+            );
+        }
     }
 
     #[test]

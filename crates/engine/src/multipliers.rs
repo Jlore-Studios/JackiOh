@@ -1,7 +1,8 @@
 //! Trigger multipliers (docs/meditative-set.md M5, ME-TRIG; R820–R823, R3536003): extra runs of a player's
 //! hooks of one kind, read off cards acting on their field: `TurnHooks` (Meditative #9, R821), `CryAndDeath`
-//! (Meditative #10, R822, R823), `Evolutions` (Stinkyscape+ #3, R3536003). The highest holds, never stacking
-//! (R820), as Drakkari Enchanter and Brann Bronzebeard.
+//! (Meditative #10, R822, R823), `Evolutions` (replays before issue #7619, R3536003), and the hand buffs of
+//! Stinkyscape+ #3 (R7619002). The highest holds, never stacking (R820), as Drakkari Enchanter and Brann
+//! Bronzebeard.
 
 use crate::config::TRIGGER_EXTRA_NONE;
 use crate::script::{HookArgs, Script, TriggerExtraHook};
@@ -21,6 +22,8 @@ pub enum Multiplied {
     Reborns,
     /// Evolve texts (R3536003).
     Evolutions,
+    /// Stat gains on a card in a hand (R7619002).
+    HandBuffs,
 }
 
 impl Multiplied {
@@ -31,6 +34,7 @@ impl Multiplied {
             Multiplied::Deaths => script.death_extra.as_ref(),
             Multiplied::Reborns => script.reborn_extra.as_ref(),
             Multiplied::Evolutions => script.evolve_extra.as_ref(),
+            Multiplied::HandBuffs => script.hand_buff_extra.as_ref(),
         }
     }
 }

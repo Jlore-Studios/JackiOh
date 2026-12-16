@@ -126,8 +126,7 @@ function placeOfAnchor(ids: readonly string[]): Placed | null {
 }
 
 function writeBox(node: HTMLElement, box: Box): void {
-  node.style.left = `${box.left}px`;
-  node.style.top = `${box.top}px`;
+  node.style.translate = `${box.left}px ${box.top}px`;
   node.style.width = `${box.width}px`;
   node.style.height = `${box.height}px`;
 }

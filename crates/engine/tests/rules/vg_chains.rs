@@ -21,6 +21,7 @@ const FREEZER: &str = "vg-chains-freezer";
 const CRYSTAL: &str = "vg-chains-crystal";
 const AMPLIFIER: &str = "vg-chains-amplifier";
 const CHARGED: &str = "vg-chains-charged";
+const CHARGED_CLEAVER: &str = "vg-chains-charged-cleaver";
 
 const WALL_HEALTH: i32 = 20;
 const ARMOR: i32 = 2;
@@ -93,6 +94,13 @@ fn register() {
             json!([{ "kind": "Spell Damage", "n": 1 }]),
         ),
         card(5865283, CHARGED, "Unit", attacker, json!([])),
+        card(
+            7619006,
+            CHARGED_CLEAVER,
+            "Unit",
+            attacker,
+            json!([{ "kind": "Cleave" }]),
+        ),
     ] {
         catalog.insert(def.id.clone(), def);
     }
@@ -116,6 +124,10 @@ fn register() {
     scripts.insert(FREEZER.into(), flagged(json!({ "critsFreeze": true })));
     scripts.insert(CRYSTAL.into(), flagged(json!({ "affectedBySpellDamage": true })));
     scripts.insert(CHARGED.into(), flagged(json!({ "affectedBySpellDamage": true })));
+    scripts.insert(
+        CHARGED_CLEAVER.into(),
+        flagged(json!({ "affectedBySpellDamage": true })),
+    );
     register_scripts(scripts);
 }
 
@@ -400,5 +412,38 @@ mod r5865945_the_forecast_raises_a_flagged_units_strike {
         s.attack(striker.as_str(), charged.as_str());
         assert_eq!(live(s.state(), &striker).damage, taken);
         assert_eq!(taken, ATTACK + 1);
+    }
+}
+
+mod r7619006_the_forecast_raises_a_flagged_units_cleave {
+    use super::*;
+
+    #[test]
+    fn r7619006_its_cleave_deals_what_the_forecast_says() {
+        let mut s = board(
+            "r7619006",
+            json!([CHARGED_CLEAVER, AMPLIFIER]),
+            json!([]),
+            json!([WALL, WALL, WALL]),
+        );
+        let cleaver = s.unit_at(P1, 1).id;
+        let target = s.unit_at(P2, 2).id;
+        let forecast = jackioh_engine::query::combat_forecast(s.state(), P1);
+        let entry = forecast
+            .attacks
+            .iter()
+            .find(|entry| entry.attacker_id == cleaver && entry.target_id == target)
+            .expect("the attack is forecast");
+        let splash: Vec<(String, i32)> = entry
+            .splash
+            .iter()
+            .map(|hit| (hit.instance_id.clone(), hit.dealt))
+            .collect();
+        s.attack(cleaver.as_str(), target.as_str());
+        assert_eq!(splash.len(), 2);
+        for (id, dealt) in splash {
+            assert_eq!(dealt, ATTACK + 1);
+            assert_eq!(live(s.state(), &id).damage, dealt);
+        }
     }
 }

@@ -7904,6 +7904,227 @@ fn readme_the_fuzz_row_names_every_invariant() {
     );
 }
 
+/// Whether `text` names `token` (`B11`, `wrong-seat`, `offerDraw`) as a whole word (#7643): no
+/// letter or digit follows it and none precedes it, so `B1` is not read out of `B11`.
+fn names_duos_check(text: &str, token: &str) -> bool {
+    text.match_indices(token).any(|(at, _)| {
+        let before = text[..at].chars().next_back();
+        let after = text[at + token.len()..].chars().next();
+        !before.is_some_and(char::is_alphanumeric) && !after.is_some_and(char::is_alphanumeric)
+    })
+}
+
+/// Every `pub const DUOS_GROWTH_<X>_BOUND` name `fuzz.rs` defines.
+fn duos_growth_bounds(source: &str) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for line in source.lines() {
+        let Some(rest) = line.strip_prefix("pub const DUOS_GROWTH_") else {
+            continue;
+        };
+        let Some((stem, _)) = rest.split_once(':') else {
+            continue;
+        };
+        if stem.ends_with("_BOUND") {
+            names.push(format!("DUOS_GROWTH_{stem}"));
+        }
+    }
+    names
+}
+
+/// The `const <NAME>: &str = "<value>";` string of `name` in `source`, any visibility.
+fn str_const_value(source: &str, name: &str) -> Option<String> {
+    let head = format!("const {name}: &str = \"");
+    source.lines().find_map(|line| {
+        let rest = &line[line.find(&head)? + head.len()..];
+        Some(rest[..rest.find('"')?].to_string())
+    })
+}
+
+/// The `*_PROBE` names of `duos_fuzz.rs`'s `use crate::fuzz::{…}` list, and the one it defines itself.
+fn duos_probe_names(duos_source: &str) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    let mut in_list = false;
+    for line in duos_source.lines() {
+        if line.starts_with("use crate::fuzz::{") && !line.contains('}') {
+            in_list = true;
+        } else if in_list {
+            if line.starts_with('}') {
+                break;
+            }
+            names.extend(
+                line.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+                    .filter(|word| word.ends_with("_PROBE"))
+                    .map(str::to_string),
+            );
+        }
+    }
+    names.extend(
+        duos_source
+            .lines()
+            .filter_map(|line| line.strip_prefix("const "))
+            .filter_map(|rest| rest.split_once(':'))
+            .map(|(name, _)| name.to_string())
+            .filter(|name| name.ends_with("_PROBE")),
+    );
+    names
+}
+
+/// The wire names (`offerDraw`) of the `ActionBody::<Variant>`s `wrapper_refused_bodies` builds.
+fn wrapper_refused_wire_names(duos_source: &str) -> Vec<String> {
+    let Some(at) = duos_source.find("fn wrapper_refused_bodies(") else {
+        return Vec::new();
+    };
+    let body = &duos_source[at..];
+    let body = &body[..body.find("\n}\n").unwrap_or(body.len())];
+    let mut names: Vec<String> = Vec::new();
+    for (at, _) in body.match_indices("ActionBody::") {
+        let variant: String = body[at + "ActionBody::".len()..]
+            .chars()
+            .take_while(|c| c.is_ascii_alphanumeric())
+            .collect();
+        let mut chars = variant.chars();
+        if let Some(first) = chars.next() {
+            let wire = format!("{}{}", first.to_ascii_lowercase(), chars.as_str());
+            if !names.contains(&wire) {
+                names.push(wire);
+            }
+        }
+    }
+    names
+}
+
+/// The `B<n>` rule ids `//` and `///` comment lines of `duos_fuzz.rs` cite, but for `B1` and `B2`,
+/// which in that file are team B's seats (`A1, A2, B1, B2`), not rules.
+fn duos_b_codes(duos_source: &str) -> Vec<String> {
+    let mut codes: Vec<String> = Vec::new();
+    for line in duos_source.lines() {
+        if !line.trim_start().starts_with("//") {
+            continue;
+        }
+        for (at, _) in line.match_indices('B') {
+            let digits: String = line[at + 1..].chars().take_while(char::is_ascii_digit).collect();
+            let code = format!("B{digits}");
+            if !digits.is_empty()
+                && !matches!(code.as_str(), "B1" | "B2")
+                && names_duos_check(line, &code)
+                && !codes.contains(&code)
+            {
+                codes.push(code);
+            }
+        }
+    }
+    codes
+}
+
+#[test]
+fn the_duos_check_scan_reads_bounds_probes_bodies_and_b_codes_from_source_text() {
+    assert!(names_duos_check("B11 and B9, `B37`.", "B9"));
+    assert!(!names_duos_check("only B11 holds", "B1"));
+    assert!(!names_duos_check("the XB9 row", "B9"));
+    assert!(names_duos_check("an `offerDraw` body", "offerDraw"));
+    assert!(!names_duos_check("an `offerDrawn` body", "offerDraw"));
+    assert!(!names_duos_check("a wrong-seat probe", "wrong-seats"));
+
+    let fuzz = "pub const DUOS_GROWTH_EVENTS_BOUND: i64 = 1;\npub const GROWTH_EVENTS_BOUND: i64 = 1;\npub const DUOS_GROWTH_X_BOUND: i64 = 1;\nconst DUOS_GROWTH_PRIVATE_BOUND: i64 = 1;\npub(crate) const WRONG_SEAT_PROBE: &str = \"wrong-seat\";\n";
+    assert_eq!(
+        duos_growth_bounds(fuzz),
+        ["DUOS_GROWTH_EVENTS_BOUND", "DUOS_GROWTH_X_BOUND"]
+    );
+    assert_eq!(
+        str_const_value(fuzz, "WRONG_SEAT_PROBE").as_deref(),
+        Some("wrong-seat")
+    );
+    assert_eq!(str_const_value(fuzz, "NO_SUCH_PROBE"), None);
+
+    let duos = "use crate::fuzz::{\n    A, WRONG_SEAT_PROBE, MEASURES,\n    PROMPT_OPEN_PROBE, blank,\n};\nconst WRAPPER_REFUSED_PROBE: &str = \"wrapper-refused\";\nconst OTHER: &str = \"x\";\n// A1, A2, B1, B2 seat; B9 and B10, B11 refusals.\n/// B37's channel, not B1's.\nlet s = \"B99\";\nfn wrapper_refused_bodies(seat: DuosSeat) -> Vec<ActionBody> {\n    vec![\n        ActionBody::Concede,\n        ActionBody::OfferDraw,\n        ActionBody::DisconnectExpired { player: 1 },\n        ActionBody::Concede,\n    ]\n}\nfn after() { ActionBody::Timeout }\n";
+    assert_eq!(
+        duos_probe_names(duos),
+        ["WRONG_SEAT_PROBE", "PROMPT_OPEN_PROBE", "WRAPPER_REFUSED_PROBE"]
+    );
+    assert_eq!(
+        wrapper_refused_wire_names(duos),
+        ["concede", "offerDraw", "disconnectExpired"]
+    );
+    assert_eq!(duos_b_codes(duos), ["B9", "B10", "B11", "B37"]);
+}
+
+#[test]
+fn readme_the_fuzz_row_names_every_duos_check() {
+    let root = repo();
+    let fuzz = fs::read_to_string(root.join("crates/tools/src/fuzz.rs")).expect("fuzz.rs reads");
+    let duos = fs::read_to_string(root.join("crates/tools/src/duos_fuzz.rs")).expect("duos_fuzz.rs reads");
+    let mut checks: Vec<String> = duos_growth_bounds(&fuzz);
+    let bounds = checks.clone();
+    for need in [
+        "DUOS_GROWTH_EVENTS_BOUND",
+        "DUOS_GROWTH_NUMBER_BOUND",
+        "DUOS_GROWTH_INSTANCES_BOUND",
+    ] {
+        assert!(
+            bounds.iter().any(|name| name == need),
+            "fuzz.rs lost {need}, or its `pub const` line was reworded (#7643): {bounds:?}"
+        );
+    }
+    let probe_names = duos_probe_names(&duos);
+    let probes: Vec<String> = probe_names
+        .iter()
+        .map(|name| {
+            str_const_value(&fuzz, name)
+                .or_else(|| str_const_value(&duos, name))
+                .unwrap_or_else(|| {
+                    panic!("no `const {name}: &str = \"…\"` in fuzz.rs or duos_fuzz.rs (#7643)")
+                })
+        })
+        .collect();
+    for need in [
+        "wrong-seat",
+        "reused-nonce",
+        "malformed-answer",
+        "wrapper-refused",
+    ] {
+        assert!(
+            probes.iter().any(|probe| probe == need),
+            "duos_fuzz.rs's probe scan lost {need} (#7643): {probes:?}"
+        );
+    }
+    let bodies = wrapper_refused_wire_names(&duos);
+    assert!(
+        bodies.iter().any(|name| name == "concede") && bodies.len() >= 2,
+        "`wrapper_refused_bodies` was reworded past the scan (#7643): {bodies:?}"
+    );
+    let codes = duos_b_codes(&duos);
+    assert!(
+        ["B9", "B10", "B11", "B37", "B38"]
+            .iter()
+            .all(|need| codes.iter().any(|code| code == need)),
+        "duos_fuzz.rs's comments lost a B-code the scan expects (#7643): {codes:?}"
+    );
+    checks.extend(probes);
+    checks.extend(bodies);
+    checks.extend(codes);
+
+    let readme = fs::read_to_string(root.join("crates/tools/README.md")).expect("README reads");
+    let row = readme
+        .lines()
+        .find(|line| line.starts_with("| `fuzz"))
+        .expect("crates/tools/README.md has a table row whose first cell starts with `fuzz");
+    let start = row
+        .find("`--duos`:")
+        .expect("the `fuzz` row has no `--duos`: paragraph (#7643)");
+    let paragraph = &row[start..];
+    let paragraph = &paragraph[..paragraph
+        .find("`--regress` replays")
+        .expect("the `fuzz` row's `--duos` paragraph no longer ends before `--regress` replays (#7643)")];
+    let missing: Vec<&String> = checks
+        .iter()
+        .filter(|check| !names_duos_check(paragraph, check))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "crates/tools/README.md's `fuzz` row, in its `--duos` paragraph, names none of {missing:?} (#7643): add a clause for each, in the pull request that adds the check, by its name (a bound, a probe's string, a body's wire name or a B-code)"
+    );
+}
+
 #[test]
 fn fuzz_slice_refuses_an_empty_duos_seed_count() {
     let scratch = Scratch(std::env::temp_dir().join(format!(
@@ -7957,6 +8178,96 @@ fn fuzz_slice_refuses_an_empty_seed_count() {
         "{stderr}"
     );
     assert!(!stderr.contains("DUOS_SEEDS"), "{stderr}");
+    assert!(
+        !out_dir.exists(),
+        "the guard let the run start: {} exists",
+        out_dir.display()
+    );
+}
+
+fn fuzz_slice_play(seeds: &str, duos_seeds: &str) -> (std::process::Output, PathBuf, Scratch) {
+    let scratch = Scratch(std::env::temp_dir().join(format!(
+        "jackioh-fuzz-slice-{}-{}",
+        std::process::id(),
+        SCRATCH.fetch_add(1, Ordering::Relaxed)
+    )));
+    let _ = fs::remove_dir_all(&scratch.0);
+    let out_dir = scratch.0.join("out");
+    let out = Command::new("bash")
+        .arg(repo().join("scripts/fuzz-slice.sh"))
+        .args(["play", "1", "4"])
+        .env("SEEDS", seeds)
+        .env("DUOS_SEEDS", duos_seeds)
+        .env("JACKIOH", scratch.0.join("no-such-jackioh"))
+        .env("OUT", &out_dir)
+        .output()
+        .expect("bash runs");
+    (out, out_dir, scratch)
+}
+
+#[test]
+fn fuzz_slice_refuses_a_zero_seed_count() {
+    let (out, out_dir, _scratch) = fuzz_slice_play("0", "1");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(2), "SEEDS=0 should exit 2: {stderr}");
+    assert!(
+        stderr.contains("SEEDS must be a positive integer, got '0'"),
+        "{stderr}"
+    );
+    assert!(!stderr.contains("DUOS_SEEDS"), "{stderr}");
+    assert!(
+        !out_dir.exists(),
+        "the guard let the run start: {} exists",
+        out_dir.display()
+    );
+}
+
+#[test]
+fn fuzz_slice_refuses_a_non_numeric_seed_count() {
+    let (out, out_dir, _scratch) = fuzz_slice_play("abc", "1");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(2), "SEEDS=abc should exit 2: {stderr}");
+    assert!(
+        stderr.contains("SEEDS must be a positive integer, got 'abc'"),
+        "{stderr}"
+    );
+    assert!(!stderr.contains("DUOS_SEEDS"), "{stderr}");
+    assert!(
+        !out_dir.exists(),
+        "the guard let the run start: {} exists",
+        out_dir.display()
+    );
+}
+
+#[test]
+fn fuzz_slice_refuses_a_zero_duos_seed_count() {
+    let (out, out_dir, _scratch) = fuzz_slice_play("1", "0");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(2), "DUOS_SEEDS=0 should exit 2: {stderr}");
+    assert!(
+        stderr.contains("DUOS_SEEDS must be a positive integer, got '0'"),
+        "{stderr}"
+    );
+    assert!(
+        !out_dir.exists(),
+        "the guard let the run start: {} exists",
+        out_dir.display()
+    );
+}
+
+#[test]
+fn fuzz_slice_refuses_a_non_numeric_duos_seed_count() {
+    let (out, out_dir, _scratch) = fuzz_slice_play("1", "abc");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(
+        out.status.code(),
+        Some(2),
+        "DUOS_SEEDS=abc should exit 2: {stderr}"
+    );
+    assert!(
+        stderr.contains("DUOS_SEEDS must be a positive integer, got 'abc'"),
+        "{stderr}"
+    );
     assert!(
         !out_dir.exists(),
         "the guard let the run start: {} exists",

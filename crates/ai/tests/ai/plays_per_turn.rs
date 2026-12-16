@@ -1,8 +1,8 @@
 //! `AI_PLAYS_PER_TURN` (R5224001): the AI plays at most that many cards in one turn, whatever their
 //! instances. `AI_SAME_CARD_PLAYS_PER_TURN` (#1885) caps one instance, which a card that adds a fresh copy
 //! of itself as it is played dodges: S+ #83 Offworld Replicant, Stacked under IA #72 Overclock to Infinity
-//! (every card costs (0)), evolved and added a Replicant each play, twice under S+ #3 High Evolutionary's
-//! aura. The Hard AI played 559 in one turn (FvH #144 Plagiarized: Doomsday Clock's `timeout` ban).
+//! (every card costs (0)), added a Replicant each play (twice under S+ #3 High Evolutionary's old aura, before
+//! issue #7619). The Hard AI played 559 in one turn (FvH #144 Plagiarized: Doomsday Clock's `timeout` ban).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -10,12 +10,12 @@ use jackioh_engine::testkit::*;
 use super::support::{AI, TEST_BUDGET, ai_options, register_cards};
 
 const VANILLA: &str = "core-008";
-/// S+ #83 Offworld Replicant: "Stack. Evolves when this is Stacked on something. Evolve: Add a copy of
-/// this to your hand."
+/// S+ #83 Offworld Replicant: "Stack. Cry: If this is Stacked on something, add a copy of this to your
+/// hand."
 const REPLICANT: &str = "stinkyscapeplus-083";
 /// IA #72 Overclock to Infinity: "Your cards cost (0) this turn."
 const OVERCLOCK: &str = "infiniteassault-072";
-/// S+ #3 High Evolutionary: "Aura: Your evolutions trigger twice."
+/// S+ #3 High Evolutionary: "Aura: Stat buffs on cards in your hand are doubled."
 const HIGH_EVOLUTIONARY: &str = "stinkyscapeplus-003";
 const LIBRARY: &[&str] = &[VANILLA, VANILLA, VANILLA, VANILLA];
 
@@ -40,7 +40,7 @@ fn played(played: usize) -> (GameState, ActionBody) {
 }
 
 /// The AI's turn with Overclock to Infinity cast, a Replicant in hand and its five unit zones full (a
-/// Replicant, High Evolutionary, three Vanillas): each Replicant played Stacks, evolves and adds two.
+/// Replicant, High Evolutionary, three Vanillas): each Replicant played Stacks and adds one.
 fn replicant_loop() -> GameState {
     register_cards();
     let s = scenario(json!({
