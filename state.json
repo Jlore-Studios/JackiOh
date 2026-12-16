@@ -49541,6 +49541,7 @@
         "by": "`claude` (strong)",
         "sha": "fbe09483f032868d46b56d22d2e8f300ec363f96"
       },
+      "closed_at": "2026-12-16T01:03:49Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -49561,6 +49562,7 @@
       "last_findings": [],
       "live": "fixing-ci",
       "merge_owner": "claude-8",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-3",
       "question": "",
