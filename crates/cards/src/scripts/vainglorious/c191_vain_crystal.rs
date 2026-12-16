@@ -7,13 +7,13 @@
 use jackioh_engine::effects::{CastHow, CastNewArgs, CastNewDef, LoseHealthArgs, lose_health};
 use jackioh_engine::prelude::*;
 
+use crate::infusion::INFUSION;
+
 pub const ID: &str = "vainglorious-191";
 
 const RUPTURE_CASCADE: &str = "vainglorious-191-1";
 const HALCYON_MISSILES: &str = "vainglorious-191-2";
 
-/// The memory key of the chosen level, an index into `INFUSIONS`.
-pub(crate) const INFUSION: &str = "infusion";
 
 /// One Infusion level, as the base face prints it; the Radiant face's numbers are `RADIANT_MULTIPLE` times.
 struct Infusion {
@@ -151,7 +151,8 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, INFUSION, INFUSIONS};
+    use super::{ID, INFUSIONS};
+    use crate::infusion::{FORTY, INFUSION, summon_crystal_at};
     use crate::testing::*;
 
     const BIG: &str = "stand-in (1) 20/20";
@@ -284,5 +285,21 @@ mod tests {
         s.activate(ID, json!({}));
         assert_eq!(enemy_damage(&s), 2 * (4 + 3));
         s.expect_refused(|s| s.activate(ID, json!({})));
+    }
+
+    /// R7776003: `summon_crystal_at` (VG #192's entry) lands a Crystal at its level, its Cry not run, so no
+    /// Health is lost.
+    #[test]
+    fn r7776003_a_crystal_summoned_at_40_percent_takes_the_level_and_loses_no_health() {
+        let mut s = scenario(json!({
+            "p1": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
+        }));
+        let health = hero_of(s.state(), P1).health;
+        run_as(&mut s, summon_crystal_at(FORTY, false), P1);
+        let view = s.stats(ID);
+        assert_eq!((view.attack, view.max_health, armor_of(&view)), (4, 10, 4));
+        assert_eq!(s.card(ID).memory.get(INFUSION), Some(&json!(FORTY)));
+        assert_eq!(hero_of(s.state(), P1).health, health);
     }
 }
