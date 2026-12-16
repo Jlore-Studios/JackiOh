@@ -741,6 +741,34 @@ mod r7771005_memory {
         off.play(card.as_str(), json!({ "zone": 1 }));
         assert_eq!(off.state().players[P1].last_played_rank, None);
     }
+    #[test]
+    fn r7771005_a_unit_is_remembered_at_its_hand_rank_not_its_boosted_one() {
+        // A BOOST 1 stands beside the memory, as on Boosting Session's own face.
+        let mut s = board(
+            "r7771005-boosted",
+            json!({ "backrow": [standing(MEMORY), standing(BOOSTER)], "hand": [UNIT, UNIT], "library": [] }),
+            json!({ "library": [] }),
+        );
+        let hand: Vec<String> = s.hand(P1).into_iter().map(|card| card.id).collect();
+        set_rank(&mut s, &hand[0], 5);
+        set_rank(&mut s, &hand[1], 5);
+        s.play(hand[0].as_str(), json!({ "zone": 1 }));
+        assert_eq!(
+            rank(&s, &hand[0]),
+            Some(5 + RANK_BOOST.base),
+            "PREMISE: the landed Unit is BOOSTED"
+        );
+        assert_eq!(
+            s.state().players[P1].last_played_rank,
+            Some(5),
+            "remembered as played, from hand"
+        );
+        s.play(hand[1].as_str(), json!({ "zone": 2 }));
+        assert!(
+            !live(s.state(), &hand[1]).radiant,
+            "a card of the same hand rank is not lower"
+        );
+    }
 }
 
 mod r7771006_many_sources {

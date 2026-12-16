@@ -385,11 +385,16 @@ pub fn memory_makes_radiant(state: &GameState, player: PlayerId, card: &CardInst
 }
 
 /// R7771005: at §10.5 step 4, a card played while the rank system stands is remembered as its player's last
-/// played rank; a card with no rank yet leaves the memory as it is.
+/// played rank, as played: a hand card's, no BOOST, though a Unit has landed by then; a card with no rank yet
+/// leaves the memory as it is.
 pub fn remember_played(state: &mut GameState, player: PlayerId, card: &CardInstance) {
-    let Some(rank) = rank_of(state, card) else {
+    if !ranks_on(state) {
+        return;
+    }
+    let Some(natural) = card.rank else {
         return;
     };
+    let rank = (natural + card.rank_shift.unwrap_or(0)).max(RANK_MIN);
     state.players[player].last_played_rank = Some(rank);
 }
 
