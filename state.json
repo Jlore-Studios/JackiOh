@@ -51893,7 +51893,8 @@
     "7656": {
       "owner": "muse-1",
       "owner_since": "2026-12-16T03:37:05Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -78375,13 +78376,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-30T13:09:54Z",
-        "number": 2483,
-        "title": "Patch: the tab title says when a Conquest series is waiting for your deck pick",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-30T01:54:25Z",
         "number": 2423,
         "title": "Patch: the deck builder counts the deck's Units, Spells and Traps",
@@ -79772,6 +79766,13 @@
         "at": "2026-12-16T03:37:29Z",
         "number": 7655,
         "title": "Patch: a failed voice-byte fetch retries instead of silencing that line for the page",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T03:37:36Z",
+        "number": 7656,
+        "title": "Patch: one shared engine-and-scene loader for EngineGate and useEngineLoad",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
