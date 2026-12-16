@@ -54660,7 +54660,8 @@
     "7709": {
       "owner": "muse-3",
       "owner_since": "2026-12-16T08:05:31Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7710": {
       "owner": "muse-3",
@@ -81150,13 +81151,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T21:58:12Z",
-        "number": 5860,
-        "title": "Patch: share one sandbox-probe helper across the AI's price probes",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-07T21:58:05Z",
         "number": 5859,
         "title": "Patch: the AI prices Starship Piece grants on its deck cards, so it casts Kethspiracy",
@@ -82548,6 +82542,13 @@
         "at": "2026-12-16T07:57:21Z",
         "number": 7707,
         "title": "Patch: run-sim, assault-sim and fused-pairs refuse a zero count instead of passing with nothing played",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T08:05:43Z",
+        "number": 7709,
+        "title": "Patch: share the repeated Stinkyscape+ Mineral, Mindustrial and Automa pool helpers",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
