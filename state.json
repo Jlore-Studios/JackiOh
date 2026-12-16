@@ -59947,9 +59947,11 @@
         "by": "`muse` (medium)",
         "sha": "73146d690240aa17118c356ae001fe50a4cbd6dc"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T17:18:14Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T17:47:49Z",
         "family": "muse",
@@ -59959,6 +59961,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a long username reads in full on a touch screen\"} -->\n- ## What changed\n- A long username still draws cut with an ellipsis exactly as today, but on a touch screen a tap now opens the full name in a small bubble beside it; a tap elsewhere, a resize, or a scroll closes it.\n- - [Username.tsx](/home/runner/work/_temp/work/item-7838/apps/web/src/auth/Username.tsx) wraps the existing `bdi.username` in `BadgeBubble` with `note={name}`. The visible `bdi` keeps its classes, `dir` attributes, `title={name}`, and base/tag split, and `username.css` is untouched, so layout, the 1\u2026\n- - [touchTitles.registry.ts](/home/runner/work/_temp/work/item-7838/apps/web/src/test/touchTitles.registry.ts) moves the `auth/Username.tsx` / `name` / `username` row from `desktop-only` to `bubble`.\n- - [Username.test.tsx](/home/runner/work/_temp/work/item-7838/apps/web/src/auth/Username.test.tsx) gains three R1436 tests: truncation classes plus `title` kept, tap opens a bubble whose text equals the `title`, and elsewhere/resize/scroll closes it. The old `p > bdi` selector became `p bdi.username\u2026\n- ## How I tested it\n- - `pnpm --dir apps/web test src/auth/Username.test.tsx` \u2014 8 passed.\n- - `pnpm --dir apps/web test src/game/touchTitles.test.ts` \u2014 7 passed, including the bubble-sits-in-a-bubble-file check.\n- - `pnpm --dir apps/web test src/auth` \u2014 310 passed across 17 files.\n- - Consumer suites that render usernames (`leaderboard`, `match`, `stats`, `GameBanner`) \u2014 344 passed.\n- - `cargo jackioh spec check` \u2014 ok (3557 rulings, 8148 proofs); no ruling change, R1436 already lists `Username.test.tsx` as proving it.\n- - `cargo fmt --check` clean; `eslint` on the three touched files clean. No Rust crates touched, so no clippy/test scope.\n- ## Decisions not settled by the issue\n- - Used `BadgeBubble` rather than a `button` with `useBubble`, per the plan: `Username` renders inside links and rows that already take a press, and the button variants stop propagation and would hijack host navigation. Rejected the button for that reason.\n- - Bubble text is the full `name` including the `#tag`, matching what `title` carries, not the base alone.\n- - No spec or ruling change: this is touch parity for the existing R1436 sentence, so the new tests cite R1436 rather than minting a number.\n- A reviewer should look twice at `Username` hosts with their own press handling (leaderboard rows, match page, friend rows, inbox, daily route): the tap-reaches-host path is pinned by the new test's `onHostClick` assertion and by `badgeBubble.test.tsx`, and all consumer suites above stayed green.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7838 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7838/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7838,
       "kind": "review",
       "live": "reviewing",
