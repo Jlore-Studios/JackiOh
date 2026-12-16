@@ -53705,6 +53705,36 @@
         "by": "`claude` (strong)",
         "sha": "f317c23103134732601131d800c5fe5f82ea4999"
       },
+      "decision": {
+        "asked_at": "2026-12-16T08:34:04Z",
+        "assigned": [
+          "jgoetzmann",
+          "MaxGoetzmann"
+        ],
+        "default": 2,
+        "ends": "2026-12-17T08:34:04Z",
+        "hours": 24,
+        "kind": "revise",
+        "model": "opus",
+        "options": [
+          {
+            "change": "Widen this PR: add a `geometry::reaches` filter (R3554003) in `targets_in_scope`, which `choose_target` and `choose_target_where` use, and in Plague's `ask_placement`, and make `answer_placement` refuse a cross-half pick. Add proving tests and a patch fragment.",
+            "tradeoff": "Goes beyond the issue's no-production-change limit. Cards play differently, so it is no longer an Internal change. The daily fuzz may then turn up more paths (Cry draws, a Spell's repeat draws), which could take more CI rounds here."
+          },
+          {
+            "change": "Hold this PR as it is. File a separate hard issue for the engine fixes at those two sites. Once that merges, re-run CI here with no change.",
+            "tradeoff": "Slower: this PR stays red until the fix lands. But each PR stays in scope, and the engine fix gets its own review and patch notes."
+          },
+          {
+            "change": "Narrow the halves check to listed activations only, the path #7628 fixed, and drop it for prompts and random draws.",
+            "tradeoff": "Weakens the check the issue asked for and misses its acceptance criteria. Prompt and draw paths stay unguarded, and the Plague bug ships unnoticed."
+          }
+        ],
+        "problem": "CI's daily-size fuzz (`rust (fuzz, daily size 2/5)`, which the required `rust` check depends on) fails seed 4985, and it fails the same way on my machine (`cargo jackioh fuzz --from 4985 --seeds 1`). The new I22 slash check is right. The engine itself really offers a card on the far half of the slash: vainglorious-080-4's `choose_target` prompt offers Omura across the slash.\n\nThis is not one stray seed. I ran 300 seeds with the slash card forced into the decks, and 4 failed. Three come from cards that use `choose_target` (vainglorious-080-4, meditative-008, infiniteassault-026): `effects::choose::targets_in_scope` builds the options with no slash-halves filter. The fourth comes from Plague placement (`effects::plague::ask_placement` and `answer_placement`), where the counters really do land across the slash. Until both are fixed, this pull request cannot go green.\n\nFixing them is a change to production engine code that changes how cards play. That needs a patch fragment, and it may surface more paths over the daily seeds. Issue #7635 says \"No production engine change\", and its plan leaves exactly this case to a person. So I changed nothing and am asking.",
+        "provider": "claude-3",
+        "question": "Should this pull request also fix the two engine paths that offer targets across the slash, or wait for a separate fix?",
+        "why": "it is the only option that stays inside the issue's own limit of no production engine change. It also turns the real engine bug into its own issue and patch, and leaves this check unweakened"
+      },
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
@@ -53717,6 +53747,7 @@
       "merge_owner": "claude-7",
       "pending_request": false,
       "provider": "claude-3",
+      "question": "Should this pull request also fix the two engine paths that offer targets across the slash, or wait for a separate fix?",
       "queued_at": "2026-12-16T08:19:33Z",
       "requested_by": "jgoetzmann-bot",
       "run_id": "49752384225",
