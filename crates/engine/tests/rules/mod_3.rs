@@ -80,6 +80,7 @@ pub mod vg_crit;
 pub mod vg_disciple;
 pub mod vg_disenchant;
 pub mod vg_exile;
+pub mod vg_generated;
 pub mod vg_glitch;
 pub mod vg_hand;
 pub mod vg_heroic;

@@ -648,6 +648,107 @@ pub fn transform_cost_step(args: TransformCostStepArgs) -> Effect {
     })
 }
 
+/// R7768002 (VG E16, #112 Level Juice): the Units "better in every way" than `old`: non-token Units of the
+/// pool's sets (R380, R1420) whose printed price (R65) is `old`'s plus `BETTER_COST_STEP`, whose base face's
+/// printed Attack and Health are both higher, and whose lines of code (`loc`, R1846000) are more; then, when
+/// any of those has a higher rarity than `old`'s, those alone. Never `exclude` (R387). In §5.1's order.
+pub fn better_in_every_way(old: &CardDef, exclude: Option<&str>) -> Vec<&'static CardDef> {
+    let cost = query_cost(old) + crate::config::BETTER_COST_STEP;
+    let asked = excluding_def_id(
+        None,
+        &CatalogQueryArgs {
+            type_: Some(OneOrMany::One(CardType::Unit)),
+            cost_range: Some(CostRange {
+                min: Some(cost),
+                max: Some(cost),
+            }),
+            ..CatalogQueryArgs::default()
+        },
+        exclude,
+    );
+    let attack = old.base.attack.unwrap_or(0);
+    let health = old.base.health.unwrap_or(0);
+    let loc = old.loc.unwrap_or(0);
+    let better: Vec<&'static CardDef> = query_whole(&asked)
+        .into_iter()
+        .filter(|def| {
+            def.base.attack.unwrap_or(0) > attack
+                && def.base.health.unwrap_or(0) > health
+                && def.loc.unwrap_or(0) > loc
+        })
+        .collect();
+    let rank = |def: &CardDef| {
+        crate::config::BETTER_RARITY_ORDER
+            .iter()
+            .position(|rarity| *rarity == def.rarity)
+    };
+    let rarer: Vec<&'static CardDef> = better
+        .iter()
+        .copied()
+        .filter(|def| rank(def) > rank(old))
+        .collect();
+    if rarer.is_empty() { better } else { rarer }
+}
+
+/// `transformBetter`'s argument.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct TransformBetterArgs {
+    #[serde(flatten)]
+    pub target: TransformTarget,
+    /// Absent: the old face (`keep`); `true`: Radiant (#112's Radiant face).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radiant: Option<TransformRadiant>,
+}
+
+/// R7768002 (VG E16, #112 Level Juice): Transform (§6.3) the target Unit, on the field or in a hand, into one
+/// drawn with `ctx.rng` from [`better_in_every_way`] than its definition, in place (a hand card keeps its
+/// place), no Cry (R1). Immutable refuses (R23); none better, nothing happens and nothing is drawn (R129).
+pub fn transform_better(args: TransformBetterArgs) -> Effect {
+    Effect::new("transformBetter", move |ctx| {
+        let Some(old) = instance_by_id_or_spec(
+            ctx,
+            args.target.instance_id.as_deref(),
+            args.target.target.as_ref(),
+        ) else {
+            return;
+        };
+        if !transformable(ctx, &old)
+            || card_type_of(ctx.state, &old) != CardType::Unit
+            || !matches!(old.zone, Zone::Field { .. } | Zone::Hand { .. })
+        {
+            return;
+        }
+        let own: Option<String> = match &ctx.self_ {
+            Some(this) => Some(this.def_id.clone()),
+            None => ctx.def_id.clone(),
+        };
+        let old_def = def_of(Some(&*ctx.state), &old.def_id).clone();
+        let pool: Vec<&CardDef> = prefer_format(
+            better_in_every_way(&old_def, own.as_deref())
+                .into_iter()
+                .filter(|def| can_replace(&*ctx.state, &old, def))
+                .collect(),
+        );
+        if pool.is_empty() {
+            return;
+        }
+        let radiant = match args.radiant {
+            Some(TransformRadiant::Flag(flag)) => flag,
+            Some(TransformRadiant::Keep(_)) | None => old.radiant,
+        };
+        let held = matches!(old.zone, Zone::Hand { .. });
+        let glitch: Option<&GameState> = if held { Some(&*ctx.sink.state) } else { None };
+        // R3563000: unique while the tally holds.
+        let Some(def) = pick_generated_unique(ctx.sink.rng, &pool, glitch, &mut ctx.draw_tally).cloned()
+        else {
+            return;
+        };
+        replace_card(ctx, &old, &def, radiant);
+    })
+}
+
 /// `transformBeneath`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]

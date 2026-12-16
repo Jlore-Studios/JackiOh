@@ -2503,6 +2503,23 @@ pub const RECURSION_LOG_CHAOS_ENTRIES: &[&str] = &["plagiarized"];
 /// (`recursion_log::fvh_kept`, which R7186000 latches once a Float is kept); no recorded game holds one (D14).
 pub const FVH_KEPT_SET: SetName = SetName::FelinorsVsHumans;
 
+/// R7768002 (VG E16, #112 Level Juice): "costs (1) more", the price step to a Unit better in every way.
+pub const BETTER_COST_STEP: i32 = 1;
+
+/// R7768002: the catalog rarities from lowest to highest, for "a higher rarity (if possible)"; Token is none
+/// of them.
+pub const BETTER_RARITY_ORDER: [Rarity; 5] = [
+    Rarity::Common,
+    Rarity::Rare,
+    Rarity::Epic,
+    Rarity::Legendary,
+    Rarity::Mythic,
+];
+
+/// R7768003 (VG E17, #217 KY's Archive): "changed frequently", the shipped versions that changed a card's text
+/// or numbers it takes.
+pub const FREQUENTLY_CHANGED_MIN: usize = 3;
+
 #[cfg(test)]
 mod tests {
     use super::*;
