@@ -1,7 +1,7 @@
 //! SPEC §8.13 IA #112 Evolutionary Loop (R4577000, R7619000).
 //! S+ #93 Recessive Replicators' trigger without its `remember`: on the death of another friendly
-//! Unit (`is_unit_death`, R4423000), the first time a stay (`first_time`, R7619000): it buffs itself and
-//! gains Reborn. `script_before_7619` keeps the Evolve (R767000).
+//! Unit (`is_unit_death`, R4423000), the first time, once a stay (`first_time`, R7619000): it buffs itself
+//! and gains Reborn. `script_before_7619` keeps the Evolve (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -178,6 +178,25 @@ mod tests {
 
     mod base {
         use super::*;
+
+        #[test]
+        fn a_second_friendly_death_does_nothing_more() {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [HIT_JOB, HIT_JOB],
+                    "field": [card_spec(ID, false), FODDER, FODDER],
+                    "library": crate::filler(3),
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": crate::filler(3) },
+            }));
+            for lane in [2, 3] {
+                let fodder = s.unit_at(P1, lane);
+                s.play(HIT_JOB, pick::targets(pick::instance(&fodder)));
+            }
+            let looped = s.unit_at(P1, 1);
+            s.expect_stats(&looped, json!({ "attack": 4, "health": 5 }));
+        }
 
         #[test]
         fn a_friendly_death_makes_it_2_2_with_reborn() {

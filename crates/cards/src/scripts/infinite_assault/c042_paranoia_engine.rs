@@ -97,6 +97,19 @@ mod tests {
         use super::*;
 
         #[test]
+        fn r4586004_the_ward_holds_on_the_radiant_face_too() {
+            let mut s = standing(true, "engine-ward-radiant");
+            let figment = figments(&s)[0].id.clone();
+            let theirs = s.hand(P2).iter().find(|card| card.def_id == JAMMED).expect("p2's Jammed").id.clone();
+            s.play(&theirs, pick::targets(pick::id(&figment)));
+            s.expect_in_zone(&figment, "field");
+            s.end_turn();
+            let mine = s.hand(P1).iter().find(|card| card.def_id == JAMMED).expect("p1's Jammed").id.clone();
+            s.play(&mine, pick::targets(pick::id(&figment)));
+            s.expect_in_zone(&figment, "graveyard");
+        }
+
+        #[test]
         fn r4586000_the_end_of_turn_sets_two_figments() {
             let mut s = standing(true, "engine-radiant");
             s.end_turn();

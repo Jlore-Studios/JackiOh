@@ -163,6 +163,17 @@ mod tests {
             }
         }
 
+        /// R7203003: issue #7203 made both faces 0/3 (Radiant 0/6) with Can't Defend.
+        #[test]
+        fn r7203003_both_faces_are_0_3_and_0_6_with_cant_defend() {
+            crate::register_all();
+            let def = crate::card_def(ID);
+            for (face, health) in [(&def.base, 3), (&def.radiant, 6)] {
+                assert_eq!(face.keywords, vec![Keyword::CantDefend]);
+                assert_eq!((face.attack, face.health), (Some(0), Some(health)));
+            }
+        }
+
         #[test]
         fn r1162_its_tags_are_the_five_tribal_tags() {
             assert_eq!(

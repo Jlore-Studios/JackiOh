@@ -1,6 +1,7 @@
 //! IA #31 Unreliable Narrator (SPEC §8.13 row 31) (R4577000).
 //! The Cry offers the enemy library's top three in library order, or those there are (R4586005). The
-//! picks go to the bottom in pick order, the rest keep theirs; the other seat is offered nothing (R81).
+//! picks go to the bottom in pick order (an answer's picks are a set, taken in the order offered, R221),
+//! the rest keep theirs; the other seat is offered nothing (R81).
 //! No rng and no event (R177). The counts are the card's words, not declared numbers (R1748003 needs none).
 
 use jackioh_engine::prelude::*;

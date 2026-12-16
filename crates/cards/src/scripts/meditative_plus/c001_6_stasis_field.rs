@@ -95,6 +95,13 @@ mod tests {
         }
 
         #[test]
+        fn r1174000_an_immutable_enemy_unit_is_frozen_too() {
+            let mut s = casting(false, json!([]), json!([{ "def": SINGULARITY, "lane": 1 }]));
+            s.play(ID, json!({}));
+            assert!(frozen(&s, P2, 1), "Freeze is no stat change");
+        }
+
+        #[test]
         fn r5720000_heals_each_of_your_units_15_an_immutable_one_included() {
             let mut s = casting(false, damaged_pair(), json!([{ "def": BODY, "lane": 1, "damage": 5 }]));
             s.play(ID, json!({}));

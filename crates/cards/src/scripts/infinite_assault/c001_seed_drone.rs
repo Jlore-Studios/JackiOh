@@ -1,5 +1,5 @@
 //! SPEC §8.13 IA #1 Seed Drone (R4577000).
-//! TG #20's set-named pool, narrowed by rarity: it reaches the set while held (R1846001), leaving this card
+//! TG #20's set-named pool, narrowed by rarity: it reaches the set (R4577000), leaving this card
 //! and the tokens out (R387, §5.1). One match-rng pick (R60); a full hand burns it (§2.4).
 //! R1: a Cry.
 

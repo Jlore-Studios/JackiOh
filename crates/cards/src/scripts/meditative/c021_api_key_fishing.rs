@@ -141,7 +141,7 @@ mod tests {
         #[test]
         fn a_failure_takes_nothing() {
             let mut s = scenario(json!({
-                // Fails the base 2% and the paid 5%.
+                // Fails the base 2%.
                 "seed": "probe-0",
                 "p1": { "hand": [FISHING, TIMMY], "field": [TIMMY] },
                 "p2": { "hand": [FILLER, VANILLA], "field": [TIMMY] },
@@ -254,7 +254,8 @@ mod tests {
             s.expect_in_zone(&played, "graveyard");
         }
 
-        /// R1828000: Radiant rolls 4%, 10% Embiggened; each roll is pinned to a cursor, band `[lo, hi)`.
+        /// R1828000: Radiant rolls 4% (5% through v0.4.9); the kept script (R5700006) rolls 10% Embiggened (12%
+        /// through v0.4.9). Each roll is pinned to a cursor, band `[lo, hi)`.
         #[test]
         fn r1828000_r5700006_the_radiant_face_rolls_4_and_10_embiggened_under_the_kept_script() {
             const SEED: &str = "meditative-021-radiant-odds";

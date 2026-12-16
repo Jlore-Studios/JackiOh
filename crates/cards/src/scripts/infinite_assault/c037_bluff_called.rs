@@ -101,6 +101,7 @@ mod tests {
             assert_eq!(s.hand(PlayerId::P2).len(), hand_before - 1, "no draw");
             s.expect_events(json!(["cardAnnounced", "trapFired", "countered"]));
             s.expect_in_zone(ID, "graveyard");
+            assert!(figments(&s).is_empty(), "no Figment on the base face");
         }
 
         #[test]
