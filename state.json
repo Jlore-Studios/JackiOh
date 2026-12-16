@@ -53943,13 +53943,6 @@
     "7901": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49932068434",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-16T23:36:32Z",
-        "until": "2026-12-17T00:06:32Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T23:36:20Z",
         "difficulty": "medium",
@@ -53958,6 +53951,19 @@
         "why": "A web-only refactor: one new helper and call-site swaps in Board.tsx and Game.tsx, so none of the hard rule's five lines (engine, AI, cross-crate design, migration, about 40 files or more) holds."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7599
+        ],
+        "building": [
+          7599
+        ],
+        "ends": "2026-12-17T01:40:08Z",
+        "paths": [
+          "apps/web/src/game/Board.tsx"
+        ],
+        "since": "2026-12-16T23:40:08Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T23:32:15Z",
