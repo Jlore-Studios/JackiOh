@@ -239,6 +239,7 @@ string_union! {
         UtilityItem = "Utility-Item",
         ConsumableItem = "Consumable-Item",
         Heroic = "Heroic",
+        /// R7760010: a Unit printing "Disciple of X", X a Heroic card.
         Disciple = "Disciple",
         Minion = "Minion",
         Trace = "Trace",
@@ -782,6 +783,9 @@ pub enum Keyword {
     Flashback,
     /// R1838000: its owner may Trade it from hand in their main phase, up to their Trades a turn.
     Tradable,
+    /// R7760020: its owner may Disenchant it from hand in their main phase: it goes to their graveyard for its
+    /// effect and stays there (`disenchant.rs`).
+    Disenchant,
     /// R1852000: no rule until the card dies, when a copy fuses into its owner's Dormant Starship
     /// (`starship.rs`). An Equip does not pass it on (R1852001).
     #[serde(rename = "Starship Piece")]
@@ -876,6 +880,8 @@ string_union! {
         Flashback = "Flashback",
         /// R1838000: the Trade's keyword (`trade.rs`).
         Tradable = "Tradable",
+        /// R7760020: the Disenchant's keyword (`disenchant.rs`).
+        Disenchant = "Disenchant",
         /// Stinkyscape's Starship (R1852000, R1852003).
         StarshipPiece = "Starship Piece",
         Starship = "Starship",
@@ -957,6 +963,7 @@ impl Keyword {
             Keyword::Crater => KeywordKind::Crater,
             Keyword::Flashback => KeywordKind::Flashback,
             Keyword::Tradable => KeywordKind::Tradable,
+            Keyword::Disenchant => KeywordKind::Disenchant,
             Keyword::StarshipPiece => KeywordKind::StarshipPiece,
             Keyword::Starship => KeywordKind::Starship,
             Keyword::CantDefend => KeywordKind::CantDefend,
@@ -1033,6 +1040,7 @@ impl Keyword {
             KeywordKind::Crater => Keyword::Crater,
             KeywordKind::Flashback => Keyword::Flashback,
             KeywordKind::Tradable => Keyword::Tradable,
+            KeywordKind::Disenchant => Keyword::Disenchant,
             KeywordKind::StarshipPiece => Keyword::StarshipPiece,
             KeywordKind::Starship => Keyword::Starship,
             KeywordKind::CantDefend => Keyword::CantDefend,

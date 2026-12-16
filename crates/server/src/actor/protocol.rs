@@ -107,6 +107,8 @@ pub const CLIENT_ACTION_TYPES: &[ActionType] = &[
     ActionType::EndTurn,
     // R1838000: a Trade of a Tradable card.
     ActionType::Trade,
+    // R7760020: a Disenchant of a hand card with Disenchant.
+    ActionType::Disenchant,
     // R1853003: Marketplace buy or sale.
     ActionType::MarketBuy,
     ActionType::MarketSell,
@@ -686,6 +688,14 @@ pub(crate) fn parse_action_body(raw: &Map<String, Value>) -> Result<ActionBody, 
                 instance_id: instance_id.to_string(),
             })
         }
+        ActionType::Disenchant => {
+            let Some(instance_id) = is_string(raw.get("instanceId")) else {
+                return Err(malformed(r#""disenchant.instanceId" must be a string"#));
+            };
+            Ok(ActionBody::Disenchant {
+                instance_id: instance_id.to_string(),
+            })
+        }
         ActionType::MarketBuy => {
             let Some(offer) = non_negative_int(raw.get("offer")) else {
                 return Err(malformed(r#""marketBuy.offer" must be a non-negative integer"#));
@@ -1190,6 +1200,12 @@ mod tests {
             (
                 json!({ "type": "trade", "instanceId": "c1" }),
                 ActionBody::Trade {
+                    instance_id: "c1".into(),
+                },
+            ),
+            (
+                json!({ "type": "disenchant", "instanceId": "c1" }),
+                ActionBody::Disenchant {
                     instance_id: "c1".into(),
                 },
             ),

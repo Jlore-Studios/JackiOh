@@ -306,6 +306,10 @@ pub(crate) fn apply_action(sink: &mut EngineSink<'_>, action: &Action) -> Result
         }
         // R1838000: `trade.rs` owns the rule and the refusal.
         ActionBody::Trade { instance_id } => crate::trade::apply_trade(sink, action.player_id, instance_id),
+        // R7760020: `disenchant.rs` owns the rule and the refusal.
+        ActionBody::Disenchant { instance_id } => {
+            crate::disenchant::apply_disenchant(sink, action.player_id, instance_id)
+        }
         // R1853003: `marketplace.rs` owns the rule and its refusals.
         ActionBody::MarketBuy { offer } => {
             crate::marketplace::apply_market_buy(sink, action.player_id, *offer)
@@ -954,6 +958,14 @@ pub(crate) fn each_legal_action(
     for card in &side.hand {
         if crate::trade::why_trade_refused(state, player, &card.id).is_ok() {
             visit(ActionBody::Trade {
+                instance_id: card.id.clone(),
+            })?;
+        }
+    }
+    // R7760020: each hand card with Disenchant, in hand order, that `disenchant.why_disenchant_refused` passes.
+    for card in &side.hand {
+        if crate::disenchant::why_disenchant_refused(state, player, &card.id).is_ok() {
+            visit(ActionBody::Disenchant {
                 instance_id: card.id.clone(),
             })?;
         }
