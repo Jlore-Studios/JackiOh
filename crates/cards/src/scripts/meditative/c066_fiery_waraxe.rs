@@ -69,6 +69,8 @@ mod tests {
             let defender = s.unit(PlayerId::P2, 1).unwrap().id;
             s.attack(WARAXE, &defender);
             s.expect_in_zone(&defender, "graveyard");
+            // A Waraxe struck back would die (and its damage reset), so it must still stand, unhurt.
+            s.expect_in_zone(WARAXE, "field");
             assert_eq!(s.card(WARAXE).damage, 0, "radiant {radiant}");
         }
     }

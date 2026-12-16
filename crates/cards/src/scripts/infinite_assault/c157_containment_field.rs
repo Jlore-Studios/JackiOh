@@ -106,7 +106,11 @@ mod tests {
             let only = s.unit_at(P2, 1);
             s.play(ID, pick::targets(pick::instance(&only)));
             let held = s.unit_at(P2, 1).id.clone();
-            assert!(!offers_attack(&s, &held));
+            assert!(!attackable(&s, &held), "the lone Unit is Contained on the caster's turn");
+            s.end_turn();
+            assert!(!offers_attack(&s, &held), "still contained on the intervening turn");
+            s.end_turn();
+            assert!(attackable(&s, &held), "containment ends as your next turn begins");
         }
 
         #[test]
