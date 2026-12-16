@@ -85015,12 +85015,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7825": {
-        "at": "2026-12-16T15:52:17Z",
-        "why": "Confirmed the gate fails on any thrown (crates/tools/src/gate.rs:807) yet notebook 03 sums only four counts and can print passes (cell 29) while the loader keeps only firstThrown (analysis/jackioh_records/__init__.py:1116)."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-15T16:18:47Z",
       "2026-12-15T16:22:30Z",
@@ -85119,7 +85114,8 @@
       "2026-12-16T14:28:27Z",
       "2026-12-16T15:07:05Z",
       "2026-12-16T15:07:05Z",
-      "2026-12-16T15:09:12Z"
+      "2026-12-16T15:09:12Z",
+      "2026-12-16T15:52:20Z"
     ],
     "decided": [
       {
