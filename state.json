@@ -50605,24 +50605,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-6",
+        "built_by": "claude-8",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-6",
-            "run": "49690072352",
-            "tier": "strong"
-          }
-        ],
-        "sha": "0f198e229c7caa71e4abe83c5dcd6e90cf137fae",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "5aba92415ae9584eb3c9f690f98b03554d1a2b75",
+        "tiers": {}
       }
     },
     "7629": {
