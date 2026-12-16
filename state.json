@@ -56287,6 +56287,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-16T11:07:02Z",
+        "family": "claude",
+        "kind": "draft",
+        "notes": "",
+        "provider": "claude-3",
+        "reason": "rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating",
+        "trail": "- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI): the change edits crates/ai/src/lethal.rs, the lethal-hint simulation path. It is meant to leave answers unchanged, but it reworks how the search entry point catches panics and forwards counters, and when torn I rate hard.\"} -->"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
