@@ -7451,6 +7451,53 @@ mod i23 {
         }
     }
 
+    /// R7619010 (fuzz seed 17260): a Unit Indestructible only "while" it stands somewhere (VG #37 Ardan in The
+    /// Gauntlet) and Nerfed after that lapsed, then exiled, is judged by its own keywords in the exile, where
+    /// the "while" does not hold: lawful. One printing Indestructible, Nerfed and exiled alike, is still judged.
+    #[test]
+    fn r7619010_a_card_immutable_only_while_on_the_field_nerfed_then_exiled_is_judged_where_it_now_is() {
+        use jackioh_engine::zones::{MoveToZoneOptions, OffFieldZone, move_to_zone};
+        const WHILE: &str = "stand-in (2) 3/3";
+        let mut scripts = registered_scripts().clone();
+        scripts.insert(
+            WHILE.to_string(),
+            both(Script {
+                conditional_keywords: Some(read_hook(|args| {
+                    if args.self_.zone.z() == ZoneName::Field {
+                        vec![Keyword::Indestructible]
+                    } else {
+                        Vec::new()
+                    }
+                })),
+                ..Script::default()
+            }),
+        );
+        register_scripts(scripts);
+        let mut state = playing("r7619010");
+        let lapsed = put_at(&mut state, WHILE, unit_slot(P2, 1)).id;
+        let printed = put_at(&mut state, INDESTRUCTIBLE, unit_slot(P2, 2)).id;
+        for (id, def_id, judged) in [(&lapsed, WHILE, false), (&printed, INDESTRUCTIBLE, true)] {
+            let mut after = state.clone();
+            let mut card = find_instance(&after, id).expect("the Unit").clone();
+            move_to_zone(
+                &mut after,
+                &mut card,
+                OffFieldZone::Exile,
+                MoveToZoneOptions::default(),
+            );
+            let events: [GameEvent; 2] = [
+                degraded(id, def_id),
+                json_as(json!({ "type": "exiled", "instanceId": id, "defId": def_id, "owner": "p2" })),
+            ];
+            let found = i23(&state, &events, &after);
+            if judged {
+                only(&found, id, &["I23", "degraded"]);
+            } else {
+                assert_eq!(found, Vec::<String>::new(), "{def_id}");
+            }
+        }
+    }
+
     /// R5166001 (handicapped fuzz seed 5834): a card Immutable only by a grant (Stinkyscape+ #165) that an
     /// attack kills and Reborn returns comes back ungranted (R78), so a later Transform of it (S+ #33's, into
     /// a past version) is lawful; so is one of a granted hand card discarded and returned. Still judged: a
