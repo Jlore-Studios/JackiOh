@@ -83694,12 +83694,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7795": {
-        "at": "2026-12-16T13:39:44Z",
-        "why": "Confirmed identical R6914000 unconfirmedPatch in apps/web/src/game/net.ts:838-843 and apps/web/src/duos/socket.ts:298-303 with the legal divergence and no overlapping open work, following the existing shared-import shape."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-15T14:05:15Z",
       "2026-12-15T14:19:47Z",
@@ -83795,7 +83790,8 @@
       "2026-12-16T13:09:00Z",
       "2026-12-16T13:33:16Z",
       "2026-12-16T13:33:16Z",
-      "2026-12-16T13:33:16Z"
+      "2026-12-16T13:33:16Z",
+      "2026-12-16T13:39:47Z"
     ],
     "decided": [
       {
