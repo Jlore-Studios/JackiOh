@@ -2,7 +2,7 @@
 //! lane" and "End of EITHER player's turn" (R7770000, R7770001); stack bases in the backrow, the damage one
 //! deals and the Burn one gives a Unit on it that is attacked (R7770002 to R7770004); lane-bound plays and
 //! the summon of many cards where each fits (R7770005, R7770006); the linked pair (R7770007); tripwires
-//! (R7770008).
+//! (R7770008); Lyra's lanes: the move to any zone, the lane sigil and the bulwark (R7770009 to R7770011).
 
 use jackioh_engine::effects;
 use jackioh_engine::effects::{AttackDownLaneArgs, LaneTarget, TargetSpec, lane_target};
@@ -28,6 +28,9 @@ const SIDE_LANES: &str = "vg-lanes-side-lanes";
 const MID_LANE: &str = "vg-lanes-mid-lane";
 /// A 20/30 that kills any fixture Unit it attacks.
 const BRUTE: &str = "vg-lanes-brute";
+/// A Unit whose Cry raises a bulwark for 3 turn ends (VG #106's Bright Bulwark).
+const LYRA: &str = "vg-lanes-lyra";
+const BULWARK_TURNS: i32 = 3;
 const PUDDLE_BURN: i32 = 3;
 const GROUND_DAMAGE: i32 = 3;
 
@@ -108,6 +111,7 @@ fn register() {
         unit(7770908, SIDE_LANES, WALL_ATTACK, WALL_HEALTH, json!([])),
         unit(7770909, MID_LANE, WALL_ATTACK, WALL_HEALTH, json!([])),
         unit(7770910, BRUTE, 20, 30, json!([])),
+        unit(7770911, LYRA, 3, 7, json!([])),
     ] {
         catalog.insert(card.id.clone(), card);
     }
@@ -138,6 +142,17 @@ fn register() {
             }),
         );
     }
+    scripts.insert(
+        LYRA.into(),
+        both(Script {
+            cry: Some(hook(|_ctx| {
+                vec![effects::raise_bulwark(effects::RaiseBulwarkArgs {
+                    turns: BULWARK_TURNS,
+                })]
+            })),
+            ..Script::default()
+        }),
+    );
     scripts.insert(
         GROUND.into(),
         both(Script {
@@ -637,5 +652,180 @@ mod r7770008_tripwires {
         let wall = must(s.hand(P1).first().map(|card| card.id.clone()), "P1's Unit");
         s.play(wall.as_str(), json!({ "zone": 2 }));
         assert!(!locked(&s, P1, Row::Units, 2), "P1's own side has no wire");
+    }
+}
+
+/// One effect applied with `card` running it, as its controller's; no settle.
+fn run_as_card(s: &mut Scenario, card: &CardInstance, effect: Effect) {
+    let state = s.state_mut();
+    let (mut events, mut rng) = events_and_rng(state);
+    {
+        let mut sink = EngineSink::new(state, &mut events, &mut rng);
+        let mut ctx = jackioh_engine::resolve::make_context(
+            &mut sink,
+            Some(card),
+            jackioh_engine::resolve::HookOptions {
+                controller: Some(card.controller),
+                ..Default::default()
+            },
+        );
+        (effect.apply)(&mut ctx);
+    }
+    state.rng_cursor = rng.cursor();
+}
+
+mod r7770009_a_move_to_any_open_zone {
+    use super::*;
+    use jackioh_engine::wire::ZoneRef;
+
+    fn zone(player: PlayerId, lane: i32) -> ZoneRef {
+        ZoneRef {
+            player,
+            row: Row::Units,
+            lane,
+        }
+    }
+
+    #[test]
+    fn r7770009_either_sides_open_unit_zones_are_offered() {
+        let mut s = stack_board(
+            "r7770009-offer",
+            &[],
+            &[(WALL, "units", 1)],
+            &[(WALL, "units", 1)],
+        );
+        let wall = s.unit_at(P1, 1);
+        let zones = effects::move_zones_for(s.state(), &wall);
+        assert_eq!(zones.len(), 8, "{zones:?}");
+        assert!(zones.contains(&zone(P1, 5)) && zones.contains(&zone(P2, 2)));
+        assert!(!zones.contains(&zone(P2, 1)) && !zones.contains(&zone(P1, 1)));
+        run_as_card(
+            &mut s,
+            &wall,
+            effects::ask_move_zone(effects::AskMoveZoneArgs {
+                target: TargetSpec::SelfCard,
+                step: "passage".into(),
+            }),
+        );
+        let pending = must(s.state().pending.clone(), "the zone prompt");
+        assert_eq!(pending.kind, PromptKind::Cell);
+        assert_eq!(pending.options.len(), 8);
+    }
+
+    #[test]
+    fn r7770009_a_move_on_its_side_keeps_control_and_across_hands_it_over() {
+        let mut s = stack_board("r7770009-move", &[], &[(WALL, "units", 1)], &[(WALL, "units", 1)]);
+        let wall = s.unit_at(P1, 1);
+        let move_to = |at: ZoneRef| {
+            effects::move_to_any_zone(effects::MoveToAnyZoneArgs {
+                target: TargetSpec::Instance {
+                    instance_id: wall.id.clone(),
+                },
+                zone: Some(at),
+            })
+        };
+        run_effect(s.state_mut(), move_to(zone(P1, 4)), P1);
+        assert_eq!(s.unit_at(P1, 4).id, wall.id);
+        assert!(s.unit(P1, 1).is_none());
+        run_effect(s.state_mut(), move_to(zone(P2, 1)), P1);
+        assert_eq!(s.unit_at(P1, 4).id, wall.id, "an occupied zone is no move");
+        run_effect(s.state_mut(), move_to(zone(P2, 3)), P1);
+        assert_eq!(s.unit_at(P2, 3).id, wall.id);
+        assert_eq!(s.card(wall.id.as_str()).controller, P2);
+    }
+}
+
+mod r7770010_a_lane_sigil {
+    use super::*;
+
+    #[test]
+    fn r7770010_it_hurts_enemies_and_heals_allies_in_its_lane_at_each_turn_end() {
+        let mut s = stack_board(
+            "r7770010-sigil",
+            &[],
+            &[(WALL, "units", 2), (WALL, "units", 3)],
+            &[(WALL, "units", 2)],
+        );
+        let (ally, outside, enemy) = (s.unit_at(P1, 2), s.unit_at(P1, 3), s.unit_at(P2, 2));
+        s.card_mut(ally.id.as_str()).damage = 5;
+        run_effect(
+            s.state_mut(),
+            effects::throw_lane_sigil(effects::ThrowLaneSigilArgs {
+                lane: Some(2),
+                damage: 4,
+                heal: 4,
+                turns: 3,
+            }),
+            P1,
+        );
+        assert_eq!(
+            s.view(P2).opponent.lane_sigils.map(|sigils| sigils.len()),
+            Some(1),
+            "public"
+        );
+        s.end_turn();
+        assert_eq!(s.card(enemy.id.as_str()).damage, 4);
+        assert_eq!(s.card(ally.id.as_str()).damage, 1);
+        assert_eq!(s.card(outside.id.as_str()).damage, 0);
+        s.end_turn();
+        assert_eq!(s.card(enemy.id.as_str()).damage, 8);
+        s.end_turn();
+        s.expect_in_zone(enemy.id.as_str(), "graveyard");
+        assert!(
+            s.state().players[P1].lane_sigils.is_none(),
+            "spent after its third turn end"
+        );
+    }
+}
+
+mod r7770011_a_bulwark {
+    use super::*;
+
+    #[test]
+    fn r7770011_the_cards_beside_it_are_vanilla_until_it_dissipates() {
+        let mut s = stack_board(
+            "r7770011-bulwark",
+            &[LYRA],
+            &[
+                (TAUNT, "units", 2),
+                (WALL, "units", 4),
+                (WALL, "units", 1),
+                (FIELD_SPELL, "backrow", 2),
+            ],
+            &[(WALL, "units", 1)],
+        );
+        let (taunt, wall, far) = (s.unit_at(P1, 2), s.unit_at(P1, 4), s.unit_at(P1, 1));
+        let spell = must(s.backrow(P1, 2), "the Field Spell");
+        let lyra = s.hand(P1)[0].clone();
+        s.play(lyra.id.as_str(), json!({ "zone": 3 }));
+        for card in [&taunt, &wall, &spell] {
+            assert!(s.card(card.id.as_str()).vanilla, "{} is Vanilla", card.def_id);
+        }
+        assert!(!s.card(far.id.as_str()).vanilla);
+        assert!(!s.card(lyra.id.as_str()).vanilla);
+        assert!(
+            !s.stats(taunt.id.as_str())
+                .keywords
+                .iter()
+                .any(|k| k.kind() == KeywordKind::Taunt)
+        );
+        let covered = s.view(P2).opponent.bulwarks.map(|views| views[0].lanes.clone());
+        assert_eq!(covered, Some(vec![2, 4]));
+        for _ in 0..BULWARK_TURNS {
+            s.end_turn();
+        }
+        for card in [&taunt, &wall, &spell] {
+            assert!(
+                !s.card(card.id.as_str()).vanilla,
+                "{} has its text back",
+                card.def_id
+            );
+        }
+        assert!(
+            s.stats(taunt.id.as_str())
+                .keywords
+                .iter()
+                .any(|k| k.kind() == KeywordKind::Taunt)
+        );
     }
 }

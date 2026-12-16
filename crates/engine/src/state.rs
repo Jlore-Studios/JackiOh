@@ -1695,6 +1695,15 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tripwires: Option<Vec<crate::wire::Row>>,
+    /// R7770010 (VG #106 Lyra): the lane sigils this player threw, pulsing at each turn's end. Absent with none
+    /// (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub lane_sigils: Option<Vec<crate::effects::lanes::LaneSigil>>,
+    /// R7770011 (VG #106 Lyra): the bulwarks this player's cards raised. Absent with none (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub bulwarks: Option<Vec<crate::effects::lanes::Bulwark>>,
     /// R5237002 (FvH #16.2): mana unspent at this player's last turn end (last Float, R1563000), set at
     /// cleanup (`query::float_last_turn`); only with a Felinors vs Humans card in the game
     /// (`recursion_log::fvh_kept`) (D14).
@@ -2548,6 +2557,8 @@ pub fn create_player_state() -> PlayerState {
         stolen_mana_crystals: None,
         mana_cap_bonus: None,
         tripwires: None,
+        lane_sigils: None,
+        bulwarks: None,
         last_float: None,
         hero_damaged_on_turn: None,
         hero_health_lent: None,

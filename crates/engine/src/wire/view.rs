@@ -1287,6 +1287,14 @@ pub struct SideView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tripwires: Option<Vec<Row>>,
+    /// R7770010: the lane sigils this side threw, public; absent with none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub lane_sigils: Option<Vec<crate::effects::lanes::LaneSigil>>,
+    /// R7770011: this side's standing bulwarks and the lanes each covers, public; absent with none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub bulwarks: Option<Vec<crate::effects::lanes::BulwarkView>>,
 }
 
 /// The `forYou: true` member of `PendingView`: the prompt this viewer must answer.
