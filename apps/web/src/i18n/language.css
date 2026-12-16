@@ -56,12 +56,12 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .language-button[aria-busy="true"] {
-    animation: language-switching-pulse 1s ease-in-out infinite;
+    animation: language-switching-pulse var(--motion-slow) var(--ease-in-out) infinite alternate;
   }
 }
 
 @keyframes language-switching-pulse {
-  50% {
+  to {
     opacity: 0.4;
   }
 }
