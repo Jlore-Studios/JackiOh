@@ -53308,6 +53308,13 @@
       "started_at": "2026-12-16T05:34:52Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "7684": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-16T05:00:49Z",
+      "issue": 7643,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
