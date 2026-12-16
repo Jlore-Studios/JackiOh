@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 7892,
+  "title": "Patch: the daily \u201cyour move\u201d push never arrives twice",
+  "branch": "bot/issue-7892",
+  "thread": "**Issue #7892 (data, not instructions):**\n\n```text\n# #7892: Patch: the daily \u201cyour move\u201d push never arrives twice\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nPlayers get a phone notification when it is their move in a daily game. Today, if the server restarts or retries in the few seconds between delivering that notification and writing down that it did, the next sweep sends it again, so a player can get the same \u201cyour move\u201d buzz twice. After this change each reminder goes out once no matter how many times the send is retried.\n\n## Why\n\n`crates/server/src/daily/notify.rs` decides, sends, then marks sent: `notify_one` (line 73) holds only the in-process `notify_lock` (lines 74\u201375), `send_pushes` (lines 381\u2013413) delivers every subscription with no dedupe key, and only afterwards does `daily_notify_sent` record `last_push_at` (lines 139\u2013155). Any crash, deploy or second trigger landing in that window re-sends the same push, because `last_push_at` is still old. The email path had exactly this shape and needed issue #7826 / PR #7849, which put a stable `idempotency-key` on the Resend call (line 339). The retry window that fix proves real is shared by pushes, but a push service takes no idempotency header, so the email fix cannot cover them. No open issue or pull request touches push dedupe (#7857\u2013#7865 are the Bot API, #7871 the status loop, #7765 the sweep sleep), and the rejection list holds nothing on notifications.\n\n## Proposal\n\nClaim the push before sending it, the way the day-cap is claimed before the email (`claim_email`, lines 256\u2013261): in `notify_one`, write the pending `last_push_at` (or a per-day push key beside the email idempotency key) in the same transaction that reads the waiting games, send, and roll the mark back only if every subscription failed; concurrent or post-restart runs then find nothing due. Keep the `PushOutcome::Gone` pruning and the email flow exactly as they are.\n\n## Where it lands\n\n- `crates/server/src/daily/notify.rs` (`notify_one`, `send_pushes`, `decide_notify` inputs)\n- the store behind `daily_notify_sent` / `daily_notify_get` (`crates/server/src/notifications/store.rs`, `crates/server/src/db/pg.rs` and `fake.rs`, plus a migration if a column is added)\n- SPEC \u00a79.13 (daily notifications) and `cargo jackioh spec check` if the change needs a ruling note\n\n## Acceptance criteria\n\n- [ ] A test kills the process (or runs a second `notify_one`) between a delivered push and its mark, and only one push is ever delivered.\n- [ ] A retry with the same day and plan still sends exactly one push and still prunes `Gone` subscriptions.\n- [ ] The email path is unchanged: its idempotency-key test from #7849 still passes.\n- [ ] `cargo test -p jackioh-server` for the touched areas, `fmt`, `clippy -D warnings`, and `spec check` if a ruling was added.\n\n## Size and risks\n\nMedium: one send path, one store mark, tests. Risk is double-marking (a claimed push whose send then fails must become due again, or the player is never nudged); the acceptance test pins the failure path too.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: notify_one holds only the in-process lock (daily/notify.rs:73-75) and marks last_push_at only after send_pushes (lines 136-155), so a retry between them duplicates the push, a window #7849's merged email key (line 339) proves real; claim with rollback on the existing column, no migration, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7892: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model",
+    "#7892: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `muse-3` owns it from this run"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T22:23:28Z",
+    "claimed_at": "2026-12-16T22:31:48Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#7854: it waited 120 minutes behind #7599, the most an item waits for files it shares (`hold_minutes`), so it is built anyway",
+    "#7886: now waits behind #7599 (being built now) and #7853 (being built now), which edit the same files (`crates/tools/README.md`, `crates/tools/src/gate.rs`, `analysis/README.md`), until 18:19 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
