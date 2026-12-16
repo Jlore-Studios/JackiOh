@@ -1,5 +1,5 @@
 //! Mint a crafted card (ME-CRAFT, R882): a transient definition in `state.transient_defs`, like a Fuse's
-//! (R77), and a fresh instance in hand (§2.4, R4). R7768004: Vainglorious #95 Craft an Item's chain.
+//! (R77), and a fresh instance in hand (§2.4, R4). R7768004: VG #95's Items.
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -48,8 +48,7 @@ pub fn craft_card(args: CraftCardArgs) -> Effect {
     })
 }
 
-// R7768004 (VG E18, #95 Craft an Item): choose a kind, then a Cost, then one of five Items, each step one of
-// `CRAFT_ITEM_OFFERS` options.
+// R7768004 (VG #95): choose a kind, a Cost, then an Item.
 
 /// R7768004: the kind step's resume key.
 pub const CRAFT_ITEM_KIND_STEP: &str = "craftItemKind";
@@ -68,16 +67,14 @@ pub struct OfferCraftedItemsArgs {
     pub step: String,
     pub kind: CraftItemKind,
     pub cost: i32,
-    /// The options show the Radiant face, as the Item will be added (#95's Radiant face).
+    /// Offer the Radiant face (#95).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt: Option<String>,
 }
 
-/// R7768004: roll `craft_item_offers` with `ctx.rng`, mint each as a transient definition (R882) and open a
-/// Discover of them for the controller, resuming at `step` with the picked definition's id. None to offer, no
-/// prompt.
+/// R7768004: mint `craft_item_offers` as transient definitions (R882) and Discover one, resuming at `step`.
 pub fn offer_crafted_items(args: OfferCraftedItemsArgs) -> Effect {
     Effect::new("offerCraftedItems", move |ctx| {
         let recipes = craft_item_offers(ctx.sink.rng, args.kind, args.cost);
@@ -126,17 +123,14 @@ pub fn offer_crafted_items(args: OfferCraftedItemsArgs) -> Effect {
     })
 }
 
-/// R7768004: the crafted Item a pick names (`offer_crafted_items`' option), its recipe; `None` for any other.
+/// R7768004: the recipe of the crafted Item picked, if any.
 pub fn picked_crafted_item(ctx: &EffectContext<'_>) -> Option<CraftRecipe> {
     let picked = chosen_options(ctx).into_iter().next()?;
     let def = ctx.state.transient_defs.get(&picked)?;
     def.craft.clone().filter(|recipe| recipe.item.is_some())
 }
 
-/// R7768004 (VG E18, #95 Craft an Item): the whole crafting as a card's script: its Cry asks the kind
-/// (`CRAFT_ITEM_ROWS`' order), then a Cost (`CRAFT_ITEM_COSTS`), then offers five Items of that kind at that Cost
-/// (`offer_crafted_items`) and adds the one picked to its controller's hand, Radiant on `radiant` (R882). A
-/// card with more text builds on this one's hooks.
+/// R7768004 (VG #95): a Cry asking a kind, then a Cost, then adding the Item picked to hand (R882).
 pub fn craft_item_script(radiant: bool) -> Script {
     let kinds: Vec<&'static str> = CRAFT_ITEM_ROWS.iter().map(|row| row.kind.as_str()).collect();
     let kind_labels: IndexMap<String, String> = CRAFT_ITEM_ROWS

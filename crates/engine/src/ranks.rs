@@ -1,15 +1,9 @@
 //! The Vainglorious rank system (issue #7771, E29; VG #209 to #213): R7771000 to R7771006.
 //!
-//! A ranked Field Spell (`Script.ranks`, "Cards are affected by Vainglorious Rank system") turns the system on
-//! while it stands, on either side. Then every card in a hand, a graveyard or on the field has a rank: its
-//! natural rank (`CardInstance.rank`, drawn once and kept, R7771000), plus its rank shifts this stay
-//! (`CardInstance.rank_shift`, R7771004), plus, for a Unit on the field, every BOOST its controller's ranked
-//! Field Spells give (R7771001), never below `RANK_MIN`. Each text a ranked Field Spell holds is one rule here:
-//! the fight before combat (`fight`, R7771002), the bonus effects (`bonus_of`, R7771003) and the played
-//! rank's memory (`memory_makes_radiant`, R7771005). Many sources of one rule act as one (R7771006).
-//!
-//! No rank is drawn and no rule reads one while no ranked Field Spell stands, so no other game draws, plays
-//! or hashes differently.
+//! A standing ranked Field Spell (`Script.ranks`) turns it on. A rank is natural (R7771000) plus shifts
+//! (R7771004) plus, for a Unit on the field, its side's BOOSTs (R7771001), floored at `RANK_MIN`. Rules:
+//! `fight` (R7771002), `bonus_of` (R7771003), `memory_makes_radiant` (R7771005); sources of one rule act as one
+//! (R7771006). Off, nothing is drawn or read.
 
 use crate::config::{
     NATURAL_RANK_MAX, NATURAL_RANK_MIN, RANK_BONUS_TOP, RANK_BONUS_TOP_FROM, RANK_BONUSES, RANK_MIN,
@@ -22,29 +16,27 @@ use crate::wire::{Keyword, PLAYER_IDS, PlayerId, ZoneName};
 /// R7771005: when VG #212's memory makes a played card Radiant.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RankMemory {
-    /// "a card that is a lower rank than the previous card" (#212's base face).
+    /// "a lower rank" (#212 base).
     Lower,
-    /// "equal to or a lower rank" (#212's Radiant face).
+    /// "equal to or a lower rank" (#212 Radiant).
     LowerOrEqual,
 }
 
-/// R7771000: what a ranked Field Spell's face says, each line one rule of `ranks.rs`. A face that prints the
-/// line "Cards are affected by Vainglorious Rank system" declares one, whatever else it holds.
+/// R7771000: a ranked Field Spell's rank lines, one rule each.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub struct RankText {
-    /// "Your units are BOOSTED N ranks" (`RANK_BOOST`, R7771001).
+    /// BOOST (R7771001).
     pub boost: i32,
-    /// VG #209: "When a unit attacks another unit the unit with the lower rank is destroyed" (R7771002).
+    /// VG #209's fight (R7771002).
     pub fight: bool,
-    /// VG #210: "Units gain their Bonus effect from their rank" (R7771003).
+    /// VG #210's bonus (R7771003).
     pub bonus: bool,
-    /// VG #212: "Remember the rank of the last card you played…" (R7771005).
+    /// VG #212's memory (R7771005).
     pub memory: Option<RankMemory>,
 }
 
 impl RankText {
-    /// R7771001: the face of a ranked Field Spell printing "Your units are BOOSTED one rank" (base) or "three
-    /// ranks" (Radiant), `RANK_BOOST`'s; its other lines are set on it.
+    /// R7771001: a face that BOOSTs by `RANK_BOOST`.
     pub fn boosting(radiant: bool) -> RankText {
         RankText {
             boost: crate::config::RANK_BOOST.on(radiant),
@@ -53,8 +45,7 @@ impl RankText {
     }
 }
 
-/// R7771006: a fusion's ranked texts (R102) as one: BOOSTs summed, a line held if any holds it, the memory that
-/// counts more (`LowerOrEqual` over `Lower`).
+/// R7771006: a fusion's (R102) ranked texts as one: BOOSTs summed, lines or'd, `LowerOrEqual` wins.
 pub fn combined(texts: impl IntoIterator<Item = RankText>) -> Option<RankText> {
     texts.into_iter().reduce(|held, text| RankText {
         boost: held.boost + text.boost,
@@ -69,14 +60,14 @@ pub fn combined(texts: impl IntoIterator<Item = RankText>) -> Option<RankText> {
     })
 }
 
-/// One standing ranked Field Spell and its text, in §10.4's aura order (`layers::aura_sources`, R68).
+/// A standing ranked Field Spell, in §10.4's aura order (R68).
 #[derive(Clone, Debug)]
 pub struct RankSource {
     pub card: CardInstance,
     pub text: RankText,
 }
 
-/// R7771000: the ranked Field Spells standing now: acting, not Dormant, not Vanilla, their text on.
+/// R7771000: the acting, non-Vanilla ranked Field Spells.
 pub fn rank_sources(state: &GameState) -> Vec<RankSource> {
     crate::layers::aura_sources(state)
         .into_iter()
@@ -91,17 +82,17 @@ pub fn rank_sources(state: &GameState) -> Vec<RankSource> {
         .collect()
 }
 
-/// R7771000: whether the rank system is on: a ranked Field Spell stands.
+/// R7771000: whether a ranked Field Spell stands.
 pub fn ranks_on(state: &GameState) -> bool {
     !rank_sources(state).is_empty()
 }
 
-/// R7771001: a Unit standing on the field, the only card a BOOST raises and a bonus reaches.
+/// R7771001: a Unit on the field.
 fn is_unit_on_field(state: &GameState, card: &CardInstance) -> bool {
     crate::zones::acts_on_field(state, card) && crate::zones::in_units_row_or_standing(state, card)
 }
 
-/// R7771001: the ranks `player`'s ranked Field Spells BOOST their Units by, summed.
+/// R7771001: `player`'s summed BOOST.
 fn boost_for(sources: &[RankSource], player: PlayerId) -> i32 {
     sources
         .iter()
@@ -123,15 +114,12 @@ fn rank_under(state: &GameState, sources: &[RankSource], card: &CardInstance) ->
     Some(rank.max(RANK_MIN))
 }
 
-/// R7771000, R7771001, R7771004: a card's rank now, or `None` while no ranked Field Spell stands or before its
-/// natural rank is drawn: natural rank, plus shifts, plus its controller's BOOSTs for a Unit on the field, never
-/// below `RANK_MIN`.
+/// R7771000, R7771001, R7771004: a card's rank now; `None` with the system off or no natural rank yet.
 pub fn rank_of(state: &GameState, card: &CardInstance) -> Option<i32> {
     rank_under(state, &rank_sources(state), card)
 }
 
-/// R7771003: the bonus effect of a rank: the table's below `RANK_BONUS_TOP`, every bonus from
-/// `RANK_BONUS_TOP_FROM` on at it and past it.
+/// R7771003: a rank's bonus; from `RANK_BONUS_TOP` up, all from `RANK_BONUS_TOP_FROM`.
 pub fn bonus_at(rank: i32) -> RankBonusSet {
     let rank = rank.max(RANK_MIN);
     let from = if rank >= RANK_BONUS_TOP {
@@ -149,7 +137,7 @@ pub fn bonus_at(rank: i32) -> RankBonusSet {
     set
 }
 
-/// R7771003: a rank's bonus, the table's entries it gathers made one (rank 10 gathers nine).
+/// R7771003: a rank's bonus entries as one.
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct RankBonusSet {
     pub keywords: Vec<Keyword>,
@@ -162,7 +150,7 @@ pub struct RankBonusSet {
 impl RankBonusSet {
     fn add(&mut self, bonus: &RankBonus) {
         for keyword in bonus.keywords {
-            // §6.1: a keyword is had once; Ranged is in two entries.
+            // §6.1: a keyword is had once.
             if !self.keywords.contains(keyword) {
                 self.keywords.push(keyword.clone());
             }
@@ -177,8 +165,7 @@ impl RankBonusSet {
     }
 }
 
-/// R7771003: a Unit's bonus effect while a bonus aura stands (VG #210, #213), its rank's; `None` for a card that
-/// is no Unit on the field, has no rank yet, or under no bonus aura.
+/// R7771003: a Unit's rank bonus under a bonus aura (VG #210, #213), else `None`.
 pub fn bonus_of(state: &GameState, card: &CardInstance) -> Option<RankBonusSet> {
     let sources = rank_sources(state);
     if !sources.iter().any(|source| source.text.bonus) || !is_unit_on_field(state, card) {
@@ -187,17 +174,17 @@ pub fn bonus_of(state: &GameState, card: &CardInstance) -> Option<RankBonusSet> 
     rank_under(state, &sources, card).map(bonus_at)
 }
 
-/// R7771003: the keywords a Unit's bonus gives it, read as an aura's on §10.4's layer 5.
+/// R7771003: a Unit's bonus keywords (§10.4 layer 5).
 pub fn bonus_keywords(state: &GameState, card: &CardInstance) -> Vec<Keyword> {
     bonus_of(state, card).map_or_else(Vec::new, |bonus| bonus.keywords)
 }
 
-/// R7771003: "Worthy Foe rk4": the most one hit may deal the Unit (§4.4 step 3).
+/// R7771003: "Worthy Foe rk4"'s hit cap (§4.4 step 3).
 pub fn bonus_hit_cap(state: &GameState, card: &CardInstance) -> Option<i32> {
     bonus_of(state, card).and_then(|bonus| bonus.hit_cap)
 }
 
-/// The first source holding a rule, the card its effects come from.
+/// The first source holding a rule.
 fn first_source(state: &GameState, holds: impl Fn(&RankText) -> bool) -> Option<CardInstance> {
     rank_sources(state)
         .into_iter()
@@ -205,9 +192,7 @@ fn first_source(state: &GameState, holds: impl Fn(&RankText) -> bool) -> Option<
         .map(|source| source.card)
 }
 
-/// R7771000: draws a natural rank for each card lacking one in a hand, a graveyard or on the field (a resolving
-/// card too), p1's then p2's in `find_instance`'s order; then, R7771003, makes Radiant each Unit whose bonus is
-/// "Always Radiant". The state check runs it first; it draws nothing while no ranked Field Spell stands.
+/// R7771000: ranks each unranked card outside library and exile, then applies R7771003's "Always Radiant".
 pub fn settle_ranks(sink: &mut EngineSink<'_>) {
     if !ranks_on(sink.state) {
         return;
@@ -226,8 +211,7 @@ pub fn settle_ranks(sink: &mut EngineSink<'_>) {
     make_always_radiant(sink);
 }
 
-/// R7771003: "Pinnacle of Awesomeness rk9": a Unit whose bonus says "Always Radiant" is made Radiant (§6.3) and
-/// stays so.
+/// R7771003: "Pinnacle of Awesomeness rk9" makes a Unit Radiant (§6.3).
 fn make_always_radiant(sink: &mut EngineSink<'_>) {
     let Some(source) = first_source(sink.state, |text| text.bonus) else {
         return;
@@ -248,7 +232,7 @@ fn make_always_radiant(sink: &mut EngineSink<'_>) {
     }
 }
 
-/// A context running a ranked Field Spell's text, as its controller.
+/// A context for a ranked Field Spell's text.
 fn source_context<'b>(sink: &'b mut EngineSink<'_>, source: &CardInstance) -> EffectContext<'b> {
     crate::resolve::make_context(
         sink,
@@ -260,8 +244,7 @@ fn source_context<'b>(sink: &'b mut EngineSink<'_>, source: &CardInstance) -> Ef
     )
 }
 
-/// R7771003: "Unranked rk0"'s "End of turn: Destroy this": at the end of `player`'s turn, ahead of their
-/// end-of-turn hooks, each of their Units with that bonus is marked destroyed, for the state check.
+/// R7771003: "Unranked rk0": marks `player`'s such Units destroyed at their turn's end.
 pub fn destroy_unranked_at_end_of_turn(sink: &mut EngineSink<'_>, player: PlayerId) {
     let Some(source) = first_source(sink.state, |text| text.bonus) else {
         return;
@@ -280,8 +263,7 @@ pub fn destroy_unranked_at_end_of_turn(sink: &mut EngineSink<'_>, player: Player
     }
 }
 
-/// R7771003: "The Hotness rk7": a Unit with that bonus that deals 1 or more damage to an enemy Unit Allures it
-/// (§6.3 Allure), as its controller.
+/// R7771003: "The Hotness rk7": damaging an enemy Unit Allures it (§6.3).
 pub fn allure_on_damage(sink: &mut EngineSink<'_>, source: &CardInstance, target: &CardInstance, dealt: i32) {
     if dealt < 1 {
         return;
@@ -294,7 +276,7 @@ pub fn allure_on_damage(sink: &mut EngineSink<'_>, source: &CardInstance, target
     {
         return;
     }
-    // Allured already by this side: a second hit (Windfury, Cleave) adds no second steal.
+    // One Allure per target per side.
     let allured = sink.state.delayed.iter().any(|delayed| {
         delayed.owner == source.controller
             && delayed.watch.as_deref() == Some(target.id.as_str())
@@ -311,9 +293,8 @@ pub fn allure_on_damage(sink: &mut EngineSink<'_>, source: &CardInstance, target
     crate::resolve::apply_effects(&[allure], &mut ctx);
 }
 
-/// R7771002: VG #209's fight, as a Unit attacks a Unit (§4.2 step 5, before the combat): the lower rank is
-/// destroyed. A tie goes to the side holding a fight source; when both sides hold one, or both Units are one
-/// player's, a coin picks the loser. Says whether it fought; the combat goes on only if neither falls.
+/// R7771002: VG #209's fight as a Unit attacks a Unit (§4.2 step 5): the lower rank is destroyed; a tie goes to
+/// the lone fight-source side, else a coin. Returns whether it fought.
 pub fn fight(sink: &mut EngineSink<'_>, attacker: &CardInstance, defender: &CardInstance) -> bool {
     let sources = rank_sources(sink.state);
     let fighters: Vec<&RankSource> = sources.iter().filter(|source| source.text.fight).collect();
@@ -345,7 +326,7 @@ pub fn fight(sink: &mut EngineSink<'_>, attacker: &CardInstance, defender: &Card
             }
         }
     };
-    // The text the destroy comes from: the winner's side's fight source, else the first.
+    // Source: the winner's fight source, else the first.
     let winner = if loser.id == attacker.id {
         defender.controller
     } else {
@@ -363,9 +344,7 @@ pub fn fight(sink: &mut EngineSink<'_>, attacker: &CardInstance, defender: &Card
     true
 }
 
-/// R7771005: whether `player`'s play of `card` is made Radiant by a memory they hold (VG #212): its rank is
-/// lower than the last remembered (or equal, under `LowerOrEqual`). §10.5 step 1 reads it for the face and
-/// step 3 applies it, as Feng Shui's reward (R983).
+/// R7771005: whether `player`'s memory (VG #212) makes this play Radiant; §10.5 steps 1 and 3, as R983.
 pub fn memory_makes_radiant(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {
     let Some(last) = state.players[player].last_played_rank else {
         return false;
@@ -384,9 +363,7 @@ pub fn memory_makes_radiant(state: &GameState, player: PlayerId, card: &CardInst
         })
 }
 
-/// R7771005: at §10.5 step 4, a card played while the rank system stands is remembered as its player's last
-/// played rank, as played: a hand card's, no BOOST, though a Unit has landed by then; a card with no rank yet
-/// leaves the memory as it is.
+/// R7771005: §10.5 step 4 remembers a played card's rank, BOOST excluded.
 pub fn remember_played(state: &mut GameState, player: PlayerId, card: &CardInstance) {
     if !ranks_on(state) {
         return;
@@ -398,20 +375,19 @@ pub fn remember_played(state: &mut GameState, player: PlayerId, card: &CardInsta
     state.players[player].last_played_rank = Some(rank);
 }
 
-/// R7771004 (VG #211): `player`'s Units on the field with a rank, highest first, a tie in lane order (the
-/// leftmost first).
+/// R7771004 (VG #211): `player`'s ranked Units, highest first, ties leftmost first.
 pub fn units_by_rank(state: &GameState, player: PlayerId) -> Vec<(CardInstance, i32)> {
     let sources = rank_sources(state);
     let mut ranked: Vec<(CardInstance, i32)> = crate::zones::active_units_of(state, player)
         .into_iter()
         .filter_map(|unit| rank_under(state, &sources, unit).map(|rank| (unit.clone(), rank)))
         .collect();
-    // A stable sort keeps lane order within a rank.
+    // Stable: ties keep lane order.
     ranked.sort_by_key(|(_, rank)| std::cmp::Reverse(*rank));
     ranked
 }
 
-/// R7771004 (VG #211): `player`'s highest-ranked Unit, the leftmost on a tie.
+/// R7771004 (VG #211): `player`'s highest-ranked Unit.
 pub fn highest_ranked_unit(state: &GameState, player: PlayerId) -> Option<CardInstance> {
     units_by_rank(state, player)
         .into_iter()
@@ -419,7 +395,7 @@ pub fn highest_ranked_unit(state: &GameState, player: PlayerId) -> Option<CardIn
         .map(|(unit, _)| unit)
 }
 
-/// R7771000: the rank a view shows on a card the viewer may read: its rank now, while the system is on.
+/// R7771000: the rank a view shows.
 pub fn shown_rank(state: &GameState, card: &CardInstance) -> Option<i32> {
     rank_of(state, card)
 }

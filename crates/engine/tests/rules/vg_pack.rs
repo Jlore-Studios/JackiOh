@@ -1,6 +1,4 @@
-//! Vainglorious #98 ICE's card pack in game (E22, #7769; R7769020 to R7769023) on `vg-pack-` fixtures, a set of
-//! their own (Boss-X): the slots' rarities and the floor, pity from 0 with a bump, a card of each slot's
-//! rarity of the set, and the contents landed: summoned, a Trap face-down, a Spell cast, the rest to hand.
+//! Vainglorious #98 ICE's card pack in game (E22, #7769; R7769020 to R7769023) on `vg-pack-` fixtures (Boss-X).
 
 use jackioh_engine::card_pack::{pack_pity, pack_slot_rarity, pick_pack_card, roll_pack, roll_pack_rarities};
 use jackioh_engine::effects::{OpenCardPackArgs, open_card_pack};
@@ -139,15 +137,15 @@ mod r7769021_pity_starts_from_zero_and_a_bump_raises_it {
     #[test]
     fn r7769021_a_counter_forces_its_rarity_only_where_it_would_reach_its_threshold() {
         let commons = vec![PrintedRarity::Rare, PrintedRarity::Common, PrintedRarity::Common];
-        // From 0, or bumped by 5, no threshold (10, 20, 30) is reached in one pack.
+        // From 0 or 5, no threshold is reached.
         assert_eq!(pack_pity(0, commons.clone()), commons);
         assert_eq!(pack_pity(ICE_RADIANT_PITY_BUMP, commons.clone()), commons);
-        // At 9 the Epic counter forces an Epic into the floored slot first.
+        // At 9 an Epic is forced into the floored slot.
         assert_eq!(
             pack_pity(9, commons.clone()),
             vec![PrintedRarity::Epic, PrintedRarity::Common, PrintedRarity::Common]
         );
-        // At 29 all three force, Mythic first, each into the next slot it may take.
+        // At 29 all three force, Mythic first.
         let forced = pack_pity(
             29,
             vec![
@@ -201,7 +199,7 @@ mod r7769022_each_slot_draws_a_card_of_its_rarity_from_the_set {
             )
             .is_some()
         );
-        // Core holds the fixture Spells only: a Mythic slot falls to them.
+        // Core holds only the fixture Spells.
         let core = pick_pack_card(
             s.state(),
             &mut rng,

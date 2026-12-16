@@ -1,9 +1,5 @@
-//! Lanes and stacks, Vainglorious wave 1's engine F (issue #7770): "Attack down this lane" (R7770000,
-//! R7770001), the summon of many cards where each fits (R7770006), the linked pair (R7770007) and tripwires
-//! (R7770008).
-//!
-//! The verbs here read §3.1's lanes: the zones of one column, a side's unit zone, then its backrow zone,
-//! then its hero behind them.
+//! Vainglorious wave 1's lane verbs (#7770) over §3.1's lanes: "Attack down this lane" (R7770000, R7770001),
+//! summoning where each fits (R7770006), linked pairs (R7770007) and tripwires (R7770008).
 
 use serde::{Deserialize, Serialize};
 
@@ -16,26 +12,24 @@ use crate::state::{CardInstance, GameState};
 use crate::wire::{PlayerId, Row, ZoneName, opponent_of};
 use crate::zones::ZoneSlot;
 
-/// What "Attack down this lane" meets first (R7770000), read before it attacks.
+/// What "Attack down this lane" meets first (R7770000).
 #[derive(Clone, Debug, PartialEq)]
 pub enum LaneTarget {
-    /// The enemy Unit across, or a Unit standing in the enemy backrow zone of the lane: a forced attack.
+    /// An enemy Unit in the lane, either row.
     Unit(CardInstance),
-    /// The enemy backrow card of the lane that is no Unit: the hit destroys it.
+    /// An enemy backrow non-Unit, destroyed.
     Backrow(CardInstance),
-    /// Nothing in the lane it may hit: the enemy hero.
+    /// The enemy hero.
     Hero(PlayerId),
 }
 
-/// R7770000: the lane `attacker` attacks down, its zone's lane (a GIGA's anchor lane), or `None` off the field.
+/// R7770000: the lane `attacker` attacks down (a GIGA's anchor), or `None` off the field.
 pub fn attack_lane_of(state: &GameState, attacker: &CardInstance) -> Option<i32> {
     crate::zones::slot_of(state, attacker).map(|slot| slot.lane)
 }
 
-/// R7770000: what `attacker` would hit attacking down its lane now: the enemy Unit across that it may attack,
-/// else the enemy backrow card in the lane (a Unit standing there is attacked as a Unit), else the enemy hero.
-/// A card it may not attack (§4.2 step 2's restrictions, a Dormant card) or may not destroy (a warded
-/// face-down card, R4586004) is passed over; Taunt binds nothing, as for every forced attack (R53).
+/// R7770000: what `attacker` would hit down its lane now, passing over cards it may not attack (§4.2 step 2)
+/// or destroy (R4586004); Taunt binds nothing (R53).
 pub fn lane_target(state: &GameState, attacker: &CardInstance) -> Option<LaneTarget> {
     let lane = attack_lane_of(state, attacker)?;
     let enemy = opponent_of(attacker.controller);
@@ -88,9 +82,8 @@ pub struct AttackDownLaneArgs {
     pub attacker: TargetSpec,
 }
 
-/// R7770000 (VG #149 The Kraken, #189 Blackclaw): "Attack down this lane": one forced attack (R53) on
-/// `lane_target`'s Unit or hero, Can't attack, Taunt and position passed by; on a backrow card that is no Unit,
-/// one hit that destroys it (§4.5, Indestructible holding, R46), no combat. Nothing off the field.
+/// R7770000 (VG #149, #189): a forced attack (R53) on `lane_target`'s Unit or hero, or destroy its backrow
+/// card (§4.5, R46).
 pub fn attack_down_lane(args: AttackDownLaneArgs) -> Effect {
     Effect::new("attackDownLane", move |ctx| {
         let Some(attacker) = instance_of(ctx, &args.attacker) else {
@@ -117,19 +110,18 @@ pub fn attack_down_lane(args: AttackDownLaneArgs) -> Effect {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct SummonFittingArgs {
-    /// The cards to summon, in the order the text lists them.
+    /// The cards to summon, in text order.
     pub def_ids: Vec<String>,
     /// Whose side; default the controller's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
-    /// Every card Radiant ("Radiant summons").
+    /// Every card Radiant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
 }
 
-/// R7770006 (VG #187 Halcyon Fold, #219 Sovereigns Rise): summon `def_ids` "where each fits best": first each
-/// lane-bound card (R7770005) in the first of its lanes open in its row, in list order, then the rest, each
-/// a plain summon (§6.3, R64). A card with no zone it may take is not summoned; no Cry (R1).
+/// R7770006 (VG #187, #219): summon lane-bound cards (R7770005) first, each in its first open lane, then the
+/// rest (§6.3, R64); no Cry (R1).
 pub fn summon_fitting(args: SummonFittingArgs) -> Effect {
     lazy_part("summonFitting", move |ctx, _memo| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -180,11 +172,10 @@ pub fn summon_fitting(args: SummonFittingArgs) -> Effect {
     })
 }
 
-/// R7770007: the memory key each card of a linked pair holds, its partner's instance id.
+/// R7770007: the memory key holding a linked card's partner id.
 pub const LINKED_PAIR_KEY: &str = "linkedPair";
 
-/// One card of `link_deaths`' pair: a target, or the id the running card remembered under a key (a summon's
-/// `remember_as`), read as the effect applies.
+/// One card of `link_deaths`' pair: a target, or an id remembered under a key.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -212,9 +203,8 @@ fn linked_card(ctx: &crate::script::EffectContext<'_>, card: &LinkedCard) -> Opt
     }
 }
 
-/// R7770007 (VG #169 Meta Plays): link two Units on the field, so that when either dies the other is
-/// destroyed (§4.5, Indestructible holding, R46). A link replaces an earlier one of either card, and R78's
-/// reset ends it as either leaves the field.
+/// R7770007 (VG #169): link two Units on the field so either's death destroys the other (§4.5, R46); R78's
+/// reset ends it.
 pub fn link_deaths(args: LinkDeathsArgs) -> Effect {
     Effect::new("linkDeaths", move |ctx| {
         let (Some(a), Some(b)) = (linked_card(ctx, &args.a), linked_card(ctx, &args.b)) else {
@@ -235,7 +225,7 @@ pub fn link_deaths(args: LinkDeathsArgs) -> Effect {
     })
 }
 
-/// R7770007: the live partner `dead` was linked to, while the link is still mutual.
+/// R7770007: `dead`'s mutually linked partner on the field.
 pub fn linked_partner<'a>(state: &'a GameState, dead: &CardInstance) -> Option<&'a CardInstance> {
     let id = dead.memory.get(LINKED_PAIR_KEY)?.as_str()?;
     let partner = crate::state::find_instance(state, id)?;
@@ -247,8 +237,7 @@ pub fn linked_partner<'a>(state: &'a GameState, dead: &CardInstance) -> Option<&
     (mutual && partner.zone.z() == ZoneName::Field).then_some(partner)
 }
 
-/// R7770007: as `dead` dies (its snapshot), mark its linked partner destroyed, collected by the state check's
-/// next pass.
+/// R7770007: as `dead` dies, mark its linked partner destroyed.
 pub(crate) fn destroy_linked_partner(state: &mut GameState, dead: &CardInstance) {
     if let Some(partner) = linked_partner(state, dead).cloned() {
         super::destroy::mark_destroyed(state, &partner);
@@ -260,15 +249,14 @@ pub(crate) fn destroy_linked_partner(state: &mut GameState, dead: &CardInstance)
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct StretchTripwireArgs {
-    /// The rows it is stretched across: the unit row, the backrow, or both.
+    /// The rows it is stretched across.
     pub rows: Vec<Row>,
     /// Whose side; default the enemy's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
 }
 
-/// R7770008 (VG #127 Silvernail): stretch a tripwire across `rows` of a side for the rest of the game; a row
-/// already wired stays as it is.
+/// R7770008 (VG #127): stretch a tripwire across `rows` of a side for the rest of the game.
 pub fn stretch_tripwire(args: StretchTripwireArgs) -> Effect {
     Effect::new("stretchTripwire", move |ctx| {
         let side = player_of(ctx, args.player.unwrap_or(PlayerSpec::Enemy));
@@ -294,8 +282,7 @@ pub fn tripwired(state: &GameState, side: PlayerId, row: Row) -> bool {
         .is_some_and(|wires| wires.contains(&row))
 }
 
-/// R7770008: a card `player` has just played (§10.5 step 4) into a zone of their own side that a tripwire
-/// crosses Locks that zone (`locked`), before its Cry; a cast places nothing by play.
+/// R7770008: a card played (§10.5 step 4) into its own side's tripwired zone Locks it, before its Cry.
 pub(crate) fn trip_on_play(sink: &mut crate::script::EngineSink<'_>, player: PlayerId, card_id: &str) {
     let Some(card) = crate::state::find_instance(sink.state, card_id) else {
         return;

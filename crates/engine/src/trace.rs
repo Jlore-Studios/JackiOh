@@ -1,7 +1,5 @@
-//! VG #155 to #159 Traces (VG2, E13): a hand card's end-of-turn transform into a random card of a rarity,
-//! carried by the `trace` enchantment to each card it becomes until that card is played (R7767001), with a
-//! set cost kept through each (R7767002); the Trace itself can't be played (`StaticFlags.unplayable`,
-//! R7767000). Book of Wildfire's swap (`book_swap.rs`, R671), generalized to a rarity pool.
+//! VG #155 to #159 Traces (VG2, E13): end-of-turn random transforms in hand (R7767001), cost kept
+//! (R7767002); unplayable (R7767000). As R671, by rarity.
 
 use crate::effects::transform::{TraceTransformArgs, trace_transform};
 use crate::script::{Effect, EffectContext, TriggerDef};
@@ -10,8 +8,7 @@ use crate::wire::{Enchantment, GameEvent, GameEventType, Rarity, ZoneName};
 
 pub const TRACE_TRIGGER_ID: &str = "trace";
 
-/// R7767001: the hand trigger a Trace prints (`hand_triggers: vec![trace_trigger()]`) and its `trace`
-/// enchantment grants: at its controller's turn end, the card in hand becomes a random card of the rarity.
+/// R7767001: a Trace's hand trigger.
 pub fn trace_trigger() -> TriggerDef {
     TriggerDef::new(TRACE_TRIGGER_ID, &[GameEventType::TurnEnded], run_trace)
 }
@@ -34,15 +31,14 @@ fn run_trace(ctx: &mut EffectContext<'_>, event: &GameEvent) -> Vec<Effect> {
     })]
 }
 
-/// R7767001: the rarity a card's Trace draws from: its `trace` enchantment's, else (the printed Trace) its
-/// own printed rarity.
+/// R7767001: a card's Trace rarity.
 pub fn trace_rarity_of(state: &GameState, card: &CardInstance) -> Rarity {
     trace_of(card)
         .map(|(rarity, _)| rarity)
         .unwrap_or_else(|| crate::catalog::def_of(Some(state), &card.def_id).rarity)
 }
 
-/// R7767001: a card's `trace` enchantment, as its rarity and kept cost, or `None`.
+/// R7767001: a card's `trace` enchantment.
 pub fn trace_of(card: &CardInstance) -> Option<(Rarity, Option<i32>)> {
     card.enchantments.iter().flatten().find_map(|entry| match entry {
         Enchantment::Trace { rarity, cost } => Some((*rarity, *cost)),
@@ -50,8 +46,7 @@ pub fn trace_of(card: &CardInstance) -> Option<(Rarity, Option<i32>)> {
     })
 }
 
-/// R7767002: the cost a Trace's transform keeps: its enchantment's, else (the printed Trace) the set cost it
-/// was given (`costOverride`, "it always costs (0)", VG #218).
+/// R7767002: a Trace's kept cost (VG #218).
 pub fn trace_kept_cost(card: &CardInstance) -> Option<i32> {
     match trace_of(card) {
         Some((_, cost)) => cost,
@@ -59,7 +54,7 @@ pub fn trace_kept_cost(card: &CardInstance) -> Option<i32> {
     }
 }
 
-/// R7767001: a played card's Trace ends ("until played"); §10.5 step 2 calls it as the play is paid.
+/// R7767001: ends a played card's Trace (§10.5 step 2).
 pub fn end_trace_on_play(state: &mut GameState, instance_id: &str) {
     let Some(card) = find_instance_mut(state, instance_id) else {
         return;
@@ -73,17 +68,17 @@ pub fn end_trace_on_play(state: &mut GameState, instance_id: &str) {
     }
 }
 
-/// R7767001: whether a card's enchantments grant it the Trace's hand trigger.
+/// R7767001: whether a card is traced.
 pub fn grants_trace(card: &CardInstance) -> bool {
     trace_of(card).is_some()
 }
 
-/// R7767000: a card that can't be played as itself (`StaticFlags.unplayable`).
+/// R7767000: whether a card is unplayable.
 pub fn never_played(state: &GameState, card: &CardInstance) -> bool {
     crate::scripts::script_of(state, card).flags().unplayable == Some(true)
 }
 
-/// R7767000: `never_played` by catalog id, for a pool (the registered script's base face).
+/// R7767000: `never_played` by id.
 pub fn never_played_def(def_id: &str) -> bool {
     crate::scripts::registered_entry(def_id)
         .is_some_and(|scripts| scripts.base.flags().unplayable == Some(true))

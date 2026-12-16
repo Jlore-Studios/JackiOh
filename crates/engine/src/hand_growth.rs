@@ -1,5 +1,4 @@
-//! VG #150 Munion Seed and #154 Petal (E12): a hand card's start-of-turn growth (`StaticFlags.handGrowth`,
-//! R7767009) and growth a turn sooner (R7767010).
+//! VG #150 and #154 (E12): hand growth (R7767009), sooner (R7767010).
 
 use serde::{Deserialize, Serialize};
 
@@ -11,12 +10,12 @@ use crate::wire::{AttackHealth, GameEvent, GameEventType, PlayerId, ZoneName};
 
 pub const HAND_GROWTH_TRIGGER_ID: &str = "hand-growth";
 
-/// R7767009: a card's growth in hand on the face it shows, or `None`.
+/// R7767009: a card's hand growth.
 pub fn hand_growth_of(state: &GameState, card: &CardInstance) -> Option<AttackHealth> {
     crate::scripts::script_of(state, card).flags().hand_growth
 }
 
-/// R7767009: the hand trigger the engine grants a card with `handGrowth`, at its controller's turn start.
+/// R7767009: the granted turn-start trigger.
 pub fn hand_growth_trigger() -> TriggerDef {
     TriggerDef::new(
         HAND_GROWTH_TRIGGER_ID,
@@ -42,7 +41,7 @@ fn run_hand_growth(ctx: &mut EffectContext<'_>, event: &GameEvent) -> Vec<Effect
     })]
 }
 
-/// R7767009: `triggers` with the growth trigger added for a card whose face grows in hand, unless printed.
+/// R7767009: `triggers` plus the growth trigger.
 pub fn with_hand_growth(
     state: &GameState,
     card: &CardInstance,
@@ -63,9 +62,7 @@ pub struct GrowInHandArgs {
     pub times: i32,
 }
 
-/// R7767009: the hand card takes its growth `times` times, as layer-4 buffs (§10.4) kept for good, multiplied
-/// as any gain in a hand is (R7619002), Immutable refusing (R5113000). Silent, as a buff in a pile the
-/// opponent can't read (R440): the holder's view shows the stats.
+/// R7767009: grows a hand card `times` times as silent (R440) layer-4 buffs (§10.4); R7619002, R5113000.
 pub fn grow_in_hand(args: GrowInHandArgs) -> Effect {
     Effect::new("growInHand", move |ctx| {
         let Some(card) = find_instance(ctx.state, &args.instance_id).cloned() else {
@@ -92,15 +89,14 @@ pub struct GrowHandSoonerArgs {
     /// Whose hand; default "self".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
-    /// How many turns sooner.
+    /// Turns sooner.
     pub times: i32,
-    /// Only cards of this definition; absent, every growing card.
+    /// Only this definition.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub def_id: Option<String>,
 }
 
-/// R7767010: "accelerate the growth of the cards in your hand by N turns": each growing hand card of the
-/// player (of `defId`, if given) takes its growth `times` more times now, in hand order.
+/// R7767010: the player's growing hand cards grow `times` more times now.
 pub fn grow_hand_sooner(args: GrowHandSoonerArgs) -> Effect {
     Effect::new("growHandSooner", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -124,7 +120,7 @@ fn grow_hand_now(ctx: &mut EffectContext<'_>, player: PlayerId, times: i32, def_
     }
 }
 
-/// `addToHandGrowingSooner`'s argument: `addToHand`'s, `count` times.
+/// `addToHandGrowingSooner`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -134,9 +130,7 @@ pub struct AddToHandGrowingSoonerArgs {
     pub count: i32,
 }
 
-/// R7767010 (VG #154 Petal): "Add N X to your hand. Each excess burned accelerates the growth of X in your
-/// hand by a turn": `count` adds, then each of the player's cards of that definition burned by them (§2.4,
-/// R4) makes every X in their hand grow once more, now.
+/// R7767010 (VG #154): `count` adds; each burned (§2.4, R4) grows every X in hand once.
 pub fn add_to_hand_growing_sooner(args: AddToHandGrowingSoonerArgs) -> Effect {
     Effect::new("addToHandGrowingSooner", move |ctx| {
         let player = player_of(ctx, args.add.player.unwrap_or(PlayerSpec::SelfSide));

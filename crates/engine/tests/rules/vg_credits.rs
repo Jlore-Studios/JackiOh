@@ -1,6 +1,4 @@
-//! Vainglorious's Credits, more (E20, #7769; R7769000 to R7769005) on `vg-credits-` fixtures: a Credits bonus,
-//! Credits at each turn start and per Unit destroyed while an aura stands, the Marketplace's offers shaped by an
-//! aura or joined by a set, and `resourceGained` with a hand watcher on it.
+//! Vainglorious's Credits, more (E20, #7769; R7769000 to R7769005) on `vg-credits-` fixtures.
 
 use jackioh_engine::effects::{
     self, AddMarketSetArgs, GainMarketCreditsArgs, RerollMarketArgs, add_market_set, gain_market_credits,
@@ -46,7 +44,7 @@ const GAIN_CREDITS: i32 = 5;
 const GAIN_JADE: i32 = 2;
 const SHAPE_SET: SetName = SetName::BossX;
 
-/// The table the tests roll: the three plain Spells, one lot.
+/// The table the tests roll.
 static TABLE: &[MarketLot] = &[MarketLot {
     pool: MarketPool::Ids(&[PLAIN_A, PLAIN_B, PLAIN_C]),
     count: 1,
@@ -236,7 +234,7 @@ fn register() {
     register_marketplace_table(TABLE);
 }
 
-/// p1's main phase: `p1_backrow` set up, the units ready to attack, `hand` in p1's hand.
+/// p1's main phase, units ready, `hand` in p1's hand.
 fn board(seed: &str, p1_backrow: Value, p1_field: Value, p2_field: Value, hand: Value) -> Scenario {
     register();
     let atk = |list: Value| -> Value {
@@ -297,7 +295,7 @@ mod r7769000_a_credits_bonus_raises_each_gain_of_its_controllers {
     fn r7769000_a_gain_is_raised_by_the_percent_rounded_down_on_its_controllers_side_only() {
         let mut s = board("r7769000", json!([BONUS]), json!([]), json!([]), json!([]));
         let state = s.state_mut();
-        // 10 and 40% is 14; 3 and 40% (1.2) is 4.
+        // 40% on 10 is 4; on 3, 1.
         let events = gain(state, P1, 10);
         assert_eq!(credits(state, P1), 14);
         assert_eq!(gains(&events), vec![(P1, GainedResource::Credits, 14)]);
@@ -428,7 +426,7 @@ mod r7769003_an_aura_shapes_the_marketplaces_offers {
                 def_of(None, &offers[1].def_id).set == SHAPE_SET
             })
             .count();
-        // Equal odds: about half, a wide band for a fixed sample.
+        // Equal odds: about half.
         assert!(
             (rolls * 2 / 5..=rolls * 3 / 5).contains(&from_set),
             "{from_set} of {rolls} second offers from the set"

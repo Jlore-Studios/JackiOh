@@ -648,10 +648,9 @@ pub fn transform_cost_step(args: TransformCostStepArgs) -> Effect {
     })
 }
 
-/// R7768002 (VG E16, #112 Level Juice): the Units "better in every way" than `old`: non-token Units of the
-/// pool's sets (R380, R1420) whose printed price (R65) is `old`'s plus `BETTER_COST_STEP`, whose base face's
-/// printed Attack and Health are both higher, and whose lines of code (`loc`, R1846000) are more; then, when
-/// any of those has a higher rarity than `old`'s, those alone. Never `exclude` (R387). In §5.1's order.
+/// R7768002 (VG #112): the pool's non-token Units (R380, R1420) costing `BETTER_COST_STEP` more than `old`
+/// (R65) with more Attack, Health and `loc` (R1846000), the rarer alone if any; never `exclude` (R387), in
+/// §5.1's order.
 pub fn better_in_every_way(old: &CardDef, exclude: Option<&str>) -> Vec<&'static CardDef> {
     let cost = query_cost(old) + crate::config::BETTER_COST_STEP;
     let asked = excluding_def_id(
@@ -697,14 +696,13 @@ pub fn better_in_every_way(old: &CardDef, exclude: Option<&str>) -> Vec<&'static
 pub struct TransformBetterArgs {
     #[serde(flatten)]
     pub target: TransformTarget,
-    /// Absent: the old face (`keep`); `true`: Radiant (#112's Radiant face).
+    /// Absent: the old face; `true`: Radiant (#112).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<TransformRadiant>,
 }
 
-/// R7768002 (VG E16, #112 Level Juice): Transform (§6.3) the target Unit, on the field or in a hand, into one
-/// drawn with `ctx.rng` from [`better_in_every_way`] than its definition, in place (a hand card keeps its
-/// place), no Cry (R1). Immutable refuses (R23); none better, nothing happens and nothing is drawn (R129).
+/// R7768002 (VG #112): Transform (§6.3) the target Unit in place into a random [`better_in_every_way`] one, no
+/// Cry (R1); Immutable refuses (R23), and none better does nothing (R129).
 pub fn transform_better(args: TransformBetterArgs) -> Effect {
     Effect::new("transformBetter", move |ctx| {
         let Some(old) = instance_by_id_or_spec(
@@ -920,10 +918,9 @@ pub struct TraceTransformArgs {
     pub rarity: Rarity,
 }
 
-/// VG #155 to #159 Traces (R7767001): the `instanceId` hand card is Replaced (§6.3, R35) in place by a random
-/// non-token card of `rarity` from the pool's sets (R380, R6369000), never one that can't be played as
-/// itself (R7767000), made Radiant if it was. The new card carries the Trace's text (`trace`) until it is
-/// played, with the kept cost set again (R7767002); a Temporary card stays so, as Wildfire's swap (R637).
+/// VG #155 to #159 Traces (R7767001): Replace (§6.3, R35) the hand card in place with a random playable
+/// (R7767000) pool card of `rarity` (R380, R6369000), keeping Radiant, cost (R7767002), Temporary (R637) and
+/// the Trace's text until played.
 pub fn trace_transform(args: TraceTransformArgs) -> Effect {
     Effect::new("traceTransform", move |ctx| {
         let Some(old) = instance_on_its_stay(ctx, &args.instance_id) else {

@@ -1,5 +1,4 @@
-//! Vainglorious #101 VG Item Shop's engine pieces (E21, #7769; R7769010 to R7769012) on `vg-shop-` fixtures:
-//! the night market in gold, a fixed-price lot sold on its base face, and the barter at the shop's price.
+//! Vainglorious #101 VG Item Shop's engine pieces (E21, #7769; R7769010 to R7769012) on `vg-shop-` fixtures.
 
 use jackioh_engine::subsystems::night_market::{
     MARKET_LEAVE_KEY, MarketShelf, item_shop_script, night_market_script, yuan_price,
@@ -100,7 +99,7 @@ fn register() {
     register_scripts(scripts);
 }
 
-/// p1's main phase with `shop` (Radiant on `radiant`) and `hand` in hand, the shop played and open.
+/// p1's main phase with `shop` played and open, `hand` in hand.
 fn opened(seed: &str, shop: &str, radiant: bool, hand: Value) -> Scenario {
     register();
     let mut cards = vec![json!({ "def": shop, "radiant": radiant })];

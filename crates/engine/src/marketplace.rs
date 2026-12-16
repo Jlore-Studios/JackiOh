@@ -187,9 +187,7 @@ fn shifted_pool_ids(_pool: MarketPool, ids: Vec<String>) -> Vec<String> {
 /// R2250002, R3047000, R3047002: `MARKETPLACE_OFFERS_PER_TURN` single-copy offers, each drawing in order: a
 /// lot (by counts of those with cards left), an unoffered card, Radiant (`MARKETPLACE_RADIANT_CHANCE`), Buffs
 /// (`MARKETPLACE_BUFF_CHANCE`, repeated; R7580001: no Nerf), each Buff's Upgrade (R7580002), then the price
-/// moved (R1853002). R7769003, R7769004: `player`'s shape (`market_auras`) first fills its guaranteed Item
-/// offers, each an unoffered Item drawn uniformly, and its sets and those added to their Marketplace join the
-/// table; with neither, the draws are as before.
+/// moved (R1853002). R7769003, R7769004: guaranteed Items first; shaped and added sets join the table.
 pub fn roll_offers(
     state: &GameState,
     rng: &mut Rng,
@@ -208,14 +206,14 @@ pub fn roll_offers(
         .map(|lot| (lot.count, unheld(pool_ids(state, lot.pool))))
         .collect();
     let shape = crate::market_auras::market_shape_for(state, player);
-    // R7769004: a set added for good rolls as a set's catch-all.
+    // R7769004: added sets.
     for set in crate::market_auras::market_sets_of(state, player) {
         lots.push((
             MARKETPLACE_ADDED_SET_LOT_COUNT,
             unheld(pool_ids(state, MarketPool::Set(set))),
         ));
     }
-    // R7769003: each of the shape's sets weighs as much as the table before it.
+    // R7769003: each shaped set weighs as much as the table.
     let weight: i32 = lots.iter().map(|(count, _)| count).sum();
     for set in &shape.sets {
         lots.push((weight, unheld(pool_ids(state, MarketPool::Set(*set)))));
@@ -278,8 +276,7 @@ pub fn roll_offers(
     offers
 }
 
-/// R1853001, R1853002, R3047002, R7580002: one offer of `def_id` to `player`, its draws in order: Radiant,
-/// Buffs, each Buff's Upgrade, then the price moved; R7769003: an Item's price under `shape` before the move.
+/// R1853001, R1853002, R3047002, R7580002, R7769003: one offer of `def_id` to `player`, priced under `shape`.
 fn rolled_offer(
     state: &GameState,
     rng: &mut Rng,
@@ -385,7 +382,7 @@ fn reroll_for(sink: &mut EngineSink<'_>, player: PlayerId) {
     sink.state.marketplace = Some(market);
 }
 
-/// R7769003: `reroll_for` for an effect (`effects::reroll_market`): nothing while closed.
+/// R7769003: `reroll_for` for `effects::reroll_market`.
 pub fn reroll_offers_now(sink: &mut EngineSink<'_>, player: PlayerId) {
     reroll_for(sink, player);
 }

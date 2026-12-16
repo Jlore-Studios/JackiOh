@@ -1,5 +1,4 @@
-//! The Vainglorious rank system (R7771000 to R7771006, issue #7771, E29) on `vg-rank-` fixtures: ranked Field
-//! Spells that hold each of VG #209 to #213's lines alone, so each rule is seen on its own.
+//! The Vainglorious rank system (R7771000 to R7771006, issue #7771, E29), VG #209 to #213 a line each.
 
 use jackioh_engine::config::{
     NATURAL_RANK_MAX, NATURAL_RANK_MIN, RANK_BONUS_ARMOR, RANK_BONUS_HIT_CAP, RANK_BONUS_TOP, RANK_BOOST,
@@ -13,23 +12,23 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{live, live_mut, setup_catalog};
 
-/// A Field Spell holding the rank line alone ("Cards are affected by Vainglorious Rank system").
+/// The rank line alone.
 const SYSTEM: &str = "vg-rank-system";
-/// A Field Spell that BOOSTs its controller's Units (`RANK_BOOST`).
+/// BOOST.
 const BOOSTER: &str = "vg-rank-booster";
-/// A Field Spell with #209's fight.
+/// #209's fight.
 const FIGHT: &str = "vg-rank-fight";
-/// A Field Spell with #210's bonus.
+/// #210's bonus.
 const BONUS: &str = "vg-rank-bonus";
-/// A Field Spell with #212's memory, "lower" on its base face and "equal or lower" on its Radiant one.
+/// #212's memory.
 const MEMORY: &str = "vg-rank-memory";
 /// A (0) 3/6 Unit.
 const UNIT: &str = "vg-rank-unit";
-/// A (0) 3/6 Indestructible Unit.
+/// Indestructible.
 const STURDY: &str = "vg-rank-sturdy";
 /// A (0) 0/20 wall.
 const WALL: &str = "vg-rank-wall";
-/// A (0) Spell with no text.
+/// A blank Spell.
 const SPELL: &str = "vg-rank-spell";
 
 const ATTACK: i32 = 3;
@@ -95,7 +94,7 @@ fn faces(base: RankText, radiant: RankText) -> CardScripts {
     }
 }
 
-/// The engine's fixture catalog and scripts, plus this file's.
+/// Fixtures plus this file's.
 fn register() {
     setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();
@@ -140,12 +139,12 @@ fn standing_radiant(def: &str) -> Value {
     json!({ "def": def, "faceUp": true, "radiant": true })
 }
 
-/// An Attack Position field entry, so no Defense Position lends Armor.
+/// An Attack Position entry.
 fn attacking(def: &str) -> Value {
     json!({ "def": def, "position": "ATK" })
 }
 
-/// p1's main phase: each side's field, backrow and hand.
+/// p1's main phase.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register();
     let mut s = scenario(json!({ "seed": seed, "active": "p1", "p1": p1, "p2": p2 }));
@@ -175,7 +174,7 @@ fn zone_of(s: &Scenario, id: &str) -> ZoneName {
     live(s.state(), id).zone.z()
 }
 
-/// One state check on the scenario's state, its rng written back.
+/// One state check.
 fn check(s: &mut Scenario) {
     let state = s.state_mut();
     let mut events: Vec<GameEvent> = Vec::new();
@@ -187,7 +186,7 @@ fn check(s: &mut Scenario) {
     state.rng_cursor = rng.cursor();
 }
 
-/// Runs `effect` as p1's text, its rng written back.
+/// Runs `effect` as p1's.
 fn run(s: &mut Scenario, effect: Effect) {
     let state = s.state_mut();
     let mut events: Vec<GameEvent> = Vec::new();
@@ -243,7 +242,7 @@ mod r7771000_natural_ranks {
             }),
             json!({ "field": [attacking(WALL)], "hand": [SPELL], "library": [UNIT] }),
         );
-        // The scenario's own setup may have checked already: start from no rank.
+        // Start unranked.
         let ids: Vec<String> = every_instance(s.state()).map(|card| card.id.clone()).collect();
         for id in &ids {
             live_mut(s.state_mut(), id.as_str()).rank = None;
@@ -275,7 +274,7 @@ mod r7771000_natural_ranks {
                 assert_eq!(card.rank, None, "a library card waits until it is needed");
             }
         }
-        // Drawn once: a second check draws nothing.
+        // Drawn once.
         let after = s.state().rng_cursor;
         check(&mut s);
         assert_eq!(s.state().rng_cursor, after);
@@ -420,7 +419,7 @@ mod r7771002_fight {
         );
         assert_eq!(zone_of(&s, &a), ZoneName::Field);
 
-        // The fight on the defender's side: the attacker loses the tie.
+        // Defender holds the fight.
         let mut s = board(
             "r7771002-tie-defender",
             json!({ "field": [attacking(UNIT)], "library": [] }),
@@ -731,7 +730,7 @@ mod r7771005_memory {
         assert!(!live(s.state(), &hand[1]).radiant);
         assert_eq!(s.state().players[P1].last_played_rank, Some(8));
 
-        // A memory with the system off is never written.
+        // System off.
         let mut off = board(
             "r7771005-off",
             json!({ "hand": [UNIT], "library": [] }),
@@ -743,7 +742,7 @@ mod r7771005_memory {
     }
     #[test]
     fn r7771005_a_unit_is_remembered_at_its_hand_rank_not_its_boosted_one() {
-        // A BOOST 1 stands beside the memory, as on Boosting Session's own face.
+        // A BOOST beside the memory.
         let mut s = board(
             "r7771005-boosted",
             json!({ "backrow": [standing(MEMORY), standing(BOOSTER)], "hand": [UNIT, UNIT], "library": [] }),

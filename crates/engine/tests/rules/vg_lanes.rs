@@ -1,8 +1,6 @@
-//! Lanes and stacks, Vainglorious wave 1's engine F (issue #7770), on `vg-lanes-` fixtures: "Attack down this
-//! lane" and "End of EITHER player's turn" (R7770000, R7770001); stack bases in the backrow, the damage one
-//! deals and the Burn one gives a Unit on it that is attacked (R7770002 to R7770004); lane-bound plays and
-//! the summon of many cards where each fits (R7770005, R7770006); the linked pair (R7770007); tripwires
-//! (R7770008).
+//! Vainglorious wave 1's lanes and stacks (#7770) on `vg-lanes-` fixtures: lane attacks (R7770000, R7770001),
+//! backrow stack bases (R7770002 to R7770004), lane-bound and fitting summons (R7770005, R7770006), linked
+//! pairs (R7770007) and tripwires (R7770008).
 
 use jackioh_engine::effects;
 use jackioh_engine::effects::{AttackDownLaneArgs, LaneTarget, TargetSpec, lane_target};
@@ -11,22 +9,22 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{both, run_effect, setup_catalog};
 
-/// A 6/28 that can't attack and attacks down its lane at the end of either player's turn (VG #149's shape).
+/// VG #149's shape: attacks down its lane at either turn's end.
 const KRAKEN: &str = "vg-lanes-kraken";
-/// `KRAKEN` whose End of turn runs at its controller's turn's end only.
+/// `KRAKEN` at its own turn's end only.
 const OWN_TURN: &str = "vg-lanes-own-turn";
 const WALL: &str = "vg-lanes-wall";
 const TAUNT: &str = "vg-lanes-taunt";
 const FLIER: &str = "vg-lanes-flier";
 const FIELD_SPELL: &str = "vg-lanes-field-spell";
-/// A Field Spell a Unit may be Stacked on, which Burns a Unit on it that is attacked (VG #151.1's shape).
+/// VG #151.1's shape: a Field Spell stack base that Burns.
 const PUDDLE: &str = "vg-lanes-puddle";
-/// A 0/5 Unit a Unit may be Stacked on, taking damage as it lands (VG #153.1's shape).
+/// VG #153.1's shape: a 0/5 stack base.
 const GROUND: &str = "vg-lanes-ground";
-/// A Unit played only into lane 2 or 4 (VG #188's shape), and one only into lane 3 (VG #189's).
+/// Lane 2 or 4 only (VG #188), and lane 3 only (VG #189).
 const SIDE_LANES: &str = "vg-lanes-side-lanes";
 const MID_LANE: &str = "vg-lanes-mid-lane";
-/// A 20/30 that kills any fixture Unit it attacks.
+/// Kills any fixture Unit it attacks.
 const BRUTE: &str = "vg-lanes-brute";
 const PUDDLE_BURN: i32 = 3;
 const GROUND_DAMAGE: i32 = 3;
@@ -152,7 +150,7 @@ fn register() {
     register_scripts(scripts);
 }
 
-/// `p1_field` and `p2_field` are `(def, lane)` pairs in Attack Position; `p2_backrow` likewise.
+/// Each side's cards as `(def, lane)` pairs in Attack Position.
 fn board(
     seed: &str,
     p1_field: &[(&str, i32)],
@@ -300,7 +298,7 @@ mod r7770001_end_of_either_players_turn {
     }
 }
 
-/// P1 holds `hand` with `p1` on its field (`(def, row, lane)`), P2 a Unit to attack with.
+/// P1 holds `hand` with `p1` on its field; P2 has an attacker.
 fn stack_board(seed: &str, hand: &[&str], p1: &[(&str, &str, i32)], p2: &[(&str, &str, i32)]) -> Scenario {
     register();
     let side = |list: &[(&str, &str, i32)], row: &str| -> Value {
@@ -577,8 +575,7 @@ mod r7770007_a_linked_pair {
 mod r7770008_tripwires {
     use super::*;
 
-    /// P1 has stretched a tripwire across `rows` of P2's side; it is P2's turn, holding a Unit and a Field
-    /// Spell.
+    /// P2's side wired across `rows`; P2 to play a Unit or a Field Spell.
     fn wired(seed: &str, rows: Vec<Row>) -> Scenario {
         register();
         let library = json!([WALL, WALL, WALL, WALL, WALL, WALL]);

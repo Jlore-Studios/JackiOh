@@ -1,5 +1,4 @@
-//! Rank shifts (issue #7771, E29, R7771004): VG #211 Unbalanced 5-Stack's "decrease its rank by 1" and
-//! "increase their rank by 1", on a Unit's stay (`CardInstance.rank_shift`, `ranks.rs`).
+//! Rank shifts (issue #7771, E29, R7771004): VG #211's, on `CardInstance.rank_shift`.
 
 use serde::{Deserialize, Serialize};
 
@@ -9,7 +8,7 @@ use crate::script::Effect;
 use crate::state::find_instance_mut;
 use crate::wire::ZoneName;
 
-/// `shift_rank`'s argument: the card, by id or a pick, and how many ranks (below 0: down).
+/// `shift_rank`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -21,7 +20,7 @@ pub struct ShiftRankArgs {
     pub by: i32,
 }
 
-/// R7771004 (VG #211): "decrease its rank by 1", `RANK_SHIFT_STEP` down.
+/// R7771004 (VG #211): one step down.
 pub fn rank_down(instance_id: impl Into<String>) -> Effect {
     shift_rank(ShiftRankArgs {
         instance_id: Some(instance_id.into()),
@@ -30,7 +29,7 @@ pub fn rank_down(instance_id: impl Into<String>) -> Effect {
     })
 }
 
-/// R7771004 (VG #211): "increase their rank by 1", `RANK_SHIFT_STEP` up.
+/// R7771004 (VG #211): one step up.
 pub fn rank_up(instance_id: impl Into<String>) -> Effect {
     shift_rank(ShiftRankArgs {
         instance_id: Some(instance_id.into()),
@@ -39,9 +38,8 @@ pub fn rank_up(instance_id: impl Into<String>) -> Effect {
     })
 }
 
-/// R7771004: shift a card on the field `by` ranks for its stay (R78's reset ends it). A shift down stops at
-/// `RANK_MIN` (a rank-0 card shifted down stays 0, and one shift up raises it again); a card the effect does
-/// not reach (Dormant, R1839000) is passed by.
+/// R7771004: shift a field card `by` ranks until R78's reset, floored at `RANK_MIN`; skips the unaffected
+/// (R1839000).
 pub fn shift_rank(args: ShiftRankArgs) -> Effect {
     Effect::new("shiftRank", move |ctx| {
         let Some(card) = instance_by_id_or_spec(ctx, args.instance_id.as_deref(), args.target.as_ref())

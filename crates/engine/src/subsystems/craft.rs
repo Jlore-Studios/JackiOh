@@ -6,8 +6,7 @@
 //! (R1563008); Scratch Pad's from-scratch mode (R1182002). Other prompts draw an offer from the match rng
 //! (R1563007); hero Armor is retired (R1563009); the mode keys an unframed recipe's points (R3043000).
 //!
-//! Vainglorious #95 Craft an Item (R7768004): a recipe of an Item kind (`CraftRecipe.item`), its frame from
-//! `CRAFT_ITEM_ROWS`, offered `CRAFT_ITEM_OFFERS` at a time (`craft_item_offers`).
+//! Vainglorious #95 Craft an Item (R7768004): Item recipes framed by `CRAFT_ITEM_ROWS`.
 //!
 //! Pure (rule 4): the presets read only the match rng; the id hashes fixed-order JSON.
 
@@ -424,7 +423,7 @@ pub fn validate_answer(
             None => "this prompt crafts no Potion".to_string(),
         });
     }
-    // R7768004: only #95's Discover makes an Item; the editor never does.
+    // R7768004: only #95 makes an Item.
     if recipe.item.is_some() {
         reasons.push("this prompt crafts no Item".to_string());
     }
@@ -753,7 +752,7 @@ pub fn compile_crafted_def(recipe: &CraftRecipe) -> CardDef {
     // R1182000: a Potion is Meditative+ and tagged (as M+ #11 to #13); the rest untagged (R882).
     let (set, tags) = match (recipe.frame, recipe.item) {
         (Some(_), _) => (SetName::MeditativePlus, vec![Tag::Potion]),
-        // R7768004: an Item is the Vainglorious set's, tagged as its kind's Items are.
+        // R7768004: a Vainglorious Item, tagged by kind.
         (None, Some(kind)) => (SetName::Vainglorious, vec![Tag::Item, kind.tag()]),
         (None, None) => (SetName::Meditative, Vec::new()),
     };
@@ -1311,9 +1310,8 @@ pub fn item_row(kind: CraftItemKind) -> &'static CraftItemRow {
         .unwrap_or_else(|| panic!("CRAFT_ITEM_ROWS has no {} row", kind.as_str()))
 }
 
-/// R7768004 (VG E18, #95 Craft an Item): up to `CRAFT_ITEM_OFFERS` Items of `kind` at `cost`, each one effect of
-/// the kind's under one of its hats at the largest N that fits #17's budget at that cost (R3043000), no two of
-/// the same hat and verb; drawn from the match rng as R881's presets are.
+/// R7768004 (VG #95): up to `CRAFT_ITEM_OFFERS` Items of `kind` at `cost`, each one hatted effect at the
+/// largest N within #17's budget (R3043000), no two alike; drawn as R881's presets are.
 pub fn craft_item_offers(rng: &mut Rng, kind: CraftItemKind, cost: i32) -> Vec<CraftRecipe> {
     let row = item_row(kind);
     let cost = cost.clamp(0, CRAFT_MAX_COST);
