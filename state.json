@@ -56318,6 +56318,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "7738": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-16T10:21:53Z",
+      "issue": 7723,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
