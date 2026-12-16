@@ -7,13 +7,14 @@ use jackioh_engine::effects::{
     reroll_market,
 };
 use jackioh_engine::market_auras::{
-    CreditsTo, MarketShape, credits_at_turn_start, credits_per_kill, gained_other_resource, is_item,
-    market_sets_of, market_shape_for,
+    CreditsTo, MarketShape, credits_at_turn_start, credits_per_kill, gained_other_resource, gains_watched,
+    is_item, market_sets_of, market_shape_for,
 };
 use jackioh_engine::marketplace::{market_card_price, roll_offers, tuned_price};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::golden::{events_text, view_texts};
 use jackioh_engine::testkit::*;
+use jackioh_engine::view_for::view_for;
 
 use crate::rules::fixtures::harness::{both, run_effect, setup_catalog};
 
@@ -580,6 +581,74 @@ mod r7769005_a_gain_of_a_resource_other_than_mana_is_reported {
             nonce: "golden".into(),
             events: vec![credits],
         });
+        assert_eq!(view_texts(&state), view_texts(&bare));
+    }
+
+    #[test]
+    fn r7769005_a_game_with_no_watcher_keeps_the_report_off_the_loop() {
+        let watched = board("r7769005-watched", json!([]), json!([]), json!([]), json!([GIGA]));
+        assert!(gains_watched(watched.state()));
+        let mut s = board(
+            "r7769005-unwatched",
+            json!([]),
+            json!([]),
+            json!([]),
+            json!([GAIN]),
+        );
+        assert!(!gains_watched(s.state()));
+        s.play(GAIN, json!({}));
+        assert_eq!(gains(s.last_events()).len(), 2, "still reported, as a marker");
+        assert_eq!(credits(s.state(), P1), GAIN_CREDITS);
+    }
+
+    #[test]
+    fn r7769005_the_marker_takes_no_room_in_the_views_window() {
+        let gain = GameEvent::ResourceGained {
+            player: P1,
+            resource: GainedResource::Jade,
+            amount: 1,
+        };
+        let s = board("r7769005-window", json!([]), json!([]), json!([]), json!([]));
+        let mut state = s.state().clone();
+        state.applied.clear();
+        let older: Vec<GameEvent> = (0..VIEW_EVENT_LIMIT)
+            .flat_map(|turn| {
+                [
+                    gain.clone(),
+                    GameEvent::TurnStarted {
+                        player: P2,
+                        turn: turn as i32,
+                        extra: None,
+                    },
+                ]
+            })
+            .collect();
+        let newest = vec![GameEvent::DrawOffered { player: P1 }, gain.clone()];
+        let mut bare = state.clone();
+        for (nonce, events) in [("older", older), ("newest", newest)] {
+            bare.applied.push(AppliedAction {
+                nonce: nonce.into(),
+                events: events
+                    .iter()
+                    .filter(|event| !matches!(event, GameEvent::ResourceGained { .. }))
+                    .cloned()
+                    .collect(),
+            });
+            state.applied.push(AppliedAction {
+                nonce: nonce.into(),
+                events,
+            });
+        }
+        for viewer in [P1, P2] {
+            let all = view_for(&state, viewer).events;
+            let without: Vec<GameEvent> = all
+                .iter()
+                .filter(|event| !matches!(event, GameEvent::ResourceGained { .. }))
+                .cloned()
+                .collect();
+            assert_eq!(without, view_for(&bare, viewer).events);
+            assert_eq!(all.last(), Some(&gain));
+        }
         assert_eq!(view_texts(&state), view_texts(&bare));
     }
 }
