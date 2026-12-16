@@ -85646,6 +85646,10 @@
       "7838": {
         "at": "2026-12-16T16:58:54Z",
         "why": "Confirmed Username.tsx:29 keeps the full name on title while username.css:6-19 truncates at 19em and registry:98 flags it as a hover-only gap, and the plan reuses the proven BadgeBubble span keeping keyboard behavior unchanged."
+      },
+      "7839": {
+        "at": "2026-12-16T16:59:02Z",
+        "why": "Confirmed SeriesBanner.tsx:157,169 and series.tsx:384 hold name-and-standing only in title while pips print colour alone and the picked row prints your pick, flagged at registry:125,126,131, with the plan sharing title and bubble strings and sending nothing."
       }
     },
     "auto_approved": [
