@@ -1,4 +1,4 @@
-//! M #79 Touched by KY (SPEC §8.8 row 79, §2.4, §5.2, R1143, R596, R204).
+//! M #79 Touched by KY (SPEC §8.8 row 79, §2.4, §5.2, R1143, R596, R204, R4).
 //! `set_hand_cap` (ME-HANDCAP) sets this player's hand cap for the rest of the game, the latest setting
 //! winning; the designer's order is reversed so the cap is set before the draws, which use the new room.
 //! `draw` separate draws, each with its own cast-on-draw chain; the Radiant face's are `draw_priced`

@@ -331,7 +331,12 @@ mod r1430_r1431_the_numbers_a_change_reaches {
     use super::*;
     use jackioh_engine::effects::TuneDirection;
     use jackioh_engine::testkit::{numbers_on, param_value, step_param, steppable_params};
-    use jackioh_engine::{ParamTunedOn, PlayerId};
+    use jackioh_engine::{KeywordKind, ParamTunedOn, PlayerId, has_keyword};
+
+    /// B3.4 rule 2: an Immutable card shows no number on either face, though its declared numbers still read.
+    fn immutable(card: &jackioh_engine::CardDef) -> bool {
+        [&card.base, &card.radiant].iter().any(|face| has_keyword(&face.keywords, KeywordKind::Immutable))
+    }
 
     fn writes(text: &str, key: &str) -> bool {
         param_placeholders(text).iter().any(|placeholder| placeholder.key == key)
@@ -374,8 +379,11 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                     );
                 }
                 let id = format!("param:{}", param.key);
-                assert!(!numbers_on(s.state(), s.card(shining.as_str())).iter().any(|entry| entry.id == id));
-                assert!(numbers_on(s.state(), s.card(plain.as_str())).iter().any(|entry| entry.id == id));
+                let shows = |s: &jackioh_engine::testkit::Scenario, at: &str| {
+                    numbers_on(s.state(), s.card(at)).iter().any(|entry| entry.id == id)
+                };
+                assert!(!shows(&s, &shining), "{} {}", card.id, param.key);
+                assert_eq!(shows(&s, &plain), !immutable(card), "{} {}", card.id, param.key);
                 for card_id in [&shining, &plain] {
                     step_param(s.card_mut(card_id.as_str()), &param.key, 1);
                 }
@@ -399,6 +407,7 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                 && !entry.starts_with("stinkyscapeplus-")
                 && !entry.starts_with("felinorsvshumans-")
                 && !entry.starts_with("stinkyscapeplusplus-")
+                && !entry.starts_with("vainglorious-")
         });
         let (meditative, shipped): (Vec<String>, Vec<String>) =
             base_only.into_iter().partition(|entry| entry.starts_with("meditative-"));
@@ -448,8 +457,11 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                     );
                 }
                 let id = format!("param:{}", param.key);
-                assert!(!numbers_on(s.state(), s.card(plain.as_str())).iter().any(|entry| entry.id == id));
-                assert!(numbers_on(s.state(), s.card(shining.as_str())).iter().any(|entry| entry.id == id));
+                let shows = |s: &jackioh_engine::testkit::Scenario, at: &str| {
+                    numbers_on(s.state(), s.card(at)).iter().any(|entry| entry.id == id)
+                };
+                assert!(!shows(&s, &plain), "{} {}", card.id, param.key);
+                assert_eq!(shows(&s, &shining), !immutable(card), "{} {}", card.id, param.key);
                 for card_id in [&shining, &plain] {
                     step_param(s.card_mut(card_id.as_str()), &param.key, 1);
                 }
@@ -477,6 +489,7 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                     || entry.starts_with("infiniteassault-")
                     || entry.starts_with("felinorsvshumans-")
                     || entry.starts_with("stinkyscapeplusplus-")
+                    || entry.starts_with("vainglorious-")
             })
             .count();
         // #2657's Anti-oneshot Armor `armor`; less M #49.1's `radiants` and C #6's `mana`; M #48's
@@ -760,6 +773,36 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("stinkyscapeplusplus-042", STRUCTURE),
         ("stinkyscapeplusplus-042", PRICE),
         ("stinkyscapeplusplus-t-heavy-water", PRICE),
+        // R5865100: the held Vainglorious fixed numbers.
+        ("vainglorious-012", KEYWORD),
+        ("vainglorious-015", KEYWORD),
+        ("vainglorious-019", KEYWORD),
+        ("vainglorious-021", KEYWORD),
+        ("vainglorious-025", KEYWORD),
+        ("vainglorious-053", KEYWORD),
+        ("vainglorious-054-1", KEYWORD),
+        ("vainglorious-054-2", KEYWORD),
+        ("vainglorious-055", KEYWORD),
+        ("vainglorious-056", KEYWORD),
+        ("vainglorious-057", KEYWORD),
+        ("vainglorious-058", KEYWORD),
+        ("vainglorious-059", KEYWORD),
+        ("vainglorious-059", PRICE),
+        ("vainglorious-060", KEYWORD),
+        ("vainglorious-060", PRICE),
+        ("vainglorious-062", KEYWORD),
+        // R7239000: the Radiant face's "twice its Unit's Attack" and "twice its Unit's Health".
+        ("vainglorious-062-1", FORMULA),
+        ("vainglorious-064", KEYWORD),
+        ("vainglorious-065", KEYWORD),
+        ("vainglorious-065", PRICE),
+        ("vainglorious-065", STRUCTURE),
+        ("vainglorious-070", KEYWORD),
+        ("vainglorious-080-5", CARD_NAME),
+        ("vainglorious-081-3", PRICE),
+        ("vainglorious-082", KEYWORD),
+        ("vainglorious-082", STRUCTURE),
+        ("vainglorious-091-1", KEYWORD),
         // R7239000: counts spelled as words that stay fixed. Each names what its text is built on,
         // a "twice the ..." term or a declared target count.
         ("core-065", STRUCTURE),

@@ -42,6 +42,10 @@ pub const ARC: &str = "geo-arc";
 pub const FUSE: &str = "geo-fuse";
 /// A (0) 1/20 textless Unit a sweep lands on without killing.
 pub const BULWARK: &str = "geo-bulwark";
+/// A (0) 1/3 Unit: "Activate: Deal 1 damage to a Unit or hero."
+pub const PINGER: &str = "geo-pinger";
+/// A (0) Field Spell: "Activate: Deal 1 damage to a Unit", its target required (R703).
+pub const PING_FIELD: &str = "geo-ping-field";
 
 /// The resume step the slash lane answer re-enters.
 pub const SLASH_STEP: &str = "slashLane";
@@ -181,6 +185,28 @@ fn arc_script() -> Script {
     }
 }
 
+/// An Activate dealing 1 to its one pick of `of` (R384), `required` per R703.
+fn pinging(of: Value, required: bool) -> Script {
+    let mut decl = TargetDecl::target(1, 1, json!({ "of": of }));
+    if required {
+        decl.required = Some(true);
+    }
+    Script {
+        activations: vec![ActivationDecl {
+            id: "ping".to_string(),
+            label: "Deal 1 damage".to_string(),
+            uses: ActivationUses::Count(1),
+            cost: None,
+            targets: vec![decl],
+            modes: vec![],
+            can_activate: None,
+            has: None,
+            run: hook(|_ctx| vec![effects::damage(json_as(json!({ "to": chosen(), "amount": 1 })))]),
+        }],
+        ..Script::default()
+    }
+}
+
 /// A line Unit's script: the Cry opens the tile Discover, the resume draws the line.
 fn line_script(rules: effects::LineRules) -> Script {
     Script {
@@ -206,6 +232,8 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
     all.insert(VELA.to_string(), both(line_script(VELA_RULES)));
     all.insert(BOLT.to_string(), both(bolt_script()));
     all.insert(ARC.to_string(), both(arc_script()));
+    all.insert(PINGER.to_string(), both(pinging(json!(["unit", "hero"]), false)));
+    all.insert(PING_FIELD.to_string(), both(pinging(json!(["unit"]), true)));
     all.insert(
         FUSE.to_string(),
         both(flagged(StaticFlags {
@@ -290,6 +318,8 @@ pub fn defs() -> Vec<CardDef> {
         card(35555, ARC, "Unit", Some((1, 5)), json!([])),
         card(35556, FUSE, "Unit", Some((2, 20)), json!([{ "kind": "Ranged" }])),
         card(35557, BULWARK, "Unit", Some((1, 20)), json!([])),
+        card(35558, PINGER, "Unit", Some((1, 3)), json!([])),
+        card(35559, PING_FIELD, "Field Spell", None, json!([])),
     ]
 }
 

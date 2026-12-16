@@ -4,6 +4,7 @@ import type { FaceSource } from "./FaceSource";
 import type { LiveCard } from "./LiveCard";
 import type { LiveFacts } from "./LiveFacts";
 import type { Locale } from "./Locale";
+import type { MarketUpgradeView } from "./MarketUpgradeView";
 import type { NamedCard } from "./NamedCard";
 import type { PlayerView } from "./PlayerView";
 
@@ -11,4 +12,4 @@ import type { PlayerView } from "./PlayerView";
  * One call of the face model: a tagged union in (`FaceCall`), one out (`FaceAnswer`) (README.md, host
  * contract 2).
  */
-export type FaceCall = { "call": "card", source: FaceSource, locale: Locale, defs?: { [key in string]: CardDef }, } | { "call": "live", card: LiveCard, def?: CardDef, name?: string, facts: LiveFacts, locale: Locale, defs?: { [key in string]: CardDef }, } | { "call": "view", view: PlayerView, locale: Locale, } | { "call": "named", view: PlayerView, named: NamedCard, locale: Locale, } | { "call": "text", text: string, locale: Locale, } | { "call": "wordDiff", before: string, after: string, };
+export type FaceCall = { "call": "card", source: FaceSource, locale: Locale, defs?: { [key in string]: CardDef }, } | { "call": "live", card: LiveCard, def?: CardDef, name?: string, facts: LiveFacts, locale: Locale, defs?: { [key in string]: CardDef }, } | { "call": "view", view: PlayerView, locale: Locale, } | { "call": "named", view: PlayerView, named: NamedCard, locale: Locale, } | { "call": "text", text: string, locale: Locale, } | { "call": "wordDiff", before: string, after: string, } | { "call": "upgrades", upgrades: Array<MarketUpgradeView>, locale: Locale, };

@@ -4,6 +4,8 @@
 // server checks the token, `DEV_PROFILE_IDS` and (when strict) aal2 on every route. #6022: this Worker checks
 // Access's token for `AWAKE_PATH`, which never reaches the server (access.ts). #6028: it answers `PIPELINE_PATH` itself,
 // with the same check, from GitHub and the data branch (pipeline.ts), and never calls `SITE`, so no container wakes.
+// #7616: `AWAKE_PATH`, `PIPELINE_PATH` and `TRAFFIC_PATH` are GET alone: any other method is a 405 from this Worker,
+// ahead of Access's check, and never reaches `SITE`.
 
 import { ACCESS_TOKEN_HEADER, accessVerified, cachedAccessCerts } from "./access.ts";
 import { SECURITY_HEADERS } from "./headers.ts";
@@ -49,16 +51,17 @@ async function accessRefused(request: Request, env: Env): Promise<Response | nul
     return null;
   return refused(env.ACCESS_AUD !== undefined && env.ACCESS_AUD !== "");
 }
-
+/** #6028 and #7616: a Worker-answered route is read with GET alone; the refusal is the same for each, whatever Access says. */
+function methodNotAllowed(message: string): Response {
+  return Response.json(
+    { error: { code: "method_not_allowed", message } },
+    { status: 405, headers: { ...SECURITY_HEADERS, Allow: "GET" } },
+  );
+}
 
 /** #6028: no method but GET, and Access's token as for the awake route; the answer is held by this Worker, not by a browser or a proxy. */
 async function pipeline(request: Request, env: Env): Promise<Response> {
-  if (request.method !== "GET") {
-    return Response.json(
-      { error: { code: "method_not_allowed", message: "The pipeline is read with GET." } },
-      { status: 405, headers: { ...SECURITY_HEADERS, Allow: "GET" } },
-    );
-  }
+  if (request.method !== "GET") return methodNotAllowed("The pipeline is read with GET.");
   const refusal = await accessRefused(request, env);
   if (refusal !== null) return refusal;
   return Response.json(await pipelineAnswer(env), { headers: { ...SECURITY_HEADERS, "Cache-Control": "no-store" } });
@@ -69,14 +72,16 @@ export default {
     const { pathname } = new URL(request.url);
     // Ahead of the `/api/admin/` prefix, which would forward it.
     if (pathname === PIPELINE_PATH) return pipeline(request, env);
-    if (!forwards(request.method, pathname)) return notFound();
-    if (pathname === AWAKE_PATH) {
+    // #7616: a wrong method is refused here, ahead of `forwards` (the prefix would hand it on) and of Access's check.
+    if (pathname === AWAKE_PATH || pathname === TRAFFIC_PATH) {
+      if (request.method !== "GET") {
+        return methodNotAllowed(pathname === AWAKE_PATH ? "The awake report is read with GET." : "The traffic report is read with GET.");
+      }
+      // #6025: traffic is answered here, from Cloudflare's analytics; never forwarded, so it wakes no container.
+      if (pathname === TRAFFIC_PATH) return (await accessRefused(request, env)) ?? trafficResponse(request, env);
       return (await accessRefused(request, env)) ?? env.SITE.fetch(request);
     }
-    // #6025: answered here, from Cloudflare's analytics; never forwarded, so it wakes no container.
-    if (pathname === TRAFFIC_PATH && request.method === "GET") {
-      return (await accessRefused(request, env)) ?? trafficResponse(request, env);
-    }
+    if (!forwards(request.method, pathname)) return notFound();
     return env.SITE.fetch(request);
   },
 } satisfies ExportedHandler<Env>;

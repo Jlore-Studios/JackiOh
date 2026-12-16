@@ -1,6 +1,7 @@
 // R2787000: the standing looks a card's `aura` may wear (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md, Auras), and
-// the scopes it may cover. Each look is a tint, a slow drift of motes and an edge glow, drawn in the
-// card's palette (FLAVOR_LOOKS); these numbers are the look's motion and weight (CLAUDE.md rule 9).
+// the scopes it may cover. Each look is sparse motes with open air between them, an occasional pulse and
+// bursts of activity (R7602000), drawn in the card's palette (FLAVOR_LOOKS); these numbers are the look's
+// motion and weight (CLAUDE.md rule 9). `tint` is retired: the layer paints no fill, so nothing reads it.
 // R3400000: a Unit's aura may stand on its own `tile`, its unit zone, the nearest scope; and three looks
 // join for the Units whose signatures wear one there: Bob's snow `flurry`, Tutorial Master's `chalk`
 // dust and the Training-Grounds Golem's `timber` dust. R3405000: five more for Meditative's signatures:
@@ -139,7 +140,9 @@ export function isAuraFieldType(type: string): boolean {
 /**
  * One look. `vx` and `vy` are a mote's velocity range in px/s (a negative `vy` rises), `size` its
  * diameter and `glow` the edge glow's spread in px, `life` a mote's lifetime in ms; `alpha` (a mote's
- * peak), `tint` (the body's fill) and `edge` (the glow) are opacities; `blend` is how motes composite.
+ * peak) and `edge` (the glow) are opacities; `tint` is retired by R7602000 (the layer paints no fill,
+ * so nothing reads it, and the audit below holds `alpha` and `edge` to the cap instead); `blend` is
+ * how motes composite.
  */
 export type AuraLookSpec = {
   vx: readonly [number, number];

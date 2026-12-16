@@ -1699,3 +1699,29 @@ pub fn discover_from_graveyard(args: DiscoverFromGraveyardArgs) -> Effect {
         );
     })
 }
+
+/// R5865312 (VG #80.3 Mechanic Break mk1): Discover among the cards in both exiles (R50);
+/// both empty: nothing (R129). The step reads the pick (`discovered_card`) and moves it.
+pub fn discover_from_exiles(args: DiscoverFromGraveyardArgs) -> Effect {
+    Effect::new("discoverFromExiles", move |ctx| {
+        let controller = ctx.controller;
+        let mut exiled: Vec<CardInstance> = ctx.state.players[controller].exile.clone();
+        exiled.extend(
+            ctx.state.players[crate::wire::opponent_of(controller)]
+                .exile
+                .clone(),
+        );
+        if exiled.is_empty() {
+            return;
+        }
+        offer_instances(
+            ctx,
+            &exiled,
+            args.count,
+            args.prompt.as_deref(),
+            "Discover a card from either exile",
+            &args.step,
+            args.data.clone(),
+        );
+    })
+}

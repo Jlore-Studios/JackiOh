@@ -69,6 +69,14 @@ const SIGNATURE_PENDING: readonly string[] = [
   "stinkyscapeplusplus-003", "stinkyscapeplusplus-006", "stinkyscapeplusplus-008", "stinkyscapeplusplus-014",
   "stinkyscapeplusplus-016", "stinkyscapeplusplus-018", "stinkyscapeplusplus-036", "stinkyscapeplusplus-037",
   "stinkyscapeplusplus-039", "stinkyscapeplusplus-041", "stinkyscapeplusplus-042",
+  // Vainglorious (R5865100), held until its look-and-sound pass
+  "vainglorious-004-1", "vainglorious-018", "vainglorious-018-1", "vainglorious-035", "vainglorious-036",
+  "vainglorious-038", "vainglorious-040", "vainglorious-044", "vainglorious-054", "vainglorious-054-1",
+  "vainglorious-054-2", "vainglorious-061", "vainglorious-069", "vainglorious-080", "vainglorious-080-1",
+  "vainglorious-080-2", "vainglorious-080-3", "vainglorious-080-4", "vainglorious-080-5",
+  "vainglorious-080-6", "vainglorious-081", "vainglorious-081-1", "vainglorious-081-2", "vainglorious-081-3",
+  "vainglorious-081-4", "vainglorious-081-5", "vainglorious-082", "vainglorious-091",
+  "vainglorious-091-1", "vainglorious-091-2", "vainglorious-091-3", "vainglorious-091-4",
   // Infinite Assault
   "infiniteassault-023", "infiniteassault-024", "infiniteassault-046", "infiniteassault-047", "infiniteassault-070", "infiniteassault-071",
   "infiniteassault-094", "infiniteassault-095", "infiniteassault-118", "infiniteassault-119", "infiniteassault-142", "infiniteassault-143",

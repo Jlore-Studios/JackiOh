@@ -1000,6 +1000,47 @@ mod r654_public_card_and_player_stats {
         assert_eq!(status, 200);
     }
 
+    /// R7617000: a present `page` that is not a usable number is a 400 naming `page` without a store
+    /// read; an absent one reads as 1, a present `before` wins over it and the over-max message stays.
+    #[tokio::test]
+    async fn r7617000_players_page_present_but_invalid_is_a_400() {
+        let app = test_app().await;
+        let alice_id = seed_profile(&app, "u-bad-page", "Alice_BadPage").await;
+        put_player_stats(&app, &alice_id, json!({ "games": 5, "wins": 3 }), false, 1000).await;
+
+        let calls = record_calls(&app).await;
+        for bad in ["abc", "0", "-1", "1.5", "", "%2B1", "%201"] {
+            let (status, _, body) = get_public(&app, &format!("/api/stats/players?page={bad}")).await;
+            assert_eq!(status, 400, "page={bad}");
+            assert!(
+                body["error"]["message"].as_str().is_some_and(|message| message.contains("\"page\"")),
+                "page={bad}: {body}"
+            );
+        }
+        let (status, _, over) =
+            get_public(&app, &format!("/api/stats/players?page={}", PLAYER_STATS_PAGE_MAX + 1)).await;
+        assert_eq!(status, 400);
+        assert_eq!(
+            over["error"]["message"],
+            json!(format!("\"page\" must be at most {PLAYER_STATS_PAGE_MAX}"))
+        );
+        assert!(
+            !calls.lock().expect("the call log").iter().any(|called| called == "playerStats.listPublic"),
+            "the refusal reads no players"
+        );
+
+        let (status, _, absent) = get_public(&app, "/api/stats/players").await;
+        assert_eq!(status, 200);
+        assert_eq!(absent["page"], 1);
+
+        let edge = "5_1000_00000000-0000-4000-8000-000000000000";
+        let (status, _, wins) = get_public(&app, &format!("/api/stats/players?page=abc&before={edge}")).await;
+        assert_eq!(status, 200, "a present before wins over page");
+        assert_eq!(wins["page"], 1);
+        let (status, _, _) = get_public(&app, "/api/stats/players?page=abc&before=x").await;
+        assert_eq!(status, 400, "a bad before stays a 400");
+    }
+
     /// A search at `PLAYER_SEARCH_MAX_CHARS` answers as before (200), one past it is a 400; the
     /// cap counts characters, so a multibyte term gets the same room as an ASCII one.
     #[tokio::test]

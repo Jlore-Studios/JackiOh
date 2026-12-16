@@ -79,7 +79,7 @@
   "core-062": { cast: { motif: "conjure", palette: "Beast/felinor" } }, // Friend of Felinors
   "core-063": { cast: { motif: "bless" } }, // Plastic Surgery
   "core-064": { cast: { motif: "conjure" }, trigger: { motif: "radiance" }, aura: { look: "holy", scope: "side" } }, // Gifted Program
-  "core-065": { cast: { motif: "conjure", palette: "Dark/blood" }, trigger: { motif: "drain", palette: "Dark/blood" }, aura: { look: "void", palette: "Dark/blood", scope: "zone" } }, // Masochism Mask
+  "core-065": { cast: { motif: "conjure", palette: "Dark/blood" }, trigger: { motif: "drain", palette: "Dark/blood" }, aura: { look: "void", palette: "Dark/blood", scope: "zone" } }, // Anguish Amulet
   "core-065-1": "none: its Aura is a standing Attack loss, with no moment to draw", // Spikey Pillow
   "core-066": { cry: { motif: "offering" } }, // The Rock
   "core-067": { cry: { motif: "conjure" } }, // Zoomerbin Oomen

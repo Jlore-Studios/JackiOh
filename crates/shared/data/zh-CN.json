@@ -69,6 +69,8 @@
   "Buffed": "已增强",
   "Nerfed": "已削弱",
   "Tuned": "已调整",
+  "No change": "无变化",
+  "Plague Counters": "瘟疫指示物",
   "Better than printed: {printed}": "优于印刷值：{printed}",
   "Worse than printed: {printed}": "低于印刷值：{printed}",
   "Cards buried under this pile": "压在这个牌堆下的牌",

@@ -11,6 +11,7 @@ import { DISCONNECT_GRACE_SECONDS, SEAT_TAKEN_CLOSE_CODE, SERIES_POLL_SECONDS } 
 import { setAudioEngineForTests } from "../audio/engine.ts";
 import { resetAudioSettingsForTests } from "../audio/settings.ts";
 import { fakeAudioEngine, fakeScope, type FakeAudioEngine } from "../audio/test/fakeAudio.ts";
+import { shellTestid } from "../auth/testids.ts";
 import { COARSE_POINTER_QUERY } from "../breakpoints.ts";
 import { MS_PER_SECOND, TURN_CLOCK_FINAL_MS, TURN_CLOCK_LAST_MS } from "../game/clockConstants.ts";
 import { leaveMatchTestid } from "../game/ConfirmLeaveMatch.tsx";
@@ -27,9 +28,12 @@ import { resetHapticsSettingsForTests } from "../haptics/settings.ts";
 import { __resetSettingsForTests } from "../settings/store.ts";
 import { writeSettings } from "../settings/index.ts";
 import { sidelineTestid } from "../sideline/testids.ts";
+import { SKELETON_DELAY_MS } from "../skeleton/Skeleton.tsx";
 import { baseView, duosTeamView, duosView, pendingFor } from "../test/fixtures.ts";
 import { pressBack } from "../test/history.ts";
+import { settle } from "../test/settle.ts";
 import { readSheet, resetVisibility, setVisibility } from "../test/setup.ts";
+import { expectSkeleton } from "../test/skeleton.ts";
 import { at, must, refusal, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import type { DuosView } from "../wire/generated/DuosView.ts";
 import type { DuosAgainStatus } from "../net/duos.ts";
@@ -123,6 +127,25 @@ describe("the co-op route before its first view", () => {
     expect(screen.queryByTestId(duosTestid.reconnect)).toBeNull();
     expect(screen.getByRole("link", { name: "Back to Play together" })).toHaveAttribute("href", "/together");
     expect(sockets).toHaveLength(1);
+  });
+
+  it("R2108000 the co-op joining wait draws a skeleton panel past the delay and keeps the reconnect row", async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    render(<DuosRoute matchId="dm-1" token="tok-duos" />);
+    await settle({ advance: 0 });
+    // Before the delay the panel reserves its shape, hidden, with the words already there.
+    expect(screen.getByTestId(duosTestid.connecting)).toHaveAttribute("data-shown", "false");
+    expect(screen.getByTestId(duosTestid.connecting)).toHaveTextContent("Joining the co-op match…");
+    expect(screen.getByTestId(duosTestid.connection)).toBeInTheDocument();
+    await settle({ advance: SKELETON_DELAY_MS });
+    const status = screen.getByTestId(shellTestid.loading);
+    expect(status).toHaveTextContent("Joining the co-op match…");
+    expectSkeleton(status, "panel");
+    expect(screen.getByTestId(duosTestid.connecting)).toHaveAttribute("data-shown", "true");
+    expect(screen.getByTestId(duosTestid.connection)).toBeInTheDocument();
   });
 });
 

@@ -7,9 +7,10 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::script::Effect;
+use crate::script::{ActivationDecl, ActivationUses, Effect};
+use crate::state::{CardInstance, GameState};
 use crate::subsystems::rotation::{RotationArgs, rotate_rings};
-use crate::wire::RotationDirection;
+use crate::wire::{GameEvent, RotationDirection, Row};
 
 use super::targets::{PlayerSpec, player_of};
 
@@ -37,5 +38,156 @@ pub fn rotate(args: RotateArgs) -> Effect {
             radiant: Some(args.radiant.unwrap_or(ctx.radiant)),
         };
         let _ = rotate_rings(ctx, &rotation);
+    })
+}
+
+/// R5865992: the memory key marking a card Iron Mandate gave "Activate: Rotate this pile and gain Charge".
+pub const PILE_ROTOR_KEY: &str = "pileRotor";
+/// R5865992: that Activate's id.
+pub const ROTATE_PILE_ABILITY: &str = "rotatePile";
+
+/// `stackOnto`'s argument: the friendly Unit whose pile the running card tops.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct StackOntoArgs {
+    pub target: super::targets::TargetSpec,
+}
+
+/// R5865991 (VG #69 Iron Mandate): the running Unit, alone in its unit zone, tops a friendly top Unit's pile
+/// in another, moving as a pile moves (no arrival, R638); every card of the pile is then marked a rotor
+/// (R5865992). A GIGA, wide, carried or Dormant Unit on either side stays.
+pub fn stack_onto(args: StackOntoArgs) -> Effect {
+    Effect::new("stackOnto", move |ctx| {
+        use crate::zones::{
+            PlaceOnFieldOptions, RemoveFromFieldOptions, card_at, place_standing_on_field, remove_from_field,
+            slot_of, zone_contents,
+        };
+        let (Some(this), Some(base)) = (
+            ctx.live_self().cloned(),
+            super::targets::instance_of(ctx, &args.target),
+        ) else {
+            return;
+        };
+        let (Some(from), Some(to)) = (slot_of(ctx.state, &this), slot_of(ctx.state, &base)) else {
+            return;
+        };
+        let fixed = |card: &CardInstance| {
+            crate::giga::is_giga(card)
+                || crate::giga::is_wide(card)
+                || crate::zones::is_carried(ctx.state, card)
+                || crate::slumber::is_slumbering(card)
+        };
+        let stays = from == to
+            || from.row != Row::Units
+            || to.row != Row::Units
+            || base.controller != this.controller
+            || zone_contents(ctx.state, from).len() != 1
+            || card_at(ctx.state, to).is_none_or(|top| top.id != base.id)
+            || fixed(&this)
+            || fixed(&base);
+        if stays {
+            return;
+        }
+        remove_from_field(
+            ctx.state,
+            &this,
+            RemoveFromFieldOptions {
+                with_pile: Some(true),
+            },
+        );
+        let options = PlaceOnFieldOptions { stack: Some(true) };
+        if !place_standing_on_field(ctx.state, &mut this.clone(), to, options) {
+            place_standing_on_field(
+                ctx.state,
+                &mut this.clone(),
+                from,
+                PlaceOnFieldOptions { stack: None },
+            );
+            return;
+        }
+        if let Some(pile) = crate::zones::pile_at_mut(ctx.state, to) {
+            for card in pile.iter_mut() {
+                card.memory
+                    .insert(PILE_ROTOR_KEY.to_string(), serde_json::Value::Bool(true));
+            }
+        }
+        ctx.events.push(GameEvent::UnitMoved {
+            instance_id: this.id.clone(),
+            player: from.player,
+            row: from.row,
+            from_lane: from.lane,
+            to_lane: to.lane,
+        });
+    })
+}
+
+/// R5865992: the running card's pile turns once, its top to the bottom; `rotatePileDecl` adds the Charge.
+pub fn rotate_pile() -> Effect {
+    Effect::new("rotatePile", move |ctx| {
+        let id = ctx.self_.as_ref().map(|card| card.id.clone()).unwrap_or_default();
+        let Some(this) = crate::state::find_instance(ctx.state, &id).cloned() else {
+            return;
+        };
+        let Some(slot) = crate::zones::slot_of(ctx.state, &this) else {
+            return;
+        };
+        if slot.row != Row::Units {
+            return;
+        }
+        if let Some(pile) = crate::zones::pile_at_mut(ctx.state, slot)
+            && pile.len() > 1
+            && pile[0].id == this.id
+        {
+            pile.rotate_left(1);
+            // R5865938: the card it uncovers is sick (R1829000).
+            let top = pile[0].id.clone();
+            crate::zones::stamp_uncovered(ctx.state, &top);
+        }
+    })
+}
+
+/// R5865992: a rotor on top of a pile of two or more has "Activate: Rotate this pile and gain Charge", once a
+/// turn: the next card tops the pile with Charge.
+pub fn rotate_pile_decl(state: &GameState, card: &CardInstance) -> Option<ActivationDecl> {
+    if !card.memory.contains_key(PILE_ROTOR_KEY) {
+        return None;
+    }
+    let slot = crate::zones::slot_of(state, card)?;
+    if slot.row != Row::Units || crate::zones::zone_contents(state, slot).len() < 2 {
+        return None;
+    }
+    Some(ActivationDecl {
+        id: ROTATE_PILE_ABILITY.to_string(),
+        label: "Rotate this pile and gain Charge".to_string(),
+        uses: ActivationUses::Count(1),
+        cost: None,
+        targets: Vec::new(),
+        modes: Vec::new(),
+        can_activate: None,
+        has: None,
+        run: rotate_pile_step(),
+    })
+}
+
+/// R5865992: the rotor Activate's list, the engine's step for its hook (`work::script_step_for`).
+pub fn rotate_pile_step() -> crate::script::Hook {
+    crate::script::hook(|ctx| {
+        let id = ctx.self_.as_ref().map(|card| card.id.clone()).unwrap_or_default();
+        let Some(this) = crate::state::find_instance(ctx.state, &id) else {
+            return Vec::new();
+        };
+        let next = crate::zones::slot_of(ctx.state, this)
+            .map(|slot| crate::zones::zone_contents(ctx.state, slot))
+            .and_then(|pile| pile.get(1).map(|card| card.id.clone()));
+        let mut effects = vec![rotate_pile()];
+        if let Some(next) = next {
+            effects.push(super::buff::grant_keyword(super::buff::GrantKeywordArgs {
+                target: serde_json::from_value(serde_json::json!({ "of": "instance", "instanceId": next }))
+                    .expect("an instance target"),
+                keyword: crate::wire::Keyword::Charge,
+            }));
+        }
+        effects
     })
 }

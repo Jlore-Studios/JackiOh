@@ -1,4 +1,4 @@
-//! Meditative+ #17 Dogpile (SPEC §8.9 row 17, R81, R1180005, R1180006, R381, R1178002). The designer's "Pile On",
+//! Meditative+ #17 Dogpile (SPEC §8.9 row 17, R81, R1180005, R1180006, R381, R1178002, R386). The designer's "Pile On",
 //! renamed because Classic #60 holds the name.
 //! Played: damage to a declared enemy Unit or hero (R81). Hand/deck trigger on cardResolved (R1180005,
 //! §10.5 step 7, R464): casts at the targeted enemy (§6.3 Cast, R70); read via param.

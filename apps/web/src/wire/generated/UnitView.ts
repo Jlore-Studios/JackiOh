@@ -7,6 +7,8 @@ import type { CardType } from "./CardType";
 import type { CopiedTextView } from "./CopiedTextView";
 import type { Counters } from "./Counters";
 import type { Enchantment } from "./Enchantment";
+import type { FaceUpPlay } from "./FaceUpPlay";
+import type { HeroicView } from "./HeroicView";
 import type { Keyword } from "./Keyword";
 import type { PlayerId } from "./PlayerId";
 import type { Position } from "./Position";
@@ -91,6 +93,10 @@ evolved?: true,
  */
 giga?: true, 
 /**
+ * R5865215: stands in three unit zones from here, the other two shown empty; never `false`.
+ */
+wide?: true, 
+/**
  * ME-GRANT (MD-D13): the Death abilities other cards granted this Unit, as its lines read them.
  */
 grants?: Array<string>, 
@@ -124,4 +130,12 @@ sharedChain?: number,
 /**
  * R3554007: the split damage chain this Unit is in, on both seats. Absent otherwise (D14).
  */
-splitChain?: number, };
+splitChain?: number, 
+/**
+ * R5865314 (VG #54 Viola): the plays this Unit tracks, oldest first, on both seats. Absent with none.
+ */
+trackedPlays?: Array<FaceUpPlay>, 
+/**
+ * R5865403: the Heroic options it resolved with.
+ */
+heroic?: HeroicView, };

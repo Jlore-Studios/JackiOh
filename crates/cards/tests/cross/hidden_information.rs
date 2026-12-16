@@ -671,7 +671,7 @@ mod r177_a_number_taken_by_a_face_down_trap_owed_an_event {
     use super::*;
 
     /// p1's Twisted Sorcerer swings for lethal; p2's lane-1 My Pawn cancels it and the AI plays out p1's turn (R44).
-    /// p2's turn starts inside that playout and Masochism Mask asks p2 (§8 #65), so the trap window stops with a
+    /// p2's turn starts inside that playout and Anguish Amulet asks p2 (§8 #65), so the trap window stops with a
     /// prompt open; the games differ only in p2's face-down lane-2 card. p2 answers, then plays Lunar Eclipse (R169).
     fn pawn_game(lane_two: &str) -> Scenario {
         let mut s = scenario(json!({

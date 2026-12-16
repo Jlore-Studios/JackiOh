@@ -19,8 +19,6 @@ const ORIGIN = "https://admin.jackioh.com";
 
 const ALLOWED: [string, string][] = [
   ["GET", "/api/auth/me"],
-  ["GET", AWAKE_PATH],
-  ["GET", TRAFFIC_PATH],
   ["GET", "/api/admin/me"],
   ["GET", "/api/admin/rating"],
   ["PUT", "/api/admin/rating"],
@@ -144,6 +142,45 @@ describe("#6028 the pipeline route is the Worker's own", () => {
     const answer = await call(env, method, PIPELINE_PATH);
     expect(answer.status).toBe(method === "GET" ? 403 : 405);
     expect(site).not.toHaveBeenCalled();
+  });
+});
+
+describe("#7616 awake and traffic answer a wrong method 405 themselves", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  describe.each([
+    ["awake", AWAKE_PATH],
+    ["traffic", TRAFFIC_PATH],
+  ])("%s", (_name, path) => {
+    it.each(["GET", "POST", "PUT", "DELETE"])("forwards is false for %s", (method) => {
+      expect(forwards(method, path)).toBe(false);
+    });
+
+    it.each(["POST", "PUT", "DELETE", "HEAD", "OPTIONS"])(
+      "answers %s 405 with Allow: GET, never calling the site or Access's keys",
+      async (method) => {
+        const certsFetch = vi.fn(() => Promise.resolve(new Response(null, { status: 500 })));
+        vi.stubGlobal("fetch", certsFetch);
+        const { env, site } = harness();
+        const answer = await call({ ...env, ACCESS_AUD: "aud" }, method, path);
+        expect(answer.status).toBe(405);
+        expect(answer.headers.get("Allow")).toBe("GET");
+        expect(answer.headers.get("X-Frame-Options")).toBe("DENY");
+        const body = (await answer.json()) as { error: { code: string; message: string } };
+        expect(body.error.code).toBe("method_not_allowed");
+        expect(site).not.toHaveBeenCalled();
+        expect(certsFetch).not.toHaveBeenCalled();
+      },
+    );
+
+    it("still refuses a GET with no token 403 and never calls the site", async () => {
+      const { env, site } = harness();
+      const answer = await call(env, "GET", path);
+      expect(answer.status).toBe(403);
+      expect(site).not.toHaveBeenCalled();
+    });
   });
 });
 

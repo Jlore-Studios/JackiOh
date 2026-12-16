@@ -140,7 +140,9 @@ impl Tx<'_> {
         lobby_dispatch!(self, open_of_hosts(hosts, at))
     }
 
-    pub async fn lobbies_reap(&mut self, before: i64) -> StoreResult<u64> {
+    /// The lobbies expired by `before`, deleted and returned whole, so a caller can retract their invites
+    /// (#7642).
+    pub async fn lobbies_reap(&mut self, before: i64) -> StoreResult<Vec<Lobby>> {
         lobby_dispatch!(self, reap(before))
     }
 }
@@ -392,15 +394,19 @@ mod pg {
         rows.iter().map(lobby_of).collect()
     }
 
-    pub async fn reap(t: &mut PgTx<'_>, before: i64) -> Result<u64, StoreError> {
+    pub async fn reap(t: &mut PgTx<'_>, before: i64) -> Result<Vec<Lobby>, StoreError> {
         run_as(t, None).await?;
-        let done = sqlx::query(
+        let rows = sqlx::query(concat!(
             "delete from public.lobbies where expires_at <= to_timestamp($1::double precision / 1000.0)",
-        )
+            " returning ",
+            lobby_columns!()
+        ))
         .bind(before)
-        .execute(&mut **t)
+        .fetch_all(&mut **t)
         .await?;
-        Ok(done.rows_affected())
+        let mut reaped: Vec<Lobby> = rows.iter().map(lobby_of).collect::<Result<_, _>>()?;
+        reaped.sort_by(|a, b| a.code.cmp(&b.code));
+        Ok(reaped)
     }
 }
 
@@ -532,10 +538,12 @@ mod fake {
         Ok(open)
     }
 
-    pub fn reap(f: &mut FakeTx<'_>, before: i64) -> Result<u64, StoreError> {
+    pub fn reap(f: &mut FakeTx<'_>, before: i64) -> Result<Vec<Lobby>, StoreError> {
         let lobbies = call(f, "lobbies.reap")?;
-        let held = lobbies.len();
-        lobbies.retain(|lobby| lobby.expires_at > before);
-        Ok((held - lobbies.len()) as u64)
+        let (mut reaped, kept): (Vec<Lobby>, Vec<Lobby>) =
+            lobbies.drain(..).partition(|lobby| lobby.expires_at <= before);
+        *lobbies = kept;
+        reaped.sort_by(|a, b| a.code.cmp(&b.code));
+        Ok(reaped)
     }
 }

@@ -1,4 +1,4 @@
-//! M #57 Clip-Farming Critikal (SPEC §8.8 row 57, R1081).
+//! M #57 Clip-Farming Critikal (SPEC §8.8 row 57, R1081, R2476000).
 //! Combo 1 as its Cry: `played_ids_this_turn` at the index before this play (`played_earlier`), casts
 //! counted (R70), a cast on draw not (R2179002), found wherever it is (R98): graveyard or exile moves it
 //! to hand (R746), a permanent you control is Bounced (R692, R747), else nothing; a full hand burns it.

@@ -1,4 +1,4 @@
-//! M #97.5 Bunker (SPEC §8.8 row 97.5, §3.1, §4.2, §4.3, §4.4; R94, R275, R280, R1283).
+//! M #97.5 Bunker (SPEC §8.8 row 97.5, §3.1, §4.2, §4.3, §4.4; R94, R275, R280, R1283, R1081000).
 //! LANE-STRIKE: where combat reads both attacks once (R94), a combatant whose face declares it has its
 //! attack multiplied when the other stands in the opposing unit zone of its own lane (§3.1); the hit
 //! then goes through §4.4 as usual. It strikes back first when attacked (§4.3) and in any forced

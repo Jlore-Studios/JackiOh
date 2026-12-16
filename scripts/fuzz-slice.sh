@@ -54,6 +54,18 @@ wave_args() {
 play() {
   : "${SEEDS:?SEEDS, the seeds of the plain and handicapped waves (ci.yml)}"
   : "${DUOS_SEEDS:?DUOS_SEEDS, the seeds of the Duos wave (ci.yml)}"
+  case $SEEDS in
+    ''|*[!0-9]*|0*)
+      echo "::error::fuzz-slice: SEEDS must be a positive integer, got '$SEEDS'" >&2
+      exit 2
+      ;;
+  esac
+  case $DUOS_SEEDS in
+    ''|*[!0-9]*|0*)
+      echo "::error::fuzz-slice: DUOS_SEEDS must be a positive integer, got '$DUOS_SEEDS'" >&2
+      exit 2
+      ;;
+  esac
   local k=$1 total=$2 wave n from to count status seeds seed
   if ! [ "$k" -ge 1 ] 2>/dev/null || ! [ "$k" -le "$total" ] 2>/dev/null; then
     echo "::error::fuzz-slice: shard $k of $total: k runs from 1 to its total" >&2

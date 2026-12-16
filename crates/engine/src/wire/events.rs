@@ -1261,6 +1261,31 @@ pub enum GameEvent {
         #[cfg_attr(feature = "ts", ts(optional))]
         hidden_from: Option<Vec<PlayerId>>,
     },
+    /// R5865403: a Heroic option of `instance_id` begins resolving; a client cue.
+    HeroicOption {
+        player: PlayerId,
+        instance_id: String,
+        def_id: String,
+        option: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+        mighty: Option<bool>,
+    },
+    /// R5865402: an Unlucky outcome of `player`'s by `instance_id`, `count` so far; a client cue.
+    Unlucky {
+        player: PlayerId,
+        instance_id: String,
+        def_id: String,
+        count: i32,
+    },
+    /// R5865990: a field pile stepped whole to another lane of its own row.
+    UnitMoved {
+        instance_id: String,
+        player: PlayerId,
+        row: Row,
+        from_lane: i32,
+        to_lane: i32,
+    },
 }
 
 /// `skip_serializing_if` for a number off the wire at 0 (D14: `damage.absorbed`).
@@ -1411,6 +1436,9 @@ string_union! {
         Held = "held",
         BoardReplaced = "boardReplaced",
         Rolled = "rolled",
+        HeroicOption = "heroicOption",
+        Unlucky = "unlucky",
+        UnitMoved = "unitMoved",
         HookResolving = "hookResolving",
     }
 }
@@ -1742,6 +1770,9 @@ impl GameEvent {
             GameEvent::BoardReplaced { .. } => GameEventType::BoardReplaced,
             GameEvent::Rolled { .. } => GameEventType::Rolled,
             GameEvent::HookResolving { .. } => GameEventType::HookResolving,
+            GameEvent::HeroicOption { .. } => GameEventType::HeroicOption,
+            GameEvent::Unlucky { .. } => GameEventType::Unlucky,
+            GameEvent::UnitMoved { .. } => GameEventType::UnitMoved,
         }
     }
 }
@@ -1825,9 +1856,9 @@ mod tests {
         assert_eq!(over.event_type().as_str(), "gameOver");
         // Added since the 66: R1301, R800, R1127, R983, R961, R860, R864, R1102, R1109, R831003, R1183002,
         // R1839002, R1838001, R1840005, R1852000, R1852003, R1843000, R1843002, R1847001, R1850003, R1853003,
-        // R1855000, R2652001, R2783000, R3536005, R3554005, R3857000, R3925000, R5045000 and R5183000's
-        // events; the Resource tray's three went (R2250000).
-        assert_eq!(GAME_EVENT_TYPES.len(), 99);
+        // R1855000, R2652001, R2783000, R3536005, R3554005, R3857000, R3925000, R5045000, R5183000, R5865402,
+        // R5865403 and R5865990's events; the Resource tray's three went (R2250000).
+        assert_eq!(GAME_EVENT_TYPES.len(), 102);
     }
 
     #[test]

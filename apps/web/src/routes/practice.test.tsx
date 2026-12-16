@@ -173,6 +173,8 @@ function decksResponse(decks: readonly PracticeSavedDeck[] | null): DecksRespons
 type HostOptions = {
   start?: "started" | "failed" | "hold";
   failure?: string;
+  /** #7620: every act is refused, so the game fails mid-board with its snapshot kept. */
+  act?: "failed";
   aiToAct?: boolean;
   holdAiSteps?: boolean;
   catalog?: "answer" | "fail";
@@ -322,6 +324,9 @@ function routeHost(options: HostOptions = {}): RouteHost {
       if (body.type === "claim") {
         // R1303000: the conceded game's claim, as the worker answers it once the game is over.
         return Promise.resolve({ id: mine, type: "claim", claim: { seed, result: "loss", log: [] } });
+      }
+      if (body.type === "act" && options.act === "failed") {
+        return Promise.resolve({ id: mine, type: "failed", message: options.failure ?? "the act was refused" });
       }
       if (body.type === "act" && body.action.type === "concede") {
         const conceded = concededSnapshot(human, options.lethal);
@@ -1425,6 +1430,122 @@ describe("B33 starting renders the game with no HUD above the board", () => {
     expect(error).toHaveTextContent("the engine refused the deck");
     expect(screen.queryByTestId("game")).toBeNull();
     expect(screen.queryByTestId(T.hud)).toBeNull();
+  });
+
+  describe("#7620 Try again on the practice failure screen", () => {
+    it("the failed screen offers Try again beside New game", async () => {
+      visit("?seed=bad1&difficulty=easy&deck=random&seat=p1");
+      const host = routeHost({ start: "failed", failure: "the engine refused the deck" });
+      renderRoute(host);
+
+      const error = await screen.findByTestId(T.error);
+      expect(error).toHaveTextContent("the engine refused the deck");
+      const retry = screen.getByTestId(practiceTestid.retry);
+      expect(retry).toHaveTextContent("Try again");
+      expect(screen.getByTestId(T.newGame)).toHaveTextContent("New game");
+      expect(screen.queryByTestId(T.setup)).toBeNull();
+
+      fireEvent.click(retry);
+      await waitFor(() => {
+        expect(host.factory).toHaveBeenCalledTimes(2);
+      });
+      expect(await screen.findByTestId(T.error)).toBeInTheDocument();
+      expect(screen.queryByTestId(T.setup)).toBeNull();
+    });
+
+    it("Try again starts the identical config on a new controller", async () => {
+      visit("?seed=retry1&difficulty=easy&deck=random&seat=p1");
+      const host = routeHost({ act: "failed" });
+      renderRoute(host);
+      await screen.findByTestId("game");
+
+      concedeOnBoard();
+      const error = await screen.findByTestId(T.error);
+      expect(error).toHaveTextContent("the act was refused");
+      expect(host.starts()).toHaveLength(1);
+      const first = host.starts()[0];
+      expect(first).toMatchObject({ seed: "retry1", difficulty: "easy", humanSeat: "p1" });
+      expect(screen.queryByTestId(T.setup)).toBeNull();
+
+      fireEvent.click(screen.getByTestId(practiceTestid.retry));
+      await screen.findByTestId("game");
+      await waitFor(() => {
+        expect(host.factory).toHaveBeenCalledTimes(2);
+      });
+      expect(host.starts()).toHaveLength(2);
+      expect(host.starts()[1]).toEqual(first);
+      expect(host.disposals()).toBe(1);
+      expect(screen.queryByTestId(T.setup)).toBeNull();
+      expect(host.requests.filter((body) => body.type === "resume")).toEqual([]);
+    });
+
+    it("Try again requests no new server seed for earning games", async () => {
+      const requestSeed = vi.fn<PracticeEarningApi["requestSeed"]>(() =>
+        Promise.resolve({ seed: "server-seed-1", lastBoard: [], expiresAt: 1 }),
+      );
+      const claim = vi.fn<PracticeEarningApi["claim"]>(() =>
+        Promise.resolve({ paid: true, jlore: 5, xp: 7, jloreCapped: false, tracks: [], quests: [] }),
+      );
+      const release = vi.fn<PracticeEarningApi["release"]>(() => Promise.resolve({ released: true as const }));
+      const host = routeHost({ act: "failed" });
+      renderRoute(host, {
+        account: readyAccount("active"),
+        loadDecks: vi.fn(() => Promise.resolve(decksResponse(null))),
+        practiceEarning: { requestSeed, claim, release },
+      });
+      await settle({ ticks: 10 });
+      fireEvent.change(screen.getByTestId(T.deck), { target: { value: "random" } });
+      fireEvent.click(screen.getByTestId(T.start));
+      await screen.findByTestId("game");
+      expect(requestSeed).toHaveBeenCalledTimes(1);
+      expect(host.starts()).toHaveLength(1);
+      expect(host.starts()[0]).toMatchObject({ seed: "server-seed-1", earning: true });
+
+      concedeOnBoard();
+      await screen.findByTestId(T.error);
+      fireEvent.click(screen.getByTestId(practiceTestid.retry));
+      await screen.findByTestId("game");
+      await waitFor(() => {
+        expect(host.starts()).toHaveLength(2);
+      });
+      expect(host.starts()[1]).toEqual(host.starts()[0]);
+      expect(requestSeed).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId(T.setup)).toBeNull();
+    });
+
+    it("New game still clears the game and returns to the setup", async () => {
+      visit("?seed=bad1&difficulty=easy&deck=random&seat=p1");
+      const host = routeHost({ start: "failed", failure: "the engine refused the deck" });
+      renderRoute(host);
+      await screen.findByTestId(T.error);
+
+      fireEvent.click(screen.getByTestId(T.newGame));
+      expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
+      expect(screen.queryByTestId(T.error)).toBeNull();
+      expect(host.factory).toHaveBeenCalledTimes(1);
+    });
+
+    it("a failed lesson retries the same lesson", async () => {
+      const lessonId = TUTORIAL_LESSONS[0]?.id;
+      if (lessonId === undefined) throw new Error("the tutorial has a lesson");
+      const lesson = TUTORIAL_LESSONS[0];
+      if (lesson === undefined) throw new Error("the tutorial has a lesson");
+      visit(`?lesson=${lessonId}`);
+      const host = routeHost({ start: "failed", failure: "the engine refused the lesson" });
+      renderRoute(host);
+      await screen.findByTestId(T.error);
+
+      fireEvent.click(screen.getByTestId(practiceTestid.retry));
+      await waitFor(() => {
+        expect(host.factory).toHaveBeenCalledTimes(2);
+      });
+      await waitFor(() => {
+        expect(host.starts()).toHaveLength(2);
+      });
+      expect(host.starts()[1]).toEqual(host.starts()[0]);
+      expect(host.starts()[1]).toMatchObject({ seed: lesson.seed, humanSeat: lesson.humanSeat, lesson: lessonId });
+      expect(screen.queryByTestId(T.setup)).toBeNull();
+    });
   });
 
   it("B33 a board action goes to the host as an act", async () => {

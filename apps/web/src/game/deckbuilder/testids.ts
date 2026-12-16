@@ -154,6 +154,9 @@ export function deckHistoryRestoreId(versionId: string): string {
   return `deck-history-restore-${versionId}`;
 }
 
+/** R2100000: the history panel's Try again, beside its failed versions read. */
+export const DECK_HISTORY_RETRY = "deck-history-retry";
+
 /** #2099: the open deck's Undo and Redo, in the top bar; each is off with nothing to move. */
 export const DECK_UNDO = "deck-undo";
 export const DECK_REDO = "deck-redo";

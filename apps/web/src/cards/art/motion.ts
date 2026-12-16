@@ -517,7 +517,40 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["stinkyscapeplusplus-037", "unit", "bubble"], // Splicing Matrix
   ["stinkyscapeplusplus-039", "unit", "note"], // Coda Aeterna
   ["stinkyscapeplusplus-041", "spell", "bubble"], // Coercive Compute Build Out
-  ["stinkyscapeplusplus-042", "spell", "leaf"], // 5 Year Plan
+  ["stinkyscapeplusplus-042", "spell", "leaf"], // 5 Year Plan  // R5865552: the held Vainglorious set's Legendaries and Mythics, its tokens printed so among them, last so none of theirs
+  // moves: a Human hero's notes, another hero's embers, a spell's bubbles.
+  ["vainglorious-004-1", "unit", "ember"], // Top Mobile Loser
+  ["vainglorious-018", "unit", "note"], // Celeste
+  ["vainglorious-018-1", "unit", "ember"], // Fallen Star
+  ["vainglorious-035", "unit", "ember"], // Grumpjaw
+  ["vainglorious-036", "unit", "note"], // Tanyay
+  ["vainglorious-038", "unit", "ember"], // Miho
+  ["vainglorious-040", "unit", "ember"], // Alpha
+  ["vainglorious-044", "unit", "ember"], // Catherine
+  ["vainglorious-054", "unit", "note"], // Viola
+  ["vainglorious-054-1", "spell", "bubble"], // Harmony Note
+  ["vainglorious-054-2", "spell", "bubble"], // Discord Note
+  ["vainglorious-061", "unit", "ember"], // Churnwalker
+  ["vainglorious-069", "unit", "ember"], // Yates
+  ["vainglorious-080", "unit", "note"], // Yile, Mechanical Anomaly
+  ["vainglorious-080-1", "unit", "note"], // Yile, Mechanical Anomaly Prime
+  ["vainglorious-080-2", "unit", "note"], // Yile, Mechanical Anomaly Prime Prime
+  ["vainglorious-080-3", "spell", "bubble"], // Mechanic Break mk1
+  ["vainglorious-080-4", "spell", "bubble"], // Mechanic Break mk2
+  ["vainglorious-080-5", "spell", "bubble"], // Mechanic Break mk3
+  ["vainglorious-080-6", "unit", "ember"], // Fusatron-3000
+  ["vainglorious-081", "spell", "bubble"], // The Mimicked Otherworld
+  ["vainglorious-081-1", "field", "ember"], // Mimicked Frost Lich
+  ["vainglorious-081-2", "unit", "ember"], // Mimicked Elemental
+  ["vainglorious-081-3", "field", "ember"], // Mimicked Shadowreaper
+  ["vainglorious-081-4", "field", "ember"], // Mimicked The Hollow
+  ["vainglorious-081-5", "field", "ember"], // Mimicked Bloodreaver
+  ["vainglorious-082", "spell", "bubble"], // DC Glitch
+  ["vainglorious-091", "spell", "bubble"], // Coronation
+  ["vainglorious-091-1", "spell", "bubble"], // Black Cat Charm
+  ["vainglorious-091-2", "spell", "bubble"], // Muster the Flock
+  ["vainglorious-091-3", "spell", "bubble"], // Encore
+  ["vainglorious-091-4", "spell", "bubble"], // Mousetrap
 ];
 
 const RARE_ART_MOTION: Readonly<Record<string, ArtMotion>> = Object.fromEntries(

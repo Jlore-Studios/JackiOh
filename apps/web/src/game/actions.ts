@@ -32,6 +32,7 @@ import { RANDOM_ATTACK_TARGET } from "@jackioh/engine/config";
 
 import {
   LANES,
+  MIGHTY_OPTION,
   NO_HIGHLIGHT,
   NOT_NOW,
   playerOf,
@@ -115,7 +116,8 @@ export type PlayNeed =
   | { kind: "faceDown"; min: number; max: number; options: FaceDownChoice[] }
   | { kind: "zone"; min: number; max: number; zones: ZoneChoice[] }
   | { kind: "x"; min: number; max: number; values: number[] }
-  | { kind: "embiggen"; min: number; max: number; values: boolean[] }
+  /** R5865551: `mighty` when every dearer candidate declares the Heroic `MIGHTY` alone: the dearer version is the card's Mighty one. */
+  | { kind: "embiggen"; min: number; max: number; values: boolean[]; mighty?: true }
   | { kind: "equip"; min: number; max: number; values: boolean[] }
   | { kind: "plague"; min: number; max: number; options: PlagueChoice[] }
   | { kind: "tribute"; min: number; max: number; instanceIds: string[] }
@@ -515,7 +517,11 @@ export function outstandingNeed(interaction: Interaction): PlayNeed | null {
     const values = [...new Set(fields.flatMap((c) => (c.embiggen === undefined ? [] : [c.embiggen])))].sort(
       (a, b) => Number(a) - Number(b),
     );
-    if (values.length > 1) return { kind: "embiggen", min: 1, max: 1, values };
+    if (values.length > 1) {
+      const dearer = fields.filter((c) => c.embiggen === true);
+      const mighty = dearer.length > 0 && dearer.every((c) => c.modes?.length === 1 && c.modes[0] === MIGHTY_OPTION);
+      return { kind: "embiggen", min: 1, max: 1, values, ...(mighty ? { mighty: true as const } : {}) };
+    }
   }
 
   if (interaction.picked.plague === undefined) {

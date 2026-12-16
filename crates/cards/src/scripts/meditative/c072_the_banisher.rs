@@ -1,4 +1,4 @@
-//! Meditative #72, The Banisher (docs/meditative-set.md M6): damage exiles.
+//! Meditative #72, The Banisher (SPEC §8.8 row 72): damage exiles.
 //! A Unit it damages is marked and the next state check exiles it ahead of deaths: no Death, no Reborn,
 //! no `destroyed` (MD-D31, R1124). Both faces carry `StaticFlags.exiles_on_damage`. A hit the pipeline
 //! stopped (Divine Shield, Indestructible, the zero rule) dealt no damage, so it exiles nothing.

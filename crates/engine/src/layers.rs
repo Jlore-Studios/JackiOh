@@ -624,6 +624,14 @@ fn layered_view(instance: &CardInstance, layered: Layered) -> UnitView {
     }
 }
 
+/// R5865966 (VG #80.5): a Unit whose Taunt works though it is Indestructible (R347, R2179000 waived).
+pub const TAUNT_WORKS_KEY: &str = "tauntWorks";
+
+/// R5865966: whether `TAUNT_WORKS_KEY` marks this Unit (R78 clears it off the field).
+pub fn taunt_works(instance: &CardInstance) -> bool {
+    instance.memory.get(TAUNT_WORKS_KEY) == Some(&serde_json::Value::Bool(true))
+}
+
 /// §10.4's attack before layer 5's floor, for KY's Constant: a delta off a −2 shown as 0 would land short.
 pub fn unclamped_attack(state: &GameState, instance: &CardInstance) -> i32 {
     compute_layers(state, instance, None).attack
@@ -765,9 +773,10 @@ fn compute_layers_on(
     // R46: an Indestructible unit that would have died loses Taunt this turn; R347: it never has Taunt. A
     // spent Divine Shield or Reborn is gone (§6.1, §4.5 step 4).
     let taunt_suppressed = instance.taunt_suppressed_turn == Some(state.turn)
-        || keywords
-            .iter()
-            .any(|keyword| keyword.kind() == KeywordKind::Indestructible);
+        || (!taunt_works(instance)
+            && keywords
+                .iter()
+                .any(|keyword| keyword.kind() == KeywordKind::Indestructible));
     let shield_spent = instance.divine_shield_spent == Some(true);
     let reborn_spent = instance.reborn_spent == Some(true);
     // R783013: a used Flashback is gone for good.

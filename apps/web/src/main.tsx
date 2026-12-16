@@ -96,10 +96,11 @@ import { readSettings } from "./settings/store.ts";
 import { windowToastStack } from "./toast/stack.ts";
 import { MenuShell, menuShellOn } from "./shell/MenuShell.tsx";
 import { HomeLink, Loading, ShellPanel, SignOutButton } from "./shell/Loading.tsx";
-import { loadSceneData, sceneDataReady } from "./cards/art/sceneLoader.ts";
+import { loadSceneData } from "./cards/art/sceneLoader.ts";
 import { loadCardTables } from "./cards/chinese.ts";
 import { loadFlavourAfter } from "./cards/flavour.ts";
-import { loadWasm, startWasmLoad, wasmLoaded, whenWasmLoaded } from "./wasm/index.ts";
+import { startWasmLoad, whenWasmLoaded } from "./wasm/index.ts";
+import { engineLoaded, startEngineLoad } from "./wasm/loadGate.ts";
 
 import "./index.css";
 import "./auth/tavern.css";
@@ -268,33 +269,22 @@ type EngineLoad = "loading" | "ready" | "failed";
  * Holds a screen that calls the engine until its module is in; a failed download is not cached (`wasm/index.ts`), so the retry asks again in place.
  * #4180, R1301: the Chinese card tables load beside it, best-effort: readiness is the module alone, and a flagged card falls back to English until they arrive.
  * #4222: the scene tables load beside it too and the gate waits for both, failing closed on a scene-chunk failure: a painter fallback would draw the wrong picture and cache it.
+ * The module-and-tables download is `startEngineLoad` (`wasm/loadGate.ts`), shared with `useEngineLoad`.
  */
 function EngineGate({ children }: { children: ReactNode }): ReactElement {
-  const [load, setLoad] = useState<EngineLoad>(() => (wasmLoaded() && sceneDataReady() ? "ready" : "loading"));
+  const [load, setLoad] = useState<EngineLoad>(() => (engineLoaded() ? "ready" : "loading"));
   useEffect(() => {
     if (load !== "loading") return;
-    let live = true;
     // R6058000: the screen's own code is asked for beside the module: a screen open to anyone (`/practice`, the
     // Almanac) has no account gate to start it (R2630001), and its chunk would wait behind the largest file the site
     // serves. It is the import the screen makes anyway (`routeChunk`), so nothing is fetched twice.
     startScreen(currentPath(), false);
-    void Promise.all([loadWasm(), loadSceneData()]).then(
-      () => {
-        if (live) setLoad("ready");
-      },
-      (cause: unknown) => {
-        if (!live) return;
-        console.error("the engine's WebAssembly module or the scene tables did not load", cause);
-        setLoad("failed");
-      },
-    );
+    const cancel = startEngineLoad(setLoad);
     void loadCardTables().then(
       () => undefined,
       () => undefined,
     );
-    return () => {
-      live = false;
-    };
+    return cancel;
   }, [load]);
 
   if (load === "loading") return <Loading what="Loading…" slow skeleton="panel" testId={shellTestid.engineLoading} />;

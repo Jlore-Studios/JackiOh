@@ -341,7 +341,7 @@ mod prompts_through_the_search_b19 {
     }
 
     #[test]
-    fn b19_p14_at_3_health_the_ai_answers_masochism_mask_with_neither_lose_3_nor_the_spikey_pillow_through_the_search()
+    fn b19_p14_at_3_health_the_ai_answers_anguish_amulet_with_neither_lose_3_nor_the_spikey_pillow_through_the_search()
      {
         // The hand card is a unit, so the Pillow's aura (−2 attack to your units) is a cost the search
         // sees; the library holds two cards so exiling its bottom card never leaves the draw to fatigue.
@@ -359,7 +359,7 @@ mod prompts_through_the_search_b19 {
         assert_eq!(
             state.pending.as_ref().map(|pending| pending.player_id),
             Some(AI),
-            "Masochism Mask asks at the start of p1's turn"
+            "Anguish Amulet asks at the start of p1's turn"
         );
         assert_eq!(
             state.pending.as_ref().map(|pending| pending.kind),

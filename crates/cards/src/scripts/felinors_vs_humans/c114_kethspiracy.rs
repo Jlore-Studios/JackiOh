@@ -344,6 +344,7 @@ mod tests {
                 },
                 cost_mod: None,
                 cost_mod_up_to: None,
+                radiant: None,
             };
             run_as(&mut s, jackioh_engine::effects::bounce(back), P1);
             s.expect_in_zone(&pointmaster, "hand");

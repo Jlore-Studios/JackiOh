@@ -408,7 +408,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
       );
     }
     return (
-      <Loading what="Joining the co-op match…" slow testId={duosTestid.connecting}>
+      <Loading what="Joining the co-op match…" slow skeleton="panel" testId={duosTestid.connecting}>
         <p className="auth-hint">
           <ConnectionLine state={match.connection} onReconnect={match.connect} testids={CONNECTION_TESTIDS} />
         </p>

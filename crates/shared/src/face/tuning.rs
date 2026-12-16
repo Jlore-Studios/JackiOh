@@ -2,10 +2,13 @@
 //! engine's words. Compare `tuning` and `params` with the public catalog only (SPEC §10.8; CLAUDE.md rule 7).
 //! Stats and keywords use their player-facing direction, declared numbers `better` (B3.4 rule 5); constants
 //! set outright are neither better nor worse. `filled_text` fills a text as the engine's `fill_params` does.
+//! `upgrade_lines` words a Buffed Marketplace offer's Buffs, one line each (R7580003).
 
 use indexmap::IndexMap;
 use jackioh_engine::params::tuned_value;
-use jackioh_engine::wire::{CardDef, Keyword, KeywordKind, Param, ParamBetter, Tuning};
+use jackioh_engine::wire::{
+    CardDef, Keyword, KeywordKind, MarketUpgradeView, Param, ParamBetter, Tuning, TuningChange, keyword_key,
+};
 
 use super::chinese::{chinese_template, list_separator, reader_keyword};
 use super::fused::{FUSED_LINE, is_fused, leaves_of};
@@ -133,6 +136,81 @@ pub fn change_words(words: Words, change: &TuneChange) -> String {
     }
 }
 
+/// R7580003: one line a Buff of a Marketplace offer, in the order its buy lands them, each as a face words a
+/// change (`change_words`): a stat a part, a keyword gained or lost a part each (one multiplied Upgrade moves
+/// several), an X by its step, a declared number from its value before to after; parts joined as a face's
+/// summary joins them, and a Buff that moved nothing "No change". Every Buff is an Upgrade, so each part is
+/// better.
+pub fn upgrade_lines(words: Words, upgrades: &[MarketUpgradeView]) -> Vec<String> {
+    upgrades
+        .iter()
+        .map(|upgrade| {
+            let parts: Vec<String> = upgrade_parts(upgrade)
+                .iter()
+                .map(|part| match part {
+                    Ok(change) => change_words(words, change),
+                    Err((label, delta)) => format!("{} {}", words.say(label), signed(*delta)),
+                })
+                .collect();
+            if parts.is_empty() {
+                words.say("No change")
+            } else {
+                parts.join(list_separator(words))
+            }
+        })
+        .collect()
+}
+
+/// A Buff's parts: a face's change, or a label and a step for a change no face marks (its cost, its Plague
+/// Counters).
+fn upgrade_parts(upgrade: &MarketUpgradeView) -> Vec<Result<TuneChange, (&'static str, i32)>> {
+    let way = Way::Better;
+    match &upgrade.change {
+        TuningChange::Stats { attack, health } => [("attack", *attack), ("health", *health)]
+            .into_iter()
+            .filter(|(_, delta)| *delta != 0)
+            .map(|(stat, delta)| {
+                Ok(TuneChange::Stat {
+                    stat: stat.to_string(),
+                    delta,
+                    way,
+                })
+            })
+            .collect(),
+        TuningChange::Keyword { keyword, added, also } => std::iter::once(keyword)
+            .chain(also.iter().flatten())
+            .map(|keyword| {
+                Ok(TuneChange::Keyword {
+                    keyword: keyword_key(keyword),
+                    added: *added,
+                    way,
+                })
+            })
+            .collect(),
+        TuningChange::X { key, delta } => vec![Ok(TuneChange::Count {
+            key: key.clone(),
+            delta: *delta,
+            way,
+        })],
+        TuningChange::Number { key, delta } => match (upgrade.from, upgrade.to) {
+            (Some(printed), Some(value)) => vec![Ok(TuneChange::Number {
+                key: key.clone(),
+                printed,
+                value,
+                way,
+            })],
+            _ => vec![Ok(TuneChange::Count {
+                key: key.clone(),
+                delta: *delta,
+                way,
+            })],
+        },
+        TuningChange::Cost { delta } => vec![Err(("Cost", *delta))],
+        TuningChange::Plague { delta } => vec![Err(("Plague Counters", *delta))],
+        TuningChange::None => Vec::new(),
+    }
+}
+
 /// B3.4, R386: what changed on a card, from its view's `tuning` and `params` against its printed face. `None`
 /// when nothing did.
 pub fn face_tuning(
@@ -170,7 +248,7 @@ pub fn face_tuning(
     let removed: Vec<KeywordKind> = tuning.and_then(|t| t.remove_keywords.clone()).unwrap_or_default();
     for keyword in &added {
         changes.push(TuneChange::Keyword {
-            keyword: jackioh_engine::wire::keyword_key(keyword),
+            keyword: keyword_key(keyword),
             added: true,
             way: Way::Better,
         });
@@ -535,6 +613,65 @@ mod tests {
             .iter()
             .map(|(key, value)| ((*key).to_string(), *value))
             .collect()
+    }
+
+    fn upgrade(change: TuningChange, from: Option<i32>, to: Option<i32>) -> MarketUpgradeView {
+        MarketUpgradeView { change, from, to }
+    }
+
+    #[test]
+    fn r7580003_each_buff_of_an_offer_is_a_line_in_the_words_a_face_uses() {
+        let taunt: Keyword = serde_json::from_str(r#"{"kind":"Taunt"}"#).expect("a keyword");
+        let rush: Keyword = serde_json::from_str(r#"{"kind":"Rush"}"#).expect("a keyword");
+        let upgrades = [
+            upgrade(TuningChange::Stats { attack: 1, health: 0 }, None, None),
+            upgrade(TuningChange::Stats { attack: 2, health: 2 }, None, None),
+            upgrade(
+                TuningChange::Keyword {
+                    keyword: taunt,
+                    added: true,
+                    also: Some(vec![rush]),
+                },
+                None,
+                None,
+            ),
+            upgrade(
+                TuningChange::Number {
+                    key: "damage".to_string(),
+                    delta: 1,
+                },
+                Some(2),
+                Some(3),
+            ),
+            upgrade(
+                TuningChange::X {
+                    key: "Armor".to_string(),
+                    delta: 1,
+                },
+                None,
+                None,
+            ),
+            upgrade(TuningChange::None, None, None),
+        ];
+        assert_eq!(
+            upgrade_lines(Words::new(Locale::En), &upgrades),
+            vec![
+                "+1 Attack",
+                "+2 Attack; +2 Health",
+                "Gained Taunt; Gained Rush",
+                "Damage 2 → 3",
+                "Armor +1",
+                "No change",
+            ]
+        );
+        let chinese = upgrade_lines(Words::new(Locale::ZhCn), &upgrades);
+        assert_eq!(chinese.len(), upgrades.len(), "one line a Buff");
+        assert_eq!(chinese[0], "+1攻击力");
+        assert_eq!(
+            chinese[3],
+            "Damage 2 → 3".replace("Damage", &key_words(Words::new(Locale::ZhCn), "damage"))
+        );
+        assert_eq!(chinese[5], "无变化");
     }
 
     #[test]

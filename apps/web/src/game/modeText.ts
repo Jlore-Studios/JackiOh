@@ -8,9 +8,10 @@
 // DISCOVER_OPTION_LIMIT options or fewer (cardModes.json, `ENGINE_MODES`). The words are English here; the
 // Chinese card table has each card's text, not its options' words.
 
-import { SHIPPED_SETS } from "@jackioh/shared";
+import { SHIPPED_SETS, type CardDef } from "@jackioh/shared";
 
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
+import { MIGHTY_OPTION } from "./contract.ts";
 
 type ModeText = { label: string; detail: string };
 
@@ -159,7 +160,7 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
     "3": { label: "3", detail: "Look for one that costs (3)." },
     "4+": { label: "4+", detail: "Look for one that costs (4) or more." },
   },
-  // #65 Masochism Mask (radiant: choose twice). "Lose" is not damage.
+  // #65 Anguish Amulet (radiant: choose twice). "Lose" is not damage.
   "core-065": {
     "exile bottom": { label: "Exile bottom", detail: "Exile the bottom card of your deck." },
     "lose 3": { label: "Lose 3", detail: "Lose that much Health. It is not damage." },
@@ -238,7 +239,7 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
     wolfsMaw: { label: "Wolf's Maw", detail: "Activate: Pull a Flying Unit down and deal damage to it. It loses Flying." },
     ironMandate: { label: "Iron Mandate", detail: "Activate: Fuse this into a Unit. This does not trigger its Cry again." },
   },
-  // S+ #7 Churnwalker.
+  // S+ #7 Blood Bonder.
   "stinkyscapeplus-007": {
     enemy: { label: "Chain enemy Units", detail: "When one takes damage, all other chained Units also take the damage." },
     friendly: { label: "Chain friendly Units", detail: "When one takes damage, it is split between all allies, rounded down." },
@@ -271,6 +272,43 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
     "Armor 10": { label: "Armor 10", detail: "Your Units have Armor 10." },
     Indestructible: { label: "Indestructible", detail: "Your Units have Indestructible." },
     Evasive: { label: "Evasive", detail: "Your Units have Evasive." },
+  },
+  // VG #22 Sorrow Blade and #23 Bonesaw (R5865905, R5865906).
+  "vainglorious-022": {
+    stand: { label: "Stand", detail: "Play it as itself: it gains First Strike and Rush." },
+    equip: { label: "Equip", detail: "Play it onto one of your Units, fusing into it." },
+  },
+  "vainglorious-023": {
+    stand: { label: "Stand", detail: "Play it as itself: it gains First Strike and Rush." },
+    equip: { label: "Equip", detail: "Play it onto one of your Units, fusing into it." },
+  },
+  // VG #80.3 Mechanic Break mk1, radiant.
+  "vainglorious-080-3": {
+    "A Unit Ignores Taunt": { label: "Ignores Taunt", detail: "A Unit Ignores Taunt." },
+    "Discover from either exile": { label: "Discover from exile", detail: "Discover a card from either exile and make it Radiant." },
+    "Armor that can't be lowered": { label: "Lasting Armor", detail: "Your hero gains +{armor} Armor that can't be lowered." },
+    "A card from anywhere": { label: "A card from anywhere", detail: "Add a card from anywhere in the game to your hand, a rare one first." },
+  },
+  // VG #80.4 Mechanic Break mk2, radiant.
+  "vainglorious-080-4": {
+    "Transform a Unit into an Animated Field Spell": { label: "Animated Field Spell", detail: "Transform a Unit into a Field Spell with Animated on your turn." },
+    "End of turn: Double Attack and Health": { label: "Double at end of turn", detail: "Give a Unit “End of turn: Double this one's Attack and Health”." },
+    "Immune to Spells, Indestructible and Evasive": { label: "Untouchable", detail: "Give a Unit Immune to Spells, Indestructible and Evasive." },
+    "Gain Credits": { label: "Gain Credits", detail: "Gain {credits} Credits." },
+  },
+  // VG #80.5 Mechanic Break mk3, radiant.
+  "vainglorious-080-5": {
+    "State of the Game and The Rock": { label: "State of the Game and The Rock", detail: "Summon State of the Game and The Rock in Defense Position, their Taunt working." },
+    "Infinite luck": { label: "Infinite luck", detail: "Add API Key Fishing and Dice of Doom to your hand and have infinite luck for the rest of the game." },
+    "Fusatron-3000": { label: "Fusatron-3000", detail: "Summon a Fusatron-3000 and trigger its Cry." },
+    "The strongest Units": { label: "The strongest Units", detail: "Fill your board with the strongest Units." },
+  },
+  // VG #81 The Mimicked Otherworld, radiant: the Radiant token it adds.
+  "vainglorious-081": {
+    "Mimicked Frost Lich": { label: "Mimicked Frost Lich", detail: "Add a Radiant Mimicked Frost Lich to your hand." },
+    "Mimicked Shadowreaper": { label: "Mimicked Shadowreaper", detail: "Add a Radiant Mimicked Shadowreaper to your hand." },
+    "Mimicked The Hollow": { label: "Mimicked The Hollow", detail: "Add a Radiant Mimicked The Hollow to your hand." },
+    "Mimicked Bloodreaver": { label: "Mimicked Bloodreaver", detail: "Add a Radiant Mimicked Bloodreaver to your hand." },
   },
   // S+ #132 Great Paperclip Theory II: its base face's paths, which since issue #5347 (R5347004) a coin takes
   // and a replay of the versions before still chooses (`script_kept_5347`).
@@ -358,6 +396,9 @@ function combatKeywords(): Record<string, ModeText> {
  * missing here reads the same on both faces.
  */
 export const RADIANT_MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText>>>> = {
+  // VG #22 and #23, radiant: standing adds Frenzy.
+  "vainglorious-022": { stand: { label: "Stand", detail: "Play it as itself: it gains First Strike, Rush and Frenzy." } },
+  "vainglorious-023": { stand: { label: "Stand", detail: "Play it as itself: it gains First Strike, Rush and Frenzy." } },
   // C+ #40 Appropriations, radiant.
   "classicplus-040": {
     Military: { label: "Military", detail: "Your Units on the field and in your hand get +(3X−3) Attack and Rush." },
@@ -415,6 +456,16 @@ export const RADIANT_MODE_TEXT: Readonly<Record<string, Readonly<Record<string, 
   },
 };
 
+/** R5865551: a Heroic card's (R5865020) Mighty play; its own options take its `MODE_TEXT` row. */
+export const MIGHTY_TEXT: ModeText = { label: "Mighty", detail: "Every Heroic option, in the order printed." };
+
+/** R5865551: "Mighty (+2)" by the premium its two printed prices make (R5109001), else "Mighty". */
+export function mightyLabel(printed: CardDef["cost"] | undefined): string {
+  if (typeof printed !== "object") return t("Mighty");
+  const premium = printed.embiggen - printed.base;
+  return premium > 0 ? t("Mighty (+{premium})", { premium: formatNumber(premium) }) : t("Mighty");
+}
+
 /** A mode's words in the reader's language. */
 function read(text: ModeText): ModeText {
   return { label: t(text.label), detail: t(text.detail) };
@@ -435,6 +486,7 @@ export function modeText(
   if (known !== undefined) return read(known);
   const shaped = defId === undefined ? undefined : MODE_SHAPES[defId];
   if (shaped?.shape.test(option) === true) return read(shaped.text);
+  if (option === MIGHTY_OPTION) return read(MIGHTY_TEXT);
   if (option.length === 0) return { label: option };
   // The option's own word first, where the language has one: "draw" is not the result word "Draw".
   const own = t(option);

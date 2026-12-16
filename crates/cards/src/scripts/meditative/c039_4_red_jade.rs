@@ -1,4 +1,4 @@
-//! Meditative #39.4 Red Jade (SPEC §8.8 row 39.4; MD-C3).
+//! Meditative #39.4 Red Jade (SPEC §8.8 row 39.4; MD-C3, R962).
 //! ME-JADE `add_jade`. From 0, the Radiant face's 10 crosses both thresholds in one add: the summon at 5
 //! first, then the ascension at 10 (MD-C3).
 

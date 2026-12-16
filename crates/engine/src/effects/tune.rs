@@ -873,16 +873,8 @@ pub fn tune_once(ctx: &mut EffectContext<'_>, card: &CardInstance, direction: Tu
 enum Landing {
     /// Every row live where the card is (R3888000).
     Plain,
-    /// No cost row (R3047003).
-    SparingCost,
     /// Being played (§10.5 step 3; R1845001, R3888000).
     AsPlayed,
-}
-
-/// R3047003: a Marketplace lot's Nerf, no cost row so it keeps costing (0) (R3047001); reported as any Nerf
-/// (R177, R440).
-pub(crate) fn degrade_sparing_cost(ctx: &mut EffectContext<'_>, card: &CardInstance) {
-    tune_once_with(ctx, card, TuneDirection::Degrade, true, Landing::SparingCost);
 }
 
 /// R1845001, R3888000: a hidden Nerf at §10.5 step 3 (being-played column: paid price and Tribute spared);

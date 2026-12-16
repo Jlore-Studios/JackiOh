@@ -203,7 +203,8 @@ fn leave_defense(sink: &mut EngineSink<'_>) {
                 continue;
             }
             if !barred
-                && !crate::layers::unit_has(sink.state, &unit, KeywordKind::Indestructible)
+                && (crate::layers::taunt_works(&unit)
+                    || !crate::layers::unit_has(sink.state, &unit, KeywordKind::Indestructible))
                 && !crate::layers::unit_has(sink.state, &unit, KeywordKind::CantDefend)
                 && !crate::layers::unit_has(sink.state, &unit, KeywordKind::Evasive)
             {
@@ -1179,6 +1180,10 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
             continue;
         }
 
+        // R5865311: an exile aura's low-cost permanents go first, restarting the check.
+        if crate::exile_aura::exile_cheap_permanents(sink) {
+            continue;
+        }
         // MD-D31, R1124: it asks nothing, so an open prompt (R156) is no bar.
         exile_marked(sink);
         if sink.state.result.is_some() {
@@ -1219,6 +1224,8 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
             crate::evolution::evolve_standing(sink);
             // R3558001, R3558002, R3558007: lends sync, pairs meet, deck casts queue.
             crate::hand_order::sync_hand_auras(sink);
+            // R5865203: the heroes' health auras.
+            crate::items::sync_hero_health_auras(sink);
             crate::hand_order::meet_pairs(sink);
             crate::deck_cast::queue_deck_casts(sink);
             // B5 E33, R404: a quest completed by what happened is noticed now.

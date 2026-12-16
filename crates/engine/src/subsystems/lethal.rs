@@ -107,13 +107,16 @@ pub(crate) fn projected_damage_with(
     pools: &mut ProjectedPools,
 ) -> i32 {
     // MD-D4, R1120: a combat-only bonus at a Unit target, read as the combat does.
+    let ramp = crate::items::next_ramp_bonus(state, attacker);
     let attack = match target {
-        DamageTarget::Hero { .. } => unit_view(state, attacker).attack,
+        DamageTarget::Hero { .. } => unit_view(state, attacker).attack + ramp,
         DamageTarget::Unit { instance } => {
             unit_view(state, attacker).attack
+                + ramp
                 + crate::combat::attack_mod_for(state, attacker, instance).attack
         }
     };
+    let attack = attack + crate::damage::strike_raise(state, attacker, attack);
     let hero = defending_hero(target);
     let on_hero = DamageTarget::Hero { player: hero };
     let defender = match target {

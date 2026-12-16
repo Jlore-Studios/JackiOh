@@ -212,6 +212,8 @@ fn copy_riders(copy: &mut CardInstance, source: &CardInstance) {
     copy.stats_override = source.stats_override;
     copy.armor_override = source.armor_override;
     copy.tuning = source.tuning.clone();
+    // R5865303: and its printed numbers.
+    copy.stamped = source.stamped.clone();
 }
 
 /// R2198001 (Training Grounds #37): `exact` adds R57's full copy (R385, R429) and the kept price (R78, R766),
@@ -287,6 +289,12 @@ pub struct AddToHandArgs {
     /// or burned.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fixed_x: Option<i32>,
+    /// R5865303 (VG #62.1): numbers printed on the made card (`CardInstance.stamped`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stamped: Option<IndexMap<String, i32>>,
+    /// R5865304 (VG #75, #80.3–#80.5): one of `count` effects fixed on the made card at random, as it is made.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stamp_random: Option<crate::effects::stamp::StampRandom>,
     /// R3558000: the hand end taken: left, or absent, the right as usual (§3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at: Option<HandSide>,
@@ -355,7 +363,9 @@ pub fn add_to_hand(args: AddToHandArgs) -> Effect {
         let Some(def_id) = &args.def_id else {
             return;
         };
-        create_in_hand(ctx, def_id, &riders);
+        if let Some(id) = create_in_hand(ctx, def_id, &riders) {
+            crate::effects::stamp::stamp_card(ctx, &id, args.stamped.as_ref(), args.stamp_random.as_ref());
+        }
     })
 }
 
@@ -584,5 +594,71 @@ pub fn add_random_from_graveyard(args: AddRandomFromGraveyardArgs) -> Effect {
             };
             let _ = crate::draw::add_to_hand(ctx, &mut card);
         }
+    })
+}
+
+/// R5865312: the pool "a card from anywhere in the game" draws from: every definition of every set, tokens
+/// included, each weighted 1, or `ANYWHERE_RARE_WEIGHT` when no ordinary random pool (the shipped sets'
+/// cards, no token, §5.1) can offer it.
+pub fn anywhere_pool() -> Vec<(&'static crate::wire::CardDef, i32)> {
+    let every = query_whole(&CatalogQueryArgs {
+        every_set: Some(true),
+        with_tokens: Some(true),
+        ..Default::default()
+    });
+    let ordinary: Vec<&str> = query_whole(&CatalogQueryArgs::default())
+        .into_iter()
+        .map(|def| def.id.as_str())
+        .collect();
+    every
+        .into_iter()
+        .map(|def| {
+            let weight = if ordinary.contains(&def.id.as_str()) {
+                1
+            } else {
+                crate::config::ANYWHERE_RARE_WEIGHT
+            };
+            (def, weight)
+        })
+        .collect()
+}
+
+/// `addFromAnywhere`'s argument.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct AddFromAnywhereArgs {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radiant: Option<bool>,
+}
+
+/// R5865312 (VG #80.3): "Add a card from ANYWHERE in the game to your hand, preferring cards that can't
+/// normally appear": one weighted draw of `anywhere_pool`, never the running card's own definition.
+pub fn add_from_anywhere(args: AddFromAnywhereArgs) -> Effect {
+    Effect::new("addFromAnywhere", move |ctx| {
+        let own = ctx.self_.as_ref().map(|card| card.def_id.clone());
+        let pool: Vec<(&'static crate::wire::CardDef, i32)> = anywhere_pool()
+            .into_iter()
+            .filter(|(def, _)| Some(&def.id) != own.as_ref())
+            .collect();
+        let total: i32 = pool.iter().map(|(_, weight)| weight).sum();
+        if total <= 0 {
+            return;
+        }
+        let mut left = ctx.rng.next() * f64::from(total);
+        let mut picked = pool[pool.len() - 1].0;
+        for (def, weight) in &pool {
+            if left < f64::from(*weight) {
+                picked = def;
+                break;
+            }
+            left -= f64::from(*weight);
+        }
+        let add = add_to_hand(AddToHandArgs {
+            def_id: Some(picked.id.clone()),
+            radiant: args.radiant,
+            ..Default::default()
+        });
+        (add.apply)(ctx);
     })
 }

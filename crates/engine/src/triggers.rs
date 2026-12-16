@@ -610,6 +610,29 @@ pub fn queue_discard_cast(sink: &mut EngineSink<'_>, card: &CardInstance) -> Que
     entry
 }
 
+/// R5865313: queue a delayed effect brought forward to now (`hasten::HASTENED`), behind what is queued.
+pub fn queue_hastened(sink: &mut EngineSink<'_>, delayed: &crate::state::DelayedEffect) {
+    let (id, seq) = next_entry_id(sink.state, false, "t");
+    let mut data: IndexMap<String, Value> = IndexMap::new();
+    data.insert(
+        crate::hasten::DELAYED_ID_KEY.to_string(),
+        Value::String(delayed.id.clone()),
+    );
+    let hook = crate::hasten::HASTENED.to_string();
+    sink.state.trigger_queue.push(QueuedTrigger {
+        id,
+        seq,
+        instance_id: delayed.resume.instance_id.clone().unwrap_or_default(),
+        hook: hook.clone(),
+        resume: Resume {
+            hook,
+            step: TRIGGER_STEP.to_string(),
+            data,
+            ..delayed.resume.clone()
+        },
+    });
+}
+
 /// R3536000, R3536003: queue one more run of an evolved card's Evolve text, from its text face now.
 pub fn queue_evolve_run(sink: &mut EngineSink<'_>, card: &CardInstance) {
     let (id, seq) = next_entry_id(sink.state, false, "e");
@@ -1306,6 +1329,11 @@ pub fn run_queued_trigger(sink: &mut EngineSink<'_>, entry: &QueuedTrigger) {
     // R3558007: a queued deck cast.
     if entry.hook == DECK_CAST {
         crate::deck_cast::run_deck_cast(sink, entry);
+        return;
+    }
+    // R5865313: a delayed effect brought forward.
+    if entry.hook == crate::hasten::HASTENED {
+        crate::hasten::run_hastened(sink, entry);
         return;
     }
     // R5865010: a queued Cast on Discard.

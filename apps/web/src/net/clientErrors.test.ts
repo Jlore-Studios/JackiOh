@@ -6,11 +6,13 @@ import { cleanup, renderHook } from "@testing-library/react";
 import {
   CLIENT_ERROR_PATH,
   CLIENT_ERROR_REPORTS_PER_PAGE,
+  CLIENT_ERROR_SEEN_MAX,
   ID_ROUTES,
   installClientErrorReports,
   reportClientError,
   resetClientErrorReportsForTests,
   routeOf,
+  seenClientErrorCountForTests,
 } from "./clientErrors.ts";
 import { guardLeaving, navigate, paths, usePathname } from "./navigate.ts";
 import { clearSession, writeSession } from "./session.ts";
@@ -118,6 +120,39 @@ describe("#3619 a crash reaches the owners", () => {
     navigate(paths.decks);
     reportClientError("error", failure("same everywhere"));
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("#7641 the error dedup caps at CLIENT_ERROR_SEEN_MAX and evicts the oldest first", () => {
+    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    const screens = [paths.decks, paths.play];
+    const total = CLIENT_ERROR_SEEN_MAX + 10;
+    let screen = 0;
+    for (let n = 0; n < total; n += 1) {
+      // A fresh screen every budget, alternating so each move is a real screen change.
+      if (n % CLIENT_ERROR_REPORTS_PER_PAGE === 0) {
+        navigate(screens[screen % screens.length] ?? paths.decks);
+        screen += 1;
+      }
+      reportClientError("error", failure(`overflow ${String(n)}`));
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(total);
+    expect(seenClientErrorCountForTests()).toBe(CLIENT_ERROR_SEEN_MAX);
+
+    // A first occurrence still sends once, and an immediate repeat is still suppressed.
+    navigate(paths.collection);
+    reportClientError("error", failure("fresh after overflow"));
+    expect(fetchMock).toHaveBeenCalledTimes(total + 1);
+    expect(seenClientErrorCountForTests()).toBe(CLIENT_ERROR_SEEN_MAX);
+    reportClientError("error", failure("fresh after overflow"));
+    expect(fetchMock).toHaveBeenCalledTimes(total + 1);
+
+    // The oldest signature was evicted, so it sends again, then suppresses its own repeat.
+    navigate(paths.practice);
+    reportClientError("error", failure("overflow 0"));
+    expect(fetchMock).toHaveBeenCalledTimes(total + 2);
+    reportClientError("error", failure("overflow 0"));
+    expect(fetchMock).toHaveBeenCalledTimes(total + 2);
+    expect(seenClientErrorCountForTests()).toBe(CLIENT_ERROR_SEEN_MAX);
   });
 
   it("a query-only move keeps the screen's budget", () => {
