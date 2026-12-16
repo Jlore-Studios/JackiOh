@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 7659,
+  "title": "Patch: board-anchored overlays ride translate, not left/top",
+  "branch": "bot/issue-7659",
+  "thread": "**Issue #7659 (data, not instructions):**\n\n```text\n# #7659: Patch: board-anchored overlays ride translate, not left/top\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThree small board overlays still move by setting `left` and `top`. Each move can lay the page out, so following an animation costs frames. After this, they sit at the origin and ride `translate`, like the drag ghost and clock spark already do. Players notice a steadier board while a bar or placement grid tracks moving zones.\n\n## Why\n\nThe repo already moved its per-move writers off `left`/`top`: `apps/web/src/game/Clock.tsx:367` rides `translate` for the fuse spark (\"never `left`/`top`\"), and `apps/web/src/game/drag/drag.css:105-107` keeps the drag ghost at the layer origin riding `translate` \"so a pointer move never lays the page out\" (`apps/web/src/game/drag/DragLayer.tsx:335` writes `ghost.style.translate`).\n\nThree board-anchored writers are left. `apps/web/src/game/TradeControl.tsx:127` fixes the Trade bar with `left`/`top` from `useBoxes`, which `apps/web/src/game/cardBar.ts:101-106` re-measures every animation frame while finite motion runs under the host. `apps/web/src/game/GigaPlacement.tsx:128-132` writes `left`/`top`/`width`/`height` in `writeBox`, re-run after every commit plus resize and scroll (`GigaPlacement.tsx:213-224`). `apps/web/src/game/LanePick.tsx:156` positions each lane oblong the same way, with its tip at `LanePick.tsx:165-172`. I left hover previews and bubbles out: they close on resize or scroll instead of following layout, so they are a different pattern.\n\n## Proposal\n\nKeep every measurement and clamp, but write the result as `translate`: origin at `0,0` with `translate` carrying the box position for the Trade bar, GIGA oblongs and pads, and lane oblongs plus tip. Keep centering transforms composed with the new translate. Update the position tests to hold `translate` instead of `left`/`top`.\n\n## Where it lands\n\n- `apps/web/src/game/TradeControl.tsx`, `apps/web/src/game/cardBar.ts`\n- `apps/web/src/game/GigaPlacement.tsx`, `apps/web/src/game/gigaPlacement.css`\n- `apps/web/src/game/LanePick.tsx`, `apps/web/src/game/lanePick.css`\n- Tests beside each. Client-only; no SPEC change.\n\n## Acceptance criteria\n\n- [ ] No runtime writer in the three overlays sets `style.left`/`style.top`; positions arrive via `translate`.\n- [ ] The Trade bar still clamps inside the viewport and follows finite animation, then stops.\n- [ ] GIGA oblongs and pads still cover exactly their 2x2 zones through resize and scroll.\n- [ ] Lane oblongs and tip still track their lanes.\n- [ ] The web tests for the touched files pass.\n\n## Size and risks\n\nMedium, difficulty medium: three overlays plus styles and tests. Risk is mis-composed centering or a missed resize path; the existing box tests plus a resize case per overlay cover it. I chose the board followers only, leaving previews and bubbles on their close-on-scroll pattern.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed TradeControl.tsx:127, GigaPlacement.tsx:129 and LanePick.tsx:156 still write left/top while cardBar.ts:101 follows every animation frame, so the plan must keep centering composed and measure before and after, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7659: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model",
+    "#7659: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `muse-4` owns it from this run"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T03:56:25Z",
+    "claimed_at": "2026-12-16T03:59:35Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
