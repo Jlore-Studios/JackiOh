@@ -2081,6 +2081,11 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-065", DISCOUNT_OFF_PLAY),
     ("vainglorious-079-1", DISCOUNT_UNFOUND),
     ("vainglorious-081-4", DISCOUNT_OFF_PLAY),
+    ("vainglorious-097-1", DISCOUNT_OFF_PLAY),
+    ("vainglorious-097-2", DISCOUNT_OFF_PLAY),
+    ("vainglorious-124", DISCOUNT_UNFOUND),
+    ("vainglorious-178", DISCOUNT_OFF_PLAY),
+    ("vainglorious-193", DISCOUNT_UNFOUND),
 ];
 
 /// #7155: a clear that removes nothing.
