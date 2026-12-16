@@ -58678,7 +58678,8 @@
     "7827": {
       "owner": "muse-4",
       "owner_since": "2026-12-16T15:56:49Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -85156,13 +85157,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-27T20:35:36Z",
-        "number": 5168,
-        "title": "Patch: a unit in Defense Position stays on its side while it shakes, pulses or takes a buff",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-27T20:54:13Z",
         "number": 5157,
         "title": "Patch: Immutable keeps another card's Brittle and Flashback off a card, so Thorium and Shawarma Law no longer destroy an Immutable Unit",
@@ -86552,6 +86546,13 @@
         "at": "2026-12-16T15:56:59Z",
         "number": 7826,
         "title": "Patch: the daily \u201cyour move\u201d email keeps one idempotency key per reminder, so a retry never sends it twice",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T15:57:09Z",
+        "number": 7827,
+        "title": "Patch: the replay and players page cursors share one codec",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
