@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 7905,
+  "title": "Patch: Black Hole keeps its lane's zones in line and swallows Dormant cards",
+  "branch": "bot/issue-7905",
+  "thread": "**Issue #7905 (data, not instructions):**\n\n```text\n# #7905: Patch: Black Hole keeps its lane's zones in line and swallows Dormant cards\nOpened by @MaxGoetzmann.\n\nTwo changes to S+ #77 Black Hole: one client bug in how its lane is drawn, and one rule change the owner asked for.\n\n## 1. Bug: the hole's lane draws its zones one row off and squashes the last one\n\n**What happens.** On staging (phone, practice vs. AI Easy, 2026-12-16) with a hole open, lane 3 does not line up with the other lanes. Its swallowed count (`1/7`) sits where the opponent's backrow zone should be, every zone of the lane is drawn one row lower than the same row in lanes 1, 2, 4 and 5, and the viewer's backrow zone in lane 3 is a short strip below the others.\n\n**Why.** `.lane` is a grid of exactly four rows (`grid-template-rows: repeat(4, var(--card-h))`, `apps/web/src/game/board.css`), and `Board.tsx` puts the `.black-hole-count` span into the lane *before* the four `Zone`s (around line 878). The span is a grid item, so it takes row 1, each zone moves down a row, and the fourth zone spills into an implicit auto-height fifth row.\n\n**What should happen.** The four zones of the hole's lane stand exactly where the other lanes' zones stand, at the same size, in every layout `board.css` budgets (1280x720, 844x390, the phone portrait layout and the rest its header lists). The count is drawn over the lane without being a grid item, for example absolutely positioned at the lane's centre or between the two halves, and stays readable.\n\n**Acceptance.**\n- A web test (`apps/web/src/game/Board.test.tsx` or `geometry.test.tsx`) that fails today: with a hole open, the hole lane holds exactly four grid items in rows 1 to 4, or the count is outside the grid flow, as the fix chooses.\n- A screenshot check of a hole on the phone portrait layout and on desktop (the `ui-walkthrough` skill, or a component/pixel spec in `e2e/` if one covers the board), with the lane's zones level with their neighbours'.\n\n## 2. Rule change: the Black Hole swallows Dormant cards\n\n**Now.** No effect reaches a Dormant card (R1839000), and the hole passes by any pile holding one, on top or beneath, both in its swallow as it opens and in its pull (R4524000, R3554000, R3554001). In the game this came from, the opponent's Dormant Starship sat in the hole's lane untouched.\n\n**Wanted.** The Black Hole is a rare exception to Dormant: it pulls and swallows piles holding a Dormant card like any other pile. As the hole opens it exiles a Dormant pile standing in lane 3; its pull (at a turn's end for the base face, R4440050, at the start of the opponent's turn for the Radiant face) draws a Dormant pile one lane toward it like any other pile, and swallows it when it reaches the lane. A pile still counts as one swallowed permanent toward the hole's capacity. The swallowed Dormant card is exiled without awakening: its triggers are off (R1839000), so nothing of it fires. Precedent: S+ #78 Slashed Dream Cries in Red already exiles Dormant cards in its lane (R3554002), and a board restore already reaches them (R4454002).\n\n**Leaves alone.** Every other effect still cannot reach a Dormant card. A summon onto an occupied zone still leaves a Dormant pile alone (R3554009). Covered zones and GIGAs keep their current handling.\n\n**What the builder does** (CLAUDE.md rules 3 and 10, `docs/ADDING_CARDS.md`):\n- A ruling in this issue's block (`cargo jackioh spec next 7905`) that reverses R4524000 and amends R1839000, R3554000 and R3554001, with its \u00a711 paragraph in `spec/pending/7905.md`; update the rules text in `spec/03-zones.md` and the Dormant entry in `spec/06-keywords*` so they name the exception.\n- The engine change (the hole's swallow and pull in `crates/engine/src/geometry.rs` and `effects/geometry.rs`; Dormant's reach in `slumber.rs`). Older versions replay unchanged: gate it the way R767000 gates the card's earlier behaviour (`script_v0_6_9n` in `crates/cards/src/scripts/stinkyscape_plus/c077_black_hole.rs`), or by whatever version seam the engine uses for a rule change.\n- The fuzz monitor's I19 (`crates/engine/src/testkit/invariants.rs`) must allow an `exiled` (and the pull's move) of a Dormant card by the hole, as R4454002 allowed the board restores, so `cargo jackioh fuzz --seeds 200` stays green.\n- Proving tests named after the new ruling in `crates/engine/tests/rules/board_geometry.rs` (swallow on open, pull into the lane, a pile with a Dormant card beneath its top, the count), and the card's own tests in `c077_black_hole.rs` for both faces. Turn the R4524000 tests around or retire them with the note.\n- The patch fragment the classifier asks for (`cargo jackioh classify --base origin/main --claims`): it changes how S+ #77 plays.\n\n**Acceptance.** The new ruling's tests and the card's tests are green, `cargo jackioh spec check` and `fuzz --seeds 200` pass, and an old replay that met a Dormant card under a hole still replays to the same hash.\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7905: needs a plan; `claude-1` (claude, `opus`, strong) writes it in a lane of `claude-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T23:31:56Z",
+    "claimed_at": "2026-12-16T23:32:15Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
