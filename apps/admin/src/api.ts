@@ -8,6 +8,9 @@ import type {
   Bar,
   ClearPart,
   DailyRow,
+  DuosLiveGame,
+  DuosReplayPage,
+  DuosSeat,
   Ladder,
   LeaderboardResponse,
   LiveGame,
@@ -151,11 +154,17 @@ export function adminApi(token: TokenSource) {
     },
     // R6023000: wakes the server, so the Live tab asks `awake` first.
     live: () => call<LiveReport>("/api/admin/live"),
-    // R6024000: a live seat's view; a replay page.
+    // R6024000: a live seat's view, a replay page; R7676000, R7676001: the co-op pair.
     liveMatch: (matchId: string, seat: Seat) =>
       call<LiveGame>(`/api/admin/matches/${encodeURIComponent(matchId)}?seat=${seat}`),
     replay: (matchId: string, seat: Seat, from: number) =>
       call<ReplayPage>(`/api/admin/replays/${encodeURIComponent(matchId)}?seat=${seat}&from=${String(from)}`),
+    liveDuosMatch: (matchId: string, seat: DuosSeat) =>
+      call<DuosLiveGame>(`/api/admin/duos/matches/${encodeURIComponent(matchId)}?seat=${seat}`),
+    duosReplay: (matchId: string, seat: DuosSeat, from: number) =>
+      call<DuosReplayPage>(
+        `/api/admin/duos/replays/${encodeURIComponent(matchId)}?seat=${seat}&from=${String(from)}`,
+      ),
     // R6026000.
     statsDaily: (days?: number) =>
       call<StatsDailyResponse>(
