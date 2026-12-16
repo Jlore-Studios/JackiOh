@@ -15155,8 +15155,8 @@ vainglorious-185: # Armory
     death: The weapon racks topple.
   zh:
     name: "军械库"
-    base: "无法守备，灵活\n光环：你的单位拥有护甲+2，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。\n光环：当你拥有3个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机小兵。"
-    radiant: "无法守备，灵活\n光环：你的单位拥有护甲+4，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。\n光环：当你拥有3个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机光辉小兵。"
+    base: "无法守备，灵活\n光环：你的单位拥有护甲+{armor}，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。\n光环：当你拥有3个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机小兵。"
+    radiant: "无法守备，灵活\n光环：你的单位拥有护甲+{armor}，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。\n光环：当你拥有3个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机光辉小兵。"
 vainglorious-186: # Armory Buildout
   flavour: Zoning permits pending, walls already up, nobody asking questions.
   voice:
