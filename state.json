@@ -49112,11 +49112,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-4",
       "merge_owner_gave_up": {
-        "at": "2026-12-15T23:23:48Z",
-        "provider": "claude-1",
-        "sha": "aec35dc5172de2eb9968a21afb891f2fe71a2cbb"
+        "at": "2026-12-16T05:15:28Z",
+        "provider": "claude-4",
+        "sha": "4135799a31c4ec2c6f0547e23d9a3ec7ccecd43d"
       },
       "pending_request": false,
       "provider": "claude-4",
