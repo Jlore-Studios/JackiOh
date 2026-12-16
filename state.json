@@ -58937,6 +58937,15 @@
       "failures": 0,
       "feedback_since": "2026-12-16T20:11:13Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-16T20:57:25Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-8",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7832; sed -n 1,6p crates/cards/src/scripts/infinite_assault/c157_containment_field.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7832; sed -i '4s/.*/\\\\/\\\\/! R7785000: the Radiant face takes exactly two picks, the one Unit standing when only one is (R90), as IA #122'\\\"'\\\"'s./' c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7832; cargo test --workspace --test acceptance --features jackioh-engine/testkit,jackioh-engine/ts -- --exact row_audited_scripts_cite_their_rows_rul\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7832; sed -i '2s/R783005, R7203003)/R783005, R7203003, R7619000)/' crates/cards/src/scripts/meditative/c087_tatches_the_totem.rs; sed -n 1,3p crates/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7832; cargo jackioh spec check 2>&1 | tail -1; cargo jackioh comments check 2>&1 | tail -1; cargo test -p jackioh-cards c087 2>&1 | grep \\\"test resul\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7832; until pgrep -f \\\"cargo test -p jackioh-cards\\\" >/dev/null; [ $? -ne 0 ]; do sleep 5; done; grep \\\"test result\\\" /tmp/claude-1001/-home-runner-w\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: card audit wave 3 holds Meditative, Meditative+ and Infinite Assault rows, headers and tests to SPEC \u00a78\"} --> CI's `rust (test tools, wasm 3/3)` job failed because two script headers did not cite R-ids that this PR's row edits had added. The `rust` job \u2026"
+      },
       "interruptions": 0,
       "issue": 7785,
       "kind": "revise",
