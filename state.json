@@ -57307,7 +57307,7 @@
       "verdict_rounds": 1
     },
     "7793": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-16T14:12:17Z",
@@ -57344,25 +57344,24 @@
         "reason": "planned on opus",
         "trail": "}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7793/crates/ai/src/match_.rs\", \"offset\": 370, \"limit\": 200}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7793/crates/ai/src/observe.rs\", \"offset\": 960, \"limit\": 80}\n- Grep: {\"pattern\": \"fn fallback|fn submitted|fn plan\\\\(|struct Scratch|fn create_node_counter|fn first_sim_panic|fn sim_panics\", \"path\": \"/home/runner/work/_temp/work/item-7793/crates/ai/src\", \"output_mode\"\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7793/crates/ai/src/decide.rs\", \"offset\": 1, \"limit\": 130}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7793/crates/ai/src/decide.rs\", \"offset\": 480, \"limit\": 160}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7793/crates/ai/src/decide.rs\", \"offset\": 985, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7793/crates/ai/src/decide.rs\", \"offset\": 1044, \"limit\": 16}\n- Grep: {\"pattern\": \"pub\\\\(crate\\\\) fn replacements_for|pub fn replacements_for\", \"path\": \"/home/runner/work/_temp/work/item-7793/crates/ai/src/match_.rs\", \"output_mode\": \"content\", \"-A\": 25}\n- Bash: {\"command\": \"git log --oneline -n 400 | grep -E \\\"#7622|#7718|#7672|#1429|#7737|#7690|#7642\\\" | head; echo ---; git log --oneline -n 600 --stat --format='%h %s' -- crates/ai/tests/ai/sim_panics.rs | \u2026\n- Grep: {\"pattern\": \"include_str!\\\\(\\\"\\\\.\\\\./\\\\.\\\\./src\", \"path\": \"/home/runner/work/_temp/work/item-7793/crates/ai/tests\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"git show --stat --format='%h %s%n%b' 8291337c1 | head -40; echo ----; git show --stat --format='%h %s%n%b' 9a97b4416 | head -40\", \"description\": \"Show files touched by precedent commits\"}\n- Grep: {\"pattern\": \"include_str!\", \"path\": \"/home/runner/work/_temp/work/item-7793/crates/ai/tests\", \"output_mode\": \"content\", \"head_limit\": 20}\n- Bash: {\"command\": \"cat spec/rulings/R7672000.md; echo ----; cat spec/pending/7672.md 2>/dev/null | head -5; echo ----; git show 9a97b4416 -- spec/09-architecture/9.9-practice-ai.md docs/v0.3.0/SURFACE.md |\u2026\n- Grep: {\"pattern\": \"ai_to_act|simPanics|sim_panics|catch_unwind|never panics\", \"path\": \"/home/runner/work/_temp/work/item-7793/crates/ai/README.md\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7793/crates/ai/README.md\", \"offset\": 44, \"limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7793/crates/ai/README.md\", \"offset\": 530, \"limit\": 20}\n- Bash: {\"command\": \"grep -n -o \\\".\\\\{0,200\\\\}\\\\(ai_to_act\\\\|aiToAct\\\\|never panics\\\\|simPanics\\\\).\\\\{0,300\\\\}\\\" spec/09-architecture/9.9-practice-ai.md docs/v0.3.0/SURFACE.md | head -30\", \"description\": \"Fi\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7793/crates/ai/src/simulate.rs\", \"offset\": 180, \"limit\": 230}\n- Bash: {\"command\": \"sed -n '680,712p;810,850p;920,935p;985,1000p' crates/ai/src/simulate.rs; echo ===EVAL; sed -n '3628,3660p' crates/ai/src/evaluate.rs; echo ===REPLY; sed -n '445,465p' crates/ai/src/reply\u2026\n- Bash: {\"command\": \"grep -rn \\\"pub fn mulligan_prompt_for\\\" crates/engine/src | head -2; f=$(grep -rln \\\"pub fn mulligan_prompt_for\\\" crates/engine/src | head -1); n=$(grep -n \\\"pub fn mulligan_prompt_for\\\"\u2026\n- Bash: {\"command\": \"grep -rn \\\"decide(\\\\|decide_styled(\\\\|decide_with_pool_loss(\\\" crates apps/web/src --include=*.rs | grep -v \\\"crates/ai/tests\\\\|fn decide\\\\|//\\\" | grep -v \\\"^crates/ai/src/decide.rs\\\" | \u2026\n- Bash: {\"command\": \"grep -n -o \\\".\\\\{0,250\\\\}panic.\\\\{0,250\\\\}\\\" spec/09-architecture/9.9-practice-ai.md | head -12; echo; grep -n -o \\\".\\\\{0,200\\\\}\\\\(None\\\\` when\\\\|returns \\\\`None\\\\`\\\\|aiToAct\\\\).\\\\{0,200\u2026\n- Bash: {\"command\": \"sed -n '590,640p' crates/wasm/core/src/lib.rs; sed -n '225,245p' crates/tools/src/agent.rs; sed -n '95,125p' crates/ai/src/duos.rs; sed -n '290,312p;610,625p' crates/ai/src/match_.rs\", \"\u2026\n- Bash: {\"command\": \"sed -n '460,487p' crates/ai/src/decide.rs; grep -n -i \\\"comments check\\\" crates/tools/README.md | head -3; grep -n \\\"^mod \\\\|^pub mod \\\" crates/ai/tests/ai/mod.rs | head -5; grep -c \\\"\\\"\u2026\n- Bash: {\"command\": \"head -c 600 crates/tools/comment-density.json; echo; grep -n \\\"ai\\\" crates/tools/comment-density.json | head -10; grep -n -i \\\"unit\\\\b\\\\|what a unit\\\\|units are\\\" crates/tools/src/commen\u2026\n- Bash: {\"command\": \"cat crates/ai/clippy.toml | head -40; grep -n \\\"fn strip_comments\\\\|fn code_only\\\\|fn without_comments\\\\|fn strip_strings\\\\|fn blank_\\\" crates/tools/tests/acceptance.rs | head; grep -rn \u2026\n- Bash: {\"command\": \"cd crates/ai/src && for f in decide skill baselines simulate evaluate reply candidates; do printf \\\"%s: chars{}=%s raw=%s lines=%s\\\\n\\\" $f \\\"$(grep -c \\\"'[{}]'\\\" $f.rs)\\\" \\\"$(grep -c 'r#\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7793 && grep -n \\\"fn one_ply_step\\\\|fn create_tally_counter\\\\|fn best_auto_answer\\\\|fn ahead_of_prompts\\\\|fn simulate(\\\" crates/ai/src/*.rs; grep -n \u2026\n- Bash: {\"command\": \"sed -n '818,832p' docs/v0.3.0/SURFACE.md; grep -n \\\"ai_to_act\\\\|None\\\\` when\\\" crates/ai/src/lib.rs | head\", \"description\": \"Check SURFACE and lib.rs decide contract lines\"}\n- said: I have the shape. Writing the draft plan now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7793/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **What `decide_in` returns when `ai_to_act` panics: `Some`, a counted fallback.** Today the `_ => re\u2026\n- Bash: {\"command\": \"sed -n '1,16p' crates/ai/Cargo.toml; head -5 crates/ai/tests/ai.rs\", \"description\": \"Check AI crate features and test target\"}\n- Bash: {\"command\": \"grep -n \\\"\\\\[features\\\\]\\\" crates/ai/Cargo.toml || echo \\\"no features section\\\"\", \"description\": \"Confirm AI crate has no features section\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7793/.bot-plan.md\", \"old_string\": \"- Nothing else changes: `cargo test -p jackioh-ai --features jackioh-engine/testkit` (covers \u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI): the change edits the decision path in crates/ai/src/decide.rs (decide_in), so it changes the AI's decisions.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-6",
-      "owner_since": "2026-12-16T13:37:02Z",
-      "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-1",
+      "owner_since": "2026-12-16T16:24:41Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-16T14:12:22Z",
       "planned_by": "`claude-6` (claude, `opus`, strong)",
       "planned_by_id": "claude-6",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-6",
+      "provider": "claude-1",
       "queued_at": "2026-12-16T13:33:42Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49812584034",
+      "run_id": "pending:d2016996-1797438231",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T13:52:28Z",
+      "started_at": "2026-12-16T16:24:41Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -59423,9 +59422,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T16:23:34Z",
+    "at": "2026-12-16T16:24:41Z",
     "url": "",
-    "what": "revise #7808 on claude-6"
+    "what": "build #7793 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-16T15:58:05Z",
