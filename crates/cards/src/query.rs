@@ -538,7 +538,6 @@ pub fn disciples_of(rarity: Rarity) -> CardQuery {
 /// Each a part of the Disciples' pool: Hero's Journey's two draws.
 const DISCIPLE_RARITIES: [Rarity; 2] = [Rarity::Epic, Rarity::Legendary];
 
-
 /// R7781007: the Heroic card `disciple` is Disciple of.
 pub fn heroic_of(disciple: &str) -> Option<&'static str> {
     DISCIPLE_OF
