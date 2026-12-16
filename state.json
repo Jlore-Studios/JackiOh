@@ -51405,7 +51405,8 @@
     "7635": {
       "owner": "muse-4",
       "owner_since": "2026-12-16T02:05:04Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -77878,13 +77879,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-08T20:14:29Z",
-        "number": 6123,
-        "title": "Patch: the busy-board frame budgets are re-baselined on current hardware measurements",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-08T08:59:48Z",
         "number": 5967,
         "title": "Patch: the tests that spot card ids read the sets from the catalog, so a set release edits no hand-kept list",
@@ -79276,6 +79270,13 @@
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-16T02:05:10Z",
+        "number": 7635,
+        "title": "Patch: the fuzz holds targeted picks to the slash's halves",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
