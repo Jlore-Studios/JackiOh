@@ -177,8 +177,34 @@ mod tests {
         s
     }
 
+    /// Two friendly Units die one after the other, each to a Hit Job.
+    fn mourned_twice(radiant: bool) -> Scenario {
+        let mut s = scenario(json!({
+            "p1": {
+                "hand": [HIT_JOB, HIT_JOB],
+                "field": [card_spec(ID, radiant), FODDER, FODDER],
+                "library": crate::filler(3),
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "library": crate::filler(3) },
+        }));
+        for lane in [2, 3] {
+            let fodder = s.unit_at(P1, lane);
+            s.play(HIT_JOB, pick::targets(pick::instance(&fodder)));
+        }
+        s
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn r7619000_the_second_friendly_death_adds_nothing() {
+            let mut s = mourned_twice(false);
+            let looped = s.unit_at(P1, 1);
+            assert!(first_time_spent(&s, &looped));
+            s.expect_stats(&looped, json!({ "attack": 4, "health": 5 }));
+        }
 
         #[test]
         fn a_friendly_death_makes_it_2_2_with_reborn() {
@@ -192,6 +218,14 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r7619000_the_second_friendly_death_adds_nothing() {
+            let mut s = mourned_twice(true);
+            let looped = s.unit_at(P1, 1);
+            assert!(first_time_spent(&s, &looped));
+            s.expect_stats(&looped, json!({ "attack": 8, "health": 10 }));
+        }
 
         #[test]
         fn a_friendly_death_makes_it_4_4_with_reborn() {

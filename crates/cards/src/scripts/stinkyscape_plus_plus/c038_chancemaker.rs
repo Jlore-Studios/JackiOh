@@ -43,6 +43,7 @@ mod tests {
     use crate::testing::*;
 
     use super::ID;
+    use crate::expect_costs;
 
     const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: a Starship Piece with Pierce, no text.
     const SIDES: i32 = 12;
@@ -107,6 +108,22 @@ mod tests {
                 [lucky, "Starship Piece"],
                 "radiant {radiant}"
             );
+        }
+    }
+
+    #[test]
+    fn r6510000_it_costs_3_on_both_faces() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "seed": "chancemaker-cost",
+                "p1": {
+                    "hand": [card_spec(ID, radiant), FILLER],
+                    "library": filler(4),
+                    "mana": 10,
+                },
+                "p2": idle(),
+            }));
+            expect_costs(&mut s, ID, 3, json!({ "zone": 1 }));
         }
     }
 
