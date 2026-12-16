@@ -54052,6 +54052,8 @@
       "taken_asks": []
     },
     "7907": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T23:05:40Z",
@@ -54065,8 +54067,11 @@
         "trail": "- The diff matches the plan exactly and touches only the two intended files. I'll continue once the engine test suite delivers its result.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: fetchAudioBytes keeps one timeout for an audio download instead of two\"} -->\n- ## What changed\n- `fetchAudioBytes` ([engine.ts](/home/runner/work/_temp/work/item-7891/apps/web/src/audio/engine.ts)) armed two timers for the same deadline: its own `timedOut` race plus `fetchWithTimeout`'s internal timer, both firing at `timeoutMs` and both aborting. It now calls plain `fetch` with the outer cont\u2026\n- A regression test was added ([engine.test.ts](/home/runner/work/_temp/work/item-7891/apps/web/src/audio/engine.test.ts)): a slow body after fast headers (headers resolve at once, `arrayBuffer()` never settles) still rejects with `FetchTimeoutError` naming the URL at `AUDIO_FETCH_TIMEOUT_MS` with th\u2026\n- ## How I tested it\n- - `pnpm --dir apps/web test src/audio/engine.test.ts` \u2014 154 passed, including the new `#7891` test and the existing `#7680` timeout/abort cover\n- - `pnpm --dir apps/web test src/audio/music.test.ts` \u2014 52 passed, including the stall-and-refetch test\n- - `pnpm --dir apps/web typecheck` \u2014 clean; `eslint` on both touched files \u2014 clean; `cargo fmt --check` \u2014 clean\n- - `git status` confirms only the two intended files are modified; no spec, ruling, or catalog work (behavior-identical refactor, per plan)\n- ## Decisions the issue left open\n- None material \u2014 the plan settled the shape (plain `fetch` in the header race, body still racing the same entry-created `timedOut`, timer cleared in `finally`). The only judgment call was test style: the new test asserts `instanceof FetchTimeoutError` plus the `url` field rather than just the messag\u2026\n- A reviewer should look twice at the signal identity change: the `fetch` spy now sees `fetchAudioBytes`' own controller signal directly instead of `fetchWithTimeout`'s inner one. The existing test asserting exactly one observed signal with `aborted === true` still holds and was left unchanged.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7891 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7891/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7891,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T23:51:59Z",
         "from_run": "49927839545",
         "gates": [
           {
@@ -54190,7 +54195,14 @@
         "source": "build",
         "until": "2026-12-17T00:17:50Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-16T23:47:50Z",
+      "run_id": "pending:3a01db1a-1797465049",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-16T23:51:59Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -54204,9 +54216,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T23:43:00Z",
+    "at": "2026-12-16T23:51:59Z",
     "url": "",
-    "what": "build #7880 on muse-4"
+    "what": "review #7907 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-16T23:18:36Z",
