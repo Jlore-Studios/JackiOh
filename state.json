@@ -51902,15 +51902,8 @@
       "taken_asks": []
     },
     "7656": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49711960681",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-16T03:48:11Z",
-        "until": "2026-12-16T04:18:11Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T03:48:01Z",
         "difficulty": "medium",
@@ -51929,10 +51922,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7656/apps/web/src/wasm/useEngineReady.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7656/apps/web/src/main.tsx\", \"offset\": 225, \"limit\": 120}\n- Glob: {\"pattern\": \"apps/web/src/wasm/*\"}\n- Grep: {\"pattern\": \"EngineGate|useEngineLoad|useEngineReady\", \"path\": \"/home/runner/work/_temp/work/item-7656/apps/web/src\", \"glob\": \"*.test.*\", \"output_mode\": \"count\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7656/apps/web/src/wasm && sed -n 1,60p WhenEngineReady.fallback.test.tsx; grep -n \\\"it(\\\\|describe(\\\\|vi.mock\\\" WhenEngineReady.test.tsx | head -40; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7656/apps/web/src && cat routes/engine-gate.test.tsx | head -120; sed -n 45,100p wasm/WhenEngineReady.test.tsx; grep -n \\\"loadWasm\\\\|wasmLoaded\\\" was\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7656/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Shape of the helper** (`apps/web/src/wasm/loadGate.ts`, new): one function that runs `Promise.all(\u2026\n- said: Medium: the change is client-only, in `apps/web`. It extracts one helper from two call sites, so none of rules 1\u20135 applies. <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule 3 does not hold: the change is a web-only refactor in three or four files, with no engine, AI, migration or cross-crate contrac\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-16T03:40:25Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -51945,9 +51937,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-16T03:37:39Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49711960681",
+      "run_id": "pending:818ba998-1797393163",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T03:40:25Z",
+      "started_at": "2026-12-16T03:53:13Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -51978,9 +51970,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T03:52:30Z",
+    "at": "2026-12-16T03:53:13Z",
     "url": "",
-    "what": "build #7655 on claude-7"
+    "what": "build #7656 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-16T03:31:41Z",
