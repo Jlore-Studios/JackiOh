@@ -573,7 +573,10 @@ pub async fn cancel(app: &Arc<App>, req: Req) -> ApiResult {
         return Err(not_open());
     };
     let room = one_tx!(app.db, |t| t.duos_rooms_get(&code).await?)?;
-    let Some(room) = room.filter(|room| room.host == profile.id) else {
+    // A lapsed unjoined room reads as missing, as `room_of` reads it.
+    let Some(room) =
+        room.filter(|room| room.host == profile.id && (room.guest.is_some() || room.expires_at > now_ms()))
+    else {
         app.code_guesses.claim(&req, &profile.id, false)?;
         return Err(not_open());
     };
