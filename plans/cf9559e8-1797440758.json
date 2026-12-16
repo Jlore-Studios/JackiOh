@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 7840,
+  "title": "Patch: the /stats table headers explain themselves on touch",
+  "branch": "bot/issue-7840",
+  "thread": "**Issue #7840 (data, not instructions):**\n\n```text\n# #7840: Patch: the /stats table headers explain themselves on touch\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe /stats Cards table has Tier, Adjusted and Decisiveness columns whose meanings today live only in hover text: what the S-to-F band means, what the adjusted figure counts, and what the \u00b1 swing is (and is not). Tapping a header sorts the column, so the tap is already taken and cannot also open an explanation, which leaves phone players with numbers and no key. After this change the three meanings are printed once in a short legend under the table, shared word-for-word with the hover titles, so touch and desktop read the same sentences.\n\n## Why\n\n`apps/web/src/routes/stats.tsx:2400` (Tier band), `:2416` (adjusted figure) and `:2433-2436` (Decisiveness \u00b1) put their explanations on `title=` of `<th>` elements whose tap sorts (`handleSort`). The registry flags all three as gaps not yet closed (`touchTitles.registry.ts:137,138,139`): `the header's tap sorts ... but the ... meaning is hover-only`. Because the tap sorts, the bubble pattern used elsewhere does not fit here; the printed path does. No open issue or pull request covers these headers.\n\n## Proposal\n\nDefine the three meaning strings once and use them both in the headers' `title` attributes and in a short printed legend (footnote) under the Cards table, so hover and print can never disagree. Keep the headers' tap-to-sort behavior exactly as it is. Move the three registry rows from `desktop-only` to `printed` and add tests asserting the legend carries each meaning and the titles match it.\n\n## Where it lands\n\n- `apps/web/src/routes/stats.tsx` (headers near lines 2397-2449, plus the legend)\n- `apps/web/src/test/touchTitles.registry.ts` (rows 137, 138, 139)\n- SPEC \u00a79.11, public statistics (R654, R7324001; Decisiveness R4552003)\n\n## Acceptance criteria\n\n- [ ] The Tier, Adjusted and Decisiveness meanings read on a phone with no hover and no tap-and-hold.\n- [ ] Each legend sentence equals its header's hover title word for word (one shared constant each).\n- [ ] Tapping a header still only sorts, in the same direction order as today.\n- [ ] `touchTitles.test.ts` passes with all three rows on the `printed` path.\n- [ ] The web tests for the files touched pass.\n\n## Size and risks\n\nMedium: three shared strings, a small legend, registry and tests. Risk: the legend adds vertical length to a dense table; keep it to the three flagged sentences and reuse the table's existing footnote styling so the page does not grow a new visual language.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed stats.tsx:2400,2416,2433 put Tier, Adjusted and Decisiveness meanings only in titles of headers whose tap sorts, flagged at registry:137-139, so the plan shares each sentence word-for-word in a small printed legend keeping sort behavior, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7840: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#7840: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T16:59:58Z",
+    "claimed_at": "2026-12-16T17:06:51Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
