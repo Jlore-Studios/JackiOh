@@ -53690,9 +53690,11 @@
         "by": "`muse` (medium)",
         "sha": "b3ef5fb7e178ebb5c5af9fda9d60f611dbf4b7ae"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T05:42:19Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T06:11:52Z",
         "family": "muse",
@@ -53702,6 +53704,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the faces a live match mounts while it plays load their delivered art eager\"} -->\n- What changed and why: the six card faces that mount mid-match now pass `eagerArt`, so their manifest-listed pictures start loading on mount instead of popping in late. The files are [MarketPrompt.tsx](/home/runner/work/_temp/work/item-7678/apps/web/src/game/MarketPrompt.tsx), [Marketplace.tsx](/hom\u2026\n- How I tested it: `pnpm --dir apps/web test src/cards/eagerArt.test.tsx` passes 15/15 (8 pre-existing plus 7 new), and the six neighboring suites (`MarketPrompt`, `Marketplace`, `overflow`, `TakeoverStill`, `reveal`, `PromptChoiceCards`) pass 109/109. `cargo fmt --check` is clean, `pnpm --dir apps/w\u2026\n- Decisions the issue didn't settle: `ChoiceCard` threads an optional `eagerArt` (default off) into `CardsArt`'s `CardArt` rather than going unconditionally eager, so any future browsing reuse keeps today's lazy default; rejected hard-coding it inside `CardsArt`. No `fetchPriority` was added anywhere\u2026\n- A reviewer should look twice at: the `ChoiceCard` prop threading (the seeded procedural fallback deliberately gets no eager flag and draws no delivered `img`, asserted in the choice-card test) and the `OverflowNotices`/`TheirHand` splits (only the inline in-play faces flip; every dialog and sheet f\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7678 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7678/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7678,
       "kind": "review",
       "live": "reviewing",
