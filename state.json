@@ -54453,15 +54453,8 @@
       }
     },
     "7707": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49748792568",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-16T08:01:48Z",
-        "until": "2026-12-16T08:31:48Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T08:01:35Z",
         "difficulty": "medium",
@@ -54480,10 +54473,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium. The change is three CLI guards in `crates/tools`, which touches no engine or AI code, no migration and no cross-crate contract, and it needs about 3 files. I'll read the code before I write the plan.\n- Bash: {\"command\": \"cd crates/tools/src; sed -n 215,235p arena.rs; sed -n 245,256p selfplay.rs; sed -n 85,110p stats.rs; grep -n \\\"fn run\\\\b\\\\|fn run(\\\" run_sim.rs assault_sim.rs fused_pairs.rs; sed -n 960,\u2026\n- Bash: {\"command\": \"cd crates/tools/src; sed -n 440,480p assault_sim.rs; sed -n 550,605p fused_pairs.rs; grep -n \\\"cfg(test)\\\" run_sim.rs assault_sim.rs fused_pairs.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7707/crates/tools/src; grep -n \\\"seeds\\\\|days\\\" run_sim.rs | sed -n 1,20p; grep -n \\\"pub days\\\\|pub seeds\\\\|pub pairs\\\" -B4 run_sim.rs assault_sim.rs\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7707/crates/tools/src; sed -n 1020,1050p fused_pairs.rs; sed -n 84,100p run_sim.rs; sed -n 64,80p assault_sim.rs; grep -n \\\"Args {\\\" run_sim.rs assau\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7707/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Wording: the selfplay phrasing, with the command's name as prefix.** `selfplay.rs:250` writes `sel\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the five hard lines holds: the change is three input guards and three tests in crates/tools (3 files), with no engine, AI, cross-crate, migration or size impact.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-16T07:59:21Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -54496,9 +54488,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-16T07:57:24Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49748792568",
+      "run_id": "pending:ed650afc-1797408147",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T07:59:21Z",
+      "started_at": "2026-12-16T08:03:06Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -54668,9 +54660,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T08:00:11Z",
+    "at": "2026-12-16T08:03:06Z",
     "url": "",
-    "what": "build #7599 on claude-8"
+    "what": "build #7707 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-16T07:56:53Z",
