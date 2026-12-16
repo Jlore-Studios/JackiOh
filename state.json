@@ -56790,6 +56790,13 @@
     "7748": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49797335941",
+        "model": "opus",
+        "provider": "claude-7",
+        "since": "2026-12-16T12:52:52Z",
+        "until": "2026-12-16T13:22:52Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
