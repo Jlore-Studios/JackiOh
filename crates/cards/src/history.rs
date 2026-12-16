@@ -2673,7 +2673,6 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:remove-evolve-and-the-swarm-tag",
         crate::scripts::stinkyscape_plus::t_ai_05::script_before_7619,
     ),
-    // R7760001: Travertine Stack paid out on its own `Discarded` before it gained Cast on Discard.
     (
         crate::scripts::felinors_vs_humans::c016_1_travertine_stack::ID,
         "fragment:vainglorious-mechanics-on-shipped-cards",
