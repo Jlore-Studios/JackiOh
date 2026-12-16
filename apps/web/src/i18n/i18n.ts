@@ -334,13 +334,62 @@ export function retryLocalePersist(): boolean {
   return !localeUnsaved;
 }
 
-async function apply(locale: Locale, remember: boolean): Promise<Locale> {
+/** R7681000: how long a language switch waits for its dictionary before it answers that the switch did not happen. */
+export const LOCALE_LOAD_TIMEOUT_MS = 8000;
+
+/** R7681000: the switch in flight and the last one that did not happen, as target languages; the sentences are worded when drawn. */
+export type LocaleSwitch = Readonly<{ switching: Locale | null; failed: Locale | null }>;
+
+const IDLE_SWITCH: LocaleSwitch = { switching: null, failed: null };
+
+let localeSwitch: LocaleSwitch = IDLE_SWITCH;
+
+function setSwitch(next: LocaleSwitch): void {
+  if (localeSwitch.switching === next.switching && localeSwitch.failed === next.failed) return;
+  localeSwitch = next;
+  notify();
+}
+
+/** R7681000: the language switch's busy and failed state, read synchronously. */
+export function getLocaleSwitch(): LocaleSwitch {
+  return localeSwitch;
+}
+
+export function useLocaleSwitch(): LocaleSwitch {
+  return useSyncExternalStore(subscribeLocale, getLocaleSwitch, getLocaleSwitch);
+}
+
+class LocaleLoadTimeout extends Error {}
+
+/** The dictionary of `locale`, or a rejection once `LOCALE_LOAD_TIMEOUT_MS` passes; a chunk landing after that is dropped. */
+function loadWithin(locale: Locale): Promise<Dictionary> {
+  return new Promise<Dictionary>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new LocaleLoadTimeout());
+    }, LOCALE_LOAD_TIMEOUT_MS);
+    LOCALES[locale]
+      .load()
+      .then(resolve, reject)
+      .finally(() => {
+        clearTimeout(timer);
+      });
+  });
+}
+
+/**
+ * Loads `locale` and makes it the language. A `deadline` (the language switch, R7681000) marks the switch busy
+ * and gives up at `LOCALE_LOAD_TIMEOUT_MS`; boot and reset wait as long as the load takes, as they have no
+ * language to keep.
+ */
+async function apply(locale: Locale, remember: boolean, deadline: boolean): Promise<Locale> {
   const mine = ++latest;
+  setSwitch(deadline ? { switching: locale, failed: null } : IDLE_SWITCH);
   let dictionary: Dictionary;
   try {
-    dictionary = await LOCALES[locale].load();
+    dictionary = await (deadline ? loadWithin(locale) : LOCALES[locale].load());
   } catch {
-    // The dictionary's chunk did not arrive (offline): the language stays as it was.
+    // The dictionary's chunk did not arrive (offline, or too late): the language stays as it was, and says so.
+    if (deadline && mine === latest) setSwitch({ switching: null, failed: locale });
     return state.locale;
   }
   // A later choice made while this one loaded has the last word.
@@ -355,12 +404,14 @@ async function apply(locale: Locale, remember: boolean): Promise<Locale> {
   } catch {
     // No document (a worker): nothing to set.
   }
+  localeSwitch = IDLE_SWITCH;
   notify();
   return locale;
 }
 
+/** Resolves to the language now in force: `locale` when the switch happened, else the one kept (R7681000). */
 export function setLocale(locale: Locale): Promise<Locale> {
-  return apply(locale, true);
+  return apply(locale, true, true);
 }
 
 /** Before the first render: the device's choice, else the best match of `navigator.languages`, else English; resolves once the dictionary is in. */
@@ -371,7 +422,7 @@ export function initLocale(): Promise<Locale> {
   } catch {
     // No navigator: English.
   }
-  return apply(readStored() ?? bestLocale(languages), false);
+  return apply(readStored() ?? bestLocale(languages), false, false);
 }
 
 /** Forgets this device's choice, back to what a first visit picks, and starts the count again (R1916000): the settings panel's reset. */
@@ -423,6 +474,7 @@ export function seenTranslationCountForTests(): number {
 
 export function resetLocaleForTests(): void {
   latest++;
+  localeSwitch = IDLE_SWITCH;
   state = stateFor(DEFAULT_LOCALE, {});
   listeners.clear();
   localeUnsaved = false;

@@ -53,3 +53,8 @@ pub(crate) fn idle() -> Value {
 pub(crate) fn assert_no_prompt(s: &Scenario) {
     assert!(s.state().pending.is_none());
 }
+
+/// R7619000: whether `card`'s first time is spent this stay (`crate::first_time`'s mark).
+pub(crate) fn first_time_spent(s: &Scenario, card: impl Into<CardRef>) -> bool {
+    s.card(card).memory.get(crate::first_time::MARK) == Some(&Value::Bool(true))
+}

@@ -66,6 +66,13 @@ fn destination_for(
         }
         return crate::giga::entry_anchor(ctx.state, thief, row);
     }
+    // R7619009: a wide Unit (R5865215) needs its whole span from its anchor, as a GIGA does.
+    if row == Row::Units && crate::giga::is_wide(card) {
+        if crate::giga::wide_fits(same_lane, |slot| is_open(ctx.state, slot)) {
+            return Some(same_lane);
+        }
+        return crate::giga::first_wide_anchor(thief, |slot| is_open(ctx.state, slot));
+    }
     if is_open(ctx.state, same_lane) {
         return Some(same_lane);
     }

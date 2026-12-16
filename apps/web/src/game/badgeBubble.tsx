@@ -11,7 +11,7 @@
 // - CardMarks, the Face-down and Reveal-at tags and the Rift badge: their words are printed.
 // - The modifier badge (ModifierBadge.tsx) and the +n keyword fold (#6943): their own bubbles.
 // - Glossary terms: a long press (TermTip.tsx).
-// - The blocked Offer-draw label: its short form is visible, and its button stays dead by test.
+// - The blocked Offer-draw label: its button stays dead by test, so its wrapper is a BadgeBubble (Board.tsx).
 // It reads the label its caller gives and nothing else (§10.8, CLAUDE.md rule 7).
 
 import { type HTMLAttributes, type ReactElement } from "react";

@@ -619,6 +619,9 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
 
   function schedule(): void {
     if (stopped || staleCatalog) return;
+    // R192: while a retry wait is armed the armed retry carries the dirty items, so an edit during
+    // the wait skips the debounce instead of firing a pass the server is known to refuse.
+    if (retry !== null) return;
     if (debounce !== null) clock.clearTimeout(debounce);
     debounce = clock.setTimeout(() => {
       debounce = null;
@@ -628,11 +631,17 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
 
   /**
    * R192: the next pass waits out the longer of the fixed retry delay and a rate limit's stated wait. An
-   * edit during the wait still goes through `schedule` → `flush` at once, as today; the server 429s that
-   * send again and the wait is re-armed.
+   * edit during the wait rides this armed retry: `schedule` skips its debounce while it holds, so
+   * nothing is sent the server is known to refuse and the wait is not re-armed.
    */
   function scheduleRetry(waitMs: number | null): void {
     if (stopped) return;
+    // The edit made while a pass was still in flight armed a debounce before the failure was known;
+    // drop it without flushing so the armed retry is the only pass that goes.
+    if (debounce !== null) {
+      clock.clearTimeout(debounce);
+      debounce = null;
+    }
     if (retry !== null) clock.clearTimeout(retry);
     const delay = Math.min(LONGEST_TIMER_MS, Math.max(RETRY_MS, waitMs ?? 0));
     retryAt = waitMs === null ? null : clock.now() + delay;

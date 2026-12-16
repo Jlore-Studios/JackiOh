@@ -699,6 +699,50 @@ mod the_state_check_m2_t5 {
         );
     }
 
+    /// Fuzz seed 17303 (#7619): an animated Field Spell token's Reborn body lands in Attack Position, a Unit
+    /// as it was, not lying in its unit zone (R4665000).
+    #[test]
+    fn r7619008_an_animated_field_spell_token_returns_through_reborn_in_attack_position() {
+        let mut state = game("reborn-animated-token");
+        state.turn = 2;
+        state.active = P1;
+        let face = json!({ "attack": 3, "health": 3, "keywords": [{ "kind": "Animated" }], "text": "" });
+        let def: CardDef = json_as(json!({
+            "id": "sc-animated-token",
+            "index": "T-sc-animated",
+            "name": "Animated token (statecheck fixture)",
+            "set": "Core",
+            "type": "Field Spell",
+            "tags": [],
+            "rarity": "Token",
+            "token": true,
+            "cost": 1,
+            "base": face.clone(),
+            "radiant": face,
+        }));
+        let mut catalog = registered_catalog().clone();
+        catalog.insert(def.id.clone(), def.clone());
+        register_catalog(catalog);
+        let token = put_at(&mut state, &def.id, slot(P1, Row::Units, 1));
+        {
+            let live = live_mut(&mut state, &token.id);
+            live.position = Some(Position::Atk);
+            live.granted_keywords.push(Keyword::Reborn);
+        }
+        lethal_damage(&mut state, &token.id);
+        let mut sink = Bench::new(&state);
+        state_check(&mut sink.sink(&mut state));
+
+        assert_eq!(
+            instance_ids(&sink.events, GameEventType::Summoned),
+            vec![token.id.clone()]
+        );
+        let reborn = live(&state, &token.id);
+        assert_eq!(reborn.zone.z(), ZoneName::Field);
+        assert_eq!(reborn.position, Some(Position::Atk));
+        assert!(!zones::lies_on_unit_zone(&state, &reborn));
+    }
+
     #[test]
     fn r175_r1185002_a_set_token_returns_through_reborn_with_its_summoned_face() {
         let mut state = game("reborn-set-token-face");
