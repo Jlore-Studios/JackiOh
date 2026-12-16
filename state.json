@@ -79901,41 +79901,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-25T21:43:30Z",
-        "every": 5,
-        "findings": 0,
-        "head": "3e0e228b5eedff38911bc74b95e602e35745bd46",
-        "issue": 4924,
-        "merged_at": "2026-11-25T21:25:10Z",
-        "n": 565,
-        "pr": 4958,
-        "queued_at": "2026-11-25T21:25:10Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/45705631671",
-        "sha": "40b477a91f6db55d2f798e8079b8e2054eb24c39",
-        "started_at": "2026-11-25T21:34:42Z",
-        "status": "done",
-        "title": "Patch: pin the perf corpus so card additions stop re-dealing it",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-8",
           "tier": "strong"
         },
@@ -83412,7 +83377,9 @@
           "provider": "claude-4"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-16T12:26:57Z",
         "every": 5,
+        "findings": 0,
         "head": "ccfdf30ffb74d9bb0563d682b31a0f77995aa4dc",
         "issue": 7694,
         "merged_at": "2026-12-16T12:15:02Z",
@@ -83425,12 +83392,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:7c7a490f-1797423284",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49794240317",
         "sha": "8a4c6497f45f2762c4430919af7997fb7cc202ec",
         "started_at": "2026-12-16T12:15:18Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: card audit wave holds Vainglorious rows, headers and tests to SPEC \u00a78",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1066
