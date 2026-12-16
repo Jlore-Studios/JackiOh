@@ -1,5 +1,5 @@
-//! Heroic's Mighty terms (R5865400, R5865401), Unlucky outcomes (R5865402) and kept options (R5865403) on
-//! `vg-heroic-` fixtures.
+//! Heroic's Mighty terms (R5865400, R5865401, R7759000), Unlucky outcomes (R5865402) and kept options
+//! (R5865403) on `vg-heroic-` fixtures.
 
 use jackioh_engine::effects;
 use jackioh_engine::heroic::{
@@ -31,6 +31,11 @@ const HEADS: &str = "vg-heroic-heads";
 /// (0) Spells named "Mouse Squeak" and "Plain Card".
 const MOUSE: &str = "vg-heroic-mouse";
 const PLAIN: &str = "vg-heroic-plain";
+/// (0) Spell "Wordy" whose name and Radiant text spell `LETTERS` together, and whose base text does not
+/// (R7759000).
+const WORDY: &str = "vg-heroic-wordy";
+const WORDY_TEXT: &str = "Draw a card.";
+const WORDY_RADIANT_TEXT: &str = "Muse.";
 
 const PRICE: i32 = 4;
 const GRANTER_PRICE: i32 = 2;
@@ -95,7 +100,19 @@ fn defs() -> Vec<CardDef> {
         def(5865408, HEADS, "Heads", "Spell", json!(0)),
         def(5865409, MOUSE, "Mouse Squeak", "Spell", json!(0)),
         def(5865410, PLAIN, "Plain Card", "Spell", json!(0)),
+        worded(
+            def(7759000, WORDY, "Wordy", "Spell", json!(0)),
+            WORDY_TEXT,
+            WORDY_RADIANT_TEXT,
+        ),
     ]
+}
+
+/// `def` with its faces' texts.
+fn worded(mut def: CardDef, base: &str, radiant: &str) -> CardDef {
+    def.base.text = base.to_string();
+    def.radiant.text = radiant.to_string();
+    def
 }
 
 fn hit_enemy_hero(amount: i32) -> Effect {
@@ -204,7 +221,7 @@ fn register() {
     merged.insert(GRANTER.into(), both(granter()));
     merged.insert(TAILS.into(), both(reporting(ROLL_TAILS)));
     merged.insert(HEADS.into(), both(reporting(ROLL_HEADS)));
-    for plain in [FODDER, NOTE, MOUSE, PLAIN] {
+    for plain in [FODDER, NOTE, MOUSE, PLAIN, WORDY] {
         merged.insert(plain.into(), both(Script::default()));
     }
     register_scripts(merged);
@@ -481,6 +498,33 @@ mod r5865401_mighty_unlocks {
         s.play(id.as_str(), json!({ "embiggen": true, "modes": [MIGHTY] }));
         assert_eq!(hits(&s), every_hit());
         assert_eq!(s.state().players[P1].mana.current, MANA - PRICE);
+    }
+
+    /// R7759000: the letters are read in the played card's name and played face's text together: "Wordy"
+    /// with "Draw a card." spells nothing, "Wordy" with "Muse." spells them all.
+    #[test]
+    fn r7759000_the_letters_are_read_in_the_name_and_the_played_faces_text_together() {
+        assert!(!spells(&format!("Wordy {WORDY_TEXT}"), LETTERS));
+        assert!(
+            !spells(WORDY_RADIANT_TEXT, LETTERS) && spells(&format!("Wordy {WORDY_RADIANT_TEXT}"), LETTERS)
+        );
+        let mut s = board(
+            "r7759000-text",
+            "p1",
+            json!({ "hand": [SPELLER, WORDY, { "def": WORDY, "radiant": true }] }),
+            json!({}),
+        );
+        let id = in_hand(&s, P1, SPELLER);
+        let base = s
+            .hand(P1)
+            .iter()
+            .find(|card| card.def_id == WORDY && !card.radiant)
+            .map(|card| card.id.clone())
+            .expect("the base Wordy in hand");
+        s.play(base.as_str(), json!({}));
+        assert!(!offers_mighty(&s, &id));
+        play_of(&mut s, P1, WORDY);
+        assert!(offers_mighty(&s, &id));
     }
 
     /// R5865401: the opponent's play opens only the Radiant face ("you or your opponent").

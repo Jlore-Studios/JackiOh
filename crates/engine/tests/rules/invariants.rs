@@ -17,8 +17,9 @@
 //! I20 (#4478): a field card's stored damage moves only with its `damage` and `healed` (§4.4, §10.3, R78).
 //!
 //! I22 (#4540): no `target` pick aims at a Dormant card (R1839000), an Evasive card in play from a Spell or
-//! Field Spell (R4353002) or one Immune to Spells from a Spell (R450), random draws included (R452's cast,
-//! R1200's Mayor); an effect's random pick is no targeting.
+//! Field Spell (R4353002) or one Immune to Spells from a Spell (R450), and none but a play's across the slash
+//! from its source (R3554003), random draws included (R452's cast, R1200's Mayor); an effect's random pick is
+//! no targeting.
 //!
 //! I23 (#4609): nothing changes an Immutable card's text, by the keyword or by Indestructible on a Unit card
 //! (§6.1, R23, R386, R4353000), save the lawful changes (R4609001 to R4609003), a card Immutable for part of
@@ -6984,6 +6985,117 @@ mod i22 {
             &evasive.id,
             &["I22 unlawful target offered", &chooser.id, "R4353002"],
         );
+    }
+
+    /// The slash at lane 3: Left is lanes 1 and 2, Right lanes 4 and 5 (R3554003).
+    const SLASH: i32 = 3;
+
+    #[test]
+    fn i22_a_listed_activation_naming_the_far_half_of_the_slash_is_flagged() {
+        let (mut state, [_evasive, bare, bolt, _zapper, ping]) = listing_board();
+        let far = put_at(&mut state, "fx-1", unit_slot(P2, 5));
+        let asleep = dormant(&mut state, 4);
+        let legal = legal_actions(&state, P1);
+        let near = retargeted(&legal, &ping, &bare, &bare);
+        let across = retargeted(&legal, &ping, &bare, &far);
+        let to_dormant = retargeted(&legal, &ping, &bare, &asleep);
+        let played = retargeted(&legal, &bolt, &bare, &far);
+        let clean = |state: &GameState, body: &ActionBody| {
+            listed_target_findings(state, P1, std::slice::from_ref(body)).is_empty()
+        };
+        assert!(clean(&state, &across), "no slash, no bar");
+
+        state.slashed_lane = Some(SLASH);
+        let found = listed_target_findings(&state, P1, std::slice::from_ref(&across));
+        only(
+            &found,
+            &far.id,
+            &["I22 unlawful listed target", "activation", &ping.id, "R3554003"],
+        );
+        assert!(clean(&state, &near), "lane 2 is the pinger's half");
+        // A play takes its half as it resolves (R3554004): the slash does not judge its listing.
+        assert!(clean(&state, &played));
+        // Dormant bars first, one finding per pick (R1839000).
+        let found = listed_target_findings(&state, P1, &[to_dormant]);
+        only(&found, &asleep.id, &["I22 unlawful listed target", "R1839000"]);
+        assert!(!found[0].contains("R3554003"), "{}", found[0]);
+    }
+
+    #[test]
+    fn i22_an_open_target_prompt_offering_the_far_half_of_the_slash_is_flagged() {
+        let mut state = board("i22-offered-slash");
+        put_at(&mut state, "fx-1", unit_slot(P2, 2));
+        let chooser = one(&mut state, &PA.chooser.id);
+        let mut state = act_ok(
+            &state,
+            json!({ "type": "play", "instanceId": chooser.id, "playerId": "p1" }),
+        )
+        .state;
+        let far = put_at(&mut state, "fx-1", unit_slot(P2, 5));
+        state.slashed_lane = Some(SLASH);
+        // The resolving Spell's half, as `cast_half_chosen` stamps it on a slashed board (R3554004).
+        let stamp = |state: &mut GameState, half: Option<Half>| {
+            find_instance_mut(state, &chooser.id)
+                .expect("the resolving chooser")
+                .half = half;
+        };
+        stamp(&mut state, Some(Half::Left));
+        assert!(invariant("I22", create_invariant_monitor(&state).hidden(&state)).is_empty());
+
+        let pending = state.pending.as_mut().expect("the chooser's prompt");
+        assert_eq!(pending.kind, PromptKind::Target);
+        let mut forged = pending.options[0].clone();
+        forged.key = far.id.clone();
+        forged.selection = at(&far);
+        pending.options.push(forged);
+        let found = invariant("I22", create_invariant_monitor(&state).hidden(&state));
+        only(
+            &found,
+            &far.id,
+            &["I22 unlawful target offered", &chooser.id, "R3554003"],
+        );
+        // A halfless cast reaches both halves.
+        stamp(&mut state, None);
+        assert!(invariant("I22", create_invariant_monitor(&state).hidden(&state)).is_empty());
+    }
+
+    #[test]
+    fn i22_a_draw_across_the_slash_is_flagged_and_a_halfless_source_is_not() {
+        let mut state = board("i22-drawn-slash");
+        let source = put_at(&mut state, "fx-1", unit_slot(P1, 1));
+        let near = put_at(&mut state, "fx-1", unit_slot(P2, 2));
+        let far = put_at(&mut state, "fx-1", unit_slot(P2, 5));
+        let asleep = dormant(&mut state, 4);
+        let bolt = one(&mut state, &PA.bolt.id);
+        let bys = [(TargetDrawBy::Mayor, "R1200"), (TargetDrawBy::RandomCast, "R452")];
+        for (by, _) in bys {
+            assert!(
+                drawn(&state, Some(&source), by, &[at(&far)]).is_empty(),
+                "no slash"
+            );
+        }
+
+        state.slashed_lane = Some(SLASH);
+        for (by, drawn_by) in bys {
+            let found = drawn(&state, Some(&source), by, &[at(&far)]);
+            only(
+                &found,
+                &far.id,
+                &["I22 unlawful random target", "R3554003", drawn_by],
+            );
+            let found = drawn(&state, Some(&source), by, &[at(&asleep)]);
+            only(&found, &asleep.id, &["R1839000", drawn_by]);
+            assert!(!found[0].contains("R3554003"), "{}", found[0]);
+            for (from, pick) in [
+                (Some(&bolt), at(&far)),
+                (None, at(&far)),
+                (Some(&source), Selection::Hero { player: P2 }),
+                (Some(&source), at(&near)),
+            ] {
+                let found = drawn(&state, from, by, std::slice::from_ref(&pick));
+                assert!(found.is_empty(), "{pick:?}: {found:?}");
+            }
+        }
     }
 }
 

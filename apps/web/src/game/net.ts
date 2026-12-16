@@ -77,8 +77,8 @@ export type SocketLike = {
 
 export type SocketFactory = (url: string, protocols: string[]) => SocketLike;
 
-/** `WebSocket.OPEN`, spelled out so this module needs no DOM constant at runtime. */
-const OPEN = 1;
+/** `WebSocket.OPEN`, spelled out so this module needs no DOM constant at runtime. Shared with `duos/socket.ts`. */
+export const OPEN = 1;
 
 export function browserSocket(url: string, protocols: string[]): SocketLike {
   return new WebSocket(url, protocols) as unknown as SocketLike;
@@ -402,14 +402,50 @@ export const isNumberOrNull = (value: unknown): value is number | null =>
 
 const isStakesOrNull = (value: unknown): value is RematchStakes | null => value === null || value === 1 || value === 2;
 
-/** Deliberately shallow (§9.3): validation here would duplicate the engine's action union. */
-function parseLegal(value: unknown): readonly ActionBody[] | null {
+/**
+ * Reads a view frame's `legal` list shallowly (§9.3, §13): an entry is kept when it carries the
+ * client's action key (`type` in 1v1, `kind` in Duos); validation here would duplicate the engine's
+ * action union. A list that is no array is null, never `[]`: a view without `legal` keeps the
+ * earlier list, it does not blank it. Null never reaches state; it means "keep earlier". Shared
+ * with `duos/socket.ts` (SPEC §13 S6).
+ */
+export function parseLegalList<T>(value: unknown, key: "type" | "kind"): readonly T[] | null {
   if (!Array.isArray(value)) return null;
-  const out: ActionBody[] = [];
+  const out: T[] = [];
   for (const entry of value) {
-    if (isRecord(entry) && isString(entry.type)) out.push(entry as unknown as ActionBody);
+    if (isRecord(entry) && isString(entry[key])) out.push(entry as unknown as T);
   }
   return out;
+}
+
+/** An `ack` frame: the actor accepted the send with this nonce at the log seq it wrote (SPEC §9.3). */
+export type AckFrame = { type: "ack"; nonce: string; seq: number };
+
+/** An `error` frame: the reducer's reason, relayed verbatim; a missing nonce answers no send. */
+export type ErrorFrame = { type: "error"; code: string; message: string; nonce?: string };
+
+/**
+ * Parses an `ack` or `error` frame from an already-checked record (SPEC §9.3, R6914000): `nonce`
+ * a string, `seq` a number; `code`/`message` strings with an optional string `nonce`. Anything
+ * else is null, an unknown frame that must not take the board down. Fields are picked, never
+ * spread, so `__proto__`/`constructor` keys stay dropped. Shared with `duos/socket.ts`.
+ */
+export function parseAckErrorFrame(value: Record<string, unknown>): AckFrame | ErrorFrame | null {
+  switch (value.type) {
+    case "ack":
+      if (!isString(value.nonce) || typeof value.seq !== "number") return null;
+      return { type: "ack", nonce: value.nonce, seq: value.seq };
+    case "error":
+      if (!isString(value.code) || !isString(value.message)) return null;
+      return {
+        type: "error",
+        code: value.code,
+        message: value.message,
+        ...(isString(value.nonce) ? { nonce: value.nonce } : {}),
+      };
+    default:
+      return null;
+  }
 }
 
 function parseClocks(value: unknown): MatchClocks | null {
@@ -483,25 +519,15 @@ export function parseServerFrame(text: string): ServerFrame | null {
       return {
         type: "view",
         view: parsed.view as unknown as PlayerView,
-        legal: parsed.legal === undefined ? null : parseLegal(parsed.legal),
+        legal: parsed.legal === undefined ? null : parseLegalList<ActionBody>(parsed.legal, "type"),
         jloreCapped: parsed.jloreCapped === true,
         ...economyField(parsed.economy),
         ...forecastField(parsed.forecast),
       };
     }
-    case "ack": {
-      if (!isString(parsed.nonce) || typeof parsed.seq !== "number") return null;
-      return { type: "ack", nonce: parsed.nonce, seq: parsed.seq };
-    }
-    case "error": {
-      if (!isString(parsed.code) || !isString(parsed.message)) return null;
-      return {
-        type: "error",
-        code: parsed.code,
-        message: parsed.message,
-        ...(isString(parsed.nonce) ? { nonce: parsed.nonce } : {}),
-      };
-    }
+    case "ack":
+    case "error":
+      return parseAckErrorFrame(parsed);
     case "prompt": {
       const pendingFor = parsed.pendingFor;
       if (pendingFor !== "p1" && pendingFor !== "p2") return null;
@@ -614,6 +640,43 @@ export const SOCKET_REFUSED_ERROR = "the server refused this match socket";
  * its code and its translation stay in step.
  */
 export const NOT_CONNECTED_ERROR = "You are not connected to the match, so your move was not sent.";
+
+/**
+ * R6914000: the nonce of the last action sent that no ack or error frame has answered; null when
+ * none. Each client constructs its own: sharing one across matches would leak a pending send from
+ * one board into another. The helpers below are the one copy of the say-once rule both boards use.
+ */
+export type PendingSend = { unanswered: string | null };
+
+/** One client's pending send, empty. */
+export function createPendingSend(): PendingSend {
+  return { unanswered: null };
+}
+
+/** R6914000: what a drop adds to its patch when an action went unanswered; it says so once. */
+export function unconfirmedPatch(
+  pending: PendingSend,
+): { error: string; errorCode: string } | Record<string, never> {
+  if (pending.unanswered === null) return {};
+  pending.unanswered = null;
+  return { error: ACTION_UNCONFIRMED_ERROR, errorCode: "transport" };
+}
+
+/**
+ * R6914000: only the ack answering the pending send clears it; an ack for an older send leaves
+ * the newer one pending, so a later drop still warns.
+ */
+export function clearPendingSendOnAck(pending: PendingSend, nonce: string): void {
+  if (nonce === pending.unanswered) pending.unanswered = null;
+}
+
+/**
+ * R6914000: as an ack does, an error naming an older send leaves the newer one pending; one with
+ * no nonce (no send to answer) or the pending send's clears it.
+ */
+export function clearPendingSendOnError(pending: PendingSend, nonce: string | undefined): void {
+  if (nonce === undefined || nonce === pending.unanswered) pending.unanswered = null;
+}
 
 /** Unique within a tab and across reconnects; well under `MAX_NONCE_LENGTH` (128). */
 export function nextNonce(): string {
@@ -810,7 +873,7 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
   /** Set when a socket is created; its first `view` proves the server answered (§9.5), so an error from before it is stale. */
   let awaitingFirstView = false;
   /** R6914000: the nonce of the last action sent that no ack or error frame has answered; null when none. */
-  let unanswered: string | null = null;
+  const pending = createPendingSend();
   /** R1115000: the token a 4401 refused while the client stays refused for it; null otherwise. */
   let refusedToken: string | null = null;
   /** R1834003: the frames' loadouts, kept apart so card picks sent before the first `loadouts` are not lost. */
@@ -835,13 +898,6 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
     emit();
   }
 
-  /** R6914000: what a drop adds to its patch when an action went unanswered; it says so once. */
-  function unconfirmedPatch(): Partial<MatchSnapshot> {
-    if (unanswered === null) return {};
-    unanswered = null;
-    return { error: ACTION_UNCONFIRMED_ERROR, errorCode: "transport" };
-  }
-
   function handleFrame(frame: ServerFrame): void {
     switch (frame.type) {
       case "view": {
@@ -864,16 +920,13 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
         return;
       }
       case "ack":
-        // R6914000: only the ack answering the pending send clears it; an ack for an older send
-        // leaves the newer one pending, so a later drop still warns. The patch stays unconditional:
-        // an ack clears the refusal on screen even with nothing pending.
-        if (frame.nonce === unanswered) unanswered = null;
+        // The patch stays unconditional: an ack clears the refusal on screen even with nothing pending.
+        clearPendingSendOnAck(pending, frame.nonce);
         patch({ ack: { nonce: frame.nonce, seq: frame.seq }, error: null, errorCode: null });
         return;
       case "error":
-        // R6914000: as an ack does, an error naming an older send leaves the newer one pending; one
-        // with no nonce (no send to answer) or the pending send's clears it. The message shows either way.
-        if (frame.nonce === undefined || frame.nonce === unanswered) unanswered = null;
+        // The message shows either way.
+        clearPendingSendOnError(pending, frame.nonce);
         // §9.3: relay the reducer's reason verbatim.
         patch({ error: frame.message, errorCode: frame.code });
         return;
@@ -983,21 +1036,21 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
       }
       // R6914000: a close that ends the connection for good leaves no action pending to report.
       if (stopped) {
-        unanswered = null;
+        pending.unanswered = null;
         patch({ connection: "closed" });
         return;
       }
       // R679: a voided match is gone. R3694000: so is a finished one past its rematch window, whose
       // last view stays up; neither is reconnected to.
       if (event.code === VOIDED_CLOSE_CODE || event.code === MATCH_OVER_CLOSE_CODE) {
-        unanswered = null;
+        pending.unanswered = null;
         patch({ connection: "closed" });
         return;
       }
       // R3767000: another tab or device holds the seat now; reconnecting would take it back, and the two
       // would take it from each other for as long as both stayed open.
       if (event.code === SEAT_TAKEN_CLOSE_CODE) {
-        unanswered = null;
+        pending.unanswered = null;
         patch({ connection: "elsewhere" });
         return;
       }
@@ -1009,7 +1062,7 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
           return;
         }
         refusedToken = event.code === UNAUTHORIZED_CLOSE_CODE ? handshake : null;
-        unanswered = null;
+        pending.unanswered = null;
         patch({
           connection: "refused",
           error: event.reason.length > 0 ? event.reason : SOCKET_REFUSED_ERROR,
@@ -1018,7 +1071,7 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
         return;
       }
       // R6914000: a drop with an action unanswered says it may not have gone through.
-      patch({ connection: "reconnecting", ...unconfirmedPatch() });
+      patch({ connection: "reconnecting", ...unconfirmedPatch(pending) });
       backoff.schedule();
     };
   }
@@ -1030,7 +1083,7 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
       wakeProbe.cancel();
       patch({
         connection: "reconnecting",
-        ...unconfirmedPatch(),
+        ...unconfirmedPatch(pending),
         ...(snapshot.aim === null ? {} : { aim: null }),
         ...(snapshot.choiceHover === null ? {} : { choiceHover: null }),
         ...(snapshot.rematch === null ? {} : { rematch: null }),
@@ -1060,19 +1113,19 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
       if (live === null || live.readyState !== OPEN) {
         // R6914000: a move still unanswered, or the warning a drop made of one, outlives a tap made while
         // down: the first move may have landed, and the warning stays until an answer or a live send.
-        if (unanswered !== null || snapshot.error === ACTION_UNCONFIRMED_ERROR) return;
+        if (pending.unanswered !== null || snapshot.error === ACTION_UNCONFIRMED_ERROR) return;
         // Do not replay an intent formed against an older view.
         patch({ error: NOT_CONNECTED_ERROR, errorCode: "offline" });
         return;
       }
       const nonce = nextNonce();
       const frame = JSON.stringify({ type: "action", action: { ...body, nonce } });
-      unanswered = null;
+      pending.unanswered = null;
       patch({ error: null, errorCode: null });
       try {
         live.send(frame);
         // R6914000: remembered until an ack or an error frame answers it.
-        unanswered = nonce;
+        pending.unanswered = nonce;
       } catch {
         patch({ error: ACTION_UNCONFIRMED_ERROR, errorCode: "transport" });
       }
@@ -1110,7 +1163,7 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
     close: () => {
       stopped = true;
       // R6914000: a deliberate close leaves no action pending to report on a later connection.
-      unanswered = null;
+      pending.unanswered = null;
       backoff.cancel();
       wakeProbe.dispose();
       const live = socket;

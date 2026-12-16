@@ -16,16 +16,12 @@ const MINERAL_COST: i32 = 0;
 const DELIVER: &str = "deliver";
 const DRIVE: &str = "drive";
 
-/// R3549001: a random Mineral of the held set (as S+ #53's).
-fn minerals() -> CatalogQueryArgs {
-    json_as(json!({ "set": SetName::StinkyscapePlus, "tags": [Tag::Mineral] }))
-}
-
 fn mass_driver(radiant: bool, count_in_label: bool) -> Script {
+    // #7368: `{count|…}` reads the declared count; the client fills it as the card's text.
     let label = if radiant {
-        "In 2 turns: add two Radiant Minerals at (0) and a Radiant Resource"
+        "In {count|turn|turns}: add two Radiant Minerals at (0) and a Radiant Resource"
     } else {
-        "In 2 turns: add two Minerals at (0) and a Resource"
+        "In {count|turn|turns}: add two Minerals at (0) and a Resource"
     };
     Script {
         activations: vec![ActivationDecl {
@@ -60,7 +56,7 @@ fn mass_driver(radiant: bool, count_in_label: bool) -> Script {
             hook(move |_ctx| {
                 vec![
                     add_random_from_catalog(json_as(json!({
-                        "query": minerals(),
+                        "query": crate::query::minerals(),
                         "count": MINERALS,
                         "costOverride": MINERAL_COST,
                         "radiant": radiant,
@@ -197,6 +193,18 @@ mod tests {
             assert!(delivered(&s).is_empty(), "nothing at the first own start");
             next_turn_of(&mut s, P1);
             assert_eq!(delivered(&s).len(), (MINERALS + RESOURCES) as usize, "still delivered");
+        }
+
+        #[test]
+        fn the_activate_label_reads_the_declared_count() {
+            crate::register_all();
+            let def = crate::card_def(ID);
+            let label = script().base.activations[0].label.clone();
+            let printed = fill_text(&label, &def, FaceKind::Base, None);
+            assert_eq!(printed, "In 2 turns: add two Minerals at (0) and a Resource");
+            let nerfed = IndexMap::from([("count".to_string(), 3)]);
+            let tuned = fill_text(&label, &def, FaceKind::Base, Some(&nerfed));
+            assert_eq!(tuned, "In 3 turns: add two Minerals at (0) and a Resource");
         }
 
         #[test]

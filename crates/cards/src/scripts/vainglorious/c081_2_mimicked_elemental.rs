@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #81.2 Mimicked Elemental (R5865100, R3550002).
-//! A Unit token (the list prints Field Spell; VG2 reads it a Unit) VG #81.1 summons. "Damage this deals
+//! A Unit token VG #81.1 summons. "Damage this deals
 //! Freezes" is `freezesDamaged`: a Unit it deals 1 or more is Frozen (§4.4 step 7), never a hero.
 
 use jackioh_engine::prelude::*;
