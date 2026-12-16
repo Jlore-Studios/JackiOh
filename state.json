@@ -58244,7 +58244,8 @@
     "7804": {
       "owner": "muse-2",
       "owner_since": "2026-12-16T14:28:22Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -84732,13 +84733,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-27T20:35:18Z",
-        "number": 5151,
-        "title": "Patch: Low graphics stills the idle loops the motion budget's revert brought back, and keeps the ones that mark a move",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-26T04:59:03Z",
         "number": 4998,
         "title": "Patch: every field arrival restarts what any arrival starts, held by one catalog-wide entry test",
@@ -86130,6 +86124,13 @@
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-16T14:28:32Z",
+        "number": 7804,
+        "title": "Patch: every ticking seconds readout shares one formatter",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
