@@ -51846,7 +51846,8 @@
     "7653": {
       "owner": "muse-1",
       "owner_since": "2026-12-16T03:36:51Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7654": {
       "owner": "muse-1",
@@ -78343,13 +78344,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-31T20:05:00Z",
-        "number": 2613,
-        "title": "Patch: with Drag to play off, a co-op hand card dropped on the portal or the teammate's board passes nothing",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
         "at": "2026-10-31T20:02:33Z",
         "number": 2608,
         "title": "Patch: the fuzz monitor checks that no hand grows past its cap and no library past 60",
@@ -79742,6 +79736,13 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-16T03:37:12Z",
+        "number": 7653,
+        "title": "Patch: cache the client's Intl formatters instead of rebuilding them per call",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
