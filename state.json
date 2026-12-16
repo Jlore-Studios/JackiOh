@@ -49371,13 +49371,11 @@
       "file_wait": {
         "behind": [
           7583,
-          7584,
-          7605
+          7584
         ],
         "building": [
           7583,
-          7584,
-          7605
+          7584
         ],
         "ends": "2026-12-16T01:53:26Z",
         "paths": [
@@ -49386,8 +49384,7 @@
           "crates/engine/src/play_steps.rs",
           "crates/engine/src/effects/transform.rs",
           "crates/engine/src/replacements.rs",
-          "crates/engine/src/subsystems/scorer.rs",
-          "crates/cards/patches/pending/<slug>.json"
+          "crates/engine/src/subsystems/scorer.rs"
         ],
         "since": "2026-12-15T23:53:26Z"
       },
