@@ -85696,6 +85696,10 @@
       "7834": {
         "at": "2026-12-16T16:49:00Z",
         "why": "Confirmed haptics.ts:119-130 and :133-144 repeat the same vibrate, setting, gap and copy steps with separate gaps pinned by haptics.test.ts:332, so folding them into one fire helper keeps R3348000 intact."
+      },
+      "7836": {
+        "at": "2026-12-16T16:49:18Z",
+        "why": "Confirmed cooldown.ts:38-50 clears the interval at the deadline but leaves the visibilitychange, pageshow and focus listeners subscribed, so detaching them after zero keeps R192 waits unchanged."
       }
     },
     "auto_approved": [
