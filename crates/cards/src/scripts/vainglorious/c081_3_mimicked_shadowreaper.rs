@@ -137,6 +137,17 @@ mod tests {
         jackioh_engine::subsystems::activate::ability_uses_this_turn(s.state(), card, ABILITY)
     }
 
+    #[test]
+    fn either_face_is_indestructible_and_immutable() {
+        for radiant in [false, true] {
+            let mut s = board(radiant, "vg-081-3-keywords", json!([]), json!([]));
+            s.play(ID, json!({}));
+            let keywords = jackioh_engine::layers::keywords_of(s.state(), s.card(ID));
+            assert!(has_keyword(&keywords, KeywordKind::Indestructible));
+            assert!(has_keyword(&keywords, KeywordKind::Immutable));
+        }
+    }
+
     mod base {
         use super::*;
 

@@ -64,6 +64,16 @@ mod tests {
         s.activate(ID, json!({ "targets": pick::hero(P2) }))
     }
 
+    #[test]
+    fn r5236002_its_durability_1_is_spent_by_one_use() {
+        for radiant in [false, true] {
+            let mut s = lit(radiant, json!([]));
+            let bit = s.card(ID).clone();
+            at_hero(&mut s);
+            s.expect_in_zone(&bit, "graveyard");
+        }
+    }
+
     mod base {
         use super::*;
 
@@ -87,14 +97,6 @@ mod tests {
             let friend = s.card(FRIEND).clone();
             s.activate(ID, json!({ "targets": pick::instance(&friend) }));
             s.expect_stats(&friend, json!({ "health": 4 - DAMAGE - SPELL_DAMAGE }));
-        }
-
-        #[test]
-        fn r5236002_its_durability_1_is_spent_by_one_use() {
-            let mut s = lit(false, json!([]));
-            let bit = s.card(ID).clone();
-            at_hero(&mut s);
-            s.expect_in_zone(&bit, "graveyard");
         }
     }
 

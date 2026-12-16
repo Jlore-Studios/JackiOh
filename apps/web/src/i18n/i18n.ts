@@ -168,6 +168,9 @@ class FormatterCache<T extends object> {
 const pluralRules = new FormatterCache<Intl.PluralRules>(() => Intl.PluralRules);
 const numberFormats = new FormatterCache<Intl.NumberFormat>(() => Intl.NumberFormat);
 const dayFormats = new FormatterCache<Intl.DateTimeFormat>(() => Intl.DateTimeFormat);
+const dateTimeFormats = new FormatterCache<Intl.DateTimeFormat>(() => Intl.DateTimeFormat);
+const monthFormats = new FormatterCache<Intl.DateTimeFormat>(() => Intl.DateTimeFormat);
+const listFormats = new FormatterCache<Intl.ListFormat>(() => Intl.ListFormat);
 
 /** The locale and options as one key, entries sorted so `{a, b}` and `{b, a}` share an object; null when a value is not a plain string, number, boolean or null. */
 function formatKey(locale: string | undefined, options: object | undefined): string | null {
@@ -453,9 +456,63 @@ export function formatSeconds(seconds: number): string {
   return numberFormat(SECONDS_OPTIONS).format(seconds);
 }
 
+/** The fields `Date#toLocaleString` takes as a choice of what to show: with none of them set it shows the whole date and time. */
+const MOMENT_FIELDS = [
+  "weekday",
+  "year",
+  "month",
+  "day",
+  "dayPeriod",
+  "hour",
+  "minute",
+  "second",
+  "fractionalSecondDigits",
+  "dateStyle",
+  "timeStyle",
+] as const;
+
+const WHOLE_MOMENT: Intl.DateTimeFormatOptions = {
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+  hour: "numeric",
+  minute: "numeric",
+  second: "numeric",
+};
+
+/** `toLocaleString`'s own defaulting, which `new Intl.DateTimeFormat` lacks (it defaults to the date alone). */
+function momentOptions(options: Intl.DateTimeFormatOptions | undefined): Intl.DateTimeFormatOptions {
+  if (options !== undefined && MOMENT_FIELDS.some((field) => options[field] !== undefined)) return options;
+  return { ...WHOLE_MOMENT, ...options };
+}
+
 /** A moment (epoch ms, or a Date) as the reader's date and time. */
 export function formatDateTime(at: Date | number, options?: Intl.DateTimeFormatOptions): string {
-  return new Date(at).toLocaleString(formatTag(), options);
+  const moment = new Date(at);
+  if (Number.isNaN(moment.getTime())) return "Invalid Date";
+  const tag = formatTag();
+  const shape = momentOptions(options);
+  return dateTimeFormats.get(formatKey(tag, shape), () => new Intl.DateTimeFormat(tag, shape)).format(moment);
+}
+
+/** `items` as one phrase in the reader's language ("a, b and c"). */
+export function formatList(items: readonly string[]): string {
+  const { locale } = state;
+  const options: Intl.ListFormatOptions = { type: "conjunction" };
+  return listFormats.get(formatKey(locale, options), () => new Intl.ListFormat(locale, options)).format(items);
+}
+
+/** Any day in a month gives its name; the 1st, at noon UTC, is in that month everywhere it is read as UTC. */
+const MONTH_NAME_DAY = 1;
+const MONTH_NAME_HOUR_UTC = 12;
+const MONTH_NAME_YEAR = 2000;
+
+/** The name of calendar month `month` (1 to 12) in `locale`, written out in full. */
+export function formatMonthName(month: number, locale: string): string {
+  const options: Intl.DateTimeFormatOptions = { month: "long", timeZone: "UTC" };
+  return monthFormats
+    .get(formatKey(locale, options), () => new Intl.DateTimeFormat(locale, options))
+    .format(Date.UTC(MONTH_NAME_YEAR, month - 1, MONTH_NAME_DAY, MONTH_NAME_HOUR_UTC));
 }
 
 export function formatDay(iso: string): string {
