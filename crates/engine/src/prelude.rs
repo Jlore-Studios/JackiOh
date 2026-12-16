@@ -21,6 +21,9 @@ pub use crate::catalog::{Complexity, HookFilter, complexity_of, is_simple};
 pub use crate::combat::*;
 pub use crate::config::*;
 pub use crate::cost_rules::*;
+pub use crate::damage_rules::{
+    half_held, lane_ward_immune, no_enemy_unit_across, standing_named, unit_on_right,
+};
 pub use crate::face_down::*;
 pub use crate::faces::*;
 pub use crate::float::*;
@@ -44,6 +47,7 @@ pub use crate::numbers::*;
 pub use crate::origin::*;
 pub use crate::params::*;
 pub use crate::plague::*;
+pub use crate::play_rules::{PlayReplacement, pit_first_two_units, second_unit_play, units_played_this_turn};
 pub use crate::preview::{NOTHING_REMEMBERED, card_preview, count_preview};
 pub use crate::prompts::*;
 pub use crate::query::*;
