@@ -81121,15 +81121,6 @@
         "rejudge": [],
         "run_id": "49712823880",
         "taken_asks": []
-      },
-      "3": {
-        "area": "ui",
-        "count": 4,
-        "last_run": "2026-12-16T03:35:41Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "49711315424",
-        "taken_asks": []
       }
     },
     "survey_on_at": "2026-12-16T03:46:40Z",
