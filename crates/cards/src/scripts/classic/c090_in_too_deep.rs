@@ -1,4 +1,4 @@
-//! C #90 In Too Deep (SPEC §8.6 row 90; §2.1, §6.3, §8, §10.1, §10.6, R79, R404, R543, R3042000, R767000, R5762000, R4331000, R11, R102, R113, R454, R766, R2618000).
+//! C #90 In Too Deep (SPEC §8.6 row 90; §2.1, §6.3, §8, §10.1, §10.6, R79, R404, R543, R3042000, R767000, R5762000, R4331000, R11, R102, R113, R454, R766, R2618000, R7372001).
 //! Base offers a reward prompt; a non-active player's is drawn at random in its action (R79, R5710000); reward
 //! G's discard prompt waits for the
 //! opponent's next turn start while they are not active, its quest behind it (R1279000, R174); Radiant
@@ -1541,9 +1541,9 @@ mod tests {
                 assert_eq!(s.state().players.p1.mana.next_turn_mod, 100);
                 s.end_turn();
                 assert_eq!(s.state().active, P1);
-                // R5148000: the refresh's 100 more is held at the mana ceiling.
+                // R7372001: the refresh gives its max and the whole 100 more.
                 let mana = &s.state().players.p1.mana;
-                assert_eq!(mana.current, jackioh_engine::config::MANA_CEILING);
+                assert_eq!(mana.current, mana.max + 100);
             }
 
             /// R767000: through v0.6.9c a line that ended on J left In Too Deep on the field.

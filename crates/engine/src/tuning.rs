@@ -91,7 +91,7 @@ pub fn tuned_count_with_min(instance: &CardInstance, key: &str, printed: i32, mi
 
 /// B2.7, B3.4: an X-cost card's X on the field and resolving, moved by its steps, at least 1 (R348); 0 with
 /// no chosen X (a Recruit, a copy), per R65. R1848003: a set X (`fixed_x`) counts where no play chose one. At
-/// most `MANA_CEILING` (R5148000).
+/// most `X_CEILING` (R7372001).
 pub fn x_of(instance: &CardInstance) -> i32 {
     match instance.x.or(instance.fixed_x) {
         None => 0,

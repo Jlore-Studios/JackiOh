@@ -53,7 +53,7 @@ pub fn make_context<'b>(
         .unwrap_or(sink.state.active);
     // R1850000: the face of the text it runs (a copier's copied one).
     let radiant = self_.is_some_and(|card| crate::subsystems::unit_text::text_def_of(card).1);
-    // B2.7, B3.4: its X as Degrade and Upgrade tuned it (`tuning.xOf`), at most `MANA_CEILING` (R5148000).
+    // B2.7, B3.4: its X as Degrade and Upgrade tuned it (`tuning.xOf`), at most `X_CEILING` (R7372001).
     let x = self_.map_or(0, |card| crate::mana::counted_x(sink.state, card));
     let embiggened = self_.and_then(|card| card.embiggened).unwrap_or(false);
     let sink = sink.reborrow();

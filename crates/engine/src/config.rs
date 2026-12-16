@@ -30,9 +30,10 @@ pub const MAX_COPIES: i32 = 1;
 pub const LOADOUT_DECKS: usize = 3;
 /// §2.3
 pub const MAX_MANA: i32 = 4;
-/// §2.3, R5148000: most mana held (current, max, temporary) or X chosen; costs are uncapped, paid past it
-/// only by infinite mana (R3548004) or credit (R1223).
-pub const MANA_CEILING: i32 = 15;
+/// §2.3, R7372001: the most X a player chooses, or an X-cost card counts; costs are uncapped.
+pub const X_CEILING: i32 = 10;
+/// R7372001: no game rule caps mana held; this only keeps its arithmetic from overflowing.
+pub const MANA_OVERFLOW_GUARD: i32 = 1_000_000_000;
 /// §2
 pub const HERO_HEALTH: i32 = 30;
 

@@ -56,7 +56,7 @@ pub fn worn_stats_override(def: &CardDef, instance: &CardInstance) -> Option<Att
 }
 
 /// B2.7: "[3X/3X]" stats (Classic+ #69) are multiples of the tuned X, 0/0 without one, an X-cost X at most
-/// `MANA_CEILING` (R5148000). A `statsOverride` wins.
+/// `X_CEILING` (R7372001). A `statsOverride` wins.
 fn x_stats_of(state: &GameState, face: &CardFace, instance: &CardInstance) -> Option<AttackHealth> {
     let multiples = face.x_stats?;
     let x = crate::mana::counted_x(state, instance);

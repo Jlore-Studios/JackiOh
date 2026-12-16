@@ -30,10 +30,11 @@ use serde_json::{Value, json};
 use crate::alt_play::priced_type_of;
 use crate::brittle_count::active_brittle_count;
 use crate::config::{
-    MANA_CEILING, TUNE_ATTACK_FLOOR, TUNE_BUFF_ANY_KEYWORDS, TUNE_BUFF_HAND_KEYWORDS, TUNE_BUFF_HAND_REMOVES,
+    TUNE_ATTACK_FLOOR, TUNE_BUFF_ANY_KEYWORDS, TUNE_BUFF_HAND_KEYWORDS, TUNE_BUFF_HAND_REMOVES,
     TUNE_BUFF_REMOVES, TUNE_COST_CAP, TUNE_COST_FLOOR, TUNE_COST_STEP, TUNE_DAMAGE_KEYWORDS,
     TUNE_FIELD_SPELL_KEYWORDS, TUNE_HARMFUL_KEYWORDS, TUNE_HEALTH_FLOOR, TUNE_MULTIPLIER_NONE,
     TUNE_NERF_HAND_KEYWORDS, TUNE_NERF_UNIT_KEYWORDS, TUNE_PLAGUE_STEP, TUNE_STAT_TOTAL, TUNE_X_STEP,
+    X_CEILING,
 };
 use crate::layers::{card_keywords, printed_keywords_of, stats_with_buffs, unclamped_attack, unit_view};
 use crate::mana::is_x_cost;
@@ -491,9 +492,9 @@ fn x_items(
                 write: step(X_KEY, better),
             }),
             Some(x) => {
-                // R5148000: X caps at `MANA_CEILING`.
-                let before = x_of(card).min(MANA_CEILING);
-                let after = tuned_count(&with_x_step(card, X_KEY, better), X_KEY, x).min(MANA_CEILING);
+                // R7372001: X caps at `X_CEILING`.
+                let before = x_of(card).min(X_CEILING);
+                let after = tuned_count(&with_x_step(card, X_KEY, better), X_KEY, x).min(X_CEILING);
                 if after != before {
                     items.push(XItem {
                         key: X_KEY.to_string(),
