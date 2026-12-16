@@ -54216,7 +54216,8 @@
     "7697": {
       "owner": "muse-3",
       "owner_since": "2026-12-16T07:01:42Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7698": {
       "owner": "muse-3",
@@ -80709,13 +80710,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-03T03:45:49Z",
-        "number": 2880,
-        "title": "Patch: the fuzz deals leaned All Random decks the way the server does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-31T20:05:00Z",
         "number": 2613,
         "title": "Patch: with Drag to play off, a co-op hand card dropped on the portal or the teammate's board passes nothing",
@@ -82108,6 +82102,13 @@
         "title": "Patch: the edge's players-cache tests are held to the server's minute",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-16T07:02:03Z",
+        "number": 7697,
+        "title": "Patch: the dev dashboard's Worker gives up on a slow answer instead of hanging",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
