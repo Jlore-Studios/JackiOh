@@ -49773,9 +49773,11 @@
     "what": "suggestions (server) on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-16T00:11:18Z",
+    "at": "2026-12-16T00:18:13Z",
     "notes": [
-      "runner gate: started 0 of 3 waiting run(s); 3 wait for room (73 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #7593 on muse-3 (run 49679922553): approved",
+      "started suggest on muse-3 (run 49682475323)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 51%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-16T01:30:00Z; it can start a build or a plan again in 8m; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7599 behind #7583 (being built now), #7584 (being built now), #7600 (being built now) and #7605 (being built now) (`crates/engine/src/testkit/invariants.rs`, `crates/engine/src/zones.rs`, `crates/engine/src/play_steps.rs` and 7 more), until 19:53 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -50481,7 +50483,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-16T00:11:18Z",
+  "loop_tick": "2026-12-16T00:18:13Z",
   "machine_disk": {
     "issue": null,
     "reading": {
