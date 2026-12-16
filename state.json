@@ -78547,13 +78547,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T01:24:44Z",
-        "number": 4537,
-        "title": "Patch: changing an audit filter cannot mix in an older page from the previous filter",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T01:24:50Z",
         "number": 4536,
         "title": "Patch: Recently played reads its opponents in one query",
@@ -79945,15 +79938,17 @@
         "title": "Patch: board-anchored overlays ride translate, not left/top",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T04:02:22Z",
+        "number": 7661,
+        "reason": "Reject: replay.ts forwards only handicaps and dealt (e2e/support/tasks/replay.ts:47-48) and no spec sends lastBoards, glitchBoards or deckMarks through replayHash, so three of the four proposed tests cover inputs nothing calls",
+        "title": "Patch: replay-check holds the dealt, last-boards, glitch-boards and run-start inputs it claims",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-23T08:12:45Z",
-        "number": 4564,
-        "title": "Patch: the replay listing reads its counts, ticket modes and series flags without a subquery per row",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-23T07:55:24Z",
         "number": 4563,
@@ -81147,6 +81142,13 @@
         "number": 3282,
         "title": "Patch: a reported chat message is kept until its report has had time to be read",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-16T04:02:22Z",
+        "number": 7661,
+        "reason": "Reject: replay.ts forwards only handicaps and dealt (e2e/support/tasks/replay.ts:47-48) and no spec sends lastBoards, glitchBoards or deckMarks through replayHash, so three of the four proposed tests cover inputs nothing calls",
+        "title": "Patch: replay-check holds the dealt, last-boards, glitch-boards and run-start inputs it claims",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": null,
