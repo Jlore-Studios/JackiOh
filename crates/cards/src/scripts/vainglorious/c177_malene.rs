@@ -1,7 +1,8 @@
 //! SPEC §8.16 VG #177 Malene (R5865100, R5865020, R5865403, R7758000, R7760030, R7782010; §6.3, R1174000).
 //! Heroic (E3), Mighty when played by Flashback (E9's `flashback` term, R7760030). Options, by key:
 //! Light Ribbons and Shadow Tendrils hit 4 different random enemy Units, on the field (`damage`, then a
-//! Freeze or Fragile that a dead one passes) or in the opponent's hand (`hit_hand_unit`, R7782010); Royal
+//! Freeze or Fragile that a dead one passes) or in the opponent's hand (`hit_hand_unit`: a Health loss, and a
+//! Freeze it lands with, R7782010); Royal
 //! Amnesty buffs her; Wicked Escapade grants Reborn and a Choose one of the other three, remembered and run
 //! at her Death. Radiant prints Disenchant (catalog data, R7760020).
 
@@ -139,6 +140,8 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
+    use jackioh_engine::effects::FREEZE_ON_LANDING;
+
     use super::{AMNESTY, ESCAPADE, HIT_DAMAGE, ID, RIBBONS, TENDRILS};
 
     const BIG: &str = "stand-in (5) 2/9";
@@ -150,7 +153,7 @@ mod tests {
         let _preview = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, KILL], "mana": 10, "library": filler(4) },
-            "p2": { "field": [BIG, BIG], "hand": [BIG, SMALL], "library": filler(4) },
+            "p2": { "field": [BIG, BIG], "hand": [BIG, SMALL], "mana": 10, "library": filler(4) },
         }));
         s.play(ID, json!({ "modes": [option] }));
         s
@@ -165,8 +168,9 @@ mod tests {
         }
         let hand = s.hand(P2);
         let big = hand.iter().find(|card| card.def_id == BIG).expect("the 9-Health card survives");
-        assert_eq!(big.damage, HIT_DAMAGE);
-        assert!(big.frozen.is_some(), "Frozen in hand, so it lands Frozen");
+        assert_eq!(big.buffs.health, -HIT_DAMAGE, "its Health lowered, carried as it lands");
+        assert_eq!(big.damage, 0, "damage is field state (R78)");
+        assert_eq!(big.memory.get(FREEZE_ON_LANDING), Some(&Value::Bool(true)), "it lands Frozen");
         assert!(hand.iter().all(|card| card.def_id != SMALL), "the 3-Health card is destroyed in hand");
         assert!(s.pile(P2, "graveyard").iter().any(|card| card.def_id == SMALL), "and discarded");
     }
@@ -178,6 +182,34 @@ mod tests {
         #[test]
         fn r7782010_light_ribbons_hits_field_and_hand_and_freezes_survivors() {
             ribbons_hit_four_and_freeze_survivors(false);
+        }
+
+        /// R7782010, R23: an Immutable hand Unit that survives the hit is unchanged.
+        #[test]
+        fn r7782010_an_immutable_hand_unit_is_unchanged() {
+            const STONE: &str = "stand-in (5) 2/9 Immutable";
+            let _preview = preview_sets(&[SetName::Vainglorious]);
+            let mut s = scenario(json!({
+                "p1": { "hand": [{ "def": ID }], "mana": 10, "library": filler(4) },
+                "p2": { "hand": [STONE], "library": filler(4) },
+            }));
+            s.play(ID, json!({ "modes": [RIBBONS] }));
+            let stone = s.hand(P2).into_iter().find(|card| card.def_id == STONE).expect("survives");
+            assert_eq!(stone.buffs.health, 0);
+            assert!(stone.memory.get(FREEZE_ON_LANDING).is_none());
+        }
+
+        /// R7782010: the hand survivor lands Frozen when its holder plays it.
+        #[test]
+        fn r7782010_a_frozen_hand_survivor_lands_frozen() {
+            let mut s = played(false, RIBBONS);
+            s.end_turn();
+            s.state_mut().players[P2].mana.current = 10;
+            let big = s.hand(P2).into_iter().find(|card| card.def_id == BIG).expect("survives");
+            s.play(&big.id, json!({}));
+            let landed = s.card(&big.id);
+            assert!(landed.frozen.is_some(), "Frozen as it lands");
+            assert!(landed.memory.get(FREEZE_ON_LANDING).is_none(), "the mark is spent");
         }
 
         #[test]

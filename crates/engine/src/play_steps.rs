@@ -1509,6 +1509,7 @@ fn place_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
         if !place_card(sink, run) {
             run.lost = Some(true);
         }
+        land_frozen(sink, &run.instance_id);
     }
     // R17's step-4 window, holding §4.5's check (R118); an asking trap pauses with events owed
     // (`triggers::OWED_TO_TRAPS`), resolves first (§10.3) and returns here: Sheepish precedes the Cry.
@@ -1530,6 +1531,22 @@ fn place_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
         }
     }
     dispatch_pending(sink);
+}
+
+/// R7782010: a card marked in hand to land Frozen (`effects::FREEZE_ON_LANDING`) is Frozen as it lands, the mark
+/// spent.
+fn land_frozen(sink: &mut EngineSink<'_>, id: &str) {
+    let marked = find_instance(sink.state, id).is_some_and(|card| {
+        card.zone.z() == crate::wire::ZoneName::Field
+            && card.memory.get(crate::effects::FREEZE_ON_LANDING) == Some(&serde_json::Value::Bool(true))
+    });
+    if !marked {
+        return;
+    }
+    if let Some(live) = find_instance_mut(sink.state, id) {
+        live.memory.shift_remove(crate::effects::FREEZE_ON_LANDING);
+    }
+    crate::freeze::freeze_unit(sink, id);
 }
 
 /// Every card acting on the field: Stack pile tops and the backrow; one dormant under a pile is off it (§3.2,

@@ -226,7 +226,7 @@ fn roll_odds(rng: &mut Rng, odds: &[DamageOdds], fallback: i32) -> i32 {
 pub struct HitHandUnitArgs {
     pub instance_id: String,
     pub amount: i32,
-    /// A survivor is Frozen, stamped as a Unit is (R1174000), so it lands Frozen until the stamp thaws.
+    /// A survivor is marked to land Frozen (`FREEZE_ON_LANDING`), a Freeze being field state (R78).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub freeze: Option<bool>,
     /// A survivor gains this keyword in the hand, kept as it lands.
@@ -234,8 +234,12 @@ pub struct HitHandUnitArgs {
     pub keyword: Option<crate::wire::Keyword>,
 }
 
-/// R7782010 (VG #177 Malene): damage to a Unit card in a hand is kept on it (`numbers::current_stats`'s kept
-/// damage) and lands with it; one left at 0 Health is discarded. Off a hand, or not a Unit, nothing.
+/// R7782010: the memory key of a hand card that lands Frozen when it is played (`play_steps::place_step`).
+pub const FREEZE_ON_LANDING: &str = "@freezeOnLanding";
+
+/// R7782010 (VG #177 Malene): a hit on a Unit card in a hand lowers its Health, a buff it carries as it lands
+/// (damage is field state, R78); one left at 0 Health is discarded, and an Immutable one that survives is
+/// unchanged (R23). Off a hand, or not a Unit, nothing.
 pub fn hit_hand_unit(args: HitHandUnitArgs) -> Effect {
     Effect::new("hitHandUnit", move |ctx| {
         let Some(card) = crate::state::find_instance(ctx.state, &args.instance_id).cloned() else {
@@ -245,23 +249,25 @@ pub fn hit_hand_unit(args: HitHandUnitArgs) -> Effect {
         if card.zone.z() != crate::wire::ZoneName::Hand || !unit || args.amount <= 0 {
             return;
         }
-        if let Some(live) = crate::state::find_instance_mut(ctx.state, &card.id) {
-            live.damage += args.amount;
+        let health = crate::numbers::current_stats(ctx.state, &card).map_or(0, |stats| stats.health);
+        if args.amount >= health {
+            crate::effects::move_::discard_from_hand(&mut ctx.sink, &card);
+            return;
         }
-        let Some(hit) = crate::state::find_instance(ctx.state, &card.id).cloned() else {
+        // R23: an Immutable card's record never changes; the hit only destroys it.
+        if crate::layers::is_immutable(ctx.state, &card) {
+            return;
+        }
+        let hit = card;
+        let Some(live) = crate::state::find_instance_mut(ctx.state, &hit.id) else {
             return;
         };
-        let health = crate::numbers::current_stats(ctx.state, &hit).map_or(0, |stats| stats.health);
-        if health <= 0 {
-            crate::effects::move_::discard_from_hand(&mut ctx.sink, &hit);
-            return;
-        }
+        live.buffs.health -= args.amount;
         if args.freeze == Some(true) {
-            crate::freeze::freeze_unit(&mut ctx.sink, &hit.id);
+            live.memory
+                .insert(FREEZE_ON_LANDING.to_string(), serde_json::Value::Bool(true));
         }
-        if let Some(keyword) = &args.keyword
-            && let Some(live) = crate::state::find_instance_mut(ctx.state, &hit.id)
-        {
+        if let Some(keyword) = &args.keyword {
             live.granted_keywords.push(keyword.clone());
         }
     })
