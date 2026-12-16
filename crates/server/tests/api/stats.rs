@@ -1694,6 +1694,15 @@ mod r2491000_kept_card_history {
 
         // Within the TTL a new key is cut from the held snapshot; at the TTL it reloads beside the read
         // (R5245000).
+        // R7809000: a fold since the load, so the snapshot past its time loads again rather than renews.
+        insert_records(
+            &app,
+            vec![make_game_record(
+                "ttl-fold",
+                RecordOptions { source: Some("live"), ..RecordOptions::default() },
+            )],
+        )
+        .await;
         tokio::time::advance(Duration::from_millis(ttl_ms() - 1)).await;
         assert_eq!(reads_of(&app, &loads, &late).await, (0, 0), "{late}");
         tokio::time::advance(Duration::from_millis(1)).await;
@@ -1752,6 +1761,15 @@ mod r2491000_kept_card_history {
             assert_eq!(ours, theirs, "{path}");
         }
 
+        // R7809000: a fold since the load, so the snapshot past its time loads again rather than renews.
+        insert_records(
+            &app,
+            vec![make_game_record(
+                "ttl-fold",
+                RecordOptions { source: Some("live"), ..RecordOptions::default() },
+            )],
+        )
+        .await;
         tokio::time::advance(Duration::from_millis(ttl_ms())).await;
         assert_eq!(reads_of(&app, &loads, "/api/stats/cards?mode=all").await, (1, 1));
         assert_eq!(loads.whole.load(Ordering::SeqCst), 0);
@@ -1819,6 +1837,15 @@ mod r2491000_kept_card_history {
         let (_, _, own) = get_public(&reference, "/api/stats/versions?mode=bo1&pilot=human").await;
         assert_eq!(kept, own);
 
+        // R7809000: a fold since the load, so the snapshot past its time loads again rather than renews.
+        insert_records(
+            &app,
+            vec![make_game_record(
+                "ttl-fold",
+                RecordOptions { source: Some("live"), ..RecordOptions::default() },
+            )],
+        )
+        .await;
         tokio::time::advance(Duration::from_millis(ttl_ms())).await;
         assert_eq!(reads_of(&app, &loads, "/api/stats/versions").await, (1, 1));
     }
@@ -4788,6 +4815,15 @@ mod r4681001_hall_of_fame {
         assert_eq!(reads_of(&app, &loads, "/api/stats/hall-of-fame").await, (0, 0));
         assert_eq!(reads_of(&app, &loads, "/api/stats/hall-of-fame?mode=bo1").await, (0, 0));
         assert_eq!(reads_of(&app, &loads, "/api/stats/versions").await, (0, 0));
+        // R7809000: a fold since the load, so the snapshot past its time loads again rather than renews.
+        insert_records(
+            &app,
+            vec![make_game_record(
+                "ttl-fold",
+                RecordOptions { source: Some("live"), ..RecordOptions::default() },
+            )],
+        )
+        .await;
         tokio::time::advance(Duration::from_millis(ttl_ms())).await;
         assert_eq!(reads_of(&app, &loads, "/api/stats/hall-of-fame").await, (1, 1));
     }
@@ -6197,6 +6233,8 @@ mod r5245000_kept_while_they_refresh {
             }
             Db::Pg(..) => panic!("the API tests run on the fake store"),
         }
+        // R7809000: a fold since, so the refresh must read the totals rather than renew the held snapshot.
+        insert_records(&app, vec![live_game("aged-2")]).await;
         tokio::time::advance(Duration::from_secs(
             u64::try_from(CARD_STATS_CACHE_TTL_SECONDS).expect("a TTL"),
         ))
