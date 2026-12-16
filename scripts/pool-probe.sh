@@ -9,7 +9,8 @@
 # AI's and the server's games, past the eight-minute job budget (`ci.yml`'s header). Each share runs
 # daily: `crates/tools/tests/pool_probe.rs` builds and runs each package's tests under the feature in an
 # `#[ignore = "daily: …"]` test super.yml's daily tests job runs (#4181); a by-hand run reproduces a
-# daily failure. Extra arguments go to `cargo test`.
+# daily failure, in two `cargo test` runs at the daily probe's opt-levels. Extra arguments go to each
+# `cargo test` (a name filter matching nothing in one package is fine).
 #
 # `sh scripts/pool-probe.sh --shard <k>/<K>`: the cards' tests alone, at pool_probe.rs's opt-levels
 # (CARDS), shard k of K of their names by `.github/ci/matrix.py shard`. ci.yml's `rust (pool probe,
@@ -45,5 +46,13 @@ if [ "${1:-}" = --shard ]; then
   exit 0
 fi
 
-exec cargo test -p jackioh-cards -p jackioh-ai -p jackioh-server -p jackioh-tools -p jackioh-shared \
-  --features jackioh-engine/pool-probe --no-fail-fast "$@"
+# The daily probe's two builds (pool_probe.rs, which holds them to this script): the four packages at its
+# opt-levels, the tools' tests at the test profile, whose sims run about 20 times slower at those (#5984).
+# Both run whatever the first does, as `--no-fail-fast` does within each, and either's failure fails the run.
+status=0
+cargo test -p jackioh-cards -p jackioh-ai -p jackioh-server -p jackioh-shared \
+  --features jackioh-engine/pool-probe --no-fail-fast \
+  --config profile.test.package.jackioh-engine.opt-level=1 \
+  --config profile.test.package.jackioh-cards.opt-level=0 "$@" || status=1
+cargo test -p jackioh-tools --features jackioh-engine/pool-probe --no-fail-fast "$@" || status=1
+exit "$status"

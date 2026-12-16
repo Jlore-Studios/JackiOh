@@ -8,7 +8,19 @@ import { FX_SPEED_DEFAULT, FX_SPEED_MAX, FX_SPEED_MIN, FX_SPEED_STEP } from "../
 import { setFxSettings, useChosenFxSettings, type FxBigMoments, type FxIntensity } from "../fx/settings.ts";
 import { vibrationSupported } from "../haptics/haptics.ts";
 import { isHapticsSettingsUnsaved, retryHapticsSettingsPersist, subscribeHapticsSettings, useHapticsSettings, writeHapticsSettings } from "../haptics/settings.ts";
-import { isLocaleUnsaved, LOCALES, parseLocale, retryLocalePersist, setLocale, subscribeLocale, t, useLocale, useLocaleSettled } from "../i18n/i18n.ts";
+import {
+  isLocaleUnsaved,
+  LOCALES,
+  parseLocale,
+  retryLocalePersist,
+  setLocale,
+  subscribeLocale,
+  t,
+  useLocale,
+  useLocaleSettled,
+  useLocaleSwitch,
+} from "../i18n/i18n.ts";
+import { LanguageSwitchStatus } from "../i18n/LanguageButton.tsx";
 import { useSetting } from "./store.ts";
 import { useKeptNotice } from "./StorageNotice.tsx";
 
@@ -389,6 +401,7 @@ const LANGUAGE_OPTIONS = Object.entries(LOCALES).map(([value, spec]) => ({ value
 export function LanguageSelect(): ReactElement {
   const locale = useLocale();
   const settled = useLocaleSettled();
+  const { switching } = useLocaleSwitch();
   // R6984000: the notice when the device refused to keep this row's pick, with Try again.
   const kept = useKeptNotice({
     subscribe: subscribeLocale,
@@ -409,12 +422,19 @@ export function LanguageSelect(): ReactElement {
         testId="setting-language"
         value={locale}
         options={LANGUAGE_OPTIONS}
+        // R7681000: held while the dictionary loads, as the top bar's button is.
+        disabled={switching !== null}
         onChange={(value) => {
           const next = parseLocale(value);
-          // The write lands after the dictionary loads; the flag read then is that write's.
-          if (next !== null) void setLocale(next).then(() => kept.afterWrite());
+          // The write lands after the dictionary loads; the flag read then is that write's. A switch that did not happen wrote nothing.
+          if (next !== null) {
+            void setLocale(next).then((now) => {
+              if (now === next) kept.afterWrite();
+            });
+          }
         }}
       />
+      <LanguageSwitchStatus testIdSuffix="settings" />
       {kept.notice}
     </>
   );

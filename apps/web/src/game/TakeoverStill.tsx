@@ -83,7 +83,7 @@ export default function TakeoverStill({ defId, instanceId, view, onDone }: Takeo
       ) : null}
       <span className="takeover-still-rays" aria-hidden="true" />
       <span className="takeover-still-card">
-        <CardFace face={face} layout="full" />
+        <CardFace face={face} layout="full" eagerArt />
       </span>
       <span className="takeover-still-ring" aria-hidden="true" />
     </div>

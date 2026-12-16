@@ -1721,6 +1721,10 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
     // B5 E4, R451: per-turn types, per-game tags, "last" records.
     if !cast_on_draw(run) {
         record_play(sink.state, run.player, &card);
+        // R7619003: a play from a hand, paid in mana, logs its discount.
+        if run.cast != Some(true) && run.health_price.is_none() {
+            crate::play_counts::record_discount(sink.state, run.player, &card, run.cost_paid);
+        }
     }
     // R5865401: a play, not a cast, may open a letters Mighty.
     if run.cast != Some(true) && !cast_on_draw(run) {

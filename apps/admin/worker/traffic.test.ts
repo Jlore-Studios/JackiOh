@@ -5,6 +5,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { ACCESS_CERTS_URL, ACCESS_TEAM, ACCESS_TOKEN_HEADER, forgetAccessCerts } from "./access.ts";
+import { UPSTREAM_TIMEOUT_MS } from "./headers.ts";
 import worker, { type Env } from "./index.ts";
 import {
   ANALYTICS_URL,
@@ -448,6 +449,25 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
     expect(answer.status).toBe(502);
     expect(((await answer.json()) as { error: { code: string } }).error.code).toBe("upstream");
     expect(site).not.toHaveBeenCalled();
+  });
+
+  it("#7697 bounds the analytics read with the shared timeout, and answers an abort as upstream", async () => {
+    const { env, site, analytics } = harness();
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    try {
+      analytics.mockRejectedValueOnce(new DOMException("The operation was aborted.", "TimeoutError"));
+      const answer = await confirmed(env, "?days=7");
+      expect(answer.status).toBe(502);
+      expect(((await answer.json()) as { error: { code: string } }).error.code).toBe("upstream");
+      expect(site).not.toHaveBeenCalled();
+      expect(timeout).toHaveBeenCalledTimes(1);
+      expect(timeout).toHaveBeenCalledWith(UPSTREAM_TIMEOUT_MS);
+      expect(UPSTREAM_TIMEOUT_MS).toBe(10_000);
+      const [, init] = analytics.mock.calls[0] as [string, RequestInit];
+      expect(init.signal).toBeInstanceOf(AbortSignal);
+    } finally {
+      timeout.mockRestore();
+    }
   });
 
   it("#7096 shares one cached report across extra query params in either order", async () => {

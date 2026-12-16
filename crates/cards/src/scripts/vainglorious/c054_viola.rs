@@ -372,20 +372,22 @@ mod tests {
     /// R5865454: a hit lands 0 on her until p1's next turn starts.
     #[test]
     fn r5865454_immune_until_her_controllers_next_turn() {
-        let mut s = board(false, vec![], json!([{ "def": BRUISER, "lane": 1 }]));
-        s.play(ID, json!({ "modes": [HARMONY], "zone": 1 }));
-        let me = viola(&s);
-        assert_eq!(notes_in_hand(&s).len(), 3, "three Notes");
-        s.end_turn();
-        let bruiser = s.unit_at(P2, 1);
-        s.attack(&bruiser, &me);
-        assert_eq!(s.card(&me).damage, 0, "Immune through the opponent's turn");
-        assert_eq!(s.state().players[P2].hero.health, HERO_HEALTH, "her hero is not guarded");
-        s.end_turn();
-        s.end_turn();
-        let bruiser = s.unit_at(P2, 1);
-        s.attack(&bruiser, &me);
-        assert_eq!(s.card(&me).damage, 5, "no longer Immune");
+        for radiant in [false, true] {
+            let mut s = board(radiant, vec![], json!([{ "def": BRUISER, "lane": 1 }]));
+            s.play(ID, json!({ "modes": [HARMONY], "zone": 1 }));
+            let me = viola(&s);
+            assert_eq!(notes_in_hand(&s).len(), if radiant { 4 } else { 3 }, "its Notes");
+            s.end_turn();
+            let bruiser = s.unit_at(P2, 1);
+            s.attack(&bruiser, &me);
+            assert_eq!(s.card(&me).damage, 0, "Immune through the opponent's turn");
+            assert_eq!(s.state().players[P2].hero.health, HERO_HEALTH, "her hero is not guarded");
+            s.end_turn();
+            s.end_turn();
+            let bruiser = s.unit_at(P2, 1);
+            s.attack(&bruiser, &me);
+            assert_eq!(s.card(&me).damage, 5, "no longer Immune");
+        }
     }
 
     #[test]
@@ -414,31 +416,35 @@ mod tests {
     /// R453: once a turn; the Note is tracked.
     #[test]
     fn harmony_casts_a_harmony_note_she_tracks() {
-        let mut s = board(false, vec![], json!([]));
-        s.state_mut().players[P1].hero.health = 20;
-        s.play(ID, json!({ "modes": [HARMONY] }));
-        let me = viola(&s);
-        assert!(abilities(&s, &me).iter().all(|ability| ability != DISCORD && ability != BALLAD));
-        s.activate(&me, json!({ "ability": HARMONY }));
-        s.expect_health(P1, 23);
-        assert_eq!(tracked_plays_of(&viola(&s)).len(), 1);
+        for radiant in [false, true] {
+            let mut s = board(radiant, vec![], json!([]));
+            s.state_mut().players[P1].hero.health = 20;
+            s.play(ID, json!({ "modes": [HARMONY] }));
+            let me = viola(&s);
+            assert!(abilities(&s, &me).iter().all(|ability| ability != DISCORD && ability != BALLAD));
+            s.activate(&me, json!({ "ability": HARMONY }));
+            s.expect_health(P1, 23);
+            assert_eq!(tracked_plays_of(&viola(&s)).len(), 1);
+        }
     }
 
     /// R453, B-12: the Discord option's Activate casts a Discord Note at every enemy, once a turn, and she
     /// tracks it.
     #[test]
     fn discord_casts_a_discord_note_she_tracks() {
-        let mut s = board(false, vec![], json!([BRUISER]));
-        s.play(ID, json!({ "modes": [DISCORD] }));
-        let me = viola(&s);
-        assert!(abilities(&s, &me).iter().all(|ability| ability != HARMONY && ability != BALLAD));
-        s.activate(&me, json!({ "ability": DISCORD }));
-        s.expect_health(P2, HERO_HEALTH - 2);
-        assert_eq!(s.card(s.unit_at(P2, 1)).damage, 2);
-        let tracked = tracked_plays_of(&viola(&s));
-        assert_eq!(tracked.len(), 1);
-        assert_eq!(tracked[0].def_id, DISCORD_NOTE);
-        assert!(!abilities(&s, &me).iter().any(|ability| ability == DISCORD), "once a turn");
+        for radiant in [false, true] {
+            let mut s = board(radiant, vec![], json!([BRUISER]));
+            s.play(ID, json!({ "modes": [DISCORD] }));
+            let me = viola(&s);
+            assert!(abilities(&s, &me).iter().all(|ability| ability != HARMONY && ability != BALLAD));
+            s.activate(&me, json!({ "ability": DISCORD }));
+            s.expect_health(P2, HERO_HEALTH - 2);
+            assert_eq!(s.card(s.unit_at(P2, 1)).damage, 2);
+            let tracked = tracked_plays_of(&viola(&s));
+            assert_eq!(tracked.len(), 1);
+            assert_eq!(tracked[0].def_id, DISCORD_NOTE);
+            assert!(!abilities(&s, &me).iter().any(|ability| ability == DISCORD), "once a turn");
+        }
     }
 
     /// R5865455, B-12: a Radiant Note's Echo 2 resolves it three times, three Notes she tracks, enough for
@@ -636,25 +642,29 @@ mod tests {
     /// R5865455: Melodious Tune: +1 Spell Damage for each Spell her controller resolves after.
     #[test]
     fn r5865455_melodious_tune_counts_spells_resolved() {
-        let mut s = board(false, vec![json!(HARMONY_NOTE), json!(HARMONY_NOTE)], json!([]));
-        let ids = held(&s, HARMONY_NOTE);
-        s.play(ID, json!({ "modes": [MELODIOUS] }));
-        for id in &ids {
-            s.play(id.as_str(), json!({}));
+        for radiant in [false, true] {
+            let mut s = board(radiant, vec![json!(HARMONY_NOTE), json!(HARMONY_NOTE)], json!([]));
+            let ids = held(&s, HARMONY_NOTE);
+            s.play(ID, json!({ "modes": [MELODIOUS] }));
+            for id in &ids {
+                s.play(id.as_str(), json!({}));
+            }
+            assert!(s.stats(viola(&s)).keywords.contains(&Keyword::SpellDamage { n: 2 }));
         }
-        assert!(s.stats(viola(&s)).keywords.contains(&Keyword::SpellDamage { n: 2 }));
     }
 
     /// R5865400: Mighty discards the hand first, then runs every option; the Cry's Notes stay.
     #[test]
     fn mighty_discards_the_hand_then_runs_every_option() {
-        let mut s = board(false, vec![json!(FILLER), json!(FILLER)], json!([]));
-        s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY] }));
-        assert_eq!(s.count("discarded"), 2);
-        assert_eq!(s.hand(P1).len(), 3, "the three Notes alone");
-        let me = viola(&s);
-        let listed = abilities(&s, &me);
-        assert!(listed.iter().any(|ability| ability == HARMONY));
-        assert!(listed.iter().any(|ability| ability == DISCORD));
+        for radiant in [false, true] {
+            let mut s = board(radiant, vec![json!(FILLER), json!(FILLER)], json!([]));
+            s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY] }));
+            assert_eq!(s.count("discarded"), 2);
+            assert_eq!(s.hand(P1).len(), if radiant { 4 } else { 3 }, "the Cry's Notes alone");
+            let me = viola(&s);
+            let listed = abilities(&s, &me);
+            assert!(listed.iter().any(|ability| ability == HARMONY));
+            assert!(listed.iter().any(|ability| ability == DISCORD));
+        }
     }
 }

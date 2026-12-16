@@ -53,7 +53,7 @@ fn galaxy(units: i32) -> CardScripts {
     let radiant = Script {
         static_flags: tribute(units),
         cry: Some(hook(|_ctx| {
-            crate::query::pool_ids(&crate::query::miners())
+            crate::query::miner_ids()
                 .iter()
                 .map(|miner| {
                     equip_picks(json_as(json!({

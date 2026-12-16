@@ -26,6 +26,7 @@ import { expectReplayBackIsBarPill } from "../../support/topBar.ts";
 import { preferReducedMotion } from "../../support/tutorial.ts";
 import { practiceTestid } from "../../../apps/web/src/practice/testids.ts";
 import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
+import { LOG_ROW_ESTIMATE_PX } from "../../../apps/web/src/game/config.ts";
 
 /** The seed the replay, reload and save games below derive theirs from (`${SEED}:replay`, …). */
 const SEED = seedFor("13-practice-t");
@@ -110,13 +111,15 @@ function readLogUntil(
     });
     cy.get(ts(gameTestid.log)).should(($log) => {
       const view = ($log[0] as HTMLElement).getBoundingClientRect();
-      // The list's padding and a turn's divider may meet the view's top: a row in view will do.
+      // The list's padding and a turn's divider may meet the view's top, but no unmounted head may: a
+      // row must reach to within one estimated row of it, or a window not yet moved there is read
+      // (#7619: a deal whose first turns the stale window left out).
       const rows = $log
         .find("li[data-log-key]")
         .toArray()
         .map((row) => row.getBoundingClientRect());
       expect(
-        rows.some((row) => row.bottom > view.top && row.top < view.bottom),
+        rows.some((row) => row.bottom > view.top && row.top <= view.top + LOG_ROW_ESTIMATE_PX),
         `the rows at ${String(top)} px are mounted`,
       ).to.eq(true);
     });
@@ -128,8 +131,9 @@ function readLogUntil(
         });
       });
       const element = $log[0] as HTMLElement;
-      const height = element.clientHeight;
-      if (!done(lines) && top + height < element.scrollHeight) visit(top + height);
+      // From where the list stands, which a window's spacers may have moved off `top`.
+      const next = element.scrollTop + element.clientHeight;
+      if (!done(lines) && next < element.scrollHeight) visit(next);
     });
   };
   visit(0);

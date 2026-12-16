@@ -13,7 +13,8 @@ use crate::determinize::{DeterminizeOptions, det_ground, determinize_on};
 use crate::evaluate::{NextSwing, evaluate};
 use crate::mulligan::mulligan_keep;
 use crate::observe::{ai_to_act, redact, unanswered_draw_offer};
-use crate::simulate::one_ply_step;
+use crate::simulate::{create_tally_counter, one_ply_step};
+use crate::types::NodeCounter;
 
 /// R747000: `skill` kept inside `AI_SKILL_MIN..=AI_SKILL_MAX`; a NaN is full skill.
 pub fn clamp_skill(skill: f64) -> f64 {
@@ -43,6 +44,17 @@ pub fn plays_best(skill: f64, rng: &mut Rng) -> bool {
 /// `AI_SKILL_MISS_TEMPERATURE`. Past `ai_to_act` and `redact` nothing reads `state` (R185). A draw offer,
 /// a mulligan (the greedy baseline's keep) and a lone candidate take no draw.
 pub fn skill_miss_action(state: &GameState, seat: PlayerId, rng: &mut Rng) -> Option<ActionBody> {
+    skill_miss_action_counted(state, seat, rng, &create_tally_counter())
+}
+
+/// R7672000: `skill_miss_action`, counting each panic its one-ply probes caught on `tally`
+/// (`one_ply_scores_counted`); the same pick and the same draws.
+pub fn skill_miss_action_counted(
+    state: &GameState,
+    seat: PlayerId,
+    rng: &mut Rng,
+    tally: &dyn NodeCounter,
+) -> Option<ActionBody> {
     if !ai_to_act(state, seat) {
         return None;
     }
@@ -64,7 +76,7 @@ pub fn skill_miss_action(state: &GameState, seat: PlayerId, rng: &mut Rng) -> Op
     }
     // R762: it prices them on a world holding a trap at the cost a face-down card shows, as the search does.
     let det = determinize_on(&public, seat, rng, DeterminizeOptions::default(), &ground);
-    let scores = one_ply_scores(&det, seat, &candidates);
+    let scores = one_ply_scores_counted(&det, seat, &candidates, tally);
     candidates
         .get(pick_finalist(&scores, AI_SKILL_MISS_TEMPERATURE, rng))
         .cloned()
@@ -74,6 +86,17 @@ pub fn skill_miss_action(state: &GameState, seat: PlayerId, rng: &mut Rng) -> Op
 /// `simulate_first_answers`, each on a counter of its own that pays its surcharge, `one_ply_step`,
 /// R4799000); endTurn and an unsimulated step score as standing still.
 pub fn one_ply_scores(det: &GameState, seat: PlayerId, candidates: &[ActionBody]) -> Vec<f64> {
+    one_ply_scores_counted(det, seat, candidates, &create_tally_counter())
+}
+
+/// R7672000: `one_ply_scores`, counting each panic a probe caught on `tally`; a panicking probe still scores
+/// as standing still.
+pub fn one_ply_scores_counted(
+    det: &GameState,
+    seat: PlayerId,
+    candidates: &[ActionBody],
+    tally: &dyn NodeCounter,
+) -> Vec<f64> {
     let standing = evaluate(det, seat, NextSwing::Enemy, &GREEDY_EVAL);
     candidates
         .iter()
@@ -81,7 +104,7 @@ pub fn one_ply_scores(det: &GameState, seat: PlayerId, candidates: &[ActionBody]
             if matches!(action, ActionBody::EndTurn) {
                 return standing;
             }
-            match one_ply_step(det, seat, action) {
+            match one_ply_step(det, seat, action, tally) {
                 Some(Ok(next)) => evaluate(&next, seat, NextSwing::Enemy, &GREEDY_EVAL),
                 _ => standing,
             }

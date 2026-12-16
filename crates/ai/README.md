@@ -815,13 +815,16 @@ stronger is a screen's question (`training/improve.md`, How you measure).
 
 Every gate game is clean (B31): nothing refused or thrown, no fallback, a result, a log that folds to
 its hash, and no panic caught in an AI's search (`SearchStats.sim_panics`, summed in `MatchRecord`,
-#1429). In the browser such a panic is a WebAssembly trap that loses the whole decision. A failure
-names the seed, the seat and the first message (`Decision::first_sim_panic`, native only).
+#1429), nor in the greedy baseline's or a skill miss's one-ply probes (R7672000). In the browser such a
+panic is a WebAssembly trap that loses the whole decision. A failure names the seed, the seat and the
+first message (`Decision::first_sim_panic`, native only).
 
-`play_match` also keeps a `MatchDecisionRow` per AI decision of either seat, and per step the random
-policy stood in for, in `MatchRecord::decision_rows` (R7024000): `at` (the match's action number, the
-`m{at}` nonce), `seat`, the decision's `action`, `reason` and `stats` (nodes, determinizations, lines;
-`None` when the controller answered nothing), `fallback` and `sim_panics`. A match keeps its first
+`play_match` also keeps a `MatchDecisionRow` per AI decision of either seat, per step the random
+policy stood in for, and per greedy or skill-miss step whose probes panicked (R7672000), in
+`MatchRecord::decision_rows` (R7024000): `at` (the match's action number, the `m{at}` nonce), `seat`, the
+decision's `action`, `reason` and `stats` (nodes, determinizations, lines; `None` when the controller
+answered nothing, and `reason` and `stats` `None` on a probe's row, whose `action` is the controller's
+own), `fallback` and `sim_panics`. A match keeps its first
 `MATCH_MAX_DECISION_ROWS` and past them only the rows that fell back or caught a panic, counting the rest in
 `decision_rows_cut`, so the flagged rows add up to `fallbacks` and `sim_panics` (with no override hook).
 `GateGame::subject_rows` is the subject's own. No count or verdict reads them: `cargo jackioh gate`
@@ -835,7 +838,10 @@ candidates the probe world lists (`decide::probe_world` of `redact(state, seat)`
 its own, R4216000), read on one determinization of what the seat sees at the shown costs (R762). The
 greedy baseline and the miss simulate each candidate on a counter of its own, sized to its one node, its
 surcharge and `max_auto_answers` answers (`one_ply_step`, R4799000), so a surcharged play (a Zephrys, a
-play Pareto Optimality judges) is simulated whatever the candidates before it took.
+play Pareto Optimality judges) is simulated whatever the candidates before it took. A probe that panics
+is skipped (the miss scores it as standing still), and its panic is counted on the caller's tally too
+(`greedy_action_counted`, `skill_miss_action_counted`, `one_ply_scores_counted`, R7672000), which
+`play_match` adds to the record's `sim_panics`; the uncounted names pick and draw the same.
 `None` is `AI_SKILL_MAX`: full skill, which takes no draw, so a seat without one plays as it did
 before the knob; `AI_SKILL_MIN` is the miss at every decision, with no search. In
 between, `skill::plays_best(skill, rng)` rolls the seat's own seeded stream once per decision

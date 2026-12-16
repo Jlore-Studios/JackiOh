@@ -654,6 +654,42 @@ describe("Board", () => {
     }
   });
 
+  it("R36 a blocked Offer draw is a row of the match menu at phone width: the dot points at it and a tap on it reads the turns left", () => {
+    const restore = stubPhoneBar(true);
+    try {
+      const blocked: PlayerView = { ...fullBoardView(), drawOfferBlockedTurns: 2 };
+      const onControl = vi.fn();
+      render(<Board view={blocked} onControl={onControl} />);
+      // The dot is on ⋯, whose menu holds the row; the row keeps its short label and its hover title.
+      const toggle = screen.getByTestId(testid.matchMenu);
+      expect(toggle).toHaveAttribute("data-dot", "true");
+      fireEvent.click(toggle);
+      const row = screen.getByTestId(testid.offerDraw);
+      expect(row.closest('[data-testid="match-menu-panel"]')).not.toBeNull();
+      expect(row).toHaveTextContent("Draw blocked (2)");
+      expect(row).toHaveAttribute("title", "Offer draw blocked (2 of your turns left)");
+
+      // No hover: a tap on the row's wrapper reads the same words, and nothing is sent or armed.
+      fireEvent.click(screen.getByTestId("offer-draw-tap"));
+      expect(screen.getByTestId("badge-bubble")).toHaveTextContent("2 of your turns left");
+      expect(screen.getByTestId(testid.matchMenuPanel)).not.toHaveAttribute("hidden");
+      fireEvent.click(row);
+      expect(onControl).not.toHaveBeenCalled();
+    } finally {
+      restore();
+    }
+  });
+
+  it("R36 with no block the Offer draw row has no dot, no wrapper and no bubble", () => {
+    render(<Board view={fullBoardView()} />);
+    expect(screen.getByTestId(testid.matchMenu)).not.toHaveAttribute("data-dot");
+    expect(screen.queryByTestId("offer-draw-tap")).toBeNull();
+  });
+
+  it("R36 board.css lets a touch screen's press through the dead Offer draw button to its wrapper, and only there", () => {
+    expect(boardCss).toMatch(/@media \(pointer: coarse\), \(hover: none\) \{\s*\.control-tap > \.control:disabled \{\s*pointer-events: none;/);
+  });
+
   it("R1840000 R1840005 R2250000 both seats' Credits show as a badge on their hero, and nothing without them; no Resource tray is drawn", () => {
     const plain = fullBoardView();
     render(<Board view={plain} />);

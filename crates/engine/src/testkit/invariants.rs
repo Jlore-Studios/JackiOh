@@ -614,7 +614,7 @@ const KEPT_IN_HAND: [&str; 1] = ["heroic"];
 const KEPT_BY_A_GIGA_GRANT: [&str; 1] = ["grantedKeywords"];
 
 /// Evolve gains a graveyard or exile card keeps for its Flashback (R3566004, S+ #6.2; `evolved` clears off
-/// the field, R3536000).
+/// the field, R3536000), and the gains a `PILE_GAINS_KEY` mark keeps there (R7619005).
 const KEPT_BY_AN_EVOLVE: [&str; 4] = ["evolved", "buffs", "grantedKeywords", "statsOverride"];
 
 /// I19 (§6.1 Dormant, R1839000): what a Dormant card keeps while it sleeps. Left out: `slumber` (R1839001),
@@ -716,8 +716,9 @@ fn field_state_held(card: &CardInstance, zone: &Zone) -> Vec<String> {
     let (held, clean) = (card_fields(card), card_fields(&reset));
     let in_hand_or_library = matches!(zone, Zone::Hand { .. } | Zone::Library { .. });
     let in_hand = matches!(zone, Zone::Hand { .. });
+    // R7619005: or one holding gains it marked there.
     let evolved_here =
-        matches!(zone, Zone::Graveyard { .. } | Zone::Exile { .. }) && card.evolved == Some(true);
+        matches!(zone, Zone::Graveyard { .. } | Zone::Exile { .. }) && crate::zones::holds_pile_gains(card);
     let giga_granted_here = matches!(zone, Zone::Graveyard { .. } | Zone::Exile { .. })
         && !card.granted_keywords.is_empty()
         && card
@@ -2039,8 +2040,11 @@ struct ImmutableMark {
     label: String,
     /// Its zone as the step begins; its record is held only if it is there after.
     zone: ZoneName,
-    /// Whether its own keywords (`layers::card_keywords`) make it Immutable, judged out of I23's zones too.
+    /// Whether its own keywords (`layers::card_keywords`, its "while" ones too) make it Immutable, judged out
+    /// of I23's zones too.
     own: bool,
+    /// R7619010: whether they do without the "while" ones, which are read again where it ends the step.
+    own_fixed: bool,
     /// R5166001: whether its own keywords keep it Immutable past R78's reset, for a summon or Flicker anew.
     reset_own: bool,
     /// R6158000: its side as the step begins.
@@ -2087,6 +2091,13 @@ fn judged_keywords(
     }
 }
 
+/// I23: `card`'s own keywords in `state`, its "while" ones (`conditional_keywords_of`) read there.
+fn own_keywords(state: &GameState, card: &CardInstance) -> Vec<Keyword> {
+    let mut own = crate::layers::card_keywords(state, card);
+    own.extend(crate::layers::conditional_keywords_of(state, card));
+    own
+}
+
 /// I23's start state: each field slot (piled or carried), hand or library card Immutable by
 /// `judged_keywords`.
 fn immutable_step(state: &GameState) -> ImmutableStep {
@@ -2099,8 +2110,7 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
             if !immutable_by_keywords(state, placed.card, &keywords) {
                 return None;
             }
-            let mut own = crate::layers::card_keywords(state, placed.card);
-            own.extend(crate::layers::conditional_keywords_of(state, placed.card));
+            let own = own_keywords(state, placed.card);
             let mut fresh = placed.card.clone();
             crate::zones::reset_instance(&mut fresh);
             let mut kept = crate::layers::card_keywords(state, &fresh);
@@ -2109,6 +2119,11 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
                 label: name_of(placed.card),
                 zone,
                 own: immutable_by_keywords(state, placed.card, &own),
+                own_fixed: immutable_by_keywords(
+                    state,
+                    placed.card,
+                    &crate::layers::card_keywords(state, placed.card),
+                ),
                 reset_own: immutable_by_keywords(state, &fresh, &kept),
                 side: placed.zone.player(),
                 printed: immutable_by_keywords(
@@ -2141,8 +2156,8 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
 /// lawful resets (R4609002): `flickered` or `summoned` anew (R78) from then on, the whole step after a
 /// `rolledBack` (R419, R4454002) or a Glitch (R676, R678). Radiant is never read (R23). Judged while
 /// Immutable after the step with its starting record put back (R4353000, R6620001), or, gone from field,
-/// hand and library, by its own keywords. Draws nothing. A secret grant's disguise (`shown_to_opponent`, R5238001)
-/// is not in the record: it marks decoys as well as the target.
+/// hand and library, by its own keywords read where it now is (R7619010). Draws nothing. A secret grant's
+/// disguise (`shown_to_opponent`, R5238001) is not in the record: it marks decoys as well as the target.
 ///
 /// R5166001: a card summoned or flickered anew past R78's reset is judged by what the reset kept; one
 /// summoned straight from a hand or library keeps its grants. R6158000: one past a restore of its side, by
@@ -2162,10 +2177,19 @@ fn immutable_text_findings(
         .marks
         .iter()
         .filter(|(id, mark)| {
-            let worn = find_instance(after, id).map(|card| mark.stats.put_on(&mark.text.put_on(card)));
-            match worn.and_then(|card| Some((judged_keywords(after, &table, &card, card.zone.z())?, card))) {
-                Some((keywords, card)) => immutable_by_keywords(after, &card, &keywords),
-                None => mark.own,
+            let Some(worn) = find_instance(after, id).map(|card| mark.stats.put_on(&mark.text.put_on(card)))
+            else {
+                return mark.own;
+            };
+            match judged_keywords(after, &table, &worn, worn.zone.z()) {
+                Some(keywords) => immutable_by_keywords(after, &worn, &keywords),
+                // R7619010: out of I23's zones, by its own keywords where it now is, a "while" one (VG #37
+                // Ardan's Gauntlet) only if it still holds there.
+                None => {
+                    mark.own
+                        && (mark.own_fixed
+                            || immutable_by_keywords(after, &worn, &own_keywords(after, &worn)))
+                }
             }
         })
         .map(|(id, _)| id.as_str())
@@ -4948,8 +4972,9 @@ impl InvariantMonitor {
     }
 
     /// R1869002: a credited attacker still on the field with each exertion half spent was readied by nothing:
-    /// its credit goes (only a reset proves `mayAttackAgain` ran, a forced attack's kill too, R7167000). Settled
-    /// once nothing is owed, as a paused `afterAttack` runs later (R113).
+    /// its credit goes (only a reset proves `mayAttackAgain` ran, a forced attack's kill too, R7167000), as
+    /// does one spent past the attacks declared since the credit (R7619007). Settled once nothing is owed, as
+    /// a paused `afterAttack` runs later (R113).
     fn settle_kill_credits(&mut self, state: &GameState) {
         if state.pending.is_some() || !state.work.is_empty() {
             return;
@@ -4963,9 +4988,25 @@ impl InvariantMonitor {
                 .last_switch
                 .get(&id)
                 .is_some_and(|mark| mark.turn == credit.turn && mark.stint == credit.stint);
+            // R7619007: attacks declared after the credit (a forced run's, Wild System's) spend the fresh
+            // exertion again. Spent no more than those, and less than every attack of the turn would leave
+            // unrefreshed (a forced attack spends none past the allowance, R7167000), it was readied.
+            let declared = self
+                .last_attack
+                .get(&id)
+                .filter(|mark| mark.turn == credit.turn && mark.stint == credit.stint)
+                .map_or(0, |mark| mark.count);
+            let since_credit = (declared - credit.at.unwrap_or(0)).max(0);
             let refreshed = find_instance(state, &id).is_some_and(|card| {
+                let per_turn = crate::combat::attacks_per_turn(state, card);
+                let spent = card
+                    .exertion
+                    .attacks
+                    .unwrap_or(if card.exertion.attacked { 1 } else { 0 });
                 card.zone.z() == ZoneName::Field
-                    && ((attack_was_spent && !card.exertion.attacked)
+                    && ((attack_was_spent
+                        && (!card.exertion.attacked
+                            || (spent <= since_credit.min(per_turn) && spent < declared.min(per_turn))))
                         || (switch_was_spent && !card.exertion.switched))
             });
             if refreshed {

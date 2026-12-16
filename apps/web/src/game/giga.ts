@@ -7,7 +7,7 @@
 import type { PlayerView, Row } from "@jackioh/shared";
 
 import { hasKeyword } from "../wire/catalog.ts";
-import { lookupFromDefs, type CardLookup } from "./catalog.ts";
+import { withMatchDefs, type CardLookup } from "./catalog.ts";
 import { laneIndex, sideView, testid, type Highlight, type Side } from "./contract.ts";
 
 export type GigaCell = "anchor" | "covered";
@@ -64,7 +64,7 @@ export function isGigaHandCard(view: PlayerView, lookup: CardLookup | null, inst
   const found = hand.find((entry) => entry.instanceId === instanceId);
   if (found === undefined) return false;
   if (found.keywords !== undefined) return hasKeyword(found.keywords, "GIGA");
-  const printed = lookup?.(found.defId, found.radiant)?.def ?? lookupFromDefs(view.defs ?? {})(found.defId, found.radiant)?.def;
+  const printed = withMatchDefs(lookup, view.defs)?.(found.defId, found.radiant)?.def;
   if (printed === undefined) return false;
   const face = found.radiant ? printed.radiant : printed.base;
   return hasKeyword(face.keywords, "GIGA");

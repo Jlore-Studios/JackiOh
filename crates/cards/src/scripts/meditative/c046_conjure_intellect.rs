@@ -50,7 +50,7 @@ mod tests {
 
     const INTELLECT: &str = "meditative-046";
 
-    fn pool_ids(args: Value) -> Vec<String> {
+    fn intellect_pool_ids(args: Value) -> Vec<String> {
         crate::query::pool(INTELLECT, &json_as(args))
             .iter()
             .map(|def| def.id.clone())
@@ -114,7 +114,7 @@ mod tests {
                 assert_eq!(picks.len(), 3);
                 for ((_, pick), tag) in picks.iter().zip(["KY", "CN", "Book"]) {
                     assert!(
-                        pool_ids(json!({ "tags": [tag] })).contains(pick),
+                        intellect_pool_ids(json!({ "tags": [tag] })).contains(pick),
                         "{pick} is no {tag} card"
                     );
                     assert_ne!(pick, INTELLECT);
@@ -171,7 +171,7 @@ mod tests {
             #[test]
             fn r387_each_a_non_token_card_of_any_set_never_itself() {
                 for tag in ["KY", "CN"] {
-                    let sets: Vec<SetName> = pool_ids(json!({ "tags": [tag] }))
+                    let sets: Vec<SetName> = intellect_pool_ids(json!({ "tags": [tag] }))
                         .iter()
                         .map(|id| crate::card_def(id).set)
                         .fold(Vec::new(), |mut sets, set| {
@@ -217,15 +217,15 @@ mod tests {
                     })
                     .collect();
                 assert_eq!(landed.len(), 2, "two land: {landed:?}");
-                assert!(pool_ids(json!({ "tags": ["KY"] })).contains(&landed[0]));
-                assert!(pool_ids(json!({ "tags": ["CN"] })).contains(&landed[1]));
+                assert!(intellect_pool_ids(json!({ "tags": ["KY"] })).contains(&landed[0]));
+                assert!(intellect_pool_ids(json!({ "tags": ["CN"] })).contains(&landed[1]));
                 let burned: Vec<CardInstance> = s
                     .pile(P1, "graveyard")
                     .into_iter()
                     .filter(|card| card.def_id != INTELLECT && card.def_id != FILLER)
                     .collect();
                 assert_eq!(burned.len(), 1, "the third, the Book, burns");
-                assert!(pool_ids(json!({ "tags": ["Book"] })).contains(&burned[0].def_id));
+                assert!(intellect_pool_ids(json!({ "tags": ["Book"] })).contains(&burned[0].def_id));
             }
         }
 
@@ -239,7 +239,7 @@ mod tests {
                 assert_eq!(got.len(), 3);
                 for (card, tag) in got.iter().zip(["KY", "CN", "Book"]) {
                     assert!(
-                        pool_ids(json!({ "tags": [tag] })).contains(&card.def_id),
+                        intellect_pool_ids(json!({ "tags": [tag] })).contains(&card.def_id),
                         "{} is no {} card",
                         card.def_id,
                         tag

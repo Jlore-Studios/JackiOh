@@ -456,6 +456,8 @@
    dialog (60 and up), so a dragged card, an inspected card and "Leave this game?" stay on top. */
 .coach-ring {
   position: fixed;
+  left: 0;
+  top: 0;
   z-index: 55;
   border: 3px solid var(--coach);
   border-radius: var(--radius-lg);
@@ -464,10 +466,10 @@
     0 0 26px 4px color-mix(in srgb, var(--coach) 45%, transparent);
   pointer-events: none;
   transition:
-    left calc(160ms * var(--anim-scale, 1)) ease-out,
-    top calc(160ms * var(--anim-scale, 1)) ease-out,
+    translate calc(160ms * var(--anim-scale, 1)) ease-out,
     width calc(160ms * var(--anim-scale, 1)) ease-out,
     height calc(160ms * var(--anim-scale, 1)) ease-out;
+  will-change: translate;
 }
 
 .coach-ring[data-stale="true"] {
@@ -504,6 +506,8 @@
    starts from the same look and changes what a panel in the page needs. */
 .coach {
   position: fixed;
+  left: 0;
+  top: 0;
   z-index: 56;
   display: flex;
   flex-direction: column;
@@ -523,9 +527,9 @@
   color: var(--text);
   font-size: var(--type-md);
   transition:
-    left calc(180ms * var(--anim-scale, 1)) ease-out,
-    top calc(180ms * var(--anim-scale, 1)) ease-out,
+    translate calc(180ms * var(--anim-scale, 1)) ease-out,
     opacity calc(160ms * var(--anim-scale, 1));
+  will-change: translate;
 }
 
 /* Placed before it is painted: the first measure runs before the first frame. */

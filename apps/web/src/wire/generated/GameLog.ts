@@ -15,4 +15,10 @@ playedBySet?: { [key in SetName]?: number }, lastFaceUpPlay?: FaceUpRecord,
 /**
  * R982: the element of the last face-up play (Meditative #40), written since v0.3.5 (D14).
  */
-lastElement?: CardElement, };
+lastElement?: CardElement, 
+/**
+ * R7619003: the mana this player's plays from a hand were discounted this game (printed cost less the
+ * cost paid, never below 0), logged only once a `reads_play_discounts` card is anywhere (hash kept,
+ * R767000).
+ */
+manaDiscounted?: number, };

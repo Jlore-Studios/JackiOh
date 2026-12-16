@@ -46,6 +46,7 @@ mod tests {
                 }));
                 s.play(ID, json!({}));
                 let stats = s.stats(ID);
+                assert!(has_keyword(&stats.keywords, KeywordKind::Giga));
                 assert_eq!(stats.attack - stats.health, 0, "+X/+X");
                 stats.attack
             })

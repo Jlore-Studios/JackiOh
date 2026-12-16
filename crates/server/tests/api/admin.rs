@@ -31,7 +31,7 @@ use jackioh_server::ranked::season::season_id_of;
 
 use crate::support::common::{api, api_expect, duos_match, start_live_match};
 use crate::support::deps::{TestAppOptions, add_user, call, env_with, fake_auth, test_app_with};
-use crate::support::store::{Account, account as person, fake_lock, from, q, to_json};
+use crate::support::store::{Account, account as person, fake_lock, from, q, store, to_json};
 
 const DEV: &str = "d0000000-0000-4000-8000-000000307400";
 const OTHER: &str = "d0000000-0000-4000-8000-000000307401";
@@ -1813,5 +1813,32 @@ mod r6024000_one_game_opened {
             assert_eq!(answer["error"]["code"], "not_found", "{path}: {answer}");
         }
         assert!(audit_rows(&g.app).await.is_empty(), "a refusal writes no row");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r6024000_a_finished_coop_id_at_the_admin_replay_route_answers_the_1v1_scope() {
+        let (app, tokens) = admin_app(false).await;
+        let (ada, bea) = (person(&app, 3, "Ada").await, person(&app, 4, "Bea").await);
+        let duos = duos_match(&app, &ada, &bea).await;
+        store!(app, t => t.duos_matches_finish(&duos, &json!({ "outcome": "draw" }), now_ms()).await.expect("finish"));
+        let answer = expect(&app, "GET", &replay_path(&duos, "p1"), &tokens.dev, Value::Null, 404).await;
+        assert_eq!(answer["error"]["code"], "not_found", "{answer}");
+        assert!(
+            answer["error"]["message"].as_str().is_some_and(|text| text.contains("1v1")),
+            "a co-op id names the dashboard's 1v1-only scope, not a missing replay: {answer}"
+        );
+
+        let unknown = expect(
+            &app,
+            "GET",
+            &replay_path("d0000000-0000-4000-8000-000000602401", "p1"),
+            &tokens.dev,
+            Value::Null,
+            404,
+        )
+        .await;
+        assert_eq!(unknown["error"]["code"], "not_found", "{unknown}");
+        assert_eq!(unknown["error"]["message"], "no such replay", "{unknown}");
+        assert!(audit_rows(&app).await.is_empty(), "a refusal writes no row");
     }
 }
