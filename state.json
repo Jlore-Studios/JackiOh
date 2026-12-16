@@ -57487,11 +57487,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-16T13:45:26Z",
+        "at": "2026-12-16T14:12:17Z",
         "difficulty": "hard",
         "provider": "claude-6",
-        "tier": "medium",
-        "why": "Rule 2 (The AI): the change edits the decision path in crates/ai/src/decide.rs (decide_in), so it touches the AI's decisions."
+        "tier": "strong",
+        "why": "Rule 2 (The AI): the change edits the decision path in crates/ai/src/decide.rs (decide_in), so it changes the AI's decisions."
       },
       "failures": 0,
       "forced": false,
