@@ -59443,6 +59443,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "7846": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-16T16:08:31Z",
+      "issue": 7814,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
