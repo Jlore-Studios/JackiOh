@@ -2,7 +2,8 @@
 // Google-only account can sign in too), then TOTP when the account has one. Not the lock: the server checks
 // the token, `DEV_PROFILE_IDS` and, when strict, aal2 on every route. R160: never the provider's own words.
 
-import { AUTH_PROVIDER_TIMEOUT_SECONDS, MS_PER_SECOND } from "./wire.ts";
+import { fetchWithTimeout } from "./fetchWithTimeout.ts";
+import { AUTH_PROVIDER_TIMEOUT_SECONDS, MS_PER_SECOND, stripTrailingSlashes } from "./wire.ts";
 
 export type Session = {
   accessToken: string;
@@ -50,13 +51,6 @@ export class AuthError extends Error {
 
 export type AuthConfig = { url: string; publishableKey: string };
 
-/** #4009: `/\/+$/` scans super-linearly on a long slash run. */
-function stripTrailingSlashes(url: string): string {
-  let end = url.length;
-  while (end > 0 && url.charCodeAt(end - 1) === 0x2f) end--;
-  return url.slice(0, end);
-}
-
 /** `null` in a build without a Supabase project. */
 export function authConfig(): AuthConfig | null {
   const url: unknown = import.meta.env.VITE_SUPABASE_URL;
@@ -83,45 +77,37 @@ const FORBIDDEN = 403;
 
 const isSuccess = (status: number): boolean => status >= 200 && status < 300;
 
-/** Bounded by `AUTH_PROVIDER_TIMEOUT_SECONDS` even when a fetch ignores abort. */
 async function send(config: AuthConfig, request: ProviderRequest): Promise<{ status: number; json: unknown }> {
   const headers: Record<string, string> = {
     apikey: config.publishableKey,
     authorization: `Bearer ${request.bearer ?? config.publishableKey}`,
   };
   if (request.body !== undefined) headers["content-type"] = "application/json";
-  const controller = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timedOut = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => {
-      controller.abort();
-      reject(new AuthError("network"));
-    }, AUTH_PROVIDER_TIMEOUT_SECONDS * MS_PER_SECOND);
-  });
+  let status: number;
+  let text: string;
   try {
-    let response: Response;
-    try {
-      response = await Promise.race([
-        fetch(`${config.url}${request.path}`, {
-          method: request.method,
-          headers,
-          ...(request.body === undefined ? {} : { body: JSON.stringify(request.body) }),
-          signal: controller.signal,
-        }),
-        timedOut,
-      ]);
-    } catch {
-      throw new AuthError("network");
-    }
-    let json: unknown = null;
-    try {
-      json = await Promise.race([response.json() as Promise<unknown>, timedOut]);
-    } catch {
-      // A malformed or stalled body: the status still says what happened.
-    }
-    return { status: response.status, json };
-  } finally {
-    clearTimeout(timer);
+    ({ status, text } = await fetchWithTimeout(
+      `${config.url}${request.path}`,
+      {
+        method: request.method,
+        headers,
+        ...(request.body === undefined ? {} : { body: JSON.stringify(request.body) }),
+      },
+      AUTH_PROVIDER_TIMEOUT_SECONDS * MS_PER_SECOND,
+      () => new AuthError("network"),
+    ));
+  } catch {
+    throw new AuthError("network");
+  }
+  return { status, json: parsedOrNull(text) };
+}
+
+function parsedOrNull(text: string): unknown {
+  if (text.length === 0) return null;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return null;
   }
 }
 

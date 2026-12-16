@@ -11,5 +11,6 @@ export {
 } from "../../web/src/wire/serverConfig.ts";
 export { SHIPPED_SETS, type SetName } from "../../web/src/wire/catalog.ts";
 export { HIDDEN_QUIET_MS, IDLE_QUIET_MS } from "../../web/src/together/quiet.ts";
+export { stripTrailingSlashes } from "../../web/src/wire/trailingSlashes.ts";
 
 export const MS_PER_SECOND = 1000;

@@ -15,6 +15,7 @@ pub mod attack_order;
 pub mod brittle;
 pub mod budget;
 pub mod chance_hooks;
+pub mod chance_odds;
 pub mod chance_probes;
 pub mod cleave;
 pub mod cleave_trample;

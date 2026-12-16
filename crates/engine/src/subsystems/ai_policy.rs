@@ -14,7 +14,7 @@ use crate::reduce::ReduceResult;
 use crate::rng::Rng;
 use crate::script::EngineSink;
 use crate::state::{GameState, WorkItem};
-use crate::wire::{Action, ActionBody, ActionType, Phase, PlayerId};
+use crate::wire::{Action, ActionBody, ActionType, Phase, PlayerId, is_player_id};
 use crate::work::engine_resume;
 
 /// Never taken: as `legal_actions` always offers `concede`, §10.7's "only option" is read without these, so
@@ -212,10 +212,8 @@ fn owe_ai_turn(sink: &mut EngineSink<'_>, player: PlayerId, turn: i32) {
 /// `work.rs`'s handler for `AI_TURN_WORK`: the turn resumes once the answer's events and triggers resolve
 /// (§10.3); the enclosing work waits aside (R117), then comes back behind it.
 pub fn run_owed_ai_turn(sink: &mut EngineSink<'_>, item: &WorkItem) {
-    let player = match item.resume.data.get("player").and_then(Value::as_str) {
-        Some("p1") => PlayerId::P1,
-        Some("p2") => PlayerId::P2,
-        _ => return,
+    let Some(player) = is_player_id(item.resume.data.get("player")) else {
+        return;
     };
     let turn = item.resume.data.get("turn").and_then(Value::as_i64);
     if sink.state.result.is_some() || turn != Some(i64::from(sink.state.turn)) {

@@ -16,7 +16,7 @@ use crate::state::{
 };
 use crate::wire::{
     CardType, Enchantment, GameEvent, LibraryOverflowOutcome, PLAYER_IDS, PlayerId, Row, SetName, Zone,
-    opponent_of,
+    is_player_id, opponent_of,
 };
 use crate::work::engine_resume;
 
@@ -569,11 +569,7 @@ fn stopped(sink: &EngineSink, before: &Option<String>) -> bool {
 
 /// Back through JSON (§10.1), so nothing is assumed.
 fn player_of(data: &IndexMap<String, Value>) -> Option<PlayerId> {
-    match data.get("player").and_then(Value::as_str) {
-        Some("p1") => Some(PlayerId::P1),
-        Some("p2") => Some(PlayerId::P2),
-        _ => None,
-    }
+    is_player_id(data.get("player"))
 }
 
 /// The payload of a `DRAW_CHAIN_WORK` item, or `None`.

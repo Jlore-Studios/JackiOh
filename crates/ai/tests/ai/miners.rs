@@ -60,7 +60,15 @@ fn scene_against(
 }
 
 /// #7130's enemy: no hand or library for `determinize` to fill from a pool (R380), no automatic turn end (R345).
+/// #7418: and a Marketplace of `MARKETPLACE_TABLE`'s named lots alone, so no offer rolls from a set's catalog
+/// order (R2250002) and the scene holds whatever card joins a pool.
 fn bare_scene(miner: &str, radiant: bool, beside: &[&str], filling: &str, filler: usize) -> Scenario {
+    let named: Vec<MarketLot> = MARKETPLACE_TABLE
+        .iter()
+        .filter(|lot| matches!(lot.pool, MarketPool::Ids(_) | MarketPool::OpenIds(_)))
+        .copied()
+        .collect();
+    register_marketplace_table(Box::leak(named.into_boxed_slice()));
     let bare = json!({ "hand": [], "library": [], "field": ["core-008"] });
     let mut s = scene_against(miner, radiant, beside, filling, filler, bare);
     s.state_mut().players[opponent_of(AI)].auto_end_turn = Some(false);
@@ -212,7 +220,8 @@ fn a_full_hand_plays_either_miner_and_mines_it_out_though_its_gains_burn() {
     }
 }
 
-/// Radiant Strip outscores the 7/7 until a full hand burns most of its gains. #7441: against `bare_scene`.
+/// Radiant Strip's line, casting the Radiant Resources it gained, is level with the 7/7 until a full hand burns
+/// most of its gains. #7441: against `bare_scene`.
 #[test]
 fn either_miner_yields_to_a_seven_seven_its_evaluation_scores_higher() {
     for (miner, radiant) in [(STRIP, false), (ICE, false), (ICE, true)] {
@@ -225,10 +234,9 @@ fn either_miner_yields_to_a_seven_seven_its_evaluation_scores_higher() {
         assert_eq!(ai_plays(&s, miner), HELD, "{miner} radiant {radiant}");
     }
 
-    // Its line buys off a Marketplace shelf rolled from set pools (R2250002); `bare_scene` plays the 7/7 on
-    // cursor 3 since R7321001.
-    let s = scene(STRIP, true, &[SEVEN], SMALL, EASY_FILLER);
-    assert_eq!(with_pool_shift(0, || ai_plays(&s, STRIP)), every_cursor(2));
+    // #7418: level, so each cursor's worlds decide it: the 7/7 on cursor 3.
+    let s = bare_scene(STRIP, true, &[SEVEN], SMALL, EASY_FILLER);
+    assert_eq!(ai_plays(&s, STRIP), "P2 P2 P2 -");
     let s = bare_scene(STRIP, true, &[SEVEN], SMALL, FULL_FILLER - 1);
     assert_eq!(ai_plays(&s, STRIP), HELD);
 }

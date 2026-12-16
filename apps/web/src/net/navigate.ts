@@ -7,17 +7,15 @@ import { flushSync } from "react-dom";
 
 import { boardShownNow } from "../game/boardShown.ts";
 import { reducedMotionNow } from "../settings/motion.ts";
+import { stripTrailingSlashes } from "../wire/trailingSlashes.ts";
 import { moveOverBackEntry, popBackLayer } from "./backLayers.ts";
 import { fullLoadPage, updateWaiting } from "./update.ts";
 
 const NAVIGATED = "jackioh:navigated";
 
-/** Not `/\/+$/`, which scans super-linearly on a long slash run (#4009). */
-export function stripTrailingSlashes(path: string): string {
-  let end = path.length;
-  while (end > 0 && path.charCodeAt(end - 1) === 0x2f) end--;
-  return path.slice(0, end);
-}
+// The loop lives in `../wire/trailingSlashes.ts` (import-free, shared with the dev dashboard);
+// re-exported here so the site's client keeps its import path.
+export { stripTrailingSlashes };
 
 export function currentPath(): string {
   if (typeof window === "undefined") return "/";
