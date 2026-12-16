@@ -52868,6 +52868,13 @@
         "sha": "2a29df54df50599395b733566f89dd04830d1d25",
         "tiers": {}
       }
+    },
+    "7675": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-16T04:08:59Z",
+      "issue": 7659,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
