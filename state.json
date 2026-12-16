@@ -53953,13 +53953,6 @@
     "7694": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49738142206",
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-12-16T07:08:06Z",
-        "until": "2026-12-16T07:38:06Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T07:07:56Z",
         "difficulty": "hard",
@@ -53968,6 +53961,17 @@
         "why": "Rule 5 (Big): the audit spans 117 Vainglorious scripts; the plan names about 46 files to change (about 42 card scripts plus acceptance.rs, the \u00a78.16 note and a possible ruling and pending note), well past 40"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7633
+        ],
+        "building": [],
+        "ends": "2026-12-16T09:10:11Z",
+        "paths": [
+          "crates/tools/tests/acceptance.rs"
+        ],
+        "since": "2026-12-16T07:10:11Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T07:04:42Z",
