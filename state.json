@@ -54285,6 +54285,13 @@
     "7702": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T07:20:47Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rule 1-5 do not hold: one web constant in apps/web/src/game/net.ts and one zh-CN.json key, with no engine, AI, cross-crate or migration change and about 2 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
