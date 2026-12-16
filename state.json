@@ -54887,6 +54887,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-16T08:38:52Z",
+        "family": "claude",
+        "kind": "draft",
+        "notes": "",
+        "provider": "claude-3",
+        "reason": "rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating",
+        "trail": "- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI): the change edits the fallback-move ordering in crates/ai/src (match_.rs, duos.rs), which decides what the AI plays. It is meant to be behaviour-neutral, but a subtle difference between the two copies is the stated risk, and when torn the rul\u2026"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
