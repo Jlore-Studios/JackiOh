@@ -81834,6 +81834,10 @@
       "7722": {
         "at": "2026-12-16T09:16:32Z",
         "why": "Confirmed the guard checks only paint props (compositor-loops.test.ts:20-30, blind spot at lines 4-5) plus past translate fixes (#7552, TradeControl.test.tsx:106); build the infinite-loop layout check only, leaving out the blanket transition scan since one-shot width transitions exist (stats.css:603)."
+      },
+      "7723": {
+        "at": "2026-12-16T09:16:38Z",
+        "why": "Confirmed formatDateTime rebuilds per call (i18n.ts:407) beside cached formatDay (i18n.ts:416) with per-row callers (replays.tsx:396,498), plus per-render ListFormat (InboxPanel.tsx:374) and month formatter (ConsentFields.tsx:35); the plan must record the replays before/after timing."
       }
     },
     "auto_approved": [
