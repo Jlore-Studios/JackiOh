@@ -59072,9 +59072,11 @@
         "by": "`muse` (medium)",
         "sha": "ebd28b358ce50da0d67c783108c9bad7587bb7fe"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T15:32:21Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T16:08:57Z",
         "family": "muse",
@@ -59084,6 +59086,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Holding for the `cargo test -p jackioh-cards` result; the edit, fmt, and clippy are green so far.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Stinkyscape family tests read their shared card names from the testing prelude\"} -->\n- Replaced the seven duplicated card-name constants in [stinkyscape_family.rs](/home/runner/work/_temp/work/item-7813/crates/cards/src/stinkyscape_family.rs) with one re-export of the prelude's canonical definitions:\n- ```rust\n- pub(crate) use crate::testing::{COLLATERAL, FILLER, FLOOD, MENACE, NETHER, ROCK, VANILLA};\n- ```\n- `REKNITE`, `POINTMASTER`, `DURABLE`, and the `BODY` alias stay defined locally, and [testing.rs](/home/runner/work/_temp/work/item-7813/crates/cards/src/testing.rs) is untouched. All existing `fam::VANILLA`-style call sites keep working with no caller edits, so a rename now happens in one place.\n- How I checked it:\n- - `cargo fmt --check` passed with no output.\n- - `cargo clippy -p jackioh-cards --all-targets -- -D warnings` passed with no warnings.\n- - `cargo test -p jackioh-cards` passed: `1405 passed; 0 failed`, plus doc-tests `0 passed; 0 failed`.\n- - `git status --porcelain` shows only `M crates/cards/src/stinkyscape_family.rs` (2 insertions, 8 deletions). A grep confirmed the seven names are now defined only in `testing.rs`, `DURABLE` is still local to the family file, and no file does `use crate::stinkyscape_family::*`, so the re-export can\u2026\n- Decisions the issue didn't settle:\n- - Dropped the `MENACE` doc comment (\"The Taunt wall\u2026\") and the trailing `COLLATERAL` comment instead of moving them onto the re-export, because doc comments don't attach meaningfully to a `use`. The alternative was keeping orphan comments, which I rejected as misleading.\n- - Left `BODY` (`core-019`) as its own local alias rather than tidying it into `MENACE`. Same value but a different role in the file, per the plan.\n- Worth a second look from the reviewer: the whole change is one import line replacing seven definitions, and the full card suite exercises both the bare (`testing::*`) and `fam::` paths, so a green suite here is the real proof.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7813 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7813/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7813,
       "kind": "review",
       "live": "reviewing",
