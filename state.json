@@ -78060,6 +78060,10 @@
       "7644": {
         "at": "2026-12-16T02:45:14Z",
         "why": "Confirmed both guards exist in play() (fuzz-slice.sh:55-56) with only DUOS_SEEDS pinned (acceptance.rs:7796), so this mirrors the existing test to the one remaining guard with no behavior change."
+      },
+      "7646": {
+        "at": "2026-12-16T02:45:25Z",
+        "why": "Confirmed on main: START_CASES records six starts fresh each run (tests/golden.rs:324-417) but only four fixtures fold pool-rotated (golden.rs:1136-1144), and pool additions already moved rolls twice (#7130, #7332), so pinning the rest closes the proven gap."
       }
     },
     "auto_approved": [
