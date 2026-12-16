@@ -61256,7 +61256,8 @@
     "7880": {
       "owner": "muse-2",
       "owner_since": "2026-12-16T21:27:25Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7881": {
       "owner": "muse-2",
@@ -87779,13 +87780,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-27T20:35:18Z",
-        "number": 5151,
-        "title": "Patch: Low graphics stills the idle loops the motion budget's revert brought back, and keeps the ones that mark a move",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-26T04:59:03Z",
         "number": 4998,
         "title": "Patch: every field arrival restarts what any arrival starts, held by one catalog-wide entry test",
@@ -89178,6 +89172,13 @@
         "title": "Patch: every folded keyword +n opens its list on touch",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-16T21:27:57Z",
+        "number": 7880,
+        "title": "Patch: the board's fallback turn clock reads through formatClock",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
