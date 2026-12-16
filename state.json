@@ -51708,6 +51708,13 @@
         "sha": "def8daca97573d6bf859ce31bbdb79432bd24a17",
         "tiers": {}
       }
+    },
+    "7650": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-16T02:48:46Z",
+      "issue": 7639,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
