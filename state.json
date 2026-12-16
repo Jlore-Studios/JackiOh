@@ -60088,11 +60088,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-16T18:35:53Z",
+        "at": "2026-12-16T20:26:07Z",
         "difficulty": "hard",
-        "provider": "muse-3",
-        "tier": "medium",
-        "why": "The AI (crates/ai/src/): it wraps the AI-team decider call and duos_reduce in duos.rs and adds thrown handling, so it changes the AI crate's decision path"
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule 2, the AI (crates/ai/src/): it rewrites the Duos gate game loop in duos.rs (catch_unwind around every seat's choice and duos_reduce, plus new thrown breaks), and the bot already rated it hard"
       },
       "failures": 0,
       "forced": false,
