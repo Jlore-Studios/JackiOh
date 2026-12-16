@@ -6,6 +6,10 @@ import type {
   AdminMe,
   AuditResponse,
   AwakeReport,
+  DuosLiveGame,
+  DuosReplayPage,
+  DuosSeat,
+  DuosView,
   LeaderboardResponse,
   LiveGame,
   LiveReport,
@@ -494,4 +498,27 @@ export const REPLAY_PAGE: ReplayPage = {
     { step: 1, turn: 1, view: seatView("p1", 1) },
   ],
   total: 5,
+};
+
+export function duosView(seat: DuosSeat, round: number, result: DuosView["result"] = null): DuosView {
+  return { seat, round, result, own: { turn: round }, teammate: { turn: round } };
+}
+
+export const DUOS_LIVE_GAME: DuosLiveGame = {
+  matchId: "m-2",
+  seat: "a1",
+  finished: false,
+  behindMs: 6_200,
+  view: duosView("a1", 2),
+};
+
+export const DUOS_REPLAY_PAGE: DuosReplayPage = {
+  matchId: "m-2",
+  seat: "a1",
+  from: 0,
+  steps: [
+    { step: 0, turn: 0, view: duosView("a1", 0) },
+    { step: 1, turn: 1, view: duosView("a1", 1) },
+  ],
+  total: 4,
 };

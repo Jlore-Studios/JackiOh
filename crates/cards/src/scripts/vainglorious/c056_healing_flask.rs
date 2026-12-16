@@ -71,6 +71,18 @@ mod tests {
         s.answer(json!("hero:p1"));
     }
 
+    #[test]
+    fn r5865659_r5236000_two_uses_spend_its_durability() {
+        for radiant in [false, true] {
+            let mut s = flask(radiant);
+            pour(&mut s);
+            s.end_turn();
+            s.end_turn();
+            pour(&mut s);
+            s.expect_in_zone(super::ID, "graveyard");
+        }
+    }
+
     mod base {
         use super::*;
 
@@ -80,16 +92,6 @@ mod tests {
             pour(&mut s);
             assert_eq!(healed(&s), book_heal(false));
             s.expect_refused(|s| s.activate(super::super::ID, json!({ "ability": "pour" })));
-        }
-
-        #[test]
-        fn r5865659_r5236000_two_uses_spend_its_durability() {
-            let mut s = flask(false);
-            pour(&mut s);
-            s.end_turn();
-            s.end_turn();
-            pour(&mut s);
-            s.expect_in_zone(super::super::ID, "graveyard");
         }
     }
 
