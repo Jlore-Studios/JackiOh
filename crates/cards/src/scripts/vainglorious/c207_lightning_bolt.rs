@@ -1,5 +1,4 @@
-//! SPEC §8.16 VG #207 Lightning Bolt (R5865100, R7758000).
-//! STUB (#7758): runs no hook until slice VG-K (docs/vainglorious-set.md VG5) replaces it with its script and tests.
+//! SPEC §8.16 VG #207 Lightning Bolt (R7758000): STUB (#7758), slice VG-K.
 
 use jackioh_engine::prelude::*;
 
@@ -15,7 +14,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::{ID, script};
 
-    /// R7758000: the foundation's stub holds its catalog entry and runs no hook until its slice builds it.
     #[test]
     fn r7758000_the_stub_holds_its_entry_and_runs_no_cry() {
         let scripts = script();

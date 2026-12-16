@@ -126,8 +126,10 @@ fn sets() -> Vec<SetExpectation> {
 }
 
 fn expected_indices(set: &SetExpectation) -> Vec<String> {
-    let mut out: Vec<String> =
-        (1..=set.cards).filter(|n| !set.unused.contains(n)).map(|n| n.to_string()).collect();
+    let mut out: Vec<String> = (1..=set.cards)
+        .filter(|n| !set.unused.contains(n))
+        .map(|n| n.to_string())
+        .collect();
     out.extend(set.shared_cards.iter().cloned());
     out.extend(set.card_defined_tokens.iter().cloned());
     out.extend(set.shared_tokens.iter().cloned());
@@ -1035,7 +1037,7 @@ fn check_catalog_against(catalog: &Object, sets: Vec<SetExpectation>) -> Catalog
     let expected_non_token: usize = sets
         .iter()
         .filter(|set| set.ships())
-        .map(|set| set.cards + set.shared_cards.len())
+        .map(|set| set.cards - set.unused.len() + set.shared_cards.len())
         .sum();
     let expected_token: usize = sets
         .iter()
@@ -1875,7 +1877,7 @@ fn run_check() -> anyhow::Result<()> {
         println!(
             "  {}{shipped}: {} cards + {tokens} tokens; rarities {}",
             expectation.set,
-            expectation.cards + expectation.shared_cards.len(),
+            expectation.cards - expectation.unused.len() + expectation.shared_cards.len(),
             rarities.join(", ")
         );
     }
