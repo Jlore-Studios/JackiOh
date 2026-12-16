@@ -60915,6 +60915,8 @@
       }
     },
     "7875": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T20:21:23Z",
@@ -60928,8 +60930,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the card stats metrics explain themselves on touch\"} -->\n- Both stat labels now open their hover words on tap. `AiCompetenceMetric` and the Decisiveness label in [CardStatsBlock.tsx](/home/runner/work/_temp/work/item-7841/apps/web/src/stats/CardStatsBlock.tsx) render as `BadgeBubble` with `note` equal to the same string as `title`, so the tap bubble holds \u2026\n- How I proved it: `pnpm --dir apps/web test src/stats/CardStatsBlock.test.tsx` passes (26 tests, including 4 new ones: tap opens the competence breakdown, tap opens it in loading and unavailable states, tap opens the Decisiveness \u00b1 sentence with the typical-card comparison, and tap-elsewhere/second-\u2026\n- Decisions the issue left open: I kept the plan's `BadgeBubble`-on-both-labels approach verbatim instead of mixing in a bare `useBubble`, since one mechanism keeps the diff small. I added no `stopPropagation` to the labels, unlike `ComplexityRating`, because the taps have no click ancestor of their \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7841 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7841/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7841,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T20:52:20Z",
         "from_run": "49895853891",
         "gates": [
           {
@@ -61053,7 +61058,14 @@
         "source": "build",
         "until": "2026-12-16T21:19:06Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-16T20:49:06Z",
+      "run_id": "pending:68a91287-1797454279",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-16T20:52:20Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -61067,9 +61079,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T20:51:02Z",
+    "at": "2026-12-16T20:52:20Z",
     "url": "",
-    "what": "review #7874 on claude-3"
+    "what": "review #7875 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-16T20:32:47Z",
