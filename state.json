@@ -59252,6 +59252,13 @@
     "7838": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T17:09:46Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "small UI-only bubble reuse in one component plus registry and tests, so none of the hard lines (engine, AI, cross-crate, migration, ~40 files) hold"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
