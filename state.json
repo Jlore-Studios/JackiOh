@@ -87886,7 +87886,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7890": {
+        "at": "2026-12-16T22:21:53Z",
+        "why": "Confirmed DeckPicker unavailable branch renders only the message (DeckPicker.tsx:116-117) while practice renders TryAgainButton when retry exists (PracticeSetup.tsx:115-124) and AssaultPage supplies retry via savedDecksFor (savedDecks.ts:26, AssaultPage.tsx:66-71), completing the last picker."
+      }
+    },
     "auto_approved": [
       "2026-12-15T23:00:51Z",
       "2026-12-15T23:10:36Z",
