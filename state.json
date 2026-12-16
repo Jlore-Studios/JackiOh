@@ -52536,12 +52536,13 @@
       "merge_owner": "muse-1",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-1",
+      "provider": "claude-1",
       "queued_at": "2026-12-16T04:25:47Z",
-      "run_id": "49718295480",
+      "run_id": "pending:83d6330a-1797398737",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1040,
-      "started_at": "2026-12-16T04:26:47Z",
+      "started_at": "2026-12-16T05:26:12Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -53204,9 +53205,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T05:21:07Z",
+    "at": "2026-12-16T05:26:12Z",
     "url": "",
-    "what": "build #7676 on muse-2"
+    "what": "spot-check #7666 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-16T05:14:53Z",
@@ -79591,7 +79592,15 @@
         "n": 1040,
         "pr": 7666,
         "queued_at": "2026-12-16T05:13:44Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:83d6330a-1797398737",
         "sha": "923975abebb9d421a0c78c50036b608ee96aa268",
+        "started_at": "2026-12-16T05:26:12Z",
         "status": "queued",
         "title": "Patch: the fuzz slice refuses a zero SEEDS or DUOS_SEEDS count instead of passing with no seeds",
         "tries": 0
