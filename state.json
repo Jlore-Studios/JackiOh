@@ -54140,10 +54140,13 @@
           7599
         ],
         "ends": "2026-12-16T09:23:36Z",
+        "lifted": true,
+        "lifted_at": "2026-12-16T09:23:49Z",
         "paths": [
           "apps/web/src/game/Board.tsx"
         ],
-        "since": "2026-12-16T07:23:36Z"
+        "since": "2026-12-16T07:23:36Z",
+        "why": "it waited 120 minutes behind #7599, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
