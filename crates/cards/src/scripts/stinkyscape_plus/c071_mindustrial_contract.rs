@@ -8,16 +8,11 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-071";
 
-/// R3549003: "Mindustrial cards", the held set's.
-fn mindustrial() -> CatalogQueryArgs {
-    json_as(json!({ "set": SetName::StinkyscapePlus, "tags": [Tag::Mindustrial] }))
-}
-
 fn contract(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             vec![add_random_from_catalog(json_as(json!({
-                "query": mindustrial(),
+                "query": crate::query::mindustrial_cards(),
                 "count": param(&*ctx, "card"),
                 "radiant": radiant,
             })))]
@@ -53,7 +48,7 @@ mod tests {
     }
 
     fn pool() -> Vec<String> {
-        let mut pool: Vec<String> = crate::query::pool(ID, &mindustrial()).iter().map(|def| def.id.clone()).collect();
+        let mut pool: Vec<String> = crate::query::pool(ID, &crate::query::mindustrial_cards()).iter().map(|def| def.id.clone()).collect();
         pool.sort();
         pool
     }
