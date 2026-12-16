@@ -51010,6 +51010,17 @@
         "tiers": {
           "claude": "strong"
         }
+      },
+      "waiting_turn": {
+        "behind": [
+          7693
+        ],
+        "ends": "2026-12-16T10:11:35Z",
+        "from_run": "49730576896",
+        "head": "18ecc4bacca7cc9b6591936f3fbb4306d72a1f0e",
+        "model": "sonnet",
+        "provider": "claude-3",
+        "since": "2026-12-16T08:11:35Z"
       }
     },
     "7638": {
