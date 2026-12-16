@@ -50182,6 +50182,7 @@
       "run_id": "49698083498",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1030,
       "started_at": "2026-12-16T02:03:13Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -77964,9 +77965,33 @@
         "title": "Patch: the deck editor's drag ghost rides translate, like the board's",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "0bd69d5357f1c82382d647481919bf061d218097",
+        "issue": 7585,
+        "merged_at": "2026-12-16T02:40:31Z",
+        "n": 1030,
+        "pr": 7622,
+        "queued_at": "2026-12-16T02:40:31Z",
+        "sha": "8291337c1dfc31cbe380d2fa5a16ce901d548771",
+        "status": "queued",
+        "title": "Patch: the AI's fallback candidate rankers count the panics they skip",
+        "tries": 0
       }
     ],
-    "count": 1029
+    "count": 1030
   },
   "statistics": {
     "at": "2026-12-16T02:35:32Z"
