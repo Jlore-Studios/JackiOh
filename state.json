@@ -59198,7 +59198,7 @@
       "verdict_rounds": 0
     },
     "7839": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-16T17:28:38Z",
@@ -59232,25 +59232,24 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7839/apps/web/src/routes/SeriesBanner.tsx\"}\n- Grep: {\"pattern\": \"BadgeBubble|useBubble\", \"path\": \"/home/runner/work/_temp/work/item-7839/apps/web/src\", \"output_mode\": \"files_with_matches\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7839/apps/web/src/test/touchTitles.registry.ts\", \"offset\": 1, \"limit\": 150}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7839/apps/web/src/game/badgeBubble.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7839/apps/web/src/game/useBubble.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7839/apps/web/src/routes/series.tsx\", \"offset\": 340, \"limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7839/apps/web/src/routes/SeriesPicker.tsx\", \"offset\": 20, \"limit\": 40}\n- Grep: {\"pattern\": \"bubble|BadgeBubble|COMPONENT_TITLES\", \"path\": \"/home/runner/work/_temp/work/item-7839/apps/web/src/game/touchTitles.test.ts\", \"output_mode\": \"content\", \"-n\": true}\n- Bash: {\"command\": \"cd apps/web/src && ls routes | grep -i series; grep -rn \\\"series-banner__pip\\\\|series-deck\\\\b\\\\|series-deck__\\\" --include=*.css . | head -20; grep -rn \\\"data-tap-note\\\" --include=*.css -\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7839/apps/web/src/game/touchTitles.test.ts\", \"offset\": 1, \"limit\": 230}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7839/apps/web/src/routes/lobby.css\", \"offset\": 615, \"limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7839/apps/web/src/routes/lobby.css\", \"offset\": 760, \"limit\": 50}\n- Bash: {\"command\": \"grep -rn \\\"modifier-full\\\" --include=*.css . | head -5; grep -rn \\\"SeriesBanner\\\\b\\\" --include=*.tsx . | grep -v test | grep -v \\\"^./routes/SeriesBanner.tsx\\\"; grep -n \\\"title\\\\|userEven\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7839/apps/web/src; grep -rn \\\"board.css\\\" --include=*.ts --include=*.tsx --include=*.css . | head -5; sed -n 598,615p routes/match.tsx; sed -n 375,39\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7839/apps/web/src; grep -rn \\\"board\\\\.css\\\\|\\\\./board\\\\\\\"\\\\|board.css\\\" --include=*.css --include=*.ts --include=*.tsx --include=*.html .. 2>/dev/nul\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7839; grep -n \\\"a11y\\\" eslint.config.js | head; grep -n \\\"onClick\\\" apps/web/src/game/Hero.tsx | head -3\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7839/.bot-plan.md\", \"content\": \"## Goal\\n\\nNarrows the issue's \\\"move the three registry rows to `bubble`\\\": the two banner pips become `BadgeBubble` \u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only apps/web (about 7 files) changes: no engine, AI, migration or cross-crate change, and well under 40 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-16T17:05:38Z",
-      "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-1",
+      "owner_since": "2026-12-16T20:19:06Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-16T17:28:44Z",
       "planned_by": "`claude-3` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-3",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-3",
+      "provider": "muse-1",
       "queued_at": "2026-12-16T16:59:45Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49854556418",
+      "run_id": "pending:eefaa378-1797452297",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T17:05:38Z",
+      "started_at": "2026-12-16T20:19:06Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -60321,9 +60320,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T20:18:01Z",
+    "at": "2026-12-16T20:19:06Z",
     "url": "",
-    "what": "build #7827 on claude-6"
+    "what": "build #7839 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-16T18:23:15Z",
