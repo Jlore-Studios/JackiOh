@@ -13,7 +13,10 @@ fn conveyer(radiant: bool) -> Script {
     Script {
         start_of_turn: Some(hook(move |_ctx| {
             vec![
-                add_random_from_catalog(json_as(json!({ "query": crate::query::minerals(), "radiant": radiant }))),
+                add_random_from_catalog(json_as(json!({
+                    "query": crate::query::minerals(),
+                    "radiant": radiant,
+                }))),
                 gain_resources(json_as(json!({ "count": 1, "radiant": radiant }))),
             ]
         })),

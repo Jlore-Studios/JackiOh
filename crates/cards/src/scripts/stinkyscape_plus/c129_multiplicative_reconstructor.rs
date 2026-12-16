@@ -16,20 +16,29 @@ const COST: i32 = 2;
 const NO_TRIBUTE: i32 = 0;
 
 fn automa_cards() -> CatalogQueryArgs {
-    json_as(json!({ "set": SetName::StinkyscapePlus, "anyTags": crate::query::AUTOMA, "cost": COST }))
+    json_as(json!({
+        "set": SetName::StinkyscapePlus,
+        "anyTags": crate::query::AUTOMA,
+        "cost": COST,
+    }))
 }
 
 /// One face: `kept` adds the card with no Tribute, as v0.7.0 did, else with no Overload (R5382004).
 fn reconstructor(radiant: bool, kept: bool) -> Script {
     Script {
         start_of_turn: Some(hook(move |_ctx| {
-            let mut add = json!({ "query": automa_cards(), "radiant": radiant });
+            let mut add = json!({
+                "query": automa_cards(),
+                "radiant": radiant,
+            });
             if kept {
                 add["tribute"] = json!(NO_TRIBUTE);
             } else {
                 add["noOverload"] = json!(true);
             }
-            vec![add_random_from_catalog(json_as(add))]
+            vec![
+                add_random_from_catalog(json_as(add)),
+            ]
         })),
         ..Script::default()
     }

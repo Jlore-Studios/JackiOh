@@ -11,11 +11,13 @@ pub const ID: &str = "stinkyscapeplus-071";
 fn contract(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            vec![add_random_from_catalog(json_as(json!({
-                "query": crate::query::mindustrial_cards(),
-                "count": param(&*ctx, "card"),
-                "radiant": radiant,
-            })))]
+            vec![
+                add_random_from_catalog(json_as(json!({
+                    "query": crate::query::mindustrial_cards(),
+                    "count": param(&*ctx, "card"),
+                    "radiant": radiant,
+                }))),
+            ]
         })),
         ..Script::default()
     }
