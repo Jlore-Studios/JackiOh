@@ -672,10 +672,10 @@ fn why_ability_unusable(
     }
     // R7774000: an Activate that spends more than one Durability needs that much left.
     let per_use = durability_per_use(decl);
-    if !is_engine_ability(card, decl)
-        && durability_left(state, card).is_some_and(|left| left < per_use)
-    {
-        return Err(EngineError::new(format!("that ability needs {per_use} Durability")));
+    if !is_engine_ability(card, decl) && durability_left(state, card).is_some_and(|left| left < per_use) {
+        return Err(EngineError::new(format!(
+            "that ability needs {per_use} Durability"
+        )));
     }
 
     // R5865208: an Activate Attack needs an attack it may declare now.
