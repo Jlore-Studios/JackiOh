@@ -53634,6 +53634,23 @@
         "until": "2026-12-16T06:41:45Z"
       },
       "queued_at": "2026-12-16T06:11:45Z",
+      "session": {
+        "action": "build",
+        "artifact": 16969265676,
+        "artifact_bytes": 147114,
+        "artifact_name": "work",
+        "at": "2026-12-16T06:11:56Z",
+        "bytes": 166768,
+        "cwd": "/home/runner/work/_temp/work/item-7646",
+        "ended": "built: built and checked; its own review run, on this subscription, reviews it next",
+        "head": "a96ae26fee39898d7a72d9a673d255809415cb22",
+        "id": "3fc83102-3201-4f7a-8cd3-146e4f186803",
+        "kind": "build",
+        "model": "sonnet",
+        "project": "-home-runner-work--temp-work-item-7646",
+        "provider": "claude-3",
+        "run": "49722963638"
+      },
       "votes": {
         "approvals": [],
         "builder": "claude",
