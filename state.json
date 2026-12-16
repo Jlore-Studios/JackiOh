@@ -51719,6 +51719,8 @@
       }
     },
     "7650": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-16T02:48:46Z",
@@ -51732,8 +51734,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -80; git log --oneline -1; tail -c 600 crates/cards/patches/technical.json\", \"description\": \"Read notes and current log tail\"}\n- Bash: {\"command\": \"git cat-file -t 1eb0c3828c0b8693db533667ef6f00cb855ea512; git rev-list --first-parent --count 8c1bc8a6e97f7ec5f1084b7ca6d147d38e71dab0..1eb0c3828c0b8693db533667ef6f00cb855ea512; git log \u2026\n- Bash: {\"command\": \"git log -1 --format='%h %ci' -- crates/cards/patches/aliases.json; cat >> .bot-notes.md <<'EOF'\\n\\n## State\\n\\n- Pass 1 (build): verified range 8c1bc8a..1eb0c38 = 32 first-parent commits\u2026\n- Bash: {\"command\": \"git log --format='%h %ci %s' -S'\\\"v0.8.6\\\"' -- crates/cards/patches/patches.json | tail -3; git log -1 --format='%h %ci %s' 1eb0c3828; git log --first-parent --format='%h %ci %s' 1eb0c38\u2026\n- Bash: {\"command\": \"cat crates/cards/patches/aliases.json | head -30; grep -o '\\\"[a-z]*\\\":\\\"v0.8.5[a-z]*\\\"' crates/cards/patches/patches.json | sort | uniq -c\", \"description\": \"Check aliases and v0.8.5 nami\u2026\n- said: The log run wrote 31 entries, all under v0.8.6 as the plan predicted. Next I'm setting just those lines back to v0.8.5, the version that was live when #7613 logged them.\n- Bash: {\"command\": \"f=crates/cards/patches/technical.json; grep -c '\\\"v0.8.6\\\"' $f; sed -i 's/{\\\"version\\\":\\\"v0.8.6\\\",/{\\\"version\\\":\\\"v0.8.5\\\",/' $f; grep -c '\\\"v0.8.6\\\"' $f; git diff --stat; git diff -U0 $\u2026\n- Bash: {\"command\": \"cargo jackioh patches log 8c1bc8a6e97f7ec5f1084b7ca6d147d38e71dab0..1eb0c3828c0b8693db533667ef6f00cb855ea512 2>&1 | tail -1; git diff --stat; cargo jackioh patches check 2>&1 | tail -3; \u2026\n- Bash: {\"command\": \"cargo jackioh patches check >/dev/null 2>&1; echo \\\"patches check exit $?\\\"; echo \\\"- build: log written + versions set to v0.8.5; patches check, r1369000 tests, idempotent rerun green. \u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok; git status --porcelain; python3 - <<'EOF'\\nimport re\\ns=open('.bot-notes.md').read()\\ns=s.replace(\\\"- Pass 1 (build): verified range 8c1bc8a..1eb0c38 = \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: a patches promotion or log is stuck\"} --> I added the 31 technical log entries that the stuck log pull request #7613 (`patches log: 8c1bc8a..1eb0c38`, R1369000) was meant to put on main. They go into `crates/cards/patches/technical.json`, each after the en\u2026"
       },
       "issue": 7639,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T03:29:08Z",
         "from_run": "49704717522",
         "gates": [
           {
@@ -51867,7 +51872,11 @@
         "source": "build",
         "until": "2026-12-16T03:58:10Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-16T03:28:10Z",
+      "run_id": "pending:6de9d72f-1797391723",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16958872384,
@@ -51885,6 +51894,9 @@
         "provider": "claude-7",
         "run": "49704717522"
       },
+      "started_at": "2026-12-16T03:29:08Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -51898,9 +51910,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T03:22:25Z",
+    "at": "2026-12-16T03:29:08Z",
     "url": "",
-    "what": "review #7649 on muse-3"
+    "what": "review #7650 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-16T03:24:58Z",
