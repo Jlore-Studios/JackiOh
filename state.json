@@ -59380,6 +59380,13 @@
     "7842": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49857859987",
+        "model": "sonnet",
+        "provider": "claude-6",
+        "since": "2026-12-16T17:25:56Z",
+        "until": "2026-12-16T17:55:56Z"
+      },
       "difficulty_by": {
         "at": "2026-12-16T17:25:43Z",
         "difficulty": "medium",
