@@ -8,7 +8,7 @@ use jackioh_engine::effects;
 use jackioh_engine::effects::{better_in_every_way, craft_item_script};
 use jackioh_engine::reduce::legal_actions;
 use jackioh_engine::subsystems::craft::{
-    compile_crafted_def, craft_id, craft_item_offers, item_row, validate_recipe,
+    compile_crafted_def, craft_id, craft_item_offers, item_row, validate_answer, validate_recipe,
 };
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -332,6 +332,16 @@ mod r7768004_craft_an_item {
             "the kind is part of an Item's id"
         );
         assert_eq!(item_row(CraftItemKind::Power).kind, CraftItemKind::Power);
+        // M #17's editor answers no Item: only the Discover makes one.
+        assert_eq!(validate_recipe(&recipe, 2, None), Ok(()));
+        assert!(
+            validate_answer(&recipe, 2, None, None).is_err(),
+            "the editor crafts no Item"
+        );
+        assert_eq!(
+            validate_answer(&plain, 2, None, None),
+            validate_recipe(&plain, 2, None)
+        );
     }
 
     #[test]

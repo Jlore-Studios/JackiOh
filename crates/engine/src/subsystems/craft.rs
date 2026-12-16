@@ -424,6 +424,10 @@ pub fn validate_answer(
             None => "this prompt crafts no Potion".to_string(),
         });
     }
+    // R7768004: only #95's Discover makes an Item; the editor never does.
+    if recipe.item.is_some() {
+        reasons.push("this prompt crafts no Item".to_string());
+    }
     if let Some(offer) = offer {
         reasons.extend(outside_offer(recipe, offer));
     }
