@@ -387,9 +387,7 @@ pub enum Enchantment {
     SwapsBook {
         from: String,
     },
-    /// R7780004 (VG #99 Glory): "Disenchant: the others cost (`amount`) less": when this card is Disenchanted, each
-    /// other card in its player's hand carrying one of `group` costs `amount` less (`disenchant::apply_disenchant`).
-    /// Gives no Disenchant of its own.
+    /// R7780004 (VG #99): "Disenchant: the others cost (`amount`) less", the others carrying `group`.
     DisenchantDiscount {
         group: String,
         amount: i32,

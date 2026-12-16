@@ -1,7 +1,5 @@
 //! SPEC §8.16 VG #4.3 Mid Mobile Loser (R5865100, R7780001, R1440, R987, R2652001).
-//! One luck-based coin, as C+ #19.3's: its own Lucky and its controller's Luck flip extra times, and the coin is
-//! shown before what it decided (R2652001). "Spend ICE on the game" and "spend Glory" are VG #98 ICE and VG #99
-//! Glory, added to its controller's hand; the Radiant face adds them Radiant (R7780001).
+//! A luck-based coin, shown first (R2652001): heads #98 ICE, tails #99 Glory, on its face (R7780001).
 
 use jackioh_engine::prelude::*;
 
@@ -13,7 +11,6 @@ const GLORY: &str = "vainglorious-099";
 fn face(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            // R1440, R987: the card's own Lucky wherever its Cry runs, plus its controller's Luck.
             let lucky = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me)) + luck_of(&*ctx.state, ctx.controller);
             let coin = flip_coin(ctx, lucky);
             let gained = if coin.heads() { ICE } else { GLORY };
@@ -49,7 +46,6 @@ mod tests {
         }))
     }
 
-    /// A game whose next coin lands `heads`.
     fn landing(heads: bool, radiant_face: bool) -> Scenario {
         let seed = seed_where("mid-mobile-loser", |seed| {
             let s = seated(radiant_face, seed);

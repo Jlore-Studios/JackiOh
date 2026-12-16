@@ -1,6 +1,5 @@
 //! SPEC §8.16 VG #4.4 Support Mobile Loser (R5865100, R5865208, R80).
-//! Activate Attack (A9): used in place of one of its attacks, it shuffles a new Meditative #30.1 Love Bomb (Radiant:
-//! a Radiant one) into its controller's library at a random place (R80's cap).
+//! Activate Attack (R5865208): a new Love Bomb of its face shuffled in.
 
 use jackioh_engine::prelude::*;
 

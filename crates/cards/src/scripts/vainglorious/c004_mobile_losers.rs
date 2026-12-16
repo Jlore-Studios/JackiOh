@@ -1,13 +1,10 @@
 //! SPEC §8.16 VG #4 Mobile Losers (R5865100, R7780000, R1, R411, R64, R688).
-//! The five go left to right into the caster's open unit zones as the Cry begins, a full, Locked or reserved zone
-//! passed over (R7780000); what finds no zone is not summoned. The summon names Mid Mobile Loser, so its Cry
-//! fires right after its own summon (R1, as C+ #19's R411).
+//! The five into the open unit zones left to right (R7780000); Mid Mobile Loser's Cry fires (R1).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-004";
 
-/// The five in summon order.
 const FIVE: [&str; 5] = [
     "vainglorious-004-1", // Top Mobile Loser
     "vainglorious-004-2", // Jungle Mobile Loser
@@ -18,7 +15,7 @@ const FIVE: [&str; 5] = [
 
 const MID: &str = "vainglorious-004-3";
 
-/// R1, R411: the Mid Mobile Loser summoned into `lane`, if it is there, has its Cry triggered.
+/// R1: its Cry, if it was summoned into `lane`.
 fn mid_cry(lane: i32) -> Effect {
     for_each_card(ForEachCardArgs {
         cards: Arc::new(move |ctx: &mut EffectContext<'_>| {

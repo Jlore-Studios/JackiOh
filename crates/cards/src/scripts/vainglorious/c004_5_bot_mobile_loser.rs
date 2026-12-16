@@ -1,6 +1,4 @@
 //! SPEC §8.16 VG #4.5 Bot Mobile Loser (R5865100, R961, R962).
-//! Its controller's end of turn raises their Meditative Jade Counter (`add_jade`), whose 5 and 10 summon and ascend
-//! the Jade Beauty once a game (R962).
 
 use jackioh_engine::prelude::*;
 
@@ -11,7 +9,6 @@ pub fn script() -> CardScripts {
         end_of_turn: Some(hook(|ctx| vec![add_jade(json_as(json!({ "amount": param(ctx, "jade") })))])),
         ..Script::default()
     };
-    // The Radiant face's `jade` is larger: catalog data only.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }

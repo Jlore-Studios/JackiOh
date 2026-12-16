@@ -486,7 +486,7 @@ pub fn forced_attack(args: ForcedAttackArgs) -> Effect {
     })
 }
 
-/// `forced_attack_best`'s arguments; `among` is `combat::random_attack_targets`' (default every enemy).
+/// `forced_attack_best`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -496,9 +496,7 @@ pub struct ForcedAttackBestArgs {
     pub among: Option<AttackAmong>,
 }
 
-/// R7780002 (VG #4.2): one forced attack (R53) on the target it may attack that the Pareto scorer ranks best
-/// (`autopilot::best_forced_attack`); inside a dry run, which never nests (SURFACE §3), the first it may attack.
-/// Nothing if it left the field or may attack none.
+/// R7780002 (VG #4.2): a forced attack (R53) on `autopilot::best_forced_attack`'s pick; in a dry run, the first.
 pub fn forced_attack_best(args: ForcedAttackBestArgs) -> Effect {
     Effect::new("forcedAttackBest", move |ctx| {
         let Some(attacker) = instance_of(ctx, &args.attacker) else {

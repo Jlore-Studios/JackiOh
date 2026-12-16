@@ -1,7 +1,5 @@
 //! SPEC §8.16 VG #217 KY's Archive (R5865100, R7768003, R3538002).
-//! A Discover of 3 cards changed often (`query::frequently_changed`, R7768003), then of up to 3 of that card's past
-//! versions whose plays differ (`query::past_versions_of`, R3538002), the one chosen added as that version, made
-//! Radiant on the Radiant face.
+//! Discover a card changed often, then one of its past versions, added on its face (R7768003).
 
 use jackioh_engine::prelude::*;
 
@@ -9,10 +7,8 @@ use crate::query::{frequently_changed, past_versions_of};
 
 pub const ID: &str = "vainglorious-217";
 
-/// The resume steps the two Discovers come back to (§10.6).
 const CARD: &str = "card";
 const VERSION: &str = "version";
-/// "Discover one of 3".
 const OFFERS: i32 = 3;
 
 fn face(radiant: bool) -> Script {

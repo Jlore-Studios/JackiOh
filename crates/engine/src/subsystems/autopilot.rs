@@ -187,8 +187,7 @@ fn trial(base: &GameState, player: PlayerId, body: &ActionBody) -> Option<Outcom
     })
 }
 
-/// R1183003: what `run` does to a copy of `base` on the dry run's seed, settled; `None` if `run` refused or
-/// the game was lost.
+/// R1183003: `run` on a copy of `base`, settled; `None` if refused or lost.
 fn trial_with(
     base: &GameState,
     player: PlayerId,
@@ -248,10 +247,7 @@ fn best_of(base: &GameState, player: PlayerId, candidates: &[ActionBody]) -> Opt
     best
 }
 
-/// R7780002 (VG #4.2 Jungle Mobile Loser): of `targets`, the one whose forced attack (R53) by `attacker`, tried on
-/// its controller's concealed copy, ranks best in R1183003's order (a win, lethal, a clear, a heal, then the
-/// balance gained); ties keep the earlier, and a try that loses the game ranks below every other. `None` with
-/// no targets.
+/// R7780002 (VG #4.2): the target whose forced attack, tried as `trial` tries, ranks best; ties keep the earlier.
 pub fn best_forced_attack(
     state: &GameState,
     attacker: &CardInstance,

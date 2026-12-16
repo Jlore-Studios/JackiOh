@@ -1,8 +1,5 @@
 //! SPEC §8.16 VG #4.2 Jungle Mobile Loser (R5865100, R7780002, R53, R1183003).
-//! Can't attack is printed, so its controller never declares an attack with it. At the end of its controller's turn
-//! it makes one forced attack (R53, which Can't attack does not stop) on "the Pareto Optimal enemy": the enemy Unit
-//! or hero it may attack whose attack, tried on its controller's concealed copy, the autopilot's scorer ranks best
-//! (`forced_attack_best`, R7780002). With none it may attack, nothing happens.
+//! End of turn: a forced attack (R53) on `forced_attack_best`'s pick (R7780002).
 
 use jackioh_engine::prelude::*;
 
@@ -18,7 +15,6 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The Radiant face adds Pierce and doubles the stats: catalog data only.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -28,7 +24,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    /// No text; a 2/1 it kills, a 1/9 it does not.
     const SMALL: &str = "stand-in (1) 2/1";
     const WALL: &str = "stand-in (1) 1/9";
 
@@ -55,7 +50,6 @@ mod tests {
     #[test]
     fn r7780002_at_the_end_of_turn_it_attacks_the_enemy_whose_attack_ranks_best() {
         for radiant_face in [false, true] {
-            // Poisonous kills either Unit, so a clear-less trade ranks by balance: the 1/9 Wall is worth more.
             let mut s = seated(radiant_face, json!([{ "def": SMALL, "lane": 1 }, { "def": WALL, "lane": 2 }]));
             let wall = unit_or_blank(&s, P2, 2);
             s.end_turn();

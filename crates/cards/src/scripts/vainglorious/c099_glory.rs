@@ -1,7 +1,5 @@
 //! SPEC §8.16 VG #99 Glory (R5865100, R7780004, R7760020, R380, R382).
-//! {items} random non-token Items of the pool's sets (R380, R382), each its own draw, made Radiant on the Radiant
-//! face. Each is given Disenchant (R7760020) and a `DisenchantDiscount` enchantment naming this cast, so
-//! Disenchanting one takes {discount} off the others still in hand (R7780004).
+//! Random Items with Disenchant and a `disenchantDiscount` naming this cast (R7780004).
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;

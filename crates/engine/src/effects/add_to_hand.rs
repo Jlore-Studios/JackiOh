@@ -55,7 +55,7 @@ struct HandRiders {
     no_overload: Option<bool>,
     /// R3570001: enters evolved (R3536002) if it prints an Evolve hook.
     enters_evolved: Option<bool>,
-    /// R7780004: enchantments it enters with (B5 E39).
+    /// R7780004.
     enchantments: Option<Vec<Enchantment>>,
 }
 
@@ -438,7 +438,7 @@ pub struct AddRandomFromCatalogArgs {
     /// R3570001 (Stinkyscape+ #142): each card enters evolved (R3536002) if it prints an Evolve hook.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enters_evolved: Option<bool>,
-    /// R7780004 (VG #99): enchantments for each card added (B5 E39).
+    /// R7780004 (VG #99): each card's enchantments.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enchantments: Option<Vec<Enchantment>>,
 }

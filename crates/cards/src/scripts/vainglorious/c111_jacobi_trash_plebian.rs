@@ -1,8 +1,5 @@
-//! SPEC §8.16 VG #111 Jacobi Trash Plebian (R5865100, R7780003, R70, R1180005, R453).
-//! "Immune to Teleport Beans" is VG #14's: a Teleport Beans whose Unit is a Jacobi does nothing to it (R7780003).
-//! Cry: one Cast (R70) of a new VG #14 at each other Unit on the board as the Cry begins, its controller's left to
-//! right, then the opponent's, each aimed (R1180005) and casting nothing at a Unit gone by its turn. Radiant: a
-//! Radiant one at each of its controller's Units.
+//! SPEC §8.16 VG #111 Jacobi Trash Plebian (R5865100, R7780003, R70, R1180005).
+//! Cry: a Cast of #14 aimed at each other Unit, its side first (R7780003); Radiant ones at its allies.
 
 use jackioh_engine::prelude::*;
 
@@ -10,7 +7,6 @@ pub const ID: &str = "vainglorious-111";
 
 const TELEPORT_BEANS: &str = "vainglorious-014";
 
-/// Each other Unit `side` (its controller's, or the opponent's) as the Cry runs, left to right.
 fn others(ctx: &mut EffectContext<'_>, mine: bool) -> Vec<String> {
     let me = ctx.self_.as_ref().map(|card| card.id.clone());
     let side = if mine { ctx.controller } else { opponent_of(ctx.controller) };

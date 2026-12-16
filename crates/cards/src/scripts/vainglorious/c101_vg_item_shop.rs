@@ -1,7 +1,5 @@
-//! SPEC §8.16 VG #101 VG Item Shop (R5865100, R7780005, R7769010, R7769011, R7769012, R1000, R1001, R386).
-//! The engine's night market in gold (`item_shop_script`), its opening gold the declared {gold}: a shelf of
-//! different random non-token Items of the pool's sets and VG #87.1 Reforger at its fixed price (R7780005). The
-//! Radiant face barters (R1001), a hand card sold at the shop's price (R7769012).
+//! SPEC §8.16 VG #101 VG Item Shop (R5865100, R7780005, R7769010, R7769012, R1001).
+//! The night market in gold (`item_shop_script`): Items and a Reforger (R7780005); Radiant barters (R1001).
 
 use jackioh_engine::prelude::*;
 
@@ -29,7 +27,6 @@ fn shop() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The Radiant face's barter reads the face that cast it (R1001) and its gold is the declared `gold`.
     CardScripts {
         base: shop(),
         radiant: shop(),

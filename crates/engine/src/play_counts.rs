@@ -123,7 +123,6 @@ pub fn record_play(state: &mut GameState, player: PlayerId, card: &CardInstance)
     {
         return;
     }
-    // R7780006: a card that reads the play before it keeps the last one before its own replaces it.
     let keeps_before = crate::scripts::flags_of(state, card).reads_play_before == Some(true);
     if let Some(log) = state.players[player].game_log.as_mut() {
         if keeps_before {
@@ -194,8 +193,7 @@ pub fn mana_discounted_this_game(state: &GameState, player: PlayerId) -> i32 {
         .unwrap_or(0)
 }
 
-/// R7780006 (VG #98 ICE): `player`'s last face-up play before `def_id`'s own: the play before the last when the
-/// last is `def_id` (kept by its `reads_play_before`), else the last; `None` with none.
+/// R7780006 (VG #98): `player`'s last face-up play before `def_id`'s own.
 pub fn face_up_play_before(state: &GameState, player: PlayerId, def_id: &str) -> Option<FaceUpRecord> {
     let log = state.players[player].game_log.as_ref()?;
     match &log.last_face_up_play {

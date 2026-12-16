@@ -1,15 +1,11 @@
-//! SPEC §8.16 VG #98 ICE (R5865100, R7780006, R7760000, R7769020, R7769021, R7769022, R7769023).
-//! Once Per Game (R7760000). "The set of the last card you played" is the set of its controller's last face-up
-//! play before this one (`face_up_play_before`, kept by `reads_play_before`), Core with none (R7780006). The pack
-//! is engine E's `open_card_pack`; the Radiant face bumps its pity by {pity}. "You keep them if you win the game"
-//! waits on the owner's call (docs/vainglorious-set.md VG4 item 2): the build opens the pack in game alone.
+//! SPEC §8.16 VG #98 ICE (R5865100, R7780006, R7760000, R7769020).
+//! Once Per Game; engine E's pack of the set of the play before it, Core with none (R7780006). The win grant waits (VG4).
 
 use jackioh_engine::effects::{OpenCardPackArgs, open_card_pack};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-098";
 
-/// R7780006: the set of `player`'s last face-up play before this one, Core with none.
 fn pack_set(state: &GameState, player: PlayerId) -> SetName {
     face_up_play_before(state, player, ID)
         .and_then(|record| find_def(Some(state), &record.def_id).map(|def| def.set))
@@ -43,7 +39,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    /// State of the Game: a Classic Unit to play before ICE.
     const CLASSIC_UNIT: &str = "classic-041";
 
     fn seated(radiant_face: bool, hand: Value) -> Scenario {
@@ -58,7 +53,6 @@ mod tests {
         }))
     }
 
-    /// The cards the opening landed: summoned, cast or added, by id.
     fn opened(s: &Scenario, since: usize) -> Vec<String> {
         s.events()[since..]
             .iter()
