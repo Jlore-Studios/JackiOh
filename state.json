@@ -55193,6 +55193,13 @@
     "7717": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T09:01:59Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No hard line holds: it is admin UI text plus a server 404 message with verbatim display, not engine rules, AI, cross-crate design, a migration, or a big change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
