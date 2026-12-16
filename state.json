@@ -53788,6 +53788,7 @@
       "queued_at": "2026-12-16T06:22:11Z",
       "run_id": "49734393214",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1050,
       "started_at": "2026-12-16T06:23:10Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -80621,9 +80622,33 @@
         "title": "Patch: canceling an expired room answers it is gone, like every other door",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse-1",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "cbef294b51a19cbe935f6605fe01c5d1b0da2825",
+        "issue": 7685,
+        "merged_at": "2026-12-16T07:02:48Z",
+        "n": 1050,
+        "pr": 7690,
+        "queued_at": "2026-12-16T07:02:48Z",
+        "sha": "be56570dcbfd889545171a86e9add119c8be67a9",
+        "status": "queued",
+        "title": "Patch: the fuzz slice judge fails a seed it cannot compare instead of calling it main's",
+        "tries": 0
       }
     ],
-    "count": 1049
+    "count": 1050
   },
   "statistics": {
     "at": "2026-12-16T06:59:13Z"
