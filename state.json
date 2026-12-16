@@ -57519,13 +57519,6 @@
     "7795": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49810422245",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-2",
-        "since": "2026-12-16T14:00:46Z",
-        "until": "2026-12-16T14:30:46Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T14:00:28Z",
         "difficulty": "medium",
@@ -57534,6 +57527,18 @@
         "why": "Falls under none of the hard lines: two web-client socket modules plus tests, no engine, AI, cross-crate, migration, or 40-file scope."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7762
+        ],
+        "building": [],
+        "ends": "2026-12-16T16:06:23Z",
+        "paths": [
+          "apps/web/src/duos/socket.ts",
+          "apps/web/src/duos/socket.test.ts"
+        ],
+        "since": "2026-12-16T14:06:23Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T13:47:18Z",
