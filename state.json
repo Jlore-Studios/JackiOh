@@ -53285,10 +53285,13 @@
           7600
         ],
         "ends": "2026-12-16T07:43:46Z",
+        "lifted": true,
+        "lifted_at": "2026-12-16T07:44:05Z",
         "paths": [
           "apps/web/src/i18n/zh-CN.json"
         ],
-        "since": "2026-12-16T05:43:46Z"
+        "since": "2026-12-16T05:43:46Z",
+        "why": "it waited 120 minutes behind #7600, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
