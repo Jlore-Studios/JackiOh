@@ -46,8 +46,7 @@
 //! `LIST_READERS`, the ids whose script reads the card lists or simple cards (`reads_card_lists`,
 //! R2173000, R5558000), which the golden binary keeps its logs free of (R1846003); `EXTRA_TURN_CARDS`
 //! (`owes_extra_turn`, #3116), for the AI's hand prices (R846); `TEXT_REWRITERS`
-//! (`rewrites_text`, #4609), which the cross test plays at Immutable cards; and `LUCK_ROLLERS`
-//! (`rolls_with_luck`, R7768001), the luck-based pool's script half.
+//! (`rewrites_text`, #4609), which the cross test plays at Immutable cards; and `LUCK_ROLLERS` (R7768001).
 //!
 //! A build script may read files although `clippy.toml` bans it: data reaches a pure crate at
 //! compile time (SURFACE §3).
