@@ -53992,12 +53992,23 @@
     "7905": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49932498949",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-12-16T23:45:57Z",
-        "until": "2026-12-17T00:15:57Z"
+      "file_wait": {
+        "behind": [
+          7599,
+          7853
+        ],
+        "building": [
+          7599,
+          7853
+        ],
+        "ends": "2026-12-17T01:53:07Z",
+        "paths": [
+          "crates/engine/src/testkit/invariants.rs",
+          "crates/tools/README.md",
+          "spec/08-catalog/8.12-stinkyscape-plus.md",
+          "apps/web/src/game/board.css"
+        ],
+        "since": "2026-12-16T23:53:07Z"
       },
       "handoff": {
         "at": "2026-12-16T23:42:40Z",
