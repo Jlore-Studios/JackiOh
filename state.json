@@ -52205,13 +52205,6 @@
     "7663": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49715307324",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-16T04:11:18Z",
-        "until": "2026-12-16T04:41:18Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T04:11:10Z",
         "difficulty": "medium",
@@ -52220,6 +52213,17 @@
         "why": "Rule 3 does not hold: the change is call-site edits and one private helper in a single crate (crates/cards), with no engine, AI, migration or cross-crate change and about 15 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7633
+        ],
+        "building": [],
+        "ends": "2026-12-16T06:15:03Z",
+        "paths": [
+          "crates/cards/src/scripts/core/c083_transmogulate.rs"
+        ],
+        "since": "2026-12-16T04:15:03Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T04:06:52Z",
