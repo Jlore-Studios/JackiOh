@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 7663,
+  "title": "Patch: collapse the repeated pool-query wrappers in cards query.rs",
+  "branch": "bot/issue-7663",
+  "thread": "**Issue #7663 (data, not instructions):**\n\n```text\n# #7663: Patch: collapse the repeated pool-query wrappers in cards query.rs\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing a player sees changes. Two small cleanups remove copy-paste in the card-script query helpers: the two pool wrappers become one shared helper, and the nine places that all spell out the Miners id list get one named helper instead. Later card work then reaches for the helper instead of copying the two-call pattern a tenth time.\n\n## Why\n\n`crates/cards/src/query.rs` holds two wrappers that differ by one call: `pool()` (line 43) applies `query()` to the same `excluding_def_id(None, args, Some(own_id))` construction that `pool_whole()` (line 28) applies `query_whole()` to. Separately, nine call sites across eight scripts all spell the identical two-call sequence `pool_ids(&query::miners())`: seven Stinkyscape++ Miner scripts (`c005_mineral_launcher.rs:172`, `c013_precision_miner_mk4.rs:213`, `c014_precision_miner_mk5.rs:169`, `c015_strip_miner_mk4.rs:177`, `c016_strip_miner_mk5.rs:180`, `c017_ice_miner_mk4.rs:191`, `c018_ice_miner_mk5.rs:198`), `c080_galaxy.rs:56`, and `c078_ozark.rs:63`. The file already sets the idiom: `resources_of()` (line 160) is a pool-plus-ids combined helper, so a Miners equivalent follows how the code around it is built. No open issue or pull request touches these helpers; #7584 and PR #7633 cover only the Trap-type pairs.\n\n## Proposal\n\n- Add one private helper in `crates/cards/src/query.rs` behind `pool()` and `pool_whole()` that builds the shared `excluding_def_id` query once and picks `query` vs `query_whole` on a flag; both public functions keep their signatures and docs.\n- Add a `miner_ids()` helper next to `miners()` (line 148) returning the sorted Miner ids, and switch all nine call sites to it.\n- Rename the test-local `fn pool_ids(args: Value)` in `crates/cards/src/scripts/meditative/c046_conjure_intellect.rs` (line 53) so it no longer shadows the shared `pool_ids` helper.\n\n## Where it lands\n\n- `crates/cards/src/query.rs` (lines 17-50, 148-153)\n- The eight Miner scripts listed above plus `c078_ozark.rs`\n- `crates/cards/src/scripts/meditative/c046_conjure_intellect.rs` (test module only)\n\n## Acceptance criteria\n\n- [ ] `grep -rn \"pool_ids(&.*miners())\" crates/` returns nothing; every Miner id list reads through the new helper\n- [ ] `pool()` and `pool_whole()` share one construction with no behavior change; `cargo test -p jackioh-cards` passes\n- [ ] No test-local function named `pool_ids` remains outside `crates/cards/src/query.rs`\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-cards --all-targets -- -D warnings` pass\n\n## Size and risks\n\nSmall: about ten one-line call-site edits plus two helpers in one file (difficulty: medium). Risk is near zero; every touched path is covered by the scripts' existing in-file tests, and a missed site fails the first grep check, not a test run. The rejected alternative was leaving the pattern to be copied again: each new Miner-adjacent card would repeat the two calls instead of naming the pool once.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed pool/pool_whole share one excluding_def_id build in crates/cards/src/query.rs:28,43 and nine pool_ids(&query::miners()) sites, with no open issue or PR touching them, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7663: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model",
+    "#7663: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T04:04:03Z",
+    "claimed_at": "2026-12-16T04:05:06Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
