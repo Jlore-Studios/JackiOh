@@ -1,8 +1,5 @@
 // @vitest-environment node
-// src/api.ts promises the dev tools send apps/web/src/net/api.ts's requests exactly (SPEC §14.10, R1300000).
-// forwardedCalls.test.ts holds the paths to the Worker's list; this holds each `/api/dev/*` call's method,
-// path and body to the web client's, so a body edited on one side fails here, naming the call, and not as the
-// host answering 400 to the dashboard. Both files are read as text: the web's imports browser and WASM modules.
+// Holds each dashboard /api/dev call's method, path and body to the web client's (SPEC §14.10, R1300000); both read as text.
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -12,15 +9,12 @@ import { describe, expect, it } from "vitest";
 const ADMIN_SOURCE = readFileSync(fileURLToPath(new URL("./api.ts", import.meta.url)), "utf8");
 const WEB_SOURCE = readFileSync(fileURLToPath(new URL("../../web/src/net/api.ts", import.meta.url)), "utf8");
 
-/** One `/api/dev/*` call: its method, its path (query cut, a `${...}` hole as `x`) and its body text. */
 interface DevCall {
   method: string;
   path: string;
-  /** The body expression with whitespace collapsed; `""` when the call sends none (a `{}` body is `{}`). */
   body: string;
 }
 
-/** The web calls the dashboard does not make, each with why: any other web call with no twin fails. */
 const WEB_ONLY: readonly { call: string; why: string }[] = [
   { call: "POST /api/dev/stats-refresh", why: "R5274000: the `/stats` page's Fetch live, not a dashboard tool" },
 ];
@@ -28,10 +22,6 @@ const WEB_ONLY: readonly { call: string; why: string }[] = [
 const OPENERS = "([{";
 const CLOSERS = ")]}";
 
-/**
- * The expression starting at `from`, up to the first `,` or closing bracket outside any bracket or string,
- * and the index it stopped at.
- */
 function readExpr(source: string, from: number): { text: string; end: number } {
   let depth = 0;
   let quote = "";
@@ -55,7 +45,6 @@ function readExpr(source: string, from: number): { text: string; end: number } {
   return { text: source.slice(from, i), end: i };
 }
 
-/** Whitespace collapsed and a trailing comma dropped, so a reformatted body still compares equal. */
 function tidy(text: string): string {
   return text
     .split(/\s+/)
@@ -74,12 +63,10 @@ function skipSpace(source: string, from: number): number {
   return i;
 }
 
-/** The path as `forwardedCalls.test.ts` normalises it: the query cut, each `${...}` hole the segment `x`. */
 function normalisePath(raw: string): string {
   return raw.split("?")[0]?.replace(/\$\{[^}]*\}/g, "x") ?? "";
 }
 
-/** Every `/api/dev/` literal in `source`, with the text after its closing quote. */
 function* literals(source: string): Generator<{ path: string; after: number }> {
   const literal = /(["`])(\/api\/dev\/(?:(?!\1)[^\n])*)\1/g;
   for (const match of source.matchAll(literal)) {
@@ -87,7 +74,6 @@ function* literals(source: string): Generator<{ path: string; after: number }> {
   }
 }
 
-/** The dashboard's form: `call<T>(path, "METHOD", BODY)`; no method is a GET, and no third argument no body. */
 function scanAdminCalls(source: string): DevCall[] {
   const calls: DevCall[] = [];
   for (const { path, after } of literals(source)) {
@@ -107,10 +93,6 @@ function scanAdminCalls(source: string): DevCall[] {
   return calls;
 }
 
-/**
- * The web client's form: `apiRequest<T>(path, { method: "METHOD", token, body: BODY })`. `token` is the
- * session, not a body; no `method` key is a GET.
- */
 function scanWebCalls(source: string): DevCall[] {
   const calls: DevCall[] = [];
   for (const { path, after } of literals(source)) {
@@ -131,7 +113,6 @@ function scanWebCalls(source: string): DevCall[] {
   return calls;
 }
 
-/** The comma-separated entries of the object whose `{` is just before `from`. */
 function readObjectBody(source: string, from: number): string[] {
   const entries: string[] = [];
   let i = from;
@@ -147,7 +128,6 @@ function describeCall(call: DevCall): string {
   return `${call.method} ${call.path} with ${call.body === "" ? "no body" : `body ${call.body}`}`;
 }
 
-/** Every dashboard call the web client does not make the same way, as the sentence naming it. */
 function adminDrift(admin: readonly DevCall[], web: readonly DevCall[]): string[] {
   return admin.flatMap((call) => {
     const samePath = web.filter((other) => other.path === call.path);
@@ -164,7 +144,6 @@ function adminDrift(admin: readonly DevCall[], web: readonly DevCall[]): string[
   });
 }
 
-/** Every web call neither the dashboard mirrors nor `WEB_ONLY` lists, as the sentence naming it. */
 function webUnmirrored(
   web: readonly DevCall[],
   admin: readonly DevCall[],
@@ -180,7 +159,6 @@ function webUnmirrored(
   });
 }
 
-/** Every `WEB_ONLY` entry the web client no longer has, or the dashboard now mirrors. */
 function staleWebOnly(
   web: readonly DevCall[],
   admin: readonly DevCall[],
