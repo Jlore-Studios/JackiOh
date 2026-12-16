@@ -52939,6 +52939,8 @@
       }
     },
     "7671": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T04:08:15Z",
@@ -52952,8 +52954,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: failed reads say Try again, not Retry\"} -->\n- Done. The three failed-read \"Retry\" buttons now say \"Try again\" through the shared button, and a rate-limited win-rates read holds the retry through its stated wait.\n- **What changed**\n- - [dungeon FightScreen](apps/web/src/dungeon/fight/FightScreen.tsx): report error block uses `TryAgainButton` (no wait, no className), keeping `dungeon-fight-report-retry` and `onRetryReport`.\n- - [assault FightScreen](apps/web/src/assault/fight/FightScreen.tsx): same swap, keeping `assault-fight-report-retry`.\n- - [useCardWinRates](apps/web/src/game/deckbuilder/useCardWinRates.ts): captures `retryAfterMsOf(cause)` on failure into a new optional `retryAfterMs`, cleared in `retry` and when leaving the win-rate sort.\n- - [CardBrowser](apps/web/src/game/deckbuilder/CardBrowser.tsx): win-rates notice retry is now `TryAgainButton` with `className=\"link-button\"`, the stated wait, and `db-winrate-retry`; cost-order fallback wording unchanged.\n- - Four new tests (one per screen/hook): dungeon `B25 the failed report retry reads \"Try again\"`, assault `R4582000 the failed report retry reads \"Try again\"`, browse `B34 the failed win-rates retry reads \"Try again\" and holds a stated wait`, hook `R5449000 a rate-limited read states its wait until \u2026\n- - Chat's failed-send \"Retry\" beside \"Discard\" untouched, as the issue requires. No spec change.\n- **How I tested it**\n- - `pnpm --dir apps/web test` on the four touched files: dungeon (40) + assault (29) + browse (94) + hook (7), all pass.\n- - `pnpm --dir apps/web test src/routes/almanac.test.tsx src/game/deckbuilder/savedBrowse.test.tsx`: 43 pass (they render the same notice).\n- - `pnpm --dir apps/web typecheck`: clean. `eslint` on the 8 touched files: clean. `cargo fmt --check`: clean. `cargo jackioh spec check`: ok (3533 rulings).\n- **Decisions the issue didn't settle**\n- - Hook exposes `retryAfterMs?: number` (absent as `undefined`), matching the `TryAgainButton` prop and the `PracticeSetup`/`QueuePanel` precedent; rejected `null` because the button takes `undefined`.\n- - Left the older tests' \"Retry\" titles alone (they use retry as a verb and assert nothing about the label); only added the new wording tests.\n- - The hook test's three mounts needed `clearReadCache()` between parts: the read cache clears per test, not per mount, so later parts otherwise saw the first part's cached success.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7658 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7658/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7658,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T04:41:03Z",
         "from_run": "49715753909",
         "gates": [
           {
@@ -53077,7 +53082,14 @@
         "source": "build",
         "until": "2026-12-16T05:09:23Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-16T04:39:23Z",
+      "run_id": "pending:effa2c87-1797396036",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-16T04:41:03Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -53091,9 +53103,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T04:40:23Z",
+    "at": "2026-12-16T04:41:03Z",
     "url": "",
-    "what": "review #7670 on muse-2"
+    "what": "review #7671 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-16T04:24:50Z",
