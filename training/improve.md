@@ -35,8 +35,8 @@ that favors one seat gives each AI one game of it (R850000, R850001).
   the committed AI's source tree (#4702 removed the gate). The arena still refuses a seed base
   that names it.
 
-A change gets one kind of screen, the deal screen or the fork screen, chosen before it runs and
-recorded with it: a change still gets one screen under R850001's rule against second reads. The
+A change gets one kind of screen, the deal screen or the fork screen (or, for a change only the skill
+miss reads, the skill screen, below), chosen before it runs and recorded with it: a change still gets one screen under R850001's rule against second reads. The
 deal screen plays each deal twice, the candidate against the control, and reads whole games. The
 fork screen (`--forks`) measures the change at the moves it changes: the trunk plays each dev-set
 deal once with the control on both seats, and wherever the candidate would have made a different
@@ -101,6 +101,42 @@ A screen can also measure on one format's cards: `cargo jackioh arena … --form
 
 `cargo jackioh trace` prints one game turn by turn when you need to see why the AI lost it; trace
 the dev set's games, never the gate's.
+
+### The skill screen
+
+Every screen above plays at full skill, where the skill miss (R2214000) never runs: `plays_best`
+returns before it draws. So a change that only the miss reads plays the same games on the deal screen
+as the control does and measures nothing there. Such a change gets the skill screen instead, as its
+one screen (R7673000):
+
+- **Which changes.** A change confined to `crates/ai/src/skill.rs` or to the constants it reads that a
+  full-skill decision never does: `AI_SKILL_MISS_TEMPERATURE`, `GREEDY_EVAL` and `GREEDY_MULLIGAN` (the
+  last two are also the gates' frozen yardstick, SPEC §9.9, so moving one takes its own ruling first). A change that also
+  touches anything full skill plays is two changes: split it and screen each part by its kind. The
+  AI's helpers the miss shares with the search (`candidate_set`, `evaluate` and the rest) keep their
+  usual screens, and `greedy_action` (`baselines.rs`) is out of reach: no arena seat plays it, only
+  the gates' greedy matchup.
+- **The command.** Build the control as in step 1, then:
+
+  ```sh
+  cargo jackioh arena --a self --b bin:~/control-jackioh --set improve-dev --a-skill 0.5 --b-skill 0.5
+  ```
+
+  Both seats play at 0.5, `BOT_STRENGTHS`' middle row, the same for every change so that no change
+  picks the skill it reads best at; a half-skill candidate against a full-skill control, about 200
+  Elo apart (`SKILL_ELO_TABLE`), would lose most deals whatever it changed. The `bin:` seat plays its own build's miss through the
+  agent's `miss` op, so a control built before R7673000 has none and is refused: rebuild it.
+- **The keep rule** is the deal screen's: keep the change only when `edgeLow` is above 0, read
+  `inconclusive: true` below `SCREEN_MIN_DECIDED` (20) decided deals, decide the size and any
+  `--extend` in advance, and never read it twice. `--forks` stays at full skill and cannot run it.
+  Each duel line's `misses` counts both seats' missed decisions: a skill screen whose games read 0
+  measured nothing.
+- **Its size.** #7673's screen of `AI_SKILL_MISS_TEMPERATURE` at 3 played its 400 games in 43 minutes
+  on a 4-core Intel Xeon (about 2.7 core-hours), with 17,172 missed decisions; it prints nothing until
+  its tally, so run it in the background with `--out` outside the tree.
+- **The record** goes in the knob's config comment and the pull request, for example `skill screen
+  at 0.5 on improve-dev, 400 games, 202-198, edge +0.010 (-0.071 to +0.091), 68 decided (35–33),
+  192 diverged vs control eafea15c8: reverted` (`AI_SKILL_MISS_TEMPERATURE`'s).
 
 ### How much a result says
 

@@ -1689,6 +1689,12 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mana_cap_bonus: Option<i32>,
+    /// R7770008 (VG #127 Silvernail): the rows of this side a tripwire is stretched across, an opponent's;
+    /// a card this player plays into a zone of one Locks that zone after it lands
+    /// (`effects::lanes::trip_on_play`). Absent until stretched (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub tripwires: Option<Vec<crate::wire::Row>>,
     /// R5237002 (FvH #16.2): mana unspent at this player's last turn end (last Float, R1563000), set at
     /// cleanup (`query::float_last_turn`); only with a Felinors vs Humans card in the game
     /// (`recursion_log::fvh_kept`) (D14).
@@ -2541,6 +2547,7 @@ pub fn create_player_state() -> PlayerState {
         mana_crystals: None,
         stolen_mana_crystals: None,
         mana_cap_bonus: None,
+        tripwires: None,
         last_float: None,
         hero_damaged_on_turn: None,
         hero_health_lent: None,

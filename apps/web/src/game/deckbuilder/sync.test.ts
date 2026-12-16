@@ -1039,6 +1039,60 @@ describe("refusals", () => {
     expect(server.decks.get(id)?.name).toBe("Aggro 3");
     expect(store.getSnapshot().status).toEqual({ state: "saved", message: null });
   });
+
+  it("R192 an edit made while its pass is in flight does not fire mid-wait", async () => {
+    const server = fakeServer();
+    const clock = manualClock();
+    const store = open({ api: server.api, clock });
+    const id = store.createDeck({ name: "Aggro" }) ?? "";
+    const wait = RETRY_MS * 4;
+    const message = "Slow down.";
+    server.state.refusals.set(
+      id,
+      new ApiRequestError(429, { code: "rate_limited", message, details: { retryAfterMs: wait } }),
+    );
+    const release = server.holdRequests();
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+    expect(server.calls, "the pass starts held").toHaveLength(1);
+
+    store.updateDeck(id, { name: "Aggro 2" });
+    release();
+    await settle({ macrotasks: 5, ticks: 0, act: false });
+    const retryAt = 1_000 + DECK_AUTOSAVE_DEBOUNCE_MS + wait;
+    expect(store.getSnapshot().status).toEqual({ state: "error", message, retryAt });
+
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+    expect(server.calls, "the in-flight edit's debounce was dropped when the retry armed").toHaveLength(1);
+    expect(store.getSnapshot().status).toEqual({ state: "error", message, retryAt });
+
+    server.state.refusals.delete(id);
+    await clock.advance(wait - DECK_AUTOSAVE_DEBOUNCE_MS);
+    expect(server.calls, "the wait fires one pass carrying the in-flight edit").toHaveLength(2);
+    expect(server.decks.get(id)?.name).toBe("Aggro 2");
+    expect(store.getSnapshot().status).toEqual({ state: "saved", message: null });
+  });
+
+  it("R7732000 an edit during an offline wait rides the armed retry", async () => {
+    const server = fakeServer();
+    const clock = manualClock();
+    const store = open({ api: server.api, clock });
+    server.state.offline = true;
+    const id = store.createDeck({ name: "Aggro" }) ?? "";
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+    expect(server.calls).toHaveLength(1);
+    expect(store.getSnapshot().status).toEqual({ state: "offline", message: OFFLINE_MESSAGE });
+
+    store.updateDeck(id, { name: "Aggro 2" });
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+    expect(server.calls, "edits during an offline wait ride the armed retry instead of firing at once").toHaveLength(1);
+    expect(store.getSnapshot().status).toEqual({ state: "offline", message: OFFLINE_MESSAGE });
+
+    server.state.offline = false;
+    await clock.advance(RETRY_MS - DECK_AUTOSAVE_DEBOUNCE_MS);
+    expect(server.calls, "the retry fires one pass carrying the edit").toHaveLength(2);
+    expect(server.decks.get(id)?.name).toBe("Aggro 2");
+    expect(store.getSnapshot().status).toEqual({ state: "saved", message: null });
+  });
 });
 
 describe("one request a pass (R3212001)", () => {

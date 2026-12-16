@@ -114,6 +114,11 @@ mod tests {
         s.activate(ID, json!({ "ability": "renew" }));
         s.expect_health(P1, HERO_HEALTH - HURT + HERO_HEALTH * 50 / 100);
         s.expect_stats(&unit, json!({ "health": 20 }));
+        assert_eq!(renews(&s), 0, "once a turn");
+        s.end_turn().end_turn();
+        assert_eq!(renews(&s), 0, "its extra turn cooldown sits out the next turn");
+        s.end_turn().end_turn();
+        assert_eq!(renews(&s), 1, "and is back the turn after");
     }
 
     /// The Radiant end of turn heals half of max health, still passing over a Unit hurt this turn.

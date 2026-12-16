@@ -853,6 +853,8 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
         // R4207000 (superseding R461): it died; step 5's `enteredGraveyard` is not its own.
         let elsewhere = card.exiled || landed == MoveResult::Replaced;
         pass.owed.push(card.snapshot.clone());
+        // R7770007: its linked partner is destroyed, dying at the next pass.
+        crate::effects::lanes::destroy_linked_partner(sink.state, &card.snapshot);
         // R1852000: fused by the pass's last step.
         if card.piece {
             pass.pieces

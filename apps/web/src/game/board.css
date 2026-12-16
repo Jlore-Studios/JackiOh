@@ -1333,6 +1333,17 @@ button.modifier-badge[data-open="true"] {
   border-color: var(--radiant);
 }
 
+/* R7770008: a tripwire across this zone's row, drawn as a taut silver line; a play here Locks it. */
+.tripwire {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 0;
+  border-top: 2px dashed var(--locked);
+  pointer-events: none;
+}
+
 .reserved-icon {
   border-color: var(--radiant);
   border-radius: var(--radius-round);

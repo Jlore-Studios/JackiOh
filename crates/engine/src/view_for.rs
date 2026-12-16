@@ -1654,6 +1654,8 @@ fn side_view(
         secrets: crate::secrets::secret_views(state, player, viewer),
         // R1847000: public, absent until the first travel.
         starscape: crate::subsystems::starscape::starscape_view(state, player),
+        // R7770008: public.
+        tripwires: side.tripwires.clone(),
     }
 }
 

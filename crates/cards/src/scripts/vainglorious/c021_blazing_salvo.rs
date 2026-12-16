@@ -112,7 +112,11 @@ mod tests {
             salvo(&mut s, &unit);
             let now = kinds(&s, &unit);
             assert!(now.contains(&KeywordKind::Windfury) && now.contains(&KeywordKind::FirstStrike));
+            assert!(now.contains(&KeywordKind::Frenzy));
             s.end_turn();
+            let later = kinds(&s, &unit);
+            let granted = [KeywordKind::Frenzy, KeywordKind::FirstStrike, KeywordKind::Windfury];
+            assert!(granted.iter().all(|kind| !later.contains(kind)), "until end of turn");
             s.end_turn();
         }
         s.expect_in_zone(ID, "field");

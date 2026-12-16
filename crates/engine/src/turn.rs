@@ -685,6 +685,8 @@ fn end_turn_now(sink: &mut EngineSink) {
 
     // R68: hand and graveyard holders too (§5.1's return spells).
     let _ = crate::triggers::queue_hooks_in_trigger_order(sink, HookName::EndOfTurn, Some(player));
+    // R7770001: then the other side's "End of EITHER player's turn".
+    let _ = crate::triggers::queue_each_turn_hooks(sink, player);
     crate::triggers::settle(sink, crate::triggers::SettleOptions::default());
     if sink.state.result.is_some() {
         return;
