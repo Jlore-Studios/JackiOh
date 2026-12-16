@@ -54939,7 +54939,7 @@
       }
     },
     "7713": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-16T09:03:26Z",
@@ -54973,10 +54973,9 @@
         "reason": "planned on opus",
         "trail": "/tools/tests/acceptance.rs | head -10\", \"description\"\u2026\n- Bash: {\"command\": \"cd crates/ai && find . -name '*.rs' -not -path './target/*' | xargs wc -c | tail -1; git -C . log -1 --format='%h %ad %s' -- ../tools/comment-density.json\", \"description\": \"Size crates/a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7713 && ls target 2>/dev/null | head; ls ~/.cargo 2>/dev/null | head -3\", \"description\": \"Check for an existing cargo build\"}\n- Bash: {\"command\": \"cargo run --release -q -p jackioh-tools -- comments report --paths 'crates/ai/**' > /tmp/plan7713-density.txt 2>&1; tail -5 /tmp/plan7713-density.txt\", \"description\": \"Build tools and re\u2026\n- Bash: {\"command\": \"git show --stat --format='%h %s' 1e0a2ca6b | head -20; git show --stat --format='%h %s' 3a4f8344a | head -20\", \"description\": \"See files a prior knob-screen PR touched\"}\n- Bash: {\"command\": \"git show 1e0a2ca6b -- crates/ai/src/config.rs | head -40; ls spec/pending | head\", \"description\": \"See how #7452 recorded its screen\"}\n- Bash: {\"command\": \"grep -n \\\"^#\\\\|amend\\\\|Amend\\\\|edit.*ruling\\\\|changes a ruling\\\\|supersed\\\" spec/README.md | head -40\", \"description\": \"Find spec README guidance on amending rulings\"}\n- Bash: {\"command\": \"sed -n '48,95p' spec/README.md\", \"description\": \"Read note format and adding-a-ruling sections\"}\n- Bash: {\"command\": \"cat spec/pending/7642.md | head -5; git log --format='%h %s' -3 -- spec/rulings/R4802000.md spec/rulings/R7066000.md\", \"description\": \"Check pending fragment form and ruling edits histor\u2026\n- Bash: {\"command\": \"grep -l \\\"AI_FINALIST_RESERVE_DIVISOR\\\\|AI_LOST_EXTRA_WORLDS\\\" spec/rulings/*.md | head; grep -rn \\\"AI_LOST_EXTRA_WORLDS\\\" spec/rulings/R7066000.md | head -3; git log --format='%h %s' -5\u2026\n- Bash: {\"command\": \"grep -n \\\"forks\\\" crates/tools/src/arena.rs | grep -i \\\"bail\\\\|self\\\\|refus\\\\|bin\\\" | head -10; grep -n \\\"fn entrant_at\\\\|Entrant::Bin\\\\|AgentSpec::Bin\\\\|strip_prefix(\\\\\\\"bin:\\\\\\\")\\\\|'~'\u2026\n- Bash: {\"command\": \"cat /tmp/plan7713-density.txt 2>/dev/null | tail -5\", \"description\": \"Check density report progress\"}\n- Bash: {\"command\": \"cat .github/ci/rust-test.toml | head -40; grep -n \\\"crates/ai\\\" scripts/ci-scope.sh | head\", \"description\": \"Check which test groups an AI change turns on\"}\n- Bash: {\"command\": \"sleep 60; cat /tmp/plan7713-density.txt | tail -5\", \"description\": \"Wait briefly and check density report\", \"timeout\": 120000}\n- tool error: <tool_use_error>Blocked: sleep 60 followed by: cat /tmp/plan7713-density.txt tail -5. To wait for a condition, use Monitor with an until-loop (e.g. `until <check>; do sleep 2; done`). To wait for a c\u2026\n- said: I'll write the draft now while the build runs.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7713/.bot-plan.md\", \"content\": \"## Goal\\n\\nTwo corrections to the issue. First, drop the fallback to \\\"a 400-game deal screen if the fork screen reads\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-7713/a82fab5d-eb16-47f7-b352-40136b10c73d/tasks/bayix23j5.output 2>/dev/null | tail -3; ls target/release 2>/dev/null | head -3\", \"\u2026\n- Bash: {\"command\": \"cat .cargo/config.toml 2>/dev/null | head -20; echo \\\"CTD=$CARGO_TARGET_DIR\\\"; ps aux | grep -c \\\"[r]ustc\\\"\", \"description\": \"Check cargo target dir and running rustc jobs\"}\n- Grep: {\"pattern\": \"stay_turn_share\", \"path\": \"crates/ai/src\", \"output_mode\": \"content\", \"-B\": 4, \"head_limit\": 12}\n- said: The draft is written. I'm waiting for the tools build so I can measure `crates/ai`'s comment-density headroom, which decides how much room the comment record has.\n- Bash: {\"command\": \"until [ -s /tmp/plan7713-density.txt ] || ! pgrep -f \\\"comments report\\\" >/dev/null; do sleep 5; done; cat /tmp/plan7713-density.txt | tail -5\", \"description\": \"Wait for the density repo\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7713/.bot-plan.md\", \"old_string\": \"- **Comment density gate.** The harness's `cargo jackioh comments check` fails when `crates/a\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7713/.bot-plan.md\", \"old_string\": \"- `cargo jackioh comments check` (the density gate above) and `cargo fmt --check`.\\n\", \"new_s\u2026\n- Bash: {\"command\": \"grep -n \\\"a_label:\\\" crates/tools/src/fork_screen.rs | head -3; grep -n \\\"fn label\\\" -A 10 crates/tools/src/arena.rs | head -20\", \"description\": \"Confirm how the save header's agent labe\u2026\n- Bash: {\"command\": \"sed -n '1060,1080p' crates/tools/src/fork_screen.rs; grep -n \\\"label: \\\\|label =\\\" crates/tools/src/arena.rs | sed -n '1,12p'\", \"description\": \"Trace the entrant label used in the save h\u2026\n- Bash: {\"command\": \"grep -n \\\"fn for_game\\\" -A 25 crates/tools/src/fork_screen.rs | head -40\", \"description\": \"Check whether the fork probe supports a bin candidate\"}\n- Bash: {\"command\": \"grep -n \\\"pub(crate) fn choose_for\\\" -A 30 crates/tools/src/arena.rs | head -45\", \"description\": \"Check how a bin agent receives the search budget\"}\n- Bash: {\"command\": \"grep -n \\\"BUDGET\\\" crates/tools/src/agent.rs | head -10; grep -n \\\"self_budget\\\" crates/tools/src/arena.rs | head -5\", \"description\": \"Compare bin agent budget to self candidate budget\"}\n- said: Correction to my draft: a `bin:` entrant's save-header label is `bin-gen<generation>` (`arena.rs:337`), so distinct binary paths do not give distinct labels. I'm fixing that reason in the plan.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7713/.bot-plan.md\", \"old_string\": \"Two reasons. First, the harness commits whatever the tree holds when a run is cut, so the bra\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7713/.bot-plan.md\", \"old_string\": \"Don't put them under a gitignored path (`target/`, `*.log`, `*.tmp.*`), or the harness cannot\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"rule 2 (The AI: its decisions or its search, crates/ai/src/): the item screens and may move AI_CRIT_LETHAL_RESEEDS, the lethal solver's reseed count in crates/ai/src/config.rs\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-16T08:47:49Z",
       "owner_why": "handed off from `muse-1`: its owner `muse-1` has no strong seat, which it needs",
@@ -54989,9 +54988,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-16T08:35:12Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49756908709",
+      "run_id": "pending:aa1628cf-1797419504",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T08:47:49Z",
+      "started_at": "2026-12-16T11:12:16Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -56498,9 +56497,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T11:11:30Z",
+    "at": "2026-12-16T11:12:16Z",
     "url": "",
-    "what": "plan #7737 on claude-3"
+    "what": "build #7713 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-16T10:53:56Z",
