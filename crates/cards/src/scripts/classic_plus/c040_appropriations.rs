@@ -738,13 +738,16 @@ mod tests {
             });
         }
 
+        /// R7372001: X stops at 10, so the faces part at the Radiant 17X, which reaches 100 at X = 6.
         #[test]
-        fn r767000_r3135002_the_kept_v0_5_11o_script_rolls_7x_so_every_card_turns_at_x_15_where_6x_leaves_some() {
+        fn r767000_r3135002_the_kept_v0_5_11o_script_rolls_17x_radiant_so_every_card_turns_at_x_6_where_16x_leaves_some() {
             crate::under_kept(APPROPRIATIONS, super::super::script_v0_5_11o(), || {
-                assert_eq!(culture(false, 15, 0), (5, 0));
+                assert_eq!(culture(true, 6, 0), (5, 0));
+                assert!((0..200).any(|n| culture(true, 5, n).1 > 0));
+                assert!((0..200).any(|n| culture(false, X_CEILING, n).1 > 0));
             });
             crate::under_kept(APPROPRIATIONS, super::super::script_before_5700(), || {
-                assert!((0..80).any(|n| culture(false, 15, n).1 > 0));
+                assert!((0..200).any(|n| culture(true, 6, n).1 > 0));
             });
         }
 
