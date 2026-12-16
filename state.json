@@ -59312,7 +59312,7 @@
       "taken_asks": []
     },
     "7841": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-16T17:26:42Z",
@@ -59346,25 +59346,24 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7841/apps/web/src/stats/CardStatsBlock.tsx\", \"limit\": 290}\n- Grep: {\"pattern\": \"BadgeBubble|useBubble\", \"path\": \"/home/runner/work/_temp/work/item-7841/apps/web/src\", \"output_mode\": \"files_with_matches\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7841/apps/web/src/test/touchTitles.registry.ts\", \"offset\": 1, \"limit\": 190}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7841/apps/web/src/cards/inspect/ComplexityRating.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7841/apps/web/src/game/badgeBubble.tsx\"}\n- Grep: {\"pattern\": \"bubble|BadgeBubble|note\", \"path\": \"/home/runner/work/_temp/work/item-7841/apps/web/src/game/touchTitles.test.ts\", \"output_mode\": \"content\", \"-n\": true, \"head_limit\": 60}\n- Glob: {\"pattern\": \"apps/web/src/stats/*.test.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7841/apps/web/src/game/touchTitles.test.ts\", \"offset\": 76, \"limit\": 135}\n- Grep: {\"pattern\": \"AI competence|Decisiveness|import|^describe| it\\\\(\", \"path\": \"/home/runner/work/_temp/work/item-7841/apps/web/src/stats/CardStatsBlock.test.tsx\", \"output_mode\": \"content\", \"-n\": true}\n- Grep: {\"pattern\": \"CardStatsBlock|AiCompetenceMetric\", \"path\": \"/home/runner/work/_temp/work/item-7841/apps/web/src\", \"glob\": \"!**/*.test.*\", \"output_mode\": \"content\", \"-n\": true}\n- Grep: {\"pattern\": \"onClick|onPointerDown|pointerdown|mousedown|outside\", \"path\": \"/home/runner/work/_temp/work/item-7841/apps/web/src/cards/inspect\", \"output_mode\": \"content\", \"-n\": true, \"glob\": \"!*.test.\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7841/apps/web/src/game/useBubble.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7841/apps/web/src/cards/inspect/store.ts\", \"offset\": 70, \"limit\": 20}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7841/apps/web/src/stats/CardStatsBlock.test.tsx\", \"offset\": 20, \"limit\": 75}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7841/apps/web/src/stats/CardStatsBlock.test.tsx\", \"offset\": 118, \"limit\": 16}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7841/apps/web/src/stats/CardStatsBlock.test.tsx\", \"offset\": 422, \"limit\": 50}\n- Grep: {\"pattern\": \"inspect-stats-metric-label|data-tap-note\", \"path\": \"/home/runner/work/_temp/work/item-7841/apps/web/src\", \"glob\": \"*.css\", \"output_mode\": \"content\", \"-n\": true}\n- Grep: {\"pattern\": \"R7324001|R6988|6988\", \"path\": \"/home/runner/work/_temp/work/item-7841/spec\", \"output_mode\": \"files_with_matches\", \"head_limit\": 10}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7841/spec/rulings/R7324001.md\"}\n- Grep: {\"pattern\": \"hover|title|bubble|tap\", \"path\": \"/home/runner/work/_temp/work/item-7841/spec/09-architecture/9.11-card-statistics.md\", \"output_mode\": \"content\", \"-n\": true, \"-i\": true, \"head_limit\": 20}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7841/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Use `BadgeBubble` (`game/badgeBubble.tsx`) on both labels, not a bare `useBubble`.** The Decisiven\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Two web labels get the shared BadgeBubble plus a registry edit and tests; no engine, AI, migration or cross-crate change, a handful of files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-8",
-      "owner_since": "2026-12-16T17:08:02Z",
-      "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-3",
+      "owner_since": "2026-12-16T20:21:23Z",
+      "owner_why": "handed off from `claude-8`: `claude-8` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-16T17:26:47Z",
       "planned_by": "`claude-8` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-8",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-8",
+      "provider": "muse-3",
       "queued_at": "2026-12-16T17:00:13Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49855088227",
+      "run_id": "pending:7bbe48d7-1797452433",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T17:08:02Z",
+      "started_at": "2026-12-16T20:21:23Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -60319,9 +60318,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T20:20:14Z",
+    "at": "2026-12-16T20:21:23Z",
     "url": "",
-    "what": "build #7840 on claude-4"
+    "what": "build #7841 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-16T18:23:15Z",
