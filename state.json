@@ -53501,6 +53501,8 @@
       }
     },
     "7895": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-16T21:30:13Z",
@@ -53514,8 +53516,11 @@
         "trail": " - <<'EOF'\\np='crates/server/tests/actor/engine_real.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\" /// than the format ho\u2026\n- said: Rotation 4 fails differently: in a Meditative game the Night Market sold `stinkyscape-166`. I'm checking how market shelves draw their pool, to tell a lawful fallback from a leak.\n- Bash: {\"command\": \"grep -rln \\\"MarketBuy\\\\|market_offers\\\\|fn stock_market\\\\|night_market\\\" crates/engine/src --include=*.rs | head; grep -rn \\\"R1853001\\\\|Night Market\\\" spec/rulings/R1853001.md | head -5\"\u2026\n- Bash: {\"command\": \"sed -n 1,40p crates/engine/src/subsystems/night_market.rs; grep -n \\\"query\\\\|format\\\\|fn \\\\|SetName\\\" crates/engine/src/subsystems/night_market.rs | head -60\", \"description\": \"Read Night\u2026\n- Bash: {\"command\": \"grep -rn \\\"MarketBuy\\\" crates/engine/src --include=*.rs | grep -v \\\"wire/actions.rs\\\\|testkit\\\" | head; sed -n 1,30p spec/rulings/R1853001.md | cut -c1-1500\", \"description\": \"Find the Ma\u2026\n- Bash: {\"command\": \"grep -n \\\"MarketBought {\\\" -B4 -A8 crates/engine/src/wire/events.rs | head -20; grep -n \\\"format\\\\|R6369000\\\" crates/engine/tests/rules/marketplace.rs crates/engine/tests/rules/pool_form\u2026\n- Bash: {\"command\": \"cp /tmp/engine_real.rs.keep crates/server/tests/actor/engine_real.rs\\npython3 - <<'EOF'\\np='crates/server/tests/actor/engine_real.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\" /// The def ids genera\u2026\n- Bash: {\"command\": \"grep -n \\\"pub fused\\\\|pub ingredients\\\\|fused_from\\\\|pub parts\\\" crates/engine/src/wire/catalog_types.rs | head; grep -rn \\\"fn fused_def_id\\\\|fn fusion_id\\\\|\\\\\\\"t-{}:\\\\|format!(\\\\\\\"t-\\\" \u2026\n- Bash: {\"command\": \"sed -n 1445,1475p crates/engine/src/wire/catalog_types.rs; grep -n \\\"pub struct FusedIngredient\\\" -A12 crates/engine/src/wire/catalog_types.rs\", \"description\": \"Read the ingredients fiel\u2026\n- Bash: {\"command\": \"cp /tmp/engine_real.rs.keep crates/server/tests/actor/engine_real.rs\\npython3 - <<'EOF'\\np='crates/server/tests/actor/engine_real.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\" /// Every non-token ca\u2026\n- Bash: {\"command\": \"python3 -I -c \\\"\\nimport json\\nd=json.load(open('crates/cards/catalog.json'))\\ncards=d if isinstance(d,list) else d.get('cards',d)\\nif isinstance(cards,dict): cards=list(cards.values())\\\u2026\n- Bash: {\"command\": \"grep -n \\\"pub fn def_of\\\\|pub fn find_def\\\" -A12 crates/engine/src/catalog.rs | head -40\", \"description\": \"Check def_of / find_def behaviour\"}\n- Bash: {\"command\": \"cp /tmp/engine_real.rs.keep crates/server/tests/actor/engine_real.rs\\npython3 - <<'EOF'\\np='crates/server/tests/actor/engine_real.rs'\\ns=open(p).read()\\nold_start=s.index(\\\" /// The def \u2026\n- said: Rotation 5 fails on Meditative+ #1, which offered `stinkyscape-148` as a choice. Checking what that card does.\n- Bash: {\"command\": \"python3 -I -c \\\"\\nimport json\\nd=json.load(open('crates/cards/catalog.json'))\\ncards=d if isinstance(d,list) else d.get('cards',d)\\nif isinstance(cards,dict): cards=list(cards.values())\\\u2026\n- Bash: {\"command\": \"ls crates/cards/src/scripts/meditative_plus/ | grep \\\"^c001\\\"; f=$(ls crates/cards/src/scripts/meditative_plus/c001_*.rs | head -1); sed -n 1,60p $f | grep -v \\\"^$\\\" | head -50\", \"descri\u2026\n- Bash: {\"command\": \"sed -n 1,50p crates/cards/src/scripts/meditative_plus/c001_bobs_plan.rs | grep -v \\\"^$\\\"\", \"description\": \"Read Bob's Plan script\"}\n- Bash: {\"command\": \"cp /tmp/engine_real.rs.keep crates/server/tests/actor/engine_real.rs\\npython3 - <<'EOF'\\np='crates/server/tests/actor/engine_real.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\" /// than the format ho\u2026\n- Bash: {\"command\": \"cp /tmp/engine_real.rs.keep crates/server/tests/actor/engine_real.rs && grep -c \\\"SHIFT\\\\|EVENTS\\\" crates/server/tests/actor/engine_real.rs; echo \\\"- Run 3: sweep 0..15 all pass (seen 41\u2026\n- Bash: {\"command\": \"cargo fmt -p jackioh-server 2>&1 | tail -3; git diff --stat; (timeout 3000 cargo test -p jackioh-server --features jackioh-engine/pool-probe --test server --config profile.test.package.j\u2026\n- said: The probe run passes. To show the original test fails, I'll swap in the base file briefly (a temporary copy, not a stash).\n- Bash: {\"command\": \"cp crates/server/tests/actor/engine_real.rs /tmp/engine_real.rs.final && git show HEAD:crates/server/tests/actor/engine_real.rs > crates/server/tests/actor/engine_real.rs && (timeout 300\u2026\n- said: I reproduced the planner's panic on the base file, and the fixed file is back in place. Next: clippy, fmt, spec check and comments check.\n- Bash: {\"command\": \"echo \\\"- Run 3: probe run passes with fix; base fails with the planner's panic. Running clippy/spec/comments checks.\\\" >> .bot-notes.md\\ncargo fmt --check && echo FMT_OK; cargo clippy -p\u2026\n- said: The comments check fails: `crates/server` is at 126,506 ppm against a ceiling of 126,495. My doc comments put it about 93 bytes over. Trimming them.\n- Bash: {\"command\": \"git diff -U0 | grep \\\"^+\\\" | grep \\\"//\\\"\", \"description\": \"List added comment lines\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/tests/actor/engine_real.rs'\\ns=open(p).read()\\nreps=[\\n(\\\"\\\"\\\" /// Every non-token card the game made (`created`), in any zone, by def id. A fused or \u2026\n- said: Comments and spec checks pass. Rereading the final diff, then re-running the tests and clippy.\n- Bash: {\"command\": \"git diff\", \"description\": \"Show the final diff\"}\n- Bash: {\"command\": \"cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | grep -E \\\"^(warning|error)|Finished\\\" | head; timeout 3000 cargo test -p jackioh-server --test server r6370000 2>&1 | t\u2026\n- said: All green. Updating the notes' State, then the report.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index(\\\"\\\\n## State\\\")\\nj=s.index(\\\"\\\\n## Log\\\")\\nstate=\\\"\\\"\\\"\\n## State\\n- DONE (run 3, opus): `crates/server/tests/actor/eng\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: super run's report-only jobs failed\"} --> ## What changed The server pool probe's reproducible failure was in `r6370000_a_format_game_deals_and_generates_in_its_format_and_folds_to_its_hash`, in `crates/server/tests/actor/engine_real.rs`. The test asserted\u2026"
       },
       "issue": 7868,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T22:51:47Z",
         "from_run": "49909645857",
         "gates": [
           {
@@ -53639,7 +53644,11 @@
         "source": "build",
         "until": "2026-12-16T23:08:28Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-16T22:38:28Z",
+      "run_id": "pending:c56f7a15-1797460821",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17053658928,
@@ -53657,6 +53666,9 @@
         "provider": "claude-1",
         "run": "49909645857"
       },
+      "started_at": "2026-12-16T22:51:47Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -53670,9 +53682,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T22:33:05Z",
+    "at": "2026-12-16T22:51:47Z",
     "url": "",
-    "what": "plan #7893 on claude-3"
+    "what": "review #7895 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-16T22:38:58Z",
