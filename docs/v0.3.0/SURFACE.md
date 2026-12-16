@@ -827,6 +827,11 @@ pub fn lethal_hint(state: &GameState, seat: PlayerId, should_stop: Option<&dyn F
 pub fn unstoppable_lethal(state: &GameState, seat: PlayerId, should_stop: Option<&dyn Fn() -> bool>) -> bool;   // R2660000: a lethal on the opponent's board that nothing the seat does this turn stops
 pub fn random_action(state: &GameState, seat: PlayerId, rng: &mut Rng) -> Option<ActionBody>;   // §10.7's policy, via subsystems::choose_action
 pub fn greedy_action(state: &GameState, seat: PlayerId, rng: &mut Rng) -> Option<ActionBody>;
+pub fn greedy_action_counted(state: &GameState, seat: PlayerId, rng: &mut Rng, tally: &dyn NodeCounter) -> Option<ActionBody>;
+pub fn skill_miss_action_counted(state: &GameState, seat: PlayerId, rng: &mut Rng, tally: &dyn NodeCounter) -> Option<ActionBody>;
+pub fn one_ply_scores_counted(det: &GameState, seat: PlayerId, candidates: &[ActionBody], tally: &dyn NodeCounter) -> Vec<f64>;
+    // R7672000: greedy_action, skill_miss_action and one_ply_scores (the same picks and draws), counting each
+    // panic their one-ply probes caught on `tally` (`create_tally_counter()`); play_match and the arena read it
 pub fn play_match(config: &MatchConfig, hooks: &mut MatchHooks) -> MatchRecord;
 pub const SHADOW_BAN: &[(&str, &str)];              // shadow_ban.rs: (defId, reason), the 11 TS entries, sorted by id
 pub const SHADOW_WATCH: &[(&str, &str)];            // empty, as TS

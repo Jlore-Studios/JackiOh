@@ -226,3 +226,215 @@ fn r7024000_a_match_keeps_a_row_for_each_panicking_decision_naming_its_action_se
     }
     assert_eq!(record.decision_rows_cut, 0);
 }
+
+#[test]
+fn r7672000_a_panicking_one_ply_probe_is_skipped_scored_as_standing_and_counted_on_the_callers_counter() {
+    let state = coin_in_hand("sim-panics-one-ply");
+    let coin = coin_play(&state);
+    let calm: Vec<ActionBody> = legal_actions(&state, AI)
+        .into_iter()
+        .filter(|action| *action != coin && !matches!(action, ActionBody::EndTurn))
+        .collect();
+    assert!(!calm.is_empty(), "Tempo Timmy's play is a calm candidate");
+    let mut candidates = vec![ActionBody::EndTurn, coin];
+    candidates.extend(calm.iter().cloned());
+
+    let root = create_node_counter(AI_BUDGET.nodes, None);
+    let tally = create_sub_counter(&root, 0);
+    let counted = one_ply_scores_counted(&state, AI, &candidates, &tally);
+    assert_eq!(
+        counted,
+        one_ply_scores(&state, AI, &candidates),
+        "the counting changes no score"
+    );
+    assert_eq!(
+        counted[1], counted[0],
+        "the panicking Coin scores as standing still"
+    );
+    assert_eq!(root.sim_panics(), 1);
+    assert_eq!(root.sim_errors(), 1);
+    assert_eq!(root.first_sim_panic().as_deref(), Some(COIN_PANIC));
+
+    let quiet = create_tally_counter();
+    one_ply_scores_counted(&state, AI, &calm, &quiet);
+    assert_eq!(quiet.sim_panics(), 0);
+    assert_eq!(quiet.sim_errors(), 0);
+}
+
+#[test]
+fn r7672000_the_greedy_baseline_skips_a_panicking_probe_picks_as_before_and_counts_it() {
+    let seed = "sim-panics-greedy";
+    let state = coin_in_hand(seed);
+    let mut plain = create_rng(seed, 0);
+    let mut counted = create_rng(seed, 0);
+    let tally = create_tally_counter();
+    let answered = greedy_action_counted(&state, AI, &mut counted, &tally);
+    assert_eq!(answered, greedy_action(&state, AI, &mut plain));
+    assert_ne!(
+        answered,
+        Some(coin_play(&state)),
+        "greedy skips the panicking Coin"
+    );
+    assert_eq!(counted.cursor(), plain.cursor());
+    assert!(tally.sim_panics() >= 1);
+    assert!(tally.sim_errors() >= tally.sim_panics());
+    assert_eq!(tally.first_sim_panic().as_deref(), Some(COIN_PANIC));
+}
+
+/// R7672000: p1 plays at random against p2's `controller`, p2 holding The Coin (R244), whose play panics.
+fn panicking_coin_match(seed: &str, controller: SeatController) -> MatchRecord {
+    install_panicking_coin();
+    play_match(
+        &MatchConfig {
+            seed: seed.into(),
+            decks: random_decks(seed),
+            handicaps: None,
+            controllers: PerPlayer {
+                p1: SeatController::Random,
+                p2: controller,
+            },
+            max_actions: Some(MATCH_ACTIONS),
+            setup: MatchSetup::default(),
+        },
+        &mut MatchHooks::default(),
+    )
+}
+
+/// R7672000: the record counts p2's probe panics, names p2 with the Coin's message, and keeps a row for each
+/// panicking step: p2's, no reason or stats, its action the one logged at its number when one was.
+fn assert_probe_panics_reach_the_record(record: &MatchRecord) {
+    assert!(
+        record.sim_panics >= 1,
+        "no probe panic in {:?}",
+        record.decision_rows
+    );
+    assert_eq!(
+        record.first_sim_panic,
+        Some(SimPanic {
+            seat: HUMAN,
+            message: COIN_PANIC.to_string(),
+        })
+    );
+    assert_eq!(record.decisions, 0);
+    assert_eq!(record.nodes, 0);
+    let panicked: Vec<&MatchDecisionRow> = record
+        .decision_rows
+        .iter()
+        .filter(|row| row.sim_panics > 0)
+        .collect();
+    assert_eq!(
+        panicked.iter().map(|row| row.sim_panics).sum::<usize>(),
+        record.sim_panics,
+        "the rows' panics sum to the record's"
+    );
+    for row in panicked {
+        assert_eq!(row.seat, HUMAN, "{row:?}");
+        assert_eq!(row.reason, None, "{row:?}");
+        assert_eq!(row.stats, None, "{row:?}");
+        if let Some(logged) = record.log.get(row.at) {
+            assert_eq!(row.action.as_ref(), Some(&logged.body), "{row:?}");
+        }
+    }
+    assert_eq!(record.decision_rows_cut, 0);
+}
+
+#[test]
+fn r7672000_a_greedy_seats_probe_panics_reach_the_match_record_and_a_row_naming_the_seat() {
+    let record = panicking_coin_match("sim-panics-greedy-match", SeatController::Greedy);
+    // Greedy skips the panicking Coin, so the real reducer never plays it.
+    assert!(record.thrown.is_empty(), "{:?}", record.thrown);
+    assert_probe_panics_reach_the_record(&record);
+}
+
+#[test]
+fn r7672000_a_skill_miss_seats_probe_panics_reach_the_match_record() {
+    // The miss scores the panicking Coin as standing still (R2214000), so its softmax may still play it and
+    // the real reducer then throws: no assertion on `thrown`.
+    let record = panicking_coin_match(
+        "sim-panics-miss-match",
+        SeatController::Ai {
+            budget: Some(MATCH_BUDGET),
+            skill: Some(AI_SKILL_MIN),
+        },
+    );
+    assert_probe_panics_reach_the_record(&record);
+}
+
+/// R7672000: the actions of each calm match whose states the counted siblings are held to: its opening
+/// turns, p2 still holding The Coin, each state asked four times, twice.
+const NO_PICK_ACTIONS: usize = 20;
+
+/// R7672000: the states a calm seeded match passes through, p2 holding The Coin (R244).
+fn calm_states(seed: &str, controller: SeatController) -> Vec<GameState> {
+    clear_overrides();
+    jackioh_cards::register_all();
+    let mut states = Vec::new();
+    play_match(
+        &MatchConfig {
+            seed: seed.into(),
+            decks: random_decks(seed),
+            handicaps: None,
+            controllers: PerPlayer {
+                p1: controller,
+                p2: controller,
+            },
+            max_actions: Some(NO_PICK_ACTIONS),
+            setup: MatchSetup::default(),
+        },
+        &mut MatchHooks {
+            after_action: Some(Box::new(|before, _after, _seat, _action| {
+                states.push(before.clone());
+            })),
+            ..MatchHooks::default()
+        },
+    );
+    states
+}
+
+/// R7672000: at each state, each counted sibling answers what its wrapper answers on the same stream;
+/// returns the panics their tallies counted.
+fn assert_counting_changes_no_pick(seed: &str, states: &[GameState]) -> usize {
+    let tally = create_tally_counter();
+    for (at, state) in states.iter().enumerate() {
+        let seat = seat_to_act(state).unwrap_or(state.active);
+        let stream = format!("{seed}:{at}");
+        let mut plain = create_rng(&stream, 0);
+        let mut counted = create_rng(&stream, 0);
+        assert_eq!(
+            greedy_action_counted(state, seat, &mut counted, &tally),
+            greedy_action(state, seat, &mut plain),
+            "greedy at {at}"
+        );
+        assert_eq!(counted.cursor(), plain.cursor(), "greedy's stream at {at}");
+        let mut plain = create_rng(&stream, 0);
+        let mut counted = create_rng(&stream, 0);
+        assert_eq!(
+            skill_miss_action_counted(state, seat, &mut counted, &tally),
+            skill_miss_action(state, seat, &mut plain),
+            "the miss at {at}"
+        );
+        assert_eq!(counted.cursor(), plain.cursor(), "the miss's stream at {at}");
+    }
+    tally.sim_panics()
+}
+
+#[test]
+fn r7672000_counting_changes_no_pick() {
+    let greedy_seed = "sim-panics-no-pick-greedy";
+    let miss_seed = "sim-panics-no-pick-miss";
+    let greedy = calm_states(greedy_seed, SeatController::Greedy);
+    let miss = calm_states(
+        miss_seed,
+        SeatController::Ai {
+            budget: Some(MATCH_BUDGET),
+            skill: Some(AI_SKILL_MIN),
+        },
+    );
+    assert!(greedy.len() > 1 && miss.len() > 1);
+    assert_eq!(assert_counting_changes_no_pick(greedy_seed, &greedy), 0);
+    assert_eq!(assert_counting_changes_no_pick(miss_seed, &miss), 0);
+
+    install_panicking_coin();
+    assert!(assert_counting_changes_no_pick(greedy_seed, &greedy) > 0);
+    assert!(assert_counting_changes_no_pick(miss_seed, &miss) > 0);
+}
