@@ -85812,24 +85812,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7842": {
-        "at": "2026-12-16T17:11:51Z",
-        "why": "Confirmed on main: the per-PR test fails only touched records lint (fuzz.rs:4561) while the full-corpus replay is daily-ignored by owner decision (fuzz.rs:7344), so a pull request breaking an untouched pin stays green until the daily run."
-      },
-      "7843": {
-        "at": "2026-12-16T17:11:58Z",
-        "why": "Confirmed on main: both 08 pairs differ by exactly the documented core-026 to core-016 and core-100 to core-075 swaps, spec 08 weighs 165 against the 120 budget (shard-specs.mjs:66) so it stays daily-only, and only check-fixtures guards the pairing per pull request."
-      },
-      "7845": {
-        "at": "2026-12-16T17:12:14Z",
-        "why": "Confirmed on main: the two provenance blocks name different run windows (shard-specs.mjs:61,78) while --write stamps both tables with one shared provenance (refresh-weights.mjs:328), so the drift proves a partial refresh and the equality test costs one refresh command."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-15T17:11:00Z",
-      "2026-12-15T17:11:00Z",
-      "2026-12-15T17:11:00Z",
       "2026-12-15T17:45:57Z",
       "2026-12-15T17:53:19Z",
       "2026-12-15T18:23:45Z",
@@ -85929,7 +85913,10 @@
       "2026-12-16T16:59:24Z",
       "2026-12-16T16:59:24Z",
       "2026-12-16T16:59:24Z",
-      "2026-12-16T16:59:24Z"
+      "2026-12-16T16:59:24Z",
+      "2026-12-16T17:12:18Z",
+      "2026-12-16T17:12:18Z",
+      "2026-12-16T17:12:18Z"
     ],
     "decided": [
       {
