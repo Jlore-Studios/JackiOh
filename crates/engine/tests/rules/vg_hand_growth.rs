@@ -115,7 +115,6 @@ fn buffs_of(s: &Scenario, def: &str) -> Vec<(i32, i32)> {
 mod r7767009_hand_growth {
     use super::*;
 
-    /// R7767009: at the start of its holder's turn the hand card grows, for good; never at the opponent's.
     #[test]
     fn r7767009_a_hand_card_grows_at_its_holders_turn_start() {
         let mut s = board(json!([SEED, STONE]));
@@ -132,7 +131,6 @@ mod r7767009_hand_growth {
         assert_eq!(buffs_of(&s, SEED), vec![(2 * GROWTH, 2 * GROWTH)]);
     }
 
-    /// R7767009: the growth is kept when the card is played.
     #[test]
     fn r7767009_the_growth_is_kept_on_the_field() {
         let mut s = board(json!([SEED]));
@@ -147,7 +145,6 @@ mod r7767009_hand_growth {
 mod r7767010_sooner {
     use super::*;
 
-    /// R7767010: N turns sooner: every growing hand card takes its growth N more times now.
     #[test]
     fn r7767010_growing_cards_take_their_growth_now() {
         let mut s = board(json!([SEED, SEED, STONE]));
@@ -164,7 +161,6 @@ mod r7767010_sooner {
         assert_eq!(buffs_of(&s, STONE), vec![(0, 0)]);
     }
 
-    /// R7767010 (VG #154 Petal): each of the adds burned from a full hand grows the seeds in hand once more.
     #[test]
     fn r7767010_each_burned_add_grows_the_hand_once() {
         let room = 1;
@@ -191,7 +187,6 @@ mod r7767010_sooner {
         assert_eq!(s.hand(P1).len(), usize::try_from(HAND_CAP).unwrap_or(0));
     }
 
-    /// R7767010: with room for every add, nothing grows sooner.
     #[test]
     fn r7767010_no_burn_no_growth() {
         let mut s = board(json!([SEED]));
