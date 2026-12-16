@@ -53804,9 +53804,11 @@
         "by": "`claude` (strong)",
         "sha": "357aa809e6d0f4a6055476b32747f46597d9ca51"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T22:00:35Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T22:51:20Z",
         "family": "claude",
@@ -53816,6 +53818,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"head -40 .bot-notes.md; grep -n \\\"email_key\\\\|fn send_email\\\\|day\\\" crates/server/src/daily/notify.rs | head -80\"}\n- said: Notes file isn't in the expected shape (no State section); fine.\n- Bash: {\"command\": \"sed -n 95,160p crates/server/src/daily/notify.rs; sed -n 274,350p crates/server/src/daily/notify.rs; sed -n 790,870p crates/server/src/daily/notify.rs; grep -n \\\"fn plan\\\\|fn game\\\" -A12\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/src/daily/notify.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" profile_id,\\n day,\\n &email,\\\"\\\"\\\",\\\"\\\"\\\" profile_id,\\n input.last_email_at,\\n &email,\\\"\\\"\\\u2026\n- Bash: {\"command\": \"sleep 540; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7884/695e09d3-04e4-4b62-ad1d-46474531cf39/tasks/bq9qlcs7o.output\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #7849 from the after-merge spot-check\"} --> The daily email's idempotency key no longer collides when a deadline reminder lands on the same UTC day as the first email. The two new unit tests and clippy pass. **What changed** (`crates/server\u2026"
       },
+      "interruptions": 0,
       "issue": 7884,
       "kind": "review",
       "live": "reviewing",
