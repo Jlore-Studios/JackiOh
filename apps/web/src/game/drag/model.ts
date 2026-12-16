@@ -18,10 +18,8 @@
 // the reason and sends nothing, as the Trade control does (R1838000, R3768000). It lights only for a
 // listed `trade`. A card with a Trade and no play is lifted for the Trade alone.
 //
-// R7760023: a hand card's Disenchant is dropped the same way, on the viewer's own Graveyard pile: while
-// `legal` lists its `disenchant`, or its view carries a `disenchantReason`, that pile is a drop spot, a
-// drop there sends the `disenchant` or reports the reason and sends nothing (R7760020), and it lights only
-// for a listed `disenchant`. A card with a Disenchant and no play is lifted for the Disenchant alone.
+// R7760023: a hand card's Disenchant drops on the viewer's own Graveyard, sending the listed `disenchant` or
+// reporting the reason (R7760020); it lights only for a listed one.
 //
 // Pure: no DOM, no React, no state of its own.
 
@@ -116,7 +114,7 @@ function tradeDropFor(view: PlayerView, legal: readonly ActionBody[], instanceId
   return reason === undefined ? undefined : { reason };
 }
 
-/** R7760023: what `legal` and the view say of this hand card's Disenchant, read and never decided (CLAUDE.md rule 7). */
+/** R7760023: this hand card's Disenchant as `legal` and the view say (rule 7). */
 function disenchantDropFor(view: PlayerView, legal: readonly ActionBody[], instanceId: string): DisenchantDrop | undefined {
   const action = legal.find((body): body is DisenchantBody => body.type === "disenchant" && body.instanceId === instanceId);
   if (action !== undefined) return { action };
@@ -380,11 +378,7 @@ export function withTradeGlow(highlight: Highlight, plan: DragPlan | null, inter
   return { ...highlight, glow: new Set([...(highlight.glow ?? []), TRADE_DROP_TESTID]) };
 }
 
-/**
- * R7760023: the board's highlight with the viewer's Graveyard lit while `plan` (the drag last lifted) is
- * still in flight (`interaction` is its lift) and `legal` lists its card's `disenchant`. A refused
- * Disenchant lights nothing.
- */
+/** R7760023: the highlight with the viewer's Graveyard lit while `plan` is lifted and its `disenchant` listed. */
 export function withDisenchantGlow(highlight: Highlight, plan: DragPlan | null, interaction: Interaction): Highlight {
   if (plan?.disenchant === undefined || !("action" in plan.disenchant) || interaction !== plan.lifted) return highlight;
   return { ...highlight, glow: new Set([...(highlight.glow ?? []), DISENCHANT_DROP_TESTID]) };

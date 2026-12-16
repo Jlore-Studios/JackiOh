@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #115 Scout Mine (R5865100, R7774010, R1125, R427, R385, R61).
+//! SPEC §8.16 VG #115 Scout Mine (R5865100, R7774010, R1125, R427, R385, R61, R227).
 //! `scoutsPlays` as VG #114 Scout Trap (R7774010). It answers §10.5 step 7's `cardResolved` (R427) of an
 //! opponent's backrow card (a Field Spell, Trap or Field Trap) the Pareto judge called optimal, still on
 //! the field: it is given Brittle 1 (R385); the Radiant face gives every backrow card of theirs Brittle 1.
