@@ -54400,6 +54400,13 @@
     },
     "7704": {
       "action": "plan",
+      "archived": {
+        "at": "2026-12-16T07:27:45Z",
+        "branch": "",
+        "head": "",
+        "pr": null,
+        "why": "the whole change is one file under `bot/` (`bot/tests/test_fuzz_slice.py`), which the bot may not edit (`.harness/config.json` `forbidden_paths`). A person lands it: add the two (optionally three) cases below, then run the suite. The script (`scripts/fuzz-slice.sh`) already behaves as the tests expect and needs no change."
+      },
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-16T07:27:34Z",
@@ -54408,28 +54415,19 @@
         "tier": "medium",
         "why": "none of rules 1-5 holds: it adds test cases in one Python file and changes no engine, AI, cross-crate or migration code. A person must land it, since the file is under bot/."
       },
-      "failures": 0,
-      "forced": false,
-      "in_lane": true,
       "interruptions": 0,
-      "kind": "build",
       "live": "planning",
-      "owner": "claude-7",
-      "owner_since": "2026-12-16T07:18:46Z",
-      "owner_why": "it plans it",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-12-16T07:27:36Z",
       "planned_by": "`claude-7` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-7",
       "planned_tier": "medium",
       "provider": "claude-7",
-      "queued_at": "2026-12-16T07:14:31Z",
-      "requested_by": "jgoetzmann-bot",
+      "question": "the whole change is one file under `bot/` (`bot/tests/test_fuzz_slice.py`), which the bot may not edit (`.harness/config.json` `forbidden_paths`). A person lands it: add the two (optionally three) cases below, then run the suite. The script (`scripts/fuzz-slice.sh`) already behaves as the tests expect and needs no change.",
       "run_id": "49742584659",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 7690,
       "started_at": "2026-12-16T07:18:46Z",
-      "stop_requested": false,
       "taken_asks": []
     },
     "7705": {
