@@ -125,14 +125,9 @@ pub(crate) fn pull_request_cards(root: &Path) -> Changed {
             ..Changed::default()
         };
     }
-    let changed = changed_cards(root);
-    if changed.warning.is_some() {
-        return Changed {
-            warning: changed.warning,
-            ..Changed::default()
-        };
-    }
-    changed
+    // An unreadable base keeps the pending patches' `ids` and their claims note beside the warning, as
+    // `changed_cards` builds them; `specs` and `fixtures` need the diff and stay empty (#7814).
+    changed_cards(root)
 }
 
 fn render(changed: &Changed, json: bool) -> anyhow::Result<String> {
@@ -806,17 +801,23 @@ mod tests {
     }
 
     #[test]
-    fn an_unreadable_base_names_no_card_even_with_pending_patches() {
+    fn an_unreadable_base_keeps_the_pending_patches_claims() {
         let (repo, _base) = base_repo();
         repo.write(&pending("a.json"), &fragment(r#""core-002""#, ""));
         repo.commit("pending patch");
 
         plant_merge_over_missing_base(&repo);
         let cards = pull_request_cards(repo.path());
-        assert!(cards.ids.is_empty());
-        assert!(cards.notes.is_empty());
+        assert_eq!(cards.ids, ["core-002"]);
+        assert_eq!(cards.notes, ["the pending patches claim 1"]);
+        assert!(cards.specs.is_empty());
+        assert!(cards.fixtures.is_empty());
         let warning = cards.warning.expect("a warning");
         assert!(warning.contains(ZEROS), "{warning}");
+        assert!(
+            warning.ends_with("; only the pending patches' cards are played"),
+            "{warning}"
+        );
     }
 
     #[test]

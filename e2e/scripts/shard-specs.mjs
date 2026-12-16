@@ -280,7 +280,7 @@ function log(line) {
   process.stderr.write(`smoke: ${line}\n`);
 }
 
-/** `jackioh changed-cards --json` from JACKIOH_BIN (default ../target/release/jackioh); undefined with no binary (a local run) or when it fails: the list then stays SMOKE. */
+/** `jackioh changed-cards --json` from JACKIOH_BIN (default ../target/release/jackioh); undefined with no binary (a local run) or when it fails: the list then stays SMOKE, except with JACKIOH_SMOKE_DIFF=1 (CI), where it exits 1 (#7814). */
 function changedCards(root) {
   const bin = process.env.JACKIOH_BIN ?? join(root, "..", JACKIOH_BIN);
   if (!existsSync(bin)) return undefined;
@@ -296,6 +296,11 @@ function changedCards(root) {
     if (changed.fixtures !== undefined && !Array.isArray(changed.fixtures)) throw new Error("fixtures is no array");
     return changed;
   } catch (error) {
+    // In CI a helper that fails must not narrow the list to SMOKE unseen (#7814, as #6344 does for the diff).
+    if (process.env.JACKIOH_SMOKE_DIFF === "1") {
+      process.stderr.write(`could not read which cards the pull request changes (${bin} changed-cards failed: ${error.message})\n`);
+      process.exit(1);
+    }
     log(`${bin} changed-cards failed (${error.message}); the list stays SMOKE`);
     return undefined;
   }
@@ -341,6 +346,7 @@ function changedPaths(root, only = "changed") {
 
 function logSelection(changed, { added, left, load, budget, reached }) {
   log(`${changed.ids.length} changed cards: ${changed.ids.join(", ")}`);
+  if (changed.warning) log(`warning: ${changed.warning}`);
   if (changed.fixtures?.length > 0) log(`changed fixtures: ${changed.fixtures.join(", ")}`);
   for (const spec of added) {
     const { how, cards, decks } = reached.get(spec);
@@ -422,7 +428,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (ids.length > 0 || specsEdited.length > 0 || fixturesEdited.length > 0 || mapped.size > 0) {
       const selection = smokeSelection(every, ids, specsEdited, count, readWorld(root, ids), fixturesEdited, mapped);
       specs = selection.specs;
-      logSelection({ ids, fixtures: fixturesEdited }, selection);
+      logSelection({ ids, fixtures: fixturesEdited, warning: changed?.warning }, selection);
     } else if (changed !== undefined) {
       const why = changed.warning ? [...changed.notes, changed.warning] : changed.notes;
       log(`no changed cards${why.map((note) => `; ${note}`).join("")}`);
