@@ -296,6 +296,11 @@ fn lineage_of(state: &GameState, viewer: PlayerId) -> Lineage {
             );
             tie(&mut ties, object.get("newInstanceId"), &[object.get("toDefId")]);
             tie(&mut ties, object.get("resultInstanceId"), &[object.get("defId")]);
+            // R7600000: a play names its Smoothie's Fruits, public while the Smoothie reads where it is.
+            if let Some(Value::Array(parts)) = object.get("runs") {
+                let parts: Vec<Option<&Value>> = parts.iter().map(|part| part.get("defId")).collect();
+                tie(&mut ties, id, &parts);
+            }
             // R2783000: a hook's marker names its card by `sourceId`, as the card stood when the hook began.
             if object.get("type").and_then(Value::as_str) == Some("hookResolving") && !unread_here {
                 tie(&mut ties, object.get("sourceId"), &[object.get("defId")]);
