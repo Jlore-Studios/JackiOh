@@ -21,7 +21,9 @@ fn face(radiant: bool) -> Script {
                     "mod": { "expiry": { "until": "never" }, "kind": "fatigueImmune" },
                 })))];
                 if radiant {
-                    effects.push(gain_hero_armor(json_as(json!({ "amount": param(&*ctx, "armor") }))));
+                    effects.push(gain_hero_armor(json_as(
+                        json!({ "amount": param(&*ctx, "armor") }),
+                    )));
                 }
                 return effects;
             }
@@ -61,7 +63,11 @@ mod tests {
     #[test]
     fn r7760011_base_it_takes_the_last_hero_from_the_deck_then_exiles_the_deck() {
         let s = heir(false, json!([FILLER, THE_LAST_HERO, FILLER]));
-        let hero = s.hand(P1).into_iter().find(|card| card.def_id == THE_LAST_HERO).expect("The Last Hero");
+        let hero = s
+            .hand(P1)
+            .into_iter()
+            .find(|card| card.def_id == THE_LAST_HERO)
+            .expect("The Last Hero");
         assert!(!hero.radiant);
         assert!(s.pile(P1, "library").is_empty(), "the deck exiled");
         assert_eq!(def_ids(&s.pile(P1, "exile")), vec![FILLER, FILLER]);
@@ -70,15 +76,54 @@ mod tests {
     #[test]
     fn r7760011_radiant_with_none_anywhere_it_makes_a_radiant_one() {
         let s = heir(true, json!(filler(2)));
-        let hero = s.hand(P1).into_iter().find(|card| card.def_id == THE_LAST_HERO).expect("made");
+        let hero = s
+            .hand(P1)
+            .into_iter()
+            .find(|card| card.def_id == THE_LAST_HERO)
+            .expect("made");
         assert!(hero.radiant);
+    }
+
+    fn heir_beside_a_mighty_hero(radiant: bool) -> Scenario {
+        let mut s = scenario(json!({
+            "p1": { "hand": [{ "def": ID, "radiant": radiant }, THE_LAST_HERO, FILLER], "library": [], "mana": 10 },
+            "p2": { "library": filler(4) },
+        }));
+        s.play(ID, json!({}));
+        s
+    }
+
+    #[test]
+    fn r7760010_base_with_the_last_hero_mighty_it_is_immune_to_fatigue_instead() {
+        let s = heir_beside_a_mighty_hero(false);
+        assert!(jackioh_engine::draw::fatigue_immune(s.state(), P1));
+        assert_eq!(
+            s.hand(P1)
+                .iter()
+                .filter(|card| card.def_id == THE_LAST_HERO)
+                .count(),
+            1,
+            "none added"
+        );
+        assert_eq!(s.state().players[P1].hero.armor, 0);
+    }
+
+    #[test]
+    fn r7760010_radiant_its_hero_gains_armor_5_too() {
+        let s = heir_beside_a_mighty_hero(true);
+        assert!(jackioh_engine::draw::fatigue_immune(s.state(), P1));
+        assert_eq!(s.state().players[P1].hero.armor, 5);
     }
 
     #[test]
     fn r7781010_an_exile_of_it_leaves_it_where_it_is() {
         let mut s = heir(false, json!(filler(2)));
         let me = s.card(ID).id.clone();
-        run_as(&mut s, exile_all_piles(json_as(json!({ "side": "self", "rows": ["units"] }))), P1);
+        run_as(
+            &mut s,
+            exile_all_piles(json_as(json!({ "side": "self", "rows": ["units"] }))),
+            P1,
+        );
         assert_eq!(s.card(me.as_str()).zone.z(), ZoneName::Field);
         run_as(&mut s, exile_hand(json_as(json!({}))), P1);
         assert!(s.hand(P1).is_empty(), "the rest of the hand is exiled");

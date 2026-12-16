@@ -1,11 +1,12 @@
-//! SPEC §8.16 VG #96.1 The Last Hero (R5865020, R5865403, R7781010, R7781012, R7781013, R1842000, R1873003).
+//! SPEC §8.16 VG #96.1 The Last Hero (R5865020, R5865403, R7760030, R7781010, R7781012, R7781013, R1842000,
+//! R1873003).
 //! Heroic (E3) with four options. Its Cry first exiles its controller's hand, deck and graveyard
 //! (`exile_matching` over the three piles) and every other card of theirs on the board (`exile_all_piles`), a
 //! card that Can't be Exiled staying (R7781010); then its options run (R7781013): Verdant Aria summons
 //! Meditative #39.5 Jade Beauty; Starlight Sonata the Drone Battleship's three layers as one pile (S #36's
 //! `summon_pile`, R1842000); Iron Requiem S+ #121 Toxopid, then its Cry (R1873003); Static Lullaby adds 3 from
-//! [[CARDS#terminus-tokens]]. Its summons and cards are Radiant on the Radiant face. Its Mighty terms (deck
-//! empty; Radiant always) are part 3's E9.
+//! [[CARDS#terminus-tokens]]. Its summons and cards are Radiant on the Radiant face. Mighty while its controller's
+//! deck is empty, its Radiant face always (E9's `emptyDeck` and `always`, R7760030).
 
 use jackioh_engine::prelude::*;
 
@@ -51,7 +52,9 @@ fn option(option: &str, radiant: bool) -> Vec<Effect> {
             }),
             for_each_card(ForEachCardArgs {
                 cards: Arc::new(|ctx: &mut EffectContext<'_>| toxopid_of(ctx)),
-                each: Arc::new(|instance_id: &str| trigger_cry(json_as(json!({ "instanceId": instance_id })))),
+                each: Arc::new(|instance_id: &str| {
+                    trigger_cry(json_as(json!({ "instanceId": instance_id })))
+                }),
             }),
         ],
         STATIC_LULLABY => (0..LULLABY_CARDS)
@@ -69,15 +72,25 @@ fn option(option: &str, radiant: bool) -> Vec<Effect> {
 fn cry(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     let mut effects = vec![
         exile_matching(json_as(json!({ "zones": ["hand", "library", "graveyard"] }))),
-        exile_all_piles(json_as(json!({ "side": "self", "rows": ["units", "backrow"], "excludeSelf": true }))),
+        exile_all_piles(json_as(
+            json!({ "side": "self", "rows": ["units", "backrow"], "excludeSelf": true }),
+        )),
     ];
-    effects.extend(heroic_option_effects(ctx, &OPTIONS, |picked| option(picked, radiant)));
+    effects.extend(heroic_option_effects(ctx, &OPTIONS, |picked| {
+        option(picked, radiant)
+    }));
     effects
 }
 
 fn face(radiant: bool) -> Script {
+    let terms = if radiant {
+        json!({ "always": true })
+    } else {
+        json!({ "emptyDeck": true })
+    };
     Script {
         modes: vec![heroic_modes(&OPTIONS)],
+        static_flags: Some(json_as(json!({ "mighty": terms }))),
         cry: Some(hook(move |ctx| cry(ctx, radiant))),
         ..Script::default()
     }
@@ -114,7 +127,10 @@ mod tests {
     }
 
     fn my_units(s: &Scenario) -> Vec<String> {
-        (1..=UNIT_ZONES).filter_map(|lane| s.unit(P1, lane)).map(|card| card.def_id).collect()
+        (1..=UNIT_ZONES)
+            .filter_map(|lane| s.unit(P1, lane))
+            .map(|card| card.def_id)
+            .collect()
     }
 
     #[test]
@@ -123,8 +139,14 @@ mod tests {
         assert!(s.hand(P1).is_empty());
         assert!(s.pile(P1, "library").is_empty());
         assert!(s.pile(P1, "graveyard").is_empty());
-        assert!(!my_units(&s).iter().any(|id| id.starts_with("stand-in")), "its other Units exiled");
-        assert!((1..=UNIT_ZONES).all(|lane| s.backrow(P1, lane).is_none()), "its backrow exiled");
+        assert!(
+            !my_units(&s).iter().any(|id| id.starts_with("stand-in")),
+            "its other Units exiled"
+        );
+        assert!(
+            (1..=UNIT_ZONES).all(|lane| s.backrow(P1, lane).is_none()),
+            "its backrow exiled"
+        );
         assert!(s.unit(P2, 1).is_some(), "the enemy's board stays");
         s.expect_in_zone(ID, "field");
     }
@@ -138,7 +160,10 @@ mod tests {
     #[test]
     fn r1842000_starlight_sonata_summons_the_drone_battleship() {
         let s = hero(false, STARLIGHT_SONATA);
-        assert!(my_units(&s).iter().any(|id| id == SHIELD), "the Shield Layer tops the pile");
+        assert!(
+            my_units(&s).iter().any(|id| id == SHIELD),
+            "the Shield Layer tops the pile"
+        );
     }
 
     #[test]
@@ -154,6 +179,34 @@ mod tests {
         assert_eq!(hand.len(), 3);
         let pool = crate::query::pool_ids(&crate::query::terminus_tokens());
         assert!(hand.iter().all(|card| pool.contains(&card.def_id)));
+    }
+
+    #[test]
+    fn r7760030_base_mighty_once_its_deck_is_empty() {
+        let s = scenario(json!({
+            "p1": { "hand": [ID, FILLER], "library": [], "mana": 10 },
+            "p2": { "library": filler(4) },
+        }));
+        assert!(is_mighty(s.state(), &s.card(ID).clone()));
+        let s = scenario(json!({
+            "p1": { "hand": [ID, FILLER], "library": filler(2), "mana": 10 },
+            "p2": { "library": filler(4) },
+        }));
+        assert!(!is_mighty(s.state(), &s.card(ID).clone()));
+    }
+
+    #[test]
+    fn r7760030_radiant_always_mighty_and_runs_every_option() {
+        let mut s = scenario(json!({
+            "p1": { "hand": [{ "def": ID, "radiant": true }], "library": filler(2), "mana": 10 },
+            "p2": { "library": filler(4) },
+        }));
+        assert!(is_mighty(s.state(), &s.card(ID).clone()));
+        s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY] }));
+        let units = my_units(&s);
+        assert!(units.iter().any(|id| id == JADE_BEAUTY));
+        assert!(units.iter().any(|id| id == TOXOPID));
+        assert_eq!(s.hand(P1).len(), 3, "Static Lullaby's three");
     }
 
     #[test]
