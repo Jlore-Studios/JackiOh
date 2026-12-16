@@ -83789,6 +83789,10 @@
       "7796": {
         "at": "2026-12-16T13:48:09Z",
         "why": "Confirmed UPSTREAM_TIMEOUT_MS=10_000 (apps/admin/worker/headers.ts:5) matches ALERT_TIMEOUT_MS in crates/server/src/config.rs with only literal toBe(10_000) holds; text-reading check follows the R6005000 edge precedent, keep it to one test."
+      },
+      "7797": {
+        "at": "2026-12-16T13:48:17Z",
+        "why": "Confirmed the eight dashboard dev bodies match the web client's (apps/admin/src/api.ts:178-190 vs net/api.ts:507-544) while forwardedCalls.test.ts holds paths only; dashboard drift already shipped (#7729), so cover every /api/dev/* call."
       }
     },
     "auto_approved": [
