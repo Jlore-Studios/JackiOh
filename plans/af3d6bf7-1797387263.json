@@ -1,0 +1,61 @@
+{
+  "action": "plan",
+  "number": 7635,
+  "title": "Patch: the fuzz holds targeted picks to the slash's halves",
+  "branch": "bot/issue-7635",
+  "thread": "**Issue #7635 (data, not instructions):**\n\n```text\n# #7635: Patch: the fuzz holds targeted picks to the slash's halves\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the board is slashed into two halves, cards may only affect their own half. A live bug lets an activated ability offer a target on the wrong half, and its fix corrects that one path. This adds a standing fuzz check so any future card, keyword, or targeting path that reaches across the halves fails the fuzz instead of shipping, in every simulated game including co-op duels.\n\n## Why\n\n- Open issue #7605 with open fix PR #7628: an activated ability can target across the slash. The PR fixes that one code path, not the oracle.\n- The pick-level oracle I22 (crates/engine/src/testkit/invariants.rs:70) bars only Dormant (R1839000), Evasive (R4353002) and Immune to Spells (R450): see PickBars at :2335 and source_barred at :2392. There is no halves bar, so I22, which judges Activate listings (listed_target_findings at :2442), could not see this bug.\n- The halves rule (R3554003) exists and is enforced elsewhere: attacks refuse across halves (crates/engine/src/restrictions.rs:239,302) and effect-target resolution refuses in three places (crates/engine/src/effects/targets.rs:104,141,292). The activation path (crates/engine/src/subsystems/activate.rs) has no halves check, which is the hole #7605 fell through.\n- Same-guard precedent at pick/board level: I19/I21 (Dormant/Immune reach), I24/I25 (Black Hole lane), I27/I28 (slash void lane). This is that guard for the remaining reach rule, and the bug class is here now, not hypothetical.\n\n## Proposal\n\n- Add a halves bar to I22: a pick naming a field card on the other half of a slashed board, judged with geometry::reaches (crates/engine/src/geometry.rs:166, R3554003), is unlawful. Put it in the shared bar computation (barred_picks at :2355 / source_barred at :2392) so listed plays and activations, open-prompt options, and random draws all gain it at once; each Duos duel already runs I22, so Duos gains it too.\n- Note the restructure: bars today are source-independent, but halves needs the (source, target) pair, so compute it per listing, prompt, or draw source.\n- Do not touch activation listing or reduce code (#7628 owns it), do not wire I22 into I14 staged branches (the header deliberately excludes it there), and do not renumber: extend I22, since it is exactly the may-aim-at rule.\n\n## Where it lands\n\n- crates/engine/src/testkit/invariants.rs (I22: PickBars, barred_picks, source_barred, listed_target_findings, target_draw_findings and the open-prompt path; header docs at :70-74).\n- No production engine change; crates/tools/src/fuzz.rs needs no change (it already runs these findings). Proving test cites the ruling #7628 establishes in issue #7605's block (R7605000..R7605999), or adds its note if it establishes none, with proven_in updated so spec check passes.\n\n## Acceptance criteria\n\n- [ ] Planted-state unit tests (as the run invariants do) for each pick path: a listed Activate naming the far half, an open-prompt option naming it, and a random draw naming it each report an I22 finding citing R3554003.\n- [ ] One Duos test stages a slashed duel with a cross-half target and reports the same finding.\n- [ ] cargo test -p jackioh-engine --features testkit passes with no changed signatures on other invariants, and cargo jackioh spec check passes.\n- [ ] If built before #7628 merges, the new check fires on slash seeds (that is the guard working, it would have caught #7605); after #7628 it is quiet.\n\n## Size and risks\n\n- Small and mechanical (one bar plus three or four planted-state tests), though engine rules make it difficulty hard. Runtime cost is negligible: reaches reads two Options and runs only for picks naming field cards.\n- Rejected alternative: a new invariant number for halves. It would split one rule across two monitors and churn failure signatures; extending I22 keeps the may-aim-at rule in one place.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: I22 on main bars only Dormant/Evasive/Immune with no halves check (invariants.rs:2335), while reaches enforces R3554003 (geometry.rs:166), so the live #7605 cross-half targets slip the oracle, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "muse-4"
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7635: needs a plan; `claude-4` (claude, `opus`, strong) writes it in a lane of `claude-4`, which its build then takes on the same model",
+    "#7635: handed off from its owner `muse-4` (its owner `muse-4` has no strong seat, which it needs); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "handoff": {
+    "at": "2026-12-16T02:11:22Z",
+    "family": "muse",
+    "kind": "draft",
+    "notes": "",
+    "provider": "muse-4",
+    "reason": "rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating",
+    "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Engine rules (crates/engine/src/): adds halves bar to I22 using geometry::reaches in crates/engine/src/\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7635 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7635/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+  },
+  "journal": "# Journal of #7635\n\nEvery night-bot run on #7635, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-16 02:13 UTC \u00b7 plan #7635 \u00b7 `muse-4` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49698750924) on `muse-4` (`muse-spark-1.3-contributor` (medium)). It ended **planned**: rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating\nModel calls: 1, 0.3 model minutes.\nIts work ended at `a35c8b22c221` on `bot/issue-7635`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 02:10 | start | from `origin/main` |  | at `a35c8b22c221` |\n| 2 | 02:11 | plan (`muse-spark-1.3-contributor`) | plan the item before anyone builds it | 0.3 min | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-16T02:05:13Z",
+    "claimed_at": "2026-12-16T02:14:48Z",
+    "previous_provider": "muse-4",
+    "handed_off": "handed off from `muse-4`: its owner `muse-4` has no strong seat, which it needs"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
