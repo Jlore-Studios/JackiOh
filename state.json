@@ -54480,6 +54480,13 @@
     "7710": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49750186535",
+        "model": "sonnet",
+        "provider": "claude-1",
+        "since": "2026-12-16T08:15:29Z",
+        "until": "2026-12-16T08:45:29Z"
+      },
       "difficulty_by": {
         "at": "2026-12-16T08:15:18Z",
         "difficulty": "medium",
