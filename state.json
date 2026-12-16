@@ -84632,15 +84632,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7804": {
-        "at": "2026-12-16T14:28:24Z",
-        "why": "Confirmed Prompt.tsx:948 hand-rolls Time left seconds while Clock.tsx:242, SeriesPicker.tsx:58 and Board.tsx:951 share formatSeconds, and no ruling chose the difference."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-15T14:05:15Z",
-      "2026-12-15T14:19:47Z",
       "2026-12-15T14:50:22Z",
       "2026-12-15T14:50:26Z",
       "2026-12-15T14:59:53Z",
@@ -84737,7 +84730,8 @@
       "2026-12-16T13:39:47Z",
       "2026-12-16T13:48:28Z",
       "2026-12-16T13:48:28Z",
-      "2026-12-16T13:48:28Z"
+      "2026-12-16T13:48:28Z",
+      "2026-12-16T14:28:27Z"
     ],
     "decided": [
       {
