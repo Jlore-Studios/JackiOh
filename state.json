@@ -49366,13 +49366,11 @@
         "behind": [
           7583,
           7584,
-          7600,
           7605
         ],
         "building": [
           7583,
           7584,
-          7600,
           7605
         ],
         "ends": "2026-12-16T01:53:26Z",
@@ -49383,9 +49381,6 @@
           "crates/engine/src/effects/transform.rs",
           "crates/engine/src/replacements.rs",
           "crates/engine/src/subsystems/scorer.rs",
-          "crates/engine/src/view_for.rs",
-          "spec/10-engine-guide/10.8-viewfor.md",
-          "spec/08-catalog/8.12-stinkyscape-plus.md",
           "crates/cards/patches/pending/<slug>.json"
         ],
         "since": "2026-12-15T23:53:26Z"
