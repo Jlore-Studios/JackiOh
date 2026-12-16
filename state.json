@@ -81250,22 +81250,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7713": {
-        "at": "2026-12-16T08:34:58Z",
-        "why": "Confirmed AI_CRIT_LETHAL_RESEEDS=4 is Unscreened at crates/ai/src/config.rs:122-125 with no open screen covering it, so the improve-dev fork screen with its forkEdgeLow and decided floor is sound."
-      },
-      "7714": {
-        "at": "2026-12-16T08:35:05Z",
-        "why": "Confirmed duos.rs:218-220 duplicates the replacements_for order at crates/ai/src/match_.rs:292-313 by comment, so sharing one ordering helper without changing decisions is sound."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-15T08:21:48Z",
-      "2026-12-15T08:21:48Z",
-      "2026-12-15T08:30:43Z",
-      "2026-12-15T08:30:43Z",
-      "2026-12-15T08:30:43Z",
       "2026-12-15T09:43:40Z",
       "2026-12-15T10:39:16Z",
       "2026-12-15T10:42:44Z",
@@ -81355,7 +81341,9 @@
       "2026-12-16T07:07:06Z",
       "2026-12-16T07:57:19Z",
       "2026-12-16T08:05:42Z",
-      "2026-12-16T08:05:42Z"
+      "2026-12-16T08:05:42Z",
+      "2026-12-16T08:35:07Z",
+      "2026-12-16T08:35:07Z"
     ],
     "decided": [
       {
