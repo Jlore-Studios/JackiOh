@@ -300,6 +300,8 @@ fn to_placeholder(card: &mut CardInstance) {
     card.heroic = None;
     // R5865303: the numbers printed on a made card ride every zone.
     card.stamped = None;
+    // R7771000: a card's natural rank rides a hidden hand card, shown only to a seat that may read it.
+    card.rank = None;
     card.vanilla = false;
 }
 
@@ -337,6 +339,7 @@ fn to_placeholder_json(card: &mut Value) {
         "created",
         "evolved",
         "entersEvolved",
+        "rank",
         // R4592002: deck of origin is hidden.
         "startedIn",
         // R1848003, R2179001, R429, §7: as `to_placeholder`.
@@ -1025,7 +1028,7 @@ mod tests {
     /// writes it. The two functions are one promise kept twice: a `CardInstance` field added to one arm needs
     /// the other arm, an entry here and a non-default value in `fully_populated_card` below. Every other key
     /// is in `KEPT_KEYS`, with its reason.
-    const SCRUBBED_KEYS: [&str; 34] = [
+    const SCRUBBED_KEYS: [&str; 35] = [
         "defId",
         "radiant",
         "vanilla",
@@ -1060,6 +1063,7 @@ mod tests {
         "heroic",
         "stamped",
         "givenLuckCancelled",
+        "rank",
     ];
 
     const IDENTITY: &str = "identity and place: the seat sees that a card is there, whose it is and where";
@@ -1072,7 +1076,7 @@ mod tests {
     /// Every key the scrub leaves as it was, with the reason it may stay (R185, SPEC §9.9). The two lists
     /// together are every key a `CardInstance` writes, so a new field fails
     /// `r185_every_card_instance_key_is_scrubbed_or_kept_for_a_reason` until it joins one of them.
-    const KEPT_KEYS: [(&str, &str); 42] = [
+    const KEPT_KEYS: [(&str, &str); 43] = [
         ("id", IDENTITY),
         ("owner", IDENTITY),
         ("controller", IDENTITY),
@@ -1125,6 +1129,7 @@ mod tests {
         ),
         ("awakened", PUBLIC_HISTORY),
         ("flashbackSpent", PUBLIC_HISTORY),
+        ("rankShift", FIELD_STAY),
     ];
 
     /// Names every `CardInstance` field with no rest pattern, so a field the engine adds stops this module
@@ -1236,6 +1241,8 @@ mod tests {
             ("awakened", json!(true)),
             ("flashbackSpent", json!(true)),
             ("givenLuckCancelled", json!({ "Lucky": 1 })),
+            ("rank", json!(4)),
+            ("rankShift", json!(1)),
         ] {
             object.insert(key.to_string(), field);
         }
@@ -1260,6 +1267,7 @@ mod tests {
             set_as, granted_tags, grants, fixed_x, hidden_nerfs, shown_to_opponent, evolved, enters_evolved,
             giga, woozy, half, shared_chain, split_chain, started_in, attack_this_turn, contained,
             heroic, damaged_on_turn, attack_ramp, attack_rider, became, stamped, tracked_plays, wide, given_luck_cancelled,
+            rank, rank_shift,
         );
         let populated = serde_json::to_value(&card).expect("a card serializes");
         let written: BTreeSet<&str> = populated
