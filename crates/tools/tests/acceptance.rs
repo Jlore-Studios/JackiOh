@@ -70,7 +70,7 @@
 //!  - Script tests (#6797): every card script holds `#[cfg(test)] mod tests` or names, in a `No mod tests`
 //!    comment, the script file whose tests prove it.
 //!  - Shell (#6298): the shell scripts pass `shellcheck --severity=warning`, and the fuzz slice
-//!    refuses an empty Duos seed count.
+//!    refuses an empty seed count for either wave.
 //!  - Ranges (#6524, #7244): no tracked file past `scripts/ci-scope.sh`'s skip list, `BUILD.md`
 //!    or `spec/history/` names a stale invariant range (an `I1`-to-`I<n>` range in either dash,
 //!    the list `testkit::invariants` keeps); the fuzz's help, READMEs and headers point there instead.
@@ -7813,6 +7813,38 @@ fn fuzz_slice_refuses_an_empty_duos_seed_count() {
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(!out.status.success(), "an empty DUOS_SEEDS passed: {stderr}");
     assert!(stderr.contains("DUOS_SEEDS"), "{stderr}");
+    assert!(
+        !out_dir.exists(),
+        "the guard let the run start: {} exists",
+        out_dir.display()
+    );
+}
+
+#[test]
+fn fuzz_slice_refuses_an_empty_seed_count() {
+    let scratch = Scratch(std::env::temp_dir().join(format!(
+        "jackioh-fuzz-slice-{}-{}",
+        std::process::id(),
+        SCRATCH.fetch_add(1, Ordering::Relaxed)
+    )));
+    let _ = fs::remove_dir_all(&scratch.0);
+    let out_dir = scratch.0.join("out");
+    let out = Command::new("bash")
+        .arg(repo().join("scripts/fuzz-slice.sh"))
+        .args(["play", "1", "1"])
+        .env("SEEDS", "")
+        .env("DUOS_SEEDS", "1")
+        .env("JACKIOH", scratch.0.join("no-such-jackioh"))
+        .env("OUT", &out_dir)
+        .output()
+        .expect("bash runs");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(!out.status.success(), "an empty SEEDS passed: {stderr}");
+    assert!(
+        stderr.contains("SEEDS, the seeds of the plain and handicapped waves"),
+        "{stderr}"
+    );
+    assert!(!stderr.contains("DUOS_SEEDS"), "{stderr}");
     assert!(
         !out_dir.exists(),
         "the guard let the run start: {} exists",
