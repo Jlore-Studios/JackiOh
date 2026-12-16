@@ -897,6 +897,19 @@ pub enum ModifierKind {
         resume: Resume,
         label: String,
     },
+    /// R7782009 (VG #193, entry 9): "when you crit, …": after each critical hit (`damage`'s `crit`) of a card its
+    /// holder controls, `resume` re-enters as the holder, at most `CRIT_WATCH_ANSWERS_PER_TURN` times a turn
+    /// (`answered` on `turn`). Expiry `never`; `label` is its badge (R169).
+    CritWatch {
+        resume: Resume,
+        label: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        turn: Option<i32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        answered: Option<i32>,
+    },
     // ---- Stinkyscape's War Doctrines (issue #1859) ----
     /// R1859007: "your Units have Trample": this player's Units on the field have `keyword` (§10.4) unless
     /// Vanilla, Dormant or buried (`layers::lent_by_player`). R1870004: with expiry `nextTurnOf`

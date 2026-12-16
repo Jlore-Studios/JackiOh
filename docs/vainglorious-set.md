@@ -987,7 +987,9 @@ the build's reading until the designer answers; an answer that changes one is a 
    stage; #137's "intelligently"; #149's and #189's lane attack ignoring Can't attack; #154's "excess burned"; #155 to
    #159's "X" cost; #170's "sometimes" (half the time); #190's random option (its "{choose one}" note read as the
    random outcome its header names); #194's "falls below half"; #200's "anything else"; #209's tie; #211's highest-rank
-   tie; the rank system's natural rank (VG2).
+   tie; the rank system's natural rank (VG2). Slice VG-T's (#7782): #107's helpful Books (R7782007); #124's "next Viola" (R7782004);
+   #178's Death reaching Malene in hand or deck (R7782002); #179's Dormant for 1 turn (R7782001); #193's crit watcher
+   capped at 5 casts a turn (R7782009).
 6. **v5's confirmations still open** (#7316), part 2's to settle where the list now does: #44 Catherine's Radiant 4/24, #46
    Midnight Drake's Radiant 2/8, #49 Drake Breeder's Radiant 8/8, #19's Radiant Activate ♾️, #18 Celeste's target zones,
    #25's Radiant aura, #13's Radiant stats, #9's Radiant cap, #50's four Drakes, #71 Mr. Wide's Radiant 15/33.

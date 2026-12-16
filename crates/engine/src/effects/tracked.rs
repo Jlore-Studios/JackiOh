@@ -16,12 +16,17 @@ pub struct TrackPlayArgs {
     pub radiant: bool,
     /// The most kept, the oldest dropped first (#54's 3).
     pub keep: i32,
+    /// R7782004 (VG #124 Songbird): the card that notes it, by instance id; absent, the running card.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instance_id: Option<String>,
 }
 
-/// R5865314: the running card, on the field, notes one play; one off the field notes nothing (R174).
+/// R5865314: the running card (R7782004: or the one named), on the field, notes one play; one off the field
+/// notes nothing (R174).
 pub fn track_play(args: TrackPlayArgs) -> Effect {
     Effect::new("trackPlay", move |ctx| {
-        let Some(this) = ctx.self_.as_ref().map(|card| card.id.clone()) else {
+        let named = args.instance_id.clone();
+        let Some(this) = named.or_else(|| ctx.self_.as_ref().map(|card| card.id.clone())) else {
             return;
         };
         if !find_instance(ctx.state, &this).is_some_and(|card| card.zone.z() == crate::wire::ZoneName::Field)

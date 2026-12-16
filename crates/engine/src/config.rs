@@ -2495,3 +2495,6 @@ mod tests {
         assert_eq!(AI_DIFFICULTY[Difficulty::Easy], HUMAN_HANDICAP);
     }
 }
+
+/// R7782009 (VG #193, entry 9): the answers a crit watcher gives in one turn, bounding a crit's cast that crits.
+pub const CRIT_WATCH_ANSWERS_PER_TURN: i32 = 5;

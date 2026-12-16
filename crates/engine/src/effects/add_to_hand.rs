@@ -55,6 +55,8 @@ struct HandRiders {
     no_overload: Option<bool>,
     /// R3570001: enters evolved (R3536002) if it prints an Evolve hook.
     enters_evolved: Option<bool>,
+    /// R7782008: a Heroic card marked Mighty (R7760010), its Mighty play open in the hand.
+    mighty: Option<bool>,
 }
 
 /// `costMod` adds (R65), the rest replace. Radiant holds everywhere (R74); cost riders go on in the hand
@@ -81,6 +83,12 @@ fn apply_radiant_rider(card: &mut CardInstance, riders: &HandRiders) {
     }
     if let Some(tuning) = &riders.tuning {
         card.tuning = Some(tuning.clone());
+    }
+    // R7782008: read only on a card with Mighty terms, so a pool of Heroic cards asks it.
+    if riders.mighty == Some(true) {
+        card.heroic
+            .get_or_insert_with(crate::heroic::HeroicMemory::default)
+            .mighty = Some(true);
     }
 }
 
@@ -324,6 +332,7 @@ impl AddToHandArgs {
             tribute: None,
             no_overload: None,
             enters_evolved: None,
+            mighty: None,
         }
     }
 }
@@ -432,6 +441,9 @@ pub struct AddRandomFromCatalogArgs {
     /// R3570001 (Stinkyscape+ #142): each card enters evolved (R3536002) if it prints an Evolve hook.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enters_evolved: Option<bool>,
+    /// R7782008 (VG #193): each Heroic card added is marked Mighty, its Mighty play open in the hand.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mighty: Option<bool>,
 }
 
 impl AddRandomFromCatalogArgs {
@@ -458,6 +470,7 @@ impl AddRandomFromCatalogArgs {
             tribute: self.tribute,
             no_overload: self.no_overload,
             enters_evolved: self.enters_evolved,
+            mighty: self.mighty,
         }
     }
 }

@@ -113,6 +113,58 @@ pub fn prime_cards() -> CardQuery {
     }
 }
 
+/// R7782000 (VG2's Disciple pairs): each Heroic card and the Disciple that prints "Disciple of" it, by catalog
+/// id, in the list's order.
+pub const DISCIPLE_OF: &[(&str, &str)] = &[
+    ("vainglorious-038", "vainglorious-179"),
+    ("vainglorious-044", "vainglorious-123"),
+    ("vainglorious-054", "vainglorious-124"),
+    ("vainglorious-069", "vainglorious-097"),
+    ("vainglorious-106", "vainglorious-107"),
+    ("vainglorious-177", "vainglorious-178"),
+    ("vainglorious-096-1", "vainglorious-096-2"),
+];
+
+/// R7782000: the Disciple of `heroic` (its catalog id), if it has one.
+pub fn disciple_of(heroic: &str) -> Option<&'static str> {
+    DISCIPLE_OF
+        .iter()
+        .find(|(of, _)| *of == heroic)
+        .map(|(_, disciple)| *disciple)
+}
+
+/// R7782000 (VG2): the non-token Heroic cards, from the sets that ship (R380, R1420).
+pub fn heroic_cards() -> CardQuery {
+    CardQuery {
+        tags: Some(vec![Tag::Heroic]),
+        ..CardQuery::default()
+    }
+}
+
+/// R7782000 (VG2): the non-token Disciples, from the sets that ship (R380, R1420).
+pub fn disciples() -> CardQuery {
+    CardQuery {
+        tags: Some(vec![Tag::Disciple]),
+        ..CardQuery::default()
+    }
+}
+
+/// R7782007 (VG #107 Professor's Pet): the Books that never harm their caster: the non-token Book Spells, from
+/// the sets that ship (R380, R1420), that deal no damage (R1748001), less Classic #29 Book of Vital Kill (it
+/// ends its caster's turn) and Classic+ #72 Book of Nerf (its Nerf may land on its caster's own).
+pub fn helpful_books() -> CardQuery {
+    CardQuery {
+        type_: Some(OneOrMany::One(CardType::Spell)),
+        tags: Some(vec![Tag::Book]),
+        deals_damage: Some(false),
+        exclude_def_id: Some(OneOrMany::Many(vec![
+            "classic-029".to_string(),
+            "classicplus-072".to_string(),
+        ])),
+        ..CardQuery::default()
+    }
+}
+
 /// R3869000: Terminus cards and tokens from the sets that ship (R380, R1420). Terminus is no
 /// `POOL_TOKEN_TAGS` tag (R382), so the pool asks for its tokens.
 pub fn terminus_cards() -> CardQuery {
@@ -271,6 +323,24 @@ pub const POOLS: &[NamedPool] = &[
         rule: "The Miners (R5680001): every non-token card tagged Miner, from the sets that ship (R380, R1420).",
         call: "miners",
         parts: || whole(miners()),
+    },
+    NamedPool {
+        name: "heroic-cards",
+        rule: "The Heroic cards (R7782000): every non-token card tagged Heroic, from the sets that ship (R380, R1420).",
+        call: "heroic_cards",
+        parts: || whole(heroic_cards()),
+    },
+    NamedPool {
+        name: "disciples",
+        rule: "The Disciples (R7782000): every non-token card tagged Disciple, from the sets that ship (R380, R1420).",
+        call: "disciples",
+        parts: || whole(disciples()),
+    },
+    NamedPool {
+        name: "helpful-books",
+        rule: "The helpful Books (R7782007): every non-token Book Spell that deals no damage (R1748001), from the sets that ship (R380, R1420), less Classic #29 Book of Vital Kill and Classic+ #72 Book of Nerf.",
+        call: "helpful_books",
+        parts: || whole(helpful_books()),
     },
     NamedPool {
         name: "common-or-rare-stinkyscape-resources",
