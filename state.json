@@ -61071,6 +61071,8 @@
       }
     },
     "7876": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T20:30:41Z",
@@ -61084,8 +61086,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 5p spec/08-catalog.md; grep -rniE \\\"not a Field Trap|excludes? Field Trap|Field Trap.{0,30}(does not|doesn't) count\\\" spec/rulings spec/08-catalog | \u2026\n- Bash: {\"command\": \"grep -rnoiE \\\".{60}(non-Field Trap|other than (a )?Field Trap|except (a )?Field Trap|Trap that is not a Field|not a Field Trap|no Field Trap|Field Traps? (are|is) not).{60}\\\" spec/ruling\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='spec/08-catalog.md'\\nL=open(p).read().split('\\\\n')\\ns='\\\"Also\\\" and \\\"Then\\\" add effects.'\\nassert L[4].endswith(s)\\nL[4]+=' A Field Trap is a Trap: wherever a rule, \u2026\n- Bash: {\"command\": \"sleep 420; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7855/*/tasks/bi82skbrt.output | tail\", \"timeout\": 500000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: \u00a78 Conventions states that a Field Trap is a Trap\"} --> I added one sentence to the end of the Conventions paragraph in `spec/08-catalog.md` (line 5). Nothing else in the spec or the code changed. The new sentence reads: \"A Field Trap is a Trap: whereve\u2026"
       },
       "issue": 7855,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T20:56:32Z",
         "from_run": "49897747534",
         "gates": [
           {
@@ -61204,7 +61209,11 @@
         "source": "build",
         "until": "2026-12-16T21:24:32Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-16T20:54:32Z",
+      "run_id": "pending:d89110a8-1797454531",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17047223117,
@@ -61222,6 +61231,9 @@
         "provider": "claude-7",
         "run": "49897747534"
       },
+      "started_at": "2026-12-16T20:56:32Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -61235,9 +61247,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T20:52:20Z",
+    "at": "2026-12-16T20:56:32Z",
     "url": "",
-    "what": "review #7875 on muse-3"
+    "what": "review #7876 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-16T20:44:58Z",
