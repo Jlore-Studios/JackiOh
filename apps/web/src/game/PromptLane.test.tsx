@@ -102,7 +102,6 @@ function laneBox(lane: number) {
   };
 }
 
-/** The oblong's placement as LanePick writes it: `translate` carrying left/top, width/height unchanged (#7659). */
 function lanePlaced(lane: number) {
   const box = laneBox(lane);
   return { translate: `${box.left} ${box.top}`, width: box.width, height: box.height };
@@ -193,7 +192,6 @@ describe("#2757 a Choose one of lanes is answered on the board", () => {
       lanePlaced(3),
     );
 
-    // The tip carries the clamped x and its vertical centering in one `translate`.
     fireEvent.pointerOver(el("zone-opponent-units-3"));
     const tipBox = { left: LANE_PITCH * 3 - LANE_PICK_OUTSET_PX, width: ZONE_WIDTH + 2 * LANE_PICK_OUTSET_PX };
     const centerX = tipBox.left + tipBox.width / 2;
@@ -204,7 +202,6 @@ describe("#2757 a Choose one of lanes is answered on the board", () => {
     expect(tip.style.top).toBe("0px");
     expect(tip.style.translate).toBe(`${wantX}px calc(${wantY}px - 50%)`);
 
-    // The board moves without a render: resize and scroll move both followers.
     shift.x = 9;
     act(() => {
       window.dispatchEvent(new Event("resize"));

@@ -125,9 +125,6 @@ function placeOfAnchor(ids: readonly string[]): Placed | null {
   };
 }
 
-// #7659: the position rides the standalone `translate` from the sheet's origin (`left: 0; top: 0`,
-// gigaPlacement.css), never `left`/`top`, so re-positioning never lays the page out. The size stays
-// real layout size: borders, `hitSlopsOf` and the border-box disc all read it.
 function writeBox(node: HTMLElement, box: Box): void {
   node.style.translate = `${box.left}px ${box.top}px`;
   node.style.width = `${box.width}px`;

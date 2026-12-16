@@ -97,13 +97,11 @@ function blockBox(lane: number) {
   };
 }
 
-/** The oblong's placement as `writeBox` writes it: `translate` carrying left/top, width/height unchanged (#7659). */
 function blockPlaced(lane: number) {
   const box = blockBox(lane);
   return { translate: `${box.left} ${box.top}`, width: box.width, height: box.height };
 }
 
-/** An oblong or pad's position as `writeBox` wrote it: `translate`, never `left`/`top` (#7659). */
 function placedOf(node: HTMLElement) {
   return { translate: node.style.translate, width: node.style.width, height: node.style.height };
 }
@@ -113,7 +111,6 @@ function blockCentre(lane: number) {
   return { x: LANE_PITCH * lane + (LANE_PITCH + ZONE_WIDTH) / 2, y: ROW_PITCH * 2 + (ROW_PITCH + ZONE_HEIGHT) / 2 };
 }
 
-/** A pad's box as the layout effect wrote it onto the element: `translate` carries left/top (#7659). */
 function padBox(id: string) {
   const { translate, width, height } = el(id).style;
   const [left, top] = translate.split(" ");
@@ -207,7 +204,6 @@ describe("#4995 a GIGA card's placement highlight lights all four zones it will 
     renderGame([playAt("units", 1), playAt("units", 3)], gigaView());
     fireEvent.click(el("hand-card-g1"));
 
-    // No runtime writer sets left/top: the sheet pins the origin, `translate` carries the box.
     for (const id of [gigaOblongTestid("units", 1), gigaTargetTestid("units", 1)]) {
       expect(el(id).style.left).toBe("");
       expect(el(id).style.top).toBe("");
@@ -218,7 +214,6 @@ describe("#4995 a GIGA card's placement highlight lights all four zones it will 
     expect(css).toMatch(/\.giga-placement-oblong \{[^}]*left:\s*0;[^}]*top:\s*0;/);
     expect(css).toMatch(/\.giga-placement \.giga-placement-pad \{[^}]*left:\s*0;[^}]*top:\s*0;/);
 
-    // The zones move without a render: resize and scroll re-position both followers.
     const out = LANE_PICK_OUTSET_PX;
     const movedBox = (): { translate: string; width: string; height: string } => ({
       translate: `${LANE_PITCH * 1 + shift.x - out}px ${ROW_PITCH * 2 + shift.y - out}px`,

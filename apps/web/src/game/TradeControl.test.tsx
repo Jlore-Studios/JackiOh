@@ -103,7 +103,6 @@ function stubPhoneLayout(): void {
 
 describe("#7049 the Trade bar stays inside the screen at the row's ends", () => {
   const barSpan = (): [number, number] => {
-    // #7659: the bar's center rides `translate`, never `left`/`top`.
     const [x] = screen.getByTestId(testid.tradeBar).style.translate.split(" ");
     const center = Number.parseFloat(x ?? "");
     return [center - BAR_WIDTH / 2, center + BAR_WIDTH / 2];

@@ -153,8 +153,6 @@ export default function LanePick(props: { lanes: readonly LaneChoice[]; readOnly
             data-active={active === choice.lane ? "true" : undefined}
             role="img"
             aria-label={name}
-            // #7659: the oblong sits at the sheet's origin (`left: 0; top: 0`, lanePick.css) and rides
-            // `translate`, never `left`/`top`, so re-positioning never lays the page out.
             style={{ left: 0, top: 0, translate: `${box.left}px ${box.top}px`, width: box.width, height: box.height }}
           />
         );
@@ -164,9 +162,6 @@ export default function LanePick(props: { lanes: readonly LaneChoice[]; readOnly
           className="lane-pick-tip"
           data-testid={LANE_TIP_TESTID}
           role="tooltip"
-          // #7659: the tip sits at the origin and rides `translate`, never `left`/`top`. The vertical
-          // centering the sheet used to give (`translate: 0 -50%`, lanePick.css) rides in the same
-          // value, since this inline `translate` overrides the sheet's; the clamp is unchanged.
           style={{
             width: LANE_TIP_WIDTH_PX,
             left: 0,
