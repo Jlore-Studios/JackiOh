@@ -49149,17 +49149,25 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-1",
+        "built_by": "claude-4",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "spec/rulings/R1853003.md"
+          ],
+          "from": "aec35dc5172de2eb9968a21afb891f2fe71a2cbb",
+          "main": "d77fb952285508bdc792292937974dd79d1114d3"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-1",
-            "run": "49667991240",
+            "provider": "claude-4",
+            "run": "49705725866",
             "tier": "strong"
           }
         ],
-        "sha": "aec35dc5172de2eb9968a21afb891f2fe71a2cbb",
+        "sha": "cec31aed1c0f1291afeaabbb9b89e330545f5027",
         "tiers": {
           "claude": "strong"
         }
