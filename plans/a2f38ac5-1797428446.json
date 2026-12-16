@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 7795,
+  "title": "Patch: share the 1v1 and Duos sockets' unconfirmed-action core",
+  "branch": "bot/issue-7795",
+  "thread": "**Issue #7795 (data, not instructions):**\n\n```text\n# #7795: Patch: share the 1v1 and Duos sockets' unconfirmed-action core\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing a player sees changes. The 1v1 match socket and the co-op socket keep two separate copies of the same logic: what a dropped connection says when an action went unanswered, how an ack or an error frame clears it, and how incoming frame text is validated. One copy is edited, the other is forgotten, and the two boards slowly disagree. After this change there is one copy, and both boards behave the same.\n\n## Why\n\n`apps/web/src/game/net.ts` and `apps/web/src/duos/socket.ts` carry the same R6914000 block word for word. `unconfirmedPatch` is identical in both (`game/net.ts:839-843`, `duos/socket.ts:299-303`); the `ack` and `error` arms clear the pending send with the same comments (`game/net.ts:866-879`, `duos/socket.ts:324-338`); the first-view error rule is the same sentence (`game/net.ts:861-862`, `duos/socket.ts:317`); both spell `WebSocket.OPEN` as a local `OPEN = 1` constant (`game/net.ts:80-81`, `duos/socket.ts:48-49`); and the ack/error frame validation repeats with two spellings (`isString` vs `typeof === \"string\"`, `game/net.ts:492-503` vs `duos/socket.ts:119-130`). The Duos module already imports its backoff, wake probe, `letGo`, `nextNonce` and close codes from `game/net.ts` (`duos/socket.ts:18-37`), so sharing is the established shape here, and the one helper that stayed shared (`serverSocketUrl`) shows the pattern works. The two copies already disagree once: a view frame with no usable `legal` list keeps the earlier actions on 1v1 (`game/net.ts:859-863`) but blanks them to `[]` on Duos (`parseLegal` returns `[]` for a non-array, `duos/socket.ts:92-95`, applied unconditionally). No open issue or pull request covers this sharing (the open socket work is #7745/#7762 on the Duos URL naming its match, which this leaves alone), and no rejected suggestion names it.\n\n## Proposal\n\nMove the shared core into `game/net.ts` next to the helpers Duos already imports: one `unconfirmedPatch`-style helper over a small `{ unanswered, error }` holder (or a tiny factory both clients construct), one ack/error frame validator both parsers call, and one `parseLegal` both views use, keeping the 1v1 null-keeps-earlier-legal semantics everywhere. `createMatchClient` and `createDuosClient` keep their own snapshots and view handling; only the duplicated block moves. Cover the one behavioral alignment (Duos keeps earlier legal when a view frame carries none) with a test on each side.\n\n## Where it lands\n\n- `apps/web/src/game/net.ts` (the shared helpers; SPEC \u00a79.3 frame shapes, \u00a79.5 sockets)\n- `apps/web/src/duos/socket.ts` (call the shared core; SPEC \u00a713 S6)\n- `apps/web/src/game/net.test.ts`, `apps/web/src/duos/socket.test.ts` (hold the unified behavior)\n\n## Acceptance criteria\n\n- [ ] `unconfirmedPatch`, the ack/error clearing rules and the ack/error frame validation exist once, in `game/net.ts`, and both clients use them\n- [ ] A view frame with no usable `legal` keeps the earlier actions on both 1v1 and Duos boards (test on each side)\n- [ ] `game/net.test.ts` and `duos/socket.test.ts` pass; `pnpm --dir apps/web test` for the touched files passes\n- [ ] `cargo fmt --check` and `cargo clippy -p <crate> --all-targets -- -D warnings` unaffected (no Rust changed); socket URL construction (`socketUrlFor`, `duosSocketUrl`, #7745) untouched\n\n## Size and risks\n\nSmall: two modules plus their tests, no protocol or server change. Risk is a subtle semantic slip during the move (e.g. the null-vs-`[]` legal difference); the per-side tests pin the unified semantics. Rejected alternative: leaving the copies and fixing each divergence ad hoc, which is how the `legal` disagreement appeared.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed identical R6914000 unconfirmedPatch in apps/web/src/game/net.ts:838-843 and apps/web/src/duos/socket.ts:298-303 with the legal divergence and no overlapping open work, following the existing shared-import shape, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7795: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T13:40:01Z",
+    "claimed_at": "2026-12-16T13:41:30Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7795 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
