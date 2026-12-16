@@ -50765,6 +50765,7 @@
       "run_id": "49747178806",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1075,
       "started_at": "2026-12-16T07:48:49Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -85030,9 +85031,25 @@
         "title": "Patch: share one fallback-answer ordering between the 1v1 and Duos fallbacks",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {},
+        "builder": {},
+        "difficulty": "hard",
+        "every": 5,
+        "head": "7244605c318a6966e4834469870c2640efe752d9",
+        "issue": 7584,
+        "merged_at": "2026-12-16T14:57:38Z",
+        "n": 1075,
+        "pr": 7633,
+        "queued_at": "2026-12-16T14:57:38Z",
+        "sha": "bae077f36b9505bfd401d5c214998cd45298e420",
+        "status": "queued",
+        "title": "Patch: every hand-written Trap pair reads the shared TRAP_TYPES",
+        "tries": 0
       }
     ],
-    "count": 1074
+    "count": 1075
   },
   "statistics": {
     "at": "2026-12-16T14:45:16Z"
