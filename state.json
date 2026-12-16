@@ -59431,13 +59431,6 @@
     "7841": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49855088227",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-16T17:26:54Z",
-        "until": "2026-12-16T17:56:54Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T17:26:42Z",
         "difficulty": "medium",
@@ -59446,6 +59439,21 @@
         "why": "Two web labels get the shared BadgeBubble plus a registry edit and tests; no engine, AI, migration or cross-crate change, a handful of files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7803,
+          7838
+        ],
+        "building": [
+          7838
+        ],
+        "ends": "2026-12-16T19:33:12Z",
+        "paths": [
+          "spec/09-architecture/9.11-card-statistics.md",
+          "apps/web/src/test/touchTitles.registry.ts"
+        ],
+        "since": "2026-12-16T17:33:12Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T17:10:23Z",
