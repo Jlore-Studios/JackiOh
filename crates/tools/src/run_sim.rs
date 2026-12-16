@@ -86,7 +86,7 @@ const ACTS: usize = RUN_ACTS;
 
 #[derive(clap::Args, Debug)]
 pub struct Args {
-    /// How many runs to play for each skill.
+    /// How many runs to play for each skill, at least 1.
     #[arg(long)]
     seeds: u32,
     /// The first run's number.
@@ -1000,6 +1000,9 @@ fn sweep(
 }
 
 pub fn run(args: Args) -> anyhow::Result<()> {
+    if args.seeds < 1 {
+        bail!("run-sim: --seeds must be at least 1, not {}", args.seeds);
+    }
     jackioh_cards::register_all();
     let content = run_catalog_content(registered_catalog());
     let start = Start::from_args(&args);
@@ -1030,6 +1033,24 @@ mod tests {
     use jackioh_run::{RunPassiveDef, RunStats, run_artifact_points, run_curse_points};
 
     use super::*;
+
+    #[test]
+    fn a_zero_seed_count_is_refused() {
+        let zero = Args {
+            seeds: 0,
+            from: 0,
+            skill: Vec::new(),
+            budget: "tiny".into(),
+            curses: Vec::new(),
+            artifacts: Vec::new(),
+            level: None,
+        };
+        let err = run(zero).expect_err("a --seeds 0 was taken").to_string();
+        assert!(
+            err.contains("--seeds"),
+            "the refusal does not name the flag: {err}"
+        );
+    }
 
     /// The fights the per-PR run plays at `TEST_BUDGET`.
     const PR_FIGHTS: usize = 3;
