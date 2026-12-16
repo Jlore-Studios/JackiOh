@@ -22,8 +22,9 @@ CI_YML = REPO_ROOT / ".github" / "workflows" / "ci.yml"
 
 #: The stand-in: `jackioh fuzz [--handicap|--duos] --from F --seeds N [--json]`, logged to
 #: $FAKE_LOG; it fails each seed in F..F+N-1 that $FAKE_FAILS (JSON: {wave: [seeds]}) names, as
-#: jackioh does: exit 1, and with --json the failures in its report. $FAKE_CRASH set: exit 101, no report;
-#: $FAKE_GARBAGE set: a report that is not JSON, exit 1; $FAKE_WRONG_SEED set: each failure one seed later.
+#: jackioh does: exit 1, and with --json the failures in its report. $FAKE_CRASH set: exit 101, no report.
+#: $FAKE_GARBAGE set: prints a report that is not JSON and exits 1. $FAKE_WRONG_SEED set: exits 1 with
+#: a report that fails only the seed after the one asked.
 FAKE = r"""#!/usr/bin/env python3
 import json, os, sys
 args = sys.argv[1:]
@@ -39,10 +40,11 @@ wave = "handicap" if "--handicap" in args else "duos" if "--duos" in args else "
 first = int(args[args.index("--from") + 1])
 count = int(args[args.index("--seeds") + 1])
 fails = [s for s in json.loads(os.environ.get("FAKE_FAILS", "{}")).get(wave, []) if first <= s < first + count]
-shift = 1 if os.environ.get("FAKE_WRONG_SEED") else 0
+if os.environ.get("FAKE_WRONG_SEED"):
+    fails = [first + count]
 if "--json" in args:
     print(json.dumps({"from": first, "ran": count, "passed": count - len(fails),
-                      "failures": [{"seed": s + shift, "message": f"I21 on seed {s}"} for s in fails]}, indent=2))
+                      "failures": [{"seed": s, "message": f"I21 on seed {s}"} for s in fails]}, indent=2))
 sys.exit(1 if fails else 0)
 """
 
@@ -140,10 +142,11 @@ class FuzzSlice(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("Replay it: cargo jackioh fuzz --from 5 --seeds 1", r.stdout)
 
-    def assert_no_readable_base_report(self, r):
+    def assert_base_unreadable_fails(self, r):
+        """#7704: a failed seed the base gave no readable report for is this change's, never main's."""
         self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("::error::the plain wave's seed 5 fails on this build and the base produced no readable"
-                      " report for it", r.stdout)
+        self.assertIn("::error::the plain wave's seed 5 fails on this build and the base produced no readable "
+                      "report for it", r.stdout)
         self.assertIn("Replay it: cargo jackioh fuzz --from 5 --seeds 1", r.stdout)
         self.assertIn("1 seed(s) this change broke, 0 main's already", r.stdout)
         self.assertNotIn("fails on the base too", r.stdout)
@@ -151,17 +154,19 @@ class FuzzSlice(unittest.TestCase):
     def test_a_base_that_crashes_on_a_failed_seed_fails_the_change(self):
         self.run_script("play", "1", "4", fails={"plain": [5]})
         r = self.run_script("judge", str(self.dir / "base"), name="base", crash=True)
-        self.assert_no_readable_base_report(r)
+        self.assertEqual(self.played("base"), [("plain", 5, 1)])
+        self.assert_base_unreadable_fails(r)
 
     def test_a_base_report_that_cannot_be_parsed_fails_the_change(self):
         self.run_script("play", "1", "4", fails={"plain": [5]})
         r = self.run_script("judge", str(self.dir / "base"), name="base", garbage=True)
-        self.assert_no_readable_base_report(r)
+        self.assert_base_unreadable_fails(r)
 
     def test_a_base_that_fails_another_seed_fails_the_change(self):
         self.run_script("play", "1", "4", fails={"plain": [5]})
-        r = self.run_script("judge", str(self.dir / "base"), name="base", fails={"plain": [5]}, wrong_seed=True)
-        self.assert_no_readable_base_report(r)
+        r = self.run_script("judge", str(self.dir / "base"), name="base", wrong_seed=True)
+        self.assertEqual(self.played("base"), [("plain", 5, 1)])
+        self.assert_base_unreadable_fails(r)
 
     def test_a_wave_that_ends_with_nothing_to_read_fails_at_once(self):
         r = self.run_script("play", "1", "4", crash=True)
