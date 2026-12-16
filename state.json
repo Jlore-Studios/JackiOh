@@ -49591,6 +49591,7 @@
         "run": "49679242881"
       },
       "source": "",
+      "spot_check_n": 1025,
       "started_at": "2026-12-16T00:00:22Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -76986,9 +76987,33 @@
         "title": "Patch: the dashboard shares one fetch-with-timeout and one slash helper",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-8"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "fbe09483f032868d46b56d22d2e8f300ec363f96",
+        "issue": 7595,
+        "merged_at": "2026-12-16T01:04:16Z",
+        "n": 1025,
+        "pr": 7604,
+        "queued_at": "2026-12-16T01:04:16Z",
+        "sha": "7a0310ee4c5b38e1c98b8baaca2adf87b264ae78",
+        "status": "queued",
+        "title": "Patch: the deck editor's drag ghost rides translate, like the board's",
+        "tries": 0
       }
     ],
-    "count": 1024
+    "count": 1025
   },
   "statistics": {
     "at": "2026-12-16T00:54:34Z"
