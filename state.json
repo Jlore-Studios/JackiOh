@@ -57596,15 +57596,8 @@
       "taken_asks": []
     },
     "7797": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49813422219",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-16T13:59:41Z",
-        "until": "2026-12-16T14:29:41Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T13:59:23Z",
         "difficulty": "medium",
@@ -57623,10 +57616,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7797/apps/admin/src/forwardedCalls.test.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7797/apps/admin/src/api.ts\", \"offset\": 160, \"limit\": 50}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7797/apps/web/src/net/api.ts\", \"offset\": 490, \"limit\": 70}\n- Bash: {\"command\": \"grep -rn \\\"api/dev\\\" apps/web/src apps/admin/src --include=*.ts --include=*.tsx | grep -v test | head -30; sed -n 120,135p apps/admin/src/api.test.ts; ls apps/admin/src | head -50; grep \u2026\n- Bash: {\"command\": \"grep -n \\\"admin\\\\|web/src/net\\\" scripts/ci-scope.sh | head -40; cat apps/admin/vitest.config.ts; grep -rn \\\"forwardedCalls\\\" --include=* . -l 2>/dev/null | grep -v node_modules | head\"}\n- Bash: {\"command\": \"sed -n 270,290p scripts/ci-scope.sh; sed -n 485,500p scripts/ci-scope.sh; sed -n 570,582p scripts/ci-scope.sh; grep -rln \\\"\\\\.\\\\./\\\\.\\\\./web\\\\|\\\\.\\\\./\\\\.\\\\./\\\\.\\\\./\\\" apps/admin/src apps\u2026\n- Bash: {\"command\": \"grep -n \\\"\\\\.test\\\\.\\\" apps/web/src/net/ci-scope.test.ts | head -20; grep -rn \\\"apps/web\\\" apps/admin/src/*.test.ts apps/admin/worker/*.test.ts | head -5\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7797/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **One new file, no source change.** `apps/admin/src/devBodies.test.ts`, `// @vitest-environment node\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"one new test file in apps/admin reading two sources as text; no engine, AI, migration, cross-crate design or ~40 files, so none of the five hard lines holds\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-16T13:56:49Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -57639,9 +57631,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-16T13:48:44Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49813422219",
+      "run_id": "pending:20ccf9c3-1797429906",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T13:56:49Z",
+      "started_at": "2026-12-16T14:06:41Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -57851,9 +57843,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T14:04:49Z",
+    "at": "2026-12-16T14:06:41Z",
     "url": "",
-    "what": "review #7746 on claude-7"
+    "what": "build #7797 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-16T13:28:13Z",
