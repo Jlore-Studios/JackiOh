@@ -58503,6 +58503,8 @@
       }
     },
     "7810": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T14:25:37Z",
@@ -58516,8 +58518,11 @@
         "trail": "- Bash: {\"command\": \"git diff 4f41d1b8f8eed17e85a715202af81d0386b9361d...HEAD; cat .bot-notes.md 2>/dev/null | head -30\"}\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -3; grep -n \\\"comments\\\" crates/tools/README.md | head\"}\n- said: Meanwhile, trim the comments I added.\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\np='apps/admin/worker/headers.ts'\\ns=open(p).read()\\ns=s.replace(\\\"/** #7798: `fetch` with the ten-second read limit. A rejection (a refusal, a hang the limit \u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7798/*/tasks/bkebbxoht.output | tail -5\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-7798/*/tasks/bkebbxoht.output tail -5. To wait for a condition, use Monitor with an until-loop (\u2026\n- Bash: {\"command\": \"until grep -q \\\"apps/admin\\\\|Finished.*\\\\n.*error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7798/*/tasks/bkebbxoht.output 2>/dev/null || ! pgrep -f \\\"comments check\\\" >/dev/nu\u2026\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -4; echo exit ${PIPESTATUS[0]}\", \"timeout\": 600000}\n- Bash: {\"command\": \"pnpm exec vitest run --project admin apps/admin/worker 2>&1 | tail -8; pnpm exec eslint apps/admin 2>&1 | tail -5; pnpm --dir apps/admin typecheck 2>&1 | tail -3\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: share one upstream-fetch helper in the admin Worker\"} --> ## What changed `apps/admin/worker/headers.ts` now has `fetchUpstream(input, init?, unreachable?)`. It calls the global `fetch` with `{ ...init, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) }\u2026"
       },
       "issue": 7798,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T14:59:05Z",
         "from_run": "49819398374",
         "gates": [
           {
@@ -58639,7 +58644,11 @@
         "source": "build",
         "until": "2026-12-16T15:27:10Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-16T14:57:10Z",
+      "run_id": "pending:9169ffc1-1797433094",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17013317861,
@@ -58657,6 +58666,9 @@
         "provider": "claude-1",
         "run": "49819398374"
       },
+      "started_at": "2026-12-16T14:59:05Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -58670,9 +58682,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T14:55:14Z",
+    "at": "2026-12-16T14:59:05Z",
     "url": "",
-    "what": "review #7808 on muse-1"
+    "what": "review #7810 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-16T14:50:28Z",
