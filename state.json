@@ -54899,6 +54899,8 @@
       "taken_asks": []
     },
     "7715": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T07:43:29Z",
@@ -54912,8 +54914,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; cat apps/web/src/game/catalog.ts\"}\n- Grep: {\"pattern\": \"lookupFromDefs|withMatchDefs\", \"path\": \"apps/web/src\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cd apps/web/src; grep -rnE \\\"lookupFromDefs|withMatchDefs\\\" --include=*.ts --include=*.tsx . | grep -v \\\"\\\\.test\\\\.\\\" ; sed -n 95,135p game/Log.tsx; sed -n 15,50p game/faces.ts; sed -n 5\u2026\n- Bash: {\"command\": \"cd apps/web/src/game && python3 - <<'EOF'\\np='catalog.ts'\\ns=open(p).read()\\ns=s.replace('''export function lookupFromDefs(defs: CardDefs): CardLookup {\\n return (defId, radiant) => {'''\u2026\n- said: Working directory had changed to `apps/web/src`.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7679/apps/web/src/game && python3 - <<'EOF'\\np='catalog.ts'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert a in s, a[:40]\\n s=s.replace(a,b)\\nr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7679 && python3 - <<'EOF'\\np='apps/web/src/game/giga.ts'\\ns=open(p).read()\\na=''' const printed = lookup?.(found.defId, found.radiant)?.def ?? lookup\u2026\n- Bash: {\"command\": \"sh scripts/build-wasm.sh >/tmp/wasm.log 2>&1; tail -3 /tmp/wasm.log; pnpm --dir apps/web typecheck 2>&1 | tail -5; cd apps/web && pnpm exec vitest run src/game src/replay src/cards 2>&1 \u2026\n- said: Typecheck passed. Run narrower tests.\n- Bash: {\"command\": \"cd apps/web && timeout 550 pnpm exec vitest run src/game/catalog.provider.test.tsx src/game/Log.test.tsx src/game/logWindow.test.ts src/game/giga src/game/faces 2>&1 | tail -15\", \"timeou\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-7679/10025fb5-3552-42e6-8fd5-ba3342f96ae1/tasks/bptk6wwtr.output | tail -12\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7679 && git status --short; sleep 240; tail -8 /tmp/claude-1001/-home-runner-work--temp-work-item-7679/10025fb5-3552-42e6-8fd5-ba3342f96ae1/tasks/bpt\u2026\n- Bash: {\"command\": \"sleep 200; tail -8 /tmp/claude-1001/-home-runner-work--temp-work-item-7679/10025fb5-3552-42e6-8fd5-ba3342f96ae1/tasks/bptk6wwtr.output\", \"timeout\": 300000}\n- tool error: <tool_use_error>Blocked: sleep 200 followed by: tail -8 /tmp/claude-1001/-home-runner-work--temp-work-item-7679/10025fb5-3552-42e6-8fd5-ba3342f96ae1/tasks/bptk6wwtr.output. To wait for a condition, u\u2026\n- Bash: {\"command\": \"cd apps/web && timeout 500 pnpm exec vitest run src/game/Board src/game/Game src/game/gigaPlacement src/replay/gif 2>&1 | tail -12\", \"timeout\": 560000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared match-defs lookup for the log and the catalog hooks\"} --> The card-name lookup that reads a match's own card data is now built once per defs object and reused, instead of once per call or per render. Names and faces come out the same as befor\u2026\n- said: The wider run (`src/game`, `src/replay` and `src/cards` together) was killed at its background time limit. It never printed a result, so I'm not counting it as a pass. I'm not restarting it, because it already ran at the longest timeout allowed. What I did run to completion in its place, all green:\u2026"
       },
       "issue": 7679,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T08:40:01Z",
         "from_run": "49746353764",
         "gates": [
           {
@@ -55037,7 +55042,11 @@
         "source": "build",
         "until": "2026-12-16T09:08:46Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-16T08:38:46Z",
+      "run_id": "pending:1279c04a-1797410366",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16977203438,
@@ -55055,6 +55064,9 @@
         "provider": "claude-7",
         "run": "49746353764"
       },
+      "started_at": "2026-12-16T08:40:01Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -55068,9 +55080,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T08:37:12Z",
+    "at": "2026-12-16T08:40:01Z",
     "url": "",
-    "what": "plan #7714 on claude-3"
+    "what": "review #7715 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-16T08:32:37Z",
