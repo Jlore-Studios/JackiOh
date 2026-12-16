@@ -54262,6 +54262,13 @@
     "7701": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T07:21:35Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Presentation-only translate swap in apps/web tutorial files: no engine, AI, cross-crate, migration, or large-file rule holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
