@@ -84950,20 +84950,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7812": {
-        "at": "2026-12-16T15:06:54Z",
-        "why": "Confirmed the three saturating conversions exist exactly as described in crates/run/src/fight.rs:79 and crates/run/src/lib.rs:1189 and 1195, with the nearby unwrap_or(0) sites meaning something different, so one private helper is behavior-neutral."
-      },
-      "7813": {
-        "at": "2026-12-16T15:07:01Z",
-        "why": "Confirmed the seven names match crates/cards/src/testing.rs byte-for-byte, with MENACE as core-019 in stinkyscape_family.rs:19 and testing.rs:21 while REKNITE POINTMASTER and DURABLE stay local, and the in-flight pool-helper work covers different code, so the re-export is safe."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-15T14:50:22Z",
-      "2026-12-15T14:50:26Z",
-      "2026-12-15T14:59:53Z",
       "2026-12-15T16:18:47Z",
       "2026-12-15T16:22:30Z",
       "2026-12-15T16:22:30Z",
@@ -85058,7 +85046,9 @@
       "2026-12-16T13:48:28Z",
       "2026-12-16T13:48:28Z",
       "2026-12-16T13:48:28Z",
-      "2026-12-16T14:28:27Z"
+      "2026-12-16T14:28:27Z",
+      "2026-12-16T15:07:05Z",
+      "2026-12-16T15:07:05Z"
     ],
     "decided": [
       {
