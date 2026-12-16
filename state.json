@@ -79669,16 +79669,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7680": {
-        "at": "2026-12-16T05:28:23Z",
-        "why": "Confirmed on main: wasm/index.ts:82 bare fetch hangs EngineGate (main.tsx:281-290) with no timeout, and audio/engine.ts:163-167 plus prefetch slot 884-893 at concurrency 2 stalls later voice; api/auth already time out."
-      },
-      "7681": {
-        "at": "2026-12-16T05:28:28Z",
-        "why": "Confirmed on main: LanguageButton.tsx:42-45 fires setLocale with no busy state and i18n.ts:283-291 awaits the chunk with no timeout, silently keeping old locale; settings/controls.tsx:415 shares it, and no open work covers it."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-15T06:41:42Z",
       "2026-12-15T06:47:31Z",
@@ -79766,7 +79757,9 @@
       "2026-12-16T04:50:57Z",
       "2026-12-16T05:10:02Z",
       "2026-12-16T05:27:34Z",
-      "2026-12-16T05:27:34Z"
+      "2026-12-16T05:27:34Z",
+      "2026-12-16T05:28:36Z",
+      "2026-12-16T05:28:36Z"
     ],
     "decided": [
       {
