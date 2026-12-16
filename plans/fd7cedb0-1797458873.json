@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 7886,
+  "title": "Patch: the 1v1 gate takes --games, so its analysis fixture regenerates with one command",
+  "branch": "bot/issue-7886",
+  "thread": "**Issue #7886 (data, not instructions):**\n\n```text\n# #7886: Patch: the 1v1 gate takes --games, so its analysis fixture regenerates with one command\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe small data file the Python analysis tests use to check the 1v1 quality gate's output is currently rebuilt by running the full gate, saving all its output, and hand-picking three lines per matchup out of it with a text search. This change lets the gate itself play just one game per matchup, so the fixture regenerates with a single command and there is no hand-picked step to get wrong.\n\n## Why\n\n`analysis/README.md:256` says the 1v1 fixture is hand-extracted because the gate's `--games` flag needs `--duos` or `--measure`, and `:272` gives the hand pipeline: run the whole smoke gate, then keep each matchup's game-1, slowest and report lines with `grep -E`. The Duos fixture needs no such step (`:271`: one command writes it directly). The refusal is explicit in `crates/tools/src/gate.rs:1457-1459`, which rejects `--games` without `--duos` or `--measure`. The smoke gate already plays a fixed small size per matchup (`AI_GATE.smoke_seeds`, 20), so playing games 1 to N on request is the same loop with a smaller bound. No open issue or pull request covers the 1v1 fixture recipe.\n\n## Proposal\n\nHonor `--games N` on the 1v1 gate path: play games 1 through N of each matchup's seed series with the usual game, slowest-decision and report lines, leaving `--full`, `--shard`, `--merge`, `--duos` and `--measure` exactly as they are. Then replace the `:272` recipe with the one command (`cargo jackioh gate --games 1`, noting like `:271` that it exits nonzero when a one-game matchup is lost while still writing its lines), regenerate `analysis/fixtures/1v1-gate-small.jsonl` with it, and cover the flag with a test beside the gate's existing smoke tests.\n\n## Where it lands\n\n- `crates/tools/src/gate.rs` (1v1 dispatch only; `crates/ai/src/gate.rs` and the gate's verdicts untouched; SPEC \u00a79.9)\n- `analysis/README.md:256,272` (the fixture description and its remake recipe)\n- `analysis/fixtures/1v1-gate-small.jsonl` (regenerated, not hand-edited)\n\n## Acceptance criteria\n\n- [ ] `cargo jackioh gate --games 1` plays game 1 of each matchup with the same game, slowest and report lines the smoke run writes, and refuses nothing it accepted before when the flag is absent\n- [ ] The README recipe regenerates the committed fixture; the Python suite (`uv run --project analysis pytest analysis/tests`) passes on it unchanged\n- [ ] `cargo test -p jackioh-tools`, `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` pass\n\n## Size and risks\n\nSmall: one flag plumbed through an existing loop plus a recipe update. The risk is CI drift if a workflow invokes the gate with `--games` expecting the old refusal; the flag is additive and every existing invocation without it behaves exactly as before, and a new test pins that.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed at crates/tools/src/gate.rs:1457-1459 that --games is refused without --duos/--measure and at analysis/README.md:256,272 that the 1v1 fixture is hand-extracted, so a 1v1 --games path removes the manual step while existing invocations behave exactly as before, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7886: needs a plan; `claude-7` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model",
+    "#7886: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T22:05:46Z",
+    "claimed_at": "2026-12-16T22:08:54Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
