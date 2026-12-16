@@ -56102,7 +56102,7 @@
       }
     },
     "7737": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-16T11:22:06Z",
@@ -56140,10 +56140,9 @@
         "reason": "planned on opus",
         "trail": "e 2 applies because the change edits `crates/ai/src/lethal.rs`, which is the AI's search machinery, and the bot already rated it hard, so I can't go lower. Now I'll read the code.\n- Bash: {\"command\": \"ls -la .bot-notes.md .bot-journal.md .bot-plan.md 2>&1; sed -n '1,60p' .bot-notes.md 2>/dev/null\", \"description\": \"Check earlier run notes and draft files\"}\n- tool error: Exit code 2 ls: cannot access '.bot-notes.md': No such file or directory ls: cannot access '.bot-plan.md': No such file or directory -rw-r--r-- 1 runner runner 1156 Dec 16 11:12 .bot-journal.md\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7737/crates/ai/src/lethal.rs\", \"offset\": 700, \"limit\": 120}\n- Bash: {\"command\": \"cat .bot-journal.md; grep -n \\\"note_sim_panic\\\\|fn one_ply_step\\\\|fn tally_counter\\\\|fn create_node_counter\\\\|sim_panics\\\\|sim_errors\\\\|first_panic\\\\|R7672000\\\" crates/ai/src/*.rs | head\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7737/crates/ai/src/simulate.rs\", \"offset\": 1, \"limit\": 330}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7737/crates/ai/src/simulate.rs\", \"offset\": 330, \"limit\": 90}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7737/crates/ai/src/simulate.rs\", \"offset\": 680, \"limit\": 330}\n- Bash: {\"command\": \"ls crates/ai/tests/ crates/ai/tests/ai/ 2>/dev/null | head -80; wc -l crates/ai/tests/ai/sim_panics.rs crates/ai/tests/ai/lethal_hint.rs 2>&1\", \"description\": \"List AI test files\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7737/crates/ai/tests/ai/sim_panics.rs\"}\n- Bash: {\"command\": \"grep -n \\\"^pub fn \\\\|^fn \\\\|^pub(crate) fn \\\\|LETHAL_HINT\\\\|catch_unwind\\\\|note_sim_panic\\\\|sim_panics\\\\|record_sim_panic\\\" crates/ai/src/lethal.rs | head -60; grep -rn \\\"LETHAL_HINT\\\" c\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7737/crates/ai/tests/ai/lethal_hint.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7737/crates/ai/src/lethal.rs\", \"offset\": 1, \"limit\": 235}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7737/crates/ai/src/lethal.rs\", \"offset\": 580, \"limit\": 125}\n- Bash: {\"command\": \"cat spec/rulings/R7672000.md; echo ----; cat spec/rulings/R2102000.md; echo ----; grep -n \\\"lethal_hint\\\\|create_tally_counter\\\\|one_ply_step\\\\|greedy_action_counted\\\" crates/ai/src/lib.\u2026\n- Bash: {\"command\": \"grep -n \\\"lethal\\\\|simulate::\\\" crates/ai/src/lib.rs | head; grep -n \\\"Adding a ruling\\\" -A40 spec/README.md | head -70\", \"description\": \"Check AI exports and ruling-adding rules\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7737/crates/ai/src/lethal.rs\", \"offset\": 354, \"limit\": 100}\n- Bash: {\"command\": \"ls spec/rulings/ | grep -E '^R7737' ; grep -n \\\"pub fn lethal_candidate_actions\\\" -A30 crates/ai/src/candidates.rs | head -50\", \"description\": \"Check ruling block and lethal candidates\"}\n- Bash: {\"command\": \"grep -rn \\\"fn lethal_candidate_actions\\\" -A40 crates/ai/src/ | head -60\", \"description\": \"Find lethal candidate filter\"}\n- Bash: {\"command\": \"grep -rn \\\"install_panicking_coin\\\\|COIN_PANIC\\\\|mod sim_panics\\\\|mod lethal_hint\\\\|mod support\\\" crates/ai/tests/ | grep -v \\\"^crates/ai/tests/ai/sim_panics.rs\\\" | head; grep -rn \\\"pub \u2026\n- Bash: {\"command\": \"sed -n 965,995p crates/ai/tests/ai/duos.rs; sed -n 1000,1030p crates/ai/tests/ai/observe.rs; grep -n \\\"lethal_hint\\\" crates/ai/src/*.rs crates/shared/src/*.rs crates/tools/src/*.rs 2>/de\u2026\n- Bash: {\"command\": \"sed -n '/\\\\[features\\\\]/,/^$/p;/\\\\[dev-dependencies\\\\]/,/^$/p;/\\\\[\\\\[test\\\\]\\\\]/,/^$/p' crates/ai/Cargo.toml; grep -n \\\"ai\\\\b\\\\|jackioh-ai\\\\|^\\\\[\\\" .github/ci/rust-test.toml | head -30\",\u2026\n- Bash: {\"command\": \"cat crates/ai/Cargo.toml; sed -n 194,215p .github/ci/rust-test.toml\", \"description\": \"Read AI Cargo manifest and its CI group\"}\n- Bash: {\"command\": \"grep -n \\\"lethal_hint\\\\|_counted\\\\|create_tally_counter\\\" crates/ai/README.md docs/v0.3.0/SURFACE.md docs/architecture.md 2>/dev/null | head -20\", \"description\": \"Check docs that list th\u2026\n- Bash: {\"command\": \"sed -n 570,590p crates/ai/README.md; echo ----; sed -n 835,850p crates/ai/README.md; echo ----; sed -n 820,840p docs/v0.3.0/SURFACE.md; grep -rn \\\"SURFACE\\\" crates/tools/tests/acceptance\u2026\n- Bash: {\"command\": \"git log --oneline -n 3 --grep=\\\"7672\\\" ; h=$(git log --format=%h -n1 --grep=\\\"#7718\\\\|7672\\\"); git show --stat $h | head -40\", \"description\": \"See which files the R7672000 change touched\u2026\n- Bash: {\"command\": \"grep -n \\\"SURFACE.md\\\\|README.md\\\" crates/tools/tests/acceptance.rs | head -20; grep -rn \\\"SURFACE.md\\\" scripts/ci-scope.sh | head -5\", \"description\": \"Check whether tests parse SURFACE.\u2026\n- Bash: {\"command\": \"grep -n \\\"comments check\\\\|\\\\`comments\\\\`\\\" crates/tools/README.md | head -5\", \"description\": \"Look up what the comments check enforces\"}\n- Bash: {\"command\": \"sed -n 1,40p crates/tools/src/comments.rs | head -60; python3 -c \\\"\\nimport json;d=json.load(open('crates/tools/comment-density.json'));\\nprint({k:v for k,v in d.items() if 'ai' in k} if\u2026\n- Bash: {\"command\": \"ls -la target/release/jackioh 2>&1 | head -2; ls target 2>&1 | head\", \"description\": \"Check for a prebuilt jackioh binary\"}\n- Bash: {\"command\": \"grep -n \\\"fn check\\\\|above its ceiling\\\\|below\\\" crates/tools/src/comments.rs | head -20\", \"description\": \"Find the comments check's failure conditions\"}\n- Bash: {\"command\": \"grep -m1 '^name' crates/wasm/core/Cargo.toml; sed -n 138,150p crates/ai/src/types.rs; grep -n \\\"hero_power\\\\|HeroPower\\\" crates/engine/src/lib.rs | head -3\", \"description\": \"Get wasm pac\u2026\n- said: I have what I need. Writing the plan now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7737/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue's goal stands, with two corrections. The hint already loses two kinds of panic, and both must rea\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI): the change is in crates/ai/src/lethal.rs, the lethal hint's search entry point, and changes how it catches and forwards simulation panics; the bot already rated it hard and a rating can't go lower.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-16T11:05:34Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -56156,9 +56155,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-16T11:03:16Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49782990555",
+      "run_id": "pending:5fea39d4-1797427841",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T11:11:30Z",
+      "started_at": "2026-12-16T13:31:21Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -57340,9 +57339,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T13:30:25Z",
+    "at": "2026-12-16T13:31:21Z",
     "url": "",
-    "what": "review #7790 on claude-6"
+    "what": "build #7737 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-16T13:16:11Z",
