@@ -58260,7 +58260,16 @@
       "failures": 0,
       "feedback_since": "2026-12-16T13:31:21Z",
       "issue": 7737,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "762fbad2cc8d387d57575b69d57dc14596ae6714",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
