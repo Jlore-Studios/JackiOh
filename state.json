@@ -87909,16 +87909,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7890": {
-        "at": "2026-12-16T22:21:53Z",
-        "why": "Confirmed DeckPicker unavailable branch renders only the message (DeckPicker.tsx:116-117) while practice renders TryAgainButton when retry exists (PracticeSetup.tsx:115-124) and AssaultPage supplies retry via savedDecksFor (savedDecks.ts:26, AssaultPage.tsx:66-71), completing the last picker."
-      },
-      "7891": {
-        "at": "2026-12-16T22:22:03Z",
-        "why": "Confirmed fetchAudioBytes races its own timer against fetchWithTimeout with the same timeout (engine.ts:170-193, fetchWithTimeout.ts:48-54) while siblings use one wait (update.ts:30-46, wasm/index.ts:82-95), so collapsing to one timer keeps behavior identical."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-15T23:00:51Z",
       "2026-12-15T23:10:36Z",
@@ -88010,7 +88001,9 @@
       "2026-12-16T21:27:53Z",
       "2026-12-16T21:27:53Z",
       "2026-12-16T22:05:26Z",
-      "2026-12-16T22:05:26Z"
+      "2026-12-16T22:05:26Z",
+      "2026-12-16T22:22:06Z",
+      "2026-12-16T22:22:06Z"
     ],
     "decided": [
       {
