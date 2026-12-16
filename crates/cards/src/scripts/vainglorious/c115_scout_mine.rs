@@ -100,6 +100,14 @@ mod tests {
         }
 
         #[test]
+        fn r7774010_r227_the_optimal_trap_set_face_down_is_given_brittle_1() {
+            let mut s = mined(false, json!([STANDING]));
+            s.play(STANDING, json!({ "zone": 3 }));
+            assert!(!set(&s), "it fired");
+            assert_eq!(brittle_at(&s, 3), Some(super::super::BRITTLE));
+        }
+
+        #[test]
         fn r61_a_unit_played_leaves_it_armed() {
             let mut s = mined(false, json!([VANILLA]));
             s.play(VANILLA, json!({ "zone": 1 }));
