@@ -83085,12 +83085,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7743": {
-        "at": "2026-12-16T12:04:13Z",
-        "why": "Confirmed on main that StartScreen.tsx:114 and series.tsx:453 miss button-danger while ConfirmConcede.tsx:38 and GameBanner.tsx use danger for the same kind of act."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-15T12:21:56Z",
       "2026-12-15T12:21:56Z",
@@ -83185,7 +83180,8 @@
       "2026-12-16T09:16:41Z",
       "2026-12-16T10:31:27Z",
       "2026-12-16T10:36:10Z",
-      "2026-12-16T11:03:10Z"
+      "2026-12-16T11:03:10Z",
+      "2026-12-16T12:04:17Z"
     ],
     "decided": [
       {
