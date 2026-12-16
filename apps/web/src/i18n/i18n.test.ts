@@ -35,9 +35,14 @@ import {
   SEEN_TRANSLATIONS_MAX,
   formatDateTime,
   formatDay,
+  formatList,
+  formatMonthName,
   formatNumber,
   formatSeconds,
+  LOCALES,
+  LOCALE_LOAD_TIMEOUT_MS,
   getLocale,
+  getLocaleSwitch,
   isLocaleUnsaved,
   resetLocaleForTests,
   retryLocalePersist,
@@ -47,6 +52,7 @@ import {
   words,
 } from "./i18n.ts";
 import LanguageButton from "./LanguageButton.tsx";
+import type { Dictionary } from "./i18n.ts";
 import zhCN from "./zh-CN.json";
 import { files } from "../test/sourceFiles.ts";
 
@@ -256,26 +262,34 @@ describe("R711000 internationalisation and reader language", () => {
       }
     }
     Object.defineProperty(Intl, "NumberFormat", { value: RecordingNumberFormat, configurable: true, writable: true });
-    const dateSpy = vi.spyOn(Date.prototype, "toLocaleString");
+    const RealDateTimeFormat = Intl.DateTimeFormat;
+    const dateTags: Intl.LocalesArgument[] = [];
+    class RecordingDateTimeFormat extends RealDateTimeFormat {
+      constructor(locales?: Intl.LocalesArgument, options?: Intl.DateTimeFormatOptions) {
+        super(locales, options);
+        dateTags.push(locales);
+      }
+    }
+    Object.defineProperty(Intl, "DateTimeFormat", { value: RecordingDateTimeFormat, configurable: true, writable: true });
     try {
       formatNumber(1234);
       formatSeconds(5);
       formatDateTime(1900000000000);
       expect(numberTags).toEqual([undefined, undefined]);
-      expect(dateSpy.mock.calls.map((call) => call[0])).toEqual([undefined]);
+      expect(dateTags).toEqual([undefined]);
 
       numberTags.length = 0;
-      dateSpy.mockClear();
+      dateTags.length = 0;
 
       await setLocale("zh-CN");
       formatNumber(1234);
       formatSeconds(5);
       formatDateTime(1900000000000);
       expect(numberTags).toEqual(["zh-CN", "zh-CN"]);
-      expect(dateSpy.mock.calls.map((call) => call[0])).toEqual(["zh-CN"]);
+      expect(dateTags).toEqual(["zh-CN"]);
     } finally {
       Object.defineProperty(Intl, "NumberFormat", { value: RealNumberFormat, configurable: true, writable: true });
-      dateSpy.mockRestore();
+      Object.defineProperty(Intl, "DateTimeFormat", { value: RealDateTimeFormat, configurable: true, writable: true });
     }
   });
 
@@ -328,6 +342,64 @@ describe("R711000 internationalisation and reader language", () => {
       resetLocaleForTests();
       for (let i = 0; i < 10; i++) expect(formatDay("2026-10-10")).toBe("2026-10-10");
       expect(built.DateTimeFormat).toBe(1);
+    } finally {
+      for (const name of Object.keys(real) as Name[]) {
+        Object.defineProperty(Intl, name, { value: real[name], configurable: true, writable: true });
+      }
+    }
+  });
+
+  it("R711000 formatDateTime, formatList and formatMonthName reuse one Intl object per locale and options shape", async () => {
+    type Name = "DateTimeFormat" | "ListFormat";
+    const real = { DateTimeFormat: Intl.DateTimeFormat, ListFormat: Intl.ListFormat };
+    const built: Record<Name, number> = { DateTimeFormat: 0, ListFormat: 0 };
+    for (const name of Object.keys(real) as Name[]) {
+      const Real = real[name] as unknown as new (...args: unknown[]) => object;
+      const Counting = class extends Real {
+        constructor(...args: unknown[]) {
+          super(...args);
+          built[name]++;
+        }
+      };
+      Object.defineProperty(Intl, name, { value: Counting, configurable: true, writable: true });
+    }
+    const at = 1900000000000;
+    const medium: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" };
+    try {
+      for (let i = 0; i < 1000; i++) expect(formatDateTime(at + i, medium)).toBe(new Date(at + i).toLocaleString(undefined, medium));
+      expect(built.DateTimeFormat).toBe(1);
+      // Another shape is another object; key order does not matter.
+      formatDateTime(at, { month: "short", year: "numeric" });
+      formatDateTime(at, { year: "numeric", month: "short" });
+      expect(built.DateTimeFormat).toBe(2);
+      // No options is the whole date and time, as toLocaleString gives, and other shapes pass through as given.
+      expect(formatDateTime(at)).toBe(new Date(at).toLocaleString());
+      expect(formatDateTime(new Date(at), { timeStyle: "short" })).toBe(new Date(at).toLocaleString(undefined, { timeStyle: "short" }));
+      expect(formatDateTime(at, { hour12: false })).toBe(new Date(at).toLocaleString(undefined, { hour12: false }));
+      expect(formatDateTime(at, { timeZone: "UTC" })).toBe(new Date(at).toLocaleString(undefined, { timeZone: "UTC" }));
+      // A moment that is no moment reads as toLocaleString read it, and builds nothing.
+      const before = built.DateTimeFormat;
+      expect(formatDateTime(Number.NaN)).toBe("Invalid Date");
+      expect(formatDateTime(new Date("nonsense"), medium)).toBe("Invalid Date");
+      expect(built.DateTimeFormat).toBe(before);
+
+      const items = ["a", "b", "c"];
+      for (let i = 0; i < 100; i++) expect(formatList(items)).toBe(new real.ListFormat(undefined, { type: "conjunction" }).format(items));
+      expect(built.ListFormat).toBe(1);
+      for (let i = 0; i < 100; i++) {
+        expect(formatMonthName(3, "en")).toBe(new real.DateTimeFormat("en", { month: "long", timeZone: "UTC" }).format(Date.UTC(2000, 2, 1, 12)));
+      }
+      const withMonth = built.DateTimeFormat;
+      for (let month = 1; month <= 12; month++) formatMonthName(month, "en");
+      expect(built.DateTimeFormat).toBe(withMonth);
+      expect(formatMonthName(10, "zh-CN")).toBe("十月");
+      expect(built.DateTimeFormat).toBe(withMonth + 1);
+
+      await setLocale("zh-CN");
+      for (let i = 0; i < 100; i++) expect(formatDateTime(at, medium)).toBe(new Date(at).toLocaleString("zh-CN", medium));
+      expect(built.DateTimeFormat).toBe(withMonth + 2);
+      expect(formatList(items)).toBe(new real.ListFormat("zh-CN", { type: "conjunction" }).format(items));
+      expect(built.ListFormat).toBe(2);
     } finally {
       for (const name of Object.keys(real) as Name[]) {
         Object.defineProperty(Intl, name, { value: real[name], configurable: true, writable: true });
@@ -1117,5 +1189,124 @@ describe("R711000 sentences are worded when drawn, not when stored", () => {
       return STATE_CALL_LIKE.test(text) ? storedTranslations(path, text, helpersIn) : [];
     });
     expect(flagged).toEqual([]);
+  });
+});
+
+type Deferred = { resolve: (dictionary: Dictionary) => void; reject: (reason: unknown) => void };
+
+/** R7681000: `LOCALES["zh-CN"].load` as each test controls it: every call waits on its own deferred. */
+function stalledLoad(): Deferred[] {
+  const calls: Deferred[] = [];
+  vi.spyOn(LOCALES["zh-CN"] as { load: () => Promise<Dictionary> }, "load").mockImplementation(
+    () =>
+      new Promise<Dictionary>((resolve, reject) => {
+        calls.push({ resolve, reject });
+      }),
+  );
+  return calls;
+}
+
+describe("R7681000 the language switch answers while its dictionary loads", () => {
+  beforeEach(() => {
+    resetLocaleForTests();
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    resetLocaleForTests();
+  });
+
+  it("R7681000 the switch is busy from the tap until the dictionary is in", async () => {
+    const calls = stalledLoad();
+    const done = setLocale("zh-CN");
+    expect(getLocaleSwitch()).toEqual({ switching: "zh-CN", failed: null });
+    expect(getLocale()).toBe("en");
+    calls[0]?.resolve({ Back: "返回" });
+    await expect(done).resolves.toBe("zh-CN");
+    expect(getLocaleSwitch()).toEqual({ switching: null, failed: null });
+    expect(getLocale()).toBe("zh-CN");
+    expect(window.localStorage.getItem("jackioh.locale")).toBe("zh-CN");
+  });
+
+  it("R7681000 a load that stalls past LOCALE_LOAD_TIMEOUT_MS keeps the old language and says the switch did not happen", async () => {
+    stalledLoad();
+    const done = setLocale("zh-CN");
+    await vi.advanceTimersByTimeAsync(LOCALE_LOAD_TIMEOUT_MS - 1);
+    expect(getLocaleSwitch()).toEqual({ switching: "zh-CN", failed: null });
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(done).resolves.toBe("en");
+    expect(getLocaleSwitch()).toEqual({ switching: null, failed: "zh-CN" });
+    expect(getLocale()).toBe("en");
+    expect(window.localStorage.getItem("jackioh.locale")).toBeNull();
+    expect(isLocaleUnsaved()).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("R7681000 a rejected load answers at once with the same notice", async () => {
+    const calls = stalledLoad();
+    const done = setLocale("zh-CN");
+    calls[0]?.reject(new Error("offline"));
+    await expect(done).resolves.toBe("en");
+    expect(getLocaleSwitch()).toEqual({ switching: null, failed: "zh-CN" });
+    expect(getLocale()).toBe("en");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("R7681000 a chunk that lands after the timeout does not switch the language", async () => {
+    const calls = stalledLoad();
+    const done = setLocale("zh-CN");
+    await vi.advanceTimersByTimeAsync(LOCALE_LOAD_TIMEOUT_MS);
+    await done;
+    calls[0]?.resolve({ Back: "返回" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getLocale()).toBe("en");
+    expect(t("Back")).toBe("Back");
+    expect(getLocaleSwitch().failed).toBe("zh-CN");
+    expect(window.localStorage.getItem("jackioh.locale")).toBeNull();
+  });
+
+  it("R7681000 tapping again after the notice retries and switches when the load now succeeds, clearing the notice", async () => {
+    const calls = stalledLoad();
+    const first = setLocale("zh-CN");
+    await vi.advanceTimersByTimeAsync(LOCALE_LOAD_TIMEOUT_MS);
+    await first;
+    const second = setLocale("zh-CN");
+    expect(getLocaleSwitch()).toEqual({ switching: "zh-CN", failed: null });
+    calls[1]?.resolve({ Back: "返回" });
+    await expect(second).resolves.toBe("zh-CN");
+    expect(getLocaleSwitch()).toEqual({ switching: null, failed: null });
+    expect(t("Back")).toBe("返回");
+  });
+
+  it("R7681000 a later switch that wins leaves the earlier one without a notice", async () => {
+    const calls = stalledLoad();
+    const first = setLocale("zh-CN");
+    const second = setLocale("zh-CN");
+    calls[0]?.reject(new Error("offline"));
+    await first;
+    expect(getLocaleSwitch()).toEqual({ switching: "zh-CN", failed: null });
+    calls[1]?.resolve({});
+    await expect(second).resolves.toBe("zh-CN");
+    expect(getLocaleSwitch()).toEqual({ switching: null, failed: null });
+  });
+
+  it("R7681000 a refused persist still says so after a successful switch, and a failed switch says nothing about storage", async () => {
+    const calls = stalledLoad();
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    const ok = setLocale("zh-CN");
+    calls[0]?.resolve({});
+    await ok;
+    expect(isLocaleUnsaved()).toBe(true);
+    setItem.mockRestore();
+    resetLocaleForTests();
+    stalledLoad();
+    const stalled = setLocale("zh-CN");
+    await vi.advanceTimersByTimeAsync(LOCALE_LOAD_TIMEOUT_MS);
+    await stalled;
+    expect(isLocaleUnsaved()).toBe(false);
   });
 });

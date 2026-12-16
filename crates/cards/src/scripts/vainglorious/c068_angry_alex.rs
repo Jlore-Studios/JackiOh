@@ -44,6 +44,7 @@ mod tests {
             "p1": { "field": [{ "def": ID, "radiant": true, "lane": 1 }], "hand": [FILLER], "library": filler(4) },
             "p2": { "hand": [FILLER], "library": filler(4), "health": START },
         }));
+        assert!(has_keyword(&s.stats(ID).keywords, KeywordKind::Rush));
         s.attack(ID, "hero");
         s.expect_health(P2, START - 8 * 2);
     }

@@ -44,6 +44,9 @@ mod tests {
         }
         let vox = s.unit_at(P1, 1).id;
         let middle = s.unit_at(P2, 2).id;
+        assert!(has_keyword(&s.stats(&vox).keywords, KeywordKind::Rush));
+        assert!(has_keyword(&s.stats(&vox).keywords, KeywordKind::Windfury));
+        assert_eq!(has_keyword(&s.stats(&vox).keywords, KeywordKind::Frenzy), radiant);
         s.attack(vox.as_str(), middle.as_str());
         assert_eq!(
             [1, 2, 3, 5].map(|lane| s.unit_at(P2, lane).damage),

@@ -28,3 +28,40 @@
   height: 44px;
   padding: 0 14px;
 }
+
+/* R7681000: the switch in flight and the notice when it did not happen. The status line is read, not drawn,
+   in the top bar (the button itself pulses); the notice is the shared `.notice`. */
+.language-switching {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Settings' row has room to show the status. */
+.settings-row + .language-switching {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  white-space: normal;
+}
+
+.language-button[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .language-button[aria-busy="true"] {
+    animation: language-switching-pulse var(--motion-slow) var(--ease-in-out) infinite alternate;
+  }
+}
+
+@keyframes language-switching-pulse {
+  to {
+    opacity: 0.4;
+  }
+}

@@ -12,6 +12,7 @@ import {
   accessVerified,
   forgetAccessCerts,
 } from "./access.ts";
+import { UPSTREAM_TIMEOUT_MS } from "./headers.ts";
 import worker, { SECURITY_HEADERS, forwards, notFound, refused, type Env } from "./index.ts";
 import { AWAKE_PATH, PIPELINE_PATH, TRAFFIC_PATH } from "./routes.ts";
 
@@ -280,7 +281,7 @@ describe("#6022 the awake route needs Cloudflare Access's token", () => {
 
     expect(await answer.text()).toBe("from the site");
     expect(site).toHaveBeenCalledTimes(1);
-    expect(certsFetch).toHaveBeenCalledWith(ACCESS_CERTS_URL);
+    expect(certsFetch).toHaveBeenCalledWith(ACCESS_CERTS_URL, { signal: expect.any(AbortSignal) });
   });
 
   it("refuses a request with no token 403, before any forward", async () => {
@@ -354,6 +355,30 @@ describe("#6022 the awake route needs Cloudflare Access's token", () => {
 
     expect(answer.status).toBe(403);
     expect(site).not.toHaveBeenCalled();
+  });
+
+  it("#7697 bounds the certs download with the shared timeout, and refuses an abort as 403", async () => {
+    vi.useFakeTimers({ now: NOW_S * 1000, toFake: ["Date"] });
+    const certsFetch = vi.fn((url: string) =>
+      url === ACCESS_CERTS_URL
+        ? Promise.reject(new DOMException("The operation was aborted.", "TimeoutError"))
+        : Promise.resolve(new Response(null, { status: 404 })),
+    );
+    vi.stubGlobal("fetch", certsFetch);
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    try {
+      const { env, site } = harness();
+
+      const answer = await awake({ ...env, ACCESS_AUD: AUD }, { [ACCESS_TOKEN_HEADER]: await token() });
+
+      expect(answer.status).toBe(403);
+      expect(site).not.toHaveBeenCalled();
+      expect(timeout).toHaveBeenCalledWith(UPSTREAM_TIMEOUT_MS);
+      expect(UPSTREAM_TIMEOUT_MS).toBe(10_000);
+      expect(certsFetch).toHaveBeenCalledWith(ACCESS_CERTS_URL, { signal: expect.any(AbortSignal) });
+    } finally {
+      timeout.mockRestore();
+    }
   });
 
   it("asks nothing of the rest of the dashboard's routes, which the server checks itself", async () => {

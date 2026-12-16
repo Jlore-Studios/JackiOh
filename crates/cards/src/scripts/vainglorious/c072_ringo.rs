@@ -101,6 +101,8 @@ mod tests {
     fn count_attacks(radiant: bool) -> i32 {
         let mut s = on_field(radiant);
         let ringo = s.unit_at(P1, 1).id;
+        assert!(has_keyword(&s.stats(&ringo).keywords, KeywordKind::Rush));
+        assert!(has_keyword(&s.stats(&ringo).keywords, KeywordKind::Ranged));
         let mut made = 0;
         let wall = s.unit_at(P2, 1).id;
         while !s.attacks_of(ringo.as_str()).is_empty() {

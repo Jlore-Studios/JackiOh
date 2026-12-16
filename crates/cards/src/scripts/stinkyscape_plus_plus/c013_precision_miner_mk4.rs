@@ -210,7 +210,7 @@ mod tests {
             for id in NEW_MINERS {
                 assert!(crate::card_def(id).tags.contains(&Tag::Miner), "{id}");
             }
-            let miners = crate::query::pool_ids(&crate::query::miners());
+            let miners = crate::query::miner_ids();
             for id in NEW_MINERS {
                 assert!(miners.contains(&id.to_string()), "{id}: {miners:?}");
             }

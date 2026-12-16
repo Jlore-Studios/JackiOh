@@ -46,6 +46,8 @@ mod tests {
         let mut s = board(false);
         s.play(ID, json!({}));
         assert!(evasive(&s));
+        assert!(has_keyword(&s.stats(ID).keywords, KeywordKind::Poisonous));
+        assert!(has_keyword(&s.stats(ID).keywords, KeywordKind::Frenzy));
         s.end_turn();
         assert!(evasive(&s), "through the opponent's turn");
         s.end_turn();
@@ -60,5 +62,6 @@ mod tests {
         s.end_turn();
         assert!(evasive(&s));
         assert!(has_keyword(&s.stats(ID).keywords, KeywordKind::Poisonous));
+        assert!(has_keyword(&s.stats(ID).keywords, KeywordKind::Frenzy));
     }
 }

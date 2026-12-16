@@ -827,6 +827,11 @@ pub fn lethal_hint(state: &GameState, seat: PlayerId, should_stop: Option<&dyn F
 pub fn unstoppable_lethal(state: &GameState, seat: PlayerId, should_stop: Option<&dyn Fn() -> bool>) -> bool;   // R2660000: a lethal on the opponent's board that nothing the seat does this turn stops
 pub fn random_action(state: &GameState, seat: PlayerId, rng: &mut Rng) -> Option<ActionBody>;   // §10.7's policy, via subsystems::choose_action
 pub fn greedy_action(state: &GameState, seat: PlayerId, rng: &mut Rng) -> Option<ActionBody>;
+pub fn greedy_action_counted(state: &GameState, seat: PlayerId, rng: &mut Rng, tally: &dyn NodeCounter) -> Option<ActionBody>;
+pub fn skill_miss_action_counted(state: &GameState, seat: PlayerId, rng: &mut Rng, tally: &dyn NodeCounter) -> Option<ActionBody>;
+pub fn one_ply_scores_counted(det: &GameState, seat: PlayerId, candidates: &[ActionBody], tally: &dyn NodeCounter) -> Vec<f64>;
+    // R7672000: greedy_action, skill_miss_action and one_ply_scores (the same picks and draws), counting each
+    // panic their one-ply probes caught on `tally` (`create_tally_counter()`); play_match and the arena read it
 pub fn play_match(config: &MatchConfig, hooks: &mut MatchHooks) -> MatchRecord;
 pub const SHADOW_BAN: &[(&str, &str)];              // shadow_ban.rs: (defId, reason), the 11 TS entries, sorted by id
 pub const SHADOW_WATCH: &[(&str, &str)];            // empty, as TS
@@ -1211,16 +1216,17 @@ mpsc channel. Time: `tokio::time::pause()` and `advance()` replace the TS manual
 ## 13. Golden traces
 
 > **Historical (#2578).** The 240 games below, the oracle of the TypeScript → Rust port, are retired, and `golden bless` with them. The
-> format lives on: `golden record --seeds A..B [--force ids] [--core] [--start run|dealt|last-boards|glitch-boards] [--format id] --out <path>` (`--core` deals the decks from Core cards alone; `--start` and `--format` set every game up as §10.7's gate does, from its own seed streams, #7332) writes §13.3's lines from the build it runs on, and
+> format lives on: `golden record --seeds A..B [--force ids] [--core] [--start run|dealt|last-boards|glitch-boards] [--format id] --out <path>` (`--core` deals the decks, and a `--start last-boards` or `glitch-boards` game's boards, from Core cards alone; `--start` and `--format` set every game up as §10.7's gate does, from its own seed streams, #7332) writes §13.3's lines from the build it runs on, and
 > `golden check --file <path>` replays them with §13.2's hashes on any build; `golden check` alone folds the hotseat fixture to
 > `HOTSEAT_HASH` (now `ceea0935`), one pinned co-op record to `DUOS_HASH`, one pinned handicapped record
 > (`tests/fixtures/handicap-golden.json`, §13.1's seed 224 dealt with `--core`) to `HANDICAP_HASH` and one pinned dungeon-fight record
-> (`tests/fixtures/runstart-golden.json`, seed 58 dealt with `--start run --core`) to `RUN_START_HASH`, the state hash its last step ends on
-> (`crates/tools/src/golden.rs`). Each record replays identically with every random pool rotated, since a pool that names no set draws from every set (R380)
-> and Core decks alone would not hold it still; a unit test folds all four fixtures with every pool rotated (#7130).
+> (`tests/fixtures/runstart-golden.json`, seed 58 dealt with `--start run --core`) to `RUN_START_HASH`, and four more pinned records, seed 1 dealt with `--core` (`tests/fixtures/{dealt,lastboards,glitchboards,classic}-golden.json`, with `--start dealt`, `--start last-boards`, `--start glitch-boards` and `--format classic`) to `DEALT_HASH`, `LAST_BOARDS_HASH`, `GLITCH_BOARDS_HASH` and `CLASSIC_HASH`, the state hash its last step ends on
+> (`crates/tools/src/golden.rs`, #7646). Each record replays identically with every random pool rotated, since a pool that names no set draws from every set (R380)
+> and Core decks alone would not hold it still; a unit test folds all eight fixtures with every pool rotated (#7130, #7646).
 > A change to a handicapped game's fold moves `HANDICAP_HASH` and regenerates the record
 > (`golden record --seeds 224..224 --core --out crates/tools/tests/fixtures/handicap-golden.json`) with the ruling that moved it, and the dungeon-fight record's
-> (`golden record --seeds 58..58 --start run --core --out crates/tools/tests/fixtures/runstart-golden.json`) likewise. The co-op
+> (`golden record --seeds 58..58 --start run --core --out crates/tools/tests/fixtures/runstart-golden.json`) likewise, and each of the four start records
+> (`golden record --seeds 1..1 --start dealt --core --out crates/tools/tests/fixtures/dealt-golden.json`, `--start last-boards` into `lastboards-golden.json`, `--start glitch-boards` into `glitchboards-golden.json`, `--format classic` into `classic-golden.json`, each with `--core`). The co-op
 > record is regenerated the same way, from its pinned setup (`golden record --duos --out crates/tools/tests/fixtures/duos-golden.json`), and a test holds the file to what the command writes.
 
 The oracle the rewrite is held to, recorded from the TypeScript engine **before** any Rust runs
@@ -1277,13 +1283,19 @@ writes TS's side next to it (it stays runnable until part 37). `crates/engine/te
 
 ```
 → {"op":"info"}
-← {"generation":7,"lane":"improve","shadowBan":["core-042", …]}
+← {"generation":7,"lane":"improve","shadowBan":["core-042", …],"skillMiss":true}
 → {"op":"decide","state":<redact(state, seat) JSON>,"seat":"p1","rngSeed":"…","rngCursor":0}
 ← {"action":<ActionBody JSON>,"rngCursor":3}
+→ {"op":"miss","state":<redact(state, seat) JSON>,"seat":"p1","rngSeed":"…","rngCursor":2}
+← {"action":<ActionBody JSON>,"rngCursor":4}
 → {"op":"quit"}
 ```
 
-The referee holds the true state and sends each agent only `redact(state, seat)` (R185). Both binaries
+The referee holds the true state and sends each agent only `redact(state, seat)` (R185). `miss`
+(R7673000) is the build's skill miss, asked when the referee's skill roll for the seat misses; `info`'s
+`skillMiss` says the build answers it, and an arena refuses a `bin:` build without it below full skill; a
+miss whose one-ply probes panicked adds `"stats":{"simPanics":n}` and `"firstSimPanic"`, which the referee
+counts on the seat (R7672000). Both binaries
 must share an engine version: an `ai/*` branch differs from `main` only under `crates/ai/` and
 `training/history/` (CI enforces it, part 30).
 

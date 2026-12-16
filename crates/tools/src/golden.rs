@@ -5,7 +5,10 @@
 //! short pinned co-op record (`tests/fixtures/duos-golden.json`), which must fold to `golden::DUOS_HASH` with no
 //! refused action (§13.7), and one short pinned handicapped 1v1 record (`tests/fixtures/handicap-golden.json`),
 //! which must replay identically and end on `HANDICAP_HASH`, and one short pinned dungeon-fight 1v1 record
-//! (`tests/fixtures/runstart-golden.json`), which must replay identically and end on `RUN_START_HASH`.
+//! (`tests/fixtures/runstart-golden.json`), which must replay identically and end on `RUN_START_HASH`, and
+//! one short pinned record each for a dealt, a last-boards, a Glitch-boards and a `classic` format game
+//! (`tests/fixtures/{dealt,lastboards,glitchboards,classic}-golden.json`), which must replay identically and
+//! end on `DEALT_HASH`, `LAST_BOARDS_HASH`, `GLITCH_BOARDS_HASH` and `CLASSIC_HASH` (#7646).
 //! `check --file <path>` replays a traces file against this build (`replay_game`, §13.3), checking each
 //! step's legal actions, hash, both seats' views and events, then the ending and length. A game's first
 //! mismatch names the seed, step, hash and action, and writes this build's canonical text to
@@ -48,8 +51,8 @@ use jackioh_engine::{
 };
 
 use crate::fuzz::{
-    GameSetup, SHIPPED_FUZZ_POOL, SHIPPED_HANDICAP_POOL, SeedHandicap, StartKind, actor_of, deal_deck,
-    decks_for_seed_from, handicap_decks_for_seed_from, handicap_for_seed,
+    BoardPools, GameSetup, SHIPPED_FUZZ_POOL, SHIPPED_HANDICAP_POOL, SeedHandicap, StartKind, actor_of,
+    core_board_pools, deal_deck, decks_for_seed_from, handicap_decks_for_seed_from, handicap_for_seed,
 };
 use crate::steer::steered_action;
 
@@ -82,6 +85,40 @@ const HANDICAP_FIXTURE_SEED: u32 = 224;
 /// The state hash `HANDICAP_FIXTURE` ends on. Refresh it on a deliberate change to the fold, with the ruling
 /// that moved it, as `DUOS_HASH` is, or with the record of a new `HANDICAP_FIXTURE_SEED`.
 pub(crate) const HANDICAP_HASH: &str = "a3eb4b0b";
+
+/// The pinned dealt-seats record: `START_FIXTURE_SEED` played by `golden record --start dealt --core`, one line
+/// (#7646). Like the handicap and run-start ones, a seed whose record replays identically with every pool
+/// rotated (R380): of seeds 1..=40, only 1 and 37 do, in all four start records.
+const DEALT_FIXTURE: &str = include_str!("../tests/fixtures/dealt-golden.json");
+
+/// The pinned last-boards record: `START_FIXTURE_SEED` played by `golden record --start last-boards --core`.
+const LAST_BOARDS_FIXTURE: &str = include_str!("../tests/fixtures/lastboards-golden.json");
+
+/// The pinned Glitch-boards record: `START_FIXTURE_SEED` played by `golden record --start glitch-boards --core`.
+const GLITCH_BOARDS_FIXTURE: &str = include_str!("../tests/fixtures/glitchboards-golden.json");
+
+/// The pinned format record: `START_FIXTURE_SEED` played by `golden record --format classic --core`. `--core`
+/// keeps the decks to Core cards, so the next Classic card cannot move it, while the record still carries
+/// `args.format = classic` (Classic's sets are Core, Classic and Classic+, R6369000).
+const CLASSIC_FIXTURE: &str = include_str!("../tests/fixtures/classic-golden.json");
+
+/// The golden seed the four start records above share: 1, the shortest of the two seeds (1 and 37) that replay
+/// identically with every pool rotated, as `every_no_file_fixture_folds_to_its_pinned_hash_with_every_pool_rotated`
+/// holds. Read by the tests.
+#[cfg(test)]
+const START_FIXTURE_SEED: u32 = 1;
+
+/// The state hash `DEALT_FIXTURE` ends on. Refresh it with the record, on a deliberate change to the fold.
+pub(crate) const DEALT_HASH: &str = "a6ed2258";
+
+/// The state hash `LAST_BOARDS_FIXTURE` ends on.
+pub(crate) const LAST_BOARDS_HASH: &str = "63a497f0";
+
+/// The state hash `GLITCH_BOARDS_FIXTURE` ends on.
+pub(crate) const GLITCH_BOARDS_HASH: &str = "f06a77f3";
+
+/// The state hash `CLASSIC_FIXTURE` ends on.
+pub(crate) const CLASSIC_HASH: &str = "bbc33b0e";
 
 /// The co-op record's pinned setup, which `golden record --duos` plays: its seed, then a deck for each seat of
 /// `DUOS_SEATS`, `core-NNN` from `DUOS_RECORD_FIRST_CARD` on, `DUOS_RECORD_DECK_SIZE` cards a seat, in seat order.
@@ -256,11 +293,89 @@ fn check_run_start() -> Result<String, String> {
     check_run_start_text(RUN_START_FIXTURE, RUN_START_HASH)
 }
 
+/// `check_handicap_text` for a start or format record, which it refuses without every `args` key in `keys`
+/// (`dealt`, `lastBoards`, `glitchBoards` or `format`): `label` names the fixture in the messages.
+pub(crate) fn check_start_text(
+    label: &str,
+    text: &str,
+    pinned: &str,
+    keys: &[&str],
+) -> Result<String, String> {
+    let game: Value = serde_json::from_str(text.trim())
+        .map_err(|error| format!("the {label} fixture is not one golden record line: {error}"))?;
+    let seed = game["seed"].as_str().unwrap_or("(no seed)").to_string();
+    if let Some(key) = keys.iter().find(|key| game["args"][**key].is_null()) {
+        return Err(format!(
+            "the {label} fixture is not a {label} game (no {key} in its args): seed {seed}"
+        ));
+    }
+    if let Err(mismatch) = replay_game(&seed, &game) {
+        return Err(format!("the {label} fixture diverges: {}", mismatch.report()));
+    }
+    let Some(last) = game["steps"].as_array().and_then(|steps| steps.last()) else {
+        return Err(format!("the {label} fixture has no steps: seed {seed}"));
+    };
+    let folded = last["s"].as_str().unwrap_or_default();
+    if folded != pinned {
+        return Err(format!(
+            "the {label} fixture ends on {folded}, not {pinned}: seed {seed} after {} steps (SURFACE §13.2)",
+            game["steps"].as_array().map_or(0, Vec::len)
+        ));
+    }
+    Ok(folded.to_string())
+}
+
+fn check_dealt() -> Result<String, String> {
+    check_start_text("dealt", DEALT_FIXTURE, DEALT_HASH, &["dealt"])
+}
+
+fn check_last_boards() -> Result<String, String> {
+    check_start_text(
+        "last-boards",
+        LAST_BOARDS_FIXTURE,
+        LAST_BOARDS_HASH,
+        &["lastBoards"],
+    )
+}
+
+fn check_glitch_boards() -> Result<String, String> {
+    check_start_text(
+        "glitch-boards",
+        GLITCH_BOARDS_FIXTURE,
+        GLITCH_BOARDS_HASH,
+        &["glitchBoards"],
+    )
+}
+
+fn check_classic() -> Result<String, String> {
+    check_start_text("classic", CLASSIC_FIXTURE, CLASSIC_HASH, &["format"])
+}
+
+/// The four start and format fixtures' outcomes, in the order `golden check` prints them.
+fn check_start_fixtures() -> [Result<String, String>; 4] {
+    [
+        check_dealt(),
+        check_last_boards(),
+        check_glitch_boards(),
+        check_classic(),
+    ]
+}
+
+/// The label `report_fixture` prints for each of `check_start_fixtures`, in its order.
+const START_FIXTURE_LABELS: [&str; 4] = ["dealt", "last-boards", "glitch-boards", "classic"];
+
 /// Prints one fixture's line (`label: folds to {hash}` or `label: {message}`).
 fn report_fixture(label: &str, outcome: &Result<String, String>) {
     match outcome {
         Ok(hash) => println!("{label} fixture: folds to {hash}"),
         Err(message) => println!("{label} fixture: {message}"),
+    }
+}
+
+/// Prints the start and format fixtures' lines, each under its `START_FIXTURE_LABELS`.
+fn report_start_fixtures(starts: &[Result<String, String>; 4]) {
+    for (label, outcome) in START_FIXTURE_LABELS.iter().zip(starts) {
+        report_fixture(label, outcome);
     }
 }
 
@@ -281,7 +396,7 @@ pub struct Args {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Fold the hotseat, co-op, handicapped and run-start fixtures; with --file, replay a recorded traces file too; exit 1 on a divergence.
+    /// Fold the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards and classic fixtures; with --file, replay a recorded traces file too; exit 1 on a divergence.
     Check(CheckArgs),
     /// Retired with the 240 committed golden games (#2578).
     #[command(hide = true)]
@@ -292,7 +407,7 @@ enum Command {
 
 #[derive(clap::Args)]
 struct CheckArgs {
-    /// The traces to replay, as `golden record` writes them; without it, the hotseat, co-op, handicapped and run-start fixtures alone.
+    /// The traces to replay, as `golden record` writes them; without it, the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards and classic fixtures alone.
     #[arg(long, value_name = "PATH")]
     file: Option<PathBuf>,
     /// Replay only this seed (a record's number, as `golden record --seeds` writes it); repeatable; needs --file.
@@ -325,7 +440,7 @@ struct RecordArgs {
     /// Pin the forced cards Radiant in every recorded game (R4850000).
     #[arg(long)]
     radiant: bool,
-    /// Deal the decks from Core cards alone.
+    /// Deal the decks, and a manufactured board, from Core cards alone.
     #[arg(long)]
     core: bool,
     /// Start every game as the gate's `START` does, not plain: run (a dungeon fight's marks and handicaps),
@@ -460,7 +575,13 @@ fn run_check(args: &CheckArgs) -> Result<()> {
         report_fixture("duos", &duos);
         report_fixture("handicap", &handicap);
         report_fixture("run-start", &run_start);
-        return match first_failure(&[&hotseat, &duos, &handicap, &run_start]) {
+        let starts = check_start_fixtures();
+        report_start_fixtures(&starts);
+        let all = [&hotseat, &duos, &handicap, &run_start]
+            .into_iter()
+            .chain(&starts)
+            .collect::<Vec<_>>();
+        return match first_failure(&all) {
             Some(message) => bail!("{message}"),
             None => Ok(()),
         };
@@ -540,15 +661,21 @@ fn run_check(args: &CheckArgs) -> Result<()> {
     for failure in &failures {
         println!("{}", failure.report());
     }
-    let fixtures = args
-        .seeds
-        .is_empty()
-        .then(|| (check_hotseat(), check_duos(), check_handicap(), check_run_start()));
-    if let Some((hotseat, duos, handicap, run_start)) = &fixtures {
+    let fixtures = args.seeds.is_empty().then(|| {
+        (
+            check_hotseat(),
+            check_duos(),
+            check_handicap(),
+            check_run_start(),
+            check_start_fixtures(),
+        )
+    });
+    if let Some((hotseat, duos, handicap, run_start, starts)) = &fixtures {
         report_fixture("hotseat", hotseat);
         report_fixture("duos", duos);
         report_fixture("handicap", handicap);
         report_fixture("run-start", run_start);
+        report_start_fixtures(starts);
     }
     println!(
         "golden check: {} of {games} games replayed identically ({steps} steps), {} diverged",
@@ -562,8 +689,13 @@ fn run_check(args: &CheckArgs) -> Result<()> {
             failures.len()
         );
     }
-    if let Some((hotseat, duos, handicap, run_start)) = &fixtures
-        && let Some(message) = first_failure(&[hotseat, duos, handicap, run_start])
+    if let Some((hotseat, duos, handicap, run_start, starts)) = &fixtures
+        && let Some(message) = first_failure(
+            &[hotseat, duos, handicap, run_start]
+                .into_iter()
+                .chain(starts)
+                .collect::<Vec<_>>(),
+        )
     {
         bail!("{message}");
     }
@@ -657,6 +789,18 @@ fn spec_for_start_from(
     fuzz_pool: &[String],
     handicap_pool: &[String],
 ) -> Result<GameSpec> {
+    spec_for_start_with(k, start, forced, (fuzz_pool, handicap_pool), None)
+}
+
+/// `spec_for_start_from`, boards dealt from `boards` when given.
+fn spec_for_start_with(
+    k: u32,
+    start: Start,
+    forced: usize,
+    pools: (&[String], &[String]),
+    boards: Option<BoardPools>,
+) -> Result<GameSpec> {
+    let (fuzz_pool, handicap_pool) = pools;
     let plain = spec_for_seed_from(k, fuzz_pool, handicap_pool)?;
     if start.is_plain() {
         return Ok(plain);
@@ -670,7 +814,10 @@ fn spec_for_start_from(
             plain.seed
         );
     }
-    let options = setup.create_options(decks);
+    let options = match boards {
+        Some(boards) => setup.create_options_from(decks, boards),
+        None => setup.create_options(decks),
+    };
     Ok(GameSpec {
         seed: options.seed,
         decks: options.decks,
@@ -959,16 +1106,21 @@ fn core_only(pool: &[String]) -> Vec<String> {
         .collect()
 }
 
+/// `--core`'s deck pools, then board pools.
+type CorePools = ((Vec<String>, Vec<String>), (Vec<String>, Vec<String>));
+
 fn record_forced(
     k: u32,
     forced: &[String],
     steer: &[String],
     radiant: bool,
     start: Start,
-    pools: Option<&(Vec<String>, Vec<String>)>,
+    pools: Option<&CorePools>,
 ) -> Result<GameLine> {
     let mut spec = match pools {
-        Some((fuzz, handicap)) => spec_for_start_from(k, start, forced.len(), fuzz, handicap)?,
+        Some(((fuzz, handicap), (board, fusable))) => {
+            spec_for_start_with(k, start, forced.len(), (fuzz, handicap), Some((board, fusable)))?
+        }
         None => spec_for_start_from(k, start, forced.len(), &SHIPPED_FUZZ_POOL, &SHIPPED_HANDICAP_POOL)?,
     };
     for deck in [&mut spec.decks.0, &mut spec.decks.1] {
@@ -1020,7 +1172,12 @@ pub(crate) fn record_seeds_with(
         bail!("--radiant pins marks a --start game draws for itself; use one of them (R4850000)");
     }
     let forced = resolve_force(force)?;
-    let pools = core.then(|| (core_only(&SHIPPED_FUZZ_POOL), core_only(&SHIPPED_HANDICAP_POOL)));
+    let pools: Option<CorePools> = core.then(|| {
+        (
+            (core_only(&SHIPPED_FUZZ_POOL), core_only(&SHIPPED_HANDICAP_POOL)),
+            core_board_pools(),
+        )
+    });
     let games: Vec<GameLine> = seeds
         .par_iter()
         .map(|&k| record_forced(k, &forced, steer, radiant, start, pools.as_ref()))
@@ -1130,7 +1287,7 @@ mod tests {
     }
 
     /// #7130: a no-file fixture that answers a pick from a random pool is moved by the next card that joins the
-    /// pool in any set (R380), whatever its decks hold. Folding all four with every pool rotated, as the pool
+    /// pool in any set (R380), whatever its decks hold. Folding all eight with every pool rotated, as the pool
     /// probe does, holds them to records that no such card moves, in every pull request.
     #[test]
     fn every_no_file_fixture_folds_to_its_pinned_hash_with_every_pool_rotated() {
@@ -1142,6 +1299,10 @@ mod tests {
         assert_eq!(check_duos(), Ok(DUOS_HASH.to_string()));
         assert_eq!(check_handicap(), Ok(HANDICAP_HASH.to_string()));
         assert_eq!(check_run_start(), Ok(RUN_START_HASH.to_string()));
+        assert_eq!(check_dealt(), Ok(DEALT_HASH.to_string()));
+        assert_eq!(check_last_boards(), Ok(LAST_BOARDS_HASH.to_string()));
+        assert_eq!(check_glitch_boards(), Ok(GLITCH_BOARDS_HASH.to_string()));
+        assert_eq!(check_classic(), Ok(CLASSIC_HASH.to_string()));
     }
 
     #[test]
@@ -1269,6 +1430,119 @@ mod tests {
         }
         assert!(game["end"]["reason"].is_string(), "the game ends");
         assert!(game["steps"].as_array().expect("steps").len() <= 300);
+    }
+
+    /// The four start and format fixtures: label, text, pinned hash, the `args` key each carries.
+    const START_FIXTURES: [(&str, &str, &str, &str); 4] = [
+        ("dealt", DEALT_FIXTURE, DEALT_HASH, "dealt"),
+        ("last-boards", LAST_BOARDS_FIXTURE, LAST_BOARDS_HASH, "lastBoards"),
+        (
+            "glitch-boards",
+            GLITCH_BOARDS_FIXTURE,
+            GLITCH_BOARDS_HASH,
+            "glitchBoards",
+        ),
+        ("classic", CLASSIC_FIXTURE, CLASSIC_HASH, "format"),
+    ];
+
+    #[test]
+    fn each_start_fixture_replays_and_ends_on_its_pinned_hash() {
+        register_all();
+        for (label, text, hash, key) in START_FIXTURES {
+            assert_eq!(
+                check_start_text(label, text, hash, &[key]),
+                Ok(hash.to_string()),
+                "{label}"
+            );
+        }
+        let starts = check_start_fixtures();
+        for ((label, _, hash, _), outcome) in START_FIXTURES.iter().zip(&starts) {
+            assert_eq!(outcome, &Ok(hash.to_string()), "{label}");
+        }
+        assert_eq!(
+            START_FIXTURES.map(|fixture| fixture.0),
+            START_FIXTURE_LABELS,
+            "golden check prints each under its label"
+        );
+    }
+
+    #[test]
+    fn a_doctored_start_hash_fails_naming_seed_and_both_hashes() {
+        register_all();
+        for (label, text, hash, key) in START_FIXTURES {
+            let error = check_start_text(label, text, "00000000", &[key]).unwrap_err();
+            let seed = format!("seed jackioh-fuzz-{START_FIXTURE_SEED}");
+            assert!(error.contains(&seed), "{label}: {error}");
+            assert!(error.contains(hash), "{label}: {error}");
+            assert!(error.contains("not 00000000"), "{label}: {error}");
+        }
+    }
+
+    #[test]
+    fn a_start_fixture_with_a_doctored_step_hash_fails_naming_the_seed() {
+        register_all();
+        for (label, text, hash, key) in START_FIXTURES {
+            let mut game: Value = serde_json::from_str(text).expect("the fixture");
+            game["steps"][0]["s"] = Value::from("00000000");
+            let error = check_start_text(label, &game.to_string(), hash, &[key]).unwrap_err();
+            assert!(
+                error.contains(&format!("jackioh-fuzz-{START_FIXTURE_SEED}")),
+                "{label}: {error}"
+            );
+            assert!(error.contains("diverges"), "{label}: {error}");
+        }
+    }
+
+    #[test]
+    fn a_start_record_is_refused_as_another_starts_fixture_and_one_with_no_steps_fails() {
+        register_all();
+        for (label, text, hash, key) in START_FIXTURES {
+            let mut game: Value = serde_json::from_str(text).expect("the fixture");
+            game["args"][key] = Value::Null;
+            let error = check_start_text(label, &game.to_string(), hash, &[key]).unwrap_err();
+            assert!(
+                error.contains(&format!("no {key} in its args")),
+                "{label}: {error}"
+            );
+            let mut game: Value = serde_json::from_str(text).expect("the fixture");
+            game["steps"] = Value::Array(Vec::new());
+            assert!(
+                check_start_text(label, &game.to_string(), hash, &[key]).is_err(),
+                "{label}"
+            );
+        }
+    }
+
+    #[test]
+    fn each_start_fixture_is_a_core_only_game_of_its_seed_that_ends_short() {
+        for (label, text, _, key) in START_FIXTURES {
+            let game: Value = serde_json::from_str(text).expect("the fixture");
+            let seed = format!("jackioh-fuzz-{START_FIXTURE_SEED}");
+            assert_eq!(game["seed"].as_str(), Some(seed.as_str()), "{label}");
+            assert!(!game["args"][key].is_null(), "{label}");
+            let decks = game["args"]["decks"].as_array().expect("decks");
+            for id in decks.iter().flat_map(|deck| deck.as_array().expect("a deck")) {
+                let id = id.as_str().expect("an id");
+                assert_eq!(CATALOG[id].set, SetName::Core, "{label}: {id}");
+            }
+            // Boards are Core too (#7646); a fused card is `t-1:<unit>+<unit>` (R179).
+            let boards = if key == "lastBoards" || key == "glitchBoards" {
+                game["args"][key].as_array().cloned().unwrap_or_default()
+            } else {
+                Vec::new()
+            };
+            for entry in boards.iter().flat_map(|board| board.as_array().expect("a board")) {
+                let id = entry["defId"].as_str().expect("a def id");
+                let parts = id
+                    .strip_prefix("t-1:")
+                    .map_or(vec![id], |fused| fused.split('+').collect());
+                for part in parts {
+                    assert_eq!(CATALOG[part].set, SetName::Core, "{label}: board card {part}");
+                }
+            }
+            assert!(game["end"]["reason"].is_string(), "{label}: the game ends");
+            assert!(game["steps"].as_array().expect("steps").len() <= 300, "{label}");
+        }
     }
 
     #[test]
