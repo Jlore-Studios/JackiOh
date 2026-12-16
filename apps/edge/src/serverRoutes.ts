@@ -172,6 +172,7 @@ export const SERVER_ROUTE_TABLE: readonly (readonly [string, string])[] = [
   ["GET", "/api/daily/unsubscribe"],
   ["POST", "/api/daily/unsubscribe"],
   ["POST", "/api/e2e/reseed"],
+  ["POST", "/api/e2e/rate-limits/reset"],
   ["POST", "/api/e2e/daily-clock"],
   ["POST", "/api/client-errors"],
   ["GET", "/ws/match"],

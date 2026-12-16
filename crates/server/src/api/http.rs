@@ -1136,6 +1136,20 @@ impl RateLimiter {
         lock(&self.state).hits.len()
     }
 
+    /// SPEC §11 R7887000: forgets every key's counted requests and refusals, answering how many keys
+    /// held either, as a boot leaves the limiter. Only `E2E=1`'s `POST /api/e2e/rate-limits/reset`
+    /// calls it, so each spec file starts with every fixture account's whole minute.
+    pub fn clear(&self) -> usize {
+        let mut state = lock(&self.state);
+        let mut keys: Vec<&String> = state.hits.keys().chain(state.refusals.keys()).collect();
+        keys.sort_unstable();
+        keys.dedup();
+        let cleared = keys.len();
+        state.hits.clear();
+        state.refusals.clear();
+        cleared
+    }
+
     /// R1717000: counts one refused request against `key`, answering the count when it raises
     /// `api.rejections.unusual`: once the window holds more than `API_REJECTION_ALERT_THRESHOLD`
     /// refusals, then not until a whole `API_REJECTION_ALERT_WINDOW_MS` after its last alert. Each key's

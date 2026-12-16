@@ -1213,6 +1213,13 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::None,
         h!(api::e2e::post_reseed),
     ),
+    // R7887000: R109's windows emptied before each spec file, E2E mode only; elsewhere an unserved path.
+    (
+        "POST",
+        api::e2e::E2E_RATE_LIMITS_RESET_PATH,
+        AuthLevel::None,
+        h!(api::e2e::post_reset_rate_limits),
+    ),
     // The daily clock's offset, E2E mode only, so a spec can watch a move run out.
     (
         "POST",
