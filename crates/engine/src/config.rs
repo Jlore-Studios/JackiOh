@@ -585,11 +585,12 @@ pub const TUNE_BUFF_HAND_KEYWORDS: &[KeywordKind] = &[KeywordKind::Cloaked];
 /// R2727001: harmful keywords a Buff may also remove from any card where live (R3888000), beside
 /// `TUNE_BUFF_REMOVES`.
 pub const TUNE_BUFF_HAND_REMOVES: &[KeywordKind] = &[KeywordKind::Crater];
-/// R3888000: keywords acting only from a hand (Cloaked, R2577000; a Trade; Temporary), tuned only in a deck
-/// or hand.
+/// R3888000: keywords acting only from a hand (Cloaked, R2577000; a Trade; a Disenchant, R7760020; Temporary),
+/// tuned only in a deck or hand.
 pub const TUNE_ACTS_IN_HAND: &[KeywordKind] = &[
     KeywordKind::Cloaked,
     KeywordKind::Tradable,
+    KeywordKind::Disenchant,
     KeywordKind::Temporary,
 ];
 /// R3888000: keywords acting only at play or entry (Crater's Lock, an Equip, …), tuned only before it is

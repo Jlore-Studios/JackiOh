@@ -341,6 +341,9 @@ fn duel_gone(events: &[&GameEvent], state: &GameState) -> Option<DuelGone> {
             | GameEvent::Discarded {
                 instance_id, def_id, ..
             }
+            | GameEvent::Disenchanted {
+                instance_id, def_id, ..
+            }
             | GameEvent::Burned {
                 instance_id, def_id, ..
             }
@@ -469,6 +472,9 @@ fn bare_card_view(instance_id: String, def_id: String, radiant: bool, cost: i32)
         play_reason: None,
         trade_reason: None,
         tradable: None,
+        disenchant_reason: None,
+        disenchantable: None,
+        once_per_game_spent: None,
         choices_truncated: None,
         preview: None,
         type_: None,
@@ -763,6 +769,25 @@ fn hidden_targets_of(state: &GameState, viewer: PlayerId) -> Option<Vec<HiddenTa
 fn with_tradable(mut view: CardView, state: &GameState, card: &CardInstance) -> CardView {
     if state.result.is_none() && crate::trade::is_tradable(state, card) {
         view.tradable = Some(true);
+    }
+    view
+}
+
+/// R7760020: an own hand card has Disenchant, in a live game, and why it cannot be Disenchanted now while they
+/// may act; R7760000: whether its Once Per Game is spent.
+fn with_disenchant(mut view: CardView, state: &GameState, card: &CardInstance, viewer: PlayerId) -> CardView {
+    view.once_per_game_spent = crate::once_per_game::once_per_game_spent_in_hand(state, card, viewer);
+    if state.result.is_some() || !crate::disenchant::is_disenchantable(state, card) {
+        return view;
+    }
+    view.disenchantable = Some(true);
+    let may_act =
+        state.phase == crate::wire::Phase::Main && state.pending.is_none() && state.active == viewer;
+    if may_act
+        && let Err(refusal) = crate::disenchant::why_disenchant_refused(state, viewer, &card.id)
+        && !refusal.message.is_empty()
+    {
+        view.disenchant_reason = Some(refusal.message);
     }
     view
 }
@@ -1531,10 +1556,15 @@ fn side_view(
                         card,
                         viewer,
                     );
-                    with_tradable(
-                        with_tribute(with_pareto_hint(view, hinted.contains(&card.id)), state, card),
+                    with_disenchant(
+                        with_tradable(
+                            with_tribute(with_pareto_hint(view, hinted.contains(&card.id)), state, card),
+                            state,
+                            card,
+                        ),
                         state,
                         card,
+                        viewer,
                     )
                 })
                 .collect(),
@@ -2313,6 +2343,8 @@ fn redact_event(
         | GameEventType::Bounced
         | GameEventType::Burned
         | GameEventType::Discarded
+        // R7760020: a Disenchanted card is named as it is now, in a graveyard both read.
+        | GameEventType::Disenchanted
         | GameEventType::Drawn
         // R1843000: a vote names its card as the card is named.
         | GameEventType::VoteCast => {
