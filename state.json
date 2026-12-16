@@ -54287,7 +54287,8 @@
     "7701": {
       "owner": "muse-1",
       "owner_since": "2026-12-16T07:06:49Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7702": {
       "owner": "muse-1",
@@ -80817,13 +80818,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-30T13:09:54Z",
-        "number": 2483,
-        "title": "Patch: the tab title says when a Conquest series is waiting for your deck pick",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-30T01:54:25Z",
         "number": 2423,
         "title": "Patch: the deck builder counts the deck's Units, Spells and Traps",
@@ -82217,6 +82211,13 @@
         "title": "Patch: the failed chat send offers Try again, not Retry",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-16T07:07:09Z",
+        "number": 7701,
+        "title": "Patch: the tutorial coach ring and bubble ride translate, not left/top",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
