@@ -40,7 +40,6 @@ mod tests {
 
     const KILL: &str = "core-016"; // Hit Job: the removal
 
-    /// p1 plays the MOUSE onto `side`'s lane 1, then destroys it.
     fn dies_on(radiant: bool, on_the_other_side: bool) -> Scenario {
         let _preview = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
@@ -73,7 +72,6 @@ mod tests {
     mod base {
         use super::*;
 
-        /// R7782006: its Death gives its controller's opponent a Fruit at (0), on either side.
         #[test]
         fn r7782006_death_gives_its_controllers_opponent_a_fruit_at_0() {
             gives_its_controllers_opponent_a_free_fruit(false);

@@ -232,8 +232,7 @@ pub fn mighty_unlucky_needed(state: &GameState, card: &CardInstance) -> Option<i
         .map(|flag| declared_or(state, card, MIGHTY_UNLUCKY_KEY, flag))
 }
 
-/// R5865401: whether its terms leave the Mighty play open now (none: open). R7782008: a hand card marked Mighty
-/// holds its terms met.
+/// R5865401: whether its terms leave the Mighty play open now (none: open); R7782008 for a marked one.
 pub fn mighty_open(state: &GameState, card: &CardInstance) -> bool {
     let Some(terms) = mighty_terms(state, card) else {
         return true;

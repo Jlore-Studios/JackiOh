@@ -423,7 +423,6 @@ pub fn add_launch_watch(
     )
 }
 
-/// R7782009: Call to Chaos (Glorious Edition)'s (VG #193, entry 9) `never` watcher: `player`'s critical hits.
 pub fn add_crit_watch(
     sink: &mut EngineSink<'_>,
     player: PlayerId,

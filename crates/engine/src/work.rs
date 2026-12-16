@@ -558,7 +558,6 @@ pub fn script_step_for(script: &Script, resume: &Resume) -> Option<Hook> {
     if resume.hook == crate::subsystems::CHAOS_MS_LAUNCH_WATCH_HOOK {
         return Some(crate::subsystems::launch_watch_step());
     }
-    // R7782009: VG #193's crit watcher, likewise.
     if resume.hook == crate::effects::CHAOS_CRIT_WATCH_HOOK {
         return Some(crate::effects::crit_watch_step());
     }

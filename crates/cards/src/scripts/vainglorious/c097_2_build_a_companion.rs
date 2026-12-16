@@ -108,7 +108,6 @@ mod tests {
     mod base {
         use super::*;
 
-        /// R7782005: two Discovered Humans, fused, at (0), with Temporary 1.
         #[test]
         fn r7782005_activate_fuses_two_discovered_humans_at_0_with_temporary_1() {
             fuses_two_humans_at_0_with_temporary_1(false);

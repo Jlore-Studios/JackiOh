@@ -89,13 +89,11 @@ mod tests {
     mod base {
         use super::*;
 
-        /// R7760011: Miho to hand and a Minion's Foot.
         #[test]
         fn r7782001_adds_miho_and_summons_a_minions_foot() {
             adds_miho_and_a_foot(false);
         }
 
-        /// R7782001: with Miho Mighty, a random Unit summoned Dormant instead.
         #[test]
         fn r7782001_mighty_summons_a_random_dormant_unit() {
             mighty_summons_a_dormant_unit(false);

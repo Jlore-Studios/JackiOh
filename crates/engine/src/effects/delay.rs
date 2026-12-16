@@ -986,11 +986,8 @@ pub fn watch_first_plays(args: WatchFirstPlaysArgs) -> Effect {
     })
 }
 
-/// R7782009: VG #193 entry 9's watch hook, the engine's own step (`work::script_step_for`), as the other
-/// editions' watchers are.
 pub const CHAOS_CRIT_WATCH_HOOK: &str = "@chaosCritWatch";
 
-/// R7782009: the step after each critical hit: a random Call to Chaos with no `self`, a new chain (R28).
 pub fn crit_watch_step() -> crate::script::Hook {
     crate::script::hook(|_ctx| vec![crate::subsystems::cast_random_call_to_chaos()])
 }
@@ -1008,9 +1005,7 @@ pub struct WatchCritsArgs {
     pub data: Option<IndexMap<String, Value>>,
 }
 
-/// R7782009 (VG #193, entry 9): "for the rest of the game, when you crit, …": a `never` watcher re-entering
-/// `step` after each critical hit of a card the controller controls, `sourceId` in the data; no `self`
-/// (R127). Several stack.
+/// R7782009: a `never` crit watcher re-entering `step`, `sourceId` in its data.
 pub fn watch_crits(args: WatchCritsArgs) -> Effect {
     Effect::new("watchCrits", move |ctx| {
         let mut resume = delayed_resume(

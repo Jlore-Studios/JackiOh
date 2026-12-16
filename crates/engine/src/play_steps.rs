@@ -1535,8 +1535,6 @@ fn place_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     dispatch_pending(sink);
 }
 
-/// R7782010: a card marked in hand to land Frozen (`effects::FREEZE_ON_LANDING`) is Frozen as it lands, the mark
-/// spent.
 fn land_frozen(sink: &mut EngineSink<'_>, id: &str) {
     let marked = find_instance(sink.state, id).is_some_and(|card| {
         card.zone.z() == crate::wire::ZoneName::Field

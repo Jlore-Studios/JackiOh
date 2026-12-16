@@ -111,7 +111,6 @@ mod tests {
     mod base {
         use super::*;
 
-        /// R7760011: Yates to hand, and 3 MOUSEs.
         #[test]
         fn r7782006_adds_yates_and_goes_hunting() {
             let mut s = board(false, vec![]);
@@ -121,8 +120,6 @@ mod tests {
             assert!(mice_on(&s, P2).is_empty());
         }
 
-        /// R7782006: the eternal hunt: 2 damage to every enemy Unit, a MOUSE for the opponent at each of their
-        /// turn starts, and a build-a-companion.
         #[test]
         fn r7782006_mighty_goes_on_the_eternal_hunt() {
             let mut s = board(false, vec![json!({ "def": YATES })]);

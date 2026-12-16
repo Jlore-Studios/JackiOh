@@ -16,13 +16,12 @@ pub struct TrackPlayArgs {
     pub radiant: bool,
     /// The most kept, the oldest dropped first (#54's 3).
     pub keep: i32,
-    /// R7782004 (VG #124 Songbird): the card that notes it, by instance id; absent, the running card.
+    /// R7782004: the card that notes it; absent, the running card.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instance_id: Option<String>,
 }
 
-/// R5865314: the running card (R7782004: or the one named), on the field, notes one play; one off the field
-/// notes nothing (R174).
+/// R5865314, R7782004: the running (or named) card, on the field, notes one play.
 pub fn track_play(args: TrackPlayArgs) -> Effect {
     Effect::new("trackPlay", move |ctx| {
         let named = args.instance_id.clone();

@@ -148,7 +148,6 @@ mod tests {
     const SMALL: &str = "stand-in (1) 1/3";
     const KILL: &str = "core-016"; // Hit Job: the removal
 
-    /// p2 holds two Units on the field (big) and two in hand, a 9-Health one and a 3-Health one; p1 plays Malene.
     fn played(radiant: bool, option: &str) -> Scenario {
         let _preview = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
@@ -178,13 +177,11 @@ mod tests {
     mod base {
         use super::*;
 
-        /// R7782010: 4 hits of 4 on 4 different enemy Units, field and hand; survivors Frozen.
         #[test]
         fn r7782010_light_ribbons_hits_field_and_hand_and_freezes_survivors() {
             ribbons_hit_four_and_freeze_survivors(false);
         }
 
-        /// R7782010, R23: an Immutable hand Unit that survives the hit is unchanged.
         #[test]
         fn r7782010_an_immutable_hand_unit_is_unchanged() {
             const STONE: &str = "stand-in (5) 2/9 Immutable";
@@ -199,7 +196,6 @@ mod tests {
             assert!(stone.memory.get(FREEZE_ON_LANDING).is_none());
         }
 
-        /// R7782010: the hand survivor lands Frozen when its holder plays it.
         #[test]
         fn r7782010_a_frozen_hand_survivor_lands_frozen() {
             let mut s = played(false, RIBBONS);
@@ -230,7 +226,6 @@ mod tests {
             assert!(malene.granted_keywords.contains(&Keyword::DivineShield));
         }
 
-        /// R7782010: Wicked Escapade grants Reborn and runs the option chosen at her Death.
         #[test]
         fn r7782010_wicked_escapade_runs_its_pick_at_her_death() {
             let mut s = played(false, ESCAPADE);
@@ -251,7 +246,6 @@ mod tests {
             ribbons_hit_four_and_freeze_survivors(true);
         }
 
-        /// R7760030: played by Flashback she is Mighty: every option runs.
         #[test]
         fn r7760030_her_flashback_play_is_mighty_and_runs_every_option() {
             let _preview = preview_sets(&[SetName::Vainglorious]);
@@ -274,7 +268,6 @@ mod tests {
             assert!(s.unit_at(P2, 1).damage > 0, "the hits ran");
         }
 
-        /// R7760020: the Radiant face prints Disenchant.
         #[test]
         fn r7760020_radiant_has_disenchant() {
             assert!(

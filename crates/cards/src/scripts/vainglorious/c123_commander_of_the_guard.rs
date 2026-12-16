@@ -109,7 +109,6 @@ mod tests {
         assert_eq!(sheep, 2);
     }
 
-    /// Catherine on the field, Mighty; p2's attacker hits her, she strikes back, and the Commander attacks it.
     fn guards_catherine(radiant: bool) -> Scenario {
         let mut s = board(radiant, json!([{ "def": CATHERINE, "lane": 3 }]));
         mark_mighty(&mut s, P1, CATHERINE);
@@ -138,7 +137,6 @@ mod tests {
             adds_catherine_and_two_sheep(false);
         }
 
-        /// R7782003: after Catherine deals damage to her attacker, the Commander attacks it too.
         #[test]
         fn r7782003_mighty_it_attacks_catherines_attacker() {
             let s = guards_catherine(false);

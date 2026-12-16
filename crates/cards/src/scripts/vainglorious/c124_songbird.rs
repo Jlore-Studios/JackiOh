@@ -174,7 +174,6 @@ mod tests {
     mod base {
         use super::*;
 
-        /// R7782004: the Note cast is the first of the next Viola's last three.
         #[test]
         fn r7782004_casts_the_chosen_note_and_the_next_viola_starts_with_it() {
             casts_a_note_and_the_next_viola_starts_with_it(false);

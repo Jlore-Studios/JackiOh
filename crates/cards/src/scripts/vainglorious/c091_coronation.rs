@@ -60,7 +60,6 @@ mod tests {
         s
     }
 
-    /// The Heroic card and its Disciple of each seed's hand, checked against the table and the face.
     fn pairs(radiant: bool) -> Vec<String> {
         (0..16)
             .map(|n| {
@@ -81,7 +80,6 @@ mod tests {
     mod base {
         use super::*;
 
-        /// R7782000: a random Heroic card, then its Disciple.
         #[test]
         fn r7782000_adds_a_random_heroic_card_and_its_disciple() {
             let drawn = pairs(false);
@@ -91,7 +89,6 @@ mod tests {
             assert!(kinds.len() > 1, "the pick varies by seed: {drawn:?}");
         }
 
-        /// R5865453 (amended by R7782000): the Heroic pool is every non-token Heroic card, and each has its Disciple.
         #[test]
         fn r5865453_every_heroic_card_of_the_pool_has_a_disciple() {
             let _preview = preview_sets(&[SetName::Vainglorious]);
@@ -104,7 +101,6 @@ mod tests {
             }
         }
 
-        /// R7760011, R7782000: the Heroic card is taken from the deck when it is there, not made.
         #[test]
         fn r7782000_takes_the_heroic_card_from_the_deck() {
             let library: Vec<Value> = HEROES.iter().map(|def| json!({ "def": def })).collect();
@@ -124,7 +120,6 @@ mod tests {
             pairs(true);
         }
 
-        /// R7760011: a Heroic card taken from the deck turns Radiant.
         #[test]
         fn r7782000_a_heroic_card_taken_from_the_deck_turns_radiant() {
             let library: Vec<Value> = HEROES.iter().map(|def| json!({ "def": def })).collect();

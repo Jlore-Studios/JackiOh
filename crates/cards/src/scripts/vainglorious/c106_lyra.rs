@@ -115,7 +115,6 @@ mod tests {
     use super::{ARCANUM, BULWARK, ID, PASSAGE, SIGIL};
 
     const WALL: &str = "stand-in (1) 1/9";
-    /// Classic #24 Book of Knowledge: a Book.
     const BOOK: &str = "classic-024";
 
     fn board(radiant: bool, hand: Vec<Value>) -> Scenario {
@@ -136,7 +135,6 @@ mod tests {
         s.card(ID).clone()
     }
 
-    /// R7770009: Arcane Passage moves her to the zone asked, the other side's included.
     #[test]
     fn r7770009_arcane_passage_moves_her_to_any_zone() {
         let mut s = board(false, vec![]);
@@ -146,7 +144,6 @@ mod tests {
         assert_eq!(lyra(&s).controller, P2, "control follows the side");
     }
 
-    /// R7782011: Principal Arcanum gives her Windfury and Freezes the Unit she attacks.
     #[test]
     fn r7782011_principal_arcanum_windfury_and_freezes_its_target() {
         let mut s = board(false, vec![]);
@@ -159,7 +156,6 @@ mod tests {
         assert!(s.card(target.id.as_str()).frozen.is_some());
     }
 
-    /// R7770010: Imperial Sigil asks a zone of her controller's row and throws at its lane.
     #[test]
     fn r7770010_imperial_sigil_throws_at_the_chosen_lane() {
         let mut s = board(false, vec![]);
@@ -171,7 +167,6 @@ mod tests {
         assert_eq!(s.unit_at(P2, 2).damage, 4);
     }
 
-    /// R7770011: Bright Bulwark Vanillas the card beside her.
     #[test]
     fn r7770011_bright_bulwark_vanillas_the_zones_beside_her() {
         let mut s = board(false, vec![]);
@@ -179,7 +174,6 @@ mod tests {
         assert!(s.unit_at(P1, 4).vanilla);
     }
 
-    /// R7760030: 3 Books played open her Mighty play (Radiant 1), every option running.
     #[test]
     fn r7760030_books_played_make_her_mighty() {
         let mut s = board(false, vec![json!(BOOK), json!(BOOK), json!(BOOK)]);

@@ -2473,7 +2473,6 @@ pub const RECURSION_LOG_CHAOS_ENTRIES: &[&str] = &["plagiarized"];
 /// (`recursion_log::fvh_kept`, which R7186000 latches once a Float is kept); no recorded game holds one (D14).
 pub const FVH_KEPT_SET: SetName = SetName::FelinorsVsHumans;
 
-/// R7782009 (VG #193, entry 9): the answers a crit watcher gives in one turn, bounding a crit's cast that crits.
 pub const CRIT_WATCH_ANSWERS_PER_TURN: i32 = 5;
 
 #[cfg(test)]

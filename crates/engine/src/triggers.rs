@@ -99,7 +99,6 @@ pub const DEATH_WATCH: &str = "@deathWatch";
 /// R3570004: a launch watcher's entry `hook` (Stinkyscape+ #142, entry 8).
 pub const LAUNCH_WATCH: &str = "@launchWatch";
 
-/// R7782009: a crit watcher's entry `hook` (VG #193, entry 9).
 pub const CRIT_WATCH: &str = "@critWatch";
 
 /// R5237000: a summon watcher's entry `hook` (FvH #4).
@@ -1002,7 +1001,6 @@ fn dispatch_event_at(sink: &mut EngineSink<'_>, event: &GameEvent, at: Option<us
     queued.extend(offer_to_death_watches(sink, event));
     // R3570004: and the launch watchers', their holder's own Starship launch.
     queued.extend(offer_to_launch_watches(sink, event));
-    // R7782009: and the crit watchers', a critical hit of a card their holder controls.
     queued.extend(offer_to_crit_watches(sink, event, at));
     // R5237000: and the summon watchers', each card their owner puts onto the field.
     queued.extend(offer_to_summon_watches(sink, event));
@@ -1159,8 +1157,7 @@ fn offer_to_summon_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<
 }
 
 /// R1863000: offer one event to its player's play watchers: a match on its owner's `cardResolved` of a
-/// definition it names strikes that off (once per card); one `PLAY_WATCH` entry each, watch order, its data
-/// naming the definition and the instance (R7782004).
+/// definition it names strikes that off (once per card); one `PLAY_WATCH` entry each, watch order.
 fn offer_to_play_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<QueuedTrigger> {
     let GameEvent::CardResolved {
         player,
@@ -1185,7 +1182,6 @@ fn offer_to_play_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<Qu
         let (entry_id, seq) = next_entry_id(sink.state, false, "w");
         let mut data = resume.data.clone();
         data.insert("defId".to_string(), Value::String(def_id.clone()));
-        // R7782004: the card that answered, for a watcher writing onto it.
         data.insert("instanceId".to_string(), Value::String(instance_id.clone()));
         data.insert("watcher".to_string(), Value::String(player.as_str().to_string()));
         let entry = QueuedTrigger {
@@ -1257,9 +1253,7 @@ fn offer_to_death_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<Q
     queued
 }
 
-/// R7782009: offer one event to the crit watchers: one `CRIT_WATCH` entry per watch on a critical hit whose
-/// source its holder controls, each watch answering at most `CRIT_WATCH_ANSWERS_PER_TURN` times a turn. The
-/// rules read leaves `crit` out (R5865000), so it is read off the event as logged, at `at`.
+/// R7782009: crit watchers answer a crit their holder's card dealt; `crit` read off the logged event (R5865000).
 fn offer_to_crit_watches(
     sink: &mut EngineSink<'_>,
     event: &GameEvent,

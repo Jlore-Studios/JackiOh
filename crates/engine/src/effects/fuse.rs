@@ -87,13 +87,12 @@ pub struct FuseCardsArgs {
     /// R5382001 (Stinkyscape #114): only this many resolved ingredients go in, drawn inside `apply`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ingredient_count: Option<i32>,
-    /// R7782005 (VG #97.2 build-a-companion): the hand card has Temporary N, as `addToHand`'s
-    /// `temporaryCount` (R5238000); below 1, none.
+    /// R7782005: the hand card's Temporary N.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub temporary_count: Option<i32>,
 }
 
-/// R7782005: a fused hand card gains Temporary `n`, replacing any Temporary (R5238000).
+/// R7782005: a fused hand card gains Temporary `n` (R5238000).
 fn make_temporary(ctx: &mut EffectContext<'_>, made: Option<CardInstance>, n: Option<i32>) {
     let (Some(made), Some(n)) = (made, n) else {
         return;

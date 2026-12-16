@@ -117,7 +117,6 @@ mod tests {
     mod base {
         use super::*;
 
-        /// R7782002: the Death lowers the Malene it added.
         #[test]
         fn r7782002_adds_malene_and_its_death_lowers_her() {
             adds_malene_then_its_death_lowers_her(false, AMOUNT);

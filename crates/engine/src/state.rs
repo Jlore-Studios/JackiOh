@@ -897,9 +897,7 @@ pub enum ModifierKind {
         resume: Resume,
         label: String,
     },
-    /// R7782009 (VG #193, entry 9): "when you crit, …": after each critical hit (`damage`'s `crit`) of a card its
-    /// holder controls, `resume` re-enters as the holder, at most `CRIT_WATCH_ANSWERS_PER_TURN` times a turn
-    /// (`answered` on `turn`). Expiry `never`; `label` is its badge (R169).
+    /// R7782009: re-enters `resume` after its holder's crits, `answered` times on `turn` at most.
     CritWatch {
         resume: Resume,
         label: String,

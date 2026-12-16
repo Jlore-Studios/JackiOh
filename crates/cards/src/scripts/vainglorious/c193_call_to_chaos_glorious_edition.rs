@@ -234,7 +234,6 @@ mod tests {
     use crate::testing::*;
 
     const SEED: &str = "chaos-glorious";
-    /// A sure crit (Crit 100, R5865001) on p1's field.
     const CRITTER: &str = "stand-in (1) 1/9 Crit 100";
 
     fn rolled_names(seed: &str, cursor: u32, radiant: bool) -> Vec<&'static str> {
@@ -245,7 +244,6 @@ mod tests {
             .collect()
     }
 
-    /// p1 casts the base face with the roll landing on `entry`.
     fn chaos(entry: &str, field: Vec<Value>) -> Scenario {
         let _preview = preview_sets(&[SetName::Vainglorious]);
         let cursor = cursor_where(SEED, |cursor| rolled_names(SEED, cursor, false).first() == Some(&entry));
@@ -267,7 +265,6 @@ mod tests {
         s.hand(P1).into_iter().filter(|card| card.def_id != VANILLA).collect()
     }
 
-    /// R423: the Radiant face rolls three different entries.
     #[test]
     fn r7782009_radiant_rolls_three_different_entries() {
         let names = rolled_names(SEED, 0, true);
@@ -277,7 +274,6 @@ mod tests {
         assert_eq!(unique.len(), 3);
     }
 
-    /// R7782008: entry 1's Heroic card is marked Mighty, its Mighty play open and both prices (0).
     #[test]
     fn r7782008_entry_1_adds_a_mighty_heroic_card_at_0() {
         let s = chaos("mightyHeroic", vec![]);
@@ -352,8 +348,6 @@ mod tests {
         s.state().players[P1].mods.iter().filter(|m| matches!(m.kind, ModifierKind::CritWatch { .. })).count()
     }
 
-    /// R7782009: Crit +10 for good, and each crit of the caster's casts a random Call to Chaos, at most
-    /// `CRIT_WATCH_ANSWERS_PER_TURN` a turn.
     #[test]
     fn r7782009_entry_9_a_crit_casts_a_random_call_to_chaos() {
         let mut s = chaos("otherChaos", vec![json!(CRITTER)]);

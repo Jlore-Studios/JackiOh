@@ -46,11 +46,10 @@ pub struct CastHow {
     /// R1850004 (Stinkyscape #139): only the caster's hero or field cards; none passes the declaration.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub friends_only: Option<bool>,
-    /// R7782007 (VG #107 Professor's Pet): the modes the cast chooses, named by the text ("as Culture"),
-    /// asked of no one.
+    /// R7782007: the modes the cast chooses, asked of no one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub modes: Option<Vec<String>>,
-    /// R7782007: a new card's X, named by the text ("at a cost of (4)"), asked of no one (R453's X).
+    /// R7782007: a new card's X, asked of no one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub x: Option<i32>,
 }
@@ -259,7 +258,6 @@ pub fn cast_new(args: CastNewArgs) -> Effect {
             Zone::Resolving { player: controller },
         );
         card.radiant = def.radiant.or(args.radiant).unwrap_or(false);
-        // R7782007: a named X, asked of no one (`cast_x_chosen` reads it as set).
         if let Some(x) = args.how.x {
             card.x = Some(x);
         }

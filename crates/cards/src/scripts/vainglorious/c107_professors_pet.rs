@@ -104,7 +104,6 @@ mod tests {
         assert_eq!(def_ids(&s.hand(P1)), vec![LYRA.to_string()], "no Lyra added");
     }
 
-    /// R7782007: the helpful Books are Books that deal no damage, never Book of Vital Kill or Book of Nerf.
     #[test]
     fn r7782007_the_helpful_books_harm_no_caster() {
         let helpful = pool_ids(&helpful_books());
@@ -124,7 +123,6 @@ mod tests {
             adds_lyra_and_shuffles_books(false, BOOKS);
         }
 
-        /// R7782007: a Cast of Appropriations choosing Culture at X 4, asked of no one.
         #[test]
         fn r7782007_mighty_casts_appropriations_as_culture_at_4() {
             mighty_casts_appropriations_as_culture_at_4(false);
