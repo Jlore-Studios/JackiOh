@@ -52769,7 +52769,16 @@
       "failures": 0,
       "feedback_since": "2026-12-16T04:14:27Z",
       "issue": 7662,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
+        "rejections": [],
+        "reviews": [],
+        "sha": "0184c9ebc507f7dc2b474f826c67d719d06e9953",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
