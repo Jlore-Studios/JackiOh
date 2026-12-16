@@ -54872,10 +54872,13 @@
         ],
         "building": [],
         "ends": "2026-12-16T10:58:59Z",
+        "lifted": true,
+        "lifted_at": "2026-12-16T09:46:36Z",
         "paths": [
           "crates/ai/src/match_.rs"
         ],
-        "since": "2026-12-16T08:58:59Z"
+        "since": "2026-12-16T08:58:59Z",
+        "why": "#7718, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
