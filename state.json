@@ -56973,6 +56973,8 @@
       }
     },
     "7742": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T10:53:34Z",
@@ -56986,8 +56988,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #7725 from the after-merge spot-check\"} -->\n- ## What changed and why\n- Finding 1: added `R192 an edit made while its pass is in flight does not fire mid-wait` to [sync.test.ts](apps/web/src/game/deckbuilder/sync.test.ts). It stages the exact gap the spot-check described \u2014 429 refusal with `retryAfterMs`, held pass, edit mid-flight, release, advance the debounce \u2014 and \u2026\n- Finding 2: the hold-edits decision now has a spec home. New [R7732000.md](spec/rulings/R7732000.md) states that while any retry wait is armed (offline, transient, or rate-limit), edits skip the debounce and ride the armed retry, and amends R256; new [7732.md](spec/pending/7732.md) files the paragra\u2026\n- ## How it was tested\n- - `pnpm --dir apps/web test src/game/deckbuilder/sync.test.ts` \u2014 76/76 pass (74 existing + 2 new).\n- - Mutant check on the merged lines: with the debounce-drop block removed, the new R192 test fails exactly as predicted (2 calls instead of 1, mid-wait fire); restored and re-verified green, with `git diff` confirming `sync.ts` is comment-only.\n- - `cargo jackioh spec check` \u2014 ok (3549 rulings, 8131 proofs). `cargo jackioh comments check` \u2014 ok. `cargo fmt --check` \u2014 clean. `eslint` on both touched web files \u2014 clean. No Rust files touched, so no crate tests or clippy were owed.\n- ## Decisions the issue left open\n- - The proving test uses the offline wait rather than a plain-transient 503. Both were allowed; offline exercises the `scheduleRetry(null)` / `retryAt === null` branch, which a 503 would not, so it proves more of the new note. Rejected: a second 429 variant, which would duplicate R192's coverage.\n- - Ruling `cards` names `\u00a79.4, R192, R256, issue #7732`, and `Covers` lists the two mechanics (early return for any armed wait; drop of the in-flight debounce) while `Leaves alone` preserves R192 reporting, the R256 debounce with no retry armed, and the refused-save rule.\n- - Pending paragraph dated 2026-12-16 (session date).\n- Reviewer, one thing worth a second look: the restored `sync.ts` diff is five comment lines only, but please confirm the working tree shows no other edits \u2014 the mutant round-trip touched that file twice, and `git diff` plus the green re-run are my evidence it came back exactly.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7732 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7732/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7732,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T11:26:16Z",
         "from_run": "49779766538",
         "gates": [
           {
@@ -57111,7 +57116,14 @@
         "source": "build",
         "until": "2026-12-16T11:55:10Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-16T11:25:10Z",
+      "run_id": "pending:2445e011-1797420347",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-16T11:26:16Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -57125,9 +57137,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T11:20:49Z",
+    "at": "2026-12-16T11:26:16Z",
     "url": "",
-    "what": "review #7741 on claude-6"
+    "what": "review #7742 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-16T11:06:56Z",
