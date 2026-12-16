@@ -1634,11 +1634,16 @@ impl Db {
     /// The only way to a `Tx`. Postgres (`pg::begin`): `BEGIN` as `service_role` with
     /// `request.jwt.claim.sub` = `claim_sub`, the profile the call is about (`""` for nobody), in one round
     /// trip for a uuid subject or none (else bound after `BEGIN`). The fake: its lock and an undo snapshot.
+    /// R7858000: inside a bot token's request (`bot_api::acting_token`) it is stamped with the token.
     pub async fn begin(&self, claim_sub: Option<&str>) -> Result<Tx<'_>, StoreError> {
-        match self {
-            Db::Pg(pool, keys) => Ok(Tx::Pg(pg::begin(pool, keys, claim_sub).await?)),
-            Db::Fake(data) => Ok(Tx::Fake(fake::begin(data).await)),
+        let mut tx = match self {
+            Db::Pg(pool, keys) => Tx::Pg(pg::begin(pool, keys, claim_sub).await?),
+            Db::Fake(data) => Tx::Fake(fake::begin(data).await),
+        };
+        if let Some(token_id) = crate::bot_api::acting_token() {
+            tx.bot_tokens_stamp(&token_id).await?;
         }
+        Ok(tx)
     }
 
     /// Drops the pool's connections (an exiting CLI, `app::serve_until`'s drain).

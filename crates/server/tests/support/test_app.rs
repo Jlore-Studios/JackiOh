@@ -146,6 +146,11 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
         news: jackioh_server::economy::news::shipped().expect("news.json passes news::parse"),
         daily: jackioh_server::daily::DailyState::new(mailer, push),
         peaks: jackioh_server::admin::peaks::Peaks::default(),
+        bot_api_live: jackioh_server::config::BOT_API_LIVE,
+        bot_limiter: jackioh_server::api::http::create_rate_limiter(
+            jackioh_server::config::BOT_REQUESTS_PER_MINUTE,
+            API_RATE_WINDOW_MS as _,
+        ),
     });
     if options.e2e && !options.skip_fixtures && !restarted {
         jackioh_server::api::e2e::seed_e2e_fixtures(&app)

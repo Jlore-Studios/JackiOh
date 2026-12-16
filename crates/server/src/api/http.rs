@@ -21,6 +21,7 @@ use serde_json::{Map, Value, json};
 
 use crate::app::{App, Handler, Route};
 use crate::auth::AuthUser;
+use crate::bot_api::{Via, bot_forbidden};
 use crate::config::{
     API_MAX_BODY_BYTES, API_REJECTION_ALERT_THRESHOLD, API_REJECTION_ALERT_WINDOW_MS,
     IPV6_RATE_LIMIT_PREFIX_BITS, KNOWN_PROFILES_MAX, MAX_TRUSTED_PROXY_HOPS, RATING_START,
@@ -28,6 +29,7 @@ use crate::config::{
 };
 use crate::db::store::{Profile, ProfileCreateInput, ProfileStatus, StoreError};
 use crate::loops::FailureRun;
+use jackioh_shared::bot_api::BotScope;
 
 // Errors
 
@@ -67,6 +69,8 @@ pub enum ApiErrorCode {
     IdempotencyKeyReused,
     /// R4677000: a `/stats` patch older than anyone but a dev account may read.
     PatchDevOnly,
+    /// R7858002: a bot token on a person's route, or without the route's scope.
+    BotForbidden,
 }
 
 impl ApiErrorCode {
@@ -97,6 +101,7 @@ impl ApiErrorCode {
             ApiErrorCode::Forbidden => 403,
             ApiErrorCode::IdempotencyKeyReused => 422,
             ApiErrorCode::PatchDevOnly => 403,
+            ApiErrorCode::BotForbidden => 403,
         }
     }
 
@@ -128,6 +133,7 @@ impl ApiErrorCode {
             ApiErrorCode::Forbidden => "forbidden",
             ApiErrorCode::IdempotencyKeyReused => "idempotency_key_reused",
             ApiErrorCode::PatchDevOnly => "patch_dev_only",
+            ApiErrorCode::BotForbidden => "bot_forbidden",
         }
     }
 }
@@ -359,10 +365,21 @@ pub struct Req {
     pub headers: HeaderMap,
 }
 
-/// The signed-in caller of a `user` or `active` route.
+/// The signed-in caller of a `user` or `active` route, or a bot token's (`via`) of a `Bot` route.
 pub struct Caller {
     pub profile: Profile,
     pub user: AuthUser,
+    pub via: Via,
+}
+
+impl Caller {
+    /// R7858005: a bot token's own rate-limit bucket.
+    fn bot_key(&self) -> Option<String> {
+        match &self.via {
+            Via::Person => None,
+            Via::Bot { token_id, .. } => Some(format!("bot:{token_id}")),
+        }
+    }
 }
 
 /// The caller of a `User` or `Active` route, which the router resolved; `Req` types it optional, so
@@ -699,11 +716,14 @@ pub type ApiResult = Result<Response, ApiError>;
 /// - `User`: a valid access token and a profile, whatever its status: the code screen (§9.4).
 /// - `Active`: also `profiles.status == active`, which gives a pending account a 403 from
 ///   collection, decks and queue (§9.4, BUILD M6-T1).
+/// - `Bot(scope)`: a live bot token holding `scope`, of an active account (§9.14, R7858002). Only these
+///   take a token; the others answer one 403 `bot_forbidden`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum AuthLevel {
     None,
     User,
     Active,
+    Bot(BotScope),
 }
 
 /// Percent-decodes a URI component; None for a `%` without two hex digits after it, or for non-UTF-8.
@@ -835,6 +855,7 @@ pub async fn resolve_caller(app: &App, headers: &HeaderMap, path: &str) -> Resul
         return Ok(Caller {
             profile: existing,
             user,
+            via: Via::Person,
         });
     }
 
@@ -848,7 +869,11 @@ pub async fn resolve_caller(app: &App, headers: &HeaderMap, path: &str) -> Resul
         .await?;
     tx.commit().await?;
     app.known_profiles.remember(&user.user_id, &profile.id);
-    Ok(Caller { profile, user })
+    Ok(Caller {
+        profile,
+        user,
+        via: Via::Person,
+    })
 }
 
 /// SPEC §11 R4677000: the profile of an open route's signed-in caller, for a route whose answer depends
@@ -1319,7 +1344,15 @@ async fn run_route(
     let mut caller: Option<Caller> = None;
     let mut auth_error: Option<ApiError> = None;
     if auth != AuthLevel::None {
-        match resolve_caller(app, &parts.headers, path).await {
+        let resolved = match auth {
+            AuthLevel::Bot(_) => crate::bot_api::resolve_bot(app, &parts.headers, &address).await,
+            // R7858002: refused before any lookup, so a person's route tells nothing about a token.
+            _ if crate::bot_api::bot_token_of(&parts.headers).is_some() => Err(bot_forbidden(
+                "this route takes a person's session, not a bot token",
+            )),
+            _ => resolve_caller(app, &parts.headers, path).await,
+        };
+        match resolved {
             Ok(resolved) => caller = Some(resolved),
             Err(error) if error.code == ApiErrorCode::Internal => return Err(error),
             // R2478000: a known account whose budget is spent, refused before its profile was read;
@@ -1336,6 +1369,16 @@ async fn run_route(
         Some(resolved) => account_key(&resolved.profile.id),
     };
     let now = now_ms();
+    // R7858005: a token's own allowance, counted with its account's; neither is spent on a refusal.
+    if let Some(bot_key) = caller.as_ref().and_then(Caller::bot_key) {
+        for (limiter, key) in [(&app.bot_limiter, &bot_key), (&app.limiter, &key)] {
+            let wait = limiter.retry_after_ms(key, now);
+            if wait > 0 {
+                return Err(refuse_rate_limited(app, path, key, now, wait));
+            }
+        }
+        app.bot_limiter.allow(&bot_key, now);
+    }
     if !app.limiter.allow(&key, now) {
         // R192: the refusal says how long until the oldest counted request leaves the window.
         let wait = app.limiter.retry_after_ms(&key, now);
@@ -1345,17 +1388,32 @@ async fn run_route(
     if let Some(error) = auth_error {
         return Err(error);
     }
-    if auth == AuthLevel::Active
+    if matches!(auth, AuthLevel::Active | AuthLevel::Bot(_))
         && let Some(resolved) = &caller
     {
         assert_active(&resolved.profile)?;
+    }
+    if let (
+        AuthLevel::Bot(scope),
+        Some(Caller {
+            via: Via::Bot { scopes, .. },
+            ..
+        }),
+    ) = (auth, &caller)
+        && !scopes.contains(&scope)
+    {
+        return Err(bot_forbidden(format!(
+            "this token lacks the {} scope",
+            scope.as_str()
+        )));
     }
 
     // SPEC §11 R897000: every signed-in request passing auth and the gate refreshes its caller's queue
     // presence (a queued client already polls `GET /api/auth/me`); R3210000: for an active account,
     // also its friends' presence (B47), at most once a `PRESENCE_TOUCH_EVERY_MS`. Never for a request
     // refused above.
-    if let Some(resolved) = &caller {
+    // §9.14: a bot's polling never shows its owner online.
+    if let Some(resolved) = caller.as_ref().filter(|resolved| resolved.via == Via::Person) {
         app.queue_presence.touch(&resolved.profile.id, now_ms());
         crate::social::presence::touch_on_request(app, &resolved.profile).await;
     }
@@ -1368,7 +1426,10 @@ async fn run_route(
         address,
         headers: parts.headers.clone(),
     };
-    handler(app, req).await
+    match req.caller.as_ref().map(|caller| caller.via.clone()) {
+        Some(Via::Bot { token_id, .. }) => crate::bot_api::acting_as(token_id, handler(app, req)).await,
+        _ => handler(app, req).await,
+    }
 }
 
 /// §9.8's API rate limit refusing one request: "every rejected action is logged with its reason", and

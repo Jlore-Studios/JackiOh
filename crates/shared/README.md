@@ -798,6 +798,13 @@ for two `all`s, else a format, two `random`s drawing one from `Format::ALL` on t
 `{seed}:format` stream, so every replay draws the same. No `jackioh-wasm-core` body calls them yet: the part
 that wires the client adds one as a variant (the host contract, item 1). Tests: `tests/formats.rs`.
 
+## `src/bot_api.rs`: the Bot API's wire (SPEC §9.14, #7858)
+
+`BotScope`, what a bot token may do (`account:read`, `decks:write`, `economy:write`, `play:ranked`, each
+serialized as written), and the `BotApi*` answers of the server's `/api/bot/v1` routes. It decides nothing:
+the server mints, checks and answers (`crates/server/src/bot_api/`), and these types fix the shape a bot's
+author reads in `apps/web/src/wire/generated/`. Each is named `BotApi…`, apart from the ladder bots' `Bot*`.
+
 ## Tests
 
 `tests/series.rs` holds the series rules' tests, moved from `crates/server`'s API tests

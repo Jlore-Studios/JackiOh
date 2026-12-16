@@ -1468,3 +1468,29 @@ pub const PUSH_SERVICE_HOSTS: [&str; 5] = [
 pub const ENGINE_KEY_BYTES: usize = 32;
 /// A sealed value's key id (`seal::key_id`); a clash between held keys is refused.
 pub const SEALED_KEY_ID_BYTES: usize = 4;
+
+// ---- The Bot API (SPEC §9.14, issue #7858) ----
+
+/// R7858001: the Bot API's switch: no token is minted or accepted while it is false (part 8 turns it on).
+pub const BOT_API_LIVE: bool = false;
+/// R7858003: the most live (not revoked, not expired) tokens one account holds.
+pub const BOT_TOKENS_MAX: usize = 5;
+/// R7858003: the longest a token may live, in days.
+pub const BOT_TOKEN_MAX_DAYS: i64 = 90;
+/// R7858003: how old an account must be, in days, before it mints a token.
+pub const BOT_ACCOUNT_MIN_AGE_DAYS: i64 = 7;
+/// R7858005: one token's requests a minute, counted with its account's `API_REQUESTS_PER_MINUTE`.
+pub const BOT_REQUESTS_PER_MINUTE: usize = 120;
+/// R7858001: every refused token's answer is padded to this long, as R107's codes are.
+pub const BOT_AUTH_RESPONSE_FLOOR_MS: i64 = 250;
+/// How often, at most, a token's `last_used_at` and `last_ip_hash` are written, in ms.
+pub const BOT_TOKEN_TOUCH_EVERY_MS: i64 = 60_000;
+/// The longest name a token may have, in characters.
+pub const BOT_TOKEN_NAME_MAX_CHARS: usize = 40;
+/// A token's prefix and how many random bytes follow it, hex-encoded.
+pub const BOT_TOKEN_PREFIX: &str = "jkb_";
+pub const BOT_TOKEN_RANDOM_BYTES: usize = 32;
+/// A token's `standing` when minted (part 3 adds the rest).
+pub const BOT_STANDING_START: &str = "probation";
+/// A day, in ms, as `BOT_TOKEN_MAX_DAYS` and `BOT_ACCOUNT_MIN_AGE_DAYS` count it.
+pub const BOT_DAY_MS: i64 = 86_400_000;

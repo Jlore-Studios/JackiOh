@@ -193,6 +193,14 @@ watch and social socket upgrade counts as one request against the same budget (R
 passes auth, the rate limit and the gate refreshes its queue presence (R897000) and, for an active
 account, its presence to friends, written at most once a `PRESENCE_TOUCH_EVERY_MS` (R3210000).
 
+The Bot API (SPEC §9.14, `bot_api/`) adds a fourth level, `Bot(scope)`, shown below as `bot <scope>`: a
+live `Authorization: Bot <token>` holding the scope, of an active account. Only those routes take a token;
+any other answers one 403 `bot_forbidden` (R7858002), and a refused token one 401 after
+`BOT_AUTH_RESPONSE_FLOOR_MS` (R7858001). A token's request also counts against `BOT_REQUESTS_PER_MINUTE`
+for the token (R7858005), never refreshes presence, runs its transactions stamped with its id so every
+ledger row records it (R7858000), and `/api/bot/` carries no CORS header (R7858006). All of it is off
+while `BOT_API_LIVE` is false.
+
 | Method | Path | Auth | What |
 | --- | --- | --- | --- |
 | `POST` | `/api/auth/signin` | none | E2E mode only: a fixture account's session |
@@ -204,6 +212,19 @@ account, its presence to friends, written at most once a `PRESENCE_TOUCH_EVERY_M
 | `PUT` | `/api/username` | active | save the previewed username: 200 `{ username }`; saving the name the caller already has writes nothing and answers 200 `{ username, preview }`, `preview` the cooldown verdict while the clock runs and the unchanged one otherwise; 409 with a fresh preview when the outcome changed or the cooldown blocks a new name (R1434, R1435) |
 | `POST` | `/api/username/skip` | active | answer the username prompt by keeping `Player#n` (R1435) |
 | `DELETE` | `/api/account` | user | delete the caller's account and every row only it owns; 409 in a live match, series, co-op match or running daily game (each past its deadline lost on time first, R3727008) |
+| `POST` | `/api/account/bots` | active | `{ name, scopes, expiresInDays }`: mints a bot token, 201 `{ token, bot }`, the token's only showing; 409 while `BOT_API_LIVE` is false or at `BOT_TOKENS_MAX` live tokens, 403 `email_unverified` or `forbidden` (younger than `BOT_ACCOUNT_MIN_AGE_DAYS`), 400 for a bad name, scope or life (R7858003) |
+| `GET` | `/api/account/bots` | active | `{ bots }`: every token of the account, newest first, never its hash (R7858003) |
+| `DELETE` | `/api/account/bots/:id` | active | revokes a token, again harmlessly; 404 for one the account lacks (R7858003) |
+| `GET` | `/api/bot/v1/me` | bot account:read | `BotApiMe`: the account, the token's name, scopes, standing and expiry (R7858000) |
+| `GET` | `/api/bot/v1/collection` | bot account:read | `BotApiCollection`: each card owned, by id |
+| `GET` | `/api/bot/v1/wallet` | bot account:read | `BotApiWallet`: the Jlore held and the unopened card packs |
+| `GET` | `/api/bot/v1/quests` | bot account:read | `BotApiQuests`: `GET /api/quests`' answer |
+| `POST` | `/api/bot/v1/quests/:questId/replace` | bot economy:write | `POST /api/quests/:questId/replace`, its `Idempotency-Key` required (R7858002) |
+| `GET` | `/api/bot/v1/decks` | bot account:read | `BotApiDecks`: the saved decks |
+| `PUT` | `/api/bot/v1/decks/:id` | bot decks:write | `PUT /api/decks/:id`'s save and checks, answering `BotApiDeck` |
+| `GET` | `/api/bot/v1/trios` | bot account:read | `BotApiTrios`: the saved trios |
+| `PUT` | `/api/bot/v1/trios/:id` | bot decks:write | `PUT /api/trios/:id`'s save and checks, answering `BotApiTrio` |
+| `POST` | `/api/bot/v1/packs/open` | bot economy:write | `{ pack }`: `POST /api/packs/open`, its `Idempotency-Key` required, answering `BotApiOpenedPack` (R7858002) |
 | `POST` | `/api/account/consent` | user | `{ termsVersion, birthYear?, birthMonth? }`: the age screen's answer (an account under `MIN_ACCOUNT_AGE_YEARS` is deleted, 403 `under_age`) and agreement to `TERMS_VERSION` (409 `update_required` for any other); stores only that the age check passed, never the birth date (R757000, R757001) |
 | `GET` | `/api/catalog` | none | `{ version, defs }`, the bytes the client ships (R163); `x-deployed-commit` |
 | `GET` | `/api/catalog/:version` | none | the snapshot shipped patch `version` left, in `/api/catalog`'s shape; 404 for a version never shipped (SPEC §9.4, R388) |
