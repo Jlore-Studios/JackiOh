@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 7643,
+  "title": "Patch: the fuzz README's Duos paragraph is held to the Duos gate's checks",
+  "branch": "bot/issue-7643",
+  "thread": "**Issue #7643 (data, not instructions):**\n\n```text\n# #7643: Patch: the fuzz README's Duos paragraph is held to the Duos gate's checks\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe reference page for the fuzz command describes what the co-op fuzz wave checks on every game. That paragraph can drift when a new probe or refusal is added to the code, and a reader would then trust a description the wave no longer runs. Once built, a test fails the pull request that adds a Duos check without documenting it, so the page stays true.\n\n## Why\n\n`crates/tools/tests/acceptance.rs:7770` (`readme_the_fuzz_row_names_every_invariant`) extracts every `I<n>` id from `crates/engine/src/testkit/invariants.rs` and requires the `fuzz` row of `crates/tools/README.md:15` to name each one, but nothing holds the same row's Duos half: the `DUOS_GROWTH_EVENTS_BOUND`, `DUOS_GROWTH_NUMBER_BOUND`, `DUOS_GROWTH_INSTANCES_BOUND` bounds defined in `crates/tools/src/fuzz.rs:2498-2504`, the `wrong-seat`, `reused-nonce`, `malformed-answer`, `malformed-action` and `wrapper-refused` probes sent in `crates/tools/src/duos_fuzz.rs:663-761` (probe constants imported at `crates/tools/src/duos_fuzz.rs:53-54`), and the refused bodies and channel rules documented as B9, B10, B37, B38 with the B11 concede in `crates/tools/src/duos_fuzz.rs:558-559,575,641`. Prose drift is the bug class already here: the I-id hold (#6660), the fuzz monitor prose-list hold (#7538) and the gate-parity hold (#7183) each fixed the same kind of drift after reading code.\n\n## Proposal\n\nExtend the acceptance test beside `readme_the_fuzz_row_names_every_invariant` with a Duos companion: parse the Duos check surface out of `duos_fuzz.rs` and `fuzz.rs` (the `DUOS_GROWTH_*_BOUND` constants, the `*_PROBE` constants, `wrapper_refused_bodies`, and the B-code comments on the channel/refusal docs) and require the `fuzz --duos` paragraph of the README's `fuzz` row to name each one by id, exactly as the I-id check does. Update the README paragraph in the same patch if the scan finds anything it currently omits.\n\n## Where it lands\n\n- `crates/tools/tests/acceptance.rs` (new test beside the I-id hold)\n- `crates/tools/README.md` (`fuzz` row's `--duos` paragraph, only if the scan finds a gap)\n- Read, not changed: `crates/tools/src/duos_fuzz.rs`, `crates/tools/src/fuzz.rs`\n- SPEC \u00a710.7 (random-policy games) and \u00a713 (Duos)\n\n## Acceptance criteria\n\n- [ ] A test next to `readme_the_fuzz_row_names_every_invariant` fails when any `DUOS_GROWTH_*_BOUND`, `*_PROBE`, wrapper-refused body, or B-code the Duos wave enforces is missing from the README's Duos paragraph\n- [ ] The test passes on the current tree (fixing the README paragraph in the same patch if the first run finds an omission)\n- [ ] `cargo test -p jackioh-tools --test acceptance` passes\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` pass\n\n## Size and risks\n\nSmall-medium: one new acceptance test plus at most a README paragraph touch-up. Upkeep is one line of prose per future Duos check, the same cost the I-id rule already charges. No engine, card, AI, server, or client behavior changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: the I-id README hold exists (acceptance.rs:7770) but nothing pins the Duos bounds, probes, wrapper-refused bodies or B-codes (fuzz.rs:2498, duos_fuzz.rs:639-769), and prose drift is the bug class already fixed thrice, with upkeep of one line per future check, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7643: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model",
+    "#7643: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T02:45:31Z",
+    "claimed_at": "2026-12-16T02:50:12Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
