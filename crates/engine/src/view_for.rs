@@ -586,7 +586,8 @@ pub(crate) fn offered_card_view(state: &GameState, card: &CardInstance, viewer: 
 /// hand, resolving).
 fn with_copies(mut view: CardView, state: &GameState, card: &CardInstance) -> CardView {
     let Some(copy) = copied_text_of(state, card) else {
-        // R4440006: fused text gained off the field (a Smoothie's Fruits) shows as a copy.
+        // R4440006: fused text gained off the field (a Smoothie's Fruits) shows as a copy, its owner's in a
+        // hand, both seats' once played (R7600000).
         if card.zone.z() != ZoneName::Field
             && let Some(gained) = crate::subsystems::unit_text::unit_text_of(card)
         {
@@ -2283,6 +2284,8 @@ fn redact_event(
                 shown.remove("formerId");
                 // R2783001: as the card's Reborn is.
                 shown.remove("via");
+                // R7600000: its Fruits go with its identity.
+                shown.remove("runs");
                 hide(&mut shown, &["instanceId", "defId"]);
             }
             // R1088: `sourceId`, the summoner, hidden as `killerId` is.

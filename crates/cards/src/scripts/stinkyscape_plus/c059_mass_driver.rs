@@ -16,11 +16,6 @@ const MINERAL_COST: i32 = 0;
 const DELIVER: &str = "deliver";
 const DRIVE: &str = "drive";
 
-/// R3549001: a random Mineral of the held set (as S+ #53's).
-fn minerals() -> CatalogQueryArgs {
-    json_as(json!({ "set": SetName::StinkyscapePlus, "tags": [Tag::Mineral] }))
-}
-
 fn mass_driver(radiant: bool, count_in_label: bool) -> Script {
     // #7368: `{count|…}` reads the declared count; the client fills it as the card's text.
     let label = if radiant {
@@ -61,7 +56,7 @@ fn mass_driver(radiant: bool, count_in_label: bool) -> Script {
             hook(move |_ctx| {
                 vec![
                     add_random_from_catalog(json_as(json!({
-                        "query": minerals(),
+                        "query": crate::query::minerals(),
                         "count": MINERALS,
                         "costOverride": MINERAL_COST,
                         "radiant": radiant,

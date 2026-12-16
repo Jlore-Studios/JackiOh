@@ -19,12 +19,8 @@ const CARDS: i32 = 1;
 const DISCOUNT: i32 = 1;
 const STEP: &str = "revolution";
 
-fn mindustrial() -> CatalogQueryArgs {
-    json_as(json!({ "set": SetName::StinkyscapePlus, "tags": [Tag::Mindustrial] }))
-}
-
 fn add_one(radiant: bool) -> Effect {
-    let mut args = json!({ "query": mindustrial(), "count": CARDS });
+    let mut args = json!({ "query": crate::query::mindustrial_cards(), "count": CARDS });
     if radiant {
         args["radiant"] = json!(true);
         args["costMod"] = json!(-DISCOUNT);

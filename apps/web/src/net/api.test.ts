@@ -11,6 +11,7 @@ import { API_REQUEST_TIMEOUT_SECONDS, GLOBAL_PACK_NAME } from "@jackioh/server-c
 import {
   ApiRequestError,
   ApiUnreachableError,
+  apiRequest,
   buyChase,
   buyPack,
   claimAllNews,
@@ -366,5 +367,45 @@ describe("R1435 saving a username", () => {
 
     await expect(saveUsername(TOKEN, "Player#4")).resolves.toEqual(OWN);
     expect(sent[0]).toMatchObject({ path: "/api/username", method: "PUT", body: { username: "Player#4" } });
+  });
+});
+
+describe("send removes its abort listener", () => {
+  it("removes the abort listener when the request settles", async () => {
+    stubFetch([{ status: 200, body: { username: { name: "Player#4", nextChangeAt: null, promptOwed: false } } }]);
+    const controller = new AbortController();
+    const added = vi.spyOn(controller.signal, "addEventListener");
+    const removed = vi.spyOn(controller.signal, "removeEventListener");
+
+    await apiRequest("/api/username", {
+      method: "PUT",
+      token: TOKEN,
+      body: { username: "Player#4" },
+      signal: controller.signal,
+    });
+
+    expect(added).toHaveBeenCalledWith("abort", expect.any(Function), expect.anything());
+    const handler = added.mock.calls[0]?.[1];
+    expect(removed).toHaveBeenCalledWith("abort", handler);
+  });
+
+  it("removes the abort listener when the request fails", async () => {
+    stubFetch(["fail"]);
+    const controller = new AbortController();
+    const added = vi.spyOn(controller.signal, "addEventListener");
+    const removed = vi.spyOn(controller.signal, "removeEventListener");
+
+    await expect(
+      apiRequest("/api/username", {
+        method: "PUT",
+        token: TOKEN,
+        body: { username: "Player#4" },
+        signal: controller.signal,
+      }),
+    ).rejects.toBeInstanceOf(ApiUnreachableError);
+
+    expect(added).toHaveBeenCalledWith("abort", expect.any(Function), expect.anything());
+    const handler = added.mock.calls[0]?.[1];
+    expect(removed).toHaveBeenCalledWith("abort", handler);
   });
 });

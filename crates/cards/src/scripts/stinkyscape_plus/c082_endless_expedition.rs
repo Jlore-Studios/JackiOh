@@ -50,7 +50,7 @@ fn expedition(radiant: bool) -> Script {
         cry: Some(hook(move |ctx| {
             let face = if radiant { FaceKind::Radiant } else { FaceKind::Base };
             let label = fill_params(def_of(Some(&*ctx.state), ID), face, None);
-            let started = ctx.state.players[ctx.controller].turns_started;
+            let started = turns_started_of(ctx.state, ctx.controller);
             vec![
                 exile_hand(json_as(json!({}))),
                 lose_max_mana(json_as(json!({ "amount": param(ctx, "mana") }))),
@@ -67,7 +67,7 @@ fn expedition(radiant: bool) -> Script {
                 .get(STARTED_AT)
                 .and_then(Value::as_i64)
                 .and_then(|value| i32::try_from(value).ok());
-            let since = started.map(|at| ctx.state.players[ctx.controller].turns_started - at);
+            let since = started.map(|at| turns_started_of(ctx.state, ctx.controller) - at);
             if since.is_some_and(|turns| turns % 2 == 1) {
                 vec![add_terminus(radiant, TERMINUS_COST)]
             } else {
