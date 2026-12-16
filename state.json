@@ -56167,7 +56167,7 @@
       "started_at": "2026-12-16T12:14:27Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 1,
       "votes": {
         "approvals": [],
         "builder": "claude",
