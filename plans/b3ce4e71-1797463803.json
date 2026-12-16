@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 7902,
+  "title": "Patch: the prompt's two pick-count ranges share one range helper",
+  "branch": "bot/issue-7902",
+  "thread": "**Issue #7902 (data, not instructions):**\n\n```text\n# #7902: Patch: the prompt's two pick-count ranges share one range helper\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing the player sees changes. The two places in the choice dialog that write \u201cChoose 2\u201d or \u201cChoose 1\u20133\u201d build that range from the same helper instead of two copies of one line.\n\n## Why\n\n`apps/web/src/game/Prompt.tsx` holds the identical expression twice: line 1809 (board/zone picks) and line 1866 (the general picker), both `picker.min === picker.max ? formatNumber(picker.min) : formatNumber(picker.min) + \u201c\u2013\u201d + formatNumber(picker.max)`. Two copies of one formatting rule is how one branch learns a locale or dash fix while the other keeps the old one.\n\n## Proposal\n\nAdd a small exported helper next to the picker (e.g. `pickRange(min, max)` in `Prompt.tsx` or `game/promptRange.ts`), returning the single number or the en-dash range in the reader's digits, and call it from both branches. Keep the surrounding \u201cChoose {range}: {count} chosen\u201d sentences and keys unchanged.\n\n## Where it lands\n\n- `apps/web/src/game/Prompt.tsx` (lines ~1809 and ~1866)\n- Optional new `apps/web/src/game/promptRange.ts` plus unit test, or a local function with a `Prompt` unit test\n- SPEC: none (\u00a710.6 unchanged)\n\n## Acceptance criteria\n\n- [ ] No file holds the `min === max ? \u2026 : \u2026\u2013\u2026` expression twice; both pickers call the helper\n- [ ] Unit test pins single (`2`), range (`1\u20133`) and reader digits via `formatNumber`\n- [ ] Touched web tests pass; no rendered text changes\n\n## Size and risks\n\nTiny: one helper and two one-line call sites plus a test. No i18n, bundle or behaviour risk; the dash and digits paths are unchanged.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed Prompt.tsx:1809 and 1866 hold the identical min/max range expression, so one helper removes the drift risk with no rendered change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7902: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model",
+    "#7902: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T23:26:50Z",
+    "claimed_at": "2026-12-16T23:31:00Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
