@@ -1,6 +1,5 @@
 //! SPEC §8.16 VG #204 Fireball (R5865100).
-//! One character of either side declared with the play, Unit or hero (§8's Conventions), one `damage` of the
-//! declared `damage` through §4.4, raised by its caster's Spell Damage.
+//! One `damage` to a declared character of either side (§8's Conventions).
 
 use jackioh_engine::prelude::*;
 
@@ -17,7 +16,6 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: the Radiant face's 12 is its declared `damage`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -36,7 +34,6 @@ mod tests {
         }))
     }
 
-    /// The declared amount to an enemy Unit, then to the enemy hero, and Spell Damage +1 adds one.
     fn hits(radiant: bool, amount: i32) {
         let mut s = board(radiant, json!([]));
         let unit = s.unit_at(P2, 1);
@@ -54,7 +51,6 @@ mod tests {
         s.expect_stats(&unit, json!({ "health": 40 - amount - 1 }));
     }
 
-    /// §8's Conventions: any Unit or hero of either side, the caster's own included.
     fn aims_at_any_character(radiant: bool) {
         let mut s = board(radiant, json!([TOUGH]));
         let ids = pick::instance_ids(&s.play_targets(ID));

@@ -1,8 +1,5 @@
 //! SPEC §8.16 VG #110 Baron's Power Play (R5865100, R59, R5382004).
-//! `damage_all` of the declared `damage` to every Unit of both sides (Radiant: the enemy's), each hit raised
-//! by its caster's Spell Damage and all landing before one state check (R59); then Overload:
-//! `next_turn_mana` of minus the declared `overload` on its caster, waived on a card added with no Overload
-//! (R5382004).
+//! `damage_all`, then Overload as `next_turn_mana`, waived on a card added with no Overload (R5382004).
 
 use jackioh_engine::play_choices::overload_waived_on;
 use jackioh_engine::prelude::*;
@@ -43,7 +40,6 @@ mod tests {
         }))
     }
 
-    /// Each enemy Unit takes the declared amount, and the caster's own takes `own`; the heroes take none.
     fn hits(radiant: bool, amount: i32, own: i32) {
         let mut s = board(radiant);
         let (heroes, mine) = ((s.state().players.p1.hero.health, s.state().players.p2.hero.health), s.unit_at(P1, 1));
@@ -56,7 +52,6 @@ mod tests {
         assert_eq!((s.state().players.p1.hero.health, s.state().players.p2.hero.health), heroes);
     }
 
-    /// Overload (1): its caster's next turn has a mana less than their max.
     fn overloads(radiant: bool) {
         let mut s = board(radiant);
         s.play(ID, json!({}));
@@ -78,7 +73,6 @@ mod tests {
             overloads(false);
         }
 
-        /// R59: every hit lands before the state check, so two 10-Health Units both die.
         #[test]
         fn r59_every_unit_it_kills_dies_at_one_check() {
             let mut s = scenario(json!({

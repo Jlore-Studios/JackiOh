@@ -1,7 +1,5 @@
-//! SPEC §8.16 VG #131 Brazen Billy (R5865100, R5865000, R380, R382).
-//! A Unit (VG1). The aura is §10.4 layer 5 on its controller's Units, Billy included (R12): Can't Defend and
-//! Crit of the declared `crit`, summing with every other source's Crit (R5865000). Its Cry adds one random
-//! non-token card carrying the Power-Item tag from the pool's sets (R380, R382); Radiant: made Radiant.
+//! SPEC §8.16 VG #131 Brazen Billy (R5865100, R5865000).
+//! A layer-5 aura on its controller's Units, itself included; its Cry adds a Power-Item.
 
 use jackioh_engine::prelude::*;
 

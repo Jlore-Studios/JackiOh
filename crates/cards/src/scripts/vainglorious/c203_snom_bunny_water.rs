@@ -1,9 +1,5 @@
 //! SPEC §8.16 VG #203 Snom Bunny Water (R5865100, R59, R174, R7773000).
-//! One character of either side declared with the play, Unit or hero (§8's Conventions), one `damage` of the
-//! declared `damage`, the state check (R59), then IA #8's question: has the declared Unit left the field since
-//! the Spell began (`left_field_after`, R174), a Reborn body put back included? If so, its caster summons a
-//! fresh copy of it (R7773000): a new card of the Unit's definition, Radiant as it was, into the caster's
-//! leftmost open zone (R64), no Cry (§6.2); with none open, nothing.
+//! IA #8's kill check (`left_field_after`, R174), then a fresh copy for its caster (R7773000).
 
 use jackioh_engine::effects::after_state_check;
 use jackioh_engine::prelude::*;
@@ -36,7 +32,6 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: the Radiant face's 10 is its declared `damage`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -59,7 +54,6 @@ mod tests {
         enemy
     }
 
-    /// R7773000: a Unit it destroys comes back on its caster's side, a fresh copy, Radiant as it was.
     fn a_kill_summons_a_fresh_copy(radiant: bool, health: i32, enemy_radiant: bool) {
         let def = format!("stand-in (1) 3/{health} R3/{health}");
         let mut s = board(radiant, json!({ "def": def, "radiant": enemy_radiant }));
@@ -111,7 +105,6 @@ mod tests {
             a_hero_hit_summons_nothing(false, 4);
         }
 
-        /// R174: a Reborn body put back died all the same, so the copy comes too.
         #[test]
         fn r174_a_reborn_unit_died_though_it_is_back() {
             let mut s = board(false, json!("stand-in (1) 3/3 Reborn"));

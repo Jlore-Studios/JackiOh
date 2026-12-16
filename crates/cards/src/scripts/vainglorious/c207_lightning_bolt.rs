@@ -1,7 +1,5 @@
 //! SPEC §8.16 VG #207 Lightning Bolt (R5865100, R5382004).
-//! One character of either side declared with the play, Unit or hero (§8's Conventions), one `damage` of the
-//! declared `damage` through §4.4, then Overload: `next_turn_mana` of minus the declared `overload` on its
-//! caster, waived on a card added with no Overload (R5382004).
+//! One `damage`, then Overload as `next_turn_mana`, waived on a card added with no Overload (R5382004).
 
 use jackioh_engine::play_choices::overload_waived_on;
 use jackioh_engine::prelude::*;
@@ -24,7 +22,6 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: the Radiant face's 6 is its declared `damage`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -44,7 +41,6 @@ mod tests {
         }))
     }
 
-    /// The declared amount to the declared Unit or hero.
     fn hits(radiant: bool, amount: i32) {
         let mut s = board(radiant);
         let unit = s.unit_at(P2, 1);
@@ -57,7 +53,6 @@ mod tests {
         s.expect_health(P2, before - amount);
     }
 
-    /// Overload (1): its caster's next turn has a mana less than their max.
     fn overloads(radiant: bool) {
         let mut s = board(radiant);
         s.play(ID, pick::targets(pick::hero("p2")));
@@ -66,7 +61,6 @@ mod tests {
         assert_eq!(p1.mana.current, p1.mana.max - 1, "a mana less on the next turn");
     }
 
-    /// R5382004: a card added with no Overload pays none.
     fn waived(radiant: bool) {
         let mut s = board(radiant);
         let bolt = s.hand(P1).into_iter().find(|card| card.def_id == ID).map(|card| card.id).unwrap_or_default();

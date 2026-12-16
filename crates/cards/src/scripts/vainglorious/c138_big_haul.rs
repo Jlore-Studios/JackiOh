@@ -1,7 +1,5 @@
-//! SPEC §8.16 VG #138 Big Haul (R5865100, R380, R382, R5238000).
-//! `add_random_from_catalog` of the declared `items` non-token cards carrying the Consumable-Item tag from the
-//! pool's sets (R380, R382), each its own draw; the base face gives each Temporary 1 in hand
-//! (`temporaryCount`, R5238000), the Radiant face none.
+//! SPEC §8.16 VG #138 Big Haul (R5865100, R5238000).
+//! `items` Consumable-Items, each its own draw; the base face's are Temporary 1 (R5238000).
 
 use jackioh_engine::prelude::*;
 
@@ -59,7 +57,6 @@ mod tests {
     mod base {
         use super::*;
 
-        /// R5238000: Temporary 1, so the three are discarded at its controller's end of turn.
         #[test]
         fn r5238000_adds_3_random_consumable_items_each_temporary_1() {
             let mut s = three_consumables(false);

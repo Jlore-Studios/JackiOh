@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #94 Phinn (R5865100).
-//! Keywords only: Immune to Spells, Immutable, Taunt and Armor are catalog data.
+//! Keywords only.
 
 use jackioh_engine::prelude::*;
 
@@ -7,7 +7,6 @@ pub const ID: &str = "vainglorious-094";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face's Armor 6 and stats are catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -17,7 +16,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    /// Core #16 Hit Job, a Spell that destroys a declared enemy Unit.
     const SPELL: &str = HIT_JOB;
 
     fn board(radiant: bool, attacker: &str) -> Scenario {
@@ -27,7 +25,6 @@ mod tests {
         }))
     }
 
-    /// Immune to Spells: no Spell may declare it.
     fn no_spell_declares_it(radiant: bool) {
         let s = board(radiant, VANILLA);
         let phinn = s.unit_at(P2, 1);
@@ -35,7 +32,6 @@ mod tests {
         assert!(!ids.contains(&phinn.id), "{ids:?}");
     }
 
-    /// Taunt: an attacker must declare it, and Armor takes `armor` off the hit.
     fn taunts_and_armors(radiant: bool, armor: i32, health: i32) {
         let mut s = board(radiant, "stand-in (1) 10/10 Rush");
         let (attacker, phinn) = (s.unit_at(P1, 1), s.unit_at(P2, 1));

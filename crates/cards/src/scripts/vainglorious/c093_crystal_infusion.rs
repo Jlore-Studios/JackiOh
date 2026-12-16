@@ -1,10 +1,5 @@
-//! SPEC §8.16 VG #93 Crystal Infusion (R5865100, R71, R119, R1748001, R2179002, R7773002).
-//! Spell Damage +1 and Brittle 2 are catalog data (its Spell Damage counts from the backrow, R1563002). A
-//! trigger on its controller's resolved plays (§10.5 step 7, S+ #74 Galaxia's shape, R7773002): after the
-//! first damaging Spell (`dealsDamage`, R1748001) they cast each turn while it stands resolves, a fresh copy
-//! of the event's definition (M #11's, R71) is added to their hand, its price there lowered by the declared
-//! `discount` while it stays (R174); Radiant: the copy is Radiant. A copy of a Radiant Spell is Radiant. A
-//! cast on draw is no play (R2179002).
+//! SPEC §8.16 VG #93 Crystal Infusion (R5865100, R71, R2179002, R7773002).
+//! S+ #74's first-play trigger: a fresh copy of its controller's first damaging Spell each turn, cheaper.
 
 use jackioh_engine::prelude::*;
 
@@ -12,7 +7,6 @@ pub const ID: &str = "vainglorious-093";
 
 const COPIED_TURN: &str = "copiedTurn";
 
-/// Its controller's resolved play of a damaging Spell: the Spell's definition and whether it was Radiant.
 fn damaging_spell(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<(String, bool)> {
     let GameEvent::CardResolved {
         player,
@@ -75,10 +69,8 @@ mod tests {
     use crate::testing::*;
     use jackioh_engine::damage::spell_damage_of;
 
-    /// VG #204 Fireball: a damaging Spell, 6 damage, (2).
     const FIREBALL: &str = "vainglorious-204";
     const FIREBALL_COST: i32 = 2;
-    /// A Spell that deals no damage.
     const PLAIN: &str = "stand-in (0) Spell";
 
     fn board(radiant: bool, hand: Value) -> Scenario {
@@ -102,8 +94,6 @@ mod tests {
         s.play(id, pick::targets(pick::instance(&enemy)));
     }
 
-    /// After the first damaging Spell each turn, a copy of it, cheaper by `discount`, Radiant on the Radiant
-    /// face; none after the second; the next turn's first is copied again.
     fn first_is_copied(radiant: bool, discount: i32) {
         let mut s = board(radiant, json!([FIREBALL, FIREBALL, FILLER]));
         let enemy = s.unit_at(P2, 1);
@@ -126,7 +116,6 @@ mod tests {
         assert_eq!(fireballs(&s).len(), 1, "the next turn's first is copied");
     }
 
-    /// A Spell that deals no damage is not copied and spends no offer.
     fn plain_spell_passes(radiant: bool) {
         let mut s = board(radiant, json!([PLAIN, FIREBALL, FILLER]));
         let plain = s.hand(P1)[0].id.clone();

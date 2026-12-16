@@ -1,10 +1,5 @@
-//! SPEC §8.16 VG #102 Jamazon Jrime (R5865100, R62, R127, R169, R380, R382, R458).
-//! A `never`-expiry start-of-turn modifier on its caster (`for_rest_of_game`, C+ #52's, R458): at each start
-//! of their turn from the next, before the draw (R62), `delayed` adds one random non-token card carrying the Item tag, of any type, Rare or Epic from
-//! the pool's sets (R380, R382), its price set to (0) (`costOverride`); Radiant: made Radiant. The entry has no `self`
-//! (R127), so the face is carried in the closure; its badge is the face as the running catalog prints it
-//! (`def_of`, R169).
-//! The Radiant face adds one now too, as the Spell resolves.
+//! SPEC §8.16 VG #102 Jamazon Jrime (R5865100, R62, R127, R169, R458).
+//! C+ #52's `for_rest_of_game`; the face rides the closure (R127), the badge is `def_of`'s face (R169).
 
 use jackioh_engine::effects::{add_random_from_catalog, for_rest_of_game};
 use jackioh_engine::prelude::*;
@@ -58,7 +53,6 @@ mod tests {
         }))
     }
 
-    /// The cards p1's hand holds that are not the fillers.
     fn delivered(s: &Scenario) -> Vec<CardInstance> {
         s.hand(P1).into_iter().filter(|card| card.def_id != FILLER).collect()
     }
@@ -71,7 +65,6 @@ mod tests {
         assert_eq!(effective_cost(s.state(), card, Default::default()), 0, "{}", def.id);
     }
 
-    /// Its badge is public to both seats, in the face's own words, and it never expires.
     fn leaves_a_badge(radiant: bool) {
         let mut s = signed(radiant, "jamazon-jrime-badge");
         s.play(ID, json!({}));
@@ -91,7 +84,6 @@ mod tests {
         assert_eq!(theirs, vec![label]);
     }
 
-    /// R62: one card at each start of its caster's turn, before the draw, and none at the opponent's.
     fn each_turn(radiant: bool, now: usize) {
         let _held = preview_sets(&[SetName::Vainglorious]);
         let mut s = signed(radiant, "jamazon-jrime-turns");

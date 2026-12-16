@@ -1,15 +1,11 @@
-//! SPEC §8.16 VG #103 Crystal Hoarder (R5865100, R380, R382, R7773001).
-//! An aura on itself (§10.4 layer 5): +PER/+PER for each Spell Damage its controller has, read as the aura is
-//! (`spell_damage_before_auras`, R7773001: every source but an aura lending a Unit Spell Damage, which would
-//! recurse). Its Cry adds one random non-token card carrying the Crystal-Item tag from the pool's sets (R380,
-//! R382); Radiant: made Radiant.
+//! SPEC §8.16 VG #103 Crystal Hoarder (R5865100, R7773001).
+//! An aura on itself from `spell_damage_before_auras` (R7773001); its Cry adds a Crystal-Item.
 
 use jackioh_engine::damage::spell_damage_before_auras;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-103";
 
-/// "+1/+1 for each Spell Damage" (Radiant "+2/+2").
 const PER: i32 = 1;
 const RADIANT_PER: i32 = 2;
 
@@ -59,7 +55,6 @@ mod tests {
     use jackioh_engine::SetName;
     use jackioh_engine::damage::spell_damage_of;
 
-    /// VG #93 Crystal Infusion: Spell Damage +1 from the backrow.
     const INFUSION: &str = "vainglorious-093";
 
     fn board(radiant: bool, field: Value, backrow: Value) -> Scenario {
@@ -71,7 +66,6 @@ mod tests {
         }))
     }
 
-    /// Its stats with `field` beside it and `backrow` behind it: printed `base` plus `per` for each.
     fn grows(radiant: bool, base: i32, per: i32) {
         let s = board(radiant, json!([]), json!([]));
         assert_eq!(size(&s, &s.unit_at(P1, 1)), (base, base));
@@ -103,7 +97,6 @@ mod tests {
         }
     }
 
-    /// Its Attack and max Health through the layers.
     fn size(s: &Scenario, unit: &CardInstance) -> (i32, i32) {
         let view = s.stats(&unit.id);
         (view.attack, view.max_health)
@@ -112,7 +105,6 @@ mod tests {
     mod base {
         use super::*;
 
-        /// R7773001: +1/+1 for each Spell Damage its controller has, the enemy's left out.
         #[test]
         fn r7773001_it_has_1_1_for_each_spell_damage_you_have() {
             grows(false, 2, 1);

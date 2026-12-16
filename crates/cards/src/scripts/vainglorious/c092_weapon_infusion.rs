@@ -1,6 +1,5 @@
 //! SPEC §8.16 VG #92 Weapon Infusion (R5865100, R5865000).
-//! The aura is §10.4 layer 5 on its controller's Units (R12): +`attack` Attack, First Strike and Crit of the
-//! declared `crit`, summing with every other source's Crit (R5865000). Brittle 2 is catalog data.
+//! A layer-5 aura on its controller's Units: +`attack` Attack, First Strike and Crit `crit`.
 
 use jackioh_engine::prelude::*;
 
@@ -25,7 +24,6 @@ pub fn script() -> CardScripts {
         aura: Some(aura()),
         ..Script::default()
     };
-    // The same script: the Radiant face's +2 and Crit 50 are its declared `attack` and `crit`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -37,7 +35,6 @@ mod tests {
     use jackioh_engine::crit::crit_on;
 
     const BODY: &str = "stand-in (0) 2/2";
-    /// VG #68 Angry Alex: Crit 50 printed (Radiant 100).
     const ALEX: &str = "vainglorious-068";
 
     fn board(radiant: bool) -> Scenario {

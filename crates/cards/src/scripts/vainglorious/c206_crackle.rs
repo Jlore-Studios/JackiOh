@@ -1,8 +1,5 @@
-//! SPEC §8.16 VG #206 Crackle (R5865100, R1438, R987, R5236020).
-//! One character of either side declared with the play, Unit or hero (§8's Conventions), one `damage` of an
-//! amount rolled as the Spell resolves, uniform from the declared `low` to `high`, ends included (S #145's
-//! roll): Lucky is the card's net luck (`lucky_on`) plus its caster's Luck, rolling that many more and keeping
-//! the highest, below 0 the lowest (R1438, R987, R5236020). The Radiant face prints Lucky 1.
+//! SPEC §8.16 VG #206 Crackle (R5865100, R987, R1438, R5236020).
+//! S #145's roll from `low` to `high`, the card's net luck plus its caster's Luck keeping the highest.
 
 use jackioh_engine::prelude::*;
 
@@ -25,7 +22,6 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: the Radiant face's 4 to 8 are its declared `low` and `high`, its Lucky 1 catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -37,8 +33,6 @@ mod tests {
 
     const TOUGH: &str = "stand-in (1) 0/40";
 
-    /// The damage one cast deals the enemy Unit, the draws it took, and the first two plain rolls of 4 to 8
-    /// from the cursor it began at.
     fn dealt(seed: &str, radiant: bool) -> (i32, u32, [i32; 2]) {
         let mut s = scenario(json!({
             "seed": seed,
@@ -53,7 +47,6 @@ mod tests {
         (s.card(&unit.id).damage, s.state().rng_cursor - before, plain)
     }
 
-    /// Over the seeds every amount from `low` to `high` is dealt, and no other, each from `draws` draws.
     fn rolls_the_range(radiant: bool, low: i32, high: i32, draws: u32) {
         let mut seen: IndexSet<i32> = IndexSet::new();
         for seed in 0..120 {
@@ -88,7 +81,6 @@ mod tests {
     mod radiant {
         use super::*;
 
-        /// R1438: Lucky 1 rolls twice and keeps the higher.
         #[test]
         fn r1438_deals_4_to_8_damage_from_two_rolls_keeping_the_higher() {
             rolls_the_range(true, 4, 8, 2);

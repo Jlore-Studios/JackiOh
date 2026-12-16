@@ -1,7 +1,5 @@
 //! SPEC §8.16 VG #100 Street Magician (R5865100, R380, R382, R4189000).
-//! Combo (§6.2): one card played earlier this turn, `played_earlier` (S+ #102's), the hand's glow asking the
-//! same count (R4189000). Met, its Cry adds one random non-token Common card carrying the Item tag, of any
-//! type, from the pool's sets (R380, R382), its price set to (0) (`costOverride`); Radiant: made Radiant.
+//! Combo is S+ #102's `played_earlier`; the Item is non-token and Common, priced (0).
 
 use jackioh_engine::prelude::*;
 
@@ -42,7 +40,6 @@ mod tests {
     use crate::testing::*;
     use jackioh_engine::SetName;
 
-    /// p1's hand after Street Magician is played, after `earlier` Stockpiles this turn.
     fn added(seed: &str, radiant: bool, earlier: usize) -> (Scenario, Vec<CardInstance>) {
         let _held = preview_sets(&[SetName::Vainglorious]);
         let mut hand = vec![card_spec(ID, radiant)];
@@ -78,7 +75,6 @@ mod tests {
         assert!(added.is_empty(), "{added:?}");
     }
 
-    /// R4189000: it glows in hand once a card was played earlier this turn.
     fn glows_after_a_play(radiant: bool) {
         let mut s = scenario(json!({
             "p1": { "hand": [card_spec(ID, radiant), FILLER], "mana": 10 },

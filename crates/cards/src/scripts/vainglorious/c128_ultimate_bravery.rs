@@ -1,14 +1,10 @@
 //! SPEC §8.16 VG #128 Ultimate Bravery (R5865100, R380, R382).
-//! The list's "Cry:" on a Spell is its text (VG2). One `add_random_from_catalog` per Item kind, in the printed
-//! order (Defense, Power, Crystal, Utility, Consumable), each a non-token Common card of that kind's tag from
-//! the pool's sets (R380, R382), its price set to (0) (`costOverride`); Radiant: each made Radiant. A kind
-//! with no Common card adds nothing (R129).
+//! One non-token Common Item of each kind, in the printed order, priced (0).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-128";
 
-/// The five Item kinds' tags, in the printed order.
 pub(crate) const KINDS: [&str; 5] = [
     "Defense-Item",
     "Power-Item",
