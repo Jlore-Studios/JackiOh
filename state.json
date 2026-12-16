@@ -86674,6 +86674,7 @@
         "every": 5,
         "head": "ebd28b358ce50da0d67c783108c9bad7587bb7fe",
         "issue": 7813,
+        "last_why": "its run ended without finishing",
         "merged_at": "2026-12-16T18:32:06Z",
         "n": 1090,
         "pr": 7830,
@@ -86684,12 +86685,12 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:f3452091-1797445911",
+        "run_id": "",
         "sha": "4687669fdc075044b42280d5972e788cb761de5b",
         "started_at": "2026-12-16T18:32:38Z",
         "status": "queued",
         "title": "Patch: the Stinkyscape family tests read their shared card names from the testing prelude",
-        "tries": 0
+        "tries": 1
       }
     ],
     "count": 1093
