@@ -57184,6 +57184,13 @@
           "muse": "medium"
         }
       }
+    },
+    "7790": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-16T13:07:17Z",
+      "issue": 7750,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
