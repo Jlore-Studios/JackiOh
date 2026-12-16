@@ -53789,14 +53789,14 @@
       "interruptions": 0,
       "issue": 7635,
       "kind": "revise",
-      "live": "fixing-ci",
+      "live": "revising",
       "merge_owner": "claude-7",
       "pending_request": false,
       "provider": "claude-3",
       "question": "Should this pull request also fix the two engine paths that offer targets across the slash, or wait for a separate fix?",
       "queued_at": "2026-12-16T12:21:57Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49752384225",
+      "run_id": "pending:f045dfee-1797423716",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -53816,7 +53816,7 @@
         "run": "49752384225"
       },
       "source": "decision",
-      "started_at": "2026-12-16T08:21:05Z",
+      "started_at": "2026-12-16T12:22:36Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -57054,9 +57054,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T12:16:07Z",
+    "at": "2026-12-16T12:22:36Z",
     "url": "",
-    "what": "suggestions (tests) on muse-2"
+    "what": "revise #7693 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-16T12:02:59Z",
