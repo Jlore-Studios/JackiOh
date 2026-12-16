@@ -50150,6 +50150,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "7622": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-16T00:01:01Z",
+      "issue": 7585,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
