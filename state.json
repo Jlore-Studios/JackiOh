@@ -50160,6 +50160,8 @@
       "taken_asks": []
     },
     "7622": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-16T00:01:01Z",
@@ -50173,8 +50175,13 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7585; tail -15 /tmp/t1.log; cargo fmt -p jackioh-ai && cargo build -p jackioh-ai 2>&1 | grep -E \\\"^(error|warning)\\\" -A12 | head -60\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7585; grep -n \\\"mod tests\\\" -A25 crates/ai/src/duos.rs | head -40; grep -n \\\"fn b32_a_pass_count\\\" -B3 -A15 crates/ai/src/duos.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/src/duos.rs'\\ns=open(p).read()\\nold=''' #[test]\\n fn r6382000_past_the_cap_only_fallback_and_panic_rows_are_kept_and_the_rest_counted() {'''\\nnew=''' #[te\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7585; grep -E \\\"^test |test result|error|EXIT\\\" /tmp/t1.log | head -20; sed -n 1,60p crates/ai/tests/ai/sim_panics.rs; sed -n 1015,1060p crates/ai/te\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7585; sed -n 1,60p crates/ai/tests/ai/duos.rs; grep -n \\\"^fn opts\\\\|^fn round_one\\\" -A6 crates/ai/tests/ai/duos.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/tests/ai/duos.rs'\\ns=open(p).read()\\nanchor=''' assert_eq!(duos_passes(&state, A1), vec![stab.clone()]);\\n let got = duos_decide(&state, A1, &mut opts(see\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7585; echo \\\"- duos.rs edited (sink in best_step/pass_score/own_use_gain/mate_baseline, pass_gain returns panic, rank_now returns Option<String>, ran\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7585; cargo test -p jackioh-ai --lib > /tmp/t2.log 2>&1; echo EXIT $?; grep -E \\\"^error|^warning|FAILED|test result\\\" /tmp/t2.log | head; tail -5 /tm\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7585; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/t2.log | grep -E \\\"^error\\\" -A15 | head -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7585; sed -n 1310,1332p crates/ai/src/duos.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7585; python3 - <<'EOF'\\np='crates/ai/src/duos.rs'\\ns=open(p).read()\\ndef rep(old,new):\\n global s\\n assert s.count(old)==1, old\\n s=s.replace(old,ne\u2026\n- said: Lib tests are green (169 passed, both new ones included). Now running the integration suite's Duos and panic tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7585; echo \\\"- lib tests green (169). running --test ai duos:: sim_panics\\\" >> .bot-notes.md; cargo test -p jackioh-ai --test ai -- duos:: sim_panics\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7585; grep -c \\\"r1127000_a_follow_up_that_panics\\\\|r1127000_a_scoring_panic\\\\|r4595001_a_candidate\\\" /tmp/t3.log /tmp/t2.log; sed -i 's| assert!(!got\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7585; python3 - <<'EOF'\\np='crates/ai/tests/ai/duos.rs'\\ns=open(p).read()\\nold=''' assert!(!got.fallback, \\\"{:?}\\\", got.body);\\n eprintln!(\\\"DBG {:?}\u2026\n- said: Integration tests pass (83). The new scene test also shows the skipped panic still leaves a pass named, so it is a skip rather than an escape. Next: the \u00a713.7 text and the doc comments.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7585; sed -n 125,135p spec/13-duos.md; grep -n \\\"pass_panics\\\" -B2 -A3 crates/ai/src/duos.rs | sed -n 1,40p | grep -n \\\"each passing none\\\" \"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7585; python3 - <<'EOF'\\np='spec/13-duos.md'\\ns=open(p).read()\\nold=\\\"So does a panic caught while an AI seat works out which cards to pass ([[\\u00a7\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7585; python3 - <<'EOF'\\np='crates/ai/src/duos.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\" /// Panics the AI team's pass counts caught (`DuosDecision::pass_pan\u2026\n- said: Now the checks: fmt, clippy, spec check and comments check.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7585; echo \\\"- spec \\u00a713.7 + docs edited; running fmt/clippy/spec/comments checks\\\" >> .bot-notes.md; cargo fmt --check && echo FMT_OK; cargo cli\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7585; cargo jackioh spec check > /tmp/s.log 2>&1; echo SPEC $?; tail -5 /tmp/s.log; cargo jackioh comments check > /tmp/cm.log 2>&1; echo COMMENTS $?\u2026\n- said: Formatting, clippy, `spec check` and `comments check` all pass. Now running the full `jackioh-ai` suite and `classify`.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7585; cargo test -p jackioh-ai > /tmp/full.log 2>&1; echo EXIT $?; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/full.log | grep -E \\\"FAILED|failed|test result\\\" \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7585; git fetch -q origin main 2>/dev/null; cargo jackioh classify --base origin/main --claims 2>&1 | tail -20\", \"timeout\": 600000}\n- said: `classify` says Internal, so no patch fragment is needed. While the full suite runs, here is the diff review:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7585; git diff crates/ai/src/duos.rs | head -250\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7585; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"- Build run 1 (opus, 2026-12-16): starting from the plan. Nothing built y\u2026\n- said: I'll wait for the full suite to finish.\n- Bash: {\"command\": \"sleep 1; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7585/412cbef7-4ac8-42a4-86d8-08e3e74bf9dc/tasks/bl5jlng76.output\"}\n- Bash: {\"command\": \"until grep -q EXIT /tmp/claude-1001/-home-runner-work--temp-work-item-7585/412cbef7-4ac8-42a4-86d8-08e3e74bf9dc/tasks/bl5jlng76.output 2>/dev/null; do sleep 15; done; cat /tmp/claude-100\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7585; sed -i 's/Full `cargo test -p jackioh-ai` was running at the end./Full `cargo test -p jackioh-ai` green (169 + 1526 + 154, 15 ignored daily). D\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI's fallback candidate rankers count the panics they skip\"} --> The three fallback rankers now count the panics they skip. The 1v1 one-step fallback and the two Duos pass-ranking sites still skip the same candidates and fall back to the same order.\u2026"
       },
       "issue": 7585,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-16T00:54:23Z",
+      "run_id": "pending:5701ec0b-1797382492",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16948319345,
@@ -50192,6 +50199,9 @@
         "provider": "claude-6",
         "run": "49679356104"
       },
+      "started_at": "2026-12-16T00:55:24Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -50205,9 +50215,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T00:54:40Z",
+    "at": "2026-12-16T00:55:24Z",
     "url": "",
-    "what": "build #7617 on claude-4"
+    "what": "review #7622 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-16T00:43:27Z",
