@@ -70,8 +70,32 @@ mod tests {
         (view.attack, view.health)
     }
 
+    /// R4593009: the Mind counts itself among the cards played on the turn it is played.
+    fn counts_itself_on_the_turn_it_is_played(radiant: bool, per_play: i32) {
+        let mut s = scenario(json!({
+            "seed": "mind-self",
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": crate::filler(8), "mana": 10 },
+            "p2": idle(),
+        }));
+        s.play(ID, json!({ "zone": 1 }));
+        let before = stats(&s);
+        s.end_turn();
+        s.end_turn();
+        let after = stats(&s);
+        assert_eq!(
+            (after.0 - before.0, after.1 - before.1),
+            (per_play, per_play),
+            "itself alone was played: one play remembered"
+        );
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn r4593009_it_counts_itself_on_the_turn_it_is_played() {
+            counts_itself_on_the_turn_it_is_played(false, 1);
+        }
 
         #[test]
         fn r4593009_gains_for_last_turns_plays_and_nothing_for_none() {
@@ -92,6 +116,11 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r4593009_r5700001_it_counts_itself_on_the_turn_it_is_played() {
+            counts_itself_on_the_turn_it_is_played(true, 3);
+        }
 
         #[test]
         fn r4593009_r5700001_gains_3_3_per_play() {

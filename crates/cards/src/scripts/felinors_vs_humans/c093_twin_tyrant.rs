@@ -152,6 +152,23 @@ mod tests {
         hits_nothing_with_no_enemy_unit(false);
     }
 
+    /// R7203007: with one enemy Unit standing the pair is that one, hit once, and the hero is spared.
+    fn lone_enemy_is_hit_once(radiant: bool, amount: i32) {
+        let mut s = cast(radiant, 0, json!([STURDY]));
+        assert_eq!(crate::hits(s.last_events()), vec![(s.unit_at(P2, 1).id, amount)]);
+        s.expect_health(P2, HERO_HEALTH);
+    }
+
+    #[test]
+    fn r60_r7203007_with_one_enemy_unit_standing_it_is_hit_once_for_4() {
+        lone_enemy_is_hit_once(false, 4);
+    }
+
+    #[test]
+    fn r60_r7203007_radiant_with_one_enemy_unit_standing_it_is_hit_once_for_8() {
+        lone_enemy_is_hit_once(true, 8);
+    }
+
     #[test]
     fn r767000_the_kept_script_hits_the_lone_enemy_hero() {
         crate::under_kept(ID, script_before_7203(), || {
