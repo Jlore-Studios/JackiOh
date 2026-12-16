@@ -79071,24 +79071,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7672": {
-        "at": "2026-12-16T04:50:50Z",
-        "why": "Confirmed one_ply_scores maps Err/None to standing still with no count (skill.rs:84-87) and greedy skips likewise (baselines.rs:68-70) on throwaway counters (simulate.rs:876-879) invisible to gate/arena because decision is None (match_.rs:259-263,278-281)."
-      },
-      "7673": {
-        "at": "2026-12-16T04:50:55Z",
-        "why": "Confirmed arena skills default to full (arena.rs:158,161) and improve.md screens set no skill flag (improve.md:60) so skill_miss_action never runs pre-merge, with sub-full labels kept separate (arena.rs:295-307), keeping to one 400-game screen only for skill.rs/greedy/GREEDY_EVAL touches."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-15T04:14:24Z",
-      "2026-12-15T04:14:24Z",
-      "2026-12-15T04:22:40Z",
-      "2026-12-15T04:22:40Z",
-      "2026-12-15T04:22:40Z",
-      "2026-12-15T04:33:50Z",
-      "2026-12-15T04:33:50Z",
       "2026-12-15T06:41:42Z",
       "2026-12-15T06:47:31Z",
       "2026-12-15T07:23:53Z",
@@ -79170,7 +79154,9 @@
       "2026-12-16T03:56:08Z",
       "2026-12-16T04:02:29Z",
       "2026-12-16T04:02:29Z",
-      "2026-12-16T04:03:54Z"
+      "2026-12-16T04:03:54Z",
+      "2026-12-16T04:50:57Z",
+      "2026-12-16T04:50:57Z"
     ],
     "decided": [
       {
