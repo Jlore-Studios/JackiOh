@@ -80593,7 +80593,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7697": {
+        "at": "2026-12-16T07:01:45Z",
+        "why": "Confirmed the four admin Worker fetches pass no abort signal (pipeline.ts:154,170; traffic.ts:458; access.ts:118) while the site Worker bounds the same stall with AbortSignal.timeout (alerts.ts:189,276)."
+      }
+    },
     "auto_approved": [
       "2026-12-15T06:41:42Z",
       "2026-12-15T06:47:31Z",
