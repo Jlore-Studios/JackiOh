@@ -51793,11 +51793,14 @@
         ],
         "building": [],
         "ends": "2026-12-16T05:44:57Z",
+        "lifted": true,
+        "lifted_at": "2026-12-16T04:09:36Z",
         "paths": [
           "apps/web/src/i18n/i18n.ts",
           "apps/web/src/i18n/i18n.test.ts"
         ],
-        "since": "2026-12-16T03:44:57Z"
+        "since": "2026-12-16T03:44:57Z",
+        "why": "#7649, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
