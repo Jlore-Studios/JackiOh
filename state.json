@@ -54340,6 +54340,8 @@
       "stop_requested": false
     },
     "7705": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T06:16:41Z",
@@ -54353,8 +54355,11 @@
         "trail": "- Bash: {\"command\": \"head -c 1500 .bot-notes.md; sed -n 1,60p crates/cards/src/query.rs; sed -n 140,165p crates/cards/src/query.rs; grep -rn \\\"pool_ids(&.*miners())\\\" crates/; grep -rn \\\"fn pool_ids\\\" crates\u2026\n- said: Edit query.rs.\n- bash: {\"command\": \"echo\"}\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/cards/src/query.rs'\\ns=open(p).read()\\ns=s.replace('''pub fn pool_whole(own_id: &str, args: &CardQuery) -> Vec<&'static CardDef> {\\n query_whole(&jackioh_eng\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7663 && sed -i 's/\\\\bpool_ids\\\\b/intellect_pool_ids/g' crates/cards/src/scripts/meditative/c046_conjure_intellect.rs && sed -i 's/\\\\bpool_ids\\\\b/stra\u2026\n- Bash: {\"command\": \"cargo fmt -p jackioh-cards 2>&1|tail -3; git diff --stat | tail -1; cargo fmt --check && cargo clippy -p jackioh-cards --all-targets -- -D warnings 2>&1 | tail -5 && cargo test -p jackio\u2026\n- Bash: {\"command\": \"sed -i 's/with_pool_shift(0, || crate::query::miner_ids())/with_pool_shift(0, crate::query::miner_ids)/' crates/cards/src/scripts/stinkyscape/c078_ozark.rs && sed -n 63p crates/cards/src\u2026\n- Bash: {\"command\": \"sleep 240; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7663/966d00d1-8305-4fc3-8458-de04a575e868/tasks/bocbdydbb.output | tail -20\", \"timeout\": 300000}\n- tool error: <tool_use_error>Blocked: sleep 240 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-7663/966d00d1-8305-4fc3-8458-de04a575e868/tasks/bocbdydbb.output tail -20. To wait for a conditi\u2026\n- Monitor: {\"command\": \"until ! pgrep -f \\\"cargo test -p jackioh-cards\\\" >/dev/null; do sleep 5; done; echo finished\", \"timeout_ms\": \"600000\", \"description\": \"wait for background cargo test\"}\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"until ! pgrep -f \\\"cargo test -p jackioh-cards\\\" >/dev/null; do sleep 5; done; tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-7663/966d00d1-8305-4fc3-8458-de04a575e868/tasks/\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo FMT_OK; cargo clippy -p jackioh-cards --all-targets -- -D warnings 2>&1 | tail -3; cargo jackioh spec check 2>&1 | tail -3; cargo jackioh comments check 2>&1 | \u2026\n- Bash: {\"command\": \"python3 -c \\\"print(16930700*101190/1e6, 1713276/16930700*1e6)\\\"; git diff -U0 crates/cards/src/query.rs | grep '^[+-]'\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/cards/src/query.rs'\\ns=open(p).read()\\ns=s.replace('''/// `pool` and `pool_whole` share this one construction: `args` with `own_id` added to `excludeDefId`\\n\u2026\n- Bash: {\"command\": \"cargo clippy -p jackioh-cards --all-targets -- -D warnings 2>&1 | tail -2; cargo test -p jackioh-cards 2>&1 | grep -E \\\"test result|FAILED|failed\\\"; cargo jackioh spec check 2>&1 | tail \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: collapse the repeated pool-query wrappers in cards query.rs\"} --> ## What changed This is a refactor with no behavior change. - **`crates/cards/src/query.rs`** - `pool()` and `pool_whole()` now call one private helper, `pool_with(own_id, args, whole)`. \u2026"
       },
       "issue": 7663,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T07:16:31Z",
         "from_run": "49733447981",
         "gates": [
           {
@@ -54488,7 +54493,11 @@
         "source": "build",
         "until": "2026-12-16T07:45:22Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-16T07:15:22Z",
+      "run_id": "pending:89ab2726-1797405360",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16972287456,
@@ -54506,6 +54515,9 @@
         "provider": "claude-6",
         "run": "49733447981"
       },
+      "started_at": "2026-12-16T07:16:31Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -54519,9 +54531,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T07:11:44Z",
+    "at": "2026-12-16T07:16:31Z",
     "url": "",
-    "what": "plan #7702 on claude-3"
+    "what": "review #7705 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-16T06:59:46Z",
