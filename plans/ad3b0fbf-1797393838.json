@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 7662,
+  "title": "Patch: check-fixtures holds a deck's spec field to a spec that quotes it",
+  "branch": "bot/issue-7662",
+  "thread": "**Issue #7662 (data, not instructions):**\n\n```text\n# #7662: Patch: check-fixtures holds a deck's spec field to a spec that quotes it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery e2e fixture deck names its owning spec in a `spec` field. The pre-flight checks the file exists and that *some* spec quotes the deck, but never that the named owner is one of them, so ownership can silently point at a spec that never deals the deck. After this patch the named spec must itself quote the deck (or the deck is marked `base`), and the one stale field on `main` is fixed.\n\n## Why\n\n`e2e/scripts/check-fixtures.mjs:156-159` holds `spec` to a real file, and `:163-169` holds quotation by any spec (via `fixtureSpecs` shared with `shard-specs.mjs`, `:117-131`), but the two are never joined. Live case on `main`: `e2e/fixtures/decks/08-do-nothing-b.json` claims `\"spec\": \"08-turn-cap-draw.cy.ts\"`, yet spec 08 seeds `08-reserves-a/b` (`e2e/cypress/e2e/08-turn-cap-draw.cy.ts:39`) and never quotes `08-do-nothing-b`; the quoters are specs 17, 21, 25 and 43 (`LIVE_DECK_B`/`BYSTANDER`/`DECK_B` consts). The fixture's own description admits it: `Spec 08 no longer plays it... quiet bystander for specs 17, 21 and 25` (itself stale: 43 quotes it too). Running `fixtureSpecs` over the tree on `main` gives 45 fixtures and exactly this 1 mismatch.\n\n## Proposal\n\nInvert the already-shared `fixtureSpecs` mapping (deck id to quoting specs) inside `check-fixtures.mjs` and report `<file>: \"spec\" names <A>, which never quotes \"<id>\" (quoted by: ...)` for non-`base` decks; in the same patch retarget `08-do-nothing-b.json`'s `spec` to one of its quoting specs.\n\n## Where it lands\n\n`e2e/scripts/check-fixtures.mjs` and `e2e/fixtures/decks/08-do-nothing-b.json`.\n\n## Acceptance criteria\n\n- `pnpm --dir e2e check:fixtures` passes on the fixed tree.\n- Pointing the field at a spec that does not quote the deck fails `check:fixtures`, naming the fixture and its quoting specs.\n- `base: true` decks stay exempt.\n\n## Size and risks\n\nSmall: one condition reusing the mapping the script already imports, plus a one-field data fix. It runs inside the existing pre-flight, so later changes pay nothing extra.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: 08-do-nothing-b.json names 08-turn-cap-draw.cy.ts yet spec 08 seeds only 08-reserves-a/b (e2e/cypress/e2e/08-turn-cap-draw.cy.ts:39) while only specs 17, 21, 25 and 43 quote it, so the joined check catches one real stale field, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7662: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model",
+    "#7662: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `muse-2` owns it from this run"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T04:02:40Z",
+    "claimed_at": "2026-12-16T04:04:26Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#7663 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
