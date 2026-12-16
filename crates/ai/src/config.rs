@@ -2218,6 +2218,7 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-054-2", CLEAR_UNLISTED),
     ("vainglorious-078-2", CLEAR_UNLISTED),
     ("vainglorious-091", CLEAR_NO_REMOVAL),
+    ("vainglorious-215-3", CLEAR_NO_REMOVAL),
 ];
 
 /// #7155: the cards of the test module's `perfect` shape that `AI_SEARCH.expensive_def_ids` leaves out. The
@@ -2312,6 +2313,17 @@ pub const LAST_RESORT_WAIVED: &[(&str, &str)] = &[
          fatigue after at nothing (AI_EVAL.fatigue_draw), but it starts no countdown to a win (R3696000): it \
          is played for the Terminus Starships it summons and launches one a turn, so whether to hold it is a \
          ruling of its own",
+    ),
+    (
+        "vainglorious-096-1",
+        "listing candidate: its Cry exiles its controller's hand, deck, graveyard and board and the search counts \
+         the fatigue after at nothing (AI_EVAL.fatigue_draw), but it is played for the Heroic option it summons or \
+         adds (#7781, unjudged), so whether to hold it is a ruling of its own",
+    ),
+    (
+        "vainglorious-096-2",
+        "listing candidate: its Cry exiles its controller's deck after taking The Last Hero from it, its only \
+         way to reach that card (#7781, unjudged), so whether to hold it is a ruling of its own",
     ),
 ];
 
