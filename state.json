@@ -58664,7 +58664,8 @@
     "7826": {
       "owner": "muse-4",
       "owner_since": "2026-12-16T15:56:40Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7827": {
       "owner": "muse-4",
@@ -85147,13 +85148,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-30T03:10:36Z",
-        "number": 5416,
-        "title": "Patch: no pack, deck or collection count holds the Dormant Starship, the hull only a Starship Piece's death makes",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-27T20:35:36Z",
         "number": 5168,
         "title": "Patch: a unit in Defense Position stays on its side while it shakes, pulses or takes a buff",
@@ -86543,6 +86537,13 @@
         "at": "2026-12-16T15:52:23Z",
         "number": 7825,
         "title": "Patch: the 1v1 gate triage counts thrown games",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T15:56:59Z",
+        "number": 7826,
+        "title": "Patch: the daily \u201cyour move\u201d email keeps one idempotency key per reminder, so a retry never sends it twice",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
