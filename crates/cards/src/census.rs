@@ -311,7 +311,7 @@ pub const CENSUS: &[SetCensus] = &[
     },
     // R1420, R5865100, R7758000: the Vainglorious set (docs/vainglorious-set.md VG1, §8.16), held while tracker
     // #5865 builds it: 219 cards, #1 to #220 but #175 (#214 to #220 the entries the designer's complete list
-    // does not number uniquely), and 48 tokens on the sub-numbers of the cards that make them, after
+    // does not number uniquely), and 47 tokens on the sub-numbers of the cards that make them, after
     // Stinkyscape++.
     SetCensus {
         set: "Vainglorious",
@@ -320,11 +320,11 @@ pub const CENSUS: &[SetCensus] = &[
         unused: &[175],
         shared_cards: &[],
         card_defined_tokens: &[
-            "4.1", "4.2", "4.3", "4.4", "4.5", "13.1", "18.1", "54.1", "54.2", "62.1", "78.1", "78.2", "78.3",
-            "79.1", "80.1", "80.2", "80.3", "80.4", "80.5", "80.6", "81.1", "81.2", "81.3", "81.4", "81.5",
-            "87.1", "96.1", "96.2", "97.1", "97.2", "151.1", "153.1", "180.1", "180.2", "180.3", "180.4",
-            "191.1", "191.2", "192.1", "192.2", "215.1", "215.2", "215.3", "215.4", "215.5", "215.6", "215.7",
-            "220.1",
+            "4.1", "4.2", "4.3", "4.4", "4.5", "13.1", "18.1", "54.1", "54.2", "62.1", "78.1", "78.2",
+            "78.3", "79.1", "80.1", "80.2", "80.3", "80.4", "80.5", "80.6", "81.1", "81.2", "81.3", "81.4",
+            "81.5", "87.1", "96.1", "96.2", "97.1", "97.2", "151.1", "153.1", "180.1", "180.2", "180.3",
+            "180.4", "191.1", "191.2", "192.1", "192.2", "215.1", "215.2", "215.3", "215.4", "215.5",
+            "215.6", "215.7",
         ],
         shared_tokens: &[],
         rarities: &[
@@ -421,7 +421,6 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::StinkyscapePlus, 7)
                 + shipped_count(SetName::FelinorsVsHumans, 1)
                 + shipped_count(SetName::StinkyscapePlusPlus, 1)
-                + shipped_count(SetName::Vainglorious, 1)
         }
         // Meditative #95; Stinkyscape #150 and #151; Training Grounds #39; Felinors vs Humans #100.
         Tag::CallToChaos => {
@@ -430,7 +429,6 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::TrainingGrounds, 1)
                 + shipped_count(SetName::StinkyscapePlus, 1)
                 + shipped_count(SetName::FelinorsVsHumans, 1)
-                + shipped_count(SetName::Vainglorious, 2)
         }
         // Not Core #84 nor Meditative #80. Meditative+ #1.
         // Stinkyscape #44, #116, #148 and #154. Training Grounds #40. Felinors vs Humans #73.

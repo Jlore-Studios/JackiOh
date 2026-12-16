@@ -126,8 +126,10 @@ fn sets() -> Vec<SetExpectation> {
 }
 
 fn expected_indices(set: &SetExpectation) -> Vec<String> {
-    let mut out: Vec<String> =
-        (1..=set.cards).filter(|n| !set.unused.contains(n)).map(|n| n.to_string()).collect();
+    let mut out: Vec<String> = (1..=set.cards)
+        .filter(|n| !set.unused.contains(n))
+        .map(|n| n.to_string())
+        .collect();
     out.extend(set.shared_cards.iter().cloned());
     out.extend(set.card_defined_tokens.iter().cloned());
     out.extend(set.shared_tokens.iter().cloned());
