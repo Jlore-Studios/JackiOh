@@ -49983,7 +49983,8 @@
     "7617": {
       "owner": "muse-3",
       "owner_since": "2026-12-16T00:39:04Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7618": {
       "owner": "muse-3",
@@ -76462,13 +76463,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T09:15:27Z",
-        "number": 6193,
-        "title": "Patch: Cast on Discard shares the GIGA-aware room check",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T08:22:35Z",
         "number": 6185,
         "title": "Patch: deck and trio saves refuse a write based on a stale copy",
@@ -77858,6 +77852,13 @@
         "at": "2026-12-16T00:39:24Z",
         "number": 7616,
         "title": "Patch: the admin Worker answers non-GET traffic and awake reads as 405",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T00:39:35Z",
+        "number": 7617,
+        "title": "Patch: the players list refuses a present-but-invalid page",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
