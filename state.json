@@ -53219,7 +53219,8 @@
     "7679": {
       "owner": "muse-4",
       "owner_since": "2026-12-16T05:27:30Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -79726,13 +79727,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-30T01:54:25Z",
-        "number": 2423,
-        "title": "Patch: the deck builder counts the deck's Units, Spells and Traps",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-28T18:09:23Z",
         "number": 2256,
         "title": "Patch: the balance watch reads each card over its own window, as the stats page does",
@@ -81123,6 +81117,13 @@
         "at": "2026-12-16T05:27:37Z",
         "number": 7678,
         "title": "Patch: the faces a live match mounts while it plays load their delivered art eager",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T05:27:44Z",
+        "number": 7679,
+        "title": "Patch: one shared match-defs lookup for the log and the catalog hooks",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
