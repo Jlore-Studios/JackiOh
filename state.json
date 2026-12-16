@@ -60744,9 +60744,11 @@
         "by": "`claude` (strong)",
         "sha": "015a332f0ddba4ec323bef357ec17cf4b251728e"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T20:31:59Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T20:45:19Z",
         "family": "claude",
@@ -60756,6 +60758,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -60; git status --short; git diff origin/main...HEAD --stat | tail -5\"}\n- Bash: {\"command\": \"cd e2e && node -e '\\nimport(\\\"./scripts/refresh-weights.mjs\\\").then(m=>{const s=require(\\\"fs\\\").readFileSync(\\\"scripts/shard-specs.mjs\\\",\\\"utf8\\\");console.log(m.provenanceDrift(s))})'\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7845 && git diff origin/main...HEAD -- e2e apps | head -300\"}\n- Bash: {\"command\": \"pnpm --dir apps/web exec vitest run src/net/e2e-flake-scripts.test.ts 2>&1 | tail -15; pnpm exec eslint apps/web/src/net/e2e-flake-scripts.test.ts e2e/scripts 2>&1 | tail; grep -rl \\\"sha\u2026\n- said: Probably a WASM pretest dependency; I'll run it via the project's script.\n- Bash: {\"command\": \"pnpm --dir apps/web exec vitest run src/net/e2e-flake-scripts.test.ts 2>&1 | grep -iE \\\"error|resolve\\\" | head -5; pnpm --dir apps/web test src/net/e2e-flake-scripts.test.ts src/net/e2e-\u2026\n- Bash: {\"command\": \"pnpm exec eslint apps/web/src/net/e2e-flake-scripts.test.ts 2>&1 | tail -5; pnpm --dir apps/web typecheck 2>&1 | tail -5; git status --short; cat >> .bot-notes.md <<'EOF'\\n\\n## State (up\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: shard-specs holds WEIGHTS and COMPONENT_WEIGHTS provenances to the same refresh\"} --> A new meta-test now fails when `WEIGHTS` and `COMPONENT_WEIGHTS` in `e2e/scripts/shard-specs.mjs` name different super-run windows. Its message shows both provenances \u2026"
       },
+      "interruptions": 0,
       "issue": 7845,
       "kind": "review",
       "live": "reviewing",
