@@ -87643,7 +87643,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7880": {
+        "at": "2026-12-16T21:27:28Z",
+        "why": "Board.tsx:951 formats the fallback with formatSeconds(Math.ceil(...)) while Clock.tsx:242-244 clamps with Math.max(0,...), so a slightly past deadline shows negative seconds."
+      }
+    },
     "auto_approved": [
       "2026-12-15T18:54:24Z",
       "2026-12-15T18:54:24Z",
