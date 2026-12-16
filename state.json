@@ -60337,6 +60337,13 @@
       "started_at": "2026-12-16T20:15:48Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "7872": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-16T17:33:26Z",
+      "issue": 7713,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
