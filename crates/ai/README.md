@@ -47,7 +47,8 @@ pub struct AiOptions<'a> {
 }
 ```
 
-`decide` is the one entry point. It reads the true `GameState` only through `ai_to_act` and `redact`
+`decide` is the one entry point (a panic in its `ai_to_act` check comes back as an endTurn fallback counted
+in `sim_panics`, not as `None`, #7793). It reads the true `GameState` only through `ai_to_act` and `redact`
 (R185): `redact` blanks what the seat may not know (the opponent's hand (its Resources among it,
 R2250000) and library, the backrow cards it cannot read, an enemy face-down card its own prompt offers among
 them (its option reads the view's `Face-down card`, R177), its own library's order, the cards in
