@@ -413,7 +413,7 @@ describe("#6015 refresh-weights.mjs: the shard tables from the super runs' logs"
     };
     expect(outsideOf(after)).toBe(outsideOf(tables));
     expect(outsideOf(after)).toContain("were estimates until these runs measured them");
-    expect(outsideOf(after)).toContain("card-faces ran from 536 to 1858 s across them");
+    expect(outsideOf(after)).toContain("card-faces ran from 519 to 886 s across them");
   });
 
   it("the shard count it starts from is scripts/super-limits.toml's, which super.yml's component matrix reads and ci.yml's e2e-component matches", () => {
