@@ -60103,7 +60103,8 @@
     "7855": {
       "owner": "muse-4",
       "owner_since": "2026-12-16T18:26:07Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -86582,13 +86583,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-12T13:54:10Z",
-        "number": 3769,
-        "title": "Patch: dungeon enemies are dealt decks they can cast at their tier's mana",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-09T13:47:46Z",
         "number": 3482,
         "title": "Patch: the cost and stats a card test's comment gives a helper card are held to the catalog",
@@ -87980,6 +87974,13 @@
         "at": "2026-12-16T18:26:16Z",
         "number": 7854,
         "title": "Patch: every backrow triple reads BACKROW_TYPES, held by a triples scan",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T18:26:31Z",
+        "number": 7855,
+        "title": "Patch: \u00a78 Conventions states that a Field Trap is a Trap",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
