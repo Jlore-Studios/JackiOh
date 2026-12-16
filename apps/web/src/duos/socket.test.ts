@@ -540,6 +540,19 @@ describe("the co-op handshake", () => {
     expect(h.socket().protocols).toEqual(socketProtocols("tok"));
   });
 
+  it("the default co-op url() names the match and carries no token", () => {
+    const client = createDuosClient({
+      matchId: MATCH_ID,
+      token: () => "tok",
+      socketFactory: (url, protocols) => new FakeSocket(url, protocols),
+      wake: () => () => undefined,
+    });
+    const address = client.url();
+    expect(address).toContain(`matchId=${MATCH_ID}`);
+    expect(address).not.toContain("tok");
+    expect(address).not.toContain("token");
+  });
+
   it("R1379000 a co-op reconnect after a renewal offers the renewed token, never in the address", () => {
     const h = connected();
     h.client.setToken("new");
