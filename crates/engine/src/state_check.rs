@@ -1123,6 +1123,9 @@ pub fn state_check(sink: &mut EngineSink<'_>) {
 fn state_check_now(sink: &mut EngineSink<'_>) {
     // R6554000: no card holds both Lucky and Unlucky, whatever changed its face since it was last settled.
     crate::luck::settle_all(sink.state);
+    // R7771000: natural ranks for the cards that need one, while a ranked Field Spell stands; R7771003: Always
+    // Radiant.
+    crate::ranks::settle_ranks(sink);
     // R3925000: at the loop cap the dead go with their text off.
     if crate::loop_cap::capped(sink) {
         capped_check(sink);

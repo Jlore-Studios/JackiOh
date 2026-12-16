@@ -89,6 +89,7 @@ pub mod vg_items;
 pub mod vg_notes;
 pub mod vg_once_per_game;
 pub mod vg_pools;
+pub mod vg_ranks;
 pub mod vg_stamp;
 pub mod vg_time;
 pub mod vg_traces;

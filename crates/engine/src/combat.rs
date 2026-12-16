@@ -968,6 +968,14 @@ pub fn resolve_combat(sink: &mut EngineSink<'_>, attacker: &CardInstance, target
         DamageTarget::Hero { .. } => None,
     };
 
+    // R7771002: VG #209's fight by rank; the combat goes on only if neither Unit falls to it.
+    if let Some(defender) = &defender
+        && crate::ranks::fight(sink, &attacker, defender)
+        && (has_fallen_now(sink.state, &attacker.id) || has_fallen_now(sink.state, &defender.id))
+    {
+        return;
+    }
+
     // R5865209: a ramp's rise for each attack made before this one this turn.
     let attack = crate::layers::unit_view(sink.state, &attacker).attack
         + crate::items::ramp_bonus(sink.state, &attacker);

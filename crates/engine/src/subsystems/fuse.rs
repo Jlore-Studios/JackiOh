@@ -1325,6 +1325,8 @@ fn combine_objects(records: &[Script]) -> Script {
         // Stinkyscape+ E8 (#3558): every hand aura (R3558001); the deck-cast hook drops (R3558007).
         hand_aura: eager_read(records.iter().map(|s| s.hand_aura.clone()).collect()),
         cast_from_deck_when: None,
+        // R7771006: the ranked texts as one.
+        ranks: crate::ranks::combined(records.iter().filter_map(|s| s.ranks)),
     }
 }
 
