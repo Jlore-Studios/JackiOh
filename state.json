@@ -51367,9 +51367,17 @@
       "taken_asks": []
     },
     "7640": {
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
       "owner": "muse-4",
       "owner_since": "2026-12-16T02:30:40Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "pending_request": false,
+      "queued_at": "2026-12-16T02:30:49Z",
+      "requested_by": "jgoetzmann-bot",
+      "stop_requested": false,
       "suggestion": true
     }
   },
