@@ -58096,6 +58096,7 @@
         "resolved_by": "`muse` (medium)",
         "sha": "a2d0aaa1ac2e740718be2283b205208b0ec70752"
       },
+      "closed_at": "2026-12-16T21:19:44Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -58107,6 +58108,7 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "muse-1",
+      "merged": true,
       "pending_request": false,
       "provider": "muse-1",
       "question": "",
