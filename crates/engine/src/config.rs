@@ -2595,27 +2595,6 @@ pub const BETTER_RARITY_ORDER: [Rarity; 5] = [
 /// or numbers it takes.
 pub const FREQUENTLY_CHANGED_MIN: usize = 3;
 
-/// R7784000 (VG #180.1 to #180.4): "a random Minion", rolled worst to best at the list's odds, so a positive
-/// net luck keeps the better Minion (Stabby, Shooty, Big, Captain); config, not params, adding to 100.
-pub const MINION_ODDS: &[RollOdds] = &[
-    RollOdds {
-        def_id: "vainglorious-180-1",
-        percent: 40,
-    },
-    RollOdds {
-        def_id: "vainglorious-180-2",
-        percent: 40,
-    },
-    RollOdds {
-        def_id: "vainglorious-180-3",
-        percent: 15,
-    },
-    RollOdds {
-        def_id: "vainglorious-180-4",
-        percent: 5,
-    },
-];
-
 /// R1143 (VG #192, entry 4): "Set your max hand size to 15".
 pub const CHAOS_VAIN_HAND_CAP: i32 = 15;
 /// R7784002 (VG #192, entry 5): the Crit every card of the caster's hand, field and deck gains.

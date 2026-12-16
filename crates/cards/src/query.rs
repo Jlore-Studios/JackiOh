@@ -154,22 +154,6 @@ pub fn miner_ids() -> Vec<String> {
     pool_ids(&miners())
 }
 
-/// R7784000 (VG #180.1 to #180.4): the Minions, the tokens tagged Minion of the sets that ship (R1420), which
-/// [`roll_minion`] draws.
-pub fn minions() -> CardQuery {
-    CardQuery {
-        tags: Some(vec![Tag::Minion]),
-        with_tokens: Some(true),
-        ..CardQuery::default()
-    }
-}
-
-/// R7784000: "a random Minion", rolled on `MINION_ODDS` (40%, 40%, 15%, 5%, worst to best); `lucky` extra
-/// draws keep the better one (§6.1).
-pub fn roll_minion(rng: &mut jackioh_engine::rng::Rng, lucky: i32) -> String {
-    jackioh_engine::catalog::roll_weighted(rng, jackioh_engine::config::MINION_ODDS, lucky)
-}
-
 /// R1881000: "Common or Rare".
 pub const COMMON_OR_RARE: [PrintedRarity; 2] = [PrintedRarity::Common, PrintedRarity::Rare];
 
@@ -390,12 +374,6 @@ pub const POOLS: &[NamedPool] = &[
         rule: "The Miners (R5680001): every non-token card tagged Miner, from the sets that ship (R380, R1420).",
         call: "miners",
         parts: || whole(miners()),
-    },
-    NamedPool {
-        name: "minions",
-        rule: "The Minions (R7784000): every token tagged Minion, from the sets that ship (R1420), rolled at the list's odds, 40%, 40%, 15% and 5%, worst to best, so luck keeps the better one.",
-        call: "roll_minion",
-        parts: || whole(minions()),
     },
     NamedPool {
         name: "common-or-rare-stinkyscape-resources",
