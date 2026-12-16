@@ -12,6 +12,7 @@ use jackioh_engine::market_auras::{
 };
 use jackioh_engine::marketplace::{market_card_price, roll_offers, tuned_price};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
+use jackioh_engine::testkit::golden::{events_text, view_texts};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{both, run_effect, setup_catalog};
@@ -554,5 +555,31 @@ mod r7769005_a_gain_of_a_resource_other_than_mana_is_reported {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         jackioh_engine::resources::spend_market_credits(&mut sink, P1, 2);
         assert!(gains(&events).is_empty());
+    }
+
+    #[test]
+    fn r7769005_golden_texts_leave_the_marker_out() {
+        let credits = GameEvent::MarketCreditsChanged { player: P1, value: 7 };
+        let gained = GameEvent::ResourceGained {
+            player: P1,
+            resource: GainedResource::Credits,
+            amount: 7,
+        };
+        assert_eq!(
+            events_text(&[credits.clone(), gained.clone()]),
+            events_text(&[credits.clone()])
+        );
+        let s = board("r7769005-golden", json!([]), json!([]), json!([]), json!([]));
+        let mut state = s.state().clone();
+        let mut bare = state.clone();
+        state.applied.push(AppliedAction {
+            nonce: "golden".into(),
+            events: vec![credits.clone(), gained],
+        });
+        bare.applied.push(AppliedAction {
+            nonce: "golden".into(),
+            events: vec![credits],
+        });
+        assert_eq!(view_texts(&state), view_texts(&bare));
     }
 }
