@@ -54674,7 +54674,8 @@
     "7710": {
       "owner": "muse-3",
       "owner_since": "2026-12-16T08:05:36Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -81159,13 +81160,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-07T21:58:05Z",
-        "number": 5859,
-        "title": "Patch: the AI prices Starship Piece grants on its deck cards, so it casts Kethspiracy",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-07T19:15:44Z",
         "number": 5803,
         "title": "Patch: a card's complexity level counts only the script it plays now, not the old scripts kept for replays, so Tmack Trav reads Simple and the Logic Bombs leave the Busted level",
@@ -82557,6 +82551,13 @@
         "at": "2026-12-16T08:05:43Z",
         "number": 7709,
         "title": "Patch: share the repeated Stinkyscape+ Mineral, Mindustrial and Automa pool helpers",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T08:05:53Z",
+        "number": 7710,
+        "title": "Patch: read the two hand-written backrow triples from the shared BACKROW_TYPES",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
