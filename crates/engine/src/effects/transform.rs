@@ -22,7 +22,7 @@ use crate::state::{CardInstance, GameState, find_instance, find_instance_mut, ne
 use crate::temporary::is_temporary_card;
 use crate::wire::{
     AttackHealth, CardDef, CardType, CostRange, Enchantment, GameEvent, Keyword, OneOrMany, PLAYER_IDS,
-    PlayerId, Row, Tuning, Zone, ZoneName, opponent_of,
+    PlayerId, Rarity, Row, Tuning, Zone, ZoneName, opponent_of,
 };
 use crate::zones::{
     LibraryPosition, MoveToZoneOptions, OffFieldZone, cease_to_exist, is_carried, move_to_zone, pile_at,
@@ -801,6 +801,67 @@ pub fn swap_book(args: SwapBookArgs) -> Effect {
                     from: args.from.clone(),
                 },
             );
+            if let Some(count) = temporary {
+                live.granted_keywords.push(Keyword::Temporary {
+                    n: (count > 1).then_some(count),
+                });
+            }
+        }
+    })
+}
+
+/// `traceTransform`'s argument.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct TraceTransformArgs {
+    pub instance_id: String,
+    pub rarity: Rarity,
+}
+
+/// VG #155 to #159 Traces (R7767001): the `instanceId` hand card is Replaced (§6.3, R35) in place by a random
+/// non-token card of `rarity` from the pool's sets (R380, R6369000), never one that can't be played as
+/// itself (R7767000), made Radiant if it was. The new card carries the Trace's text (`trace`) until it is
+/// played, with the kept cost set again (R7767002); a Temporary card stays so, as Wildfire's swap (R637).
+pub fn trace_transform(args: TraceTransformArgs) -> Effect {
+    Effect::new("traceTransform", move |ctx| {
+        let Some(old) = instance_on_its_stay(ctx, &args.instance_id) else {
+            return;
+        };
+        if old.zone.z() != ZoneName::Hand {
+            return;
+        }
+        let wanted: CatalogQueryArgs = CatalogQueryArgs {
+            rarity: Some(OneOrMany::One(args.rarity)),
+            token: Some(false),
+            ..CatalogQueryArgs::default()
+        };
+        let pool: Vec<&CardDef> = crate::catalog::query(&wanted)
+            .into_iter()
+            .filter(|def| !crate::trace::never_played_def(&def.id))
+            .collect();
+        // R3563000: unique while `UNIQUE_RANDOM_DRAWS` holds.
+        let Some(def) = pick_generated_unique(ctx.sink.rng, &pool, None, &mut ctx.draw_tally) else {
+            return;
+        };
+        let kept = crate::trace::trace_kept_cost(&old);
+        let temporary = is_temporary_card(ctx.state, &old)
+            .then(|| crate::temporary::temporary_number(&crate::layers::card_keywords(ctx.state, &old)))
+            .flatten();
+        let Some(replacement) = replace_card(ctx, &old, def, old.radiant) else {
+            return;
+        };
+        if let Some(live) = find_instance_mut(ctx.state, &replacement.id) {
+            let _ = add_enchantment(
+                live,
+                &Enchantment::Trace {
+                    rarity: args.rarity,
+                    cost: kept,
+                },
+            );
+            if let Some(cost) = kept {
+                live.cost_override = Some(cost);
+            }
             if let Some(count) = temporary {
                 live.granted_keywords.push(Keyword::Temporary {
                     n: (count > 1).then_some(count),
