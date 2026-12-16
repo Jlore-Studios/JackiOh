@@ -274,6 +274,240 @@ async fn r4008000_the_people_of_a_lobby_and_a_room_use_their_own_with_the_allowa
     assert_eq!(duos_get(&app, &host, IP, &unheld_code(500)).await.0, 429);
 }
 
+async fn join_room(app: &Arc<App>, who: &Account, ip: &str, code: &str, mode: &str) -> (u16, Value) {
+    from_ip(app, "POST", &format!("/api/rooms/{code}/join"), &who.token, ip, json!({ "mode": mode })).await
+}
+
+async fn join_duos_room(app: &Arc<App>, who: &Account, ip: &str, code: &str) -> (u16, Value) {
+    from_ip(app, "POST", &format!("/api/duos/rooms/{code}/join"), &who.token, ip, json!({ "random": true }))
+        .await
+}
+
+async fn enter_lobby(app: &Arc<App>, who: &Account, ip: &str, code: &str) -> (u16, Value) {
+    from_ip(app, "POST", &format!("/api/lobbies/{code}/enter"), &who.token, ip, Value::Null).await
+}
+
+#[tokio::test(start_paused = true)]
+async fn r7618000_joining_your_own_room_costs_no_guess() {
+    let (app, [host]) = app_with_accounts(["Host"]).await;
+    let (status, room) =
+        from_ip(&app, "POST", "/api/rooms", &host.token, IP, json!({ "mode": "random" })).await;
+    assert_eq!(status, 200, "{room}");
+    let code = room["code"].as_str().expect("a room code").to_string();
+
+    // R7618000: the host's own join is refused, and costs no guess however often it is retried.
+    for _ in 0..5 {
+        let (status, body) = join_room(&app, &host, IP, &code, "random").await;
+        assert_eq!(status, 409, "{body}");
+    }
+
+    // The account allowance is whole: every distinct code still answers, then one more is refused.
+    for n in 0..CODE_TRIES_PER_ACCOUNT_PER_HOUR {
+        let (status, body) = join_room(&app, &host, IP, &unheld_code(n), "random").await;
+        assert_eq!(status, 404, "{body}");
+    }
+    let (status, body) =
+        join_room(&app, &host, IP, &unheld_code(CODE_TRIES_PER_ACCOUNT_PER_HOUR), "random").await;
+    assert_eq!((status, error_code(&body)), (429, "rate_limited"), "{body}");
+
+    // The address allowance is untouched too, measured from a fresh address: another host's own
+    // joins leave the full address allowance to spend across fresh accounts.
+    let host2 = account(&app, 7, "Host2").await;
+    let (status, room) =
+        from_ip(&app, "POST", "/api/rooms", &host2.token, OTHER_IP, json!({ "mode": "random" })).await;
+    assert_eq!(status, 200, "{room}");
+    let code2 = room["code"].as_str().expect("a room code").to_string();
+    for _ in 0..5 {
+        let (status, body) = join_room(&app, &host2, OTHER_IP, &code2, "random").await;
+        assert_eq!(status, 409, "{body}");
+    }
+    let mut spent = 0;
+    let mut k = 50;
+    while spent < CODE_TRIES_PER_ADDRESS_PER_HOUR {
+        let pal = account(&app, k, "Pal").await;
+        k += 1;
+        for _ in 0..CODE_TRIES_PER_ACCOUNT_PER_HOUR.min(CODE_TRIES_PER_ADDRESS_PER_HOUR - spent) {
+            let (status, body) = join_room(&app, &pal, OTHER_IP, &unheld_code(100 + spent), "random").await;
+            assert_eq!(status, 404, "{body}");
+            spent += 1;
+        }
+    }
+    let fresh = account(&app, 999, "Fresh").await;
+    let (status, body) = join_room(&app, &fresh, OTHER_IP, &unheld_code(9000), "random").await;
+    assert_eq!((status, error_code(&body)), (429, "rate_limited"), "{body}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r7618000_joining_your_own_coop_room_costs_no_guess() {
+    let (app, [host]) = app_with_accounts(["Host"]).await;
+    let (status, room) = from_ip(
+        &app,
+        "POST",
+        "/api/duos/rooms",
+        &host.token,
+        IP,
+        json!({ "difficulty": "easy", "random": true }),
+    )
+    .await;
+    assert_eq!(status, 201, "{room}");
+    let code = room["code"].as_str().expect("a room code").to_string();
+
+    // R7618000: the host's own join is refused, and costs no guess however often it is retried.
+    for _ in 0..5 {
+        let (status, body) = join_duos_room(&app, &host, IP, &code).await;
+        assert_eq!(status, 409, "{body}");
+    }
+
+    // The account allowance is whole: every distinct code still answers, then one more is refused.
+    for n in 0..CODE_TRIES_PER_ACCOUNT_PER_HOUR {
+        let (status, body) = join_duos_room(&app, &host, IP, &unheld_code(n)).await;
+        assert_eq!(status, 404, "{body}");
+    }
+    let (status, body) = join_duos_room(&app, &host, IP, &unheld_code(CODE_TRIES_PER_ACCOUNT_PER_HOUR)).await;
+    assert_eq!((status, error_code(&body)), (429, "rate_limited"), "{body}");
+
+    // The address allowance is untouched too, measured from a fresh address.
+    let host2 = account(&app, 7, "Host2").await;
+    let (status, room) = from_ip(
+        &app,
+        "POST",
+        "/api/duos/rooms",
+        &host2.token,
+        OTHER_IP,
+        json!({ "difficulty": "easy", "random": true }),
+    )
+    .await;
+    assert_eq!(status, 201, "{room}");
+    let code2 = room["code"].as_str().expect("a room code").to_string();
+    for _ in 0..5 {
+        let (status, body) = join_duos_room(&app, &host2, OTHER_IP, &code2).await;
+        assert_eq!(status, 409, "{body}");
+    }
+    let mut spent = 0;
+    let mut k = 50;
+    while spent < CODE_TRIES_PER_ADDRESS_PER_HOUR {
+        let pal = account(&app, k, "Pal").await;
+        k += 1;
+        for _ in 0..CODE_TRIES_PER_ACCOUNT_PER_HOUR.min(CODE_TRIES_PER_ADDRESS_PER_HOUR - spent) {
+            let (status, body) = join_duos_room(&app, &pal, OTHER_IP, &unheld_code(100 + spent)).await;
+            assert_eq!(status, 404, "{body}");
+            spent += 1;
+        }
+    }
+    let fresh = account(&app, 999, "Fresh").await;
+    let (status, body) = join_duos_room(&app, &fresh, OTHER_IP, &unheld_code(9000)).await;
+    assert_eq!((status, error_code(&body)), (429, "rate_limited"), "{body}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r7618000_entering_your_own_lobby_costs_no_guess() {
+    let (app, [host, guest]) = app_with_accounts(["Host", "Guest"]).await;
+    let (status, lobby) =
+        from_ip(&app, "POST", "/api/lobbies", &host.token, IP, json!({ "format": "duel", "mode": "random" }))
+            .await;
+    assert_eq!(status, 201, "{lobby}");
+    let code = lobby["code"].as_str().expect("a lobby code").to_string();
+
+    // R7618000: the host's own enter is refused, and costs no guess however often it is retried.
+    for _ in 0..5 {
+        let (status, body) = enter_lobby(&app, &host, IP, &code).await;
+        assert_eq!(status, 409, "{body}");
+        assert_eq!(body["error"]["details"]["reason"], json!("own_lobby"), "{body}");
+    }
+
+    // A member re-entering costs nothing either: the first enter takes the seat (one guess), and
+    // every re-enter after it answers 200 for free.
+    let (status, body) = enter_lobby(&app, &guest, IP, &code).await;
+    assert_eq!(status, 200, "{body}");
+    for _ in 0..5 {
+        let (status, body) = enter_lobby(&app, &guest, IP, &code).await;
+        assert_eq!(status, 200, "{body}");
+    }
+
+    // The host's allowance is whole; the guest spent exactly one (the first enter).
+    for n in 0..CODE_TRIES_PER_ACCOUNT_PER_HOUR {
+        let (status, body) = enter_lobby(&app, &host, IP, &unheld_code(n)).await;
+        assert_eq!(status, 404, "{body}");
+    }
+    let (status, body) = enter_lobby(&app, &host, IP, &unheld_code(CODE_TRIES_PER_ACCOUNT_PER_HOUR)).await;
+    assert_eq!((status, error_code(&body)), (429, "rate_limited"), "{body}");
+    for n in 1..CODE_TRIES_PER_ACCOUNT_PER_HOUR {
+        let (status, body) = enter_lobby(&app, &guest, IP, &unheld_code(100 + n)).await;
+        assert_eq!(status, 404, "{body}");
+    }
+    let (status, body) = enter_lobby(&app, &guest, IP, &unheld_code(9001)).await;
+    assert_eq!((status, error_code(&body)), (429, "rate_limited"), "{body}");
+
+    // The address allowance is untouched too, measured from a fresh address.
+    let host2 = account(&app, 7, "Host2").await;
+    let (status, lobby) = from_ip(
+        &app,
+        "POST",
+        "/api/lobbies",
+        &host2.token,
+        OTHER_IP,
+        json!({ "format": "duel", "mode": "random" }),
+    )
+    .await;
+    assert_eq!(status, 201, "{lobby}");
+    let code2 = lobby["code"].as_str().expect("a lobby code").to_string();
+    for _ in 0..5 {
+        let (status, body) = enter_lobby(&app, &host2, OTHER_IP, &code2).await;
+        assert_eq!(status, 409, "{body}");
+    }
+    let mut spent = 0;
+    let mut k = 50;
+    while spent < CODE_TRIES_PER_ADDRESS_PER_HOUR {
+        let pal = account(&app, k, "Pal").await;
+        k += 1;
+        for _ in 0..CODE_TRIES_PER_ACCOUNT_PER_HOUR.min(CODE_TRIES_PER_ADDRESS_PER_HOUR - spent) {
+            let (status, body) = enter_lobby(&app, &pal, OTHER_IP, &unheld_code(200 + spent)).await;
+            assert_eq!(status, 404, "{body}");
+            spent += 1;
+        }
+    }
+    let fresh = account(&app, 999, "Fresh").await;
+    let (status, body) = enter_lobby(&app, &fresh, OTHER_IP, &unheld_code(9000)).await;
+    assert_eq!((status, error_code(&body)), (429, "rate_limited"), "{body}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r7618000_another_code_still_counts() {
+    let (app, [host, guest]) = app_with_accounts(["Host", "Guest"]).await;
+    let (status, duos) = from_ip(
+        &app,
+        "POST",
+        "/api/duos/rooms",
+        &host.token,
+        IP,
+        json!({ "difficulty": "easy", "random": true }),
+    )
+    .await;
+    assert_eq!(status, 201, "{duos}");
+    let real = duos["code"].as_str().expect("a room code").to_string();
+
+    // An unknown code costs one guess.
+    let (status, body) = join_room(&app, &guest, IP, &unheld_code(0), "random").await;
+    assert_eq!(status, 404, "{body}");
+    // Another host's real code costs one guess too: reading their open co-op room answers 200,
+    // and the guess is claimed before the answer, as before.
+    let (status, body) = duos_get(&app, &guest, IP, &real).await;
+    assert_eq!(status, 200, "{body}");
+    // A malformed code is refused unread and costs nothing, however often it is sent.
+    for _ in 0..5 {
+        let (status, body) = join_room(&app, &guest, IP, "ZZZ", "random").await;
+        assert_eq!(status, 404, "{body}");
+    }
+
+    // Two guesses are spent: the rest of the allowance still answers, then one more is refused.
+    for n in 1..(CODE_TRIES_PER_ACCOUNT_PER_HOUR - 1) {
+        let (status, body) = join_room(&app, &guest, IP, &unheld_code(100 + n), "random").await;
+        assert_eq!(status, 404, "{body}");
+    }
+    let (status, body) = join_room(&app, &guest, IP, &unheld_code(9000), "random").await;
+    assert_eq!((status, error_code(&body)), (429, "rate_limited"), "{body}");
+}
+
 async fn ghost_request(app: &Arc<App>, who: &Account, ip: &str, n: usize) -> (u16, Value) {
     from_ip(app, "POST", "/api/friends/requests", &who.token, ip, json!({ "username": format!("Ghost#{n}") }))
         .await

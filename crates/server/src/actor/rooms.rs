@@ -461,7 +461,13 @@ pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
     let typed = req.params.get("code").cloned().unwrap_or_default();
     let room = app
         .code_guesses
-        .lookup(&req, &profile_id, joinable_room(app, &typed))
+        .lookup(
+            &req,
+            &profile_id,
+            joinable_room(app, &typed),
+            // R7618000: joining your own room is not a guess.
+            |room| room.host_profile_id == profile_id,
+        )
         .await?;
     if room.host_profile_id == profile_id {
         return Err(ApiError::new(

@@ -497,7 +497,13 @@ pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
     let joiner_seed = seed_override_of(app, &req.body)?;
     let room = app
         .code_guesses
-        .lookup(&req, &profile.id, room_of(app, &req, &profile.id))
+        .lookup(
+            &req,
+            &profile.id,
+            room_of(app, &req, &profile.id),
+            // R7618000: joining your own room is not a guess.
+            |room| room.host == profile.id,
+        )
         .await?;
     if room.host == profile.id {
         return refused(
