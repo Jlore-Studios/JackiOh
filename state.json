@@ -53767,6 +53767,8 @@
       }
     },
     "7896": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T22:00:35Z",
@@ -53780,8 +53782,11 @@
         "trail": "- Bash: {\"command\": \"head -40 .bot-notes.md; grep -n \\\"email_key\\\\|fn send_email\\\\|day\\\" crates/server/src/daily/notify.rs | head -80\"}\n- said: Notes file isn't in the expected shape (no State section); fine.\n- Bash: {\"command\": \"sed -n 95,160p crates/server/src/daily/notify.rs; sed -n 274,350p crates/server/src/daily/notify.rs; sed -n 790,870p crates/server/src/daily/notify.rs; grep -n \\\"fn plan\\\\|fn game\\\" -A12\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/src/daily/notify.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" profile_id,\\n day,\\n &email,\\\"\\\"\\\",\\\"\\\"\\\" profile_id,\\n input.last_email_at,\\n &email,\\\"\\\"\\\u2026\n- Bash: {\"command\": \"sleep 540; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7884/695e09d3-04e4-4b62-ad1d-46474531cf39/tasks/bq9qlcs7o.output\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #7849 from the after-merge spot-check\"} --> The daily email's idempotency key no longer collides when a deadline reminder lands on the same UTC day as the first email. The two new unit tests and clippy pass. **What changed** (`crates/server\u2026"
       },
       "issue": 7884,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T23:02:58Z",
         "from_run": "49915612940",
         "gates": [
           {
@@ -53905,7 +53910,11 @@
         "source": "build",
         "until": "2026-12-16T23:29:56Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-16T22:59:56Z",
+      "run_id": "pending:0e83ea07-1797462117",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17058322606,
@@ -53923,6 +53932,9 @@
         "provider": "claude-3",
         "run": "49915612940"
       },
+      "started_at": "2026-12-16T23:02:58Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -53936,9 +53948,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T22:56:24Z",
-    "url": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49925504162",
-    "what": "build #7893 on claude-4"
+    "at": "2026-12-16T23:02:58Z",
+    "url": "",
+    "what": "review #7896 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-16T22:38:58Z",
