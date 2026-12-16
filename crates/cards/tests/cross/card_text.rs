@@ -2232,7 +2232,8 @@ mod r5038000_a_trigger_from_where_the_card_waits_reads_while_this_is_in_your {
 
     const OPENING: &str = "While this is in your ";
     const FLOAT_TERM: &str = "Float reduces ";
-    const DISCARDS: &[&str] = &["discard this", "this is discarded"];
+    /// R7760020, R7778002: a Disenchant's own trigger names its moment as a discard's does.
+    const DISCARDS: &[&str] = &["discard this", "this is discarded", "When Disenchanted"];
     const TURN_HOOKS: &[&str] = &["End of turn:", "Start of turn:"];
 
     /// The zones `script` answers from, in the order a face names them.
@@ -2285,6 +2286,11 @@ mod r5038000_a_trigger_from_where_the_card_waits_reads_while_this_is_in_your {
         assert!(named_another_way(
             "When you discard this, take all three penalties.",
             CardType::Spell,
+            &["graveyard"]
+        ));
+        assert!(named_another_way(
+            "Disenchant\nWhen Disenchanted, your opponent discards 2 random cards.",
+            CardType::Unit,
             &["graveyard"]
         ));
         // A Unit waits on the field too, so its "End of turn:" is a field hook, never its hand's.

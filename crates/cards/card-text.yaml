@@ -15539,8 +15539,8 @@ vainglorious-220: # The Forgotten
     death: Only echoes linger.
   zh:
     name: "被遗忘者"
-    base: "弃牌时施放。\n分解。\n被分解时，你的对手随机弃掉2张牌。\n回合结束时：放逐你墓地中的一张牌。\n亡语：召唤一个遗忘之回响。"
-    radiant: "弃牌时施放。\n分解。\n被分解时，你的对手随机弃掉4张牌。\n回合结束时：放逐你墓地中的一张牌。\n亡语：召唤一个光辉遗忘之回响。"
+    base: "分解\n弃牌时施放。\n被分解时，你的对手随机弃掉2张牌。\n回合结束时：放逐你墓地中的一张牌。\n亡语：召唤一个遗忘之回响。"
+    radiant: "分解\n弃牌时施放。\n被分解时，你的对手随机弃掉4张牌。\n回合结束时：放逐你墓地中的一张牌。\n亡语：召唤一个光辉遗忘之回响。"
 infiniteassault-001: # Seed Drone
   flavour: Seed 42. Everything after this is deterministic, allegedly.
   voice:
