@@ -51241,6 +51241,8 @@
       }
     },
     "7634": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T00:48:39Z",
@@ -51254,8 +51256,11 @@
         "trail": "- Still waiting on the full server suite \u2014 it's been running a while (large suite, first full build). Everything else stands: both code fixes and both new tests are in, targeted suites pass (145 tests), `cargo fmt --check` is clean workspace-wide. I'll run clippy and `cargo jackioh spec check` as soo\u2026\n- Nearly there: the full server suite passes (2238 tests, 0 failures), clippy and fmt are clean, and only `cargo jackioh spec check` is still running. I'll post the final handoff once it lands.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: 1v1 and co-op room creates refuse each other's codes\"} -->\n- ## What changed\n- A 1v1 room and a co-op room could be given the same short code, and the lobby preview then showed only the 1v1 one, hiding the co-op one. Each create path now checks the other room table inside the same creating transaction, mirroring the lobby create, so the second create mints another code instea\u2026\n- - [1v1 open](crates/server/src/actor/rooms.rs) requires `tx.duos_rooms_get(&code)` to be none alongside the existing `lobbies_get` check, same commit-then-continue shape.\n- - [Co-op create](crates/server/src/duos/rooms.rs) requires `t.rooms_get(&code)` to be none inside the existing `one_tx!` closure, and mints through a new `mint_code()` with a thread-local `script_room_codes` hook mirroring the 1v1 path so the retry is deterministically testable.\n- - New tests: `r3730006_1v1_open_retries_past_an_open_coop_code` in [actor rooms tests](crates/server/tests/actor/rooms.rs) and `r3730006_coop_create_retries_past_an_open_1v1_code` in [duos rooms tests](crates/server/tests/api/duos_rooms.rs). Each pre-creates the other kind's open row under `AAA234`\u2026\n- No new ruling and no spec text change: the behavior is the separation R3730006 already states, cited on the new reads. No migration, no backoff or error-shape change, and the 8-attempt mint loop is untouched.\n- ## How I tested it\n- - `cargo test -p jackioh-server --test server r3730006` \u2014 3 passed (both new tests plus the pre-existing lobby preview test).\n- - `cargo test -p jackioh-server --test server -- actor::rooms:: api::duos_rooms:: api::lobbies::` \u2014 145 passed, 0 failed.\n- - `cargo test -p jackioh-server` (full crate) \u2014 server binary 2238 passed, other targets 894/6/1 passed, 0 failed.\n- - `cargo fmt --check` \u2014 clean workspace-wide.\n- - `cargo clippy -p jackioh-server --all-targets -- -D warnings` \u2014 clean.\n- - `cargo jackioh spec check` \u2014 `spec check: 3527 rulings, 8101 proofs, 93977 citations in 5948 files, 39645 links: ok`.\n- ## Decisions\n- None beyond the plan: every design choice (check placement inside the creating transaction, the conservative no-expiry read matching the lobby, no migration, no new ruling, the mirrored mint hook) came from the issue's Plan section, and I built it exactly as written.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7615 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7615/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7615,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T02:03:51Z",
         "from_run": "49686913868",
         "gates": [
           {
@@ -51379,7 +51384,14 @@
         "source": "build",
         "until": "2026-12-16T02:31:30Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-16T02:01:30Z",
+      "run_id": "pending:e8e16470-1797386607",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-16T02:03:51Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -51393,9 +51405,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T02:03:13Z",
+    "at": "2026-12-16T02:03:51Z",
     "url": "",
-    "what": "review #7622 on claude-7"
+    "what": "review #7634 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-16T01:46:06Z",
