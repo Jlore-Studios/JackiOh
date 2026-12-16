@@ -80428,6 +80428,10 @@
       "7902": {
         "at": "2026-12-16T23:26:26Z",
         "why": "Confirmed Prompt.tsx:1809 and 1866 hold the identical min/max range expression, so one helper removes the drift risk with no rendered change."
+      },
+      "7903": {
+        "at": "2026-12-16T23:26:32Z",
+        "why": "Confirmed the only two cardsWord copies at workshop.ts:34 and TheirHand.tsx:42 share one plural rule with both zh-CN keys intact, so one leaf avoids the validator bundle import."
       }
     },
     "auto_approved": [
