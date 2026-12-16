@@ -57784,15 +57784,8 @@
       "taken_asks": []
     },
     "7798": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49817921009",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-16T14:21:41Z",
-        "until": "2026-12-16T14:51:41Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T14:21:27Z",
         "difficulty": "medium",
@@ -57811,10 +57804,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -50; ls .bot-plan.md 2>/dev/null; cd apps/admin/worker && ls; sed -n 140,185p pipeline.ts; sed -n 445,485p traffic.ts; sed -n 105,135p access.ts; gre\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7798/apps/admin/worker; cat headers.ts | head -30; grep -n \\\"toHaveBeenCalledWith\\\\|signal\\\" pipeline.test.ts traffic.test.ts index.test.ts | head -3\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7798; cat > .bot-plan.md <<'EOF'\\n## Goal\\nThe issue says the helper maps failure to \\\"the caller's message\\\" in all callers, but the four call sites\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No line of the hard rule holds: the change is confined to apps/admin/worker, so it is one small helper plus three call-site edits across about five files, with no engine, AI, migration or cross-crate contract.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-16T13:57:47Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -57827,9 +57819,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-16T13:48:54Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49817921009",
+      "run_id": "pending:502f7cf3-1797431083",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T14:18:41Z",
+      "started_at": "2026-12-16T14:25:37Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -58355,9 +58347,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T14:24:28Z",
+    "at": "2026-12-16T14:25:37Z",
     "url": "",
-    "what": "review #7803 on claude-7"
+    "what": "build #7798 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-16T13:45:03Z",
