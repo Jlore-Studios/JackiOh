@@ -4,4 +4,4 @@ import type { Rarity } from "./Rarity";
 /**
  * B5 E39: a lasting instruction riding a card through every zone.
  */
-export type Enchantment = { "kind": "returnAfterResolve", floor: number, } | { "kind": "castOnDraw" } | { "kind": "targetEnemies" } | { "kind": "swapsBook", from: string, } | { "kind": "trace", rarity: Rarity, cost?: number, } | { "kind": "castOnDiscard" };
+export type Enchantment = { "kind": "returnAfterResolve", floor: number, } | { "kind": "castOnDraw" } | { "kind": "targetEnemies" } | { "kind": "swapsBook", from: string, } | { "kind": "trace", rarity: Rarity, cost?: number, } | { "kind": "castOnDiscard" } | { "kind": "disenchantDiscount", group: string, amount: number, };

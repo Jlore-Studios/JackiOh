@@ -23,7 +23,6 @@ lastElement?: CardElement,
  */
 manaDiscounted?: number, 
 /**
- * R7780006 (VG #98 ICE): the face-up play before the last, kept only by the play of a card that reads it
- * (`StaticFlags.reads_play_before`), so no other game's state moves (R767000).
+ * R7780006: kept by a `reads_play_before` play alone.
  */
 playBeforeLast?: FaceUpRecord, };
