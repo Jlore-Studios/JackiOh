@@ -234,12 +234,15 @@ mod a_finished_matchs_record_r376_src_match_engine_real_ts {
 /// R6370000, R6369000: a format game through the real port, as the server deals and folds it.
 mod r6370000_a_format_game {
     use super::*;
-    use jackioh_engine::{Format, Rng};
+    use std::collections::BTreeSet;
+
+    use jackioh_engine::{Format, GameEvent, ReduceResult, Rng};
     use jackioh_server::actor::engine::{create_game_args, deal_random_deck_in, fold};
     use jackioh_server::actor::registry::stored_fold_args;
     use jackioh_server::db::store::{MatchRow, QueueMode};
 
-    /// Every non-token card the game made (`created`), in any zone, by def id.
+    /// Every non-token card the game made (`created`), in any zone, by def id. A fused or crafted definition
+    /// (R179, R882) draws from no pool: a rule builds it from cards already checked.
     fn generated(state: &GameState) -> Vec<(String, jackioh_engine::SetName)> {
         let mut made = Vec::new();
         for seat in [PlayerId::P1, PlayerId::P2] {
@@ -261,12 +264,30 @@ mod r6370000_a_format_game {
                 .chain(field);
             for card in cards.filter(|card| card.created.is_some()) {
                 let def = pinned_def(state, &card.def_id);
-                if !def.is_token() {
+                if !def.is_token() && def.ingredients.is_none() && def.craft.is_none() {
                     made.push((card.def_id.clone(), def.set));
                 }
             }
         }
         made
+    }
+
+    /// Every card the format's text names (R279's `refs`, tokens' included), through the named cards' own
+    /// text: R6369000 (Leaves alone) does not narrow a named card to the format.
+    fn named_in(format: Format) -> BTreeSet<String> {
+        let mut named = BTreeSet::new();
+        let mut open: Vec<&CardDef> =
+            jackioh_cards::CATALOG.values().filter(|def| format.holds(def.set)).collect();
+        while let Some(def) = open.pop() {
+            for id in def.refs.iter().flatten() {
+                if named.insert(id.clone())
+                    && let Some(next) = jackioh_cards::CATALOG.get(id)
+                {
+                    open.push(next);
+                }
+            }
+        }
+        named
     }
 
     fn pinned_def<'a>(state: &'a GameState, def_id: &str) -> &'a CardDef {
@@ -275,8 +296,10 @@ mod r6370000_a_format_game {
 
     /// What the walk never casts, as it lawfully generates outside the format (R6369000): KY's Trial (#82)
     /// a card of the set its player Discovers (R831004), and Transmogulate (#83) more distinct Legendaries
-    /// than the format holds (R35), topped up from the whole pool (#7441).
-    const GENERATES_OUTSIDE: [&str; 2] = ["core-082", "core-083"];
+    /// than the format holds (R35), topped up from the whole pool (#7441), as Conjure KY (#57) four Radiant
+    /// adds (R3563000) of Core's three KY cards and Bob's Plan (M+ #1) three of Meditative's two Wincons. My
+    /// Pawn (#96) can still cast one, so `made_outside` exempts what they make.
+    const GENERATES_OUTSIDE: [&str; 4] = ["core-057", "core-082", "core-083", "meditativeplus-001"];
 
     fn generates_outside_its_format(state: &GameState, player: PlayerId, body: &ActionBody) -> bool {
         let ActionBody::Play { instance_id, .. } = body else {
@@ -286,6 +309,41 @@ mod r6370000_a_format_game {
             .hand
             .iter()
             .any(|card| card.id == *instance_id && GENERATES_OUTSIDE.contains(&card.def_id.as_str()))
+    }
+
+    /// The def ids `reduced` may lawfully make outside the format (R6369000): a Marketplace buy, whose lots
+    /// name their set or ids (R1853001), and what it newly generates while a card of `GENERATES_OUTSIDE` or
+    /// one outside the format, whose pools the format may not hold, runs a hook or still resolves.
+    fn made_outside(format: Format, before: &GameState, reduced: &ReduceResult) -> Vec<String> {
+        let mut made: Vec<String> = reduced
+            .events
+            .iter()
+            .filter_map(|event| match event {
+                GameEvent::MarketBought { def_id, .. } => Some(def_id.clone()),
+                _ => None,
+            })
+            .collect();
+        let may_make_outside = |state: &GameState, def_id: &str| {
+            GENERATES_OUTSIDE.contains(&def_id)
+                || Pinned::default()
+                    .run(|| jackioh_engine::catalog::find_def(Some(state), def_id))
+                    .is_some_and(|def| !format.holds(def.set))
+        };
+        let ran = reduced.events.iter().any(|event| match event {
+            GameEvent::HookResolving { def_id, .. } => may_make_outside(&reduced.state, def_id),
+            _ => false,
+        });
+        let resolving = [PlayerId::P1, PlayerId::P2]
+            .into_iter()
+            .flat_map(|seat| &before.players[seat].resolving)
+            .any(|card| may_make_outside(before, &card.def_id));
+        if ran || resolving {
+            let had: BTreeSet<String> = generated(before).into_iter().map(|(id, _)| id).collect();
+            made.extend(
+                generated(&reduced.state).into_iter().map(|(id, _)| id).filter(|id| !had.contains(id)),
+            );
+        }
+        made
     }
 
     fn row_of(seed: &str, decks: &(Vec<String>, Vec<String>), format: Format) -> MatchRow {
@@ -316,6 +374,7 @@ mod r6370000_a_format_game {
         let mut seen_generated = 0;
         for format in Format::ALL {
             let seed = format!("r6370000-real-{format}");
+            let mut exempt = named_in(*format);
             let decks = (
                 deal_random_deck_in(&format!("{seed}:p1-deck"), None, Some(*format)),
                 deal_random_deck_in(&format!("{seed}:p2-deck"), None, Some(*format)),
@@ -348,9 +407,11 @@ mod r6370000_a_format_game {
                 if result.error.is_some() {
                     continue;
                 }
+                exempt.extend(made_outside(*format, &state, &result));
                 state = result.state;
                 log.push(action);
-                for (id, set) in generated(&state) {
+                // An exempt card proves no narrowing, so it is neither checked nor counted.
+                for (id, set) in generated(&state).into_iter().filter(|(id, _)| !exempt.contains(id)) {
                     assert!(format.holds(set), "{format}: generated {id} is of {set} after {:?}", log.last());
                     seen_generated += 1;
                 }
