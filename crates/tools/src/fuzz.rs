@@ -1167,6 +1167,24 @@ static BOARD_POOL: LazyLock<Vec<String>> = LazyLock::new(|| {
     pool
 });
 
+/// A manufactured board's cards (`BOARD_POOL`) and fusable Units (`FUSABLE_UNITS`).
+pub(crate) type BoardPools<'a> = (&'a [String], &'a [String]);
+
+/// Both board pools cut to Core cards (`golden record --core`).
+pub(crate) fn core_board_pools() -> (Vec<String>, Vec<String>) {
+    let core = |pool: &[String]| -> Vec<String> {
+        pool.iter()
+            .filter(|id| {
+                CATALOG
+                    .get(id.as_str())
+                    .is_some_and(|def| def.set == SetName::Core)
+            })
+            .cloned()
+            .collect()
+    };
+    (core(&BOARD_POOL), core(&FUSABLE_UNITS))
+}
+
 /// R23: an Immutable card, on either face, is never fused; R4353000: nor an Indestructible Unit card.
 pub(crate) fn is_immutable(def: &CardDef) -> bool {
     let unit = def.type_ == CardType::Unit;
@@ -1192,9 +1210,10 @@ pub(crate) static FUSABLE_UNITS: LazyLock<Vec<String>> = LazyLock::new(|| {
 
 /// One seat's board, as the server keeps it (R417, R564): up to `BOARD_MOST_CARDS` distinct `BOARD_POOL`
 /// cards, each on a coin-drawn face, and one fused Unit of two `FUSABLE_UNITS` (R179).
-fn manufactured_board(rng: &mut Rng) -> Vec<LastBoardEntry> {
+fn manufactured_board(rng: &mut Rng, pools: BoardPools) -> Vec<LastBoardEntry> {
+    let (board_pool, fusable_units) = pools;
     let count = usize::try_from(1 + rng.int(BOARD_MOST_CARDS)).unwrap_or(1);
-    let cards = rng.shuffle(BOARD_POOL.as_slice());
+    let cards = rng.shuffle(board_pool);
     let mut board: Vec<LastBoardEntry> = cards
         .into_iter()
         .take(count)
@@ -1203,7 +1222,7 @@ fn manufactured_board(rng: &mut Rng) -> Vec<LastBoardEntry> {
             radiant: rng.coin(),
         })
         .collect();
-    if let [first, second, ..] = rng.shuffle(FUSABLE_UNITS.as_slice()).as_slice() {
+    if let [first, second, ..] = rng.shuffle(fusable_units).as_slice() {
         board.push(LastBoardEntry {
             def_id: format!("{BOARD_FUSED_HEAD}{first}+{second}"),
             radiant: rng.coin(),
@@ -1770,6 +1789,15 @@ impl GameSetup {
     /// What `create_game` takes: the stream, `decks`, handicaps and the start's inputs (from
     /// `start-inputs-`). Equal on every call, so the fold and checkpoint rebuild the game from `fold_args`.
     pub(crate) fn create_options(&self, decks: (Vec<String>, Vec<String>)) -> CreateGameOptions {
+        self.create_options_from(decks, (&BOARD_POOL, &FUSABLE_UNITS))
+    }
+
+    /// `create_options` dealing a manufactured board from `boards`.
+    pub(crate) fn create_options_from(
+        &self,
+        decks: (Vec<String>, Vec<String>),
+        boards: BoardPools,
+    ) -> CreateGameOptions {
         let mut options = CreateGameOptions {
             seed: self.stream(""),
             decks,
@@ -1782,10 +1810,16 @@ impl GameSetup {
             StartKind::Plain => {}
             StartKind::Dealt => options.dealt = rng.pick(&DEALT_SEATS).map(|seats| seats.to_vec()),
             StartKind::LastBoards => {
-                options.last_boards = Some((manufactured_board(&mut rng), manufactured_board(&mut rng)));
+                options.last_boards = Some((
+                    manufactured_board(&mut rng, boards),
+                    manufactured_board(&mut rng, boards),
+                ));
             }
             StartKind::GlitchBoards => {
-                options.glitch_boards = Some((manufactured_board(&mut rng), manufactured_board(&mut rng)));
+                options.glitch_boards = Some((
+                    manufactured_board(&mut rng, boards),
+                    manufactured_board(&mut rng, boards),
+                ));
             }
             StartKind::Run => {
                 let (handicaps, marks) = run_start_inputs(&mut rng, options.handicaps.take(), &options.decks);

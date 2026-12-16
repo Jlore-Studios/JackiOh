@@ -453,7 +453,7 @@ mod tests {
     const VANILLA: &str = "core-008"; // Mr. Vanilla: the crafted current card
 
     /// The pool's ids, unshifted, so an exact pool reads the same under the pool probe.
-    fn pool_ids() -> Vec<String> {
+    fn xxfreshjack_pool_ids() -> Vec<String> {
         with_pool_shift(0, || query(&busted_anywhere()).iter().map(|def| def.id.clone()).collect())
     }
 
@@ -463,7 +463,7 @@ mod tests {
         register_win_rates(table(vec![(VANILLA, 800, 1000)]));
         register_past_defs(vec![]);
         register_code_lines(vec![(VANILLA, 101)]);
-        assert_eq!(pool_ids(), vec![VANILLA.to_string()]);
+        assert_eq!(xxfreshjack_pool_ids(), vec![VANILLA.to_string()]);
         let mut s = board(false, "xxfreshjack-101");
         let from = s.events().len();
         s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
@@ -479,7 +479,7 @@ mod tests {
         register_win_rates(table(vec![(VANILLA, 800, 1000)]));
         register_past_defs(vec![]);
         register_code_lines(vec![(VANILLA, 100)]);
-        assert!(pool_ids().is_empty(), "100 lines is Standard: S tier alone casts nothing");
+        assert!(xxfreshjack_pool_ids().is_empty(), "100 lines is Standard: S tier alone casts nothing");
         let mut s = board(false, "xxfreshjack-100");
         let from = s.events().len();
         s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
@@ -494,7 +494,7 @@ mod tests {
         register_win_rates(table(vec![(VANILLA, 550, 1000)]));
         register_past_defs(vec![]);
         register_code_lines(vec![(VANILLA, 101)]);
-        assert!(pool_ids().is_empty(), "A tier is not S tier, at any line count");
+        assert!(xxfreshjack_pool_ids().is_empty(), "A tier is not S tier, at any line count");
         let mut s = board(false, "xxfreshjack-a-tier");
         let from = s.events().len();
         s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
@@ -541,7 +541,7 @@ mod tests {
         register_win_rates(table(vec![(past.as_str(), 800, 1000)]));
         register_code_lines(vec![(VANILLA, 7)]);
         shipped_v9(true);
-        assert_eq!(pool_ids(), vec![past.clone()]);
+        assert_eq!(xxfreshjack_pool_ids(), vec![past.clone()]);
         let mut s = board(false, "xxfreshjack-past-in");
         let from = s.events().len();
         s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
@@ -567,7 +567,7 @@ mod tests {
         register_code_lines(vec![(VANILLA, 124)]);
         shipped_v9(false);
         assert!(
-            pool_ids().is_empty(),
+            xxfreshjack_pool_ids().is_empty(),
             "124 lines today is Busted, but its own version lists it complicated-only"
         );
         let mut s = board(false, "xxfreshjack-past-out");
@@ -591,7 +591,7 @@ mod tests {
     #[test]
     fn r5559000_with_the_real_catalog_the_pool_is_the_three_past_profe_yates() {
         crate::register_all();
-        let pool = pool_ids();
+        let pool = xxfreshjack_pool_ids();
         assert_eq!(
             pool,
             YATES_VERSIONS.iter().map(ToString::to_string).collect::<Vec<_>>(),

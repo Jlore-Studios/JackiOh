@@ -228,6 +228,162 @@ fn a_drifted_cards_leg_names_both_files() {
     }
 }
 
+/// The packages the daily probe runs: the first string argument of each `run_probe("…", …)` call in `source`.
+fn probe_suites(source: &str) -> Vec<String> {
+    let mut suites: Vec<String> = source
+        .lines()
+        .filter_map(|line| line.trim_start().strip_prefix("run_probe(\""))
+        .filter_map(|rest| Some(rest[..rest.find('"')?].to_string()))
+        .collect();
+    suites.sort_unstable();
+    suites
+}
+
+/// What differs between `scripts/pool-probe.sh`'s full-run `cargo test` lines and the daily probe in
+/// `source` (this file): the packages (the union of their `-p`s is `source`'s suites), the feature on every
+/// line, and the opt-levels, which `CARDS_LIB_OPT_LEVELS` sets for every line but the one building
+/// `TEST_PROFILE_PACKAGES`, whose line carries none. `--offline`, `--color` and the target dir stay by hand.
+fn full_run_drift(script: &str, source: &str) -> Result<(), String> {
+    let joined = script.replace("\\\n", " ");
+    let lines: Vec<Vec<&str>> = joined
+        .lines()
+        .map(str::trim_start)
+        .map(|line| line.strip_prefix("exec ").unwrap_or(line))
+        .filter(|line| line.starts_with("cargo test") && !line.contains("$CARDS"))
+        .map(|line| line.split_whitespace().collect())
+        .collect();
+    if lines.is_empty() {
+        return Err(format!(
+            "{SCRIPT} has no full-run `cargo test` line for {THIS_FILE}'s suites to be held against"
+        ));
+    }
+    let mut suites = probe_suites(source);
+    let mut problems = Vec::new();
+    if suites.len() < 5 {
+        problems.push(format!(
+            "{THIS_FILE} runs only {suites:?}, fewer than the five suites"
+        ));
+    }
+    let mut packages: Vec<String> = Vec::new();
+    let feature = (PROBE_FLAGS[0], PROBE_FLAGS[1]);
+    let mut want_levels: Vec<(&str, &str)> = CARDS_LIB_OPT_LEVELS
+        .chunks(2)
+        .map(|pair| (pair[0], pair[1]))
+        .collect();
+    want_levels.sort_unstable();
+    for tokens in &lines {
+        let pairs = |flag: &str| -> Vec<(&str, &str)> {
+            tokens
+                .windows(2)
+                .filter(|pair| pair[0] == flag)
+                .map(|pair| (pair[0], pair[1]))
+                .collect()
+        };
+        let line_packages: Vec<&str> = pairs("-p").iter().map(|pair| pair.1).collect();
+        packages.extend(line_packages.iter().map(|package| package.to_string()));
+        if !pairs(feature.0).contains(&feature) {
+            problems.push(format!(
+                "{SCRIPT}'s {line_packages:?} run lacks `{} {}`",
+                feature.0, feature.1
+            ));
+        }
+        let at_test_profile = line_packages
+            .iter()
+            .filter(|package| TEST_PROFILE_PACKAGES.contains(package))
+            .count();
+        let mut got = pairs("--config");
+        got.sort_unstable();
+        if at_test_profile == line_packages.len() {
+            if !got.is_empty() {
+                problems.push(format!(
+                    "{SCRIPT}'s {line_packages:?} run builds at {got:?} but those packages build at the test profile"
+                ));
+            }
+        } else if at_test_profile != 0 {
+            problems.push(format!(
+                "{SCRIPT}'s {line_packages:?} run mixes packages built at the test profile with ones built at \
+                 CARDS_LIB_OPT_LEVELS"
+            ));
+        } else if got != want_levels {
+            problems.push(format!(
+                "{SCRIPT}'s {line_packages:?} run builds at {got:?} but CARDS_LIB_OPT_LEVELS is {want_levels:?}"
+            ));
+        }
+    }
+    packages.sort_unstable();
+    suites.dedup();
+    if packages != suites {
+        problems.push(format!(
+            "{SCRIPT} runs {packages:?} but {THIS_FILE} runs {suites:?}"
+        ));
+    }
+    if problems.is_empty() {
+        Ok(())
+    } else {
+        Err(format!(
+            "the pool probe's full run drifted between {SCRIPT} and {THIS_FILE}: {}",
+            problems.join("; ")
+        ))
+    }
+}
+
+/// Guards `scripts/pool-probe.sh`'s by-hand full run: the daily probe's suites, feature and opt-levels.
+#[test]
+fn the_script_s_full_run_builds_the_daily_suites_at_the_daily_levels() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let script = std::fs::read_to_string(root.join(SCRIPT)).expect("the script reads");
+    let source = std::fs::read_to_string(root.join(THIS_FILE)).expect("this file reads");
+    if let Err(drift) = full_run_drift(&script, &source) {
+        panic!("{drift}");
+    }
+}
+
+#[test]
+fn a_drifted_full_run_names_both_files() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let script = std::fs::read_to_string(root.join(SCRIPT)).expect("the script reads");
+    let source = std::fs::read_to_string(root.join(THIS_FILE)).expect("this file reads");
+    let drifted = [
+        ("-p jackioh-ai ", ""),
+        ("-p jackioh-shared ", "-p jackioh-shared -p jackioh-foo "),
+        ("-p jackioh-tools ", ""),
+        (
+            "  --config profile.test.package.jackioh-engine.opt-level=1 \\\n",
+            "",
+        ),
+        (
+            "jackioh-cards.opt-level=0 \"$@\"",
+            "jackioh-cards.opt-level=2 \"$@\"",
+        ),
+        (
+            "  --features jackioh-engine/pool-probe --no-fail-fast \\\n",
+            "  --features other --no-fail-fast \\\n",
+        ),
+        (
+            "cargo test -p jackioh-tools --features",
+            "cargo test -p jackioh-tools --config profile.test.package.jackioh-cards.opt-level=0 --features",
+        ),
+        ("cargo test -p jackioh-cards", "echo -p jackioh-cards"),
+        ("cargo test -p jackioh-tools", "echo -p jackioh-tools"),
+    ];
+    for (from, to) in drifted {
+        let mutated = script.replacen(from, to, 1);
+        assert_ne!(mutated, script, "{from} is no longer in {SCRIPT}");
+        let drift = full_run_drift(&mutated, &source).expect_err(from);
+        assert!(
+            drift.contains(SCRIPT) && drift.contains(THIS_FILE),
+            "{from}: {drift}"
+        );
+    }
+    // A sixth daily suite the script does not run.
+    let more_source = format!("{source}\n    run_probe(\"jackioh-foo\", \"foo's\");\n");
+    let drift = full_run_drift(&script, &more_source).expect_err("a sixth suite");
+    assert!(
+        drift.contains(SCRIPT) && drift.contains(THIS_FILE) && drift.contains("jackioh-foo"),
+        "{drift}"
+    );
+}
+
 #[test]
 fn the_report_names_every_failed_test_and_both_fixes() {
     let stdout = "\
