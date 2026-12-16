@@ -1,7 +1,6 @@
 //! SPEC §8.16 VG #91 Coronation (R5865100, R5865453, R7758000; §6.3, §10.7, R60, R380).
-//! Cry: one card drawn from the Heroic cards of the pool's sets (§10.7, `query`, R380) by the game's rng,
-//! added (Radiant: Radiant). Its Disciple (#7753's complete list) is slice VG-T's: until then the Heroic card
-//! comes alone, v5's assistants #91.1 to #91.4 retired (R5865453).
+//! Cry: a card of the pool's Heroic cards (§10.7, R380), Radiant on the Radiant face; its Disciple is slice
+//! VG-T's, v5's assistants retired (R5865453).
 
 use crate::query::query;
 use jackioh_engine::prelude::*;

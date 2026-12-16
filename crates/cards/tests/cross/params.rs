@@ -802,10 +802,7 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("vainglorious-081-3", PRICE),
         ("vainglorious-082", KEYWORD),
         ("vainglorious-082", STRUCTURE),
-        // R7758000: the Vainglorious complete list's fixed numbers (#7758's foundation): keyword counts, (0) and
-        // threshold prices, VG #97.2's two Discovers, #119's "twice", #168's lanes 1 to 5, #187's and #219's
-        // turn discount, #190's Health of 1, #192's and #193's numbered lists, #199's step and 100, #211's rank step,
-        // #213's card name and #217's Discovers of 3.
+        // R7758000: the Vainglorious complete list's fixed numbers.
         ("vainglorious-092", KEYWORD),
         ("vainglorious-093", KEYWORD),
         ("vainglorious-097-2", KEYWORD),

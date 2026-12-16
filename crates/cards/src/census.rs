@@ -309,10 +309,7 @@ pub const CENSUS: &[SetCensus] = &[
             ("Mythic", 1),
         ],
     },
-    // R1420, R5865100, R7758000: the Vainglorious set (docs/vainglorious-set.md VG1, §8.16), held while tracker
-    // #5865 builds it: 219 cards, #1 to #220 but #175 (#214 to #220 the entries the designer's complete list
-    // does not number uniquely), and 47 tokens on the sub-numbers of the cards that make them, after
-    // Stinkyscape++.
+    // R1420, R5865100, R7758000: the held Vainglorious set (docs/vainglorious-set.md VG1): #175 unused.
     SetCensus {
         set: "Vainglorious",
         segment: "vainglorious",
@@ -611,9 +608,7 @@ pub fn tag_count(tag: Tag) -> usize {
         }
         // R5680001: S #62 to #66; S++ #13 to #18.
         Tag::Miner => shipped_count(SetName::Stinkyscape, 5) + shipped_count(SetName::StinkyscapePlusPlus, 6),
-        // R5865100, R7758000: the Vainglorious Items (v5's #5 to #12, #14, #15, #19 to #32, #41 to #43, #53,
-        // #55 to #60, #62, #64, #65, #214; the complete list's #92, #93, #108, #112, #114 to #118, #134, #135,
-        // #216), each with its kind, and its Heroes (#38, #44, #54, #69, #106, #177, #96.1, #96.2).
+        // R5865100, R7758000: the Vainglorious Items, each with its kind, and its Heroes (VG1).
         Tag::Item => shipped_count(SetName::Vainglorious, 50),
         Tag::DefenseItem => shipped_count(SetName::Vainglorious, 9),
         Tag::PowerItem => shipped_count(SetName::Vainglorious, 11),
@@ -621,8 +616,7 @@ pub fn tag_count(tag: Tag) -> usize {
         Tag::UtilityItem => shipped_count(SetName::Vainglorious, 11),
         Tag::ConsumableItem => shipped_count(SetName::Vainglorious, 8),
         Tag::Heroic => shipped_count(SetName::Vainglorious, 8),
-        // R7758000: the complete list's tags: the Disciples (#97, #107, #123, #124, #178, #179, #96.2), the
-        // Minions (#180.1 to #180.4), the Traces (#155 to #159) and the Roll Locks (#163 to #167).
+        // R7758000: the complete list's tags (VG1).
         Tag::Disciple => shipped_count(SetName::Vainglorious, 7),
         Tag::Minion => shipped_count(SetName::Vainglorious, 4),
         Tag::Trace => shipped_count(SetName::Vainglorious, 5),
