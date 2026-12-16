@@ -60153,13 +60153,6 @@
     "7854": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49894195538",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-16T20:25:19Z",
-        "until": "2026-12-16T20:55:19Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T20:25:05Z",
         "difficulty": "hard",
@@ -60168,6 +60161,19 @@
         "why": "Rule 1, engine rules: it edits crates/engine/src (catalog.rs, subsystems/scorer.rs, and call_to_chaos.rs, which the issue missed) and moves a shared const from cards into the engine"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7599
+        ],
+        "building": [
+          7599
+        ],
+        "ends": "2026-12-16T22:30:31Z",
+        "paths": [
+          "crates/engine/src/subsystems/scorer.rs"
+        ],
+        "since": "2026-12-16T20:30:31Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T20:23:22Z",
