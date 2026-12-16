@@ -508,3 +508,62 @@ fn r7769020_r7769021_the_engines_card_pack_holds_the_economys_numbers() {
         ]
     );
 }
+
+/// R7769025, R7769026 (VG #98 ICE): a game's pack slots are credited as an opening credits its slots: a new card
+/// unlocks a copy up to `MAX_COPIES`, a card held at `MAX_COPIES` grants no copy, every slot adds its rarity's bar points, and no
+/// pack is spent nor pity counter moved, whatever the account's pity.
+#[test]
+fn r7769025_r7769026_a_games_pack_slots_are_credited_as_an_opening_without_pity_or_a_pack() {
+    use jackioh_shared::economy::open::{GameSlot, credit_game_packs};
+
+    let slot = |card: &str, rarity| GameSlot { card_id: card.to_string(), rarity };
+    let known = vec![
+        slot("card-0", PrintedRarity::Rare),
+        slot("card-1", PrintedRarity::Common),
+        slot("card-1", PrintedRarity::Common),
+        slot("card-2", PrintedRarity::Epic),
+    ];
+    let mut owned = records(0);
+    owned.owned.insert("card-2".to_string(), i64::from(MAX_COPIES));
+    owned.counters.pity = PityCounters { epic: 9, legendary: 19, mythic: 29 };
+    let credit = credit_game_packs(&owned, registry(), "match-1", &known, SEED).expect("a credit");
+    assert_eq!(credit.slots.len(), known.len());
+    let cards: Vec<(String, i64)> = credit
+        .grants
+        .iter()
+        .filter_map(|grant| match grant {
+            LedgerGrant::Cards { cards } => Some(cards.iter().map(|copy| (copy.card_id.clone(), copy.delta))),
+            _ => None,
+        })
+        .flatten()
+        .collect();
+    // `MAX_COPIES` of card-1 unlock, its next is a duplicate; card-2 is held already.
+    let max = i64::from(MAX_COPIES);
+    assert_eq!(cards, vec![("card-0".to_string(), 1), ("card-1".to_string(), max.min(2))]);
+    assert!(
+        credit.grants.iter().all(|grant| !matches!(grant, LedgerGrant::Inventory { .. })),
+        "no pack is spent"
+    );
+    assert!(
+        credit.grants.iter().all(|grant| !matches!(
+            grant,
+            LedgerGrant::Counter {
+                counter: Counter::PityEpic | Counter::PityLegendary | Counter::PityMythic,
+                ..
+            }
+        )),
+        "no pity counter moves"
+    );
+    assert!(
+        credit
+            .grants
+            .iter()
+            .any(|grant| matches!(grant, LedgerGrant::Counter { counter: Counter::CardTokenBar, .. })),
+        "the slots' bar points"
+    );
+    assert_eq!(credit.log.match_id, "match-1");
+    assert_eq!(credit.log.slots, known);
+    // The same records and seed credit the same.
+    assert_eq!(credit_game_packs(&owned, registry(), "match-1", &known, SEED), Some(credit));
+    assert_eq!(credit_game_packs(&owned, registry(), "match-1", &[], SEED), None);
+}
