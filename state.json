@@ -52433,9 +52433,11 @@
         "by": "`claude` (strong)",
         "sha": "fd22f901c986f3b14e64b350ed8ff4e70006c050"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T03:51:45Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T04:26:29Z",
         "family": "claude",
@@ -52445,6 +52447,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7654/apps/web/src/net/update.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7654/apps/web/src/net/update.test.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7654/spec/rulings/R4605000.md\"}\n- Bash: {\"command\": \"cat .bot-notes.md | head -30\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7654/apps/web/src/net/update.ts\", \"old_string\": \"/** Never throws. */\\nexport async function readDeployedEntry(): Promise<string\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7654/apps/web/src/net/update.test.ts\", \"old_string\": \"describe(\\\"R4605000 a reloaded entry is remembered for the tab\\\", () => {\"\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7654/apps/web/src/net/update.test.ts\", \"old_string\": \" UPDATE_CHECK_MIN_MS,\\n UPDATE_RELOAD_KEY,\", \"new_string\": \" UPDATE_CHECK_\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7654/spec/rulings/R4605000.md\", \"old_string\": \"inside the window changes nothing and sends no request.\", \"new_string\": \"inside t\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web test src/net/update.test.ts src/net/navigate.test.ts 2>&1 | tail -30; pnpm exec eslint apps/web/src/net 2>&1 | tail -15\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -5; cargo jackioh patches check 2>&1 | tail -5; pnpm --dir apps/web typecheck 2>&1 | tail -5; git status --short\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the deployed-build check gives up after a few seconds instead of hanging\"} --> `readDeployedEntry` now gives up on `/version.json` after 10 seconds and returns null, which `checkForUpdate` already treats as no answer. A hanging fetch no longer blocks up\u2026"
       },
+      "interruptions": 0,
       "issue": 7654,
       "kind": "review",
       "live": "reviewing",
