@@ -55667,6 +55667,15 @@
       "failures": 0,
       "feedback_since": "2026-12-16T10:20:13Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-16T10:26:23Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-3",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- said: Run the failing test locally first.\n- Bash: {\"command\": \"ls apps/web/src/wasm/pkg 2>/dev/null | head -2; (timeout 590 pnpm exec vitest run --project web src/routes/login-flows.test.tsx 2>&1 | tail -25)\", \"timeout\": 600000}\n- said: The WASM package isn't built in this fresh worktree; build it in the background.\n- Bash: {\"command\": \"sh scripts/build-wasm.sh > /tmp/wasm7727.log 2>&1; tail -3 /tmp/wasm7727.log\", \"timeout\": 1200000, \"run_in_background\": true}\n- Bash: {\"command\": \"until [ -f apps/web/src/wasm/pkg/jackioh_wasm.js ] && ! pgrep -f build-wasm >/dev/null; do sleep 5; done; tail -2 /tmp/wasm7727.log; cd apps/web && for i in 1 2 3; do timeout 150 pnpm ex\u2026\n- said: The failing test passes locally on this branch, three runs out of three. It's a login-resend cooldown timer test (`data-seconds` read 60 where it expected 59). That is a timing flake and has nothing to do with this change, which only touches `NOT_CONNECTED_ERROR` and one `zh-CN.json` key. Nothing o\u2026"
+      },
       "interruptions": 0,
       "issue": 7702,
       "kind": "revise",
