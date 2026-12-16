@@ -83084,41 +83084,6 @@
   "spot_checks": {
     "checks": [
       {
-        "approver": {
-          "family": "claude",
-          "model": "sonnet",
-          "provider": "claude-4",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-11-26T06:38:52Z",
-        "every": 5,
-        "findings": 0,
-        "head": "a373f70fb5469380228d99063799c8b69f8f4ee5",
-        "issue": 4996,
-        "merged_at": "2026-11-26T06:29:28Z",
-        "n": 585,
-        "pr": 5019,
-        "queued_at": "2026-11-26T06:29:28Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/45768722368",
-        "sha": "6e1450bf6f9dbfbbe603f7d38ae0fe523daebae9",
-        "started_at": "2026-11-26T06:30:50Z",
-        "status": "done",
-        "title": "Patch: PIP's text says \"performance improvement plan\"",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
         "approver": {},
         "builder": {},
         "difficulty": "hard",
@@ -86588,7 +86553,9 @@
           "provider": "muse-2"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-16T17:50:39Z",
         "every": 5,
+        "findings": 0,
         "head": "34dba0fc8d636db337a53394a82e0c66e63786b8",
         "issue": 7795,
         "merged_at": "2026-12-16T17:36:53Z",
@@ -86601,12 +86568,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:d66790cc-1797443070",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49863114817",
         "sha": "303840d3d4d391697710fc177d83796e0cbabe39",
         "started_at": "2026-12-16T17:45:17Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: share the 1v1 and Duos sockets' unconfirmed-action core",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1086
