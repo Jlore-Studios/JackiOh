@@ -274,6 +274,21 @@ describe("server frames", () => {
     expect(h.client.snapshot().legal).toEqual([{ type: "endTurn" }]);
   });
 
+  it("a view without a usable legal list keeps the earlier actions", () => {
+    const h = connected();
+    h.socket().deliver({ type: "view", view: baseView(), legal: [{ type: "endTurn" }] });
+    expect(h.client.snapshot().legal).toEqual([{ type: "endTurn" }]);
+    // A view with no `legal` keeps the earlier list.
+    h.socket().deliver({ type: "view", view: baseView({ turn: 2 }) });
+    expect(h.client.snapshot().view?.turn).toBe(2);
+    expect(h.client.snapshot().legal).toEqual([{ type: "endTurn" }]);
+    // So does one whose `legal` is no list: the board stays playable, never blanked.
+    h.socket().deliver({ type: "view", view: baseView({ turn: 3 }), legal: "soon" });
+    expect(h.client.snapshot().view?.turn).toBe(3);
+    expect(h.client.snapshot().legal).toEqual([{ type: "endTurn" }]);
+    expect(h.client.snapshot().legalSource).toBe("view");
+  });
+
   it("R1483000 keeps the account's cap flag from view frames", () => {
     const h = connected();
     expect(h.client.snapshot().jloreCapped).toBe(false);
