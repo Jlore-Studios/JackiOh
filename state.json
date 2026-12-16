@@ -57005,6 +57005,13 @@
     "7751": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T12:40:18Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "Fixtures and their checks in crates/tools only (about 6 files); no engine rules, AI, cross-crate design, migration or 40-file change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
