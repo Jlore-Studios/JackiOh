@@ -61387,13 +61387,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-3",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-3",
+            "run": "49919133727",
+            "tier": "strong"
+          }
+        ],
         "sha": "4ae107d8408b43c71677113d1212515fe6a56f20",
-        "tiers": {}
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "7890": {
