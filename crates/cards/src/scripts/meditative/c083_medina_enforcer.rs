@@ -1,7 +1,8 @@
 //! M #83 Medina Enforcer (SPEC §8.8 row 83, §6.2, R384, R386, R440, R275, R62, R767000).
 //! M #82's effect as an Activate, once a turn on its controller's own turn, no cost, target or mode;
 //! summoning sickness does not stop it. The designer's Radiant face kept 4/4 until R275's stat half made
-//! it 8/8 (⚠ designer). `script_v0_6_8b` Buffs the hand at its controller's end of turn (R62).
+//! it 8/8 (⚠ designer); since issue #4353 the card is (3) 4/7 (Radiant 8/14). `script_v0_6_8b` Buffs the hand
+//! at its controller's end of turn (R62).
 
 use jackioh_engine::prelude::*;
 
