@@ -56852,6 +56852,13 @@
     "7744": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T12:19:02Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Small web-client hygiene fix in apps/web/src/net only (send plus one test): no engine rules, AI, cross-crate design, migration, or large file count."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
