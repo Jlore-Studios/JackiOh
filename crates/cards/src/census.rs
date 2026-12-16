@@ -585,13 +585,13 @@ pub fn tag_count(tag: Tag) -> usize {
         }
         // R5680001: S #62 to #66; S++ #13 to #18.
         Tag::Miner => shipped_count(SetName::Stinkyscape, 5) + shipped_count(SetName::StinkyscapePlusPlus, 6),
-        // R5865100: the Vainglorious Items (#5 to #12, #14, #15, #19 to #32, #41 to #43, #53, #55 to #60,
-        // #62, #64, #65, #92), each with its kind, and its four Heroes (#38, #44, #54, #69).
-        Tag::Item => shipped_count(SetName::Vainglorious, 38),
+        // R5865100: the Vainglorious Items (#5 to #12, #14, #15, #19 to #29, #31, #32, #41 to #43, #53,
+        // #55 to #60, #62, #64, #65, #92), each with its kind, and its four Heroes (#38, #44, #54, #69).
+        Tag::Item => shipped_count(SetName::Vainglorious, 37),
         Tag::DefenseItem => shipped_count(SetName::Vainglorious, 9),
         Tag::PowerItem => shipped_count(SetName::Vainglorious, 11),
         Tag::CrystalItem => shipped_count(SetName::Vainglorious, 9),
-        Tag::UtilityItem => shipped_count(SetName::Vainglorious, 6),
+        Tag::UtilityItem => shipped_count(SetName::Vainglorious, 5),
         Tag::ConsumableItem => shipped_count(SetName::Vainglorious, 3),
         Tag::Heroic => shipped_count(SetName::Vainglorious, 4),
         // Every token of the sets that ship carries it, so its count is their tokens' sum (R1420).

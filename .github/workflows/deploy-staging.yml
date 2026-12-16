@@ -2,7 +2,7 @@
 # wrangler.jsonc's `env.staging`), each time it moves: the site and its game server together, as
 # promote-production.yml's `deploy` job puts `_production` on jackioh.com, with the same setup and
 # staging's own build (`build:staging`, apps/web/.env.staging) and bundle check. promote-staging.yml
-# moves `_staging` every two hours to main's newest commit whose push-to-main CI passed (#3275), so
+# moves `_staging` every six hours to main's newest commit whose push-to-main CI passed (#3275), so
 # what deploys here has passed CI on exactly that commit. docs/deploy-cloudflare.md is the plan.
 #
 # Two ways in:

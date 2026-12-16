@@ -2,7 +2,7 @@
 # Moves production, once a day by itself and whenever someone asks, never past a red super run.
 #
 # Production takes its commits from STAGING_BRANCH, `_staging` (#3275, the owners' call of 2026-11-05):
-# promote-staging.yml (scripts/promote-staging.sh) fast-forwards it every two hours to main's newest
+# promote-staging.yml (scripts/promote-staging.sh) fast-forwards it every six hours to main's newest
 # commit whose push-to-main CI passed, so every commit on it is a commit of main that passed CI, and it
 # holds still between moves, which gives the super run one commit to pass instead of a main that moves
 # many times an hour.
@@ -260,7 +260,7 @@ vet() {
   [ -n "$c" ] || c=$stage
   if ! c=$(git rev-parse --verify -q "$c^{commit}"); then WHY_NOT="\`$1\` is not a commit."; return 1; fi
   if ! git merge-base --is-ancestor "$c" "$stage"; then
-    WHY_NOT="\`${c:0:12}\` is not on \`$STAGING_BRANCH\` yet: promote-staging.yml moves it to main's newest green commit every two hours (Actions -> promote staging -> Run workflow does it now)."
+    WHY_NOT="\`${c:0:12}\` is not on \`$STAGING_BRANCH\` yet: promote-staging.yml moves it to main's newest green commit every six hours (Actions -> promote staging -> Run workflow does it now)."
     return 1
   fi
   if [ -z "$(gh run list --workflow ci.yml --branch main --event push --status success \
@@ -273,7 +273,7 @@ vet() {
 
 # Only when production is moved with the Actions token (no BOT_GITHUB_TOKEN secret): GitHub refuses
 # that token a push whose .github/workflows differ from the default branch's, which is the case while
-# main has a commit changing a workflow that staging (two hours behind at most) does not have yet. The push of promote/<sha> was refused on 2026-10-04 for exactly that. True (and
+# main has a commit changing a workflow that staging (six hours behind at most) does not have yet. The push of promote/<sha> was refused on 2026-10-04 for exactly that. True (and
 # RESULT=waiting) when commit $1 is such a commit. The bot's token has the workflow scope and never
 # waits.
 must_wait() {
@@ -643,7 +643,7 @@ refresh_queue() {
   [ "$n" != 0 ] || return 0
   QUEUE=$'\n### Not on production yet\n\nNewest first'
   [ "$more" = 0 ] || QUEUE+=" (and older ones)"
-  QUEUE+=$'. ✅ live there · 🚚 on `_staging`, so its deploy is running, or the next promotion takes it · 🧪 in the open promotion, under test · 🕑 its checks passed, so the next move of `_staging` (every two hours) takes it, and production after that · ⏳ ❌ its checks on `main` are running or failed (the next commit whose checks pass takes it along).\n\n'
+  QUEUE+=$'. ✅ live there · 🚚 on `_staging`, so its deploy is running, or the next promotion takes it · 🧪 in the open promotion, under test · 🕑 its checks passed, so the next move of `_staging` (every six hours) takes it, and production after that · ⏳ ❌ its checks on `main` are running or failed (the next commit whose checks pass takes it along).\n\n'
   QUEUE+=$'| Pull request | Staging | Production |\n| --- | --- | --- |\n'
   QUEUE+=$rows
 }
@@ -696,7 +696,7 @@ body_for() {
 
 ### How the sites move
 
-- **Staging** moves by itself every two hours: the `_staging` branch takes `main`'s newest commit whose checks (`ci.yml`) passed, and the site deploys it. While the full test run on `_staging` is red it holds still, until the night bot's fix closes "CI: daily super run failed"; then it takes `main`'s first green commit after that, and the full test run starts on it at once. *promote staging* in the Actions tab moves it now.
+- **Staging** moves by itself every six hours: the `_staging` branch takes `main`'s newest commit whose checks (`ci.yml`) passed, and the site deploys it. While the full test run on `_staging` is red it holds still, until the night bot's fix closes "CI: daily super run failed"; then it takes `main`'s first green commit after that, and the full test run starts on it at once. *promote staging* in the Actions tab moves it now.
 - **Production** moves once a day by itself: the full test run (`super.yml`) runs on `_staging` every day, and when it passes every gating job, the commit it tested goes live. `/promote` goes sooner, once the same test run passes on staging's commit.
 
 ### Commands
@@ -799,7 +799,7 @@ said_promote() {
     opened) say "Opened #$PR_NUMBER ($1): $COUNT commit(s) of \`$STAGING_BRANCH\` up to \`${CAND:0:12}\`, catalog $CATALOG. The super run tests it now, and it merges and deploys once every gating job passes." ;;
     testing) say "#$PR_NUMBER already promotes \`${CAND:0:12}\`; the super run is on it." ;;
     uptodate) say "Nothing to merge: \`$PRODUCTION_BRANCH\` already has \`${CAND:0:12}\`." ;;
-    waiting) say "Not promoting \`${CAND:0:12}\` yet: \`main\` has changed \`.github/workflows\` since it, and GitHub refuses this workflow's token that push. Ask again once \`$STAGING_BRANCH\` has main's change (promote-staging.yml moves it every two hours), or give the workflow BOT_GITHUB_TOKEN." ;;
+    waiting) say "Not promoting \`${CAND:0:12}\` yet: \`main\` has changed \`.github/workflows\` since it, and GitHub refuses this workflow's token that push. Ask again once \`$STAGING_BRANCH\` has main's change (promote-staging.yml moves it every six hours), or give the workflow BOT_GITHUB_TOKEN." ;;
     noproduction) say "\`$PRODUCTION_BRANCH\` does not exist yet, so a pull request has nothing to merge into: \`/skip-super\` with a reason creates it at \`${CAND:0:12}\`." ;;
   esac
 }
