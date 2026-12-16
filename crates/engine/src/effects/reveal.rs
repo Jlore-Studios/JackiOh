@@ -59,3 +59,22 @@ pub fn reveal(args: RevealArgs) -> Effect {
         }
     })
 }
+
+/// `revealHand`'s arguments (default: the enemy's hand).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct RevealHandArgs {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player: Option<crate::effects::targets::PlayerSpec>,
+}
+
+/// R5865300 (VG #31 VG Flare): the cards in that hand now show their faces to the other player, each until
+/// it leaves the hand; a card arriving later stays hidden. No event: the next view is the reveal.
+pub fn reveal_hand(args: RevealHandArgs) -> Effect {
+    Effect::new("revealHand", move |ctx| {
+        let spec = args.player.unwrap_or(crate::effects::targets::PlayerSpec::Enemy);
+        let holder = crate::effects::targets::player_of(ctx, spec);
+        crate::revealed_hand::reveal_hand_now(ctx.state, holder);
+    })
+}

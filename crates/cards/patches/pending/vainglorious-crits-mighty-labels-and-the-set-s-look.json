@@ -1,0 +1,20 @@
+{
+  "title": "Patch: Vainglorious crits, Mighty labels and the set's look",
+  "sources": "issue #5865",
+  "notes": "Issue #5865, the Vainglorious set's visuals part: a critical strike's damage number prints a \"!\" with a crit flourish, still under reduced motion (R5865550); a Heroic card's dearer play is labelled \"Mighty (+N)\" on its face and in the play prompt, and Heroic and Cast on Discard are glossary terms, Heroic Power staying plain (R5865551); the set's mark, its placeholder scene recipes and the chips of its Item and Heroic tags (R5865552). No card plays differently.",
+  "player": {
+    "title": "Critical hits and the Vainglorious look",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "A critical hit's damage number now ends in \"!\" and lands bigger, in molten gold.",
+      "A Heroic card's dearer version reads \"Mighty (+N)\", and its play prompt asks whether to play it normally or Mighty.",
+      "Heroic and Cast on Discard now explain themselves when you hover them on a card.",
+      "Vainglorious cards wear their own set mark, art and tag chips for each kind of Item."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}

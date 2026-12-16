@@ -2,7 +2,7 @@
 // finger works. The box of the deck is where a test says it is: jsdom lays nothing out.
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DRAG_THRESHOLD_PX } from "../drag/model.ts";
 import DeckDrag from "./DeckDrag.tsx";
@@ -52,8 +52,34 @@ const release = (card: HTMLElement, kind: Kind, at: { x: number; y: number }): v
   fireEvent.pointerUp(card, event(kind, at));
 };
 
+/** `requestAnimationFrame` held until a test flushes it (#7595), as `DragLayer.raf.test.tsx` holds it. */
+let frames: Map<number, FrameRequestCallback>;
+let nextFrame = 1;
+let requestFrame: ReturnType<typeof vi.spyOn>;
+
+function flushFrames(): void {
+  const pending = [...frames.values()];
+  frames.clear();
+  for (const callback of pending) callback(performance.now());
+}
+
+beforeEach(() => {
+  frames = new Map();
+  nextFrame = 1;
+  requestFrame = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+    const id = nextFrame;
+    nextFrame += 1;
+    frames.set(id, callback);
+    return id;
+  });
+  vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
+    frames.delete(id);
+  });
+});
+
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   document.documentElement.removeAttribute("data-dragging");
 });
 
@@ -190,5 +216,52 @@ describe("R3734001 a pool card dragged to the deck by pointer", () => {
     const { card } = setup();
     const allowed = fireEvent.dragStart(card);
     expect(allowed).toBe(false);
+  });
+});
+
+describe("#7595 the ghost rides translate, not left/top", () => {
+  it("#7595 a flight's frames write translate and never left/top", () => {
+    const { card } = setup();
+    press(card, "mouse");
+    move(card, "mouse", INSIDE);
+    const ghost = screen.getByTestId(DECK_DRAG_GHOST);
+    expect(ghost.style.translate).toBe("200px 200px");
+    expect(ghost.style.left).toBe("");
+    expect(ghost.style.top).toBe("");
+    move(card, "mouse", { x: 250, y: 260 });
+    expect(frames.size).toBe(1);
+    flushFrames();
+    expect(screen.getByTestId(DECK_DRAG_GHOST)).toBe(ghost);
+    expect(ghost.style.translate).toBe("250px 260px");
+    expect(ghost.style.left).toBe("");
+    expect(ghost.style.top).toBe("");
+  });
+
+  it("#7595 many moves in one frame schedule one write, and the latest wins", () => {
+    const { card } = setup();
+    // A touch lifts only when it moves more across than down.
+    press(card, "touch", { x: 10, y: 195 });
+    move(card, "touch", INSIDE);
+    const ghost = screen.getByTestId(DECK_DRAG_GHOST);
+    expect(ghost).toHaveAttribute("data-pointer", "touch");
+    requestFrame.mockClear();
+    for (let i = 1; i <= 5; i += 1) move(card, "touch", { x: 200 + i, y: 200 + 2 * i });
+    expect(requestFrame).toHaveBeenCalledTimes(1);
+    expect(ghost.style.translate).toBe("200px 200px");
+    flushFrames();
+    expect(ghost.style.translate).toBe("205px 210px");
+  });
+
+  it("#7595 a cancel drops the pending frame", () => {
+    const { card, onDrop } = setup();
+    press(card, "mouse");
+    move(card, "mouse", INSIDE);
+    move(card, "mouse", { x: 220, y: 220 });
+    expect(frames.size).toBe(1);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(frames.size).toBe(0);
+    expect(() => flushFrames()).not.toThrow();
+    expect(screen.queryByTestId(DECK_DRAG_GHOST)).toBeNull();
+    expect(onDrop).not.toHaveBeenCalled();
   });
 });

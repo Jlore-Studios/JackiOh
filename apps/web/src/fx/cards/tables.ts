@@ -50,6 +50,7 @@ import rawStinkyscape2 from "./stinkyscape-2.json5?raw";
 import rawStinkyscapePlus from "./stinkyscapeplus.json5?raw";
 import rawStinkyscapePlusPlus from "./stinkyscapeplusplus.json5?raw";
 import rawTrainingGrounds from "./traininggrounds.json5?raw";
+import rawVainglorious from "./vainglorious.json5?raw";
 
 /** One table file: its name in `fx/cards/`, the set it holds and its text. */
 export type FxCardFile = { file: string; set: SetName; source: string };
@@ -69,6 +70,8 @@ export const FX_CARD_FILES: readonly FxCardFile[] = [
   { file: "felinorsvshumans.json5", set: "Felinors vs Humans", source: rawFelinorsVsHumans },
   // #5689: the held Stinkyscape++ set's.
   { file: "stinkyscapeplusplus.json5", set: "Stinkyscape++", source: rawStinkyscapePlusPlus },
+  // R5865100: the held Vainglorious set's.
+  { file: "vainglorious.json5", set: "Vainglorious", source: rawVainglorious },
   { file: "infiniteassault.json5", set: "Infinite Assault", source: rawInfiniteAssault },
 ];
 

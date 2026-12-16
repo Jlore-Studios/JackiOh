@@ -328,6 +328,12 @@ pub fn attack_restriction_in(
     if attackable_only_from_lane(state, defender) && !crate::giga::lanes_meet(attacker, defender) {
         return Err(EngineError::new("only a unit in its lane may attack that unit"));
     }
+    // R5865207: only an attacker of the rarities it names.
+    if crate::items::rarity_bars_attack(state, attacker, defender) {
+        return Err(EngineError::new(
+            "that unit can be attacked only by cards of another rarity",
+        ));
+    }
     if flies_out_of_reach(auras, attacker, defender) {
         return Err(EngineError::new(
             "only a Flying or Ranged unit may attack that unit",

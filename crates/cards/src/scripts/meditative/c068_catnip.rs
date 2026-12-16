@@ -1,4 +1,4 @@
-//! M #68 Catnip (SPEC §8.8 row 68, R383, R17, R1063, R33).
+//! M #68 Catnip (SPEC §8.8 row 68, R383, R17, R1063, R33, R783005).
 //! An Animated Field Trap as C #5 Tesla: fires once a Spell the opponent played or cast has resolved
 //! (MD-D25), then animates; already a Unit, later Spells do nothing; no open zone: stays face-up to fire
 //! again; hidden.

@@ -1,5 +1,5 @@
 //! R4808000: what `search_signature` and `unit_lanes` sign beyond the board's face (#4808): the last
-//! Spell while a copier of it is in the seat's reach (C #57 Echo), the damage chain a Churnwalker put a
+//! Spell while a copier of it is in the seat's reach (C #57 Echo), the damage chain a Blood Bonder put a
 //! Unit in (S+ #7), and the lane of a Dormant card and of an animated card's home zone. Each part only
 //! when there is one, so every other position signs as before.
 
@@ -140,7 +140,7 @@ fn r4808000_decide_plays_the_coin_first_when_only_that_order_wins() {
 }
 
 #[test]
-fn r4808000_the_two_modes_of_a_churnwalker_sign_apart() {
+fn r4808000_the_two_modes_of_a_blood_bonder_sign_apart() {
     register_cards();
     let root = scenario(json!({
         "seed": "r4808000-chain",

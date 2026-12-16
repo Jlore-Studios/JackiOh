@@ -1,4 +1,4 @@
-//! M #82 Medina Outfitter (SPEC §8.8 row 82, R386, R442, R440, R4665005, R4353021, R2657006).
+//! M #82 Medina Outfitter (SPEC §8.8 row 82, R386, R442, R440, R4665005, R4353021, R2657006, R749).
 //! `upgrade({ scope: { side: "self", zones: ["hand"] }, times: param("times") })`: each card in the hand
 //! takes `times` separate Buffs, each one draw (R442); an Immutable card is left alone; a hand is a pile
 //! the opponent cannot read, so every application is cued and none counted (R440). "Overload ({mana})." as

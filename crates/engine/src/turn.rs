@@ -29,7 +29,7 @@ pub const EXTRA_TURN_MODIFIER_ID: &str = "extraTurns";
 /// rest-of-game effect (R458), re-entered as `controller`. R5189000: each is its own run, marked `delayed`;
 /// a rest-of-game effect's marker names only its definition, withheld where only a hidden card holds it
 /// (`hook_marks::mark_cardless_hook`). The engine's own delayed kinds never come here, so are never marked.
-fn run_resume_for(sink: &mut EngineSink, resume: &Resume, controller: PlayerId) {
+pub(crate) fn run_resume_for(sink: &mut EngineSink, resume: &Resume, controller: PlayerId) {
     let _ = crate::prompts::run_resume(
         sink,
         resume,
@@ -299,6 +299,8 @@ fn begin_turn_now(sink: &mut EngineSink, player: PlayerId, extra: bool) {
     sink.state.active = player;
     sink.state.turn += 1;
     sink.state.phase = Phase::Start;
+    // R5865202: the damaged-on-turn record opens once the game holds a card reading it.
+    crate::items::open_damage_turns(sink.state);
     // R419, R62: the field as the turn begins, before anything happens.
     crate::subsystems::board_history::record_board_snapshot(sink.state);
     // R7186000: a Float the cleanup wrote before the game kept it outlives the reset below.
@@ -394,6 +396,8 @@ fn start_of_turn_brittle(sink: &mut EngineSink, player: PlayerId, due_before: u3
     crate::subsystems::quests::hear_back_at_turn_start(sink, player);
     // R3540001: then Toxic ticks, settled with the stage (Burn at the turn's end, R4154000).
     crate::afflictions::tick_at_turn_start(sink, player);
+    // R5865213: then the attack hits set aside for this turn.
+    crate::items::deal_delayed_hits(sink, player);
     // R3554001: then the Black Hole draws `player`'s permanents one lane toward it.
     crate::geometry::pull_at_turn_start(sink, player);
     after_start_stage(sink, player, START_BRITTLE_STEP, due_before);

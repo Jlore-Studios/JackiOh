@@ -1,0 +1,23 @@
+{
+  "title": "Vainglorious: shipped cards whose games meet Blood Bonder, the renames or the held set in Call to Chaos",
+  "sources": "issue #5865",
+  "notes": "No shipped card's own script or numbers changed. Their forced games play differently for two reasons. First, Blood Bonder (Stinkyscape+ #7) is now a Human (R5865030), so every Human pool shifts: FvH #73 Bloodforged Crusader's and Meditative #60 Eschews's draws among others. The renamed Anguish Amulet and Blood Bonder also print their new names in play prompts. Second, the Call to Chaos editions draw from every set, held ones included (R5262000, R3570000), so their summons now meet the Vainglorious cards and their scripts. Classify finds both in the games of Portal to the Past, Half-True Craft a Card, FvH #100 Call to Chaos and Olivian Expanse (R1365000).",
+  "player": {
+    "title": "Random Humans and Call to Chaos",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "Cards that pick random Humans can now pick Blood Bonder.",
+      "The Call to Chaos editions, which draw from every set, now summon Vainglorious cards that play as their text says."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "plays": [
+    "classicplus-029",
+    "felinorsvshumans-034",
+    "felinorsvshumans-100",
+    "stinkyscape-004"
+  ]
+}
