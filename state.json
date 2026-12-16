@@ -55698,6 +55698,13 @@
           "claude": "strong"
         }
       }
+    },
+    "7728": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-16T09:24:02Z",
+      "issue": 7700,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
