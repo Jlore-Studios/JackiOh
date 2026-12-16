@@ -51879,7 +51879,8 @@
     "7655": {
       "owner": "muse-1",
       "owner_since": "2026-12-16T03:36:59Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7656": {
       "owner": "muse-1",
@@ -78366,13 +78367,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-31T19:58:15Z",
-        "number": 2606,
-        "title": "Patch: a stolen card on your side says it is the opponent's",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
         "at": "2026-10-30T13:09:54Z",
         "number": 2483,
         "title": "Patch: the tab title says when a Conquest series is waiting for your deck pick",
@@ -79763,6 +79757,13 @@
         "at": "2026-12-16T03:37:22Z",
         "number": 7654,
         "title": "Patch: the deployed-build check gives up after a few seconds instead of hanging",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T03:37:29Z",
+        "number": 7655,
+        "title": "Patch: a failed voice-byte fetch retries instead of silencing that line for the page",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
