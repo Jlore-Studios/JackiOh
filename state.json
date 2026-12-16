@@ -57142,9 +57142,11 @@
         "by": "`muse` (medium)",
         "sha": "46fffdb62240811a56b8ad17ecccc876f33a0fe0"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T12:24:13Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T13:02:25Z",
         "family": "muse",
@@ -57154,6 +57156,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- The fix and tests are in place and green. One check is still running: `cargo jackioh spec check` (the no-op proof, building the tools in release first). I'll report the final result once it lands.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the API client removes its settled abort listener\"} -->\n- ## What changed\n- `send` in [apps/web/src/net/api.ts](/home/runner/work/_temp/work/item-7744/apps/web/src/net/api.ts) named its previously anonymous abort forwarder (`onAbort`) and removes it with `outer.removeEventListener(\"abort\", onAbort)` in the existing `finally` beside `clearTimeout(timer)`. The removal is gua\u2026\n- ## How it was tested\n- - `pnpm --dir apps/web exec vitest run src/net/api.test.ts`: 19 passed with the fix. With the `finally` line briefly reverted, both new tests failed (`removeEventListener` called 0 times), then passed again once restored.\n- - `tsc --noEmit` on the web app and `eslint` on both touched files: clean.\n- - `cargo jackioh spec check`: ok (3550 rulings, 8133 proofs). No ruling cited or added.\n- ## Decisions\n- - Covered both settle paths (success and failure) rather than success only, since the leak the issue describes applies to any settled request and `finally` covers both; the rejected alternative was a success-only assertion.\n- - Drove the test through `apiRequest` with `method: \"PUT\"` instead of a `GET` helper, because plain `GET`s route through `sharedGet`, which adds its own `outer` listener and would conflate the two; the rejected alternative was using `previewUsername`'s signal.\n- - Kept `{ once: true }` registration unchanged and added explicit removal, since `once` only fires on abort and never detaches an unaborted listener.\n- Reviewer attention: the guarded removal line in `send`'s `finally` is the whole fix; everything else is test.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7744 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7744/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7744,
       "kind": "review",
       "live": "reviewing",
