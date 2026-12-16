@@ -50678,11 +50678,9 @@
     "what": "plan #7631 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-16T01:33:18Z",
+    "at": "2026-12-16T01:46:06Z",
     "notes": [
-      "#7628: `rust (classify)` red in CI run 49689884202; stopped the rest of it; queued a CI fix",
-      "#7627: green and waiting for a person to merge it, so `muse-1` gives up its claim on it",
-      "#7629: typed it Bug"
+      "#7631: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -51388,7 +51386,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-16T01:33:18Z",
+  "loop_tick": "2026-12-16T01:46:06Z",
   "machine_disk": {
     "issue": null,
     "reading": {
