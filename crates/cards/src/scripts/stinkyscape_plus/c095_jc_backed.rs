@@ -164,6 +164,16 @@ mod tests {
     /// Row 95's Radiant effect, "Summon {radiant} Radiant Jlarna; no mana lost": the Radiant text ends at the
     /// summon, with none of the base face's "for the rest of the game" (#5875).
     #[test]
+    fn its_mana_loss_tunes_down() {
+        let params = crate::card_def(ID).params.clone().unwrap_or_default();
+        let mana = params
+            .iter()
+            .find(|param| param.key == "mana")
+            .expect("a declared mana");
+        assert_eq!(mana.better, jackioh_engine::ParamBetter::Down);
+    }
+
+    #[test]
     fn radiant_text_ends_at_the_summon() {
         let text = crate::card_def(ID).radiant.text;
         assert!(text.ends_with("Summon {radiant} Radiant Jlarna."), "{text}");

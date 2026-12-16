@@ -250,6 +250,16 @@ mod tests {
         }
     }
 
+    #[test]
+    fn its_mana_loss_tunes_down() {
+        let params = crate::card_def(ID).params.clone().unwrap_or_default();
+        let mana = params
+            .iter()
+            .find(|param| param.key == "mana")
+            .expect("a declared mana");
+        assert_eq!(mana.better, jackioh_engine::ParamBetter::Down);
+    }
+
     mod base {
         use super::*;
 
