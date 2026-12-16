@@ -2077,6 +2077,8 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-065", DISCOUNT_OFF_PLAY),
     ("vainglorious-079-1", DISCOUNT_UNFOUND),
     ("vainglorious-081-4", DISCOUNT_OFF_PLAY),
+    ("vainglorious-173", DISCOUNT_UNFOUND),
+    ("vainglorious-174", DISCOUNT_UNFOUND),
 ];
 
 /// #7155: a clear that removes nothing.
@@ -2212,6 +2214,8 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-054-2", CLEAR_UNLISTED),
     ("vainglorious-078-2", CLEAR_UNLISTED),
     ("vainglorious-091", CLEAR_NO_REMOVAL),
+    ("vainglorious-168", CLEAR_NO_REMOVAL),
+    ("vainglorious-176", CLEAR_UNLISTED),
 ];
 
 /// #7155: the cards of the test module's `perfect` shape that `AI_SEARCH.expensive_def_ids` leaves out. The
