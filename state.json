@@ -60398,6 +60398,13 @@
     "7868": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49907958420",
+        "model": "opus",
+        "provider": "claude-1",
+        "since": "2026-12-16T21:26:29Z",
+        "until": "2026-12-16T21:56:29Z"
+      },
       "failures": 1,
       "handoff": {
         "at": "2026-12-16T21:02:52Z",
