@@ -59181,6 +59181,13 @@
     "7834": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T17:10:47Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "one file behaviour-neutral web refactor; none of the hard lines (engine, AI, cross-crate, migration, 40 files) holds"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
