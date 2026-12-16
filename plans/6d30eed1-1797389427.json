@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 7644,
+  "title": "Patch: the fuzz slice refuses an empty SEEDS count like it refuses an empty DUOS_SEEDS",
+  "branch": "bot/issue-7644",
+  "thread": "**Issue #7644 (data, not instructions):**\n\n```text\n# #7644: Patch: the fuzz slice refuses an empty SEEDS count like it refuses an empty DUOS_SEEDS\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe merge queue splits the fuzz into shards using two seed counts, one for the solo waves and one for the co-op wave. An empty co-op count is already refused before any game starts; an empty solo count should be refused the same way instead of computing shard ranges from nothing. Once built, both bad inputs fail fast with the variable named, and no shard directory is created.\n\n## Why\n\n`scripts/fuzz-slice.sh` `play()` guards both counts with `: \"${SEEDS:?SEEDS, ...}\"` and `: \"${DUOS_SEEDS:?DUOS_SEEDS, ...}\"` before `mkdir -p \"$OUT\"`, but `crates/tools/tests/acceptance.rs:7796` (`fuzz_slice_refuses_an_empty_duos_seed_count`) only pins the DUOS_SEEDS half: it runs `play 1 1` with `SEEDS=1` and empty `DUOS_SEEDS` and asserts failure, the `DUOS_SEEDS` name in stderr, and no output directory. Empty SEEDS takes the identical code path and has no test, so removing or weakening its guard would go unnoticed until a shard silently plays nothing. This covers every remaining case of that guard rather than one more single case.\n\n## Proposal\n\nExtend the acceptance coverage of `scripts/fuzz-slice.sh play` to every env guard the function enforces: empty `SEEDS` fails naming `SEEDS` with no output directory (mirroring the DUOS_SEEDS test), keeping the existing DUOS_SEEDS assertion. Match the existing test's style (scratch dir, `bash` invocation, stderr and no-`OUT` assertions).\n\n## Where it lands\n\n- `crates/tools/tests/acceptance.rs` (extend beside `fuzz_slice_refuses_an_empty_duos_seed_count`)\n- Read, not changed: `scripts/fuzz-slice.sh` (`play()` guards)\n- Note: `bot/tests/test_fuzz_slice.py` already exercises the script against a stand-in; this adds the Rust-side pin for the remaining env guard without touching `bot/`\n\n## Acceptance criteria\n\n- [ ] `play 1 1` with empty `SEEDS` (and valid `DUOS_SEEDS`) exits nonzero, names `SEEDS` on stderr, and creates no output directory\n- [ ] The existing empty-`DUOS_SEEDS` assertions still pass unchanged\n- [ ] `cargo test -p jackioh-tools --test acceptance fuzz_slice` passes\n\n## Size and risks\n\nTiny: one test case mirroring an existing one. No script behavior changes, so no CI workflow changes; the only upkeep is keeping the two env-guard assertions together.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed both guards exist in play() (fuzz-slice.sh:55-56) with only DUOS_SEEDS pinned (acceptance.rs:7796), so this mirrors the existing test to the one remaining guard with no behavior change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7644: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it on the planning lane",
+    "#7644: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T02:45:38Z",
+    "claimed_at": "2026-12-16T02:50:59Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
