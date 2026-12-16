@@ -52020,6 +52020,13 @@
     "7658": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T04:06:59Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard line holds: not engine rules, AI, cross-crate design, a migration, or ~40 files \u2014 it is three web screens' button wording plus a hook field and tests."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
