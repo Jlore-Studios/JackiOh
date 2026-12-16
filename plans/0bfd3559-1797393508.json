@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 7658,
+  "title": "Patch: failed reads say Try again, not Retry",
+  "branch": "bot/issue-7658",
+  "thread": "**Issue #7658 (data, not instructions):**\n\n```text\n# #7658: Patch: failed reads say Try again, not Retry\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThree failure notices say \"Retry\" while every other failed read says \"Try again\". Players see two words for the same fix. After this, those three say \"Try again\" too, and honor a rate-limit wait where one is given. Nothing else changes.\n\n## Why\n\n`apps/web/src/auth/AccountError.tsx:1` sets the rule: \"The Try again every screen offers after a failed read (#1691).\" `apps/web/src/wasm/EngineFailedNotice.tsx:15-16` follows it, as does `apps/web/src/practice/DeckPreview.tsx:58-63`, which pairs \"The card list could not be loaded; the deck still plays.\" with `TryAgainButton`.\n\nThree failed reads break it. `apps/web/src/dungeon/fight/FightScreen.tsx:251-252` pairs \"The fight's result could not be read\" with `t(\"Retry\")`. `apps/web/src/assault/fight/FightScreen.tsx:280-281` is the same screen for the other mode. `apps/web/src/game/deckbuilder/CardBrowser.tsx:94-96` pairs \"Win rates couldn't be loaded, so the cards are in cost order.\" with a `link-button` reading `t(\"Retry\")`, the same fallback pattern `DeckPreview` words as \"Try again\". I checked `apps/web/src/together/ChatPanel.tsx:422` and left it out: that \"Retry\" resends a failed chat send beside \"Discard\", a different action, not a failed read.\n\n## Proposal\n\nReplace the three failed-read \"Retry\" buttons with the shared \"Try again\" wording, reusing `TryAgainButton` where a rate-limit wait (`retryAfterMs`, R192) can apply: the dungeon report retry, the assault report retry, and the win-rates notice retry. Keep the chat send \"Retry\" plus \"Discard\" as it is. Hold each changed button to its existing testid and add one test per screen holding the words.\n\n## Where it lands\n\n- `apps/web/src/dungeon/fight/FightScreen.tsx` (report error block)\n- `apps/web/src/assault/fight/FightScreen.tsx` (report error block)\n- `apps/web/src/game/deckbuilder/CardBrowser.tsx` (win-rates notice)\n- Tests beside each. Client-only; no SPEC change (CLAUDE.md rule 7).\n\n## Acceptance criteria\n\n- [ ] The dungeon fight report error reads \"Try again\", keeps `fightTestid.reportRetry`, and retries the report on press.\n- [ ] The assault fight report error reads \"Try again\", keeps `assaultFightTestid.reportRetry`, and retries the report on press.\n- [ ] The win-rates failure still falls back to cost order and its button reads \"Try again\".\n- [ ] The chat failed-send row still reads \"Retry\" beside \"Discard\".\n- [ ] The web tests for the touched files pass.\n\n## Size and risks\n\nSmall, difficulty medium. Risk is low: wording plus one shared button; no rule or flow changes. I chose to cover every failed-read \"Retry\" left rather than one screen, and to leave the failed-send \"Retry\" alone because it retries a send, not a read.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed AccountError.tsx:1 sets Try-again-after-failed-read (#1691) while dungeon FightScreen.tsx:252, assault FightScreen.tsx:281 and CardBrowser.tsx:96 still read Retry, and ChatPanel.tsx:422 is a failed send so correctly excluded, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7658: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T03:56:15Z",
+    "claimed_at": "2026-12-16T03:58:54Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
