@@ -5690,7 +5690,7 @@ const SET_BRIEFS: &[(&str, &[SetName])] = &[
     ("stinkyscape-plus-set.md", &[SetName::StinkyscapePlus]),
     ("felinors-vs-humans-set.md", &[SetName::FelinorsVsHumans]),
     ("stinkyscape-plus-plus-set.md", &[SetName::StinkyscapePlusPlus]),
-    ("vainglorious-set.md", &[]),
+    ("vainglorious-set.md", &[SetName::Vainglorious]),
 ];
 
 /// #6054: how a brief's file name ends (`docs/*-set.md`, `docs/*-sets.md`).
@@ -6874,6 +6874,44 @@ fn r5715000_no_password_reaches_a_log_a_message_a_bind_or_a_debug_print() {
         "R5715000 (#5715): name no password in a log or message macro, an `.expect` or a `.bind`, and hand-write \
          `Debug` (printing `<redacted>`) for a struct that holds one: {sites:#?}"
     );
+}
+
+/// The line numbers in `text` that hold a debugging leftover: a `dbg!` call or a string literal opening with
+/// `DEBUG`, as the review of #5865 found in a card's test (`c029_serpent_mask.rs`).
+fn debug_leftovers(text: &str) -> Vec<usize> {
+    let call = concat!("dbg", "!(");
+    let literal = concat!("\"DE", "BUG");
+    text.lines()
+        .enumerate()
+        .filter(|(_, line)| line.contains(call) || line.contains(literal))
+        .map(|(at, _)| at + 1)
+        .collect()
+}
+
+#[test]
+fn no_crate_keeps_a_debugging_leftover_a_dbg_call_or_a_debug_labelled_print() {
+    let mut files = Vec::new();
+    rust_sources(&repo().join("crates"), &mut files);
+    assert!(files.len() > 500, "the scan found only {} files", files.len());
+    let sites: Vec<String> = files
+        .iter()
+        .flat_map(|file| {
+            let text = fs::read_to_string(file).unwrap_or_default();
+            debug_leftovers(&text)
+                .into_iter()
+                .map(move |line| format!("{}:{line}", file.display()))
+        })
+        .collect();
+    assert!(
+        sites.is_empty(),
+        "take out the debugging print before pushing (#5865 review): {sites:#?}"
+    );
+    assert_eq!(
+        debug_leftovers(concat!("eprintln!(\n    \"DE", "BUG {:?}\",\n    x\n);")),
+        [2]
+    );
+    assert_eq!(debug_leftovers(concat!("let y = ", "dbg", "!(x);")), [1]);
+    assert!(debug_leftovers("eprintln!(\"debugging is fine to name\");").is_empty());
 }
 
 #[test]

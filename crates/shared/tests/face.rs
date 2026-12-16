@@ -1754,3 +1754,28 @@ fn r5693000_the_file_keeps_the_catalogs_order_set_by_set() {
     );
     assert_eq!(written_ids("{ \"texts\": [] }"), None);
 }
+
+/// R5865551: Heroic (§6.3, its Mighty play's label included) and Cast on Discard (§6.2) are terms with their
+/// lines in both languages, and "Heroic" never bolds or explains inside the name of #98 Heroic Power.
+#[test]
+fn r5865551_heroic_and_cast_on_discard_are_terms_and_heroic_power_stays_plain() {
+    use jackioh_shared::face::glossary::{glossary_for, row_of, terms_in};
+    let chars = |text: &str| -> Vec<char> { text.chars().collect() };
+    assert_eq!(row_of("Heroic").map(|row| row.section), Some("§6.3"));
+    assert_eq!(row_of("Cast on Discard").map(|row| row.section), Some("§6.2"));
+    assert_eq!(terms_in(&chars("Heroic\nMighty (+2): Draw 2.")), vec!["Heroic"]);
+    assert_eq!(terms_in(&chars("Cast on Discard: Draw 4.")), vec!["Cast on Discard"]);
+    assert_eq!(terms_in(&chars("Cast on Discard")), vec!["Cast on Discard"]);
+    // The name of #98 is no term, alone or beside the term.
+    assert!(terms_in(&chars("Heroic Power")).is_empty());
+    assert!(glossary_for(&chars("Shuffle a Heroic Power into your deck."), &[], &[], false).is_empty());
+    assert_eq!(terms_in(&chars("Add a random Heroic card and a Heroic Power to your hand.")), vec!["Heroic"]);
+    for (id, chinese) in [("Heroic", "英勇"), ("Cast on Discard", "弃牌时施放")] {
+        let english = glossary_for(&chars(id), &[], &[], false);
+        assert_eq!(english.iter().map(|entry| entry.id.as_str()).collect::<Vec<_>>(), vec![id]);
+        let lines = glossary_for(&chars(id), &[], &[], true);
+        assert_eq!(lines.len(), 1, "{id}");
+        assert_eq!(lines[0].label, chinese);
+        assert!(!lines[0].rule.is_empty(), "{id}");
+    }
+}

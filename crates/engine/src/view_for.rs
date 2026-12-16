@@ -65,8 +65,8 @@ use crate::wire::{
     GameResult, GlitchOutcome, HandView, HeroPowerView, HeroView, HiddenTargetView, Keyword, KeywordKind,
     LibraryOverflowOutcome, ManaView, ModifierView, MulliganView, PLAYER_IDS, PendingElsewhereView,
     PendingOption, PendingPromptView, PendingView, PlayerId, PlayerView, PreviewValue, PromptKind,
-    PublicBackrowView, Row, RowFlags, Selection, SideView, TuningChange, UnitView, Zone, ZoneName, ZoneRef,
-    opponent_of,
+    PublicBackrowView, RevealedHandCard, Row, RowFlags, Selection, SideView, TuningChange, UnitView, Zone,
+    ZoneName, ZoneRef, opponent_of,
 };
 use crate::zones::{
     beneath_at, carried_at, carried_units_of, home_of, is_reserved, is_standing_unit, slot_of, slots_of,
@@ -434,9 +434,8 @@ fn may_read(state: &GameState, viewer: PlayerId, instance_id: &str, replaced: &R
     match &card.zone {
         Zone::Library { .. } => false,
         // R5909000: a hand revealed to the viewer (R4592003) reads as the hand view lists it.
-        Zone::Hand { player } => {
-            *player == viewer || crate::revealed_hand::hand_revealed_to(state, *player, viewer)
-        }
+        // R5865300: so does a card revealed one at a time.
+        Zone::Hand { .. } => crate::revealed_hand::hand_card_revealed_to(state, card, viewer),
         Zone::Field {
             row: Row::Backrow, ..
         } => backrow_is_public(state, card, viewer),
@@ -484,8 +483,10 @@ fn bare_card_view(instance_id: String, def_id: String, radiant: bool, cost: i32)
         quest: None,
         copies: None,
         fixed_x: None,
+        stamped: None,
         // R3548001: no blur.
         woozy_blur: None,
+        heroic: None,
     }
 }
 
@@ -521,7 +522,10 @@ fn card_view(state: &GameState, judging: Judging, card: &CardInstance, viewer: P
     view.created_by = crate::generators::generator_shown_to(state, card, viewer);
     // R1848003: a set X is the price. R3548001: a Woozy stamp blurs for its owner alone.
     view.fixed_x = card.fixed_x.filter(|_| crate::mana::is_x_cost(state, card));
+    // R5865303: its printed numbers.
+    view.stamped = card.stamped.clone();
     view.woozy_blur = crate::woozy::blur_for(state, card, viewer);
+    view.heroic = crate::heroic::heroic_view(state, card, viewer);
     view
 }
 
@@ -905,9 +909,12 @@ fn unit_view_of(
         evolved: card.evolved,
         // R3546004: its size, from the instance; the covered zones read empty.
         giga: top.giga,
+        wide: top.wide,
         // R3554007: its damage chains, likewise.
         shared_chain: top.shared_chain,
         split_chain: top.split_chain,
+        // R5865314: public plays it tracks.
+        tracked_plays: top.tracked_plays.clone(),
         // ME-GRANT (MD-D13): granted Death abilities, as its lines read them.
         grants: crate::grants::grant_texts(state, top),
         // R849000: sick with neither Rush nor Charge, from public facts.
@@ -922,6 +929,7 @@ fn unit_view_of(
         switch_reason: switch_reason_of(state, auras, top, viewer),
         // R2321000: counts readable field cards keep.
         tallies: crate::preview::tallies_on(state, top, viewer),
+        heroic: card.heroic,
     })
 }
 
@@ -1230,9 +1238,17 @@ fn modifier_label(state: &GameState, player: PlayerId, modifier: &PlayerModifier
             "Healing on your enemies deals Pierce damage instead".to_string()
         }
         // R757: #98's Armor Up.
-        ModifierKind::HeroArmor { amount } => format!("Your hero has {amount} Armor until your next turn"),
+        // R5865312: VG #80.3's lasts the game.
+        ModifierKind::HeroArmor { amount } => match modifier.expiry {
+            ModifierExpiry::Never => format!("Your hero has {amount} Armor that cannot be lowered"),
+            _ => format!("Your hero has {amount} Armor until your next turn"),
+        },
         // MD-C21: Tranquility's immunity badge.
-        ModifierKind::HeroImmune => "Your hero is immune to damage until your next turn".to_string(),
+        // R5865305: VG #82's lasts more turns.
+        ModifierKind::HeroImmune => match modifier.expiry {
+            ModifierExpiry::ThroughOwnTurn { .. } => "Your hero is immune to damage".to_string(),
+            _ => "Your hero is immune to damage until your next turn".to_string(),
+        },
         // R4591004: Impenetrable's immunity badge.
         ModifierKind::UnitsImmune => "Your Units are immune to damage until your next turn".to_string(),
         // R4353020: S+ #79's, for the rest of the game.
@@ -1276,6 +1292,10 @@ fn modifier_label(state: &GameState, player: PlayerId, modifier: &PlayerModifier
             "Your next Spell this turn has {}",
             crate::wire::keyword_key(keyword)
         ),
+        // R5865312: VG #80.5's.
+        ModifierKind::InfiniteLuck => "You have infinite luck".to_string(),
+        // R5865301: VG #19's, summed.
+        ModifierKind::LuckyNextCard { amount } => format!("Your next card has Lucky +{amount}"),
         // R4590001: IA #130's, read from the affected side.
         ModifierKind::RandomTargetsNextSpell => "Your next Spell has its targets chosen randomly".to_string(),
         // R1859007: Stinkyscape's War Doctrines. R1870004: #4.4's, the turn named until it comes.
@@ -1409,6 +1429,32 @@ fn hand_marked_view(state: &GameState, player: PlayerId, viewer: PlayerId) -> Op
         .filter(|card| !marks_on(state, &card.id).is_empty())
         .count() as i32;
     (marked > 0).then_some(marked)
+}
+
+/// R5865300: the opponent's cards revealed one at a time, while their hand is a count.
+fn revealed_hand_view(
+    state: &GameState,
+    judging: Judging,
+    player: PlayerId,
+    viewer: PlayerId,
+) -> Option<Vec<RevealedHandCard>> {
+    if player == viewer
+        || state.result.is_some()
+        || crate::revealed_hand::hand_revealed_to(state, player, viewer)
+    {
+        return None;
+    }
+    let shown: Vec<RevealedHandCard> = state.players[player]
+        .hand
+        .iter()
+        .enumerate()
+        .filter(|(_, card)| crate::revealed_hand::hand_card_revealed_to(state, card, viewer))
+        .map(|(index, card)| RevealedHandCard {
+            index: i32::try_from(index).unwrap_or(i32::MAX),
+            card: hand_card_view(state, judging, card, viewer),
+        })
+        .collect();
+    (!shown.is_empty()).then_some(shown)
 }
 
 /// R1223–R1225: this seat's credit line, `None` when idle; public (face-up lenders, the schedule).
@@ -1585,6 +1631,7 @@ fn side_view(
         carried: carried_view(state, auras, judging, player, viewer),
         hand_cap: side.hand_cap,
         hand_marked: hand_marked_view(state, player, viewer),
+        revealed_hand: revealed_hand_view(state, judging, player, viewer),
         credit: credit_view(state, player),
         locks: RowFlags {
             units: side.locks.units.clone(),
@@ -2400,7 +2447,10 @@ fn redact_event(
         }
 
         // One instance, no definition: the id alone would still name a card in a hidden zone.
-        GameEventType::DivineShieldLost | GameEventType::KeywordGranted | GameEventType::PositionSwitched => {
+        GameEventType::DivineShieldLost
+        | GameEventType::KeywordGranted
+        | GameEventType::PositionSwitched
+        | GameEventType::UnitMoved => {
             if !hidden(&instance) {
                 return event.clone();
             }
@@ -2693,7 +2743,10 @@ fn redact_event(
         | GameEventType::Flickered
         // R1839002, R3536005: an awakened or evolved card (field or graveyard) is public as the card is.
         | GameEventType::Awakened
-        | GameEventType::Evolved => {
+        | GameEventType::Evolved
+        // R5865402, R5865403: cues public as their card is.
+        | GameEventType::HeroicOption
+        | GameEventType::Unlucky => {
             if !hidden(&instance) {
                 return event.clone();
             }

@@ -304,6 +304,8 @@ pub const POOLS: &[NamedPool] = &[
 
 /// Both trap types, for a pool or filter saying "Trap" (SPEC §8 #51, #85/R61, R35): the engine's list.
 pub use jackioh_engine::catalog::TRAP_TYPES;
+/// R5865704 (VG #30, #90): the types an Item that stands in a backrow zone prints.
+pub const BACKROW_TYPES: &[CardType] = &[CardType::FieldSpell, CardType::Trap, CardType::FieldTrap];
 
 /// R65's out-of-play cost: 0 for X-cost, an embiggen card's base price, else its printed cost. `cost`
 /// and `costRange` compare it, and a script sorting, bracketing or counting costs out of play uses it;

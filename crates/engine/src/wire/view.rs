@@ -199,10 +199,19 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub fixed_x: Option<i32>,
+    /// R5865303, R5865304: the numbers printed on it when it was made (`CardInstance.stamped`). Only on a card
+    /// the viewer may read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub stamped: Option<IndexMap<String, i32>>,
     /// R3548001: what the owner's Woozy stamp blurs, on their view alone; sent under the old name (R5181000).
     #[serde(rename = "tipsyBlur", default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub woozy_blur: Option<WoozyBlur>,
+    /// R5865401, R5865403: its Mighty terms and progress, and its options.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub heroic: Option<HeroicView>,
 }
 
 /// One reward on offer, or one aura held, as `QuestView` lists it: `{ id, text }`.
@@ -635,6 +644,10 @@ pub struct UnitView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub giga: Option<bool>,
+    /// R5865215: stands in three unit zones from here, the other two shown empty; never `false`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub wide: Option<bool>,
     /// ME-GRANT (MD-D13): the Death abilities other cards granted this Unit, as its lines read them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -670,6 +683,14 @@ pub struct UnitView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub split_chain: Option<u32>,
+    /// R5865314 (VG #54 Viola): the plays this Unit tracks, oldest first, on both seats. Absent with none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub tracked_plays: Option<Vec<crate::recursion_log::FaceUpPlay>>,
+    /// R5865403: the Heroic options it resolved with.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub heroic: Option<HeroicView>,
 }
 
 /// A public backrow card's counters: `grade` is #93's, 1..6, with `gradeLetter`, E..S, named by the engine so
@@ -1078,6 +1099,19 @@ impl RowFlags {
     }
 }
 
+/// R5865300: one card of a hidden hand revealed to the viewer, at its place in that hand.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct RevealedHandCard {
+    pub index: i32,
+    pub card: CardView,
+}
+
 /// R1223–R1225: a credit line: what its controller can still borrow (`available`), the instalments owed
 /// (`owed`, next first), the last taken (`locked`) and, under a lapsing face, `used` this turn. Public, as
 /// lenders are face-up and the schedule is public.
@@ -1190,6 +1224,11 @@ pub struct SideView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hand_marked: Option<i32>,
+    /// R5865300: on the opponent's seat while their hand is a count, the cards in it revealed one at a time,
+    /// each with its place in that hand. Absent when none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub revealed_hand: Option<Vec<RevealedHandCard>>,
     /// R1223: this seat's credit line; absent with no line, debt or locked instalment, so a creditless game
     /// views as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1678,4 +1717,39 @@ mod tests {
         let hand: HandView = serde_json::from_str(r#"{"count":4}"#).unwrap();
         assert_eq!(hand, HandView::Count { count: 4 });
     }
+}
+
+/// R5865400, R5865401, R5865403: a card's Heroic state.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct HeroicView {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub options: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub mighty: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub tribute: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub discards_hand: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub unlucky: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub unlucky_needed: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub letters: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub unlocked: Option<bool>,
 }
