@@ -7828,11 +7828,6 @@
       attack: { voice: "storyteller" },
       death: { voice: "storyteller" },
     },
-    "vainglorious-220-1": { // Echoes of the Forgotten
-      play: { voice: "storyteller" },
-      attack: { voice: "storyteller" },
-      death: { voice: "storyteller" },
-    },
     "infiniteassault-001": { // Seed Drone
       play: { voice: "robot" },
       attack: { voice: "robot" },

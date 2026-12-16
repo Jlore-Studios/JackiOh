@@ -1,7 +1,7 @@
 //! SPEC §8.16 VG #219 Sovereigns Rise (R5865100, R55, R1, R7770005, R7770006, R7777003).
 //! Its cost is the printed 16 less 1 for each turn of the game so far (#187's `cost_after_turns`, R7777003).
-//! It summons 2 #132 Turrets, 3 #185 Armories, a #191 Vain Crystal, a #189 Blackclaw and a #188 Ghostwing where
-//! each fits best (engine F's `summon_fitting`, R7770006): the lane-bound first, Blackclaw in lane 3 and
+//! It summons `turrets` #132 Turrets, `armories` #185 Armories, a #191 Vain Crystal, a #189 Blackclaw and a
+//! #188 Ghostwing where each fits best (engine F's `summon_fitting`, R7770006): the lane-bound first, Blackclaw in lane 3 and
 //! Ghostwing in lane 2 or 4 (R7770005), then the rest left to right; one with no zone it may take is not
 //! summoned, and none runs its Cry (R1). Radiant on the Radiant face.
 
@@ -18,24 +18,20 @@ pub const VAIN_CRYSTAL: &str = "vainglorious-191";
 pub const BLACKCLAW: &str = "vainglorious-189";
 pub const GHOSTWING: &str = "vainglorious-188";
 
-/// The printed list, in its order.
-const SUMMONS: [&str; 8] = [
-    TURRET,
-    TURRET,
-    ARMORY,
-    ARMORY,
-    ARMORY,
-    VAIN_CRYSTAL,
-    BLACKCLAW,
-    GHOSTWING,
-];
+/// The list in its printed order: `turrets` Turrets, `armories` Armories, then one each of the rest.
+fn summons(turrets: i32, armories: i32) -> Vec<String> {
+    let mut list: Vec<&str> = vec![TURRET; turrets.max(0) as usize];
+    list.extend(vec![ARMORY; armories.max(0) as usize]);
+    list.extend([VAIN_CRYSTAL, BLACKCLAW, GHOSTWING]);
+    list.into_iter().map(str::to_string).collect()
+}
 
 fn rise(radiant: bool, printed_cost: i32) -> Script {
     Script {
         cost: Some(cost_hook(move |args| cost_after_turns(args.state, printed_cost))),
-        cry: Some(hook(move |_ctx| {
+        cry: Some(hook(move |ctx| {
             vec![summon_fitting(SummonFittingArgs {
-                def_ids: SUMMONS.iter().map(|def_id| (*def_id).to_string()).collect(),
+                def_ids: summons(param(&*ctx, "turrets"), param(&*ctx, "armories")),
                 player: None,
                 radiant: Some(radiant),
             })]
