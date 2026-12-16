@@ -55351,6 +55351,13 @@
     "7722": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T09:27:02Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "not engine/AI/cross-crate/migration/big: one web test file, so medium"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
