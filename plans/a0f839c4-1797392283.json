@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 7653,
+  "title": "Patch: cache the client's Intl formatters instead of rebuilding them per call",
+  "branch": "bot/issue-7653",
+  "thread": "**Issue #7653 (data, not instructions):**\n\n```text\n# #7653: Patch: cache the client's Intl formatters instead of rebuilding them per call\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nEvery number, clock and date on screen keeps reading in the reader's own digits, exactly as today. The change is only speed: screens that print hundreds of counts no longer pay to rebuild the same formatter for each one.\n\n## Why\n`apps/web/src/i18n/i18n.ts:135` builds a new `Intl.PluralRules` on every plural lookup, `:333-334` builds a new `Intl.NumberFormat` on every `formatNumber` call, `:338` does the same for every `formatSeconds` call, and `:350` builds a new `Intl.DateTimeFormat` on every `formatDay` call. `formatNumber` is called per render by the rank lines (`apps/web/src/rank/rank.ts`), the queue banner clock (`apps/web/src/shell/QueueBanner.tsx`), toasts (`apps/web/src/toast/stack.ts:140`) and the stats panels, so a stats page formats thousands of values with thousands of throwaway objects. The locale-format scan (`apps/web/src/i18n/locale-format.test.ts`) holds the digits correct; nothing caches the objects that print them.\n\n## Proposal\nMemoize the three formatter kinds keyed by locale plus normalized options (a small `Map`, same pattern as `apps/web/src/game/mediaQuery.ts:7`): one cached `PluralRules` per locale, one `NumberFormat` per locale plus options shape, one `DateTimeFormat` per locale plus day-spec. Keep behaviour identical and measure before and after with a targeted micro-benchmark (for example 10k `formatNumber` calls) plus the existing locale-format tests. Evict nothing: the key space is the few option shapes the client passes.\n\n## Where it lands\n- `apps/web/src/i18n/i18n.ts` (`words`, `formatNumber`, `formatSeconds`, `formatDay`)\n- Tests beside it and `apps/web/src/i18n/locale-format.test.ts`\n- SPEC R711000; presentation only (CLAUDE.md rule 7)\n\n## Acceptance criteria\n- [ ] Repeated `formatNumber`, `formatSeconds`, `formatDay` and plural `words` calls with the same locale and options reuse the same formatter object\n- [ ] `locale-format.test.ts` and `i18n.test.ts` still pass with identical digits per locale\n- [ ] A benchmark of repeated formatting shows fewer allocations and no slower time than `main`, reported in the PR\n- [ ] `cargo jackioh spec check` is unaffected (no ruling change)\n\n## Size and risks\nSmall (one file plus tests). Risk is key explosion from varied options objects; mitigate by normalizing options into a few canonical shapes and keeping the map module-private.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed i18n.ts rebuilds a PluralRules (:135), NumberFormat (:333-334,:338) and DateTimeFormat (:350) per call with hot per-render callers (rank.ts, QueueBanner, toast/stack.ts:140), so a locale-keyed memo with a before/after micro-benchmark is sound, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7653: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T03:37:16Z",
+    "claimed_at": "2026-12-16T03:38:30Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7653 needs a plan",
+    "#7654 needs a plan",
+    "#7655 needs a plan",
+    "#7656 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
