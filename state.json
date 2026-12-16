@@ -79808,16 +79808,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7685": {
-        "at": "2026-12-16T06:00:30Z",
-        "why": "Confirmed scripts/fuzz-slice.sh:30 counts an unreadable base report as main's and judge at 128-135 waves it through with a warning, while crates/tools/tests/fuzz_json.rs:42-44 holds every failure to a non-empty signature so an unreadable base is a crash the queue cannot compare and merges blind"
-      },
-      "7686": {
-        "at": "2026-12-16T06:00:35Z",
-        "why": "Confirmed scripts/pool-probe.sh:48 lists five packages with no opt-levels while crates/tools/tests/pool_probe.rs:13-27 builds daily with the feature plus opt-levels and 152-203 holds only the CARDS leg, so the by-hand rerun is a slower different build than the failure it chases"
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-15T06:41:42Z",
       "2026-12-15T06:47:31Z",
@@ -79907,7 +79898,9 @@
       "2026-12-16T05:27:34Z",
       "2026-12-16T05:27:34Z",
       "2026-12-16T05:28:36Z",
-      "2026-12-16T05:28:36Z"
+      "2026-12-16T05:28:36Z",
+      "2026-12-16T06:00:37Z",
+      "2026-12-16T06:00:37Z"
     ],
     "decided": [
       {
