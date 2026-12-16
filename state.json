@@ -57411,7 +57411,8 @@
     "7797": {
       "owner": "muse-1",
       "owner_since": "2026-12-16T13:48:13Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7798": {
       "owner": "muse-1",
@@ -83913,13 +83914,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T01:09:50Z",
-        "number": 4533,
-        "title": "Patch: the AI's reply spends the opponent's Credits and Trades away its dead Tradables",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T01:08:53Z",
         "number": 4514,
         "title": "Patch: the AI rules out the traps a face-down card cannot be, by the public events it has sat through without revealing",
@@ -85309,6 +85303,13 @@
         "at": "2026-12-16T13:48:30Z",
         "number": 7796,
         "title": "Patch: hold the admin Worker's upstream timeout to the server's alert timeout",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T13:48:40Z",
+        "number": 7797,
+        "title": "Patch: hold the dashboard's dev request bodies to the web client's",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
