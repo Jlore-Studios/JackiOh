@@ -56022,7 +56022,7 @@
       "started_at": "2026-12-16T10:53:34Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "7733": {
       "action": "build",
