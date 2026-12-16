@@ -52583,6 +52583,8 @@
       }
     },
     "7668": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T03:53:13Z",
@@ -52596,8 +52598,11 @@
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7656/apps/web/src/wasm/useEngineReady.ts\"}\n- Grep: {\"pattern\": \"loadWasm|loadSceneData|EngineGate|loadCardTables\", \"path\": \"/home/runner/work/_temp/work/item-7656/apps/web/src/main.tsx\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7656/apps/web/src/main.tsx\", \"offset\": 262, \"limit\": 45}\n- Grep: {\"pattern\": \"loadWasm\\\\(|loadSceneData\\\\(|sceneDataReady|wasmLoaded|loadWasm,|loadSceneData,\", \"path\": \"/home/runner/work/_temp/work/item-7656/apps/web/src/main.tsx\", \"output_mode\": \"content\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7656/apps/web/src/wasm/loadGate.ts\", \"content\": \"// The one boot sequence behind `EngineGate` (main.tsx) and `useEngineLoad` (useEngineReady.ts): the\\\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7656/apps/web/src/wasm/useEngineReady.ts\", \"old_string\": \" let live = true;\\n void Promise.all([loadWasm(), loadSceneData()]).th\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7656/apps/web/src/wasm/useEngineReady.ts\", \"old_string\": \"import { loadSceneData, sceneDataReady } from \\\"../cards/art/sceneLoad\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7656/apps/web/src/wasm/useEngineReady.ts\", \"old_string\": \"useState<Load>(() => (wasmLoaded() && sceneDataReady() ? \\\"ready\\\" : \\\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7656/apps/web/src/wasm/useEngineReady.ts\", \"old_string\": \"// asks again in every reader on the screen, since neither download ca\u2026\n- said: Now main.tsx.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7656/apps/web/src/main.tsx\", \"old_string\": \" let live = true;\\n // R6058000\", \"new_string\": \" // R6058000\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7656/apps/web/src/main.tsx\", \"old_string\": \" void Promise.all([loadWasm(), loadSceneData()]).then(\\n () => {\\n if (live) setLoad\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7656/apps/web/src/main.tsx\", \"old_string\": \"useState<EngineLoad>(() => (wasmLoaded() && sceneDataReady() ? \\\"ready\\\" : \\\"loading\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7656/apps/web/src/main.tsx\", \"old_string\": \" * #4222: the scene tables load beside it too and the gate waits for both, failing c\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7656/apps/web/src/main.tsx\", \"offset\": 96, \"limit\": 10}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7656/apps/web/src/main.tsx\", \"old_string\": \"import { loadSceneData, sceneDataReady } from \\\"./cards/art/sceneLoader.ts\\\";\\nimpor\u2026\n- Bash: {\"command\": \"cd apps/web && grep -n \\\"loadWasm\\\\|wasmLoaded\\\\|sceneDataReady\\\" src/main.tsx; ls src/routes/engine-gate.test.tsx src/wasm/; grep -n \\\"it(\\\\|vi.mock\\\" src/routes/engine-gate.test.tsx sr\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7656/apps/web/src/wasm/WhenEngineReady.test.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7656/apps/web/src/routes/engine-gate.test.tsx\", \"offset\": 486, \"limit\": 40}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7656/apps/web/src/wasm/loadGate.test.ts\", \"content\": \"// The shared boot of `EngineGate` and `useEngineLoad` (#778, #4222, #7429): the module and the \u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='src/wasm/loadGate.test.ts'\\ns=open(p).read()\\ns=s.replace('''const { loadWasm, loadSceneData } = vi.hoisted(() => ({\\n loadWasm: vi.fn<() => Promise<void>>(),\\n loadS\u2026\n- said: Tests and typecheck pass; eslint output was empty. Quick final checks.\n- Bash: {\"command\": \"pnpm exec eslint apps/web/src/wasm apps/web/src/main.tsx; echo eslint=$?; grep -rn \\\"Promise.all(\\\\[loadWasm\\\" apps/web/src; cargo jackioh spec check 2>&1 | tail -3; git status --short\",\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared engine-and-scene loader for EngineGate and useEngineLoad\"} --> `EngineGate` and `useEngineLoad` now boot the engine through one shared helper, `startEngineLoad` in the new `apps/web/src/wasm/loadGate.ts`. The affected web tests, typecheck, es\u2026"
       },
       "issue": 7656,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T04:35:32Z",
         "from_run": "49713700848",
         "gates": [
           {
@@ -52721,7 +52726,11 @@
         "source": "build",
         "until": "2026-12-16T05:04:23Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-16T04:34:23Z",
+      "run_id": "pending:a8254c92-1797395700",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16962059976,
@@ -52739,6 +52748,9 @@
         "provider": "claude-1",
         "run": "49713700848"
       },
+      "started_at": "2026-12-16T04:35:32Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -52752,9 +52764,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T04:31:02Z",
+    "at": "2026-12-16T04:35:32Z",
     "url": "",
-    "what": "review #7667 on claude-3"
+    "what": "review #7668 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-16T04:24:50Z",
