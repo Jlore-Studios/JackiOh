@@ -891,7 +891,6 @@
       "recent": [
         false,
         false,
-        false,
         true,
         false,
         false,
@@ -908,7 +907,8 @@
         false,
         false,
         false,
-        false
+        false,
+        true
       ]
     },
     "catalog": {
@@ -1081,7 +1081,6 @@
     },
     "web tests": {
       "recent": [
-        true,
         false,
         true,
         false,
@@ -1093,6 +1092,7 @@
         false,
         false,
         true,
+        false,
         false,
         false,
         false,
