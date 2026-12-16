@@ -889,7 +889,6 @@
     "cargo tests": {
       "asked": 6758,
       "recent": [
-        false,
         true,
         true,
         true,
@@ -908,7 +907,8 @@
         false,
         false,
         false,
-        true
+        true,
+        false
       ]
     },
     "catalog": {
@@ -1081,7 +1081,6 @@
     },
     "web tests": {
       "recent": [
-        true,
         false,
         false,
         true,
@@ -1097,6 +1096,7 @@
         false,
         false,
         true,
+        false,
         false,
         false,
         false,
