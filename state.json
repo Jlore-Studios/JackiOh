@@ -54239,6 +54239,13 @@
     "7700": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T07:22:26Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No hard line holds: web-only single-control polish, no engine/AI/cross-crate/migration/big change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
