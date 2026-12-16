@@ -56965,6 +56965,13 @@
         "sha": "1b21f568888162867db195a6933c94a7e111638a",
         "tiers": {}
       }
+    },
+    "7742": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-16T10:53:34Z",
+      "issue": 7732,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
