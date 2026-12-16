@@ -85029,7 +85029,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7826": {
+        "at": "2026-12-16T15:56:44Z",
+        "why": "It fixes duplicate your-move emails players get today: send_email mints a fresh Resend key per attempt (daily/notify.rs:315) while a failed send releases the cap and retries (daily/notify.rs:109-153), against \u00a79.13's one-per-gap promise."
+      }
+    },
     "auto_approved": [
       "2026-12-15T16:18:47Z",
       "2026-12-15T16:22:30Z",
