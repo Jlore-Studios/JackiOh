@@ -55398,13 +55398,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-3",
         "rejections": [],
-        "reviews": [],
-        "sha": "c6b18495540016be851dccd3ff5f7ea01b4497ab",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-3",
+            "run": "49765107007",
+            "tier": "strong"
+          }
+        ],
+        "sha": "a972599bb2dffbfe7e519c92f1e06b5f78544400",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "7725": {
