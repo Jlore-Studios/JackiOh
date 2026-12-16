@@ -91,7 +91,7 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
   says, or "No view yet" until one is that old. The poll stops on a view with a result or on a 404 (a game no
   longer held), and either offers "Open its replay". A 404 also offers "Check again", which remounts the
   seat read and polls again. A match id field above the list, there while the server
-  sleeps too (opening is a deliberate wake), opens a finished match's replay:
+  sleeps too (opening is a deliberate wake), opens a finished 1v1 match's replay:
   `GET /api/admin/replays/{id}?seat=&from=`, a page of the server's `REPLAY_PAGE_STEPS` steps with Next and
   Previous; a finished co-op id falls back to `GET /api/admin/duos/replays/{id}?seat=&from=` from A1 on a
   1v1 404. A failed replay read (the server waking, a match not yet finished) shows its message with its own

@@ -277,6 +277,11 @@ describe("Live", () => {
     expect(screen.getByTestId(testids.gameBehind)).toHaveTextContent("6 s behind");
     expect(fake.sent("GET", live)).toHaveLength(1);
   });
+
+  it("R6024000 the replay-id form names the 1v1-only scope", async () => {
+    await open({ [`GET ${AWAKE_URL}`]: { body: ASLEEP } });
+    expect(screen.getByLabelText(/1v1/u)).toHaveAttribute("data-testid", testids.replayId);
+  });
 });
 
 describe("#7014 a refused read under the dashboard", () => {

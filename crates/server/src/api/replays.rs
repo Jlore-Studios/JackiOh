@@ -493,6 +493,28 @@ pub(crate) fn opponent_of<'a>(players: &'a (String, String), profile_id: &str) -
     }
 }
 
+/// R1436: one batched read of the opponents' profiles for a page of [`ReplayListRow`], keyed by id.
+/// A deleted seat's empty id is never looked up; a profile the store does not know stays absent and
+/// each caller falls back to its own default.
+pub(crate) async fn opponent_profiles(
+    tx: &mut Tx<'_>,
+    rows: &[ReplayListRow],
+    viewer_id: &str,
+) -> Result<IndexMap<String, Profile>, StoreError> {
+    let opponents: Vec<String> = rows
+        .iter()
+        .map(|row| opponent_of(&row.players, viewer_id))
+        .filter(|opponent| !opponent.is_empty())
+        .map(str::to_string)
+        .collect();
+    Ok(tx
+        .profiles_get_many(&opponents)
+        .await?
+        .into_iter()
+        .map(|found| (found.id.clone(), found))
+        .collect())
+}
+
 pub async fn list_replays(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     check_rate(app, &profile.id)?;
@@ -515,18 +537,7 @@ pub async fn list_replays(app: &Arc<App>, req: Req) -> ApiResult {
     let mut entries = tx.replays_list_with_modes(&profile.id, page + 1, before).await?;
     let more = entries.len() > REPLAY_LIST_PAGE;
     entries.truncate(REPLAY_LIST_PAGE);
-    let opponents: Vec<String> = entries
-        .iter()
-        .map(|entry| opponent_of(&entry.players, &profile.id))
-        .filter(|opponent| !opponent.is_empty())
-        .map(str::to_string)
-        .collect();
-    let profiles: IndexMap<String, Profile> = tx
-        .profiles_get_many(&opponents)
-        .await?
-        .into_iter()
-        .map(|found| (found.id.clone(), found))
-        .collect();
+    let profiles = opponent_profiles(&mut tx, &entries, &profile.id).await?;
     tx.commit().await?;
 
     let mut replays = Vec::with_capacity(entries.len());
@@ -845,5 +856,64 @@ mod tests {
             .await
             .expect("a permit is free again");
         assert_eq!(*opened, 2);
+    }
+
+    fn list_row(id: &str, players: (&str, &str)) -> ReplayListRow {
+        ReplayListRow {
+            id: id.to_string(),
+            players: (players.0.to_string(), players.1.to_string()),
+            catalog_version: String::new(),
+            ranked: None,
+            portraits: None,
+            result: ResultRow {
+                match_id: id.to_string(),
+                players: (players.0.to_string(), players.1.to_string()),
+                winner_profile_id: None,
+                reason: GameOverReason::Concede,
+                turns: 1,
+                ended_at: 1,
+                rating_before: (0.0, 0.0),
+                rating_after: (0.0, 0.0),
+            },
+            actions: 1,
+            mode: None,
+            format: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn opponent_profiles_skips_empty_and_unknown() {
+        use crate::db::store::Db;
+
+        let db = Db::fake();
+        if let Db::Fake(data) = &db {
+            let mut data = data.lock().await;
+            data.seed_profile(json!({ "id": "viewer", "username": "Viewer" }));
+            data.seed_profile(json!({ "id": "opp-a", "username": "OppA" }));
+            data.seed_profile(json!({ "id": "opp-b", "username": "OppB" }));
+        }
+        // A normal opponent on each seat, a deleted seat's empty id, and a profile the store
+        // does not know.
+        let rows = [
+            list_row("m-1", ("viewer", "opp-a")),
+            list_row("m-2", ("opp-b", "viewer")),
+            list_row("m-3", ("viewer", "")),
+            list_row("m-4", ("viewer", "gone")),
+        ];
+        let mut tx = db.begin(None).await.expect("the fake begins");
+        let profiles = opponent_profiles(&mut tx, &rows, "viewer")
+            .await
+            .expect("the fake reads");
+        assert_eq!(profiles.len(), 2);
+        assert_eq!(
+            profiles.get("opp-a").map(Profile::username),
+            Some("OppA".to_string())
+        );
+        assert_eq!(
+            profiles.get("opp-b").map(Profile::username),
+            Some("OppB".to_string())
+        );
+        assert!(profiles.get("gone").is_none());
+        assert!(profiles.get("").is_none());
     }
 }

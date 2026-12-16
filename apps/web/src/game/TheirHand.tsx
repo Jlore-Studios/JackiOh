@@ -79,7 +79,7 @@ function TheirCard({
           inspect.openSheet(event.currentTarget);
         }}
       >
-        <CardFace face={face} layout="full" />
+        <CardFace face={face} layout="full" eagerArt />
       </button>
       {inspect.overlay}
     </li>

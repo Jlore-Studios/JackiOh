@@ -291,8 +291,9 @@ export function Coach({ tracker, boardRoot }: CoachProps): ReactElement | null {
   const style: CSSProperties | undefined = panel
     ? undefined
     : {
-        left: place?.left ?? 0,
-        top: place?.top ?? 0,
+        left: 0,
+        top: 0,
+        translate: `${place?.left ?? 0}px ${place?.top ?? 0}px`,
         ...(place?.maxHeight == null ? {} : { maxHeight: place.maxHeight }),
       };
   const count = `${formatNumber(display.stepNumber)} / ${formatNumber(display.stepCount)}`;
@@ -312,8 +313,9 @@ export function Coach({ tracker, boardRoot }: CoachProps): ReactElement | null {
           data-stale={stale ? "true" : undefined}
           aria-hidden="true"
           style={{
-            left: geometry.ring.left,
-            top: geometry.ring.top,
+            left: 0,
+            top: 0,
+            translate: `${geometry.ring.left}px ${geometry.ring.top}px`,
             width: geometry.ring.width,
             height: geometry.ring.height,
           }}

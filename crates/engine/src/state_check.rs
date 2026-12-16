@@ -458,6 +458,11 @@ fn reborn_step(sink: &mut EngineSink<'_>, pass: &DeathPass) {
             row: entry.at.row,
             lane: entry.at.lane,
         };
+        // R7619008: a token's body is its snapshot, still naming the unit zone it died in, which placing it
+        // would read as lying there (R4665000); it returns in Attack Position, as a body from its pile does.
+        if entry.token.is_some() && slot.row == Row::Units && copy.position.is_none() {
+            copy.position = Some(Position::Atk);
+        }
         let options = PlaceOnFieldOptions { stack: Some(true) };
         let landed = if entry.standing == Some(true) {
             crate::zones::place_standing_on_field(sink.state, &mut copy, slot, options)

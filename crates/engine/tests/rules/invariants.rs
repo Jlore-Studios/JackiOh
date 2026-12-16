@@ -497,6 +497,56 @@ fn r7167000_i2_forced_attacks_past_the_allowance_leave_a_later_windfurys_attack(
     assert!(found[0].starts_with("I2 extra attack"), "{}", found[0]);
 }
 
+/// Fuzz seed 19828 (#7619): a Windfury Frenzy unit's first forced attack kills and refreshes it, its second
+/// spends the fresh exertion again, and the attack it then declares is its second of two, not a third.
+#[test]
+fn r7619007_i2_a_forced_kills_refresh_spent_again_by_a_later_forced_attack_still_counts() {
+    for (seed, refreshed, extra) in [
+        ("i2-refresh-respent", true, false),
+        ("i2-no-refresh", false, true),
+    ] {
+        let (mut state, attacker_id, defender_id) = exertion_state(seed, "fx-1");
+        let other = put_at(&mut state, "fx-21", unit_slot(P2, 2)).id;
+        live_mut(&mut state, attacker_id.as_str())
+            .granted_keywords
+            .extend([Keyword::Windfury, Keyword::Frenzy]);
+        let mut monitor = create_invariant_monitor(&state);
+        let _ = monitor.before(&state, P1, &ActionBody::EndTurn);
+        // The field after the run: one attack spent past Frenzy's refresh, else both of Windfury's.
+        let exertion = &mut live_mut(&mut state, attacker_id.as_str()).exertion;
+        exertion.attacked = true;
+        exertion.attacks = if refreshed { None } else { Some(2) };
+        let found = monitor.after(
+            &[
+                forced_attack(&attacker_id, &defender_id),
+                destroyed_by(&defender_id, &attacker_id),
+                forced_attack(&attacker_id, &other),
+            ],
+            &state,
+        );
+        assert_eq!(invariant("I2", found), Vec::<String>::new());
+
+        let attack = ActionBody::Attack {
+            attacker_id: attacker_id.clone(),
+            target_id: other.clone(),
+        };
+        let _ = monitor.before(&state, P1, &attack);
+        let found = invariant(
+            "I2",
+            monitor.after(
+                &[GameEvent::AttackDeclared {
+                    attacker_id: attacker_id.clone(),
+                    target_id: other,
+                    forced: false,
+                    instead_of: None,
+                }],
+                &state,
+            ),
+        );
+        assert_eq!(found.len(), usize::from(extra), "{seed}: {found:?}");
+    }
+}
+
 #[test]
 fn r7167000_i12_a_forced_kill_that_refreshes_nothing_does_not_forget_a_spent_switch() {
     let (mut state, attacker_id, defender_id) = exertion_state("i12-forced-no-refresh", "fx-1");
@@ -1377,6 +1427,74 @@ fn r3920000_a_card_evolved_in_a_pile_reaches_a_hand_or_a_library_as_its_printed_
             let at = format!("{from:?} to {to:?}");
             assert_eq!(arrived.zone.z(), to.zone_name(), "{at}");
             assert_eq!(arrived.evolved, None, "{at}");
+            assert_eq!(arrived.buffs, AttackHealth { attack: 0, health: 0 }, "{at}");
+            assert!(arrived.granted_keywords.is_empty(), "{at}");
+            assert_eq!(arrived.stats_override, None, "{at}");
+            assert_eq!(i16(&state), Vec::<String>::new(), "{at}");
+        }
+    }
+}
+
+/// R7619005: a card holding gains it marked `PILE_GAINS_KEY` in its pile (S+ #6.2 since issue #7619) keeps
+/// them there as an evolved one did, field damage staying a leftover, and drops them on reaching a hand or
+/// library; unmarked, the same gains are R78 leftovers.
+#[test]
+fn r7619005_gains_marked_in_a_pile_are_kept_there_and_dropped_on_reaching_a_hand_or_a_library() {
+    let ripe = |state: &mut GameState, pile: Zone, marked: bool| {
+        let mut cheese = new_instance(state, "fx-2", P1, pile);
+        if marked {
+            cheese
+                .memory
+                .insert(jackioh_engine::zones::PILE_GAINS_KEY.to_string(), json!(true));
+        }
+        cheese.buffs = AttackHealth { attack: 5, health: 5 };
+        cheese.granted_keywords = vec![json_as(json!({ "kind": "Flashback" }))];
+        cheese.stats_override = Some(AttackHealth { attack: 0, health: 0 });
+        cheese
+    };
+    let mut state = playing("r7619005");
+    let unmarked = ripe(&mut state, Zone::Graveyard { player: P1 }, false);
+    let unmarked_id = unmarked.id.clone();
+    state.players[P1].graveyard.push(unmarked);
+    only(&i16(&state), &unmarked_id, &["R78", "buffs"]);
+
+    // A fused part's mark is keyed by its path (R102): fuzz seed 21047's Fuse holding a ripened Cheese.
+    let mut state = playing("r7619005");
+    let mut fused = ripe(&mut state, Zone::Graveyard { player: P1 }, false);
+    fused.memory.insert(
+        format!("{}@1.1", jackioh_engine::zones::PILE_GAINS_KEY),
+        json!(true),
+    );
+    state.players[P1].graveyard.push(fused);
+    assert_eq!(i16(&state), Vec::<String>::new());
+
+    let mut state = playing("r7619005");
+    let marked = ripe(&mut state, Zone::Graveyard { player: P1 }, true);
+    let id = marked.id.clone();
+    state.players[P1].graveyard.push(marked);
+    assert_eq!(i16(&state), Vec::<String>::new());
+    state.players[P1].graveyard.last_mut().expect("the card").damage = 2;
+    only(&i16(&state), &id, &["R78", "damage"]);
+
+    for from in [ZoneName::Graveyard, ZoneName::Exile] {
+        for to in [OffFieldZone::Hand, OffFieldZone::Library] {
+            let mut state = playing("r7619005");
+            let pile = if from == ZoneName::Graveyard {
+                Zone::Graveyard { player: P1 }
+            } else {
+                Zone::Exile { player: P1 }
+            };
+            let mut cheese = ripe(&mut state, pile, true);
+            if from == ZoneName::Graveyard {
+                state.players[P1].graveyard.push(cheese.clone());
+            } else {
+                state.players[P1].exile.push(cheese.clone());
+            }
+            move_to_zone(&mut state, &mut cheese, to, MoveToZoneOptions::default());
+            let arrived = find_instance(&state, &cheese.id).expect("the card");
+            let at = format!("{from:?} to {to:?}");
+            assert_eq!(arrived.zone.z(), to.zone_name(), "{at}");
+            assert!(arrived.memory.is_empty(), "{at}: the mark goes with the reset");
             assert_eq!(arrived.buffs, AttackHealth { attack: 0, health: 0 }, "{at}");
             assert!(arrived.granted_keywords.is_empty(), "{at}");
             assert_eq!(arrived.stats_override, None, "{at}");
@@ -7327,6 +7445,53 @@ mod i23 {
             let found = i23(&before, &events, &after);
             if judged {
                 only(&found, id, &["I23", "upgraded"]);
+            } else {
+                assert_eq!(found, Vec::<String>::new(), "{def_id}");
+            }
+        }
+    }
+
+    /// R7619010 (fuzz seed 17260): a Unit Indestructible only "while" it stands somewhere (VG #37 Ardan in The
+    /// Gauntlet) and Nerfed after that lapsed, then exiled, is judged by its own keywords in the exile, where
+    /// the "while" does not hold: lawful. One printing Indestructible, Nerfed and exiled alike, is still judged.
+    #[test]
+    fn r7619010_a_card_immutable_only_while_on_the_field_nerfed_then_exiled_is_judged_where_it_now_is() {
+        use jackioh_engine::zones::{MoveToZoneOptions, OffFieldZone, move_to_zone};
+        const WHILE: &str = "stand-in (2) 3/3";
+        let mut scripts = registered_scripts().clone();
+        scripts.insert(
+            WHILE.to_string(),
+            both(Script {
+                conditional_keywords: Some(read_hook(|args| {
+                    if args.self_.zone.z() == ZoneName::Field {
+                        vec![Keyword::Indestructible]
+                    } else {
+                        Vec::new()
+                    }
+                })),
+                ..Script::default()
+            }),
+        );
+        register_scripts(scripts);
+        let mut state = playing("r7619010");
+        let lapsed = put_at(&mut state, WHILE, unit_slot(P2, 1)).id;
+        let printed = put_at(&mut state, INDESTRUCTIBLE, unit_slot(P2, 2)).id;
+        for (id, def_id, judged) in [(&lapsed, WHILE, false), (&printed, INDESTRUCTIBLE, true)] {
+            let mut after = state.clone();
+            let mut card = find_instance(&after, id).expect("the Unit").clone();
+            move_to_zone(
+                &mut after,
+                &mut card,
+                OffFieldZone::Exile,
+                MoveToZoneOptions::default(),
+            );
+            let events: [GameEvent; 2] = [
+                degraded(id, def_id),
+                json_as(json!({ "type": "exiled", "instanceId": id, "defId": def_id, "owner": "p2" })),
+            ];
+            let found = i23(&state, &events, &after);
+            if judged {
+                only(&found, id, &["I23", "degraded"]);
             } else {
                 assert_eq!(found, Vec::<String>::new(), "{def_id}");
             }

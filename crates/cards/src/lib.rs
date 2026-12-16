@@ -52,6 +52,9 @@ pub mod ky_last_exam_bank;
 
 pub mod census;
 
+/// R7619000: "The first time …, …", once a stay on the field.
+pub(crate) mod first_time;
+
 mod history;
 
 /// R5268000: the shipped snapshots folded from `patches/deltas/`, for tests.

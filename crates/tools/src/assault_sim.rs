@@ -66,7 +66,7 @@ const MONTHS: u32 = 12;
 
 #[derive(clap::Args, Debug)]
 pub struct Args {
-    /// How many days to play for each skill.
+    /// How many days to play for each skill, at least 1.
     #[arg(long)]
     days: u32,
     /// The first day, YYYY-MM-DD.
@@ -445,6 +445,9 @@ fn sweep(
 }
 
 pub fn run(args: Args) -> anyhow::Result<()> {
+    if args.days < 1 {
+        bail!("assault-sim: --days must be at least 1, not {}", args.days);
+    }
     jackioh_cards::register_all();
     let content = browser_content().map_err(|e| anyhow::anyhow!("assault-sim: {e}"))?;
     let dates = dates(&args.from, args.days).map_err(|e| anyhow::anyhow!("assault-sim: {e}"))?;
@@ -477,6 +480,23 @@ pub fn run(args: Args) -> anyhow::Result<()> {
 mod tests {
     use super::*;
     use crate::arena::TEST_BUDGET;
+
+    #[test]
+    fn a_zero_day_count_is_refused() {
+        let zero = Args {
+            days: 0,
+            from: DEFAULT_FROM.into(),
+            skill: Vec::new(),
+            budget: "tiny".into(),
+            all_levels: false,
+            levels: Vec::new(),
+        };
+        let err = run(zero).expect_err("a --days 0 was taken").to_string();
+        assert!(
+            err.contains("--days"),
+            "the refusal does not name the flag: {err}"
+        );
+    }
 
     /// The days, from `DEFAULT_FROM`, whose fights the bands play: 8 since #5691, whose catalog left six
     /// days' rank-1 margins a point apart.

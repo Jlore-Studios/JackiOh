@@ -1,5 +1,6 @@
 // #6022: this Worker's check of Access's RS256 token for `AWAKE_PATH`, which the server never sees:
 // signature, issuer, audience (`ACCESS_AUD`) and times. #6691: the keys are held a few minutes.
+import { UPSTREAM_TIMEOUT_MS } from "./headers.ts";
 
 /** The Zero Trust team (docs/deploy-cloudflare.md). */
 export const ACCESS_TEAM = "https://jackioh.cloudflareaccess.com";
@@ -115,7 +116,7 @@ export async function cachedAccessCerts(nowMs: number = Date.now(), refresh = fa
 
 /** The keys, one download. */
 export async function fetchAccessCerts(): Promise<unknown> {
-  const answer = await fetch(ACCESS_CERTS_URL);
+  const answer = await fetch(ACCESS_CERTS_URL, { signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
   if (!answer.ok) throw new Error(`Access's keys answered ${String(answer.status)}`);
   return answer.json();
 }

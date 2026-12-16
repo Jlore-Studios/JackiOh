@@ -2446,8 +2446,9 @@ mod draw_casts_r6622000 {
         assert_eq!(js(&cast.stats)["drawCastGames"], json!(1));
     }
 
-    /// The most games Easy's check reads for one that draw-casts Build Out (game 1 does, at #6622).
-    const BUILD_OUT_GAMES_BOUND: i32 = 4;
+    /// The most games Easy's check reads for one that draw-casts Build Out (game 1 did at #6622, game 6
+    /// once #7619 changed the pool's cards).
+    const BUILD_OUT_GAMES_BOUND: i32 = 6;
 
     #[test]
     fn r6622000_coercive_compute_build_out_draw_cast_in_a_sweep_game_is_swept() {

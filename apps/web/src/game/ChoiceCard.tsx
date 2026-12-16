@@ -27,7 +27,7 @@ export function choiceSeed(source: string | undefined, kind: string, key: string
 }
 
 /** R3291000: a card's own picture, read as its face reads it: its name, tags and type from the catalog. */
-function CardsArt(props: { art: ChoiceArt }): ReactElement {
+function CardsArt(props: { art: ChoiceArt; eagerArt?: boolean }): ReactElement {
   const info = useCardInfo(props.art.defId, props.art.radiant);
   return (
     <CardArt
@@ -37,11 +37,12 @@ function CardsArt(props: { art: ChoiceArt }): ReactElement {
       type={info.type}
       shape="window"
       name={info.name}
+      eagerArt={props.eagerArt === true}
     />
   );
 }
 
-export function ChoiceCard(props: { seed: string; label: string; detail?: string; set?: string; art?: ChoiceArt }): ReactElement {
+export function ChoiceCard(props: { seed: string; label: string; detail?: string; set?: string; art?: ChoiceArt; eagerArt?: boolean }): ReactElement {
   const mark = props.set === undefined ? null : setMarkOf(props.set);
   // #7349: the set's name, which the glyph keeps in its hover title only. A tap reads it in a
   // bubble beside the glyph; the tap stops here, or the dialog would close under the bubble by
@@ -83,7 +84,7 @@ export function ChoiceCard(props: { seed: string; label: string; detail?: string
             )}
           </>
         ) : props.art !== undefined ? (
-          <CardsArt art={props.art} />
+          <CardsArt art={props.art} eagerArt={props.eagerArt === true} />
         ) : (
           <CardArt defId={props.seed} radiant={false} tags={[]} type="Spell" shape="window" name={props.label} />
         )}

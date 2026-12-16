@@ -110,9 +110,8 @@ function Log({ view: newest, revealed = false }: LogProps): ReactElement {
   // One call for the whole window; the faces the lines open are made once for it too.
   const lines = useMemo(() => logLines(view, locale), [view, locale]);
   const faces = useMemo(() => {
-    const matchLookup = withMatchDefs(catalog, view.defs);
-    return lines.map((line) => faceFor(matchLookup, view, line, true));
-  }, [catalog, view, lines]);
+    return lines.map((line) => faceFor(lookup, view, line, true));
+  }, [lookup, view, lines]);
   // R745: the lines that have left the window, and the key each window event keeps as it slides.
   const history = useLogHistory(view, keepFrom(view, lookup, lines));
 
