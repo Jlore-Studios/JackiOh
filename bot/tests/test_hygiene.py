@@ -191,6 +191,48 @@ class SurveyTests(unittest.TestCase):
         self.assertEqual(branches.workflow_files({}), [])
         self.assertIn(f'file(path: "{branches.WORKFLOWS_DIR}")', branches.QUERY)
 
+    @staticmethod
+    def page(names, more):
+        return json.dumps({"data": {"repository": {"refs": {
+            "pageInfo": {"hasNextPage": more, "endCursor": names[-1] if names else None},
+            "nodes": [{"name": n} for n in names]}}}})
+
+    def fake_gh(self, total, *, refused_above):
+        """GitHub's GraphQL over `total` branches, refusing a page larger than `refused_above`, as the
+        weekly run's query with each branch's workflow tree was on 2026-12-16 (#6035)."""
+        self.asked = []
+        names = [f"b{i:03}" for i in range(total)]
+
+        def gh(*args):
+            fields = dict(arg.split("=", 1) for arg in args if arg.startswith(("first=", "endCursor=")))
+            size = int(fields["first"])
+            self.asked.append(size)
+            if size > refused_above:
+                raise subprocess.CalledProcessError(1, "gh", output="", stderr="gh: Something went wrong while"
+                                                    " executing your query. This may be the result of a timeout")
+            start = names.index(fields["endCursor"]) + 1 if "endCursor" in fields else 0
+            return self.page(names[start:start + size], start + size < total)
+        return gh
+
+    def test_a_refused_page_is_asked_again_smaller_and_every_branch_is_surveyed(self):
+        gh = self.fake_gh(30, refused_above=10)
+        with mock.patch("sys.stderr"):
+            nodes = branches.ref_nodes("o", "r", run=gh)
+        self.assertEqual([n["name"] for n in nodes], [f"b{i:03}" for i in range(30)])
+        self.assertEqual(self.asked[:3], [branches.PAGE_SIZE, branches.PAGE_SIZE // 2, branches.PAGE_SIZE // 4])
+        self.assertTrue(all(size == branches.PAGE_SIZE // 4 for size in self.asked[2:]),
+                        "the smaller page is kept for the pages after it")
+        self.assertIn('first: $first', branches.QUERY)
+        self.assertLess(branches.PAGE_SIZE, 100, "a hundred a page is what failed")
+
+    def test_a_refusal_at_the_smallest_page_stops_the_run_naming_what_gh_said(self):
+        gh = self.fake_gh(30, refused_above=0)
+        with mock.patch("sys.stderr"), self.assertRaises(RuntimeError) as raised:
+            branches.ref_nodes("o", "r", run=gh)
+        self.assertEqual(self.asked[-1], branches.PAGE_MIN)
+        self.assertIn("result of a timeout", str(raised.exception))
+        self.assertIn(f"refused at {branches.PAGE_MIN} branches a page", str(raised.exception))
+
 
 class ReportTests(unittest.TestCase):
     def survey(self, *found):
