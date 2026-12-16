@@ -59055,6 +59055,8 @@
       }
     },
     "7831": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T15:25:43Z",
@@ -59068,8 +59070,11 @@
         "trail": "- Bash: {\"command\": \"head -c 1500 .bot-notes.md; grep -n \\\"Time left\\\" -r apps/web/src --include=*.tsx --include=*.ts --include=*.json | head -30; sed -n 930,960p apps/web/src/game/Prompt.tsx\"}\n- Bash: {\"command\": \"cd apps/web/src; sed -n 45,70p routes/SeriesPicker.tsx; grep -n \\\"formatSeconds\\\" -r . | head -20; grep -n \\\"formatNumber\\\\|^import.*i18n\\\" game/Prompt.tsx | head; sed -n 1,40p i18n/loca\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7804/apps/web/src\\nsed -i 's|import { formatNumber, isZhCn, t, useLocale } from \\\"../i18n/i18n.ts\\\";|import { formatNumber, formatSeconds, isZhCn, t,\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7804/apps/web/src\\ngrep -n \\\"<Board\\\" game/PromptE18.test.tsx | head -3; grep -rn \\\"turn-mechanism-clock\\\" --include=*.test.tsx . | head; sed -n 1,58\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7804/apps/web/src\\ngrep -rn \\\"clockMs\\\" --include=*.test.tsx --include=fixtures.ts . | head; sed -n 940,953p game/Board.tsx; grep -n \\\"turnClock\\\" ga\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7804/apps/web/src\\nsed -n 286,302p game/PromptE18.test.tsx; sed -n 186,196p game/PromptE18.test.tsx; tail -20 game/PromptE18.test.tsx; grep -n \\\"SEQU\u2026\n- bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7804/apps/web/src\\npython3 - <<'EOF'\\np='game/PromptE18.test.tsx'\\ns=open(p).read()\\ns=s.replace('''import { closeSequence } from \\\"./sequenceClock.t\u2026\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7804/apps/web/src\\npython3 - <<'EOF'\\np='game/PromptE18.test.tsx'\\ns=open(p).read()\\ns=s.replace('''import { closeSequence } from \\\"./sequenceClock.t\u2026\n- said: Meanwhile, the scan in locale-format.test.ts.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7804/apps/web/src\\ngrep -n \\\"#6844\\\\|^describe\\\\|^ it(\\\" i18n/locale-format.test.ts | head -50; sed -n 280,330p i18n/locale-format.test.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7804/apps/web/src\\nsed -n 40,60p i18n/locale-format.test.ts; sed -n 243,262p i18n/locale-format.test.ts; sed -n 340,384p i18n/locale-format.test.ts; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7804/apps/web/src\\ngrep -n \\\"seconds}\\\" game/Board.tsx game/Clock.tsx routes/SeriesPicker.tsx game/Prompt.tsx; tail -25 i18n/locale-format.test.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7804/apps/web/src\\npython3 - <<'EOF'\\np='i18n/locale-format.test.ts'\\ns=open(p).read()\\ns=s.replace('''// a `=== 1` test that picks a `t()` English h\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7804/apps/web; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7804/c61b5b0d-eb63-4a44-b5d0-d6cc29cf984c/tasks/bkjrgssun.output | tail -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7804/apps/web; sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7804/c61b5b0d-eb63-4a44-b5d0-d6cc29cf984c/tasks/bkjrgssun.output | t\u2026\n- said: The WASM build is still running (it's the test's pretest step). The code changes are in; I'm waiting on the first test run.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7804/apps/web; for i in $(seq 1 11); do pgrep -f build-wasm >/dev/null || break; sleep 10; done; tail -30 /tmp/claude-1001/-home-runner-work--temp-wo\u2026\n- Monitor: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-7804/c61b5b0d-eb63-4a44-b5d0-d6cc29cf984c/tasks/bkjrgssun.output ]; do sleep 10; done; tail -30 /tmp/claude-1001/-home-runne\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"for i in $(seq 1 55); do [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-7804/c61b5b0d-eb63-4a44-b5d0-d6cc29cf984c/tasks/bkjrgssun.output ] && break; sleep 10; done; tail -30 /tm\u2026\n- said: The prompt test passes. Next: the scan, the i18n suites, typecheck and lint.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7804/apps/web; timeout 500 pnpm exec vitest run src/i18n/locale-format.test.ts src/i18n/i18n.test.ts src/routes/SeriesPicker.test.tsx src/game/Clock.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7804/apps/web; timeout 500 pnpm typecheck 2>&1 | tail -8; grep -rln \\\"Time left: {seconds}\\\" /home/runner/work/_temp/work/item-7804 --include=* --exc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7804; printf '\\\\n## State (run 2)\\\\nDone: Prompt.tsx/zh-CN.json key -> \\\"Time left: {seconds}\\\" via formatSeconds; parity test in PromptE18.test.tsx;\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: every ticking seconds readout shares one formatter\"} --> The question-sequence countdown in a prompt now prints its seconds through `formatSeconds`, the same formatter as the match clock, the series-picker clock and the board's turn-mechanism clock. It \u2026"
       },
       "issue": 7804,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T16:18:49Z",
         "from_run": "49832500914",
         "gates": [
           {
@@ -59193,7 +59198,11 @@
         "source": "build",
         "until": "2026-12-16T16:44:04Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-16T16:14:04Z",
+      "run_id": "pending:c2780ae2-1797437889",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17020536353,
@@ -59211,6 +59220,9 @@
         "provider": "claude-4",
         "run": "49832500914"
       },
+      "started_at": "2026-12-16T16:18:49Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -59401,9 +59413,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T16:17:54Z",
+    "at": "2026-12-16T16:18:49Z",
     "url": "",
-    "what": "review #7830 on muse-1"
+    "what": "review #7831 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-16T15:58:05Z",
