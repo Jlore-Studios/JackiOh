@@ -53939,11 +53939,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "muse-2",
       "merge_owner_gave_up": {
-        "at": "2026-12-16T07:12:06Z",
+        "at": "2026-12-16T12:51:31Z",
         "provider": "muse-2",
-        "sha": "7f9e0d7a19e7d61d3a39fa8835d808e73e94c8ef"
+        "sha": "0c59579c6132c3b85bb29609b7b386e74b364327"
       },
       "pending_request": false,
       "provider": "muse-2",
